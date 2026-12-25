@@ -43,6 +43,15 @@ import type { Actor, ActorIdentity, ActorInput, Gender, World } from './world.ts
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
  * contain code, but anything that changes during play belongs in `World`, as plain data.
  */
+export interface WordLimits {
+    /** Low health is below this share of the maximum. */
+    lowHealth: number;
+    /** Stationary is whoever has stood still for this many seconds. */
+    stationary: number;
+    /** Recently is up to this many seconds ago. */
+    recently: number;
+}
+
 export interface Content {
     /** Where players start. */
     room: RoomDef;
@@ -63,6 +72,8 @@ export interface Content {
     items?: Readonly<Record<string, ItemDef>>;
     /** How far away someone in another's presence may be, in world units. Without it, nobody is. */
     presence?: number;
+    /** What some words in texts stand for. Without them, they are true of nobody. */
+    words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */

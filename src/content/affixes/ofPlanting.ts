@@ -1,5 +1,4 @@
 import { defineAffix } from '../defineAffix.ts';
-import { STATIONARY } from '../gameWords.ts';
 
 /** The precision that comes with each point of armor, which is what it rolls. */
 const PRECISION_PER_ARMOR = 1.25;
@@ -13,8 +12,8 @@ export const ofPlanting = defineAffix({
     tiers: [{ level: 1, min: 8, max: 8 }],
     grows: true,
     when: {
-        text: 'Gain {stat} while [[stationary]]',
-        holds: ({ stillFor }) => stillFor >= STATIONARY,
+        text: '{stat} while [[stationary]]',
+        holds: ({ isStationary }) => isStationary,
         stats: (value) => ({ armor: value, precision: Math.round(value * PRECISION_PER_ARMOR) }),
     },
 });

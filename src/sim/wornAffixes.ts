@@ -43,12 +43,9 @@ export interface WornAffix {
     power: number;
 }
 
-/** What an affix comes to with this much Affix Power. Amounts are whole numbers, and others have a decimal. */
-function raiseValue({ grows = false }: AffixDef, rolled: number, power: number): number {
-    const raised = rolled * (1 + power);
-    if (grows) return Math.max(1, Math.round(raised));
-    return power === 0 ? rolled : Number(raised.toFixed(1));
-}
+/** What an affix comes to with this much Affix Power, in whole numbers, as they are easier to compare. */
+const raiseValue = (rolled: number, power: number): number =>
+    power === 0 ? rolled : Math.max(1, Math.round(rolled * (1 + power)));
 
 /** Works out every affix that does anything now, see `AffixDef.needs`. */
 function workOut(content: Content, actor: Wielder & { inventory: Inventory }): WornAffix[] {
@@ -74,7 +71,7 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
             : givers
                   .filter((giver) => reaches(giver.power, giver.from, item))
                   .reduce((sum, { share }) => sum + share, 0);
-        return { item, id, def, value: raiseValue(def, rolled, power), power };
+        return { item, id, def, value: raiseValue(rolled, power), power };
     });
 }
 

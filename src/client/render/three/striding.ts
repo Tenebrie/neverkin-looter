@@ -11,6 +11,8 @@ export interface StridePlace extends Foot {
 
 /** A foot this far behind the gait, in the measures of the body, comes along even if it isn't its turn. */
 const TOO_FAR = 0.5;
+/** Further than any leg reaches: the body was put somewhere else, such as by a portal, and its feet are too. */
+const ELSEWHERE = 2;
 /** How soon it then gets there, and how soon one is down that has landed early, per second. */
 const HURRY = 16;
 const DOWN = 30;
@@ -55,6 +57,8 @@ export function createStriding(count: number) {
                     ...{ x: toX(from), z: toZ(from), lift: from.lift },
                 });
             const [gaitX, gaitZ] = [toX(gait), toZ(gait)];
+            if (Math.hypot(gaitX - state.x, gaitZ - state.z) / size > ELSEWHERE)
+                Object.assign(state, { x: gaitX, z: gaitZ, lift: gait.lift, swing: undefined });
             const { swing } = gait;
             if (swing === undefined) {
                 // Where it landed is where it stays, unless she is somewhere else by now.

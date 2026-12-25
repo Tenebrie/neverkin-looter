@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import type { BuiltActor } from './actorModels.ts';
-import type { FindWeaponEnd } from './stage.ts';
+import type { Hands } from './stage.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
 import { createActorBars } from './actorBars.ts';
@@ -112,8 +112,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             extent: THREE.Box3;
         }
     >();
-    const findWeaponEnd: FindWeaponEnd = (id, facing) =>
-        getWeaponEnd(models.get(id)?.anchors, facing);
+    const hands: Hands = {
+        findWeaponEnd: (id, facing) => getWeaponEnd(models.get(id)?.anchors, facing),
+        findSweep: (id) => models.get(id)?.getSweep?.(),
+    };
     const drops = createDropModels(scene, glow);
     const bars = createActorBars(scene);
     const ghosts = createBodyGhosts(scene);
@@ -308,7 +310,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             const { shake, waves } = effects.show(
                 clock,
                 { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
-                findWeaponEnd,
+                hands,
             );
 
             // Aiming uses the camera too, so put it back right after drawing.

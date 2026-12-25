@@ -26,6 +26,8 @@ export interface BuiltActor {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
+    /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
+    getSweep?: () => 1 | -1 | undefined;
     /** Takes weapons in hand, on those who have hands for them. */
     hold?: (weapons: HeldWeapons) => void;
     /**
@@ -45,7 +47,10 @@ export interface BuiltActor {
     light: ModelLight | undefined;
 }
 
-type Shape = Pick<BuiltActor, 'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'anchors'>;
+type Shape = Pick<
+    BuiltActor,
+    'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'getSweep' | 'anchors'
+>;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (
     model: Model,

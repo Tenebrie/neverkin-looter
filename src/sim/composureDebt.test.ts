@@ -33,7 +33,7 @@ it('is dazed by a full buildup, however many scratches have faded before', () =>
     const rat = spawn('rat');
     // Each shows one stack, which is long gone when the next one comes.
     for (let hit = 0; hit < 40; hit++) {
-        buildUpTo(content, rat, 'dazed', 1, 0.1);
+        buildUpTo(content, rat, 'dazed', 1, { amount: 0.1 });
         wait(rat, 2.5);
     }
     expect(rat.buffs).not.toHaveProperty('staggering');
@@ -45,7 +45,7 @@ it('is dazed by a full buildup, however many scratches have faded before', () =>
 it('owes nothing for a buildup that something else has used up', () => {
     const rat = spawn('rat');
     for (let hit = 0; hit < 40; hit++) {
-        buildUpTo(content, rat, 'dazed', 1, 0.1);
+        buildUpTo(content, rat, 'dazed', 1, { amount: 0.1 });
         takeBuff(rat, 'staggering');
     }
     giveBuff(content, rat, 'dazed', 1);
@@ -59,7 +59,7 @@ it.each(['rat', 'ox', 'frail'])('never takes less to daze again: %s', (kind) => 
         for (let round = 0; round < 40; round++) {
             let count = 0;
             while (!('dazed' in actor.buffs)) {
-                buildUpTo(content, actor, 'dazed', 1, amount);
+                buildUpTo(content, actor, 'dazed', 1, { amount });
                 wait(actor, 0.2);
                 if (++count > 5000) throw new Error('Immune for good');
             }

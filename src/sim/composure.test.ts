@@ -104,8 +104,8 @@ it('goes back to what it was once nobody tries any more', () => {
 
 it('builds up bit by bit from small hits', () => {
     const rat = spawn('rat');
-    for (let i = 0; i < 3; i++) buildUpTo(content, rat, 'thrown', 1, 30);
+    for (let i = 0; i < 3; i++) buildUpTo(content, rat, 'thrown', 1, { amount: 30 });
     expect(rat.buffs['lifting']?.stacks).toBe(90);
-    buildUpTo(content, rat, 'thrown', 1, 30);
+    buildUpTo(content, rat, 'thrown', 1, { amount: 30 });
     expect(rat.buffs).toHaveProperty('thrown');
 });

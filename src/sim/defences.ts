@@ -1,9 +1,11 @@
 import { getMaxHealth } from './actorStats.ts';
+import { getTargetState } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getBuffDef } from './content.ts';
-import type { DamageMix, DamageType, HarmfulType } from './stats.ts';
+import type { DamageMix, DamageType, HarmfulType, Stats } from './stats.ts';
 import {
+    getAgainstStats,
     getFirmness,
     getMainType,
     getStats,
@@ -29,9 +31,13 @@ const BARRIER_PAUSE = 4;
 /** How long an empty barrier takes to fill up again. */
 const BARRIER_REFILL = 2;
 
-/** Its armor, after what its buffs melt away. */
-export function getArmor(content: Content, actor: Actor): number {
-    let armor = getStats(content, actor).armor;
+/** Its armor, after what its buffs melt away. With stats for one hit, that against it. */
+export function getArmor(
+    content: Content,
+    actor: Actor,
+    stats: Stats = getStats(content, actor),
+): number {
+    let { armor } = stats;
     for (const [name, { stacks }] of Object.entries(actor.buffs)) {
         const factor = getBuffDef(content, name).armorFactor;
         if (factor !== undefined) armor *= factor ** stacks;
@@ -48,8 +54,12 @@ export const getResistanceFactor = (content: Content, actor: Actor): number =>
     getMaxHealth(content, actor) * RESISTANCE_FACTOR * getFirmness(content, actor);
 
 /** What its resistance to a type is now, after wearing down. Can be above 100. */
-export const getResistance = (content: Content, actor: Actor, type: HarmfulType): number =>
-    getStats(content, actor)[resistanceOf(type)] - (actor.ablation?.[type]?.lost ?? 0);
+export const getResistance = (
+    content: Content,
+    actor: Actor,
+    type: HarmfulType,
+    stats: Stats = getStats(content, actor),
+): number => stats[resistanceOf(type)] - (actor.ablation?.[type]?.lost ?? 0);
 
 /** All the damage that a resistance can still take away, whatever comes. */
 export const getResistanceLeft = (content: Content, actor: Actor, type: HarmfulType): number =>
@@ -83,7 +93,7 @@ export interface Defended {
 
 /**
  * Takes a hit through armor, resistances and barrier, which wear down as they do. Of only harmful types,
- * see `getHarm`.
+ * see `getHarm`. What its affixes add against whoever it is `from` counts too.
  */
 export function defend(
     content: Content,
@@ -91,8 +101,13 @@ export function defend(
     target: Actor,
     amount: number,
     types: DamageMix,
+    from?: Actor,
 ): Defended {
-    const armor = getArmor(content, target);
+    const usual = getStats(content, target);
+    const stats =
+        (from && getAgainstStats(content, target, usual, () => getTargetState(content, from))) ??
+        usual;
+    const armor = getArmor(content, target, stats);
     const factor = getResistanceFactor(content, target);
     let dealt = 0;
     let resisted = 0;
@@ -107,7 +122,7 @@ export function defend(
         let part = amount * share;
         if (part > mainPart) [mainType, mainPart] = [type, part];
         if (WEAPON_TYPES.includes(type)) part = reduceByArmor(armor, part);
-        const resistance = getResistance(content, target, type);
+        const resistance = getResistance(content, target, type, stats);
         if (resistance < 0) part *= 1 - resistance / 100;
         else if (resistance > 0 && part > 0) {
             const taken = (part * Math.min(100, resistance)) / 100;

@@ -236,11 +236,14 @@ export function defineStatic(numbers: StaticNumbers) {
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
         const added =
             (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate * ctx.buildUp;
-        ctx.give('staticBuildUp', Math.max(1, Math.round(added)));
+        const stacks = Math.max(1, Math.round(added));
+        const kept = ctx.keepOverflow(ctx.stacksOf('staticBuildUp') + stacks - 100);
+        ctx.give('staticBuildUp', stacks);
         ctx.give('staticFresh');
         if (ctx.stacksOf('staticBuildUp') < 100) return;
         // Before the strike, which may kill.
         ctx.take('staticBuildUp');
+        if (kept > 0) ctx.give('staticBuildUp', kept);
         ctx.give('shocked');
         if (!isShocked) return;
         const power = ctx.power('spell');

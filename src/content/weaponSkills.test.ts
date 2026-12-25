@@ -5,7 +5,9 @@ import { getSkillDef } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { restoreInventory } from '../sim/savedGame.ts';
 import { createSimulation } from '../sim/simulation.ts';
-import { getSkillIn, getVariations } from '../sim/skills.ts';
+import { getSkillIn } from '../sim/skills.ts';
+import { getVariations } from '../sim/skillVariations.ts';
+import { getWeaponSpeed } from '../sim/stats.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
@@ -29,7 +31,7 @@ it('has variations that exist, need another weapon, and belong to one skill each
 });
 
 /** A Sentinel with this in both hands, and what happens as she uses her skills. */
-function setup(kind: string, body = 'cervitaur') {
+function setup(kind: string, body = 'cervitaur', offHand = kind) {
     // Numbers of its own, so that balance changes don't matter here.
     const values = { damage: 1, sap: 1, width: 0.3 };
     const fixed = {
@@ -40,7 +42,7 @@ function setup(kind: string, body = 'cervitaur') {
     const simulation = createSimulation(fixed, world, strictHost);
     const player = spawnActor(world, fixed, 'sentinel', { x: 0, y: 0 }, { body });
     const item = { id: 900, kind };
-    player.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
+    player.inventory = { bag: [], worn: { mainHand: item, offHand: { id: 901, kind: offHand } } };
     const run = async (ticks: number, skill?: SkillSlot) => {
         const events: SimEvent[] = [];
         for (let tick = 0; tick < ticks; tick++) {
@@ -67,6 +69,29 @@ it('shoots a thorn at the first enemy in line, and no further than its range', a
     const far = setup('lightningStaff');
     far.addDummy(aerialVolley.area.range + 3);
     expect(struck(await far.run(60, 0))).toEqual([]);
+});
+
+it('strikes and shoots in turns with a sword in one hand and a pistol in the other', async () => {
+    const { player, run, addDummy } = setup('harbourCutlass', 'human', 'flarePistol');
+    addDummy(2.5);
+    const used: string[] = [];
+    for (let press = 0; press < 7; press++)
+        for (const event of await run(60, 0))
+            if (event.type === 'skill' && event.actor === player.id) used.push(event.skill);
+    expect(used).toEqual([
+        ...['aerialSlam', 'aerialVolley', 'aerialSlamFinish'],
+        ...['aerialVolley', 'aerialSlam', 'aerialVolleyFinish'],
+        'aerialSlam',
+    ]);
+
+    // Both are in use, so she is as fast as with two of a kind.
+    const speedOf = (main: string, off: string) =>
+        getWeaponSpeed(content, setup(main, 'human', off).player, 'aerialSlam');
+    const [swords, pistols] = [
+        speedOf('harbourCutlass', 'harbourCutlass'),
+        getWeaponSpeed(content, setup('flarePistol', 'human').player, 'aerialVolley'),
+    ];
+    expect(speedOf('harbourCutlass', 'flarePistol')).toBeCloseTo((swords + pistols) / 2);
 });
 
 it.each(['ashSpear', 'harbourCutlass', 'flarePistol', 'lightningStaff'])(

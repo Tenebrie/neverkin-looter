@@ -170,6 +170,21 @@ it('answers a slash with one from the other side if it comes again soon', () => 
     expect(drawn[2]).toBeLessThan(-0.1);
 });
 
+it('says which way the hand sweeps, for either hand, and also for what follows', () => {
+    const mover = createMover();
+    mover.hold({ main: 'blade', off: 'blade' });
+    const sweepOf = (isLeft: boolean) => {
+        const lasts = LASTS;
+        for (const progress of [-1, -0.5, 0])
+            mover.update({ name: 'slash', progress, lasts, isLeft }, 0.05, STANCE);
+        return mover.getSweep();
+    };
+    // From the right to the left, the left hand the other way, and the answer to it back again.
+    expect([sweepOf(false), sweepOf(true), sweepOf(true), sweepOf(false)]).toEqual([-1, 1, -1, -1]);
+    mover.update(undefined, 0.05, STANCE);
+    expect(mover.getSweep()).toBeUndefined();
+});
+
 it('spins no further than a body can, and still ends facing ahead', () => {
     const mover = createMover({ mostTurns: 1 });
     let most = 0;

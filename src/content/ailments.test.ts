@@ -40,6 +40,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
             return hitter.buildUp;
         },
         // As without any composure, see `composure.test.ts` for the rest.
+        keepOverflow: () => 0,
         buildUpTo(buff, amount) {
             const { builtUpBy = '', sparesPlayers } = ailmentBuffs[buff as 'frozen' | 'dazed'];
             if (stacksOf(buff) > 0) return;

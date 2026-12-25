@@ -72,7 +72,7 @@ export const steadfast = defineAffix({
     tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
     grows: true,
     describe: (value) =>
-        `Gain +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
+        `+${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
     ownBuffs: ['steadfastArmor'],
     react: {
         struck(ctx, { by }) {

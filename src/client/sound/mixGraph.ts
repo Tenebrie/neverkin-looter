@@ -14,12 +14,36 @@ const MAKE_UP = 2;
 /** Turns the last peaks down before they would clip: 20 dB more in are 1 dB more out. */
 const LIMITER = { threshold: -8, ratio: 20, knee: 0, attack: 0.001, release: 0.12 };
 
+/** The room that sounds are in: how long it takes to be quiet, when its first answer comes, and how dull it is. */
+const ROOM = { seconds: 0.9, delay: 0.014, falloff: 6, dullness: 0.75 };
+
+/** What a room answers to a single click: noise that fades out and gets duller, other noise in each ear. */
+function createRoomAnswer(context: BaseAudioContext): AudioBuffer {
+    const { sampleRate } = context;
+    const answer = new AudioBuffer({
+        length: ROOM.seconds * sampleRate,
+        sampleRate,
+        numberOfChannels: 2,
+    });
+    for (let side = 0; side < 2; side++) {
+        const samples = answer.getChannelData(side);
+        let last = 0;
+        for (let i = 0; i < samples.length; i++) {
+            const part = i / samples.length;
+            const dull = Math.min(0.97, ROOM.dullness + 0.25 * part);
+            last = last * dull + (Math.random() * 2 - 1) * (1 - dull);
+            samples[i] = last * Math.exp(-ROOM.falloff * part) * (1 - part);
+        }
+    }
+    return answer;
+}
+
 export const toGain = (decibels: number): number => 10 ** (decibels / 20);
 
 /**
  * The way of all sound to the player's ears. Effects go in `front`, or in the `rest`, which can be
  * ducked, and then through a compressor. `music` has a volume of its own and is ducked a little along
- * with them. One limiter is for all, and last comes the volume, which so doesn't change the mix.
+ * with them. Effects can also be heard from the `room` around them, which is off until `setRoom`. One limiter is for all, and last comes the volume, which so doesn't change the mix.
  *
  * Imports nothing, as a game test runs it by itself.
  */
@@ -30,9 +54,13 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     const musicVolume = new GainNode(context, { gain: volumes.music });
     const limiter = new DynamicsCompressorNode(context, LIMITER);
     const out = new GainNode(context, { gain: volumes.all });
-    rest.connect(front).connect(new DynamicsCompressorNode(context, COMPRESSOR)).connect(limiter);
+    const effects = new DynamicsCompressorNode(context, COMPRESSOR);
+    rest.connect(front).connect(effects).connect(limiter);
     music.connect(musicVolume).connect(limiter);
     limiter.connect(out).connect(context.destination);
+
+    let room: GainNode | undefined;
+    let roomShare = 0;
 
     const change = ({ gain }: GainNode, wanted: number) =>
         gain.setTargetAtTime(wanted, context.currentTime, SMOOTH_SECONDS);
@@ -49,6 +77,18 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         music,
         setVolume: (volume: number) => void change(out, volume),
         setMusicVolume: (volume: number) => void change(musicVolume, volume),
+        /** How much of the room is heard next to the effects themselves, from 0 to 1. Costs nothing before. */
+        setRoom(share: number): void {
+            if (share === roomShare) return;
+            roomShare = share;
+            if (!room) {
+                room = new GainNode(context, { gain: 0 });
+                const delay = new DelayNode(context, { delayTime: ROOM.delay });
+                const answer = new ConvolverNode(context, { buffer: createRoomAnswer(context) });
+                effects.connect(delay).connect(answer).connect(room).connect(limiter);
+            }
+            change(room, share);
+        },
         /** Makes everything that isn't in front quieter for a moment, by this many dB. */
         duck(by: number, seconds: number, now = context.currentTime): void {
             duckOne(rest, by, seconds, now);

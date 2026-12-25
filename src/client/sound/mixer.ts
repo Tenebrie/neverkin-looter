@@ -1,4 +1,5 @@
 import { createMixGraph, toGain } from './mixGraph.ts';
+import { tunable } from '../tuning.ts';
 import type { Speaker, Voice } from './voices.ts';
 
 /** Voices that give way, and changes of loudness, take about this long, so that they don't click. */
@@ -7,6 +8,11 @@ const SMOOTH_SECONDS = 0.01;
 const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
 const WIDTH = 0.7;
+
+const room = tunable('sound.room', 0, {
+    ...{ least: 0, most: 1 },
+    help: 'How much of the room around them effects are heard in: 0 is none, 0.3 a street, 1 a hall',
+});
 
 export interface Mixer extends Speaker {
     /** Call when the player does something, as browsers allow no sound before. */
@@ -77,6 +83,7 @@ export function createMixer(
         start(voice) {
             const buffer = buffers.get(voice.sound);
             if (!context || !graph || !buffer) return;
+            graph.setRoom(room.value);
             const playbackRate = voice.rate;
             const source = new AudioBufferSourceNode(context, { buffer, playbackRate });
             const gain = new GainNode(context, { gain: toGain(voice.loudness) });

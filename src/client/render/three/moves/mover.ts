@@ -57,6 +57,9 @@ const FADE = { least: 24, most: 200, untilHit: 5.6, toRest: 11 };
 const FASTEST = 30;
 /** A move that goes back by more than this has begun again. Less is the server correcting it. */
 const REWOUND = 0.3;
+/** Shortly before and after a hit, and how far a hand goes sideways between them if it sweeps, in metres. */
+const SWEEP = [-0.2, 0.14];
+const LEAST_SWEEP = 0.08;
 
 /** What a move with a `heading` leans by: into where it goes, and less so backwards. */
 function getLeanShare(pose: NonNullable<ActorView['pose']>, facing: number): number {
@@ -250,6 +253,17 @@ export function createMover({
         shown: shown as Readonly<Stance>,
         get playing(): Readonly<Playing> | undefined {
             return playing;
+        },
+        /**
+         * Which way the hand goes around the body as the move in use hits: 1 to the right and -1 to the left.
+         * Undefined for one that doesn't sweep.
+         */
+        getSweep(): 1 | -1 | undefined {
+            if (!playing) return undefined;
+            const { clip, isLeft } = playing;
+            const [from, to] = SWEEP.map((at) => read(clip.tracks.handZ, at, USUAL, 0));
+            const way = ((to ?? 0) - (from ?? 0)) * (isLeft ? -1 : 1);
+            return Math.abs(way) < LEAST_SWEEP ? undefined : way > 0 ? 1 : -1;
         },
         get progress() {
             return progress;

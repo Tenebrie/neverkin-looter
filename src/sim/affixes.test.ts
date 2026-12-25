@@ -18,6 +18,7 @@ import type { Item, ItemDef, SlotDef } from './items.ts';
 import { getItemTags } from './itemTags.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
+import type { Points } from './statPoints.ts';
 import { getIncrease, getStats, isHolding } from './stats.ts';
 import type { WeaponDef } from './weapons.ts';
 import type { Actor, World } from './world.ts';
@@ -98,8 +99,8 @@ const affixes: Record<string, AffixDef> = {
         tiers: [{ level: 1, min: 20, max: 20 }],
         when: {
             text: 'Below half health',
-            holds: ({ health }) => health < 0.5,
-            stats: (value) => ({ increased: value / 100 }),
+            holds: ({ isOnLowHealth }) => isOnLowHealth,
+            stats: (value) => ({ might: value }),
         },
     }),
     ofStanding: defineAffix({
@@ -110,7 +111,7 @@ const affixes: Record<string, AffixDef> = {
         tiers: [{ level: 1, min: 8, max: 8 }],
         when: {
             text: 'Standing',
-            holds: ({ stillFor }) => stillFor >= 1,
+            holds: ({ isStationary }) => isStationary,
             stats: (value) => ({ armor: value }),
         },
     }),
@@ -140,6 +141,7 @@ const affixes: Record<string, AffixDef> = {
 };
 
 const content: Content = {
+    words: { lowHealth: 0.5, stationary: 1, recently: 4 },
     room: { width: 40, height: 40 },
     actors: {
         hero: {
@@ -274,10 +276,10 @@ describe('stats', () => {
             hands: make('gloves', { affixes: [{ id: 'ofNerve', value: 20 }] }),
         });
         const whole = getStats(content, hero);
-        expect(whole.increased).toBe(0);
+        expect(whole.might).toBe(0);
         for (let flip = 0; flip < 50; flip++) {
             hero.health = 40;
-            expect(getStats(content, hero).increased).toBeCloseTo(0.2, 10);
+            expect(getStats(content, hero).might).toBe(20);
             hero.health = 100;
             expect(getStats(content, hero)).toEqual(whole);
         }
@@ -297,11 +299,11 @@ describe('stats', () => {
                 new Map([[hero.id, { move, aim: { x: 5, y: 0 }, ...(skill && { skill }) }]]),
             );
         for (let tick = 0; tick < 30; tick++) await step({ x: 1, y: 0 });
-        expect(hero.pace).toEqual({ still: 0, moved: 30 });
+        expect(hero.pace).toMatchObject({ still: 0, moved: 30 });
         expect(getStats(content, hero).armor).toBe(0);
         // It stops at once, and remembers how long it moved before.
         for (let tick = 0; tick < 59; tick++) await step({ x: 0, y: 0 });
-        expect(hero.pace).toEqual({ still: 59, moved: 30 });
+        expect(hero.pace).toMatchObject({ still: 59, moved: 30 });
         expect(getStats(content, hero).armor).toBe(0);
         await step({ x: 0, y: 0 });
         expect(getStats(content, hero).armor).toBe(8);
@@ -320,7 +322,9 @@ describe('stats', () => {
         const hero = wearing({ hands: make('gloves', fury), feet: make('boots', fury) });
         const stats = getStats(content, hero);
         expect(stats.moreDamage).toBeCloseTo(0.44, 10);
-        expect(getIncrease({ ...stats, increased: 0.5 }, {})).toBeCloseTo(1.5 * 1.44, 10);
+        expect(
+            getIncrease(content, hero, { ...stats, might: 50 as unknown as Points }, {}),
+        ).toBeCloseTo(1.5 * 1.44, 10);
     });
 });
 

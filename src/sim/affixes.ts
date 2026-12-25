@@ -7,7 +7,7 @@ import type { BuffName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
-import type { DamageMix, DamageType, StatLine } from './stats.ts';
+import type { DamageMix, DamageType, StatLine, Stats } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
 import { getItemTags, hasTag } from './itemTags.ts';
 import type { Actor, World } from './world.ts';
@@ -34,16 +34,15 @@ export interface WornState {
 }
 
 /**
- * What the conditions of affixes go by: the wearer as it is now. Times are in seconds, and stop
- * counting at `LONGEST_FACT`.
+ * What the conditions of affixes go by: the wearer as it is now. How far each word goes is in
+ * `Content.words`, and stats of the wearer may stretch it.
  */
 export interface WearerState extends WornState {
-    /** Its health, as a share of its maximum before conditions add to it. */
-    health: number;
-    /** How long it has stood still. 0 while it moves. */
-    stillFor: number;
-    /** How long it has been moving, or moved before it stopped. */
-    movedFor: number;
+    /** Its health goes by its maximum before conditions add to it. */
+    isOnLowHealth: boolean;
+    isOnFullHealth: boolean;
+    isStationary: boolean;
+    isMoving: boolean;
     /** Whether someone else on its side is in its presence, see `Content.presence`. */
     isInGroup: boolean;
 }
@@ -62,7 +61,7 @@ export interface AffixPower {
 
 /** Stats that hold only while something about the wearer does. */
 export interface AffixCondition<State extends AffixState> {
-    /** Such as `Gain {stat} while [[stationary]].`, a line in tooltips for each of its stats. */
+    /** Such as `{stat} while [[stationary]]`, a line in tooltips for each of its stats. */
     text: string;
     holds(wearer: WearerState, state: Readonly<State>): boolean;
     stats(value: number, state: Readonly<State>): StatLine;
@@ -74,7 +73,7 @@ export interface AffixCondition<State extends AffixState> {
  * and ferocity count too.
  */
 export interface AfterDodge {
-    /** Such as `Gain {stat} for 1.5 s after dodging.`, a line in tooltips for each of its stats. */
+    /** Such as `{stat} for 1.5 s after dodging`, a line in tooltips for each of its stats. */
     text: string;
     seconds: number;
     stats(value: number): StatLine;
@@ -84,14 +83,17 @@ export interface AfterDodge {
 export interface TargetState {
     /** How many damage types' statuses it has, see `DamageTypeDef.statuses`. */
     statuses: number;
+    /** Whether it has any of this buff. */
+    has(buff: BuffName): boolean;
 }
 
 /**
- * Stats for each hit of the wearer's skills against a target for which something holds, decided as
- * the hit lands, before its critical roll. Items and strikes neither get them.
+ * Stats that count only between the wearer and an enemy for whom something holds, decided as a hit
+ * lands, before its critical roll: for hits of the wearer's skills on them, which those of items and
+ * strikes don't get, and with armor, resistances and thorns, for their hits on the wearer.
  */
 export interface Against {
-    /** Such as `Gain {stat} against enemies with a status.`, a line in tooltips for each stat. */
+    /** Such as `{stat} against [[Burning]] enemies`, a line in tooltips for each stat. */
     text: string;
     holds(target: TargetState): boolean;
     stats(value: number): StatLine;
@@ -176,7 +178,7 @@ export interface AffixDef<
     when?: AffixCondition<State>;
     /** What it adds to hits soon after a dodge. */
     afterDodge?: AfterDodge;
-    /** What it adds to hits against some targets. */
+    /** What it adds against some enemies. */
     against?: Against;
     /**
      * What it aligns the wearer with, next to what items do, see `ItemDef.types`.
@@ -530,13 +532,41 @@ export const LONGEST_FACT = 10 * TICK_RATE;
 
 type Facts = Partial<Pick<Actor, 'pace' | 'health' | 'inGroup'>>;
 
-/** The wearer's state, from the facts that the simulation keeps about it. */
-export function getWearerState(actor: Facts, maxHealth: number, worn: WornState): WearerState {
-    const { still = 0, moved = 0 } = actor.pace ?? {};
+/** The stats that stretch what words stand for, see `Content.words`. */
+type Stretches = Pick<Stats, 'lowHealthMargin' | 'fullHealthMargin' | 'stationaryLonger'>;
+
+/** Absorbs floating point error. */
+const TINY = 1e-9;
+
+/** Whether someone counts as being on low or on full health, or on neither. */
+export function describeHealth(
+    { words }: Pick<Content, 'words'>,
+    { health }: Partial<Pick<Actor, 'health'>>,
+    maxHealth: number,
+    { lowHealthMargin, fullHealthMargin }: Omit<Stretches, 'stationaryLonger'>,
+): { isOnLowHealth: boolean; isOnFullHealth: boolean } {
+    const share = maxHealth > 0 ? (health ?? maxHealth) / maxHealth : 1;
     return {
-        health: maxHealth > 0 ? (actor.health ?? maxHealth) / maxHealth : 1,
-        stillFor: still / TICK_RATE,
-        movedFor: moved / TICK_RATE,
+        isOnLowHealth: words !== undefined && share < words.lowHealth + lowHealthMargin - TINY,
+        isOnFullHealth: share >= 1 - fullHealthMargin - TINY,
+    };
+}
+
+/** The wearer's state, from the facts that the simulation keeps about it. */
+export function getWearerState(
+    content: Pick<Content, 'words'>,
+    actor: Facts,
+    maxHealth: number,
+    worn: WornState,
+    stretches: Stretches,
+): WearerState {
+    const { still = 0, moved = 0, sinceRest = LONGEST_FACT } = actor.pace ?? {};
+    const { isOnLowHealth, isOnFullHealth } = describeHealth(content, actor, maxHealth, stretches);
+    return {
+        isOnLowHealth,
+        isOnFullHealth,
+        isStationary: sinceRest / TICK_RATE <= stretches.stationaryLonger,
+        isMoving: moved > 0 && still === 0,
         isInGroup: actor.inGroup === true,
         ...worn,
     };
@@ -546,11 +576,17 @@ export function getWearerState(actor: Facts, maxHealth: number, worn: WornState)
  * Keeps the facts about how an actor moves up to date, for one of its turns. Clients do the same
  * for their own player, so both agree.
  */
-export function updatePace(actor: Actor, hasMoved: boolean): void {
-    const { still = 0, moved = 0 } = actor.pace ?? {};
-    actor.pace = hasMoved
+export function updatePace(
+    { words }: Pick<Content, 'words'>,
+    actor: Actor,
+    hasMoved: boolean,
+): void {
+    const { still = 0, moved = 0, sinceRest = LONGEST_FACT } = actor.pace ?? {};
+    const next = hasMoved
         ? { still: 0, moved: still > 0 ? 1 : Math.min(LONGEST_FACT, moved + 1) }
         : { still: Math.min(LONGEST_FACT, still + 1), moved };
+    const isResting = words !== undefined && next.still >= words.stationary * TICK_RATE;
+    actor.pace = { ...next, sinceRest: isResting ? 0 : Math.min(LONGEST_FACT, sinceRest + 1) };
     if (actor.sinceDodge === undefined) return;
     if (actor.sinceDodge >= LONGEST_FACT) delete actor.sinceDodge;
     else actor.sinceDodge++;
@@ -566,7 +602,7 @@ export function getTargetState(content: Content, target: Pick<Actor, 'buffs'>): 
         const buffs = [def?.ailment, ...(def?.statuses ?? [])];
         return buffs.some((buff) => buff !== undefined && (target.buffs[buff]?.stacks ?? 0) > 0);
     }).length;
-    return { statuses };
+    return { statuses, has: (buff) => (target.buffs[buff]?.stacks ?? 0) > 0 };
 }
 
 /** What an affix on an item remembers now, or what it starts from. */

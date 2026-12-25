@@ -480,6 +480,34 @@
                 bottom: -1px;
                 font: 700 11px system-ui;
             }
+            /* What a skill is every other time, below all about it, see `showSkill`. */
+            .tooltip .stats + .name {
+                margin-top: 14px;
+            }
+            /* A buildup that waits for the end of what it led to, see `lockBadge.ts`. */
+            .lock-badge {
+                position: absolute;
+                right: -4px;
+                bottom: -4px;
+                box-sizing: border-box;
+                width: 15px;
+                height: 15px;
+                border: 1px solid rgb(255 255 255 / 45%);
+                border-radius: 50%;
+                background: #0c0a1a;
+            }
+            #target .guard .lock-badge svg,
+            .lock-badge svg {
+                position: absolute;
+                inset: 1px;
+                width: auto;
+                height: auto;
+                fill: #fff;
+                filter: none;
+            }
+            #target .guard:has(.lock-badge) > svg {
+                opacity: 0.6;
+            }
             #target .guard:hover {
                 border-color: #fff;
             }

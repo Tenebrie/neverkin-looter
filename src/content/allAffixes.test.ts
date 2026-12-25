@@ -15,6 +15,7 @@ import { getItemDef } from '../sim/items.ts';
 import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
+import { againstStatus } from './affixes/againstStatus.ts';
 import { affixes } from './allAffixes.ts';
 import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
@@ -65,7 +66,10 @@ const AHEAD = [
     ...['quickcharge', 'sharing', 'retorting'].flatMap((id) =>
         ['back', 'waist', 'legs'].map((slot) => `${id}: supporting on ${slot}`),
     ),
-    'festering: nature on weapon',
+    ...['festering', 'mightAgainstPoisoned', 'precisionAgainstPoisoned'].map(
+        (id) => `${id}: nature on weapon`,
+    ),
+    'ferocityAgainstPoisoned: nature on weapon',
 ];
 
 it('asks only for tags that some item in that slot has or can be given', () => {
@@ -151,6 +155,8 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
             ...['supportingOneHanded', 'supportingTwoHanded'],
+            ...['ofTheLastStand', 'ofTheCorneredRat', 'ofTheEarlyBird', 'ofMorningCoffee'],
+            ...['ofCleanSheets', ...Object.keys(againstStatus)],
         ].sort(),
     );
     const item = { id: 1, kind: 'quiltedVest' };

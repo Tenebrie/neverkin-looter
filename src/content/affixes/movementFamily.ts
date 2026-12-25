@@ -27,7 +27,7 @@ export const purposeful = defineAffix({
     stats: () => ({ movementSpeed: 0.2 }),
     when: {
         text: '{stat} while moving',
-        holds: ({ stillFor, movedFor }) => movedFor > 0 && stillFor === 0,
+        holds: ({ isMoving }) => isMoving,
         stats: (value) => ({ haste: value }),
     },
 });

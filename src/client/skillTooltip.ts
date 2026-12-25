@@ -3,7 +3,8 @@ import type { Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getLevel, getOpeningLevel } from '../sim/levels.ts';
 import type { SkillName } from '../sim/names.ts';
-import { getRecharge, getVariation, getVariations, hasWeapon } from '../sim/skills.ts';
+import { getRecharge, getVariation, hasWeapon, listVariationsInTurn } from '../sim/skills.ts';
+import { getVariations } from '../sim/skillVariations.ts';
 import type { Growth, Power, StatName } from '../sim/stats.ts';
 import {
     getGrowth,
@@ -89,7 +90,8 @@ function getShownValues(
     const mix = getSkillMix(content, player, skill);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
-            if (name in scales) return [name, Math.round(value * getIncrease(stats, mix))];
+            if (name in scales)
+                return [name, Math.round(value * getIncrease(content, player, stats, mix))];
             // Not an amount of damage, such as a radius.
             return [name, growth[name] ? Number(value.toFixed(1)) : value];
         }),
@@ -246,7 +248,7 @@ function fillTooltip(
     for (const [label, value] of getSkillStats(def, pace)) row(label, value);
 }
 
-/** Writes everything about a skill, in the variation that its user has now. */
+/** Writes everything about a skill, in the variations that its user has now. */
 export function showSkill(
     tooltip: HTMLElement,
     content: Content,
@@ -266,6 +268,12 @@ export function showSkill(
     ];
     const turns = getSkillTurns(content, player, skill);
     fillTooltip(tooltip, content, def.name ?? skill, def, turns, pace, obstacles);
+    // With another kind of weapon in the other hand, it is something else every other time.
+    const other = listVariationsInTurn(content, player, listed).find((one) => one !== skill);
+    if (other === undefined) return;
+    const otherDef = getSkillDef(content, other);
+    create('name', tooltip, `In turns with ${otherDef.name ?? other}`);
+    appendDescription(tooltip, content, otherDef, getSkillTurns(content, player, other));
 }
 
 /** What texts about someone's skills depend on: what they wear, buffs that change stats, and their level. */

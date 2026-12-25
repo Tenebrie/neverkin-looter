@@ -33,6 +33,7 @@ export type {
     SkillDef,
     SkillValues,
     Think,
+    WordLimits,
 } from './content.ts';
 export { HARMFUL_TYPES } from './stats.ts';
 export type {

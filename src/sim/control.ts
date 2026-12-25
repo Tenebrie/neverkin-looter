@@ -36,7 +36,7 @@ export function controlActor(
     act(actor, wanted, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
-        updatePace(actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
+        updatePace(content, actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
 }
 
 /** What wears off in a second, in radians, so that only quick turning adds up. */

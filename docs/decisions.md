@@ -190,7 +190,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   stays in its slot, and `hasNeeds` refuses it for server, prediction and skill bar alike. Bare hands
   count as melee.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
-  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
+  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. With a weapon for
+  each, such as a sword and a pistol, `getNextSkill` has them take turns by `Actor.swings`. A slot's
   variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
 - **Each value of a skill says what it grows with, and the skill as a whole doesn't.** `scales` names
   `attack`, `spell` or `weapon`, which leaves it to the weapon in hand, see `getScales`. Whether a skill
@@ -348,6 +349,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `transient` is forgotten when the item comes off, when what the affix needs is gone, on death, and
   when a world is loaded, see `lostAffixes.ts`. Others hear
   what someone wears has rolled, but not what it remembers.
+- **Words such as low health, stationary and recently have one meaning,** `Content.words`, which stats of the
+  wearer may stretch (`lowHealthMargin`, `recentlyLonger` and so on). Affixes ask for `isOnLowHealth`
+  or `isStationary` and never compare numbers themselves, so whatever stretches a word works for all of them.
+- **A buildup beyond what it takes can wait:** the attacker's `buildUpKept` leaves a share of it, which is locked
+  while its effect lasts, see `isLocked`. What is locked neither grows nor runs out.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
 - **A killing blow belongs to all who hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by

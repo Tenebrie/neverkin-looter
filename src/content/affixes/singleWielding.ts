@@ -8,7 +8,7 @@ const singleWielding = {
     rollsOn: { weapon: ['singleWielding'] },
     tiers: [{ level: 1, min: 12, max: 18 }],
 } as const satisfies AffixFamily;
-const text = 'Gain {stat} while your off-hand is empty';
+const text = '{stat} while your off-hand is empty';
 
 export const poised = defineAffix({
     ...singleWielding,
@@ -44,7 +44,7 @@ export const ofTheFreeHand = defineAffix({
     family: 'freeHand',
     shelved: true,
     when: {
-        text: 'Deal {stat} while your off-hand is empty.',
+        text: '{stat} while your off-hand is empty',
         holds: ({ isSingleWielding }) => isSingleWielding,
         stats: (value) => ({ moreDamage: value / 100 }),
     },

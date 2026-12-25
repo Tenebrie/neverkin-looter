@@ -6,6 +6,7 @@ import type { ActorDef, Content, SkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { BodyDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
+import type { Points } from './statPoints.ts';
 import {
     getAttackDamage,
     getAlignment,
@@ -277,11 +278,11 @@ describe('stats', () => {
         const { player } = setup();
         const stats = {
             ...getStats(content, player),
-            increased: 0.1,
+            might: 10 as unknown as Points,
             fireIncreased: 0.4,
         };
-        expect(getIncrease(stats, { fire: 0.5, cold: 0.5 })).toBeCloseTo(1.3);
-        expect(getIncrease(stats, { cold: 1 })).toBeCloseTo(1.1);
+        expect(getIncrease(content, player, stats, { fire: 0.5, cold: 0.5 })).toBeCloseTo(1.3);
+        expect(getIncrease(content, player, stats, { cold: 1 })).toBeCloseTo(1.1);
     });
 });
 

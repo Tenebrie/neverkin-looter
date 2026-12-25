@@ -39,9 +39,16 @@ pieces 2×2; back pieces 3×2.
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
-- **Flat values, not percentages,** for precision, ferocity, haste and Healing Power (the user, 2026-12-24), so that they can
+- **Flat values, not percentages,** for might, precision, ferocity, haste and Healing Power (the user, 2026-12-24), so that they can
   scale into the endgame. They are points: one is 1% at level 1, and it takes twice as many every ten levels
   of whoever has them. What a class has by nature stays the same at every level. Other percentages stay.
+- **Might** is the general stat for increased damage (the user, 2026-12-25). It is a rating like precision, and adds
+  up with other increases, while "more" multiplies.
+- **Stats against a status** (`againstStatus.ts`) fill the pool until there are more interesting affixes. Each
+  stat is a family. Those that attack are on weapons and gloves, those that defend on armor. A status that
+  takes away control gives twice as much, as it is harder to get.
+- **Wording:** a line begins with what it gives, without "Gain". What an affix opens its item to comes last. Values are whole
+  numbers, also with Affix Power.
 - **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
 - **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,
   for trade-offs such as "and 6% more damage".

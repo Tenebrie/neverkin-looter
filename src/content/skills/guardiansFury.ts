@@ -1,4 +1,4 @@
-import type { BuffDef, SelfContext, Vec2 } from '../../sim/api.ts';
+import type { BuffDef, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SAP_THEME } from '../treeSap.ts';
 
@@ -6,12 +6,10 @@ const COST = 5;
 /** The part of its reach beyond which a slash is at its strongest. */
 const EDGE = 0.7;
 
-const getCost = ({ stacksOf }: Pick<SelfContext, 'stacksOf'>) => COST + stacksOf('fury');
-
 /** How many slashes she has made in a row. It ends soon after the last one. */
 export const fury: BuffDef = {
     name: 'Guardian’s Fury',
-    description: 'Each slash reaches further than the last, and costs 1 more sap.',
+    description: 'Each slash reaches further than the last.',
     onlyWhereMarked: true,
     icon: 'M3 3 C12 2 20 7 21 17 C17 10 11 7 3 7 Z M3 10 C9 10 13.5 13 15 20 C11.5 16 8 14 3 14 Z',
     theme: SAP_THEME,
@@ -24,7 +22,7 @@ export const fury: BuffDef = {
 export const guardiansFury = definePlayerSkill({
     name: 'Guardian’s Fury',
     description: ({ damage, edge, growth }) =>
-        `Hold to slash everyone in front of you for ${damage} damage, over and over. Enemies at the far edge take another ${edge}.\nEach slash in a row reaches ${growth}% further.\nCosts ${COST} sap, and 1 more for each slash in a row.`,
+        `Hold to slash everyone in front of you for ${damage} damage, over and over. Enemies at the far edge take another ${edge}.\nEach slash in a row reaches ${growth}% further.\nCosts ${COST} sap.`,
     icon: fury.icon ?? '',
     theme: SAP_THEME,
     vfx: {
@@ -42,10 +40,10 @@ export const guardiansFury = definePlayerSkill({
     // The growth is in percent.
     values: { damage: 1.5, edge: 2.5, growth: 8 },
     reachBy: ({ growth }, { stacksOf }) => 1 + (growth / 100) * stacksOf('fury'),
-    canUse: (self) => self.stacksOf('sap') >= getCost(self),
-    getReadiness: (self) => Math.min(1, self.stacksOf('sap') / getCost(self)),
+    canUse: (self) => self.stacksOf('sap') >= COST,
+    getReadiness: (self) => Math.min(1, self.stacksOf('sap') / COST),
     changeSelf(self) {
-        self.take('sap', getCost(self));
+        self.take('sap', COST);
         self.give('fury');
     },
     execute(ctx) {

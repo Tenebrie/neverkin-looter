@@ -42,7 +42,7 @@ const wait = (actor: Someone, seconds: number) => {
 it('resists many tiny hits as it does one hit of the same size', () => {
     // One stack of buildup in all, against someone who takes away all of it.
     const ox = spawn('ox');
-    for (let hit = 0; hit < 100; hit++) buildUpTo(content, ox, 'thrown', 1, 0.01);
+    for (let hit = 0; hit < 100; hit++) buildUpTo(content, ox, 'thrown', 1, { amount: 0.01 });
     expect(getComposure(content, ox, 'thrown')).toBeGreaterThan(99);
     expect(ox.buffs).not.toHaveProperty('thrown');
 });

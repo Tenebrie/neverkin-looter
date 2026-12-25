@@ -26,6 +26,8 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     arc?: number;
     /** An actor to move along with, and for how many ticks. */
     follow?: { actor: number; ticks: number };
+    /** Who does it, by id. */
+    user?: number;
     /** Of whoever does it. */
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
@@ -136,6 +138,7 @@ function describeSkill(
         effects.push({
             ...shared,
             style: vfx.cast,
+            user: actor,
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         });

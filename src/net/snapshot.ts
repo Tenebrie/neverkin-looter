@@ -316,6 +316,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             action?.heading ?? -1,
             actor.inGroup ? 1 : 0,
             action?.ally ?? -1,
+            actor.pace?.sinceRest ?? 0,
         ];
     };
 
@@ -650,7 +651,7 @@ export function createSnapshotDecoder() {
             ...(inventory && { inventory }),
             ...(account && { account: account.id }),
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
-            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
+            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19), sinceRest: at(26) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(at(21) >= 0 && { experience: at(21) }),
             ...(at(22) >= 0 && { swings: at(22) }),

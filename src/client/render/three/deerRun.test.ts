@@ -117,6 +117,16 @@ it.each<[string, (time: number) => [number, number]]>([
     expect(most, `at ${at.toFixed(2)} s, in a run ${run.toFixed(2)}`).toBeLessThan(0.35);
 });
 
+it('takes all of her legs along through a portal, whatever moment of her stride it is', () => {
+    for (let moment = 0; moment < 40; moment++) {
+        const { go } = setup();
+        for (let i = 0; i < 60 + moment; i++) go(7, 0);
+        go(1000 / STEP, 0);
+        const hooves = Array.from({ length: 90 }, () => go(0, 0)).at(-1)!;
+        for (const hoof of hooves) expect(hoof.y, `after ${moment} frames`).toBeLessThan(0.05);
+    }
+});
+
 /** The furthest that a hoof on the ground slides in a frame while she sets off and stops again. */
 function measureSlip(startsAt: number, seconds: number) {
     const { go } = setup();

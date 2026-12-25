@@ -2,7 +2,7 @@ import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed } from './actorStats.ts';
-import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
+import { giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -325,7 +325,7 @@ export function createAbilities(
         };
 
         const stats = getStats(content, user);
-        const increase = getIncrease(stats, types);
+        const increase = getIncrease(content, user, stats, types);
 
         /**
          * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
@@ -358,7 +358,10 @@ export function createAbilities(
             hit = next?.stats ?? hit;
             const critical = roll < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
-            const more = hit === stats || increase <= 0 ? 1 : getIncrease(hit, types) / increase;
+            const more =
+                hit === stats || increase <= 0
+                    ? 1
+                    : getIncrease(content, user, hit, types) / increase;
             const dealt = getDamageDealt(content, user) * strength;
             const added = Object.entries(next?.damage ?? {}) as [DamageType, number][];
             return {
@@ -367,7 +370,7 @@ export function createAbilities(
                 added: Object.fromEntries(
                     added.map(([type, amount]) => [
                         type,
-                        amount * getIncrease(hit, { [type]: 1 }) * dealt,
+                        amount * getIncrease(content, user, hit, { [type]: 1 }) * dealt,
                     ]),
                 ),
             };
@@ -417,7 +420,7 @@ export function createAbilities(
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
             const dealt = getDamageDealt(content, user) * ability.share * strength;
-            const amount = baseAmount * getIncrease(hit, types) * dealt;
+            const amount = baseAmount * getIncrease(content, user, hit, types) * dealt;
             combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,
                 critical,
@@ -612,6 +615,7 @@ export function createAbilities(
                 giveBuff(content, target, buff, user.id, {
                     stacks,
                     thorns,
+                    kept: getKeptBuildUp(content, user),
                     ...(healing !== undefined && {
                         healing: countHealing(content, user, healing),
                     }),

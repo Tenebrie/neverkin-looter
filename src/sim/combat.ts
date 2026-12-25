@@ -233,6 +233,7 @@ export function createCombat(
         const boosted = whole * harm;
         const landed = { ...attack, critical, types };
         const taken = defended ? boosted : boosted * getDamageTaken(content, target);
+        const from = world.actors.find(({ id }) => id === source);
         const {
             dealt: amount,
             shielded,
@@ -242,7 +243,9 @@ export function createCombat(
             broken,
             parts,
             barrierBroken,
-        } = defended ? passDefences(taken, types) : defend(content, world, target, taken, types);
+        } = defended
+            ? passDefences(taken, types)
+            : defend(content, world, target, taken, types, from);
         loseHealth(target, amount - shielded);
         emit({
             type: 'hit',

@@ -35,7 +35,7 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     const amounts = [0, 1].map((turn) => {
         const mix = getSkillMix(content, own, 'aerialVolley');
         const { damage = 0 } = getSkillValues(content, own, 'aerialVolley', 0.5, turn);
-        return Math.round(damage * getIncrease(getStats(content, own), mix));
+        return Math.round(damage * getIncrease(content, own, getStats(content, own), mix));
     });
     expect(amounts[0]).not.toBe(amounts[1]);
     const text = (await slot.locator('.tooltip').textContent()) ?? '';

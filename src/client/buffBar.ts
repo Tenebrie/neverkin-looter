@@ -1,9 +1,11 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
+import { isLocked } from '../sim/buffs.ts';
 import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
+import { showLockBadge } from './lockBadge.ts';
 import { makePinnable } from './tooltipPin.ts';
 
 /** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
@@ -85,6 +87,7 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     stacks,
                     secondsLeft: Math.ceil(ticksLeft / TICK_RATE),
                     isNext: getBuffDef(content, name).tile === 'nextCard',
+                    isWaiting: isLocked(content, { buffs }, name),
                 }))
                 .sort(
                     (a, b) => Number(a.isNext) - Number(b.isNext) || a.name.localeCompare(b.name),
@@ -103,7 +106,7 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 [resources, []],
                 [others, []],
             ]);
-            for (const { name, stacks, secondsLeft } of visible) {
+            for (const { name, stacks, secondsLeft, isWaiting } of visible) {
                 const {
                     tile: kind,
                     maxStacks = 1,
@@ -124,12 +127,13 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     order.get(row)?.push(tile.element);
                     if (isGauge)
                         tile.element.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
+                    showLockBadge(tile.element, isWaiting);
                     // Many stacks are an amount, which a number would only clutter, unless players go by it.
                     const isCounted = showsAmount || (stacks > 1 && maxStacks < 10);
                     const showsStacks = !isCard && !isGauge && isCounted;
                     setText(tile.stacks, showsStacks ? `${stacks}` : '');
                     // Stacks that end one by one have no one time, and their number says how it goes.
-                    const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone;
+                    const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone && !isWaiting;
                     setText(tile.time, hasTime ? `${secondsLeft}` : '');
                 }
             }

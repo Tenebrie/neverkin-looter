@@ -464,5 +464,17 @@ export function createPerson(
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };
-    return { body, figure, hips, legs, stance, chest, sway, wear, hold: weapons.hold, anchors };
+    return {
+        body,
+        figure,
+        hips,
+        legs,
+        stance,
+        chest,
+        sway,
+        wear,
+        getSweep: () => weapons.mover.getSweep(),
+        hold: weapons.hold,
+        anchors,
+    };
 }

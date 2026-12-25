@@ -117,14 +117,16 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         if (countPoints(stats.haste) !== 0) line(offence, 'Haste', inPoints('haste'));
         // One number for what all damage is multiplied by. Increases add up, and more damage multiplies.
         const more = listSources(content, player, 'moreDamage');
-        if (stats.increased !== 0 || more.length > 0)
+        const might = getPointShare(content, player, stats.might);
+        if (might !== 0) line(offence, 'Might', inPoints('might'));
+        if (might !== 0 || more.length > 0)
             line(
                 offence,
                 'Damage',
-                formatStat('increased', (1 + stats.increased) * (1 + stats.moreDamage) - 1),
+                formatStat('moreDamage', (1 + might) * (1 + stats.moreDamage) - 1),
                 more.length > 0
                     ? [
-                          `${formatStat('increased', stats.increased)} increased`,
+                          `${formatStat('moreDamage', might)} from Might`,
                           ...more.map(
                               ({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`,
                           ),

@@ -1,4 +1,5 @@
 import { getMaxHealth, getName, getSize, getTitle } from '../sim/actorStats.ts';
+import { isLocked } from '../sim/buffs.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, getBuffDef } from '../sim/content.ts';
 import { getArmor } from '../sim/defences.ts';
@@ -20,6 +21,7 @@ import type { ScreenRect } from './render/renderer.ts';
 import { getBuffMeter } from './buffMeters.ts';
 import { create, css } from './elements.ts';
 import { appendKeywordText, createKeywordTile, getKeyword, getKeywords } from './keywords.ts';
+import { showLockBadge } from './lockBadge.ts';
 import { getTypeName } from './statText.ts';
 
 /** How far from a body the pointer may be and still be on it, in pixels. */
@@ -241,7 +243,8 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const { seconds, name: called, icon, maxStacks = 1 } = def;
             const isShown = seconds !== undefined && called !== undefined && icon !== undefined;
             const filled = def.tile === 'meter' ? stacks / maxStacks : undefined;
-            return isShown ? [{ name: called, stacks, filled }] : [];
+            const isWaiting = isLocked(content, actor, buff);
+            return isShown ? [{ name: called, stacks, filled, isWaiting }] : [];
         });
         const title = isFriend
             ? getName(content, actor)
@@ -278,6 +281,8 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         stacks: number;
         /** From 0 to 1, if it is something that fills up. */
         filled: number | undefined;
+        /** It neither grows nor fades, as what it leads to lasts. */
+        isWaiting: boolean;
     }
     const drawConditions = (conditions: readonly Condition[]) => {
         for (const [name, tile] of passingTiles) {
@@ -285,7 +290,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             tile.remove();
             passingTiles.delete(name);
         }
-        for (const { name, stacks, filled } of conditions) {
+        for (const { name, stacks, filled, isWaiting } of conditions) {
             let tile = passingTiles.get(name);
             if (!tile) {
                 const keyword = getKeyword(keywords, name);
@@ -298,6 +303,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
                 passingTiles.set(name, tile);
             }
             tile.style.setProperty('--part', `${((filled ?? 0) * 100).toFixed(1)}%`);
+            showLockBadge(tile, isWaiting);
             const count = tile.querySelector('.stacks');
             const isCounted = filled === undefined && stacks > 1 && stacks < 10;
             if (count) count.textContent = isCounted ? `${stacks}` : '';

@@ -1,13 +1,21 @@
 import type { BuffName, SkillName } from './names.ts';
 import type { TargetState } from './affixes.ts';
-import { findAffixDef, getAlteredDef, getWearerState, readAffixState } from './affixes.ts';
+import {
+    describeHealth,
+    findAffixDef,
+    getAlteredDef,
+    getWearerState,
+    readAffixState,
+} from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import { getPressedAs, getVariations } from './skillVariations.ts';
 import type { Points, PointStat } from './statPoints.ts';
+import { getPointShare } from './statPoints.ts';
 import type { WeaponDef } from './weapons.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
@@ -68,8 +76,8 @@ export type StatName =
     | 'attackDamage'
     /** Flat. Spells deal a share of it. */
     | 'spellPower'
-    /** A share more damage of every kind. */
-    | 'increased'
+    /** In points, for more damage of every kind, which adds up with other increases, see `getIncrease`. */
+    | 'might'
     /** A share more damage, after increases, which multiplies with other sources of it. */
     | 'moreDamage'
     | IncreaseStat
@@ -95,6 +103,17 @@ export type StatName =
     | 'stealth'
     /** A share more of the status that its hits of a type build up, such as burning for fire. */
     | BuildUpStat
+    /** The share of a buildup beyond what it takes that stays for the next time, see `buildUpTo`. */
+    | 'buildUpKept'
+    // These stretch what words stand for, see `Content.words`.
+    /** Seconds longer that what happened counts as recent. */
+    | 'recentlyLonger'
+    /** Seconds that it still counts as stationary once it moves. */
+    | 'stationaryLonger'
+    /** The share of health that may be missing from full health. The best of several counts. */
+    | 'fullHealthMargin'
+    /** The share of maximum health by which low health begins earlier. The best of several counts. */
+    | 'lowHealthMargin'
     /** Added to maximum health. */
     | 'health'
     /** Against physical and kinetic hits, better against small ones. */
@@ -129,7 +148,7 @@ type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
 const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     attackDamage: 0,
     spellPower: 0,
-    increased: 0,
+    might: 0,
     moreDamage: 0,
     criticalChance: 0,
     criticalDamage: 0,
@@ -141,6 +160,11 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     movementSpeed: 0,
     dodgeRecovery: 0,
     stealth: 0,
+    buildUpKept: 0,
+    recentlyLonger: 0,
+    stationaryLonger: 0,
+    fullHealthMargin: 0,
+    lowHealthMargin: 0,
     health: 0,
     armor: 0,
     barrier: 0,
@@ -170,15 +194,21 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'barrier',
     'barrierSooner',
     'naturalHealthRecovery',
+    'might',
     'precision',
     'ferocity',
     'haste',
     'healingPower',
     'thorns',
+    'recentlyLonger',
+    'stationaryLonger',
 ]);
 
 /** Stats that multiply across sources instead of adding up: 20% more and 20% more are 44% more. */
 export const MORE_STATS: ReadonlySet<StatName> = new Set(['moreDamage']);
+
+/** Stats of which only the best source counts. */
+const BEST_STATS: ReadonlySet<StatName> = new Set(['fullHealthMargin', 'lowHealthMargin']);
 
 export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resistance`;
 
@@ -193,11 +223,12 @@ const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
 /** Stats to add more to, all of them as plain numbers. */
 const copyStats = (stats: Stats) => ({ ...stats }) as unknown as Record<string, number>;
 
-/** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply instead. */
+/** Adds a stat line to a sum, `times` over. Those in `MORE_STATS` multiply, and of others the best counts. */
 function addStats(sum: Record<string, number>, line: StatLine | undefined, times = 1): void {
     for (const [name, value] of Object.entries(line ?? {})) {
         if (MORE_STATS.has(name as StatName))
             sum[name] = (1 + sum[name]!) * (1 + value) ** times - 1;
+        else if (BEST_STATS.has(name as StatName)) sum[name] = Math.max(sum[name]!, value);
         else sum[name]! += value * times;
     }
 }
@@ -314,7 +345,8 @@ export function isHolding(content: Content, actor: Wearer, item: Item, id: strin
     if (def?.needs && !def.needs(worn)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
-    const wearer = getWearerState(actor, getMaxHealthFrom(content, actor, steady), worn);
+    const maxHealth = getMaxHealthFrom(content, actor, steady);
+    const wearer = getWearerState(content, actor, maxHealth, worn, steady);
     return def.when.holds(wearer, readAffixState(def, item, id));
 }
 
@@ -328,9 +360,11 @@ export function getStats(content: Content, actor: Wearer): Stats {
     const live = getLiveAffixes(listWornAffixes(content, actor));
     if (live.length === 0) return steady;
     const wearer = getWearerState(
+        content,
         actor,
         getMaxHealthFrom(content, actor, steady),
         getWornState(content, actor),
+        steady,
     );
     let key = '';
     const holding = live.map(({ item, id, def }) => {
@@ -375,9 +409,16 @@ export function getAfterDodgeStats(
     return sum as unknown as Stats | undefined;
 }
 
+/** Whether someone is on low health, wherever that begins for them. */
+export function isOnLowHealth(content: Content, actor: Actor): boolean {
+    const stats = getStats(content, actor);
+    return describeHealth(content, actor, getMaxHealthFrom(content, actor, stats), stats)
+        .isOnLowHealth;
+}
+
 /**
- * Its stats for one hit against a target as it is now: these, and what its affixes add against
- * such a target, see `AffixDef.against`. Nothing if none of them do.
+ * Its stats for one hit on a target as it is now, or from them: these, and what its affixes add
+ * against such an enemy, see `AffixDef.against`. Nothing if none of them do.
  */
 export function getAgainstStats(
     content: Content,
@@ -479,6 +520,17 @@ const getWeaponInTurn = (content: Content, actor: Wielder, skill: SkillName, tur
     return weapons[turn % Math.max(1, weapons.length)]?.weapon;
 };
 
+/** All weapons that take turns as a skill is used again and again, also with variations for either. */
+function listWeaponsInTurn(content: Content, actor: Wielder, skill: SkillName | undefined) {
+    const own = getWeaponsFor(content, actor, skill) ?? [];
+    if (skill === undefined || own.length === 0 || !content.skills[skill]) return own;
+    const variations = getVariations(content, getPressedAs(content, skill));
+    if (variations.length === 1 || !variations.every((one) => usesWeapons(content, one)))
+        return own;
+    const used = variations.flatMap((one) => getWeaponsFor(content, actor, one) ?? []);
+    return getWeapons(content, actor).filter((weapon) => used.includes(weapon));
+}
+
 /** How much faster two weapons swing than one. */
 export const TWO_WEAPONS_SPEED = 1.3;
 
@@ -488,7 +540,7 @@ export const TWO_WEAPONS_SPEED = 1.3;
  */
 export function getWeaponSpeed(content: Content, actor: Wearer, skill?: SkillName): number {
     const faster = Math.max(0.1, 1 + getStats(content, actor).weaponSpeed);
-    const weapons = getWeaponsFor(content, actor, skill) ?? [];
+    const weapons = listWeaponsInTurn(content, actor, skill);
     if (weapons.length === 0) return faster;
     const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
     return faster * (weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean);
@@ -720,9 +772,17 @@ export function getSkillValues(
     return resolved;
 }
 
-/** How much more damage a hit of this mix deals: what its user's stats increase, then what multiplies. */
-export function getIncrease(stats: Stats, mix: DamageMix): number {
-    let increase = 1 + stats.increased;
+/**
+ * How much more damage a hit of this mix deals with these stats: might and what increases its types add up,
+ * and then comes what multiplies.
+ */
+export function getIncrease(
+    content: Pick<Content, 'levels'>,
+    actor: Pick<Actor, 'experience'>,
+    stats: Stats,
+    mix: DamageMix,
+): number {
+    let increase = 1 + getPointShare(content, actor, stats.might);
     for (const [type, share] of Object.entries(mix) as [DamageType, number][])
         increase += stats[`${type}Increased`] * share;
     return Math.max(0, increase) * Math.max(0, 1 + stats.moreDamage);

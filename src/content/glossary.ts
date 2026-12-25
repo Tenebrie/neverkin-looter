@@ -1,6 +1,6 @@
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
 import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE } from '../sim/api.ts';
-import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
+import { PRESENCE, words } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -73,7 +73,7 @@ const HEALING_ICON =
     'M9.5 21 C4 16.4 1 13.2 1 9.6 A4.4 4.4 0 0 1 9.5 7.6 A4.4 4.4 0 0 1 18 9.6 C18 13.2 15 16.4 9.5 21 Z ' +
     'M18.4 1 L20.8 1 L20.8 3.6 L23.4 3.6 L23.4 6 L20.8 6 L20.8 8.6 L18.4 8.6 L18.4 6 L15.8 6 L15.8 3.6 L18.4 3.6 Z';
 
-/** What a point of precision, ferocity, haste or Healing Power is worth. */
+/** What a point of might, precision, ferocity, haste or Healing Power is worth. */
 const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
 
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
@@ -100,6 +100,12 @@ export const glossary = {
             'How fast weapons are. Attacks and other skills that use them are that much faster, and two weapons are faster than one.',
         icon: ATTACK_SPEED_ICON,
         iconColor: 0xaab2d6,
+    },
+    might: {
+        name: 'Might',
+        description: `Raises all damage you deal. It adds up with everything else that raises it, while [[more]] damage multiplies. ${POINTS}`,
+        // It is a word of its own.
+        onlyWhereMarked: false,
     },
     precision: {
         name: 'Precision',
@@ -242,7 +248,12 @@ export const glossary = {
     },
     lowHealth: {
         name: 'Low Health',
-        description: `Below ${LOW_HEALTH * 100}% of maximum health.`,
+        description: `Below ${words.lowHealth * 100}% of maximum health, unless something of yours says otherwise.`,
+        isPlainWord: true,
+    },
+    fullHealth: {
+        name: 'Full Health',
+        description: 'With no health missing, unless something of yours says otherwise.',
         isPlainWord: true,
     },
     stationary: {
@@ -273,7 +284,7 @@ export const glossary = {
     },
     recently: {
         name: 'Recently',
-        description: `Within the last ${RECENTLY} s.`,
+        description: `Within the last ${words.recently} s.`,
         isPlainWord: true,
         onlyWhereMarked: true,
     },

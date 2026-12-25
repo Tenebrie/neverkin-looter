@@ -40,6 +40,7 @@ const recordBuildUp = (type: DamageType, buildUp: number) => (buildUps[type] ??=
 let barrierChanges: string[] = [];
 
 const content: Content = {
+    words: { lowHealth: 0.5, stationary: 1, recently: 4 },
     room: { width: 40, height: 40 },
     actors: {
         hero: {

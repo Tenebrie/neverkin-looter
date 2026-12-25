@@ -429,6 +429,7 @@ const createDancerOf =
             body,
             materials: [painted, silk],
             anchors,
+            getSweep: person.getSweep,
             hold: person.hold,
             sway(clock, step, flash, given, _health, worn = 1) {
                 person.sway(clock, step, flash, given);

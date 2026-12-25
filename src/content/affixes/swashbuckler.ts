@@ -45,7 +45,7 @@ const showOff = (name: string, called: string, to: AffixPower['to'], details?: s
             {
                 text: `${POWER} for this item`,
                 to: 'thisItem',
-                share: (value) => value / 200,
+                share: (value) => Math.round(value / 2) / 100,
             },
             {
                 text: `${POWER} for your ${called}`,

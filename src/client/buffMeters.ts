@@ -1,3 +1,4 @@
+import { isLocked } from '../sim/buffs.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
@@ -9,17 +10,33 @@ export interface BuffMeter {
     color: number;
 }
 
-/** The fullest buff that shows as a meter under the health bar, see `BuffVfx.meter`. */
+/** How bright the meter is of one that only waits, compared with others. */
+const WAITING = 0.4;
+
+const dim = (color: number): number =>
+    [16, 8, 0].reduce(
+        (sum, bits) => sum + (Math.round(((color >> bits) & 255) * WAITING) << bits),
+        0,
+    );
+
+/**
+ * The fullest buff that shows as a meter under the health bar, see `BuffVfx.meter`. One that is locked, as
+ * what it leads to lasts, shows only if there is no other, and is dimmer.
+ */
 export function getBuffMeter(
     content: Content,
     { buffs }: Pick<Actor, 'buffs'>,
 ): BuffMeter | undefined {
     let fullest: BuffMeter | undefined;
+    let waiting: BuffMeter | undefined;
     for (const [name, { stacks }] of Object.entries(buffs)) {
         const { vfx, theme, maxStacks = 1 } = getBuffDef(content, name);
         if (!vfx?.meter || stacks <= 0) continue;
         const value = Math.min(1, stacks / maxStacks);
-        if (value > (fullest?.value ?? 0)) fullest = { value, color: theme?.main ?? 0xffffff };
+        const color = theme?.main ?? 0xffffff;
+        if (isLocked(content, { buffs }, name)) {
+            if (value > (waiting?.value ?? 0)) waiting = { value, color: dim(color) };
+        } else if (value > (fullest?.value ?? 0)) fullest = { value, color };
     }
-    return fullest;
+    return fullest ?? waiting;
 }

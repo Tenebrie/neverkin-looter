@@ -245,6 +245,8 @@ export interface EffectView {
     radius: number;
     /** Of whoever it is on, if anyone. */
     height?: number;
+    /** Who does it, by id, if anyone. */
+    user?: number;
     /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
     follows?: number;
     /** The full angle, in radians. */

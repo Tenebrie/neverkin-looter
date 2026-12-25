@@ -1,9 +1,10 @@
 import type { TakenHit } from './actorHooks.ts';
 import { getRadius } from './actorStats.ts';
+import { getTargetState } from './affixes.ts';
 import type { Combat } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
-import { getStats } from './stats.ts';
+import { getAgainstStats, getStats } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 /**
@@ -28,7 +29,12 @@ export function createThorns(content: Content, world: World, combat: () => Comba
                 answers.set(id, Math.max(answers.get(id) ?? 0, thorns));
             const [x, y] = [by.position.x - actor.position.x, by.position.y - actor.position.y];
             const isClose = Math.hypot(x, y) <= MELEE_REACH + getRadius(content, by);
-            if (isClose && actor.health > 0) answer(actor.id, getStats(content, actor).thorns);
+            if (isClose && actor.health > 0) {
+                const usual = getStats(content, actor);
+                const state = () => getTargetState(content, by);
+                const stats = getAgainstStats(content, actor, usual, state) ?? usual;
+                answer(actor.id, stats.thorns);
+            }
             for (const { lent = {} } of Object.values(by.buffs))
                 for (const [id, { thorns }] of Object.entries(lent)) answer(Number(id), thorns);
             for (const [id, amount] of answers) {

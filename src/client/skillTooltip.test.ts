@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Content, SkillDef } from '../sim/content.ts';
 import { getSkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
-import { getVariations } from '../sim/skills.ts';
+import { getVariations } from '../sim/skillVariations.ts';
 import { getGrowth } from '../sim/stats.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillTooltip.ts';

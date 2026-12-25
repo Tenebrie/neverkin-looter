@@ -401,6 +401,7 @@ const createDryadOf =
             body,
             materials: [painted],
             anchors: { head: hatPlace, back, ...hands.places },
+            getSweep: () => hands.mover.getSweep(),
             hold: hands.hold,
             wear,
             sway(clock, step, flash, pose) {

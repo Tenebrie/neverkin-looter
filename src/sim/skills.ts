@@ -8,6 +8,7 @@ import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
 import { getSkillChoice, isOpenSlot } from './skillChoice.ts';
 import { getReachNow, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
+import { getListedOf, getVariations } from './skillVariations.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 import type { Wielder } from './wornAffixes.ts';
@@ -67,12 +68,6 @@ export function getListedSkill(
     return typeof slot === 'number' ? def.skills[slot] : def[slot];
 }
 
-/** A skill and those that can take its place, see `SkillDef.variations`. */
-export const getVariations = (content: Content, skill: SkillName): readonly string[] => [
-    skill,
-    ...(getSkillDef(content, skill).variations ?? []),
-];
-
 /** The skill in a slot, if there is one, see `getVariation`. It may have a follow-up, see `getNextSkill`. */
 export function getSkillIn(content: Content, actor: Wielder, slot: SkillSlot): string | undefined {
     const listed = getListedSkill(content, actor, slot);
@@ -83,38 +78,38 @@ export function getSkillIn(content: Content, actor: Wielder, slot: SkillSlot): s
  * What a skill is with what its user holds: of itself and its variations, the first that fits the main
  * hand, or else the off hand. If none fits, it is the listed one, which can't be used.
  */
-export function getVariation(content: Content, actor: Wielder, listed: SkillName): string {
+export const getVariation = (content: Content, actor: Wielder, listed: SkillName): string =>
+    listVariationsInHand(content, actor, listed)[0] ?? listed;
+
+/** What a skill is in either hand, the main hand first, without hands that no variation fits. */
+function listVariationsInHand(content: Content, actor: Wielder, listed: SkillName): string[] {
     const variations = getVariations(content, listed);
-    if (variations.length === 1) return listed;
+    if (variations.length === 1) return [listed];
     const weapons = getWeapons(content, actor);
     const hands = weapons.length > 0 ? weapons.map((weapon) => [weapon]) : [[]];
-    for (const hand of hands) {
-        const fitting = variations.find((skill) =>
-            pickWeapons(hand, getSkillDef(content, skill).needs),
-        );
-        if (fitting !== undefined) return fitting;
-    }
-    return listed;
+    return hands.flatMap(
+        (hand) =>
+            variations.find((skill) => pickWeapons(hand, getSkillDef(content, skill).needs)) ?? [],
+    );
+}
+
+/**
+ * The variations of a skill that take turns, as its user holds a weapon for each, such as a sword and a
+ * pistol: the main hand's first. Only one if all is done with the same. Spells don't take turns.
+ */
+export function listVariationsInTurn(
+    content: Content,
+    actor: Wielder,
+    listed: SkillName,
+): readonly string[] {
+    const inHand = listVariationsInHand(content, actor, listed);
+    const takeTurns = getVariations(content, listed).every((skill) => usesWeapons(content, skill));
+    return takeTurns && inHand.length > 0 ? inHand : [inHand[0] ?? listed];
 }
 
 /** Whether its user holds a weapon that a skill can use, or it needs none. */
 export const hasWeapon = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getWeaponsFor(content, actor, skill) !== undefined;
-
-const listedBy = new WeakMap<Content['skills'], Map<string, string>>();
-
-/** The skill whose variation this is, or itself. */
-function getListedOf({ skills }: Content, skill: SkillName): string {
-    const known =
-        listedBy.get(skills) ??
-        new Map(
-            Object.entries(skills).flatMap(([listed, { variations = [] }]) =>
-                variations.map((variation) => [variation, listed] as const),
-            ),
-        );
-    listedBy.set(skills, known);
-    return known.get(skill) ?? skill;
-}
 
 /** Whether a skill is its user's dodge, in any variation. */
 export const isDodge = (content: Content, actor: Wielder, skill: SkillName): boolean =>
@@ -164,12 +159,14 @@ export const isUnlocked = (
 ): boolean => getLevel(content, actor) >= getSlotLevel(content, actor, slot);
 
 /**
- * What a slot would use right now, which is the follow-up of its skill if that is due. Nothing while
+ * What a slot would use right now: the variation for the hand whose turn it is, or its follow-up if that is due. Nothing while
  * the skill is locked, which client and server go by alike.
  */
 export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): string | undefined {
-    const skill = getSkillIn(content, actor, slot);
-    if (skill === undefined || !isUnlocked(content, actor, slot)) return undefined;
+    const listed = getListedSkill(content, actor, slot);
+    if (listed === undefined || !isUnlocked(content, actor, slot)) return undefined;
+    const inTurn = listVariationsInTurn(content, actor, listed);
+    const skill = inTurn[(actor.swings ?? 0) % inTurn.length] ?? listed;
     const { followUp } = getSkillDef(content, skill);
     if (!followUp) return skill;
     const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};

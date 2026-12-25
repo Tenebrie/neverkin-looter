@@ -497,7 +497,7 @@ describe('snapshots', () => {
         // Old items have none of it, and stay as they are.
         const hat = { id: 51, kind: 'hat' };
         hero.inventory = { bag: [{ item: hat, x: 0, y: 0, turns: 0 }], worn: { hands: gloves } };
-        hero.pace = { still: 12, moved: 30 };
+        hero.pace = { still: 12, moved: 30, sinceRest: 42 };
         hero.sinceDodge = 4;
         hero.inGroup = true;
         other.inventory = {

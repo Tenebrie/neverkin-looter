@@ -135,10 +135,11 @@ export interface Actor extends Entity {
     /** Shown above its head. */
     label?: string;
     /**
-     * How many of its turns it has stood still, and how many it moved before that, for what goes by
-     * them, such as the conditions of affixes. Up to `LONGEST_FACT`. Kept for those with a body.
+     * How many of its turns it has stood still, how many it moved before that, and how long ago it was
+     * last stationary, for what goes by them, such as the conditions of affixes. Up to `LONGEST_FACT`.
+     * Kept for those with a body.
      */
-    pace?: { still: number; moved: number };
+    pace?: { still: number; moved: number; sinceRest: number };
     /**
      * Whether someone else on its side is in its presence, see `Content.presence`, for the conditions of
      * affixes. Only the server finds out. Kept for those with a body.

@@ -3,7 +3,6 @@ import { defineItem } from '../defineItem.ts';
 
 export const tarotDeck = defineItem({
     name: 'Tarot Deck',
-    flavor: 'Cards cut from dead screens. It swings like nothing at all, but spells go through it.',
     image: {
         alt: 'A small stack of tall tarot cards standing upright, slightly fanned, cut by hand from the dark glass of old phone screens, their edges rough. Faint painted symbols and the shimmer of dead pixels show on them, and a frayed ribbon is tied around the deck.',
         style: 'facetedFantasy',

@@ -18,6 +18,7 @@ export const MORE_OFFENCE: readonly SelfNamed[] = [
 ];
 /** The same of its defence. */
 export const MORE_DEFENCE: readonly SelfNamed[] = [
+    'vampirism',
     'barrierSooner',
     'naturalHealthRecovery',
     'resourceLimit',

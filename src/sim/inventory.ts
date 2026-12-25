@@ -1,3 +1,4 @@
+import type { Vec2 } from './world.ts';
 import type { Content } from './content.ts';
 import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
 import { fitsSlot, getCells, getItemDef } from './items.ts';
@@ -51,8 +52,8 @@ export type ByHand =
 export type ItemAction =
     | ByHand
     /**
-     * Picks up something from the ground: into the hand if asked to, or else into the bag. If the
-     * bag is full, into the hand after all.
+     * Picks up something from the ground: into the hand if asked to, or else into the bag. Without
+     * room there, it falls back to where it lay.
      */
     | { type: 'pickUp'; drop: number; toHand?: boolean }
     /** Picks up something from the bag, the body or the locker, by its id. */
@@ -63,8 +64,8 @@ export type ItemAction =
     | { type: 'equip'; item: number }
     /** Puts something that is worn in the bag. */
     | { type: 'unequip'; slot: string }
-    /** Puts what is held on the ground. */
-    | { type: 'drop' }
+    /** Tosses what is held on the ground, towards a spot. */
+    | { type: 'drop'; towards: Readonly<Vec2> }
     /** Puts what is held where there is room: in the bag, or else in the locker, or else on the ground. */
     | { type: 'stow' }
     /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */

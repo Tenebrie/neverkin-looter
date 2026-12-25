@@ -84,3 +84,4 @@ export type { AilmentContext } from './ailments.ts';
 export { distanceToLine } from './ties.ts';
 export type { TieDef, TieInUse } from './ties.ts';
 export type { ItemContext, ItemReactions } from './itemReactions.ts';
+export { MOST_VAMPIRISM } from './vampirism.ts';

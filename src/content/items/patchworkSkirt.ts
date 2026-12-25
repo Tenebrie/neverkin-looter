@@ -2,7 +2,6 @@ import { defineItem } from '../defineItem.ts';
 
 export const patchworkSkirt = defineItem({
     name: 'Patchwork Skirt',
-    flavor: 'Sewn from whatever was left, and none of it matches.',
     wornOn: 'legs',
     shape: ['##', '##', '##'],
     drop: 1,

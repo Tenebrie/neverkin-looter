@@ -182,7 +182,7 @@ it.each(getSeeds(40))(
                           carried && { type: 'equip', item: carried.id },
                           byHand,
                           { type: 'stow' },
-                          { type: 'drop' },
+                          { type: 'drop', towards: { x: 20, y: 0 } },
                           drop && { type: 'pickUp', drop: drop.id, toHand: isOneIn(2) },
                       ])
                     : undefined;

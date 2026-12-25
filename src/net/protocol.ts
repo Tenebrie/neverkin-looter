@@ -324,7 +324,11 @@ function toItemAction(value: unknown): ItemAction | undefined {
         return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
-    if (type === 'drop' || type === 'stow') return { type };
+    if (type === 'drop') {
+        const { towards } = value;
+        return isVec2(towards) ? { type, towards: { x: towards.x, y: towards.y } } : undefined;
+    }
+    if (type === 'stow') return { type };
     if (type === 'craft') {
         const { tool, item, affix } = value;
         if (!isCount(tool) || !isCount(item) || (affix !== null && !isName(affix)))

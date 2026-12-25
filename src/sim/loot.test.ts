@@ -175,18 +175,22 @@ it('picks up only what is in reach', async () => {
     expect(world.drops).toHaveLength(2);
 });
 
-it('drops what is held at the feet, free for anyone, and keeps one item in one place', async () => {
+it('tosses what is held towards a spot, free for anyone, and keeps one item in one place', async () => {
     const { world, hero, other, act } = setup();
     const cap = hero.inventory?.worn.head;
     await act(hero, { item: { type: 'take', item: cap?.id ?? 0 } });
     expect(hero.inventory?.held).toBe(cap);
     expect(hero.inventory?.worn).toEqual({});
-    await act(hero, { item: { type: 'drop' } });
+    await act(hero, { item: { type: 'drop', towards: { x: 20, y: 0 } } });
     expect(hero.inventory?.held).toBeUndefined();
     const [drop] = world.drops;
     expect(drop?.item).toBe(cap);
     expect(drop?.owner).toBeUndefined();
-    expect(Math.hypot(drop?.position.x ?? 99, drop?.position.y ?? 99)).toBeLessThan(1);
+    // About as far as ever, however far away the spot is, and never out of reach.
+    const { x = 0, y = 0 } = drop?.position ?? {};
+    expect(Math.hypot(x, y)).toBeGreaterThan(1.5);
+    expect(Math.hypot(x, y)).toBeLessThan(PICK_UP_REACH);
+    expect(Math.abs(Math.atan2(y, x))).toBeLessThan(0.5);
     await act(other, { item: { type: 'pickUp', drop: drop?.id ?? 0 } });
     expect(other.inventory?.bag.map(({ item }) => item)).toEqual([cap]);
     // Gone from the ground, it can't be picked up twice.
@@ -240,7 +244,7 @@ it('picks up into the hand when asked, and without room drops it again where it 
     await act(hero, { item: { type: 'pickUp', drop: first?.id ?? 0, toHand: true } });
     expect(hero.inventory?.held).toBe(first?.item);
     expect(hero.inventory?.bag).toEqual([]);
-    await act(hero, { item: { type: 'drop' } });
+    await act(hero, { item: { type: 'drop', towards: { x: 20, y: 0 } } });
 
     const crate = { id: 900, kind: 'crate' };
     if (hero.inventory)
@@ -253,7 +257,7 @@ it('picks up into the hand when asked, and without room drops it again where it 
     expect(hero.inventory).toBe(before);
     expect(world.drops.find(({ id }) => id === second?.id)).toEqual({
         ...second,
-        from: hero.position,
+        from: second?.position,
         droppedAt: world.tick,
     });
     // Also if it was to go in a hand that is full.

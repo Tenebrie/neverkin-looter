@@ -398,7 +398,7 @@ function createRandomGame(seed: number) {
             const spot = { x: roll(12), y: roll(12), turns: pick([0, 1, 2, 3] as const) ?? 0 };
             const action = pick<ItemAction | undefined>([
                 { type: 'stow' },
-                { type: 'drop' },
+                { type: 'drop', towards: { x: 20, y: 0 } },
                 { type: 'put', into: 'locker', spot },
                 { type: 'put', into: 'bag', spot },
                 carried === undefined ? undefined : { type: 'move', item: carried },

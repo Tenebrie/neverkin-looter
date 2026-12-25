@@ -42,6 +42,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
     naturalHealthRecovery: 'Natural Health Recovery',
+    vampirism: 'Vampirism',
     healingPower: 'Healing Power',
     thorns: 'Thorns',
     fortitude: 'Fortitude',

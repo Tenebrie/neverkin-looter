@@ -2,7 +2,6 @@ import { defineItem } from '../defineItem.ts';
 
 export const ropeBelt = defineItem({
     name: 'Rope Belt',
-    flavor: 'Holds things up, and things on.',
     image: {
         alt: 'A belt of thick, frayed hemp rope closed into a ring and seen straight from the front, knotted at the front with two short frayed ends hanging down, and two iron rings tied onto it.',
         style: 'facetedFantasy',

@@ -4,7 +4,6 @@ import { defineItem } from '../defineItem.ts';
 /** Quick and light, where the Flare Pistol is slow and heavy. */
 export const nailGun = defineItem({
     name: 'Nail Gun',
-    flavor: 'Holds shelves up and visitors off.',
     image: {
         alt: 'A battered old nail gun seen from the side, the short blunt muzzle pointing right and the grip pointing down. A rounded grey-blue metal body with worn edges, a slanted magazine full of long steel nails running from the muzzle down to the bottom of the grip, a simple trigger, and a grip wrapped in faded teal tape.',
         style: 'facetedFantasy',

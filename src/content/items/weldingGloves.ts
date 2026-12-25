@@ -2,7 +2,6 @@ import { defineItem } from '../defineItem.ts';
 
 export const weldingGloves = defineItem({
     name: 'Welding Gloves',
-    flavor: 'Thick leather to the elbow. What doesn’t burn through them, they shrug off quickly.',
     image: {
         alt: 'A pair of thick welder’s gloves of tan split leather that reach to the elbow, side by side, scorched black at the fingertips and spotted with small burn marks.',
         style: 'facetedFantasy',

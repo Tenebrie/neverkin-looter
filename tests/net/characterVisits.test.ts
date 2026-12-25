@@ -180,7 +180,7 @@ it('loses and doubles nothing in random visits', async () => {
                         input: {
                             move: { x: 0, y: 0 },
                             aim: { x: 1, y: 0 },
-                            item: { type: 'drop' },
+                            item: { type: 'drop', towards: { x: 20, y: 0 } },
                         },
                     });
                 await game.tick();

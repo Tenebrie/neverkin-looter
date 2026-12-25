@@ -1,4 +1,5 @@
 import type { AffixDef } from '../sim/api.ts';
+import { vampiric } from './affixes/vampiric.ts';
 import { againstStatus } from './affixes/againstStatus.ts';
 import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
 import {
@@ -51,7 +52,6 @@ import { ofLastOrders } from './affixes/ofLastOrders.ts';
 import { ofPlanting } from './affixes/ofPlanting.ts';
 import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
-import { ofTheLeech } from './affixes/ofTheLeech.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
 import { ofTheOpening } from './affixes/ofTheOpening.ts';
 import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
@@ -124,6 +124,7 @@ export const affixes = {
     spiked,
     healthy,
     rested,
+    vampiric,
     resinous,
     sprouting,
     quickcharge,
@@ -162,7 +163,6 @@ export const affixes = {
     ofDelicateFrame,
     ...againstStatus,
     ofTheHarvest,
-    ofTheLeech,
     ofLastOrders,
     ofTheLifeline,
     ofTheFreeHand,

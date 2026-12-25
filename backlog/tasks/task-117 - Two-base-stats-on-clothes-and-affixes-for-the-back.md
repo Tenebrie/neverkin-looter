@@ -33,7 +33,11 @@ Asked for by the user on 2026-12-25. On the branch `status-buildup`.
   suffix, and Lifeline needs a supporting item.
 - The main windows blur what is behind them, and names on the ground show there.
 - Loot flies out of a monster once it is seen to die, as far as out of a chest, and has its name once it lands. What
-  there is no room for falls back to where it lay, and the game says so.
+  there is no room for hops up and falls back to where it lay, and the game says so. Tossed items fly towards the
+  pointer.
+- Vampirism is a stat, and a prefix instead of a suffix. Opening Strike is a keyword.
+- Only uniques, weapons from level 6, curios and a few odd pieces have a line of flavour.
+- Picking up an item has a sound, borrowed until the user has chosen recordings.
 - The character sheet shows Move Speed as it is at that moment.
 - The item workshop marks the affixes that rolled on the item it shows.
 - The Snow Globe keeps a prefix a prefix, and a suffix a suffix.

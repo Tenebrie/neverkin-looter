@@ -30,6 +30,7 @@ import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
+import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
 import { createRifts } from './rift.ts';
@@ -139,6 +140,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             if (cause === 'tie') return;
             ties.share(attack, amount);
             if (cause === 'item') return;
+            const attacker = world.actors.find(({ id }) => id === source);
+            if (attacker) vampirism.hit(attacker, amount);
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
             if (!attack.swing || attack.swing.hasHit) return;
             attack.swing.hasHit = true;
@@ -198,6 +201,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
     const groundFor = createGroundSource(content);
+    const vampirism = createVampirism(content, world, () => combat);
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);
     const experience = createExperience(content, world, emit);

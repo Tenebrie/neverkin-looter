@@ -306,7 +306,7 @@ test('without room for it, an item falls back to where it lay, and only then has
     await expect(label).toBeVisible();
     const [before] = game.world.drops;
     await page.keyboard.press('KeyF');
-    await expect(page.getByText('Not enough space')).toBeVisible();
+    await expect(page.getByText('Inventory is full')).toBeVisible();
     await expect(label).toHaveCount(0, { timeout: 1000 });
     await page.screenshot({ path: testInfo.outputPath('noRoom.png') });
     await expect(label).toBeVisible();
@@ -315,4 +315,28 @@ test('without room for it, an item falls back to where it lay, and only then has
     expect(after?.droppedAt).toBeGreaterThan(before?.droppedAt ?? Infinity);
     expect(player.inventory).toEqual(filled);
     await expect(page.locator('#inventory')).toBeHidden();
+});
+
+test('an item is tossed towards the pointer, away from whoever tosses it', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    await expect(page.locator('body[data-ready="true"]')).toBeAttached();
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player?.inventory) throw new Error('Nobody plays');
+    const held = { id: game.world.nextId++, kind: 'patchworkSkirt' };
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory')).toBeVisible();
+    player.inventory = { ...player.inventory, held };
+    // Up and to the left of the player, who stands in the middle.
+    await page.mouse.move(340, 160);
+    await page.waitForTimeout(400);
+    await page.mouse.click(340, 160);
+    await expect.poll(() => game.world.drops.length).toBe(1);
+    const [drop] = game.world.drops;
+    const { x, y } = drop?.position ?? player.position;
+    expect(drop?.item.id).toBe(held.id);
+    expect(x).toBeLessThan(player.position.x - 0.5);
+    expect(y).toBeLessThan(player.position.y);
 });

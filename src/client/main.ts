@@ -295,10 +295,16 @@ const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
 // Before the inventory, which it covers.
 const skillMenu = createSkillMenu(document.body, content);
+/** What takes an item from where it is. */
+const LIFTS: ReadonlySet<ItemAction['type']> = new Set(['take', 'move', 'equip', 'unequip']);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
-const inventory = createInventoryPanel(document.body, content, (action) => {
+const inventory = createInventoryPanel(document.body, content, (wanted) => {
     const { player, world } = session;
+    const action: ItemAction =
+        wanted.type === 'drop'
+            ? { ...wanted, towards: renderer.screenToGround(input.pointer()) }
+            : wanted;
     if (action.type === 'move' && player && !planItemAction(content, world, player, action))
         hud.say('No room for it there');
     if ((action.type === 'sell' || action.type === 'buy') && player) {
@@ -307,6 +313,8 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
         if (text) hud.say(text);
         else sound.playOwn(action.type);
     }
+    if (LIFTS.has(action.type) && player && planItemAction(content, world, player, action))
+        sound.playOwn('pickUp');
     itemActions.push(action);
 });
 /** Opens the skills in place of the inventory, as there is no room for both. */
@@ -334,7 +342,7 @@ const sayIfNoRoom = () => {
     const drop = session.world.drops.find((other) => other.id === id);
     if (drop?.droppedAt === droppedAt) return;
     askedFor = undefined;
-    if (drop) hud.say('Not enough space');
+    if (drop) hud.say('Inventory is full');
 };
 /** Picks something up if it can, walking there first if needed, or says why not. */
 const pickUp = (id: number, toHand = false) => {
@@ -351,6 +359,7 @@ const pickUp = (id: number, toHand = false) => {
     else if (plan) {
         itemActions.push(action);
         askedFor = { id, droppedAt: drop.droppedAt };
+        if (plan.pickedUp !== undefined) sound.playOwn('pickUp');
         if (plan.inventory.held?.id === drop.item.id) inventory.open();
         else if (getWornItems(plan.inventory).some((item) => item.id === drop.item.id))
             hud.say(`Put on ${getDropName(content, drop)}`);

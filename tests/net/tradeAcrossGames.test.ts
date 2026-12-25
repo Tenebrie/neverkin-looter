@@ -107,7 +107,7 @@ it('gives no full refund for something that a friend took through a rift', async
     const id = await buyFirst(wren);
     expect(wren.getAccount().scrap).toBe(0);
     await wren.act({ type: 'take', item: id });
-    await wren.act({ type: 'drop' });
+    await wren.act({ type: 'drop', towards: { x: 20, y: 0 } });
     await friend.act({ type: 'pickUp', drop: id });
     expect(friend.getBag()).toContain('cap');
     // The friend walks through the portal with it, and comes back.
@@ -118,7 +118,7 @@ it('gives no full refund for something that a friend took through a rift', async
     await game.tick();
     interventions.sendHome(friend.getActor());
     await friend.act({ type: 'take', item: id });
-    await friend.act({ type: 'drop' });
+    await friend.act({ type: 'drop', towards: { x: 20, y: 0 } });
     await wren.act({ type: 'pickUp', drop: id });
     await wren.act({ type: 'sell', item: id, shop });
     expect(wren.getBag()).toEqual([]);

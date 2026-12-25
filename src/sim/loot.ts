@@ -15,6 +15,7 @@ import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
+import { getNextFloat } from './rng.ts';
 import type { PaidOrder } from './trading.ts';
 import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -57,6 +58,10 @@ const RESERVED_SECONDS = 20;
 const SPREAD = 0.55;
 /** How far from what they drop out of things land, at least, beyond its solid part. */
 const CLEARANCE = 0.45;
+/** How far players toss something, at least, and how much further at random. Within `PICK_UP_REACH`. */
+const TOSS = { least: 1.8, more: 0.7 };
+/** How far to either side of where it was meant to go it may land, in radians. */
+const TOSS_SPREAD = 0.3;
 /** How far from walls things land, at least. Less than `CLEARANCE`, so that only walls move them. */
 const WALL_CLEARANCE = 0.3;
 
@@ -213,16 +218,16 @@ export function createLoot(
     const isUnknown = (kind: string) =>
         isUnique(getItemDef(content, kind)) && !(world.discovered ?? []).includes(kind);
 
-    const place = (
+    /** Has each item fly from the centre to its spot, or as far as walls let it. */
+    const land = (
         items: readonly Item[],
         center: Vec2,
+        wanted: readonly Vec2[],
         owner?: Owners,
-        { solid = 0, unidentified = false }: DropOptions = {},
+        unidentified = false,
     ) => {
         const ground = groundOf(world);
-        const spots = spreadAround(center, items.length, countNear(center), solid).map((spot) =>
-            landOnGround(center, spot, ground),
-        );
+        const spots = wanted.map((spot) => landOnGround(center, spot, ground));
         const landed = items.map((item, index): ItemDrop => {
             const its = typeof owner === 'number' ? owner : owner?.[index];
             return {
@@ -242,6 +247,29 @@ export function createLoot(
             };
         });
         world.drops = [...world.drops, ...landed];
+    };
+
+    const place = (
+        items: readonly Item[],
+        center: Vec2,
+        owner?: Owners,
+        { solid = 0, unidentified = false }: DropOptions = {},
+    ) =>
+        land(
+            items,
+            center,
+            spreadAround(center, items.length, countNear(center), solid),
+            owner,
+            unidentified,
+        );
+
+    /** A player tosses something in a direction, always about as far. */
+    const toss = (actor: Actor, item: Item, heading: number, owner?: Owners) => {
+        const { x, y } = actor.position;
+        const angle = heading + (getNextFloat(world.rng) * 2 - 1) * TOSS_SPREAD;
+        const distance = TOSS.least + getNextFloat(world.rng) * TOSS.more;
+        const spot = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
+        land([item], actor.position, [spot], owner);
     };
 
     /** How many have landed near a spot, so the next one lands a little further out. */
@@ -285,7 +313,7 @@ export function createLoot(
         const wanted = receive(content, body, inventory, item, to);
         const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
         if (received) actor.inventory = received;
-        else place([item], actor.position, actor.id);
+        else toss(actor, item, actor.facing, actor.id);
         if (!isBet) return;
         discover(item, actor);
         emit({
@@ -305,13 +333,20 @@ export function createLoot(
                 world.drops = world.drops.filter((drop) => drop !== picked);
                 discover(picked.item, actor);
             }
-            // From their hands back to where it lay, and still for whoever it was for.
+            // Up from where it lies and down again, still for whoever it was for.
             world.drops = world.drops.map((drop) =>
                 drop.id === plan.redropped
-                    ? { ...drop, from: { ...actor.position }, droppedAt: world.tick }
+                    ? { ...drop, from: { ...drop.position }, droppedAt: world.tick }
                     : drop,
             );
-            if (plan.dropped) place([plan.dropped], actor.position);
+            if (plan.dropped) {
+                const { x, y } = actor.position;
+                const heading =
+                    action.type === 'drop'
+                        ? Math.atan2(action.towards.y - y, action.towards.x - x)
+                        : actor.facing;
+                toss(actor, plan.dropped, heading);
+            }
             if (plan.order) settle(actor, plan.order);
             const crafted =
                 plan.craft &&

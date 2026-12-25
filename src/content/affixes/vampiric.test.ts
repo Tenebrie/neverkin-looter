@@ -3,7 +3,7 @@ import { strictHost } from '../../../tests/support/host.ts';
 import type { ActorDef, Content } from '../../sim/api.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
-import { ofTheLeech } from './ofTheLeech.ts';
+import { vampiric } from './vampiric.ts';
 
 const hero: ActorDef = {
     ...{ team: 'players', radius: 0.5, moveSpeed: 5, acceleration: 50, maxHealth: 1000 },
@@ -35,7 +35,7 @@ const content: Content = {
         },
     },
     items: { gloves: { name: 'Gloves', icon: '', shape: ['#'], wornOn: 'hands' } },
-    affixes: { ofTheLeech },
+    affixes: { vampiric },
 };
 
 it.each(['hero', 'healer'])(
@@ -47,7 +47,7 @@ it.each(['hero', 'healer'])(
         one.health = 100;
         one.inventory = {
             bag: [],
-            worn: { hands: { id: 9, kind: 'gloves', affixes: [{ id: 'ofTheLeech', value: 3 }] } },
+            worn: { hands: { id: 9, kind: 'gloves', affixes: [{ id: 'vampiric', value: 3 }] } },
         };
         spawnActor(world, content, 'dummy', { x: 1.5, y: 0 });
         const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };

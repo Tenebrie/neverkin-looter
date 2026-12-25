@@ -4,6 +4,9 @@ Base items come in outfits: pieces with one name prefix, one look and one leanin
 gear a player makes or finds early on matches instead of looking like a clown. They are not sets:
 wearing several pieces gives nothing extra. Uniques and curios are where single items get a story.
 
+**Regular items have no flavour text** (the user, 2026-12-25). Only uniques, curios, weapons from level 6 and a few odd
+pieces do, such as the Emitter Belt: a line has to tell a story of its own, never what the item is made for.
+
 Later, crafting makes outfit pieces, and gear is improved rather than thrown away: moving affixes,
 adding them, raising the item level within its base's limits. See TASK-10 on the board.
 

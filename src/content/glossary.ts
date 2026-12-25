@@ -1,5 +1,5 @@
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
-import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE, MOST_VAMPIRISM } from '../sim/api.ts';
 import { PRESENCE, words } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
@@ -227,6 +227,14 @@ export const glossary = {
         name: 'Daze Duration',
         description:
             'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up.',
+    },
+    vampirism: {
+        name: 'Vampirism',
+        description: `The share of the damage your hits deal that comes back to you as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second.`,
+    },
+    openingStrike: {
+        name: 'Opening Strike',
+        description: 'Your first hit on an enemy.',
     },
     healingPower: {
         name: 'Healing Power',

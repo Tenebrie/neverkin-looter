@@ -87,14 +87,15 @@ second.
 Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
 Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Family       | Members (one per item)                                                                 | Slots                   |
-| ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
-| **Might**    | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
-| **Critical** | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
-| **Pace**     | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
-| **Vigor**    | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
-| **Guard**    | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
-| **Resource** | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
+| Family        | Members (one per item)                                                                 | Slots                   |
+| ------------- | -------------------------------------------------------------------------------------- | ----------------------- |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
+| **Vigor**     | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
+| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second      | weapon, gloves, hat     |
+| **Resource**  | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
@@ -129,7 +130,7 @@ They use the item reactions that the curios use, so most need nothing new in the
 | --------------------- | ------------------------------------------------------------------------------- |
 | **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                   |
 | **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons. |
-| **of the Opening**    | The first hit on each enemy deals 40% more.                                     |
+| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                   |
 | **of Follow-through** | Every third hit on the same enemy deals 20% more.                               |
 | **of the Long Reach** | +15% damage against enemies farther than 6 m.                                   |
 | **of Close Quarters** | +15% damage against enemies within 2 m.                                         |
@@ -151,12 +152,11 @@ Planting and Sidestep.
 
 ### Reward: what follows a kill
 
-| Suffix               | Habit                                                              |
-| -------------------- | ------------------------------------------------------------------ |
-| **of the Harvest**   | +3–5 health for a killing blow, where assists count.               |
-| **of the Leech**     | 3% of damage dealt comes back as health, up to 10% of it a second. |
-| **of Momentum**      | Each kill: +4% haste for 3 s, stacking to 5.                       |
-| **of the Scavenger** | Kills refill 1 s of the dodge's recharge.                          |
+| Suffix               | Habit                                                |
+| -------------------- | ---------------------------------------------------- |
+| **of the Harvest**   | +3–5 health for a killing blow, where assists count. |
+| **of Momentum**      | Each kill: +4% haste for 3 s, stacking to 5.         |
+| **of the Scavenger** | Kills refill 1 s of the dodge's recharge.            |
 
 ### Statuses with two halves
 
@@ -261,7 +261,7 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 - Prefixes: Alignment, Buildup, Opportunist, Ward, Reprisal, Weather, and Movement on feet and
   hooves (reshaped on 2026-12-22; the first build had plain-stat prefixes).
-- Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of the Leech, of
+- Suffixes: of the Sidestep, of Planting, of the Opening, of Nerve, of the Harvest, of
   Last Orders, of the Lifeline. Rhythm, state, recovery and co-op, two each.
 - One patina: Broken-in, on boots and hooves, to see if growing gear feels as good as it sounds.
 

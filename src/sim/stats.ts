@@ -128,6 +128,8 @@ export type StatName =
     | 'barrier'
     /** Seconds sooner that the barrier starts to fill up again after a hit. */
     | 'barrierSooner'
+    /** The share of the damage it deals that comes back as health, see `createVampirism`. */
+    | 'vampirism'
     /** In points, to restore more health to anyone, see `countHealing`. */
     | 'healingPower'
     /** Flat. What whoever hits their owner in melee takes, see `thorns.ts`. */
@@ -180,6 +182,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     armor: 0,
     barrier: 0,
     barrierSooner: 0,
+    vampirism: 0,
     healingPower: 0,
     thorns: 0,
     naturalHealthRecovery: 0,

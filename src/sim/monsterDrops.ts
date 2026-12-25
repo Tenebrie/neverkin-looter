@@ -35,10 +35,10 @@ export interface LootRank {
     /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
     steps?: number;
     /**
-     * How many items to craft with it drops on average, besides the rest, such as 1.25 for one and a chance of
-     * another. The members of a unit share it. None, if missing. Which kinds goes by `CraftDef.drop`.
+     * How many mementos it drops on average, besides the rest, such as 1.25 for one and a chance of
+     * another. The members of a unit share it. None, if missing. Which kinds goes by `MementoDef.drop`.
      */
-    crafting?: number;
+    mementos?: number;
     /** Every player in the rift gets all of this. Otherwise they take turns. */
     each?: boolean;
 }
@@ -135,7 +135,7 @@ interface PlannedGear extends GivenItem {
 }
 
 /** Any item that is going to drop. */
-type PlannedItem = PlannedGear | 'crafting';
+type PlannedItem = PlannedGear | 'memento';
 
 /** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
 function planGear(
@@ -153,14 +153,14 @@ function planGear(
     ];
 }
 
-/** The same with what it drops to craft with. */
+/** The same with its mementos. */
 function planLoot(table: LootTable, rank: LootRank, rng: Rng, part: UnitPart): PlannedItem[] {
     const gear = planGear(table, rank, rng, part);
-    const { crafting = 0 } = rank;
-    if (crafting <= 0) return gear;
-    const expected = crafting * part.share;
+    const { mementos = 0 } = rank;
+    if (mementos <= 0) return gear;
+    const expected = mementos * part.share;
     const count = Math.floor(expected) + (getNextFloat(rng) < expected % 1 ? 1 : 0);
-    return [...gear, ...Array.from({ length: count }, () => 'crafting' as const)];
+    return [...gear, ...Array.from({ length: count }, () => 'memento' as const)];
 }
 
 type CanWear = (def: ItemDef) => boolean;
@@ -185,9 +185,9 @@ function rollPlanned(
     canWear: CanWear,
     isWanted: IsWanted = () => true,
 ): Omit<Item, 'id'>[] {
-    if (planned === 'crafting') {
-        const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { craft }]) =>
-            craft ? [[kind, craft.drop] as const] : [],
+    if (planned === 'memento') {
+        const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { memento }]) =>
+            memento ? [[kind, memento.drop] as const] : [],
         );
         const kind = pickByWeight(rng, kinds);
         return kind === undefined ? [] : [{ kind }];

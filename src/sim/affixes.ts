@@ -254,8 +254,11 @@ export const RARITIES: Readonly<Record<Rarity, { least: number; most: number; of
     legendary: { least: 5, most: 6, ofEach: 3 },
 };
 
-export function getRarity(item: Pick<Item, 'affixes'>): Rarity {
-    const count = item.affixes?.length ?? 0;
+export const getRarity = (item: Pick<Item, 'affixes'>): Rarity =>
+    getRarityFor(item.affixes?.length ?? 0);
+
+/** The rarity of an item with so many affixes. */
+export function getRarityFor(count: number): Rarity {
     if (count >= RARITIES.legendary.least) return 'legendary';
     if (count >= RARITIES.rare.least) return 'rare';
     return count >= RARITIES.magic.least ? 'magic' : 'common';
@@ -390,8 +393,7 @@ export function rollItem(
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
     // They are all alike, so that they stack.
-    if (def.craft) return { kind };
-    const wornOn = wornOnOf(def);
+    if (def.memento) return { kind };
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>
         list.length === 0 ? undefined : list[random(list.length)];
@@ -521,12 +523,23 @@ export function rollItem(
         rolls.sort((a, b) => Number(a.affix.kind === 'suffix') - Number(b.affix.kind === 'suffix'));
     const affixes = rolls.map(({ rolled }) => rolled);
 
-    const rolled = { kind, level, ...(affixes.length > 0 && { affixes }) };
+    return withRareName(content, rng, { kind, level, ...(affixes.length > 0 && { affixes }) });
+}
+
+/** The same item with a name of its own, if it is a rare or better that lacks one. Uniques keep theirs. */
+export function withRareName<T extends Omit<Item, 'id'>>(content: Content, rng: Rng, item: T): T {
+    const def = getItemDef(content, item.kind);
     const names = content.rareNames;
-    const second = names && wornOn.map((slot) => names.second[slot]).find(Boolean);
-    const isNamed = getRarity(rolled) !== 'common' && getRarity(rolled) !== 'magic';
-    if (!isNamed || isUnique(def) || !names || !second) return rolled;
-    return { ...rolled, name: `${pick(names.first) ?? ''} ${pick(second) ?? ''}`.trim() };
+    const second =
+        names &&
+        wornOnOf(def)
+            .map((slot) => names.second[slot])
+            .find(Boolean);
+    const isNamed = getRarity(item) !== 'common' && getRarity(item) !== 'magic';
+    if (!isNamed || item.name !== undefined || isUnique(def) || !names || !second) return item;
+    const pick = (list: readonly string[]) =>
+        list[Math.min(list.length - 1, Math.floor(getNextFloat(rng) * list.length))] ?? '';
+    return { ...item, name: `${pick(names.first)} ${pick(second)}`.trim() };
 }
 
 /** No condition waits longer than this, so the facts about the wearer stop counting here. */

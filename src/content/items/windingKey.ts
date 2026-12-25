@@ -1,6 +1,6 @@
-import { defineCraftItem } from '../defineCraftItem.ts';
+import { defineWindingKey } from '../defineWindingKey.ts';
 
-export const windingKey = defineCraftItem({
+export const windingKey = defineWindingKey({
     name: 'Winding Key',
     effect: 'Turns an affix of your choice into the next one of its family, and rolls it again.',
     flavor: 'Found in the back of something that has walked off since.',

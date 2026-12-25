@@ -327,7 +327,8 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'drop' || type === 'stow') return { type };
     if (type === 'craft') {
         const { tool, item, affix } = value;
-        if (!isCount(tool) || !isCount(item) || !isName(affix)) return undefined;
+        if (!isCount(tool) || !isCount(item) || (affix !== null && !isName(affix)))
+            return undefined;
         return { type, tool, item, affix };
     }
     if (type === 'sell' || type === 'buy') {

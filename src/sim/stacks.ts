@@ -17,7 +17,7 @@ export function withCount(item: Item, count: number): Item {
 
 /** Puts as much of an item as there is room for on another. `left` is what there was none for. */
 export function pour(content: Content, from: Item, onto: Item): { onto: Item; left?: Item } {
-    const most = getItemDef(content, onto.kind).craft?.stack ?? 1;
+    const most = getItemDef(content, onto.kind).memento?.stack ?? 1;
     const moved = Math.min(getCount(from), most - getCount(onto));
     if (from.kind !== onto.kind || moved <= 0) return { onto, left: from };
     const left = getCount(from) - moved;
@@ -33,7 +33,7 @@ export function pourOnAll(
     from: Item,
     placed: readonly BagItem[],
 ): { placed: readonly BagItem[]; left?: Item } {
-    if (!getItemDef(content, from.kind).craft) return { placed, left: from };
+    if (!getItemDef(content, from.kind).memento) return { placed, left: from };
     let left: Item | undefined = from;
     const poured = placed.map((one) => {
         if (!left) return one;

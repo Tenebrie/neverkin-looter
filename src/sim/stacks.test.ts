@@ -5,14 +5,14 @@ import { addToBag, BAG, changeInventory, changeLocker } from './inventory.ts';
 import type { Item } from './items.ts';
 
 const one = { shape: ['#'], icon: '', name: '' };
-const craft = { weigh: () => 1, stack: 5, worth: 1, drop: 1 };
+const memento = { weigh: () => 1, stack: 5, worth: 1, drop: 1 };
 const content = {
     actors: {},
     skills: {},
     room: { width: 10, height: 10, obstacles: [] },
     items: {
-        key: { ...one, wornOn: [], craft },
-        coin: { ...one, wornOn: [], craft },
+        key: { ...one, wornOn: [], memento },
+        coin: { ...one, wornOn: [], memento },
         cap: { ...one, wornOn: 'head' },
     },
 } as unknown as Content;

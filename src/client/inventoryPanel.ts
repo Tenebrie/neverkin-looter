@@ -413,7 +413,7 @@ export function createInventoryPanel(
         if (performance.now() - swappedAt < REACTION_MS) return;
         if (crafting.isUsing) {
             const under = getItemUnder();
-            const isSwitching = isQuick && under && getItemDef(content, under.kind).craft;
+            const isSwitching = isQuick && under && getItemDef(content, under.kind).memento;
             crafting.closeList();
             if (isSwitching && bag.getItemAt(pointer)) crafting.start(under, pointer);
             else if (!isQuick && under && crafting.usable?.has(under.id))
@@ -487,7 +487,7 @@ export function createInventoryPanel(
             const occupant = grid.getItemAt(pointer);
             if (!occupant) return;
             const { id } = occupant.item;
-            if (isQuick && grid === bag && getItemDef(content, occupant.item.kind).craft) {
+            if (isQuick && grid === bag && getItemDef(content, occupant.item.kind).memento) {
                 crafting.start(occupant.item, pointer);
                 return;
             }

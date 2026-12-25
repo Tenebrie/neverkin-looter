@@ -242,6 +242,12 @@
         "page": "https://splice.com/sounds/sample/7e976f79e089fcf5bf2fc8751d689543d4240b4b2d74d5ae97ceae9a86dc00d0/esm-tdg-fx-hit-one-shot-magic-damage-flame-04-wav",
         "id": "4d5d045c-e796-4645-a582-43feefe7c642"
     },
+    "mementoGain-solidStrike": {
+        "file": "ESM_Fantasy_Game_UI_Solid_Strike_Button_Magic_Spell_Cast_Conjure_Craft_Mobile_App_Special_Click.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/ba6691b0d8c000192f377d77dac47eee2b5da64287cab9cb8a2ba6e37e6eaca7/esm-fantasy-game-ui-solid-strike-button-magic-spell-cast-conjure-craft-mobile-app-special-click-wav",
+        "id": "ba439ea6-cf93-4260-96ec-b6a1b0601f57"
+    },
     "metalBoot1": {
         "file": "ESM_FG2_FX_footsteps_one_shot_metal_human_boots_dense_heel_toe_01.wav",
         "maker": "Epic Stock Media",
@@ -411,6 +417,12 @@
         "maker": "VOX",
         "page": "https://splice.com/sounds/sample/74b37ea238adfb7edb8c4b29c6886335ba115b70f91ca708f68ec93156df16af/lyre-stomp-huge-powerful-thud-wav",
         "id": "8cf5dc31-960f-47c2-a5c9-81bed68287a3"
+    },
+    "snowGlobe2": {
+        "file": "SnowGlobeShake_S08FO.2356.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/1dcbb89ee1ffd36ec9d633da21df546360ede64faa471143a371363766263c58/snowglobeshake-s08fo-2356-wav",
+        "id": "659fbc35-4d65-4ddf-be72-9e9c135a9687"
     },
     "stepMetal-grate": {
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",

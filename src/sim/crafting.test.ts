@@ -2,16 +2,29 @@ import { describe, expect, it } from 'vitest';
 import type { AffixDef } from './affixes.ts';
 import { defineAffix } from './affixes.ts';
 import type { Content } from './content.ts';
-import { craft, listOutcomes } from './crafting.ts';
+import type { MementoDef } from './crafting.ts';
+import {
+    craft,
+    getRollShare,
+    listAdditions,
+    listOutcomes,
+    listReplacements,
+    listTurns,
+    rollAt,
+} from './crafting.ts';
 import type { Inventory } from './inventory.ts';
-import type { CraftDef, Item, ItemDef } from './items.ts';
+import type { Item, ItemDef } from './items.ts';
 import { createRng } from './rng.ts';
 
 const one = { shape: ['#'], icon: '' };
-const key = (weigh: CraftDef['weigh']): ItemDef => ({
-    ...{ ...one, name: 'Key', wornOn: [] },
-    craft: { weigh, stack: 5, worth: 1, drop: 1 },
-});
+const memento = (used: MementoDef): ItemDef => ({ ...one, name: 'It', wornOn: [], memento: used });
+const each = { stack: 5, worth: 1, drop: 1, sound: 'wind' } as const;
+const key = (weigh: (steps: number, size: number) => number): ItemDef =>
+    memento({
+        ...each,
+        picks: 'affix',
+        plan: (content, item, affix) => listTurns(content, item, affix, weigh),
+    });
 const ward = (more: Partial<AffixDef> = {}) =>
     defineAffix({
         ...{ name: 'Ward', kind: 'prefix', family: 'ward', rollsOn: { head: 'any' } },
@@ -29,6 +42,8 @@ const content = {
         cap: { ...one, name: 'Cap', wornOn: 'head' },
         next: key((steps) => (steps === 1 ? 1 : 0)),
         previous: key((steps, size) => (steps === size - 1 ? 1 : 0)),
+        adder: memento({ ...each, picks: 'item', plan: listAdditions }),
+        shaker: memento({ ...each, picks: 'affix', plan: listReplacements }),
     },
     affixes: {
         fire: ward(),
@@ -53,7 +68,9 @@ const capWith = (level: number, ...ids: string[]): Item => ({
     affixes: ids.map((id) => ({ id, value: 99 })),
 });
 const turn = (kind: string, item: Item, id: string) =>
-    listOutcomes(content, { kind }, item, id).map((one) => one.id);
+    listOutcomes(content, { kind }, item, id).flatMap(({ affixes }) =>
+        affixes.filter((one) => 'tier' in one).map((one) => one.id),
+    );
 
 describe('the wheel of a family', () => {
     it('goes on to the next one and wraps around, both ways', () => {
@@ -104,7 +121,8 @@ describe('using a key', () => {
         worn: {},
     });
     const use = (inventory: Inventory, affix: string, seed = 1) =>
-        craft(content, createRng(seed), inventory, { type: 'craft', tool: 2, item: 1, affix });
+        craft(content, createRng(seed), inventory, { type: 'craft', tool: 2, item: 1, affix })
+            ?.inventory;
 
     it('rolls what the new affix has at the level of the item, whatever the old one had', () => {
         const value = use(carry(capWith(5, 'low')), 'low')?.bag[0]?.item.affixes?.[0]?.value;
@@ -149,4 +167,124 @@ describe('using a key', () => {
         expect(after?.worn.left?.affixes?.[0]?.id).toBe('cold');
         expect(after?.worn.right).toBe(after?.worn.left);
     });
+});
+
+describe('what else an item could have', () => {
+    // Its own affixes have places of their own, so that room and families are easy to tell.
+    const affixes: Content['affixes'] = {
+        a1: ward({ family: 'a' }),
+        a2: ward({ family: 'a' }),
+        b: ward({ family: 'b' }),
+        c: ward({ family: 'c' }),
+        late: ward({ family: 'late', tiers: [{ level: 9, min: 1, max: 2 }] }),
+        x: ward({ family: 'x', kind: 'suffix' }),
+        y: ward({ family: 'y', kind: 'suffix' }),
+        z: ward({ family: 'z', kind: 'suffix' }),
+    };
+    const cap = (...ids: string[]) => capWith(1, ...ids);
+    const own = { ...content, affixes };
+    const listNew = (possible: ReturnType<typeof listAdditions>) =>
+        possible.flatMap(({ affixes: all }) =>
+            all.filter((one) => 'tier' in one).map((one) => one.id),
+        );
+    const add = (...ids: string[]) => listNew(listAdditions(own, cap(...ids)));
+
+    it('is one of each family, and as many of a kind as its rarity then has', () => {
+        expect(add()).toEqual(['a1', 'a2', 'b', 'c', 'x', 'y', 'z']);
+        // Still magic with two, which are one of each kind.
+        expect(add('b')).toEqual(['x', 'y', 'z']);
+        // The third one makes it rare, with room for two of each.
+        expect(add('b', 'x')).toEqual(['a1', 'a2', 'c', 'y', 'z']);
+        expect(add('b', 'x', 'c')).toEqual(['y', 'z']);
+        expect(add('b', 'x', 'c', 'y')).toEqual(['a1', 'a2', 'z']);
+        expect(add('a2', 'b', 'c', 'x', 'y')).toEqual(['z']);
+        expect(add('a2', 'b', 'c', 'x', 'y', 'z')).toEqual([]);
+    });
+
+    it('is as likely of each family, however many are in it', () => {
+        const weights = listAdditions(own, cap()).map(({ weight }) => weight);
+        expect(weights).toEqual([0.5, 0.5, 1, 1, 1, 1, 1]);
+    });
+
+    it('is one that is guaranteed, unless it has one', () => {
+        const sure = {
+            ...own,
+            affixes: { ...affixes, sure: ward({ family: 's', guaranteed: true }) },
+        };
+        expect(listNew(listAdditions(sure, cap()))).toEqual(['sure']);
+        expect(listNew(listAdditions(sure, cap('sure')))).toEqual(['x', 'y', 'z']);
+    });
+
+    it('goes by what its affixes make of the item', () => {
+        const mist = listNew(listAdditions(content, cap('hot', 'fire')));
+        // Neither has room for another prefix, so nothing fits while there are no suffixes.
+        expect(mist).toEqual(['steam', 'dew', 'other', 'alone'].filter((id) => mist.includes(id)));
+        expect(mist).not.toContain('fog');
+    });
+
+    it('takes the place of an affix, and is never the same again', () => {
+        const replace = (id: string, ...ids: string[]) => {
+            const item = cap(...ids);
+            const affix = item.affixes?.find((one) => one.id === id);
+            if (!affix) throw new Error('Not there');
+            const possible = listReplacements(own, item, affix);
+            for (const { affixes: all } of possible) expect(all).toHaveLength(ids.length);
+            return listNew(possible);
+        };
+        expect(replace('a1', 'a1', 'x')).toEqual(['a2', 'b', 'c']);
+        expect(replace('a1', 'a1')).toEqual(['a2', 'b', 'c', 'x', 'y', 'z']);
+    });
+
+    it('gives a rare a name once it is one', () => {
+        const named = { ...own, rareNames: { first: ['Grim'], second: { head: ['Lid'] } } };
+        const use = (item: Item) =>
+            craft(
+                { ...named, items: content.items ?? {} },
+                createRng(1),
+                {
+                    bag: [
+                        { x: 0, y: 0, turns: 0, item: { id: 2, kind: 'adder' } },
+                        { x: 1, y: 0, turns: 0, item },
+                    ],
+                    worn: {},
+                },
+                { type: 'craft', tool: 2, item: 1, affix: null },
+            )?.inventory.bag[0]?.item;
+        expect(use(cap())?.affixes).toHaveLength(1);
+        expect(use(cap('b'))?.name).toBeUndefined();
+        expect(use(cap('b', 'x'))?.name).toBe('Grim Lid');
+        expect(use({ ...cap('b', 'x', 'c'), name: 'Old Hat' })?.name).toBe('Old Hat');
+    });
+
+    it('is only for those that pick an affix or the whole item, as the memento does', () => {
+        const on = (kind: string, id: string | null) =>
+            listOutcomes(own, { kind }, cap('b'), id).length > 0;
+        expect([on('adder', null), on('adder', 'b'), on('adder', 'gone')]).toEqual([
+            true,
+            false,
+            false,
+        ]);
+        expect([on('shaker', 'b'), on('shaker', null), on('shaker', 'gone')]).toEqual([
+            true,
+            false,
+            false,
+        ]);
+        // Nor on each other.
+        expect(listOutcomes(own, { kind: 'adder' }, { id: 3, kind: 'shaker' }, null)).toEqual([]);
+    });
+});
+
+it('knows how well an affix rolled, and what another would be if it had rolled so well', () => {
+    const roll = (id: string, value: number) => ({ id, value });
+    const cap = capWith(5);
+    expect(getRollShare(content, cap, roll('fire', 11))).toBe(0);
+    expect(getRollShare(content, cap, roll('fire', 14))).toBe(1);
+    expect(getRollShare(content, cap, roll('low', 99))).toBe(1);
+    expect(rollAt(content, cap, roll('low', 1), 1)).toEqual(roll('low', 4));
+    const same = roll('low', 4);
+    expect(rollAt(content, cap, same, 1)).toBe(same);
+    // One that grows does so for both.
+    const grown = rollAt(content, cap, roll('static', 1), 1);
+    expect(grown.value).toBeGreaterThan(14);
+    expect(getRollShare(content, cap, grown)).toBe(1);
 });

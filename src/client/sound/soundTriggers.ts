@@ -15,6 +15,7 @@ import { getSkillVfx } from '../view/skillVfx.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getSkillSpeed } from '../../sim/actorStats.ts';
 import type { CueName, Cues, Importance } from './cues.ts';
+import type { MementoDef } from '../../sim/crafting.ts';
 import { CUES } from './cues.ts';
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
 import { getFrogNote } from './frogNote.ts';
@@ -43,6 +44,11 @@ const JITTER_TICKS = 6;
 const RARE_SHINE = 2;
 
 /** What is heard along with the dice when a bet turns out well. */
+const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
+    wind: 'keyWind',
+    gain: 'mementoGain',
+    shake: 'mementoShake',
+};
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'levelUp', unique: 'levelUp' },
 };
@@ -215,7 +221,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const cue = BET_CUES[event.rarity];
             if (cue) onCue(cue, importance, event.position);
         } else if (event.type === 'craft') {
-            onCue('keyWind', event.actor === self ? 'own' : 'friend', event.position);
+            const sound = content.items?.[event.memento]?.memento?.sound;
+            const importance = event.actor === self ? 'own' : 'friend';
+            if (sound) onCue(MEMENTO_CUES[sound], importance, event.position);
         } else if (event.type === 'use') {
             const { model } = content.entities?.[event.kind] ?? {};
             const importance = event.actor === self ? 'own' : 'friend';

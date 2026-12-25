@@ -304,9 +304,12 @@ export function createLoot(
             if (plan.order) settle(actor, plan.order);
             const crafted = plan.craft && craft(content, world.rng, plan.inventory, plan.craft);
             if (!crafted || !plan.craft) return;
-            actor.inventory = crafted;
+            actor.inventory = crafted.inventory;
             const { item } = plan.craft;
-            emit({ type: 'craft', actor: actor.id, item, position: { ...actor.position } });
+            emit({
+                ...{ type: 'craft', actor: actor.id, memento: crafted.used, item },
+                position: { ...actor.position },
+            });
         },
 
         /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. Returns them. */

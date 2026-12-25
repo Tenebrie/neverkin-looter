@@ -4,7 +4,7 @@ import type { CraftAction, CraftOutcome } from '../sim/crafting.ts';
 import { canCraft, listOutcomes } from '../sim/crafting.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { getWornItems } from '../sim/inventory.ts';
-import type { Item } from '../sim/items.ts';
+import type { Item, RolledAffix } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getCount } from '../sim/stacks.ts';
 import type { Vec2 } from '../sim/world.ts';
@@ -15,8 +15,9 @@ import { describeRange } from './rolledRange.ts';
 import { sortAffixes } from './statOrder.ts';
 import { describeAffix } from './statText.ts';
 
-// Using an item on another: it is at the pointer until an item is clicked, and then a list of that item's
-// affixes says what each would turn into. It stays open for the next turn, as one rarely winds only once.
+// Using a memento: it is at the pointer until an item is clicked. Some work on the item right away. For
+// others, a list of the item's affixes says what would come of using it on each. Both go on until the
+// memento is put away, as one rarely winds only once.
 
 /** From the pointer to the list, and from there to the edges of the window, in pixels. */
 const OFFSET = 14;
@@ -25,6 +26,10 @@ const MARGIN = 8;
 const CURSOR_SIZE = 44;
 /** Less than anyone needs to see what came of a turn, and more than a double click takes, in milliseconds. */
 const REACTION_MS = 200;
+/** The server has answered by then, or never will, in milliseconds. */
+const ANSWER_MS = 1000;
+/** With more than this, a list of all that could come of it would fill the window. */
+const MOST_LISTED = 12;
 
 export type CraftPicker = ReturnType<typeof createCraftPicker>;
 
@@ -90,29 +95,67 @@ export function createCraftPicker(
             });
         return element;
     };
-    const addOutcomes = (row: HTMLElement, item: Item, outcomes: readonly CraftOutcome[]) => {
+    /** What is new about an item then, a range for what has yet to roll. */
+    const describeChanges = (item: Item, { affixes }: CraftOutcome): string[] =>
+        affixes
+            .filter((one) => !item.affixes?.some((old) => old === one))
+            .flatMap((one) =>
+                'tier' in one
+                    ? describeRange(content, item, one.id, one.tier)
+                    : describeAffix(content, item, one).map(({ text }) => text),
+            );
+    /** What each outcome of using it on an affix would be. */
+    const addOutcomes = (
+        row: HTMLElement,
+        item: Item,
+        chosen: RolledAffix,
+        outcomes: readonly CraftOutcome[],
+    ) => {
         const [only] = outcomes;
         const after = create('after', row);
         if (!only) {
-            create('none', after, 'Nothing else to turn to');
+            create('none', after, 'Nothing to change');
             return;
         }
-        if (outcomes.length === 1) {
-            addLines(after, 'lines', describeRange(content, item, only.id, only.tier));
+        // It may be about the others instead.
+        const isAboutIt = !only.affixes.includes(chosen);
+        if (outcomes.length === 1 && isAboutIt) {
+            addLines(after, 'lines', describeChanges(item, only));
             return;
         }
-        create('any', after, `One of ${outcomes.length}`);
+        create('any', after, isAboutIt ? `One of ${outcomes.length}` : 'Changes the others');
+        if (outcomes.length > MOST_LISTED) return;
         // Beside the list, for the row that the pointer is on, as there may be many.
         const all = create('outcomes', row);
-        for (const { id, tier, chance } of outcomes) {
+        for (const outcome of outcomes) {
             const one = create('outcome', all);
-            addLines(one, 'lines', describeRange(content, item, id, tier));
-            create('chance', one, `${Math.round(chance * 100)}%`);
+            addLines(one, 'lines', describeChanges(item, outcome));
+            if (outcomes.length > 1) create('chance', one, `${Math.round(outcome.chance * 100)}%`);
         }
     };
 
     /** When the list opened or a row last changed, which a second click right after can't have been meant for. */
     let changedAt = -Infinity;
+    /** What it was used on as a whole, until that has changed. */
+    let asked: { item: Item; at: number } | undefined;
+
+    /** Uses it on a whole item, once for each click that could be meant so. */
+    const useOn = (tool: Item, item: Item) => {
+        const now = performance.now();
+        const isWaiting = asked?.item === item && now - asked.at < ANSWER_MS;
+        if (isWaiting || now - changedAt < REACTION_MS) return;
+        asked = { item, at: now };
+        act({ type: 'craft', tool: tool.id, item: item.id, affix: null });
+    };
+
+    const fitOutcomes = (row: HTMLElement) => {
+        const all = row.querySelector<HTMLElement>('.outcomes');
+        if (!all) return;
+        all.style.translate = '';
+        const { bottom, top } = all.getBoundingClientRect();
+        const over = Math.min(bottom + MARGIN - window.innerHeight, top - MARGIN);
+        if (over > 0) all.style.translate = `0 ${-over}px`;
+    };
 
     /** The rows stay while their affixes turn, so that one can go on clicking on the same one. */
     const makeRows = () => {
@@ -120,6 +163,10 @@ export function createCraftPicker(
         list.replaceChildren(title, about);
         rows = order.map((place) => {
             const row = document.createElement('button');
+            // What it could turn into starts beside the row, and moves up as far as it has to.
+            row.addEventListener('pointerenter', () => {
+                fitOutcomes(row);
+            });
             row.addEventListener('click', () => {
                 const affix = shownTarget?.affixes?.[place];
                 if (!affix || toolId === undefined || targetId === undefined) return;
@@ -148,7 +195,9 @@ export function createCraftPicker(
             const lines = describeAffix(content, item, rolled).map(({ text }) => text);
             addLines(row, 'before lines', lines);
             create('arrow', row, outcomes.length > 0 ? '→' : '');
-            addOutcomes(row, item, outcomes);
+            addOutcomes(row, item, rolled, outcomes);
+            // The pointer may be on it already.
+            fitOutcomes(row);
         }
     };
 
@@ -182,10 +231,14 @@ export function createCraftPicker(
         stop,
         closeList,
         move,
-        /** Shows what it could do to an item. */
+        /** Uses it on an item, or shows what it could do to each of its affixes. */
         choose(item: Item, pointer: Vec2): void {
             const tool = findTool();
             if (!tool || !usable?.has(item.id)) return;
+            if (getItemDef(content, tool.kind).memento?.picks === 'item') {
+                useOn(tool, item);
+                return;
+            }
             const affixes = item.affixes ?? [];
             order = sortAffixes(content, item).map((one) => affixes.indexOf(one));
             turned = undefined;
@@ -207,6 +260,10 @@ export function createCraftPicker(
             const isSame = now === inventory;
             inventory = now;
             if (toolId === undefined || isSame) return;
+            if (asked && !listTargets().includes(asked.item)) {
+                asked = undefined;
+                changedAt = performance.now();
+            }
             const tool = findTool();
             if (!tool) {
                 stop();

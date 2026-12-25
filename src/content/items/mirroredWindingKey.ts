@@ -1,7 +1,7 @@
-import { defineCraftItem } from '../defineCraftItem.ts';
+import { defineWindingKey } from '../defineWindingKey.ts';
 
-export const unwindingKey = defineCraftItem({
-    name: 'Unwinding Key',
+export const mirroredWindingKey = defineWindingKey({
+    name: 'Mirrored Winding Key',
     effect: 'Turns an affix of your choice back into the previous one of its family, and rolls it again.',
     flavor: 'The same key, if you ask it. It only ever remembers yesterday.',
     image: {

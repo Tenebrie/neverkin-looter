@@ -1,10 +1,10 @@
-import { defineCraftItem } from '../defineCraftItem.ts';
+import { defineWindingKey } from '../defineWindingKey.ts';
 
 /** How likely one roll of the dice lands next to where it was, and a second one after it as well. */
 const landTwice = (near: number, places: number) => (near / places) ** 2;
 
-export const overwoundKey = defineCraftItem({
-    name: 'Overwound Key',
+export const chaoticWindingKey = defineWindingKey({
+    name: 'Chaotic Winding Key',
     effect: 'Turns an affix of your choice into any other of its family, and rolls it again. The next and the previous one are less likely.',
     flavor: 'It has been turned once too often, and now it does the turning.',
     image: {

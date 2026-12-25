@@ -71,7 +71,7 @@ export function describeFit(
 ): { text: string; fits: boolean } {
     const { fills = 1 } = def;
     // Nobody wears it.
-    if (def.wornOn.length === 0) return { text: 'Crafting', fits: true };
+    if (def.wornOn.length === 0) return { text: 'Memento', fits: true };
     const findSlots = ({ slots }: Pick<BodyDef, 'slots'>) =>
         slots.filter((slot) => fitsSlot(def, slot));
     const own = findSlots(body);
@@ -707,7 +707,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         about.append(...createPriceText(price));
                     }
                     if (liking) create('wish', element).append(...createLikingText(liking));
-                    if (!price && !under.corner && getItemDef(content, item.kind).craft)
+                    if (!price && !under.corner && getItemDef(content, item.kind).memento)
                         create('hint', element, 'Right click to use it on an item');
                     if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }

@@ -1,3 +1,4 @@
+import type { MementoDef } from './crafting.ts';
 import type { WornState } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { ItemReactions } from './itemReactions.ts';
@@ -27,7 +28,7 @@ export interface Item {
     readonly affixes?: readonly RolledAffix[];
     /** A name of its own, which rares and better get when they roll. */
     readonly name?: string;
-    /** How many of them lie on top of each other, see `CraftDef.stack`. One, if missing. */
+    /** How many of them lie on top of each other, see `MementoDef.stack`. One, if missing. */
     readonly count?: number;
     /**
      * What its affixes remember, see `AffixDef.state`. The only part of an item that changes, and it
@@ -62,24 +63,6 @@ export interface ItemState {
     /** Grows with every change, so that whatever goes by it can tell. */
     readonly version: number;
     readonly affixes: Readonly<Record<string, AffixState>>;
-}
-
-/**
- * An item that is used up on another, where it turns an affix of the player's choice into another one of its
- * family. The members of a family are a wheel, in the order that content lists them, see `listOutcomes`.
- */
-export interface CraftDef {
-    /**
-     * How likely the affix is to go so many steps ahead on its wheel, as a weight. The wheel has `size` places,
-     * and `steps` goes from 1, the next one, to `size - 1`, the one before.
-     */
-    weigh(steps: number, size: number): number;
-    /** How many lie on top of each other at most. */
-    stack: number;
-    /** What a shop pays for one, in scrap. */
-    worth: number;
-    /** How often it drops, as a weight next to other items like it, see `LootRank.crafting`. */
-    drop: number;
 }
 
 /** Everything about a kind of item. */
@@ -120,7 +103,7 @@ export interface ItemDef {
     /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
     shape: readonly string[];
     /** Makes it something to use on other items. */
-    craft?: CraftDef;
+    memento?: MementoDef;
     /** What it adds to whoever wears it. */
     stats?: StatLine;
     /** Makes it a weapon, which skills can use. */

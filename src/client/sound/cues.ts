@@ -193,6 +193,16 @@ const OTHER_CUES = defineCues({
         candidates: ['keyWind-alarmClock1', 'keyWind-alarmClock2'],
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
+    /** A memento gives an item something. */
+    mementoGain: {
+        candidates: ['mementoGain-solidStrike'],
+        ...{ loudness: -4, pitch: 1, variation: 1, voices: 2 },
+    },
+    /** A snow globe is shaken. */
+    mementoShake: {
+        candidates: ['mementoShake-snowGlobe2'],
+        ...{ loudness: -2, pitch: 1, variation: 1, voices: 2 },
+    },
     /** One of the choir, at the pitch of its note. */
     frogNote: {
         candidates: ['frogNote-kalimbaRibbit'],

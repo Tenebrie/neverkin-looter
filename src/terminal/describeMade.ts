@@ -9,6 +9,6 @@ export function describeMade(content: Content, made: Item, level: number): strin
     const { kind, affixes = [] } = made;
     const rolls = affixes.map(({ id, value }) => `${id} ${value}`).join(', ');
     const { name } = getItemName(content, made);
-    if (getItemDef(content, kind).craft) return `${name} × ${getCount(made)}`;
+    if (getItemDef(content, kind).memento) return `${name} × ${getCount(made)}`;
     return `${name}, ${getRarity(made)} ${kind} of level ${level}${rolls && `: ${rolls}`}`;
 }

@@ -2347,7 +2347,7 @@
                 display: none;
             }
             #craft-cursor svg .art {
-                fill: var(--crafting);
+                fill: var(--memento);
             }
             /* The affixes of an item, and what each would turn into. */
             #craft-picker {
@@ -2355,7 +2355,7 @@
                 z-index: var(--layer-item-tooltip);
                 width: 560px;
                 padding: 14px;
-                border: 1px solid color-mix(in srgb, var(--crafting) 60%, transparent);
+                border: 1px solid color-mix(in srgb, var(--memento) 60%, transparent);
                 border-radius: 10px;
                 background: rgb(12 10 26 / 96%);
                 box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
@@ -2364,7 +2364,7 @@
                 pointer-events: auto;
             }
             #craft-picker .title {
-                color: var(--crafting);
+                color: var(--memento);
                 font-weight: 700;
             }
             #craft-picker .about {
@@ -2402,7 +2402,7 @@
                 font-weight: inherit;
             }
             #craft-picker .arrow {
-                color: var(--crafting);
+                color: var(--memento);
             }
             #craft-picker :is(.none, .any) {
                 color: #8f97bd;
@@ -2414,7 +2414,7 @@
             @keyframes turned {
                 from {
                     filter: brightness(2.2);
-                    text-shadow: 0 0 12px var(--crafting);
+                    text-shadow: 0 0 12px var(--memento);
                 }
             }
             #craft-picker .outcomes {
@@ -2424,7 +2424,7 @@
                 display: none;
                 width: 300px;
                 padding: 8px 12px;
-                border: 1px solid color-mix(in srgb, var(--crafting) 60%, transparent);
+                border: 1px solid color-mix(in srgb, var(--memento) 60%, transparent);
                 border-radius: 8px;
                 background: rgb(12 10 26 / 96%);
             }
@@ -3000,7 +3000,7 @@
                 --rare: #ffe066;
                 --legendary: #ff9440;
                 --unique: #6fe0b4;
-                --crafting: #e8b48a;
+                --memento: #e8b48a;
                 /* How much of it is behind an item, in the middle and at the edges. */
                 --near: 24%;
                 --far: 8%;
@@ -3021,8 +3021,8 @@
             [data-rarity='legendary'] {
                 --rarity: var(--legendary);
             }
-            [data-rarity='crafting'] {
-                --rarity: var(--crafting);
+            [data-rarity='memento'] {
+                --rarity: var(--memento);
             }
             .item-tooltip .name {
                 color: var(--rarity, var(--common));

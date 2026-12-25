@@ -89,7 +89,7 @@ export function getSellingPrice(
     if (!trade) return 0;
     const rarity = getRarity(item);
     const def = items?.[item.kind];
-    if (def?.craft) return def.craft.worth * getCount(item);
+    if (def?.memento) return def.memento.worth * getCount(item);
     const isSpecial = rarity !== 'common' || (def !== undefined && isUnique(def));
     if (item.level === undefined && !isSpecial) return 0;
     return toScrap(trade.worth[rarity] * getPowerFactor(item.level ?? 1));
@@ -193,7 +193,7 @@ export function trade(
             };
         const left = shelf.filter((one) => one !== wanted);
         // Things in stacks are worth the same each, however many are left of what was bought.
-        const isStack = content.items?.[wanted.item.kind]?.craft !== undefined;
+        const isStack = content.items?.[wanted.item.kind]?.memento !== undefined;
         return {
             inventory: received,
             account: {

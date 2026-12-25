@@ -46,7 +46,7 @@ test('a key from the bag turns the affix that the player chooses, again and agai
             place(0, { id: 9000, kind: 'windingKey', count: 2 }),
             place(2, vest),
             place(6, { id: 9002, kind: 'ropeBelt', level: 1 }),
-            place(10, { id: 9003, kind: 'overwoundKey' }),
+            place(10, { id: 9003, kind: 'chaoticWindingKey' }),
         ],
     };
     await page.keyboard.press('KeyI');
@@ -79,7 +79,8 @@ test('a key from the bag turns the affix that the player chooses, again and agai
     await page.mouse.click(...(await findCell(page, 2, 0)));
     await list.locator('[data-affix=lined]').hover();
     await expect(list.locator('[data-affix=lined] .outcome')).toHaveCount(4);
-    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    const all = await list.locator('[data-affix=lined] .outcomes').boundingBox();
+    expect((all?.y ?? 0) + (all?.height ?? 0)).toBeLessThanOrEqual(720);
     await page.keyboard.press('Escape');
     await expect(list).toBeHidden();
     await expect(page.locator('#craft-cursor')).toBeVisible();
@@ -153,4 +154,40 @@ test('a double click on an item does not use a key, where the list covers it', a
         if (await page.locator('#inventory').isHidden()) await page.keyboard.press('KeyI');
     }
     expect(countKeys(game)).toBe(9);
+});
+
+test('a memento for whole items works on a click, once for a double click', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    setBag(game, [
+        { x: 0, y: 0, turns: 0, item: { id: 9000, kind: 'spareButton', count: 5 } },
+        { x: 1, y: 0, turns: 0, item: { id: 9002, kind: 'nameTag', count: 2 } },
+        { x: 3, y: 0, turns: 0, item: { id: 9001, kind: 'quiltedVest', level: 1 } },
+    ]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(3);
+    const vest = page.locator('#inventory .bag [data-item=quiltedVest]');
+    // It isn't magic yet.
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await expect(vest).toHaveAttribute('data-useless');
+    await page.mouse.click(...(await findCell(page, 1, 0)), { button: 'right' });
+    await expect(vest).not.toHaveAttribute('data-useless');
+    await page.mouse.click(...(await findCell(page, 3, 0)));
+    await expect.poll(() => listAffixes(game, 9001)?.length).toBe(1);
+    await expect(page.locator('#craft-picker')).toBeHidden();
+    await expect(vest).toHaveAttribute('data-rarity', 'magic');
+
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    const spot = await findCell(page, 3, 0);
+    await page.waitForTimeout(250);
+    await page.mouse.click(...spot, { clickCount: 2, delay: 20 });
+    await page.waitForTimeout(600);
+    expect(listAffixes(game, 9001)).toHaveLength(2);
+    expect(countKeys(game)).toBe(4);
+    // It goes on with the next click.
+    await page.mouse.click(...spot);
+    await expect.poll(() => listAffixes(game, 9001)?.length).toBe(3);
+    await expect(vest).toHaveAttribute('data-rarity', 'rare');
 });

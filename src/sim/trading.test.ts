@@ -416,7 +416,10 @@ describe('what a shop never runs out of', () => {
             ...content.items,
             key: {
                 ...{ name: 'Key', icon: '', wornOn: [], shape: ['#'] },
-                craft: { weigh: () => 1, stack: 5, worth: 2, drop: 1 },
+                memento: {
+                    ...{ stack: 5, worth: 2, drop: 1, sound: 'wind', picks: 'item' },
+                    plan: () => [],
+                },
             },
         },
         trade: { ...tradeTable, shops: { ...tradeTable.shops, ragman: shop } },

@@ -37,16 +37,28 @@ import { silverNeedle } from './items/silverNeedle.ts';
 import { tarotDeck } from './items/tarotDeck.ts';
 import { weldingGloves } from './items/weldingGloves.ts';
 import { workGloves } from './items/workGloves.ts';
-import { overwoundKey } from './items/overwoundKey.ts';
-import { unwindingKey } from './items/unwindingKey.ts';
+import { chaoticWindingKey } from './items/chaoticWindingKey.ts';
+import { mirroredWindingKey } from './items/mirroredWindingKey.ts';
 import { windingKey } from './items/windingKey.ts';
+import { birthdayCandle } from './items/birthdayCandle.ts';
+import { nameTag } from './items/nameTag.ts';
+import { participationTrophy } from './items/participationTrophy.ts';
+import { snowGlobe } from './items/snowGlobe.ts';
+import { spareButton } from './items/spareButton.ts';
+import { spiritLevel } from './items/spiritLevel.ts';
 
 /** Every kind of item. */
 export const items = {
-    // To craft with.
+    // Mementos, which are used up on other items.
+    nameTag,
+    spareButton,
+    participationTrophy,
+    birthdayCandle,
     windingKey,
-    unwindingKey,
-    overwoundKey,
+    mirroredWindingKey,
+    chaoticWindingKey,
+    snowGlobe,
+    spiritLevel,
     pointedHat,
     quiltedVest,
     firefightersCoat,

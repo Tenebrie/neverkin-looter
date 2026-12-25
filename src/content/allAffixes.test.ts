@@ -48,7 +48,7 @@ it('rolls only on what can be worn, from the first level, with a word that says 
 
 it('reaches enough families for a legendary on every item, and three where nothing asks for a tag', () => {
     for (const [kind, def] of Object.entries<ItemDef>(items)) {
-        if (def.craft) continue;
+        if (def.memento) continue;
         const families = (side: 'prefix' | 'suffix') =>
             new Set(
                 listAffixesFor(content, def).flatMap(([, affix]) =>

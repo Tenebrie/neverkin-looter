@@ -89,7 +89,11 @@ export const tradeTable = {
             loves: belongsTo(outfits.dredgersOutfit, 'pointedHat', 'thermos'),
             stock: null,
             // For trying them out. They won't stay there.
-            supplies: { windingKey: 10, unwindingKey: 10, overwoundKey: 10 },
+            supplies: {
+                ...{ nameTag: 10, spareButton: 10, participationTrophy: 10, birthdayCandle: 10 },
+                ...{ windingKey: 10, mirroredWindingKey: 10, chaoticWindingKey: 10 },
+                ...{ snowGlobe: 10, spiritLevel: 10 },
+            },
         },
     },
     fashion: { favouriteBonus: 5, floor: { shop: 'bartender', penalty: 5 } },

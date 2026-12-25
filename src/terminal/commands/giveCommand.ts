@@ -42,7 +42,7 @@ export const giveCommand = defineWorldCommand({
         { kind, rarity: wanted, level: given, affix: affixes, count = 1 },
     ) {
         const def = getItemDef(content, kind);
-        const { stack = 0 } = def.craft ?? {};
+        const { stack = 0 } = def.memento ?? {};
         if (count > 1 && count > stack)
             throw new CommandError(
                 stack > 0 ? `Up to ${stack} of them stack` : `${kind} doesn't stack`,

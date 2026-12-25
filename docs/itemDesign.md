@@ -193,21 +193,29 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the
 feeling that there is always something to do and a safe way to improve.
 
-- **Winding keys** (the user, 2026-12-25) turn one affix into another of its family, at the tier of the item's level, with its
-  value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the next one, the
-  Unwinding Key to the previous one, and the Overwound Key to any other, where the two next to it have
-  disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it can't be turned.
-  The player sees what an affix turns into before they click. So the order of affixes in `allAffixes.ts` is part of
-  the game's design.
-- **An affix that altered the item** can be turned too, and those that came with it stay, even if the item
-  couldn't roll them any more. This allows combinations that never drop, which is
-  what the user wants crafting to be (2026-12-25). Keep it.
-- **Items to craft with** lie in the bag in stacks, are used with a right click, and drop from monsters and
-  chests besides their other loot (`LootRank.crafting`). Later also from salvaging. The bartender sells the
-  keys only for testing.
-- **Adding an affix** offers three; the player picks one.
-- **Upgrading an affix** raises the tier of the one the player chooses, at a known cost.
-- **Rerolling an affix's value** within its tier is the small gamble, always optional.
+- **Mementos** (the user, 2026-12-25) are what one crafts with, as currency items are in Path of Exile. The
+  Bloom is mildly psychic, and rifts are made of what it remembers. It doesn't understand the small things that
+  people once owned, so it gives them strange properties: common objects with uncommon ones, as in Control
+  or The Lost Room. What a memento does is what the Bloom thinks the thing is for.
+- **They are used up on an item** with a right click on the memento and a left click on the item. They lie in
+  stacks, which sell whole, and drop from monsters and chests besides their other loot (`LootRank.mementos`). Later
+  they mostly come from salvaging. The bartender sells them only for testing.
+- **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
+- **One for each rarity adds one affix** (`defineAffixAdder.ts`), by the same rules as drops: the Blank Name
+  Tag for common, the Spare Button for magic, the Participation Trophy for rare and the Birthday Candle for legendary items. An
+  item becomes the next rarity with its first, third and fifth affix, and can get to six.
+- **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, at the tier of the item's level,
+  with its value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the
+  next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
+  next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
+  can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
+- **The Snow Globe** replaces an affix with any other that the item can have, never the same one. Meant to be rare.
+- **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
+  worse. One perfect roll makes a perfect item, so it is meant to be rare.
+- **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
+  couldn't roll them any more. This allows combinations that never drop, which is what the user wants
+  crafting to be (2026-12-25). Keep it.
+- **Not there yet:** a choice between offered affixes, and rerolling only an affix's value.
 - **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
   early, so that later outfits are worth moving to.
 - Later: moving affixes between items of the same slot, and extracting unique effects.

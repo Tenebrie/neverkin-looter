@@ -1,5 +1,14 @@
 import type { AffixDef, AffixTier } from './affixes.ts';
-import { findAffixDef, getAlteredDef, getTier, growValue, listAffixesFor } from './affixes.ts';
+import {
+    findAffixDef,
+    getAlteredDef,
+    getRarityFor,
+    getTier,
+    growValue,
+    listAffixesFor,
+    RARITIES,
+    withRareName,
+} from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
@@ -9,19 +18,55 @@ import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import { takeFromStack } from './stacks.ts';
 
-// Items that are used on others. Clients work out what could come of it, to show it, and the server
-// rolls what does.
+// Mementos are items that are used up on others. Each says in content what could come of it, with the
+// `list` functions here. Clients work that out too, to show it, and the server rolls what does.
 
 export type CraftAction = Extract<ItemAction, { type: 'craft' }>;
 
-/** What an affix can turn into, and how likely that is, from 0 to 1. */
-export interface CraftOutcome {
-    id: string;
-    affix: AffixDef;
-    /** What it rolls between, which is what an item of this level always does. */
-    tier: AffixTier;
-    chance: number;
+/** An affix that has yet to roll its value. */
+export interface UnrolledAffix {
+    readonly id: string;
+    readonly tier: AffixTier;
 }
+
+/** One thing that could come of a memento: all affixes of the item then. Those that stay are the same objects. */
+export interface Possibility {
+    /** How likely it is, next to the others. */
+    weight: number;
+    affixes: readonly (RolledAffix | UnrolledAffix)[];
+}
+
+/** An item that is used up on another. Those of a kind are all alike, and lie in stacks. */
+export type MementoDef = {
+    /** How many lie on top of each other at most. */
+    stack: number;
+    /** What a shop pays for one, in scrap. */
+    worth: number;
+    /** How often it drops, as a weight next to other mementos, see `LootRank.mementos`. */
+    drop: number;
+    sound: 'wind' | 'gain' | 'shake';
+} & (
+    | {
+          /** The player only picks the item. */
+          picks: 'item';
+          /** What could come of it. Nothing where it can't be used. */
+          plan(content: Content, item: Item): Possibility[];
+      }
+    | {
+          /** The player also picks one of its affixes. */
+          picks: 'affix';
+          plan(content: Content, item: Item, affix: RolledAffix): Possibility[];
+      }
+);
+
+/** The item's affixes with another in the place of one. */
+const swapAffix = (item: Item, old: RolledAffix, made: UnrolledAffix): Possibility['affixes'] =>
+    (item.affixes ?? []).map((one) => (one === old ? made : one));
+
+const without = (item: Item, affix: RolledAffix): Item => ({
+    ...item,
+    affixes: (item.affixes ?? []).filter((one) => one !== affix),
+});
 
 /**
  * The family of one of an item's affixes as a wheel: every member that could be there instead, with that
@@ -29,47 +74,157 @@ export interface CraftOutcome {
  * What the affix itself makes of the item doesn't count, as it goes. So the wheel is the same from each of its
  * members, and one always gets back to where one was.
  */
-function listWheel(content: Content, item: Item, id: string): Omit<CraftOutcome, 'chance'>[] {
-    const { level = 1, affixes = [], kind } = item;
+function listWheel(content: Content, item: Item, rolled: RolledAffix): UnrolledAffix[] {
+    const { id } = rolled;
     const current = findAffixDef(content, id);
     if (!current) return [];
-    const others = affixes.filter((one) => one.id !== id);
-    const able = new Set(
-        listAffixesFor(content, getAlteredDef(content, { kind, affixes: others })).map(
-            ([one]) => one,
-        ),
-    );
+    const altered = getAlteredDef(content, without(item, rolled));
+    const able = new Set(listAffixesFor(content, altered).map(([one]) => one));
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
-        const tier = getTier(affix, level);
+        const tier = getTier(affix, item.level ?? 1);
         const isMember = affix.family === current.family && affix.kind === current.kind;
         if (!isMember || !tier) return [];
-        return one === id || able.has(one) ? [{ id: one, affix, tier }] : [];
+        return one === id || able.has(one) ? [{ id: one, tier }] : [];
     });
 }
 
-/** What using one of these items on an affix can come to. Nothing if it can't be used on it. */
+/**
+ * What an affix can turn into within its family. `weigh` says how likely it is to go so many steps ahead on
+ * its wheel. That has `size` places, and `steps` goes from 1, the next one, to `size - 1`, the one before.
+ */
+export function listTurns(
+    content: Content,
+    item: Item,
+    affix: RolledAffix,
+    weigh: (steps: number, size: number) => number,
+): Possibility[] {
+    const wheel = listWheel(content, item, affix);
+    const at = wheel.findIndex((one) => one.id === affix.id);
+    return wheel.flatMap((one, index) => {
+        const steps = (index - at + wheel.length) % wheel.length;
+        const weight = steps === 0 ? 0 : weigh(steps, wheel.length);
+        return weight > 0 ? [{ weight, affixes: swapAffix(item, affix, one) }] : [];
+    });
+}
+
+/**
+ * Every affix that an item has room for besides its own, by the same rules as when it drops: one of each
+ * family, no more of a kind than its rarity then allows, and one that is guaranteed before any other.
+ * Families are equally likely, and so are the members of each.
+ */
+function listAllowed(
+    content: Content,
+    { kind, level = 1, affixes = [] }: Item,
+): (UnrolledAffix & { weight: number })[] {
+    if (affixes.length >= RARITIES.legendary.most) return [];
+    const { ofEach } = RARITIES[getRarityFor(affixes.length + 1)];
+    const own = affixes.flatMap(({ id }) => findAffixDef(content, id) ?? []);
+    const isSame = (a: AffixDef, b: AffixDef) => a.family === b.family && a.kind === b.kind;
+    const free = listAffixesFor(content, getAlteredDef(content, { kind, affixes })).flatMap(
+        ([id, affix]) => {
+            const tier = getTier(affix, level);
+            const hasRoom = own.filter((one) => one.kind === affix.kind).length < ofEach;
+            const isNew = own.every((one) => one.family !== affix.family);
+            return tier && hasRoom && isNew ? [{ id, affix, tier }] : [];
+        },
+    );
+    const guaranteed = own.some((one) => one.guaranteed)
+        ? []
+        : free.filter(({ affix }) => affix.guaranteed);
+    const allowed = guaranteed.length > 0 ? guaranteed : free;
+    return allowed.map(({ id, affix, tier }) => ({
+        ...{ id, tier },
+        weight: 1 / allowed.filter((other) => isSame(other.affix, affix)).length,
+    }));
+}
+
+/** What an item could have one more of. */
+export const listAdditions = (content: Content, item: Item): Possibility[] =>
+    listAllowed(content, item).map(({ weight, ...made }) => ({
+        weight,
+        affixes: [...(item.affixes ?? []), made],
+    }));
+
+/** What an item could have instead of one of its affixes, of any family, but never the same again. */
+export const listReplacements = (content: Content, item: Item, affix: RolledAffix): Possibility[] =>
+    listAllowed(content, without(item, affix)).flatMap(({ weight, ...made }) =>
+        made.id === affix.id ? [] : [{ weight, affixes: swapAffix(item, affix, made) }],
+    );
+
+/** What an affix rolls between on an item, as it comes to on its level. */
+function getLimits(content: Content, item: Item, { id }: RolledAffix) {
+    const { level = 1 } = item;
+    const affix = findAffixDef(content, id);
+    const tier = affix && getTier(affix, level);
+    if (!tier) return undefined;
+    return {
+        ...{ affix, tier, level },
+        low: growValue(affix, tier.min, level),
+        high: growValue(affix, tier.max, level),
+    };
+}
+
+/** How well an affix rolled, from 0 to 1, or undefined for one that always rolls the same. */
+export function getRollShare(
+    content: Content,
+    item: Item,
+    rolled: RolledAffix,
+): number | undefined {
+    const limits = getLimits(content, item, rolled);
+    if (!limits || limits.high === limits.low) return undefined;
+    const share = (rolled.value - limits.low) / (limits.high - limits.low);
+    return Math.min(1, Math.max(0, share));
+}
+
+/** An affix as it would be if it had rolled so well. The same object, if that changes nothing. */
+export function rollAt(
+    content: Content,
+    item: Item,
+    rolled: RolledAffix,
+    share: number,
+): RolledAffix {
+    const limits = getLimits(content, item, rolled);
+    if (!limits || limits.high === limits.low) return rolled;
+    const { affix, tier, level } = limits;
+    const value = growValue(affix, tier.min + Math.round(share * (tier.max - tier.min)), level);
+    return value === rolled.value ? rolled : { ...rolled, value };
+}
+
+/** What using a memento can come to, and how likely that is, from 0 to 1. */
+export interface CraftOutcome extends Pick<Possibility, 'affixes'> {
+    chance: number;
+}
+
+/**
+ * What using one of these on an item can come to, or on an affix for those that pick one. Nothing if it
+ * can't be used on it.
+ */
 export function listOutcomes(
     content: Content,
     tool: Pick<Item, 'kind'>,
     item: Item,
-    id: string,
+    id: string | null,
 ): CraftOutcome[] {
-    const { craft } = getItemDef(content, tool.kind);
-    if (!craft || !item.affixes?.some((one) => one.id === id)) return [];
-    const wheel = listWheel(content, item, id);
-    const at = wheel.findIndex((one) => one.id === id);
-    const weighed = wheel.flatMap((one, index) => {
-        const steps = (index - at + wheel.length) % wheel.length;
-        const weight = steps === 0 ? 0 : craft.weigh(steps, wheel.length);
-        return weight > 0 ? [{ ...one, weight }] : [];
-    });
-    const total = weighed.reduce((sum, { weight }) => sum + weight, 0);
-    return weighed.map(({ weight, ...one }) => ({ ...one, chance: weight / total }));
+    const { memento } = getItemDef(content, tool.kind);
+    // Nobody wears mementos, so there is nothing to change about them.
+    if (!memento || getItemDef(content, item.kind).memento) return [];
+    const affix = item.affixes?.find((one) => one.id === id);
+    if ((memento.picks === 'affix') !== (affix !== undefined) || (id !== null && !affix)) return [];
+    const possible =
+        memento.picks === 'item'
+            ? memento.plan(content, item)
+            : affix
+              ? memento.plan(content, item, affix)
+              : [];
+    const total = possible.reduce((sum, { weight }) => sum + weight, 0);
+    return possible.map(({ weight, affixes }) => ({ affixes, chance: weight / total }));
 }
 
-/** Whether there is any affix on an item that this could be used on. */
+/** Whether there is anything about an item that this could be used on. */
 export const canCraft = (content: Content, tool: Pick<Item, 'kind'>, item: Item): boolean =>
-    (item.affixes ?? []).some(({ id }) => listOutcomes(content, tool, item, id).length > 0);
+    [null, ...(item.affixes ?? []).map(({ id }) => id)].some(
+        (id) => listOutcomes(content, tool, item, id).length > 0,
+    );
 
 /** What someone uses, and on what. Both are carried, and what it is used on may be worn. */
 function findParts(inventory: Inventory, { tool, item }: CraftAction) {
@@ -87,26 +242,25 @@ export function isCraftable(content: Content, inventory: Inventory, action: Craf
     return listOutcomes(content, parts.used, parts.target, action.affix).length > 0;
 }
 
-/** An item with another affix in the place of one of its own. What the old one remembered is gone. */
-function replaceAffix(item: Item, id: string, rolled: RolledAffix): Item {
-    const { state, ...rest } = item;
+/** An item with these affixes instead. What those that are gone remembered is gone too. */
+function withAffixes({ state, ...item }: Item, affixes: readonly RolledAffix[]): Item {
+    const kept = new Set(affixes.map(({ id }) => id));
     const remembered = Object.fromEntries(
-        Object.entries(state?.affixes ?? {}).filter(([one]) => one !== id),
+        Object.entries(state?.affixes ?? {}).filter(([id]) => kept.has(id)),
     );
     return {
-        ...rest,
-        affixes: (item.affixes ?? []).map((one) => (one.id === id ? rolled : one)),
+        ...{ ...item, affixes },
         ...(state && { state: { version: state.version + 1, affixes: remembered } }),
     };
 }
 
-/** What someone carries after using something up on an affix, or undefined if it can't be used on it. */
+/** What someone carries after using a memento up, and its kind, or undefined if it can't be used there. */
 export function craft(
     content: Content,
     rng: Rng,
     inventory: Inventory,
     action: CraftAction,
-): Inventory | undefined {
+): { inventory: Inventory; used: string } | undefined {
     const parts = findParts(inventory, action);
     if (!parts) return undefined;
     const { used, target } = parts;
@@ -114,16 +268,25 @@ export function craft(
     let roll = getNextFloat(rng);
     const outcome = outcomes.find(({ chance }) => (roll -= chance) < 0) ?? outcomes.at(-1);
     if (!outcome) return undefined;
-    const { id, affix, tier } = outcome;
-    const rolled = tier.min + Math.floor(getNextFloat(rng) * (tier.max - tier.min + 1));
-    const value = growValue(affix, rolled, target.level ?? 1);
-    const made = replaceAffix(target, action.affix, { id, value });
+    const affixes = outcome.affixes.map((one): RolledAffix => {
+        if (!('tier' in one)) return one;
+        const { id, tier } = one;
+        const rolled = tier.min + Math.floor(getNextFloat(rng) * (tier.max - tier.min + 1));
+        return { id, value: growValue(findAffixDef(content, id) ?? {}, rolled, target.level ?? 1) };
+    });
+    const made = withRareName(content, rng, withAffixes(target, affixes));
     const swap = (one: Item) => (one.id === target.id ? made : one);
     return {
-        ...inventory,
-        bag: takeFromStack(inventory.bag, used.id).map((one) => ({ ...one, item: swap(one.item) })),
-        worn: Object.fromEntries(
-            Object.entries(inventory.worn).map(([slot, one]) => [slot, swap(one)]),
-        ),
+        used: used.kind,
+        inventory: {
+            ...inventory,
+            bag: takeFromStack(inventory.bag, used.id).map((one) => ({
+                ...one,
+                item: swap(one.item),
+            })),
+            worn: Object.fromEntries(
+                Object.entries(inventory.worn).map(([slot, one]) => [slot, swap(one)]),
+            ),
+        },
     };
 }

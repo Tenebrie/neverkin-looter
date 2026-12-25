@@ -35,6 +35,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],
     'stepMetal-plate1': [{ raw: 'metalBoot1' }],
     'stepMetal-plate5': [{ raw: 'metalBoot5' }],
+    // Its first shake, of several.
+    'mementoShake-snowGlobe2': [{ raw: 'snowGlobe2', cut: { from: 0.05, seconds: 0.75 } }],
     // A frog who can hold a note.
     'frogNote-kalimbaRibbit': [
         { raw: 'kalimbaSoftC2', cut: { from: 0, seconds: 1.8 } },

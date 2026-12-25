@@ -10,8 +10,9 @@ export { MELEE_REACH } from './thorns.ts';
 export { FLAT_STATS } from './stats.ts';
 export { ASSIST_SECONDS } from './killCredit.ts';
 export { fitsSlot } from './items.ts';
-export type { CraftDef } from './items.ts';
-export { defineAffix, isUnique } from './affixes.ts';
+export type { MementoDef } from './crafting.ts';
+export { getRollShare, listAdditions, listReplacements, listTurns, rollAt } from './crafting.ts';
+export { defineAffix, getRarity, isUnique } from './affixes.ts';
 export type {
     AffixContext,
     AffixDef,

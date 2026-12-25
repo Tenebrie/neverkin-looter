@@ -74,8 +74,8 @@ export type ItemAction =
      * the player puts it or wears it by hand.
      */
     | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand }
-    /** Uses something from the bag up on an affix of another item, in the bag or worn, see `CraftDef`. */
-    | { type: 'craft'; tool: number; item: number; affix: string };
+    /** Uses a memento from the bag up on another item, in the bag or worn, or on one of its affixes. */
+    | { type: 'craft'; tool: number; item: number; affix: string | null };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 

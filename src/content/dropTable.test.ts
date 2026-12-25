@@ -12,8 +12,8 @@ import { content } from './gameContent.ts';
 it('drops every kind of item, outfit pieces among them, and the curios as uniques', () => {
     for (const { kinds } of Object.values(outfits))
         for (const kind of kinds) expect(items[kind].drop, kind).toBeGreaterThan(0);
-    for (const [kind, { drop, craft }] of Object.entries<ItemDef>(items))
-        expect(craft?.drop ?? drop, kind).toBeGreaterThan(0);
+    for (const [kind, { drop, memento }] of Object.entries<ItemDef>(items))
+        expect(memento?.drop ?? drop, kind).toBeGreaterThan(0);
     expect(isUnique(items.thermos)).toBe(true);
 });
 
@@ -49,7 +49,7 @@ it.each(['sentinel', 'hexdealer'] as const)(
             for (let index = 0; index < 200; index++) {
                 const dropped = rollLoot(
                     ...[content, dropTable, rank, 1, rng, undefined, canWear],
-                ).filter(({ kind }) => !getItemDef(content, kind).craft);
+                ).filter(({ kind }) => !getItemDef(content, kind).memento);
                 expect(dropped).toHaveLength(rank === boss ? 2 : 3);
                 for (const item of dropped)
                     expect(canWear(items[item.kind as keyof typeof items]), item.kind).toBe(true);

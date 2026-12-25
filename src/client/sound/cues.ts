@@ -221,15 +221,20 @@ const OTHER_CUES = defineCues({
         layers: [{ cue: 'loot', loudness: -2 }],
     },
     rare: {
-        candidates: ['rare-sparkleCoins'],
+        candidates: ['rare-bellGlitter'],
         ...{ loudness: -2, pitch: 0, variation: 0, voices: 2 },
         layers: [{ cue: 'loot', loudness: -5 }],
     },
     /** Hardly ever heard, so it may stop a fight for a moment. */
     legendary: {
-        candidates: ['legendary-sparkleChord'],
-        ...{ loudness: 1, pitch: 0, variation: 0, voices: 1, ducks: { by: -8, seconds: 0.9 } },
+        candidates: ['legendary-crystalBell'],
+        ...{ loudness: 4, pitch: 0, variation: 0, voices: 1, ducks: { by: -8, seconds: 0.9 } },
         layers: [{ cue: 'loot', loudness: -7 }],
+    },
+    /** A chest opens, before what was in it lands. */
+    chest: {
+        candidates: ['chest-glistenOpen'],
+        ...{ loudness: -1, pitch: 2, variation: 1, voices: 1 },
     },
     /** A memento lands, unlike any gear. */
     memento: {

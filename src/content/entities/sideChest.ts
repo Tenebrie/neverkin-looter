@@ -15,6 +15,7 @@ export const sideChest: EntityDef = {
         tintsGlow: true,
         light: { color: theme.main, intensity: 14, range: 7 },
     },
+    sound: 'chest',
     vfx: { use: { style: 'nova', theme, radius: 3 } },
     solid,
     reach: 2.4,

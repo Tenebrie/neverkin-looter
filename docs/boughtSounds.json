@@ -109,6 +109,12 @@
         "page": "https://splice.com/sounds/sample/18864b67a706729ee67b21d2b08928a6adcf8c0e813ed5da7932967d714a9868/esm-fg2-fx-combat-one-shot-blunt-metal-club-smack-04-wav",
         "id": "c4367932-e391-4323-813a-a508ef64b1c8"
     },
+    "chest-glistenOpen": {
+        "file": "ESM_PG_cinematic_fx_magic_chest_open_unlock_treasure_success_chime_glisten_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1fdf5f23e155102bc3093d45ba222ecb0ee98e722be3e6944de114f098b1f1d5/esm-pg-cinematic-fx-magic-chest-open-unlock-treasure-success-chime-glisten-02-wav",
+        "id": "3f310a3b-dc11-4fd6-a0a0-fb32a0df7dff"
+    },
     "critical-boneSnap2": {
         "file": "ESM_TDG_FX_hit_one_shot_crunch_break_crack_bone_snap_crackle_creak_02.wav",
         "maker": "Epic Stock Media",
@@ -260,6 +266,12 @@
         "page": "https://splice.com/sounds/sample/61311e7786ac370192001338bd41a572e5d785b9140001353ca74fc00e8848d7/knifestab-bw-58412-wav",
         "id": "88e0fb2a-75d5-4d54-9f85-ba7cad7cafd1",
         "rejected": "A tap without impact"
+    },
+    "legendary-crystalBell": {
+        "file": "ESM_Christmas_Magic_Bell_Chime_Crystal_1_Correct_Answer_Bass_Hit_1_Game.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/86acf1f13c19f53dc00e5825099f49cd4683f187efa00e033ccd877fcf667add/esm-christmas-magic-bell-chime-crystal-1-correct-answer-bass-hit-1-game-wav",
+        "id": "8d8a0a9c-b8d5-4cff-a27d-646d4e0303bb"
     },
     "levelUp-cardGrand3": {
         "file": "ESM_Card_Game_Achievement_Grand_03_Magic_Upgrade_Positive_Enahance_Level_Up.wav",
@@ -544,6 +556,12 @@
         "page": "https://splice.com/sounds/sample/2abf4005246b96360108309eccd59aa5539e6eaf7605a095b19d72fff07ae955/sparringglove-s011sp-504-wav",
         "id": "f79adbd6-b707-4ec0-990a-11b48684100a",
         "rejected": "Has another texture than the one that was liked"
+    },
+    "rare-bellGlitter": {
+        "file": "ESM_Christmas_Magic_Bell_Chime_Crystal_Glitter_Sparkle_1_With_Impact_Bass_Game.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/834db94e34cc190d99d9e216763dedd9e636633c928f71ec7cede1c4cad1bcd2/esm-christmas-magic-bell-chime-crystal-glitter-sparkle-1-with-impact-bass-game-wav",
+        "id": "f44ae2e9-6277-4fd3-97c0-6e91e6c07619"
     },
     "rare-crystalGrab2": {
         "file": "ESM_GB_fx_foley_one_shot_magshim_crystal_grab_02_impact_energy_boost.wav",

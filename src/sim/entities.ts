@@ -130,6 +130,8 @@ export interface AnyEntityDef {
 /** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */
 export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
+    /** What it sounds like to use it, if anything. */
+    sound?: 'chest';
     /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
 }

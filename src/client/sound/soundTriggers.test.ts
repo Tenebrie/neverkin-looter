@@ -74,6 +74,7 @@ const content: Content = {
             memento: { sound: 'shake' } as MementoDef,
         },
     },
+    entities: { box: { sound: 'chest' }, sign: {} },
     weaponKinds: {
         handgun: { name: 'handgun', strikes: 'shot' },
         staff: { name: 'staff', strikes: 'magic' },
@@ -396,6 +397,14 @@ describe('footfalls', () => {
         self.position = { x: 500, y: 0 };
         expect(hear({ time: 2019 })).toEqual([]);
     });
+});
+
+it('a chest is heard as it opens, but not everything that is used', () => {
+    const open = (kind: string, actor: Actor): SimEvent => ({
+        ...{ type: 'use', actor: actor.id, kind, position: { x: 0, y: 0 } },
+    });
+    expect(hearEvents(open('box', self), open('sign', self))).toEqual(['chest own']);
+    expect(hearEvents(open('box', friend))).toEqual(['chest friend']);
 });
 
 describe('drops', () => {

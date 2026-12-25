@@ -111,10 +111,10 @@ it('explain what an affix that alters its item opens it to, by the affixes that 
     };
     const read = (id: string) =>
         describeAffix(content, { id: 1, kind: '' }, { id, value: 1 }).map(({ text }) => text);
-    expect(read('kindly')).toEqual(['May have [[Kind modifiers]]']);
+    expect(read('kindly')).toEqual(['Can have [[Kind|Kind modifiers]] modifiers']);
     expect(read('burning')).toEqual([
-        '100% fire [[Weak Alignment]]',
-        'May have [[Fire modifiers]]',
+        '100% [[fire Weak Alignment]]',
+        'Can have [[Fire|Fire modifiers]] modifiers',
     ]);
     const keywords = getKeywords(content);
     expect(getKeyword(keywords, 'Kind modifiers')?.description).toContain('Helping and Healing.');

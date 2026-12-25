@@ -4,7 +4,14 @@ import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, HARMFUL_TYPES, MORE_STATS, resistanceOf } from '../sim/stats.ts';
-import { getModifiersName, getResistanceName } from './keywords.ts';
+import {
+    getAlignmentName,
+    getAskedName,
+    getBuildUpName,
+    getModifiersName,
+    getResistanceName,
+    getWeakAlignmentName,
+} from './keywords.ts';
 
 // How stats read, wherever players see them.
 
@@ -55,7 +62,7 @@ export function getStatName(content: Content, stat: StatName): string {
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
     const name = getTypeName(content, type);
     if (stat.endsWith('Resistance')) return getResistanceName(name);
-    return stat.endsWith('BuildUp') ? `${name} [[Buildup]]` : `${name} Damage`;
+    return stat.endsWith('BuildUp') ? `[[${getBuildUpName(name)}]]` : `${name} Damage`;
 }
 
 const round = (value: number) => Number(value.toFixed(1));
@@ -160,7 +167,8 @@ function describeStat(content: Content, stat: StatName, value: number): string {
         const below = (content.words?.lowHealth ?? 0) + value;
         return `You are on [[low health]] while below ${Math.round(below * 100)}% health`;
     }
-    const name = getStatName(content, stat).toLowerCase();
+    const plain = getStatName(content, stat).toLowerCase();
+    const name = stat.endsWith('Resistance') ? `[[${plain}]]` : plain;
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
@@ -191,7 +199,7 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
         .filter(([, share]) => share !== 0)
         .map(
             ([type, share]) =>
-                `+${round(share * 100)}% ${getTypeName(content, type)} [[Alignment]]`,
+                `+${round(share * 100)}% [[${getAlignmentName(getTypeName(content, type))}]]`,
         )
         .join(', ');
 
@@ -211,9 +219,10 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
 const describeAlters = (content: Content, { tags, weakType }: Alteration): string[] => [
     ...(weakType === undefined
         ? []
-        : [`100% ${getTypeName(content, weakType)} [[Weak Alignment]]`]),
+        : [`100% [[${getWeakAlignmentName(getTypeName(content, weakType))}]]`]),
     ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
-        (tag) => `May have [[${getModifiersName(content, tag)}]]`,
+        (tag) =>
+            `Can have [[${getAskedName(content, tag)}|${getModifiersName(content, tag)}]] modifiers`,
     ),
 ];
 

@@ -44,12 +44,21 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** What the resistance to a type is called, by the type's name. */
 export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 
-/** What the affixes that ask for a tag are called together, such as `Fire modifiers`. */
-export function getModifiersName(content: Content, tag: string): string {
+/** The alignment, weak alignment and buildup of a type are keywords of their own, in its colour. */
+export const getAlignmentName = (typeName: string) => `${typeName} Alignment`;
+export const getWeakAlignmentName = (typeName: string) => `${typeName} Weak Alignment`;
+export const getBuildUpName = (typeName: string) => `${typeName} Buildup`;
+
+/** What a tag or a type is called where affixes ask for it, such as `Fire`. */
+export function getAskedName(content: Content, tag: string): string {
     const name =
         content.itemTags?.[tag]?.name ?? content.damageTypes?.[tag as DamageType]?.name ?? tag;
-    return `${name.charAt(0).toUpperCase()}${name.slice(1)} modifiers`;
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
+
+/** What the affixes that ask for a tag are called together, such as `Fire modifiers`. */
+export const getModifiersName = (content: Content, tag: string): string =>
+    `${getAskedName(content, tag)} modifiers`;
 
 /** Explains what every tag that an affix can give its item opens it to. */
 function listModifierKeywords(content: Content): Keyword[] {
@@ -112,6 +121,8 @@ export function collectKeywords(content: Content): Keyword[] {
             ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
             : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
+        // What a type that heals does is unlike all others, so it says so itself.
+        const healing = heals && def.description ? ` ${def.description}` : '';
         const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
             { name: def.name, description, ...look, onlyWhereMarked: false },
@@ -123,10 +134,32 @@ export function collectKeywords(content: Content): Keyword[] {
                           name: getResistanceName(def.name),
                           description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
                           ...look,
-                          // Texts mark the type and the resistance as words of their own.
                           onlyWhereMarked: true,
                       },
                   ]),
+            {
+                name: getAlignmentName(def.name),
+                description: `An [[Alignment]] that makes its share of what you deal [[${def.name}]].${healing}`,
+                ...look,
+                onlyWhereMarked: true,
+            },
+            {
+                name: getWeakAlignmentName(def.name),
+                description: `A [[Weak Alignment]] that deals [[${def.name}]], as far as your other alignment leaves room for it.${healing}`,
+                ...look,
+                onlyWhereMarked: true,
+            },
+            // A status that is itself a buildup, such as Static's, has a name and an explanation already.
+            ...(left && left !== getBuildUpName(def.name)
+                ? [
+                      {
+                          name: getBuildUpName(def.name),
+                          description: `The [[Buildup]] of [[${def.name}]]: how much [[${left}]] your ${heals ? 'healing' : 'hits'} of that type leave${heals ? 's' : ''}.`,
+                          ...look,
+                          onlyWhereMarked: true,
+                      },
+                  ]
+                : []),
         ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(

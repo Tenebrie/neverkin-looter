@@ -12,7 +12,7 @@ You can't hear, so you measure. Say of each claim whether you measured it, read 
 
 - Begin with `docs/soundPlan.md` for the taste that is settled, then `src/client/sound` and `scripts/sound*.ts`. The finished files are what `prepareSounds` in `scripts/soundFolder.ts` makes of `sounds/raw`.
 - Measure what players get: render typical moments offline through `createMixGraph`, as `tests/game/soundMix.spec.ts` does, such as a lone hit, a crowded fight and a warning in the middle of one. Look at loudness over time, how much each stage turns down, the spectrum, how much the effects mask each other, and peaks.
-- Scripts and rendered files go into the scratchpad. Bought sounds must not leave this machine or enter git. Keep browsers headless and muted.
+- Scripts and rendered files go into the scratchpad. Bought sounds stay on this machine, as their licence forbids passing them on. Keep browsers headless and muted.
 - Change nothing in the repository.
 
 ## When you finish

@@ -1,6 +1,6 @@
 # How sounds get chosen
 
-A plan to discuss, from 2026-12-23. The first 34 sounds are bought, and the small trial below is built. The
+A plan to discuss. The small trial below is built, and `boughtSounds.json` lists what is bought. The
 question isn't how to play sounds, but how the lead developer, who can't hear, chooses them without the
 user picking every file.
 
@@ -83,8 +83,7 @@ What we know about Splice:
 - Results come with name, tags, length, key and tempo, but the pages mention **no way to fetch a preview**.
   So a candidate can only be measured after paying one credit for it. With many credits to spare this is
   fine, and three candidates per sound is then the real price.
-- The catalogue is described in musical terms, and whether its sound effects are good enough is **unknown**.
-  Ten free searches would tell.
+- The catalogue is described in musical terms. How good its sound effects are is under Found out.
 - The licence allows sounds in games, also as plain sound effects, and keeps what was bought after
   cancelling. It forbids passing on the raw files. So they **stay out of git**, and a list of what was
   bought goes in instead. It also forbids training models on them. It doesn't say whether a local model
@@ -118,39 +117,38 @@ whether the method works, before there is any system to regret.
 - Every build makes the raw files ready first (`scripts/soundFolder.ts`): trimmed,
   at 48 kHz, equally loud by their loudest 50 ms, and without clipped ones. After adding or removing raw
   files, start `dev` again.
+- `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for
+  hooves on metal. A part can be cut, faded out, played higher, or made duller. Raw files that only recipes use
+  have names without a dash.
+- A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
+  go by it.
 - `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
   `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
+- It is the browser's own Web Audio, without a library.
 - **Strikes are a table** of what happens (`swing`, `hit`, `slam`) by what strikes (`blade`, `point`, `blunt`,
   `hoof`, `shot`, `magic`), see `strikeCells.ts`. Each kind of weapon says its material in `weaponKinds.ts`,
   and a skill that strikes with something else, or harder, says so in `SkillVfx.strike`. A cell without
   sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
   nothing of their own. Unique sounds are extras.
-- `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
-  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
-  count as those with F7 do.
-- A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
-  go by it.
-- F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
-  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` in the terminal sets the loudness.
-- Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
-
-- `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for
-  hooves on metal. A part can be cut, faded out, played higher, or made duller. Raw files that only recipes use
-  have names without a dash.
 - A warning swells until the area is hit, and `struck` is heard right then, whether it hits anyone or not. The mixer
   fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning.
 - Every foot is heard as it is drawn coming down (`treads.ts`), so a file for steps has a single beat and begins
   at once. `?renderer=flat` has no feet, and goes by the distance.
+- Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
 - All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. What is
   further away is quieter, duller, and has more of the room.
 - A place has an `ambience`, and `ambienceLayers.ts` says which loops that is. Each is the same everywhere, grows with
   the water around us or with how close a rift's boss is, or comes and goes by itself. `tune sound.ambience` makes
   them all louder or quieter. Together they are 15 to 20 dB under a fight.
-- The `soundEngineer` agent measures the mix.
 - `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
   warnings, slams and critical hits turn everything else down.
-- It is the browser's own Web Audio, without a library.
-- Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
+- `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
+  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
+  count as those with F7 do.
+- F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
+  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` in the terminal sets the loudness.
+- The `soundEngineer` agent measures the mix.
+- Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 ## To decide
 

@@ -54,6 +54,10 @@ What each is for. Its options are in the comment at the top of its script, which
 ### Pictures and models
 
 - `npm run photograph -- <scene.mjs>`: pictures of the game. The `photographer` agent writes scenes.
+- `npm run moves:show`: a page where every move plays live, with any weapon, on several bodies side by side.
+  Its sliders try other timings, and F8 reports what is seen there, as in the game.
+- `npm run moves:sheet -- <moves>`: a picture of moves in eight moments each, by weapon and body, also from
+  one move into another. Use it to check a move without the game.
 - `npm run icons`: icons as they look on skill and buff tiles.
 - `npm run images -- [item kinds]`: item images from a local model. The `illustrator` agent runs it.
 - `npm run models:sheet -- <glb files>`: how 3D models look in the game, and what is wrong with their

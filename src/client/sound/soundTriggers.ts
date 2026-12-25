@@ -1,5 +1,6 @@
 import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
+import type { EntityDef } from '../../sim/entities.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
 import type { Rift } from '../../sim/rift.ts';
@@ -53,6 +54,8 @@ const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
     gain: 'mementoGain',
     shake: 'mementoShake',
 };
+/** What is heard as something is used. */
+const ENTITY_CUES: Readonly<Record<NonNullable<EntityDef['sound']>, CueName>> = { chest: 'chest' };
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'legendary', unique: 'legendary' },
 };
@@ -253,8 +256,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const importance = event.actor === self ? 'own' : 'friend';
             if (sound) onCue(MEMENTO_CUES[sound], importance, event.position);
         } else if (event.type === 'use') {
-            const { model } = content.entities?.[event.kind] ?? {};
+            const { model, sound } = content.entities?.[event.kind] ?? {};
             const importance = event.actor === self ? 'own' : 'friend';
+            if (sound) onCue(ENTITY_CUES[sound], importance, event.position);
             if (model?.name === 'frog') {
                 const note = getFrogNote(model, riftsClosed, find(event.actor)?.velocity);
                 onCue('frogNote', importance, event.position, { note });

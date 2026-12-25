@@ -39,7 +39,7 @@ export const galaOutfit = defineOutfit({
         galaHeels: {
             name: 'Heels',
             wornOn: 'feet',
-            alt: 'A pair of elegant violet satin pumps standing one behind the other, both facing the same way, their heels sawn down to something short that one can fight in.',
+            alt: 'A pair of elegant violet satin pumps in profile, both toes pointing to the right edge of the picture, the farther shoe half hidden behind the nearer one, with low, sawn-off block heels that one can fight in.',
             wornModel: { name: 'heels', color: 0x4d2f68, trim: 0x1f1a28 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },

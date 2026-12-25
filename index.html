@@ -170,6 +170,51 @@
                 pointer-events: none;
                 user-select: none;
             }
+            #profiler {
+                position: fixed;
+                top: 22px;
+                right: 6px;
+                z-index: var(--layer-hud-front);
+                width: 292px;
+                padding: 8px 10px;
+                border-radius: 6px;
+                background: rgb(10 10 22 / 78%);
+                color: #c9c6d8;
+                font: 500 12px/17px system-ui;
+                font-variant-numeric: tabular-nums;
+                pointer-events: none;
+                user-select: none;
+            }
+            #profiler[hidden] {
+                display: none;
+            }
+            #profiler .head,
+            #profiler .line {
+                display: grid;
+                grid-template-columns: 1fr 48px 48px;
+                padding: 0 4px;
+                text-align: right;
+            }
+            #profiler .head {
+                grid-template-columns: auto 1fr 48px;
+                color: #fff;
+                font-weight: 700;
+            }
+            #profiler .line + .head {
+                margin-top: 8px;
+            }
+            /* As long as its part of the whole frame. */
+            #profiler .line {
+                background: linear-gradient(rgb(150 130 255 / 38%) 0 0) no-repeat left /
+                    var(--part, 0%) 100%;
+            }
+            #profiler .name {
+                text-align: left;
+            }
+            #profiler .worst {
+                color: #8f8ba6;
+                font-weight: 500;
+            }
             #victory {
                 top: 17%;
                 color: #ffe6f0;

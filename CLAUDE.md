@@ -28,6 +28,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
+- `profiler` in the game's terminal: where the time of each frame goes, on the CPU and the GPU. In code,
+  `profiler.time` gives something a line of its own.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
 - `sounds/` in the main checkout: bought sounds and the user's music. Never commit them, as the sounds'
   licence forbids passing them on. See `docs/soundPlan.md`.

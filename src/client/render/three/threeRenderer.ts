@@ -15,7 +15,9 @@ import { createLightPool } from './lightPool.ts';
 import { useOnlyLitLights } from './lighting.ts';
 import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
+import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
+import { profiler } from '../../profiler/profiler.ts';
 import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './wornModels.ts';
 import { dressActor, getWornKey } from './wornModels.ts';
@@ -44,7 +46,7 @@ const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, isWet = false }) => {
-    const renderer = new THREE.WebGPURenderer({ antialias: true });
+    const renderer = new THREE.WebGPURenderer({ antialias: true, trackTimestamp: true });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
     const frames = createFrameCapture(renderer.domElement);
@@ -143,6 +145,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     await renderer.init();
     const effects = createEffects(scene, camera);
     const post = createPost(renderer, scene, camera);
+    const passTimer = createPassTimer(renderer, scene);
     /** Reused, to tell the colour of a glow. */
     const glowing = new THREE.Color();
     // Preparing a shader takes long enough to notice, so one of every actor is drawn while loading, as
@@ -189,8 +192,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     ? wantedCloseness
                     : closeness + left * (1 - ZOOM_LEFT ** step);
             lastTime = time;
-            places.show({ rift, isInRift, entities, focus }, clock);
-            drops.show(dropViews, clock);
+            profiler.time('places', () => {
+                places.show({ rift, isInRift, entities, focus }, clock);
+                drops.show(dropViews, clock);
+            });
+            profiler.begin('bodies');
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
             let outlined: { body: THREE.Object3D; color: number } | undefined;
@@ -305,12 +311,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             isFirstFrame = false;
             ghosts.advance(clock);
             lightPool.show(lights, focus);
+            profiler.end();
 
             placeCamera(focus, askedCamera);
-            const { shake, waves } = effects.show(
-                clock,
-                { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
-                hands,
+            const { shake, waves } = profiler.time('effects', () =>
+                effects.show(
+                    clock,
+                    { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
+                    hands,
+                ),
             );
 
             // Aiming uses the camera too, so put it back right after drawing.
@@ -320,7 +329,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.position.z += sway(53) * shake * 0.35;
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
-            post.render(waves, shake);
+            passTimer.time(() => post.render(waves, shake));
             frames.take();
             placeCamera(focus, askedCamera);
         },

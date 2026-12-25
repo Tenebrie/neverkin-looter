@@ -22,6 +22,8 @@ import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
+import { profiler } from './profiler/profiler.ts';
+import { createProfilerPanel } from './profiler/profilerPanel.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createCardTable } from './cardTable.ts';
 import { createChoiceBox } from './choiceBox.ts';
@@ -181,6 +183,7 @@ const terminal = createTerminal(document.body, content, {
     getEditMode: () => editMode,
     getSound: () => sound,
     getDebugViews: () => ({ collision: collisionOverlay, hitbox: hitboxes }),
+    getProfiler: () => profilerPanel,
     send(line, onAnswer) {
         const { x, y } = renderer.screenToGround(input.pointer());
         session.command(line, { x: x - focus.x, y: y - focus.y }, onAnswer);
@@ -260,6 +263,7 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 );
 const labels = createLabels(document.body);
 const countFps = createFpsCounter(document.body);
+const profilerPanel = createProfilerPanel(document.body);
 const hitboxes = createHitboxOverlay(document.body, params.has('hitboxes'));
 const collisionOverlay = createCollisionOverlay(document.body);
 const hud = createHud(document.body, content);
@@ -742,6 +746,10 @@ const isOnPanel = ({ x, y }: Vec2) => isPanelLike(document.elementFromPoint(x, y
 function frame(time: number) {
     // First, so that an error in one frame doesn't stop the game, which could then not be reported.
     requestAnimationFrame(frame);
+    profiler.frame(() => runFrame(time));
+}
+
+function runFrame(time: number) {
     const { paused, player } = session;
     countFps(time);
     if (session.window !== undefined) rememberWindow(session.window);
@@ -793,7 +801,7 @@ function frame(time: number) {
     // A report that was being written when the page reloaded goes on, with a new picture.
     else if (player && !resumedReport && reportBox.hasDraft) startReport();
     resumedReport ||= player !== undefined;
-    const amount = advance(elapsed);
+    const amount = profiler.time('game', () => advance(elapsed));
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
     // Alone, nobody has to be asked, so it says so before the server does.
@@ -802,6 +810,7 @@ function frame(time: number) {
     );
     const isPaused = paused || (menu.isOpen && isAlone);
     sound.setAside(isPaused || !player || cardTable.isOpen);
+    profiler.begin('panels');
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,
         isReplaced: session.isReplaced,
@@ -813,6 +822,7 @@ function frame(time: number) {
     characterScreen.show(isGoingBack ? undefined : choice, session.saveProblem);
     characterScreen.paint(time);
     skillMenu.paint(time);
+    profiler.end();
     const { figure } = characterScreen;
     if (!player && figure)
         renderer.render(characterStage.view(figure, characterScreen.turn, time / 1000));
@@ -837,9 +847,9 @@ function frame(time: number) {
     if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         readAt = { ...pointer };
-        const shown = session.frame(elapsed, amount);
+        const shown = profiler.time('game', () => session.frame(elapsed, amount));
         shownActors = shown.actors;
-        viewBuilder.record(shown.events, shown.time, player.id);
+        profiler.time('view', () => viewBuilder.record(shown.events, shown.time, player.id));
         const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
         for (const event of shown.events)
             if (event.type === 'discovery')
@@ -852,8 +862,10 @@ function frame(time: number) {
         const drawStart = performance.now();
         const { rift, plainEntities, drops, ties, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
-        const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-        const dropViews = describeDrops(drops, tick, view.time);
+        const { view, dropViews } = profiler.time('view', () => {
+            const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
+            return { view, dropViews: describeDrops(drops, tick, view.time) };
+        });
         const { events, actors, time: shownTime } = shown;
         const heard = {
             events,
@@ -866,11 +878,12 @@ function frame(time: number) {
         };
         // As they were drawn last, a frame ago.
         const getFeetDown = (id: number) => renderer.getFeetDown?.(id);
-        sound.hear({ ...heard, self: player.id, getFeetDown }, focus);
+        profiler.time('sound', () => sound.hear({ ...heard, self: player.id, getFeetDown }, focus));
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen && !skillMenu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
+        profiler.begin('pointer');
         if (!terminal.isShading) worldPointer = input.pointer();
         /** Not once we are elsewhere, such as back in town after dying. */
         const isInWindow = (actor: Actor | undefined) => {
@@ -912,6 +925,7 @@ function frame(time: number) {
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
         const mark = lockOnMark.update(player, pointedAlly ? undefined : lockedOn, view.time);
         const aimedAt = pointedAlly ?? lockedOn ?? pointedAt;
+        profiler.end();
         const outline = pointedAlly ? getHealingColor(content, player) : OPPONENT_OUTLINE;
         renderer.render({
             ...view,
@@ -932,6 +946,7 @@ function frame(time: number) {
             isInRift,
             ...(mark && { lockOn: mark }),
         });
+        profiler.begin('labels');
         /** Whose a drop is, as the friends' bars call them. */
         const getOwnerName = (id: number | undefined) => {
             const owner = shown.actors.find((actor) => actor.id === id);
@@ -994,6 +1009,8 @@ function frame(time: number) {
                 return [{ id, text: label, at: renderer.toScreen(position, height + LABEL_GAP) }];
             }),
         ]);
+        profiler.end();
+        profiler.begin('panels');
         const scrap = session.world.accounts?.[player.account ?? -1]?.scrap ?? 0;
         inventory.show(player, scrap, (screen) =>
             getAccountInReach(content, session.world, player, screen),
@@ -1002,9 +1019,13 @@ function frame(time: number) {
         const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
         characterSheet.show(player, inventory.isOpen && isAlone);
         skillMenu.show(player);
+        profiler.end();
+        profiler.begin('skillBar');
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
+        profiler.end();
+        profiler.begin('hud');
         const boss = findBoss(content, player, shown.actors);
         // What a boss goes through matters all the time, not only to whoever points at it.
         const target = pointedAlly ?? lockedOn ?? pointedAt ?? boss;
@@ -1021,6 +1042,7 @@ function frame(time: number) {
             healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
             isBesideOpen: inventory.isBesideOpen,
         });
+        profiler.end();
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';
     }

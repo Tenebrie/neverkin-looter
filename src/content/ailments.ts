@@ -118,9 +118,15 @@ export const dazed: BuffDef = {
     builtUpBy: 'staggering',
 };
 
+/**
+ * How much of its buildup kinetic damage fills, for each share of maximum health that it takes. At 1, a monster
+ * dies before plain attacks daze it, so that takes a build, or help.
+ */
+const DAZES = { monsters: 1, players: 3 };
+
 export function stagger(ctx: AilmentContext, amount: number): void {
     if (ctx.stacksOf('wounded') > 0) openWounds(ctx, amount);
-    ctx.buildUpTo('dazed', getBuildUp(ctx, amount, 3));
+    ctx.buildUpTo('dazed', getBuildUp(ctx, amount, ctx.isPlayer ? DAZES.players : DAZES.monsters));
 }
 
 // Fire: heats up until it burns, and melts armor and weapons, so that whoever burns takes more and deals less.

@@ -165,6 +165,20 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
 
+/** Lines that say what an amount does, in which it doesn't stand first, read the same with a condition. */
+const isSentence = (text: string) => /^[A-Z]/.test(text);
+
+/**
+ * A stat that only counts sometimes, such as `Gain 20 precision`, to which the condition is added. A plus
+ * is kept for what always counts, so that players can tell the two apart at a glance.
+ */
+function describeGain(content: Content, stat: StatName, value: number): string {
+    const text = describeStat(content, stat, value);
+    if (isSentence(text)) return text;
+    if (MORE_STATS.has(stat)) return `Deal ${text}`;
+    return `${value < 0 ? 'Lose' : 'Gain'} ${text.replace(/^[+-]/, '')}`;
+}
+
 /** Each stat on its own. */
 const describeStats = (content: Content, line: StatLine) =>
     (Object.entries(line) as [StatName, number][])
@@ -186,7 +200,7 @@ const describeEach = (content: Content, text: string, line: StatLine, conditiona
     (Object.entries(line) as [StatName, number][])
         .filter(([, value]) => value !== 0)
         .map(([stat, value]) => ({
-            text: text.replace('{stat}', describeStat(content, stat, value)),
+            text: text.replace('{stat}', describeGain(content, stat, value)),
             conditional,
         }));
 
@@ -206,6 +220,21 @@ const describeAlters = (content: Content, { tags, weakType }: Alteration): strin
 /** The lines of a text, of which the empty ones are left out. */
 export const splitLines = (text: string): string[] =>
     text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
+
+const AMOUNT = /[+-]?\d+(?:\.\d+)?%?/g;
+
+/**
+ * Marks the numbers of a line that go with what its affix rolled, so that they stand out from those that
+ * are the same on every item. They are those that differ in `other`, the same line for another roll.
+ */
+export function stressRolled(line: string, other: string | undefined): string {
+    const others = other?.match(AMOUNT) ?? [];
+    let index = 0;
+    return line.replace(AMOUNT, (amount) => {
+        const its = others[index++];
+        return its === undefined || its === amount ? amount : `*${amount}*`;
+    });
+}
 
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
@@ -229,7 +258,10 @@ export function describeAffix(
     const isPicky = 'needs' in def;
     const lines = [
         ...power.map((one) => ({
-            text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
+            text: one.text.replace(
+                '{power}',
+                `${isPicky ? '' : '+'}${round(one.share(value) * 100)}%`,
+            ),
             conditional: isPicky,
         })),
         ...always.map((text) => ({ text, conditional: isPicky })),

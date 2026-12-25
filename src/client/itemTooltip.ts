@@ -20,7 +20,7 @@ import { getPriceKey } from './tradeText.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
-import { describeAffix, listBaseStats } from './statText.ts';
+import { describeAffix, listBaseStats, stressRolled } from './statText.ts';
 import { markAsPinnable, onPinButton, onPinKey } from './tooltipPin.ts';
 import { COMPARE } from './bindings.ts';
 import { watchKeys } from './heldKeys.ts';
@@ -243,12 +243,14 @@ export function describeItem(
             ].join(' · ');
             if (affix.details !== undefined) group.dataset.details = affix.details;
             if (power > 0) group.dataset.raised = '';
-            for (const { text, conditional } of describeLines(content, item, {
-                ...rolled,
-                value,
-            })) {
+            const read = (rolledValue: number) =>
+                describeLines(content, item, { ...rolled, value: rolledValue });
+            const others = read(value * 2 + 1);
+            for (const [index, { text, conditional }] of read(value).entries()) {
                 const element = line(`affix ${affix.kind}`, '', group);
-                appendKeywordText(element, text, keywords, { asNamed: true });
+                appendKeywordText(element, stressRolled(text, others[index]?.text), keywords, {
+                    asNamed: true,
+                });
                 const holds = !imagined || isHolding(content, imagined, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;

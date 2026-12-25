@@ -329,7 +329,7 @@ it('gives each line of an affix one of its own, without empty ones', () => {
         two: affix('prefix', 'two', { describe: (value) => `Gain ${value}\n\nLose ${value}\n \n` }),
         held: affix('prefix', 'held', {
             when: {
-                text: 'Gain {stat}\nwhile tall',
+                text: '{stat}\nwhile tall',
                 holds: () => true,
                 stats: () => ({ armor: 2 }),
             },
@@ -341,7 +341,7 @@ it('gives each line of an affix one of its own, without empty ones', () => {
         { text: 'Lose 4', conditional: false },
     ]);
     expect(describeAffix(toContent(affixes), item, { id: 'held', value: 1 })).toEqual([
-        { text: 'Gain +2 armor', conditional: true },
+        { text: 'Gain 2 armor', conditional: true },
         { text: 'while tall', conditional: true },
     ]);
 });

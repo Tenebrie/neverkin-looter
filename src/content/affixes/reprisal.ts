@@ -39,7 +39,7 @@ export const bracing = defineAffix({
     tiers: [{ level: 1, min: 10, max: 10 }],
     grows: true,
     describe: (value) =>
-        `Your next hit deals +${value} Physical damage after being [[hit in melee]]`,
+        `Your next hit deals ${value} extra Physical damage after being [[hit in melee]]`,
     ownBuffs: ['braced'],
     react: {
         struck(ctx, { by }) {
@@ -72,7 +72,7 @@ export const steadfast = defineAffix({
     tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
     grows: true,
     describe: (value) =>
-        `+${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
+        `Gain ${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
     ownBuffs: ['steadfastArmor'],
     react: {
         struck(ctx, { by }) {

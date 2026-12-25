@@ -14,7 +14,7 @@ const swashbuckler = {
 } as const satisfies AffixFamily;
 
 /** How the lines of all of them begin. */
-const POWER = 'Swashbuckling: {power} [[Affix Power]]';
+const POWER = 'Swashbuckling: gain {power} [[Affix Power]]';
 
 export const daring = defineAffix({
     ...swashbuckler,

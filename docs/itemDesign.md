@@ -47,7 +47,8 @@ pieces 2×2; back pieces 3×2.
 - **Stats against a status** (`againstStatus.ts`) fill the pool until there are more interesting affixes. Each
   stat is a family. Those that attack are on weapons and gloves, those that defend on armor. A status that
   takes away control gives twice as much, as it is harder to get.
-- **Wording:** a line begins with what it gives, without "Gain". What an affix opens its item to comes last. Values are whole
+- **Wording:** `+9 healing power` is a stat that always counts. One with a condition is a sentence, `Gain 20
+precision against Airborne enemies`, without a plus. Only the numbers that rolled are lit. What an affix opens its item to comes last. Values are whole
   numbers, also with Affix Power.
 - **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
 - **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,

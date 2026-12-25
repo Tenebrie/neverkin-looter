@@ -53,7 +53,7 @@ export const overlock = defineItem({
     },
     tags: ['singleWielding'],
     weakType: 'physical',
-    effect: `Swashbuckling: +${PER_SWING}% attack speed for each swing that hit [[recently]], up to +${PER_SWING * MOST}%`,
+    effect: `Swashbuckling: gain ${PER_SWING}% attack speed for each swing that hit [[recently]], up to ${PER_SWING * MOST}%`,
     flavor: '“SHAW!”',
     needs: ({ isSingleWielding }) => isSingleWielding,
     ownBuffs: ['overlocked'],

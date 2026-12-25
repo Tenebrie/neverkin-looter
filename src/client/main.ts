@@ -713,6 +713,8 @@ let landed: ReadonlySet<number> = new Set();
 /** What people in town say on their own, and until when, in ticks. */
 const remarks = new Map<number, { text: string; until: number }>();
 const REMARK_TICKS = 4 * TICK_RATE;
+/** Who in town looks at which player, and until when, in ticks. */
+const staring = new Map<number, { actor: number; until: number }>();
 
 let lastTime = performance.now();
 /** Whether a report from before a reload has had its chance to go on. */
@@ -895,7 +897,12 @@ function runFrame(time: number) {
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
             else if (event.type === 'craft') inventory.flash(event.item, 'memento');
-            else if (event.type === 'grab') {
+            else if (event.type === 'stare') {
+                const { entity, actor, ticks, says } = event;
+                staring.set(entity, { actor, until: shown.time + ticks });
+                if (says !== undefined)
+                    remarks.set(entity, { text: says, until: shown.time + REMARK_TICKS });
+            } else if (event.type === 'grab') {
                 remarks.set(event.keeper, { text: event.says, until: shown.time + REMARK_TICKS });
                 if (event.actor !== player.id) continue;
                 const { name } = getItemName(content, event.item);
@@ -905,6 +912,13 @@ function runFrame(time: number) {
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { plainEntities, drops, ties } = shown;
+        for (const [id, { until }] of staring) if (until < shown.time) staring.delete(id);
+        const stares = new Map(
+            [...staring].flatMap(([id, { actor }]) => {
+                const at = shown.actors.find((one) => one.id === actor)?.position;
+                return at ? [[id, at] as const] : [];
+            }),
+        );
         const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const { view, dropViews } = profiler.time('view', () => {
@@ -982,6 +996,7 @@ function runFrame(time: number) {
             entities: describeEntities(content, plainEntities, {
                 pointedAt: person?.id,
                 account: session.world.accounts?.[player.account ?? -1],
+                stares,
             }),
             drops: dropViews.drops.map((drop) =>
                 drop.id === dropLabels.pointedAt ? { ...drop, isPointedAt: true } : drop,

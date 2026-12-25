@@ -21,20 +21,21 @@ import { createSimulation } from './simulation.ts';
 import type { Actor, Traits, Vec2 } from './world.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
 
+const usual = { common: 60, magic: 30, rare: 8, legendary: 2 };
 const table: LootTable = {
     ordinary: { chance: 0.1 },
     ranks: {
         pack: { chance: 0.4, steps: 1 },
         leader: { sure: 1, chance: 0.4, steps: 2 },
-        chief: { given: [{ rarity: 'rare' }], sure: 1, steps: 2 },
+        chief: { given: [{ affixes: { 1: 3 } }], sure: 1, steps: 2 },
         boss: {
-            given: [{ rarity: 'rare' }, { rarity: 'legendary', full: true, unique: 0.25 }],
+            given: [{ affixes: { 1: 4 } }, { affixes: { 1: 5, 3: 6 }, unique: 0.25 }],
             each: true,
         },
         chest: { sure: 3, steps: 1, each: true },
     },
-    rarities: { common: 60, magic: 30, rare: 8, legendary: 2 },
-    step: { share: 0.5, upTo: 'rare' },
+    rarities: [{ level: 1, weights: usual, stepsUpTo: 'rare' }],
+    stepShare: 0.5,
 };
 
 const look = { icon: '', shape: ['#'] };
@@ -175,7 +176,7 @@ const forced: LootTable = { ...table, ordinary: { sure: 1 } };
 /** Only uniques, one from every monster. */
 const uniquesOnly: LootTable = {
     ...table,
-    ordinary: { given: [{ rarity: 'legendary', unique: 1 }] },
+    ordinary: { given: [{ affixes: { 1: 5 }, unique: 1 }] },
 };
 
 /** Rolls many times, and counts what came out. */
@@ -198,7 +199,7 @@ describe('what a monster drops', () => {
         const { items, empty, share } = rollMany(table.ranks.pack!, 20000);
         expect(empty / 20000).toBeCloseTo(0.6, 1.5);
         expect(items.length + empty).toBe(20000);
-        const weights = getRarityWeights(table, 1);
+        const weights = getRarityWeights(table, 1, 1);
         for (const rarity of ['common', 'magic', 'rare', 'legendary'] as const)
             expect(Math.abs(share(rarity) - weights[rarity] / 100)).toBeLessThan(0.025);
     });
@@ -219,19 +220,39 @@ describe('what a monster drops', () => {
     });
 
     it('moves half of common and magic up a rarity for each step, and leaves legendary be', () => {
-        expect(getRarityWeights(table)).toEqual(table.rarities);
-        expect(getRarityWeights(table, 1)).toEqual({
+        expect(getRarityWeights(table, 1)).toEqual(usual);
+        expect(getRarityWeights(table, 1, 1)).toEqual({
             common: 30,
             magic: 45,
             rare: 23,
             legendary: 2,
         });
-        expect(getRarityWeights(table, 2)).toEqual({
+        expect(getRarityWeights(table, 1, 2)).toEqual({
             common: 15,
             magic: 37.5,
             rare: 45.5,
             legendary: 2,
         });
+    });
+
+    it('changes evenly between the levels that the table lists, and steps only as far as it says', () => {
+        const only = (rarity: Rarity) => ({
+            ...{ common: 0, magic: 0, rare: 0, legendary: 0 },
+            [rarity]: 100,
+        });
+        const growing: LootTable = {
+            ...table,
+            rarities: [
+                { level: 1, weights: only('common'), stepsUpTo: 'magic' },
+                { level: 3, weights: only('common'), stepsUpTo: 'rare' },
+                { level: 7, weights: only('magic'), stepsUpTo: 'rare' },
+            ],
+        };
+        expect(getRarityWeights(growing, 2, 5).rare).toBe(0);
+        expect(getRarityWeights(growing, 3, 5).rare).toBeGreaterThan(0);
+        expect(getRarityWeights(growing, 4)).toMatchObject({ common: 75, magic: 25 });
+        for (const level of [7, 20])
+            expect(getRarityWeights(growing, level)).toEqual(only('magic'));
     });
 
     it('goes by the highest rank that its kind and buffs give', () => {
@@ -271,11 +292,11 @@ describe('what a monster drops', () => {
         }
     });
 
-    it('gives a boss a rare and a legendary, which has 3 prefixes and 3 suffixes or is a unique', () => {
+    it('gives a boss a rare and a legendary, which gets its sixth affix at a higher level, or a unique', () => {
         const rng = createRng(9);
         const uniques: Omit<Item, 'id'>[] = [];
         for (let index = 0; index < 4000; index++) {
-            const items = rollLoot(content, table, table.ranks.boss!, 1, rng);
+            const items = rollLoot(content, table, table.ranks.boss!, 3, rng);
             expect(items.map(getRarity)).toEqual(['rare', 'legendary']);
             const [rare, legendary] = items as [Omit<Item, 'id'>, Omit<Item, 'id'>];
             expect(['cap', 'hood']).toContain(rare.kind);
@@ -290,9 +311,10 @@ describe('what a monster drops', () => {
         expect(uniques.length / 4000).toBeCloseTo(0.25, 1.5);
         const idols = uniques.filter(({ kind }) => kind === 'idol').length / uniques.length;
         expect(Math.abs(idols - 0.75)).toBeLessThan(0.05);
-        // Uniques have 5 or 6, as other legendaries do.
-        const counts = new Set(uniques.map(({ affixes = [] }) => affixes.length));
-        expect([...counts].sort()).toEqual([5, 6]);
+        // As many as any other that drops there.
+        expect(new Set(uniques.map(({ affixes = [] }) => affixes.length))).toEqual(new Set([6]));
+        const early = rollLoot(content, table, table.ranks.boss!, 1, rng)[1];
+        expect(early?.affixes).toHaveLength(5);
     });
 
     it.each(['ordinary', 'pack', 'leader', 'boss'])(
@@ -337,7 +359,7 @@ describe('what a monster drops', () => {
 
         it('keeps the rarity that was rolled', () => {
             const items = roll({ chance: 1, steps: 1 }, 12000);
-            const weights = getRarityWeights(table, 1);
+            const weights = getRarityWeights(table, 1, 1);
             for (const rarity of ['common', 'magic', 'rare', 'legendary'] as const) {
                 const share = items.filter((one) => getRarity(one) === rarity).length / 12000;
                 expect(Math.abs(share - weights[rarity] / 100)).toBeLessThan(0.02);
@@ -573,7 +595,7 @@ describe('drops in play', () => {
         expect(world.discovered).toEqual([mine?.item.kind]);
 
         // Kills until the next one of that kind drops, which goes to the other player.
-        for (let index = 0; index < 12; index++) {
+        for (let index = 0; index < 60; index++) {
             await kill(first, 'mob', entrance);
             const theirs = world.drops.find(
                 ({ owner, item }) => owner === second.id && item.kind === mine?.item.kind,

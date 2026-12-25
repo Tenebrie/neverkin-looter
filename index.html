@@ -3352,9 +3352,16 @@
                 height: 1.1em;
             }
             .item-tooltip .hint {
-                margin-top: 6px;
+                margin-top: 8px;
+                padding-top: 6px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #8f97bd;
                 font-size: 0.86em;
+            }
+            .item-tooltip .hint + .hint {
+                margin-top: 2px;
+                padding-top: 0;
+                border-top: 0;
             }
             #drop-labels {
                 position: fixed;

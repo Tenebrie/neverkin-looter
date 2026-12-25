@@ -64,7 +64,7 @@ export type {
     PropDef,
     Talk,
 } from './entities.ts';
-export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
+export type { AffixState, BodyDef, Item, ItemDef, SlotDef } from './items.ts';
 export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.ts';
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';

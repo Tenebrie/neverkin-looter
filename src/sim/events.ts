@@ -125,6 +125,15 @@ export type SimEvent =
           rarity: Rarity | 'unique';
           position: Vec2;
       }
+    /** Someone in town looks up at a player for so many ticks, and may say something. */
+    | {
+          type: 'stare';
+          actor: number;
+          entity: number;
+          ticks: number;
+          says?: string;
+          position: Vec2;
+      }
     /** A shopkeeper took what a player dropped, and asks this much for it, see `stickyFingers.ts`. */
     | {
           type: 'grab';

@@ -441,6 +441,13 @@ describe('drops', () => {
         ]);
     });
 
+    it('are heard each time that one is thrown up again, also before it lands', () => {
+        expect(hear({ drops: [drop(1, 0)] })).toEqual(['drop own']);
+        expect(hear({ drops: [drop(1, 0.2)] })).toEqual([]);
+        expect(hear({ drops: [drop(1, 0.05)] })).toEqual(['drop own']);
+        expect(hear({ drops: [drop(1, 0.6)] })).toEqual(['loot own']);
+    });
+
     it('are silent if they lay there before, or were picked up in the air', () => {
         expect(hear({ drops: [drop(1, 30), drop(2, 0.1)] })).toEqual(['drop own']);
         expect(hear({ drops: [] })).toEqual([]);

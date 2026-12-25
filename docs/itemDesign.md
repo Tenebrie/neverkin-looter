@@ -175,7 +175,10 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
   higher, for them only. Once it can't be bought back, it is theirs for good. What was only given back stays
   on the shelf. Each player sees them in what they sold themselves, as with the shelves.
-- **Shopkeepers may take what is dropped right in front of them** (the user, 2026-12-25), one time in three. It is
+- **Shopkeepers may take what is dropped right in front of them** (the user, 2026-12-25), one time in three.
+  They look at it, at the player, at it again, and grab it. What they scorn stays there, and they complain about
+  it half of the time: the curio dealer about anything below rare that isn't a unique or loved, the gardener about weapons,
+  and the others about plain things. It is
   a joke rather than a loss: it is on their shelf for a fifth of what they would have paid, and gone with the
   next boss like anything sold.
 - **A well-dressed shopkeeper runs a better shop,** with more on the shelf and better rarities, from the next

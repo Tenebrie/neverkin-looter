@@ -14,8 +14,17 @@ test.use({
         loot: {
             ...dropTable,
             ordinary: always,
-            ranks: { ...dropTable.ranks, elite: always, titled: always, boss: always },
-            rarities: { common: 0, magic: 0, rare: 1, legendary: 0 },
+            ranks: {
+                ...{ elite: always, titled: always, boss: always },
+                sideChest: { ...dropTable.ranks.sideChest, mementos: { 1: 1 } },
+            },
+            rarities: [
+                {
+                    level: 1,
+                    weights: { common: 0, magic: 0, rare: 1, legendary: 0 },
+                    stepsUpTo: 'rare',
+                },
+            ],
         },
     },
 });

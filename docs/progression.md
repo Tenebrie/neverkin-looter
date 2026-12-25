@@ -37,15 +37,24 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
   all, and the health that being rare adds is split by share.
 - Summoned monsters belong to no unit and give nothing.
 
-## Loot at levels 1–3
+## Loot by rift level
 
-- **Ordinary drops:** 80% common, 20% magic. Rare and legendary have no weight of their own.
-- **Magic find** is the step up the rarities that exists already. One step gives 40% common, 50% magic
-  and 10% rare, so only special monsters and chests give rares.
-- **Side rooms** each have a chest with three items at one step for every player in the rift: 1.5
-  magic items expected, and a 27% chance of a rare or better.
-- **The boss** gives every player in the rift one rare and one legendary. The legendary has a 30%
-  chance to be a unique, which then has 5–6 affixes as well as its effect.
+The user's design, 2026-12-25: it grows gradually up to level 10, where nothing common drops any more. The
+numbers between are first guesses, all in `dropTable.ts`.
+
+| Rift | Ordinary drops: common / magic / rare / legendary | The boss's item      |
+| ---- | ------------------------------------------------- | -------------------- |
+| 1    | 80 / 20 / 0 / 0                                   | 3 affixes            |
+| 2–3  | 70 / 30 / 0 / 0, then 60 / 38 / 2 / 0             | 4 affixes            |
+| 4–5  | 50 / 46 / 4 / 0, then 42 / 50 / 8 / 0.5           | 5 affixes, legendary |
+| 6–9  | 33 / 54 / 12 / 1 to 8 / 66 / 23 / 2.5             | 6 affixes            |
+| 10   | 0 / 70 / 27 / 3                                   | 6 affixes            |
+
+- **Magic find** is a step up the rarities, which special monsters and chests have: half of each rarity moves to
+  the next, up to rare. In rift 1 it only goes up to magic, so that the first rare is the boss's.
+- **Side rooms** each have a chest with three items at one step for every player in the rift.
+- **The boss** gives every player in the rift one item. It has a 30% chance to be a unique instead, with as many affixes.
+- **Mementos** are occasional in rift 1, where the boss has none, and drop as often as they used to from rift 7 on.
 - **Affixes grow with item level** along the curve above, from today's numbers at level 1.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
 

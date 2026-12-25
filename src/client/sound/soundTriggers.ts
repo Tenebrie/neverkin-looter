@@ -101,7 +101,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** As last shown. Events about someone may come after they are gone. */
     let before: readonly Actor[] = [];
     /** Drops that are still in the air. */
-    const flying = new Set<number>();
+    /** How long what is in the air has been there. */
+    const flying = new Map<number, number>();
     /** How far monsters were with their skills when last seen, to tell when one begins. */
     const windups = new Map<number, { skill: string; elapsed: number; isWarned: boolean }>();
     /** Areas that monsters are about to hit, and when. */
@@ -330,13 +331,17 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         // Those picked up in the air never land.
         if (flying.size > drops.length) {
             const there = new Set(drops.map(({ id }) => id));
-            for (const id of flying) if (!there.has(id)) flying.delete(id);
+            for (const id of flying.keys()) if (!there.has(id)) flying.delete(id);
         }
         for (const { id, age, shine, position } of drops) {
             const isFlying = age < DROP_SECONDS;
-            if (isFlying === flying.has(id)) continue;
-            if (isFlying) flying.add(id);
+            const before = flying.get(id);
+            if (isFlying) flying.set(id, age);
             else flying.delete(id);
+            // Thrown up again before it landed, it is heard again.
+            const hasDropped = isFlying && (before === undefined || age < before);
+            const hasLanded = !isFlying && before !== undefined;
+            if (!hasDropped && !hasLanded) continue;
             const drop = items.find((item) => item.id === id);
             const isOurs = drop?.owner === undefined || drop.owner === self;
             const isMemento = content.items?.[drop?.item.kind ?? '']?.memento !== undefined;

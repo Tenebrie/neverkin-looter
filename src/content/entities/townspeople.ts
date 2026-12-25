@@ -1,4 +1,5 @@
-import type { EntityDef, Offer, Talk, TownspersonName } from '../../sim/api.ts';
+import type { EntityDef, Item, ItemDef, Offer, Talk, TownspersonName } from '../../sim/api.ts';
+import { getRarity, isUnique } from '../../sim/api.ts';
 import { TOWN_SCALE } from '../townScale.ts';
 import type { ShopName } from '../tradeTable.ts';
 
@@ -24,6 +25,12 @@ const defineTownsperson = (
 
 const trade = (shop: ShopName): Offer => ({ label: 'Buy & Sell', opens: 'shop', shop });
 
+/** Nothing special about it. */
+const isPlain = (def: ItemDef, item: Item) =>
+    !def.memento && !isUnique(def) && getRarity(item) === 'common';
+const isBelowRare = (def: ItemDef, item: Item) =>
+    isPlain(def, item) || (!isUnique(def) && getRarity(item) === 'magic');
+
 /** The people of Slackwater Row, whose places are in `docs/slackwaterRow.md`. */
 export const townspeople = {
     /** Keeps the left-luggage office. */
@@ -48,7 +55,14 @@ export const townspeople = {
         'Everything here fell off something. Nobody’s come back for it.',
         {
             offers: [trade('partsDealer')],
-            grabs: 'Look at that, it fell off someone.',
+            drops: {
+                takes: 'Look at that, it fell off someone.',
+                scorns: (def, item) => !def.weapon && isPlain(def, item),
+                complaints: [
+                    'That’s not parts. That’s laundry.',
+                    'Things fall off for a reason, you know.',
+                ],
+            },
             showsOff: 'What, this? Fell off someone. You wouldn’t know them.',
         },
     ),
@@ -59,7 +73,14 @@ export const townspeople = {
         'They only bite if you’re rude to them.',
         {
             offers: [trade('gardener')],
-            grabs: 'If it’s on the ground, it’s compost.',
+            drops: {
+                takes: 'If it’s on the ground, it’s compost.',
+                scorns: ({ weapon }) => weapon !== undefined,
+                complaints: [
+                    'And what’s that supposed to grow into?',
+                    'Mind the seedlings! Put that somewhere it can’t hurt anyone.',
+                ],
+            },
             showsOff: 'I had to let it out for the roots. It’s happier now.',
         },
     ),
@@ -70,7 +91,15 @@ export const townspeople = {
         'Don’t touch that one. Or that one. This one’s fine. Probably.',
         {
             offers: [trade('curioDealer')],
-            grabs: 'Ooh, an ancient relic! Still warm.',
+            drops: {
+                takes: 'Ooh, an ancient relic! Still warm.',
+                scorns: isBelowRare,
+                complaints: [
+                    'Do I look like a bin to you?',
+                    'A genuine artefact! Of last Tuesday.',
+                    'No, no, no. I deal in curiosities. I’m not even curious.',
+                ],
+            },
             showsOff: 'An ancient piece. Last worn by a great hero. Or by you, I forget.',
         },
     ),
@@ -84,7 +113,11 @@ export const townspeople = {
     bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', {
         smallTalk: [{ label: 'Fancy a round of Gwent?', opens: 'cards' }],
         offers: [trade('bartender')],
-        grabs: 'The tip jar’s over there, but thanks.',
+        drops: {
+            takes: 'The tip jar’s over there, but thanks.',
+            scorns: isPlain,
+            complaints: ['I just mopped there.', 'That’s not a tip. That’s littering.'],
+        },
         showsOff: 'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
     }),
     /** Has a table outside Innsmouth, and has never once lost, or so they say. */
@@ -94,7 +127,14 @@ export const townspeople = {
         'Fair dice, honest table, and I never bluff. Two out of three, anyway.',
         {
             offers: [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
-            grabs: 'You dropped, I called. House rules.',
+            drops: {
+                takes: 'You dropped, I called. House rules.',
+                scorns: isPlain,
+                complaints: [
+                    'Is that your whole stake? I’m embarrassed for both of us.',
+                    'I’ll fold.',
+                ],
+            },
             showsOff: 'Won it off some poor soul. Lovely fit. Care to lose the rest?',
         },
     ),

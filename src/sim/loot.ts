@@ -16,8 +16,8 @@ import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
 import { getNextFloat } from './rng.ts';
-import type { Grab } from './stickyFingers.ts';
-import { planGrab } from './stickyFingers.ts';
+import type { Notice } from './stickyFingers.ts';
+import { noticeDrop } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
 import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -40,7 +40,7 @@ export interface ItemDrop {
      */
     readonly unidentified?: { readonly shape: readonly string[] };
     /** A shopkeeper has their eye on it, see `stickyFingers.ts`. Clients don't hear of it. */
-    readonly grab?: Grab;
+    readonly notice?: Notice;
     /** See `Item.extra`. */
     readonly extra?: Readonly<Record<string, unknown>>;
 }
@@ -283,8 +283,8 @@ export function createLoot(
         const spot = { x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
         const position = landOnGround(actor.position, spot, groundOf(world));
         const drop = createDrop(item, position, position, owner);
-        const grab = owner === undefined && planGrab(content, world, position, actor);
-        world.drops = [...world.drops, grab ? { ...drop, grab } : drop];
+        const notice = owner === undefined && noticeDrop(content, world, drop, actor);
+        world.drops = [...world.drops, notice ? { ...drop, notice } : drop];
     };
 
     /** How many have landed near a spot, so the next one lands a little further out. */

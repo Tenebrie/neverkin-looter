@@ -500,8 +500,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
 - **Shopkeepers may take what is dropped in front of them,** which `stickyFingers.ts` decides as it is dropped, for
-  those whose `Talk` says what they say then. It goes on that player's shelf as if it was sold, for almost nothing,
-  so whatever holds for sold things holds for it.
+  those whose `Talk.drops` has an opinion. What they scorn they may only complain about. It goes on that player's shelf as if it was sold, for almost nothing,
+  so whatever holds for sold things holds for it. Clients hear only that they stare at someone, and draw that.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
   needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which

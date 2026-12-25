@@ -161,12 +161,14 @@ describe('an affix that alters its item', () => {
         (rarity) => {
             const content = toContent(both);
             const { least, most, ofEach } = RARITIES[rarity];
-            for (const options of [{}, { full: true }])
+            for (const options of [{}, { affixCount: most }])
                 for (const item of rollMany(content, rarity, 'sword', options)) {
                     const defs = idsOf(item).flatMap((id) => content.affixes?.[id] ?? []);
                     const kinds = defs.map(({ kind }) => kind);
                     expect(getRarity(item)).toBe(rarity);
-                    expect(defs.length).toBeGreaterThanOrEqual('full' in options ? most : least);
+                    expect(defs.length).toBeGreaterThanOrEqual(
+                        'affixCount' in options ? most : least,
+                    );
                     expect(new Set(defs.map(({ family }) => family)).size).toBe(defs.length);
                     // Prefixes first, as on any item.
                     expect(kinds).toEqual(kinds.toSorted());
@@ -183,7 +185,7 @@ describe('an affix that alters its item', () => {
             ...{ kindly, helping: askers.helping, ofHelp: askers.ofHelp },
             ...{ ...listPlain('prefix', 1), ...listPlain('suffix', 1) },
         };
-        const all = rollMany(toContent(few), 'rare', 'sword', { full: true }).map(idsOf);
+        const all = rollMany(toContent(few), 'rare', 'sword', { affixCount: 4 }).map(idsOf);
         expect(new Set(all.map((ids) => ids.toSorted().join()))).toEqual(
             // The two prefixes there are, of which one alters it, and what that opens.
             new Set(['kindly,ofHelp,prefix0,suffix0', 'helping,kindly,ofHelp,suffix0']),
@@ -199,7 +201,7 @@ describe('an affix that alters its item', () => {
             expect(idsOf(item)).toContain('striding');
         const opened = { ...both, helping: { ...askers.helping, guaranteed: true } };
         const [some] = rollMany(toContent(opened), 'legendary', 'sword', {
-            ...{ full: true, wanted: ['kindly'] },
+            ...{ affixCount: 6, wanted: ['kindly'] },
         });
         expect(some && idsOf(some)).toContain('helping');
     });

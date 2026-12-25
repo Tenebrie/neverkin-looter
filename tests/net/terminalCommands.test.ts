@@ -309,8 +309,14 @@ describe('drop', () => {
         loot: {
             ordinary: { chance: 0 },
             ranks: {},
-            rarities: { common: 1, magic: 1, rare: 0, legendary: 0 },
-            step: { share: 0.5, upTo: 'rare' },
+            rarities: [
+                {
+                    level: 1,
+                    weights: { common: 1, magic: 1, rare: 0, legendary: 0 },
+                    stepsUpTo: 'rare',
+                },
+            ],
+            stepShare: 0.5,
         },
     };
     const kindsOf = () => new Set(game.world.drops.map(({ item }) => item.kind));

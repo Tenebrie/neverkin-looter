@@ -271,6 +271,8 @@ export interface EntityView {
     model: StillModel;
     /** The pointer is on it, so it has an outline. */
     isPointedAt?: boolean;
+    /** Where it looks, whatever else there is to see, if it can. */
+    looksAt?: Vec2;
     /** What it wears instead of its own clothes, if it can. */
     worn?: readonly WornView[];
 }

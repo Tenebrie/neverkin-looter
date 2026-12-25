@@ -1,5 +1,5 @@
 import type { Rarity } from './affixes.ts';
-import { isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
+import { getRarityFor, isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
@@ -16,11 +16,16 @@ import type { Actor, ActorIdentity, Vec2, World } from './world.ts';
 
 // What monsters and chests in the rift drop, and whom it is for. The numbers live in content.
 
-/** An item that drops for sure, of this rarity whatever the weights say. */
+/** A number for each level of the rift: that of the last level listed up to it, and 0 before the first. */
+export type ByLevel = Readonly<Record<number, number>>;
+
+export const getAtLevel = (values: ByLevel, level: number): number =>
+    Object.entries(values).findLast(([from]) => Number(from) <= level)?.[1] ?? 0;
+
+/** An item that drops for sure, whatever the weights say. */
 export interface GivenItem {
-    rarity: Rarity;
-    /** It has as many affixes as its rarity allows, of each kind, see `rollItem`. Not if unique. */
-    full?: boolean;
+    /** How many affixes it has, which its rarity follows from. */
+    affixes: ByLevel;
     /** The chance that it is of a kind that drops as a unique instead, from 0 to 1. */
     unique?: number;
 }
@@ -36,10 +41,10 @@ export interface LootRank {
     /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
     steps?: number;
     /**
-     * How many mementos it drops on average, besides the rest, such as 1.25 for one and a chance of
+     * How many mementos it drops on average at a level, besides the rest, such as 1.25 for one and a chance of
      * another. The members of a unit share it. None, if missing. Which kinds goes by `MementoDef.drop`.
      */
-    mementos?: number;
+    mementos?: ByLevel;
     /** Every player in the rift gets all of this. Otherwise they take turns. */
     each?: boolean;
 }
@@ -53,13 +58,19 @@ export interface LootTable {
      * of chests, see `EntityContext.dropLoot`. Of several, the last one counts.
      */
     ranks: Readonly<Record<string, LootRank>>;
-    /** How often each rarity drops, as weights. */
-    rarities: Readonly<Record<Rarity, number>>;
-    /**
-     * What one step of `LootRank.steps` does: each rarity below `upTo` gives this share of its
-     * weight to the next.
-     */
-    step: { share: number; upTo: Rarity };
+    /** How often each rarity drops, from the first level on. It changes evenly between those listed. */
+    rarities: readonly [RarityStage, ...RarityStage[]];
+    /** What one step of `LootRank.steps` does: each rarity gives this share of its weight to the next. */
+    stepShare: number;
+}
+
+export interface RarityStage {
+    /** The level of the rift. */
+    level: number;
+    /** Relative to each other. */
+    weights: Readonly<Record<Rarity, number>>;
+    /** Steps lead no further than here, until the next stage. */
+    stepsUpTo: Rarity;
 }
 
 /** Item levels go from 1 to this, see `AffixDef.tiers`. */
@@ -93,15 +104,29 @@ export function getLootRank(
     return table.ranks[names[best] ?? ''] ?? table.ordinary;
 }
 
-/** How often each rarity drops, so many steps up. */
-export function getRarityWeights(table: LootTable, steps = 0): Record<Rarity, number> {
-    const weights = { ...table.rarities };
-    const last = ORDER.indexOf(table.step.upTo);
+/** How often each rarity drops in a rift of this level, so many steps up. */
+export function getRarityWeights(
+    { rarities, stepShare }: LootTable,
+    level: number,
+    steps = 0,
+): Record<Rarity, number> {
+    const now = rarities.findLast((stage) => stage.level <= level) ?? rarities[0];
+    const next = rarities.find((stage) => stage.level > level) ?? now;
+    const part = Math.max(0, (level - now.level) / Math.max(1, next.level - now.level));
+    const between = (rarity: Rarity) =>
+        now.weights[rarity] + (next.weights[rarity] - now.weights[rarity]) * part;
+    const weights: Record<Rarity, number> = {
+        common: between('common'),
+        magic: between('magic'),
+        rare: between('rare'),
+        legendary: between('legendary'),
+    };
+    const last = ORDER.indexOf(now.stepsUpTo);
     for (let step = 0; step < steps; step++) {
         // From the top down, so that what moves up a step moves no further in the same one.
         for (let index = last - 1; index >= 0; index--) {
             const [from, to] = [ORDER[index]!, ORDER[index + 1]!];
-            const moved = weights[from] * table.step.share;
+            const moved = weights[from] * stepShare;
             weights[from] -= moved;
             weights[to] += moved;
         }
@@ -133,7 +158,10 @@ export interface UnitPart {
 const WHOLE: UnitPart = { share: 1, isLast: true };
 
 /** An item to wear that is going to drop, before anyone knows what kind it is. */
-interface PlannedGear extends GivenItem {
+interface PlannedGear extends Pick<GivenItem, 'unique'> {
+    rarity: Rarity;
+    /** As its rarity allows, if missing. */
+    affixCount?: number;
     /** It drops for sure, so it is always something that whoever it is for can wear. */
     isSure: boolean;
 }
@@ -145,22 +173,33 @@ type PlannedItem = PlannedGear | 'memento';
 function planGear(
     table: LootTable,
     { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
+    level: number,
     rng: Rng,
     { share, isLast }: UnitPart,
 ): PlannedGear[] {
-    const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
+    const weights = Object.entries(getRarityWeights(table, level, steps)) as [Rarity, number][];
     const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
+    const giveGear = ({ affixes, unique = 0 }: GivenItem): PlannedGear => {
+        const affixCount = getAtLevel(affixes, level);
+        return { rarity: getRarityFor(affixCount), affixCount, unique, isSure: true };
+    };
     return [
-        ...(isLast ? given.map((item) => ({ ...item, isSure: true })) : []),
+        ...(isLast ? given.map(giveGear) : []),
         ...Array.from({ length: isLast ? sure : 0 }, () => any(true)),
         ...(chance > 0 && getNextFloat(rng) < chance * share ? [any(false)] : []),
     ];
 }
 
 /** The same with its mementos. */
-function planLoot(table: LootTable, rank: LootRank, rng: Rng, part: UnitPart): PlannedItem[] {
-    const gear = planGear(table, rank, rng, part);
-    const { mementos = 0 } = rank;
+function planLoot(
+    table: LootTable,
+    rank: LootRank,
+    level: number,
+    rng: Rng,
+    part: UnitPart,
+): PlannedItem[] {
+    const gear = planGear(table, rank, level, rng, part);
+    const mementos = getAtLevel(rank.mementos ?? {}, level);
     if (mementos <= 0) return gear;
     const expected = mementos * part.share;
     const count = Math.floor(expected) + (getNextFloat(rng) < expected % 1 ? 1 : 0);
@@ -196,7 +235,7 @@ function rollPlanned(
         const kind = pickByWeight(rng, kinds);
         return kind === undefined ? [] : [{ kind }];
     }
-    const { rarity, full = false, unique = 0, isSure } = planned;
+    const { rarity, affixCount, unique = 0, isSure } = planned;
     const pickKind = (uniques: boolean) => {
         const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
             getDropWeight(def, level) > 0 && isUnique(def) === uniques && isWanted(kind, def)
@@ -216,7 +255,11 @@ function rollPlanned(
     const special = unique > 0 && getNextFloat(rng) < unique ? pickKind(true) : undefined;
     const kind = special ?? pickKind(false);
     if (kind === undefined) return [];
-    return [rollItem(content, kind, level, rarity, rng, { full: full && !special })];
+    return [
+        rollItem(content, kind, level, rarity, rng, {
+            ...(affixCount !== undefined && { affixCount }),
+        }),
+    ];
 }
 
 /**
@@ -233,7 +276,7 @@ export function rollLoot(
     part: UnitPart = WHOLE,
     canWear: CanWear = () => true,
 ): Omit<Item, 'id'>[] {
-    return planLoot(table, rank, rng, part).flatMap((planned) =>
+    return planLoot(table, rank, level, rng, part).flatMap((planned) =>
         rollPlanned(content, planned, level, rng, canWear),
     );
 }
@@ -254,7 +297,7 @@ export function rollWanted(
         rarity,
     }: { isWanted: IsWanted; canWear: CanWear; rarity?: Rarity | undefined },
 ): Omit<Item, 'id'> | undefined {
-    const [any] = planGear(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, rng, WHOLE);
+    const [any] = planGear(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, level, rng, WHOLE);
     if (!any) return undefined;
     const planned = { rarity: rarity ?? any.rarity, isSure: false };
     const roll = (unique: number) =>
@@ -320,7 +363,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             // For whoever comes by.
             return owner ? (def) => canEverWear(content, owner, def) : () => true;
         };
-        const plan = () => planLoot(table, rank, rng, part);
+        const plan = () => planLoot(table, rank, level, rng, part);
         const land = (planned: readonly { one: PlannedItem; owner: number | undefined }[]) => {
             const items = planned.flatMap(({ owner, one }) => {
                 const player = findOwner(owner);

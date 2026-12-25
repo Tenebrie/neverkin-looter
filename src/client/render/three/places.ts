@@ -89,7 +89,7 @@ interface PlacedModel {
 }
 
 /** How long people look at something that was dropped. */
-const GLANCE_SECONDS = 2.2;
+const GLANCE_SECONDS = 3.6;
 
 /** Something that is drawn, or not at all while neither it nor its shadow is in view. */
 interface Piece {
@@ -434,9 +434,16 @@ export function createPlaces(
             const dropped = drops.flatMap(({ age, position }) =>
                 age < GLANCE_SECONDS ? [position] : [],
             );
-            for (const { pieces } of getGroups())
-                for (const { object, move } of pieces)
-                    if (object.visible) move?.(clock, focus, dropped);
+            const stares = new Map<Group | undefined, Vec2>(
+                nextEntities.flatMap(({ id, looksAt }) =>
+                    looksAt ? [[entities.get(id), looksAt] as const] : [],
+                ),
+            );
+            for (const group of getGroups()) {
+                const stare = stares.get(group);
+                for (const { object, move } of group.pieces)
+                    if (object.visible) move?.(clock, stare ?? focus, stare ? [] : dropped);
+            }
             setTime(clock);
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);

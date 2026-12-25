@@ -434,7 +434,7 @@ export function rollItem(
     level: number,
     rarity: Rarity,
     rng: Rng,
-    { full = false, wanted = [] }: { full?: boolean; wanted?: readonly string[] } = {},
+    { affixCount, wanted = [] }: { affixCount?: number; wanted?: readonly string[] } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
     // They are all alike, so that they stack.
@@ -468,15 +468,14 @@ export function rollItem(
         Math.min(ofEach, familiesOf('prefix').length),
         Math.min(ofEach, familiesOf('suffix').length),
     ];
-    const asked = full ? most : least + random(most - least + 1);
+    const asked = affixCount ?? least + random(most - least + 1);
     const count = Math.min(mostPrefixes + mostSuffixes, asked);
     const fewestPrefixes = Math.max(
         count - mostSuffixes,
         listGuaranteed().length > 0 && count > 0 ? 1 : 0,
     );
-    const rolledPrefixes = full
-        ? Math.min(mostPrefixes, count)
-        : fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
+    const rolledPrefixes =
+        fewestPrefixes + random(Math.min(mostPrefixes, count) - fewestPrefixes + 1);
     const wantedOf = (kind: AffixKind) =>
         wanted.filter((id) => content.affixes?.[id]?.kind === kind).length;
     // Room for those that are wanted, as far as there is any.

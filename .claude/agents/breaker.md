@@ -1,6 +1,6 @@
 ---
 name: breaker
-description: Tries to break a feature of entailorment from its code alone, without the reasoning of whoever wrote it. Finds inputs, timings and combinations with other systems where it does something wrong, proves each with a failing test where it can, and reports them ranked. Does not fix anything. Use after a feature is built, before it is merged.
+description: Tries to break a feature of entailorment from its code alone, without the reasoning of whoever wrote it. Finds inputs, timings and combinations with other systems where it does something wrong, proves each with a failing test where it can, and reports them ranked. Does not fix anything. Use after a feature is built, before it goes into `main`.
 tools: Read, Grep, Glob, Bash, Write
 ---
 

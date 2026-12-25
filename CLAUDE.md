@@ -40,7 +40,7 @@ What each is for. Its options are in the comment at the top of its script, which
 ### Checking
 
 - `npm run check`: every fast check: lint, types, unit tests, formatting and the build.
-- `npm run verify`: `check` plus all the game tests in `tests/game`. Only before a merge, see the rules.
+- `npm run verify`: `check` plus all the game tests in `tests/game`. Only before `dev` goes into `main`, see the rules.
 - `npx playwright test tests/game/<name>.spec.ts`: single game tests.
 - `npm run remote -- <command>`: runs a command with this code on the user's PC, such as all game tests while
   the checks run here. It ends with 3 when the PC isn't there.

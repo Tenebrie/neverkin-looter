@@ -20,7 +20,7 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Asked for by the user on 2026-12-25, as fights were too easy: basic attacks could be dodged by just walking. On
-the branch `status-buildup`.
+the branch `dev`.
 
 - Basic attacks of monsters have no telegraph and hardly any wind-up, and melee monsters keep walking while they
   attack. Bosses, elite modifiers and the Brute's smash keep their telegraphs.

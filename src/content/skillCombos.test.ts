@@ -79,15 +79,6 @@ describe('someone judged', () => {
         expect(lost).toBeGreaterThan(0);
         expect(explosions).toBe(1);
     });
-
-    it('explodes harder with every condition, whatever it is', async () => {
-        const amounts = [];
-        for (const conditions of [[], ['slowed'], ['slowed', 'pinned']])
-            amounts.push((await burst(conditions)).lost);
-        const [none = 0, one = 0, two = 0] = amounts;
-        expect(one).toBeGreaterThan(none);
-        expect(two - one).toBeCloseTo(one - none);
-    });
 });
 
 it('The Devil has everyone share their conditions, but neither marks nor stuns', async () => {

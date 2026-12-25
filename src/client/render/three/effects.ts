@@ -50,6 +50,13 @@ import { createNova } from './effects/novaEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
 import { createQuills, createQuillShot } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
+import {
+    createCardHome,
+    createCardRing,
+    createLyingCard,
+    createStuckCards,
+    createThrownCard,
+} from './effects/heldCardEffects.ts';
 import { createPartner } from './effects/partnerEffect.ts';
 import {
     createCurtain,
@@ -122,6 +129,11 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         moonburst: createExplosion(stage, moonburst),
         orb: createOrb(stage),
         card: createCard(stage),
+        thrownCard: createThrownCard(stage),
+        cardRing: createCardRing(stage),
+        stuckCards: createStuckCards(stage),
+        lyingCard: createLyingCard(stage),
+        cardHome: createCardHome(stage),
         flourish: createFlourish(stage),
         wisps: createWisps(stage),
         verdict: createVerdict(stage),

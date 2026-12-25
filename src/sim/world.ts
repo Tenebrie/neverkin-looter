@@ -13,6 +13,7 @@ import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
+import type { Item } from './items.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
 import type { ItemDrop } from './loot.ts';
 import { getFacing } from './rectangles.ts';
@@ -258,6 +259,8 @@ export interface Traits {
     /** Those of a player of a class. The usual body and female, if missing. */
     body?: string | undefined;
     gender?: Gender | undefined;
+    /** For someone without a body of their own: dressed as this one is, in copies without any affixes. */
+    dressedAs?: Pick<Actor, 'inventory'>;
 }
 
 /** Only those of a class have a body and a gender to choose. */
@@ -269,12 +272,26 @@ export function createIdentity(
     return content.classes?.[kind] && body !== undefined ? { kind, body, gender } : { kind };
 }
 
+/** The same things to look at, each a new one. What fills several slots still does. */
+function copyClothes(world: World, { worn }: Inventory): Inventory {
+    const copies = new Map<number, Item>();
+    const copy = ({ id, kind }: Item): Item => {
+        const made = copies.get(id) ?? { id: world.nextId++, kind };
+        copies.set(id, made);
+        return made;
+    };
+    return {
+        bag: [],
+        worn: Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, copy(item)])),
+    };
+}
+
 export function spawnActor(
     world: World,
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label, unit, id, name, ...traits }: Traits = {},
+    { buffs = {}, label, unit, id, name, dressedAs, ...traits }: Traits = {},
 ): Actor {
     const identity = createIdentity(content, kind, traits);
     const { stats, body, wears = [] } = getActorDef(content, identity);
@@ -302,6 +319,7 @@ export function spawnActor(
     for (const [buff, stacks] of Object.entries(buffs))
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });
     if (body) actor.inventory = dress(content, body, EMPTY_INVENTORY, wears, () => world.nextId++);
+    else if (dressedAs?.inventory) actor.inventory = copyClothes(world, dressedAs.inventory);
     actor.health = getMaxHealth(content, actor);
     world.actors.push(actor);
     return actor;

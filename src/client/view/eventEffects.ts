@@ -8,6 +8,7 @@ import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
+import type { Vec2 } from '../../sim/world.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -17,6 +18,8 @@ const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
 const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
 /** How far the burst goes when a bet turns out to be of a rarity. */
 const BET_RADIUS = { common: 0.6, magic: 0.8, rare: 1.2, legendary: 1.8, unique: 2.4 };
+/** Whoever is this close to a card on the ground when it goes has picked it up. */
+const PICK_UP_REACH = 2;
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
@@ -108,8 +111,19 @@ export function describeEventEffects(
         case 'transform':
             return [{ style: 'warp', theme: TRAVEL_THEME, position: event.position, radius: 1.3 }];
         case 'untie': {
-            const { theme } = getTieDef(content, event.kind);
+            const { theme, vfx } = getTieDef(content, event.kind);
             const home = actors.get(event.actor)?.position;
+            if (vfx.style === 'lyingCard') {
+                // It only comes along if they are there to pick it up. Otherwise its time was up.
+                const isTaken = ({ x, y }: Vec2) =>
+                    home && Math.hypot(home.x - x, home.y - y) < PICK_UP_REACH;
+                const follow = { actor: event.actor, ticks: 60 };
+                return event.ends.flatMap((origin) =>
+                    home && isTaken(origin)
+                        ? [{ style: 'cardHome', theme, position: home, origin, radius: 1, follow }]
+                        : [],
+                );
+            }
             const follow = { actor: event.actor, ticks: 60 };
             return event.ends.flatMap((origin) =>
                 home
@@ -133,8 +147,9 @@ function describeSkill(
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
     const usual = getSkillVfx(content, skill, kind, '', actors.get(actor));
-    const buffs = Object.keys(actors.get(actor)?.buffs ?? {});
-    const changedBy = buffs.find((buff) => usual.withBuff?.[buff]) ?? '';
+    const buffs = actors.get(actor)?.buffs ?? {};
+    // In the order of the skill, as on its tile.
+    const changedBy = Object.keys(usual.withBuff ?? {}).find((buff) => buff in buffs) ?? '';
     const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
 
     // A shot at an ally looks like what it does to them, whatever else it is made of.
@@ -145,13 +160,19 @@ function describeSkill(
         const follow = { actor, ticks: toTicks(recovery) };
         const user = actors.get(actor);
         const height = user && getActorDef(content, user).model?.height;
-        effects.push({
+        const fan = vfx.castFan ?? [theme];
+        const apart = fan.length > 1 ? area.arc / (fan.length - 1) : 0;
+        const cast = {
             ...shared,
             style: vfx.cast,
             user: actor,
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
-        });
+        };
+        for (const [index, colors] of fan.entries()) {
+            const aside = (index - (fan.length - 1) / 2) * apart;
+            effects.push({ ...cast, theme: colors, facing: facing + aside });
+        }
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {

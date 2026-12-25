@@ -124,7 +124,10 @@ export interface SkillVfx {
         | 'wideLash'
         | 'needle'
         | 'pirouette'
-        | 'glissade';
+        | 'glissade'
+        | 'thrownCard';
+    /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
+    castFan?: readonly Theme[];
     /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
     castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
@@ -199,7 +202,9 @@ export interface BuffVfx {
         | 'frost'
         | 'ice'
         | 'flames'
-        | 'partyHat';
+        | 'partyHat'
+        | 'cardRing'
+        | 'stuckCards';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
@@ -226,11 +231,14 @@ export interface BuffVfx {
 }
 
 /** What a tie looks like, from one end to the other. */
-export interface TieVfx {
-    style: 'ribbon';
-    /** Someone who isn't there dances at its end on the ground. */
-    partner?: boolean;
-}
+export type TieVfx =
+    | {
+          style: 'ribbon';
+          /** Someone who isn't there dances at its end on the ground. */
+          partner?: boolean;
+      }
+    /** Only its end on the ground shows: a card that its owner can pick up. */
+    | { style: 'lyingCard' };
 
 /** An effect that something sets off once. */
 export interface OneOffVfx {

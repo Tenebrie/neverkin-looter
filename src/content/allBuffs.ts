@@ -3,6 +3,7 @@ import { practiceFriendBuffs } from './actors/practiceFriend.ts';
 import { rapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { overlocked } from './items/overlock.ts';
 import { lifeline } from './affixes/ofTheLifeline.ts';
+import { foolBuffs } from './actors/fools.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
@@ -59,4 +60,5 @@ export const buffs = {
     conga,
     dizzy,
     ...practiceFriendBuffs,
+    ...foolBuffs,
 } satisfies Record<string, BuffDef>;

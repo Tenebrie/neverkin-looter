@@ -175,6 +175,12 @@ export const EFFECT_SECONDS = {
     orb: 0,
     /** The same, but it lands early and waits there. */
     card: 0,
+    /** One card from her hand to the end of its range, which has to last as long as those skills say. */
+    thrownCard: 0.35,
+    /** On the ground, until its owner picks it up. */
+    lyingCard: 0,
+    /** From `origin` back into her hand. */
+    cardHome: 0.35,
     /** A fence of thorns around `position`, for as long as it stands. */
     brambles: 0,
     /** Life flowing from `position` to `origin`. */
@@ -235,6 +241,8 @@ export const EFFECT_SECONDS = {
     ice: 0,
     flames: 0,
     partyHat: 0,
+    cardRing: 0,
+    stuckCards: 0,
 };
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;

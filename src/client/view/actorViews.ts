@@ -38,7 +38,8 @@ function getWornModels(
     body: BodyDef | undefined,
     { worn }: Pick<Inventory, 'worn'>,
 ): WornView[] {
-    const slots = (body?.slots ?? []).map(({ name }) => name);
+    // Whoever is only dressed as someone has no body to go by.
+    const slots = body?.slots.map(({ name }) => name) ?? Object.keys(worn);
     return Object.entries(worn).flatMap(([slot, { id, kind }]) => {
         const { wornModel } = getItemDef(content, kind);
         const isFirst = slots.find((other) => worn[other]?.id === id) === slot;

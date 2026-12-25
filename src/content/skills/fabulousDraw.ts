@@ -48,11 +48,10 @@ export const fabulousDraw = definePlayerSkill({
                 sum.y += position.y / struck.length;
             }
             ctx.explode(sum, radius, tower, { variant: card });
-            return;
         }
         for (const target of struck) {
             applyCard(ctx, card, target);
-            ctx.show(target.position, 0.8, { variant: card });
+            if (card !== 'tower') ctx.show(target.position, 0.8, { variant: card });
         }
     },
 });

@@ -229,6 +229,8 @@ export interface BuffContext {
     give(buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
+    /** Its owner uses a skill on top of what they are doing, aimed at whoever has this id. */
+    cast(skill: SkillName, at: number): void;
     /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
     wear(amount: number, buff: BuffName): void;
 }
@@ -619,6 +621,10 @@ export function createBuffEffects(
             stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
             give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
             take: (buff, stacks) => takeBuff(actor, buff, stacks),
+            cast(skill, at) {
+                const target = findActor(at);
+                if (target) cast(actor, skill, actor.buffs, { at: { ...target.position } });
+            },
             wear(amount, buff) {
                 const source = actor.buffs[buff]?.source ?? actor.id;
                 if (amount > 0) combat().wear(actor, amount, source);

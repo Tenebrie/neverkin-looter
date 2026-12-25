@@ -36,5 +36,5 @@ From the user (2026-12-25): no status on the first hit. All go through a buildup
 - Dazed fills a third as fast on monsters: plain attacks no longer daze a mob before it dies. On players as before.
 - Regeneration still starts at the first hit, as it helps.
 
-On the branch `status-buildup`, to be tried before it goes into `dev`. All numbers are first guesses.
+In `dev` since 2026-12-26. All numbers are first guesses.
 <!-- SECTION:DESCRIPTION:END -->

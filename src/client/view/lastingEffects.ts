@@ -85,7 +85,7 @@ function findTied(
         const position = getEndPosition(content, tie, tie.to, time, findActor);
         if (!origin || !position) return [];
         const isOnGround = 'spot' in tie.to;
-        const isPartner = isOnGround && vfx.partner === true;
+        const isPartner = isOnGround && 'partner' in vfx && vfx.partner === true;
         const height = isPartner
             ? TIE_HEIGHTS.partner
             : isOnGround

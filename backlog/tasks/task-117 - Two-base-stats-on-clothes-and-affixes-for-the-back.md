@@ -19,7 +19,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Asked for by the user on 2026-12-25. On the branch `status-buildup`.
+Asked for by the user on 2026-12-25. In `dev` since 2026-12-26.
 
 - Clothes have one or two base stats, side by side in the tooltip, the first larger. The first is armor or
   barrier, or move speed on feet and hooves.

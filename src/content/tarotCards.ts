@@ -1,4 +1,4 @@
-import type { Actor, BuffDef, SelfContext, SkillContext } from '../sim/api.ts';
+import type { Actor, BuffDef, SelfContext, SkillContext, TieDef } from '../sim/api.ts';
 
 /** The cards a Hexdealer draws. Those in her hand are buffs of the same names. */
 export const CARDS = ['tower', 'death', 'moon'] as const;
@@ -14,10 +14,53 @@ const NEXT = { tower: 'nextTower', death: 'nextDeath', moon: 'nextMoon' } as con
 
 type Hand = Pick<SelfContext, 'stacksOf'>;
 
+/** How long a card that hit someone Judged stays in them, which outlasts that. */
+const STUCK_SECONDS = 7;
+/** What each card around her takes off the damage that she takes. */
+export const HOUSE = { seconds: 8, softens: 0.1, every: 0.4 };
+export const WORLD_SECONDS = 6;
+/** What a card deals to everyone where it lands, once it goes off. */
+export const CARD_BLAST = { tower: 2.6, death: 1.4, moon: 1.4, radius: 2.1 };
+
 export const countCards = (self: Hand): number =>
     CARDS.reduce((sum, card) => sum + self.stacksOf(card), 0);
 
 const pickCard = (random: number): Card => CARDS[Math.floor(random * CARDS.length)] ?? 'tower';
+
+/** The card that leaves her hand first, when they go one by one. */
+export const getTopCard = (self: Hand): Card | undefined =>
+    CARDS.find((card) => self.stacksOf(card) > 0);
+
+type Spender = Hand & Pick<SelfContext, 'take'>;
+
+/** Uses up one card. Every skill that plays cards goes through here or `spendHand`, as The World lets her keep them. */
+export function spendCard(self: Spender, card: Card): void {
+    if (self.stacksOf('theWorld') === 0) self.take(card, 1);
+}
+
+export function spendHand(self: Spender): void {
+    if (self.stacksOf('theWorld') > 0) return;
+    for (const card of CARDS) self.take(card);
+}
+
+/** Turns her whole hand into the card that she holds most of. If it is a tie, fate decides. */
+export function stackHand(self: SelfContext): void {
+    const count = countCards(self);
+    const most = Math.max(...CARDS.map((card) => self.stacksOf(card)));
+    const best = CARDS.filter((card) => self.stacksOf(card) === most);
+    const wanted = best[Math.floor(self.random() * best.length)] ?? 'tower';
+    for (const card of CARDS) if (card !== wanted) self.take(card);
+    const missing = count - self.stacksOf(wanted);
+    if (missing > 0) self.give(wanted, missing);
+}
+
+/** As many cards circle her as she holds, for as long as her house stands. */
+function keepHouse(self: SelfContext): void {
+    const wanted = self.stacksOf('houseOfCards') > 0 ? countCards(self) : 0;
+    const now = self.stacksOf('circling');
+    if (wanted > now) self.give('circling', wanted - now);
+    else if (wanted < now) self.take('circling', now - wanted);
+}
 
 /** Draws the next card while she rests. */
 function drawIdly(self: SelfContext): void {
@@ -29,6 +72,7 @@ function drawIdly(self: SelfContext): void {
 
 /** Always has a next card ready unless her hand is full, and fills it up out of combat. */
 export function shuffleCards(self: SelfContext): void {
+    keepHouse(self);
     const next = CARDS.filter((card) => self.stacksOf(NEXT[card]) > 0);
     if (countCards(self) >= HAND_SIZE) {
         for (const card of next) self.take(NEXT[card]);
@@ -56,8 +100,32 @@ export function drawNextCard(
     if (count() < HAND_SIZE) give(user, NEXT[pickCard(random())]);
 }
 
+type Drawer = Pick<SkillContext, 'user' | 'give'>;
+
+/** Whether there is room in her hand for another card. */
+export const hasRoom = ({ user }: Pick<SkillContext, 'user'>): boolean =>
+    countCards({ stacksOf: (buff) => user.buffs[buff]?.stacks ?? 0 }) < HAND_SIZE;
+
+/** Puts a card in her hand that isn't the next one, which stays the next. */
+export function takeCard(ctx: Drawer, card: Card): void {
+    if (hasRoom(ctx)) ctx.give(ctx.user, card);
+}
+
+/** Cards that stick in someone Judged, to go off once more with them. */
+const STUCK = { tower: 'stuckTower', death: 'stuckDeath', moon: 'stuckMoon' } as const;
+
+/** How many of a card were stuck in someone, by the buffs that they had. */
+export const countStuck = ({ stacks }: Pick<SkillContext, 'stacks'>, card: Card): number =>
+    stacks[STUCK[card]] ?? 0;
+
+/** Pulls out every card that is stuck in someone, before they are Judged anew. */
+export function pullOutCards({ takeFrom }: Pick<SkillContext, 'takeFrom'>, target: Actor): void {
+    for (const card of CARDS) takeFrom(target, STUCK[card]);
+}
+
 /** What a card does to everyone it hits, apart from damage. */
 export function applyCard({ give }: Pick<SkillContext, 'give'>, card: Card, target: Actor): void {
+    if ('judged' in target.buffs) give(target, STUCK[card]);
     if (card === 'death') give(target, 'withered');
     if (card === 'moon') give(target, 'slowed');
 }
@@ -71,6 +139,13 @@ export const CARD_THEMES = {
     death: { hot: 0xe6ffb0, main: 0x7fd83a, deep: 0x1f4a12 },
     moon: { hot: 0xf4f8ff, main: 0x8fb4ff, deep: 0x2a3a90 },
 } as const;
+
+/** Colours a skill by the card that leaves her hand first. In the order of `getTopCard`. */
+export const TOP_CARD_COLORS = {
+    tower: { theme: CARD_THEMES.tower },
+    death: { theme: CARD_THEMES.death },
+    moon: { theme: CARD_THEMES.moon },
+};
 
 /** What every card shows when it goes off, see `SkillVfx.variants`. */
 export const CARD_VARIANTS = {
@@ -122,8 +197,74 @@ const asNext = (def: BuffDef & Required<Pick<BuffDef, 'name'>>): BuffDef => ({
     maxStacks: 1,
 });
 
+const asStuck = ({
+    name,
+    icon,
+    theme,
+}: Pick<BuffDef, 'icon' | 'theme'> & { name: string }): BuffDef => ({
+    name: `Stuck: ${name}`,
+    description: 'Goes off once more when its owner’s judgement comes.',
+    onlyWhereMarked: true,
+    ...(icon !== undefined && { icon }),
+    ...(theme && { theme }),
+    vfx: { mark: 'stuckCards', full: 4 },
+    seconds: STUCK_SECONDS,
+    maxStacks: 20,
+});
+
+/** Cards that lie on the ground, from her to where they are. */
+export const FLOOR = { tower: 'floorTower', death: 'floorDeath', moon: 'floorMoon' } as const;
+const asLying = (card: Card): TieDef => ({
+    seconds: 6,
+    theme: CARD_THEMES[card],
+    vfx: { style: 'lyingCard' },
+});
+export const tarotTies = {
+    [FLOOR.tower]: asLying('tower'),
+    [FLOOR.death]: asLying('death'),
+    [FLOOR.moon]: asLying('moon'),
+} satisfies Record<string, TieDef>;
+
+const VIOLET = { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 };
+
 export const tarotBuffs = {
     ...cards,
+    [STUCK.tower]: asStuck(cards.tower),
+    [STUCK.death]: asStuck(cards.death),
+    [STUCK.moon]: asStuck(cards.moon),
+    houseOfCards: {
+        name: 'House of Cards',
+        description: `Each card in your hand takes ${HOUSE.softens * 100}% off the damage you take. When you are hit, one of them jumps at whoever did it.`,
+        onlyWhereMarked: true,
+        icon: 'M11 1.5 L13 1.5 L16.6 10 L14.4 10 L12 4.4 L9.6 10 L7.4 10 Z M5 11.3 L19 11.3 L19 13 L5 13 Z M6 14.3 L8 14.3 L11.6 22.5 L9.4 22.5 L7 17 L4.6 22.5 L2.4 22.5 Z M16 14.3 L18 14.3 L21.6 22.5 L19.4 22.5 L17 17 L14.6 22.5 L12.4 22.5 Z',
+        theme: VIOLET,
+        seconds: HOUSE.seconds,
+        onHit(ctx, { source }) {
+            const card = getTopCard(ctx);
+            if (!card || source === ctx.self.id || ctx.stacksOf('jumped') > 0) return;
+            ctx.cast('jumpingCard', source);
+            ctx.give('jumped');
+            spendCard(ctx, card);
+        },
+    },
+    /** One for every card, see `keepHouse`. */
+    circling: {
+        theme: VIOLET,
+        vfx: { mark: 'cardRing', full: HAND_SIZE },
+        maxStacks: HAND_SIZE,
+        damageTaken: 1 - HOUSE.softens,
+    },
+    /** A card has just jumped, and the next one waits a moment. */
+    jumped: { seconds: HOUSE.every },
+    theWorld: {
+        name: 'The World',
+        description: 'Cards you play stay in your hand.',
+        onlyWhereMarked: true,
+        icon: 'M12 1 A11 11 0 1 0 12.01 1 Z M12 3.6 A8.4 8.4 0 1 1 11.99 3.6 Z M12 5 L13.6 10.4 L19 12 L13.6 13.6 L12 19 L10.4 13.6 L5 12 L10.4 10.4 Z',
+        theme: { hot: 0xffffff, main: 0xe0c8ff, deep: 0x5a2ab0 },
+        vfx: { mark: 'halo' },
+        seconds: WORLD_SECONDS,
+    },
     nextTower: asNext(cards.tower),
     nextDeath: asNext(cards.death),
     nextMoon: asNext(cards.moon),

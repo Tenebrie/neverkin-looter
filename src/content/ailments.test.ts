@@ -88,6 +88,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         give,
         take,
         heal() {},
+        cast() {},
         wear(amount) {
             worn += amount;
             health -= amount;

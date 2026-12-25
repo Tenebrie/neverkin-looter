@@ -68,6 +68,8 @@ enemy who stands still, with the gear a class starts with. **A builder is 1×.**
 - **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
   counts with five enemies, and 3 to 5 times its single damage is fine there.
 - **Risk:** what only works up close may deal about a tenth more than what works from afar.
+- **Resources that fill faster** pay for less. A hand of cards takes 4 s to draw, so all five together may deal about
+  3.5 s worth of a builder on top of what one deals meanwhile.
 - **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
 
 ## Next

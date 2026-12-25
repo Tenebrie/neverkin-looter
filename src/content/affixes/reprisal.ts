@@ -12,14 +12,6 @@ const reprisal = {
     rollsOn: { torso: 'any', legs: 'any', back: 'any', waist: 'any', feet: 'any', hooves: 'any' },
 } as const satisfies AffixFamily;
 
-export const spiked = defineAffix({
-    ...reprisal,
-    name: 'Spiked',
-    tiers: [{ level: 1, min: 4, max: 4 }],
-    grows: true,
-    stats: (value) => ({ thorns: value }),
-});
-
 export const braced: BuffDef = {
     name: 'Braced',
     description: 'The next hit of a skill deals that much more Physical damage.',

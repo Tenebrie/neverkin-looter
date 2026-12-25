@@ -116,7 +116,7 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     };
     await pinItem();
     await expect(tooltip).toHaveAttribute('data-pinned');
-    await expect(tooltip.locator('.stat.main .label').first()).toHaveText('Armor');
+    await expect(tooltip.locator('.stat.main .label')).toHaveText('Armor');
 
     // By its exact name, and gone with the pointer. A click keeps it.
     const resistance = tooltip.locator('.stat[data-keyword="Static Resistance"]');

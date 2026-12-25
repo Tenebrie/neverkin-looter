@@ -1,0 +1,32 @@
+import type { AffixFamily } from '../defineAffix.ts';
+import { defineAffix } from '../defineAffix.ts';
+
+// Resource: more of what a class spends. Each class has its own, which only roll for it. None of them grow, as
+// the costs of skills don't either.
+
+const resource = {
+    kind: 'prefix',
+    family: 'resource',
+    // Whatever body they have, so on what every body wears.
+    rollsOn: { torso: 'any' },
+} as const satisfies AffixFamily;
+const sap = {
+    ...resource,
+    onlyFor: 'sentinel',
+    details: 'Only for Sentinels',
+} as const satisfies AffixFamily;
+
+export const resinous = defineAffix({
+    ...sap,
+    name: 'Resinous',
+    tiers: [{ level: 1, min: 10, max: 20 }],
+    stats: (value) => ({ resourceLimit: value }),
+});
+
+/** Values are in tenths of sap per second, next to the one that everyone gets. */
+export const sprouting = defineAffix({
+    ...sap,
+    name: 'Sprouting',
+    tiers: [{ level: 1, min: 2, max: 5 }],
+    stats: (value) => ({ resourceRecovery: value / 10 }),
+});

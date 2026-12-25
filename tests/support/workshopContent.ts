@@ -26,7 +26,10 @@ export const workshopContent: Content = {
         },
     },
     skills: {},
-    glossary: { armor: { name: 'Armor', description: 'Takes damage off hits.' } },
+    glossary: {
+        armor: { name: 'Armor', description: 'Takes damage off hits.' },
+        health: { name: 'Health', description: 'What hits take.', onlyWhereMarked: true },
+    },
     items: {
         coat: wear('Coat', 'chest', { stats: { armor: 4 }, flavor: 'Warm.' }),
         vest: wear('Vest', 'chest', { stats: { armor: 4 } }),

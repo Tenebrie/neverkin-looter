@@ -89,7 +89,7 @@ export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName)
 
 /** How fast its cooldowns recover, compared with usual. */
 export const getCooldownRate = (content: Content, actor: Actor): number =>
-    Math.max(0.1, 1 + getStats(content, actor).tempo);
+    Math.max(0.1, 1 + getPointShare(content, actor, getStats(content, actor).tempo));
 
 export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);

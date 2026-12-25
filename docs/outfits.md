@@ -25,8 +25,8 @@ pieces exist.
 ## Numbers
 
 **Clothes have one or two base stats, never more** (the user, 2026-12-25). The first is what the piece is for:
-armor or barrier, or move speed on feet and hooves. The second is anything else, and the tooltip shows both as
-large. Whatever else a piece gives is an affix. A test holds every item to it.
+armor or barrier, or move speed on feet and hooves. The second is anything else, and is smaller in the
+tooltip, like a weapon's attack speed. Whatever else a piece gives is an affix. A test holds every item to it.
 
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
 gloves 20%. A back piece takes the legs' 35%. These are first numbers for levels 1–10, in the range

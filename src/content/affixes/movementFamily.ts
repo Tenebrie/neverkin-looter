@@ -1,8 +1,8 @@
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
-// Movement: guaranteed on feet and hooves, as their first prefix, so the choice is what to give up
-// for it. Values are in percent, except those of Purposeful. Sure waits for poise, which would make pushes hold for less.
+// Movement: guaranteed on feet and hooves, as their first prefix. Move speed alone, or half of it and a stat
+// that counts while moving. Values are in percent for move speed alone, and else what the stat comes to.
 
 const movement = {
     kind: 'prefix',
@@ -18,30 +18,28 @@ export const quick = defineAffix({
     stats: (value) => ({ movementSpeed: value / 100 }),
 });
 
-/** It rolls its haste, as its move speed is the same for all. */
-export const purposeful = defineAffix({
+/** Half of what move speed alone gives. */
+const HALF = 0.05;
+
+const mixed = {
     ...movement,
-    name: 'Purposeful',
     tiers: [{ level: 1, min: 5, max: 5 }],
     grows: true,
-    stats: () => ({ movementSpeed: 0.05 }),
-    when: {
-        text: '{stat} while moving',
-        holds: ({ isMoving }) => isMoving,
-        stats: (value) => ({ haste: value }),
-    },
+    stats: () => ({ movementSpeed: HALF }),
+} as const satisfies AffixFamily;
+const whileMoving = {
+    text: '{stat} while moving',
+    holds: ({ isMoving }: { isMoving: boolean }) => isMoving,
+};
+
+export const purposeful = defineAffix({
+    ...mixed,
+    name: 'Purposeful',
+    when: { ...whileMoving, stats: (value) => ({ haste: value }) },
 });
 
-export const light = defineAffix({
-    ...movement,
-    name: 'Light',
-    tiers: [{ level: 1, min: 5, max: 5 }],
-    stats: (value) => ({ movementSpeed: value / 100, dodgeRecovery: 0.15 }),
-});
-
-export const quiet = defineAffix({
-    ...movement,
-    name: 'Quiet',
-    tiers: [{ level: 1, min: 5, max: 5 }],
-    stats: (value) => ({ movementSpeed: value / 100, stealth: 0.25 }),
+export const restless = defineAffix({
+    ...mixed,
+    name: 'Restless',
+    when: { ...whileMoving, stats: (value) => ({ tempo: value }) },
 });

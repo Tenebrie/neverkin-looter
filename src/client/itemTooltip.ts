@@ -159,31 +159,31 @@ function createStat(
 }
 
 /**
- * What the item is before its affixes: its main stats side by side, large, or a weapon's damage with its
- * attack speed, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
+ * What the item is before its affixes: its main stat, large, with the second one beside it, such as a
+ * weapon's attack speed, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
  */
 function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): void {
-    const { mains, speed, others } = listBaseStats(content, def);
+    const { main, second, others } = listBaseStats(content, def);
     const shares = listShares(getItemAlignment(def));
-    if (mains.length === 0 && shares.length === 0) return;
+    if (!main && shares.length === 0) return;
     const element = create('base-stats', host);
-    if (mains.length > 0) {
+    const isWeapon = def.weapon !== undefined;
+    if (main) {
         const row = create('main-stats', element);
         // The sword and the clock say enough, and every weapon has both.
-        for (const main of mains)
-            createStat(row, content, main, 'stat main', speed ? undefined : main.label);
-        if (speed) createStat(row, content, speed, 'stat');
+        createStat(row, content, main, 'stat main', isWeapon ? undefined : main.label);
+        if (second) createStat(row, content, second, 'stat', isWeapon ? undefined : second.label);
     }
     const appendBar = () => {
         if (shares.length > 0) createAlignmentBar(element, content, shares);
     };
     // Under the damage that it is made of, or else after everything the item adds.
-    if (speed) appendBar();
+    if (isWeapon) appendBar();
     if (others.length > 0) {
         const grid = create('other-stats', element);
         for (const stat of others) createStat(grid, content, stat, 'stat', stat.label);
     }
-    if (!speed) appendBar();
+    if (!isWeapon) appendBar();
 }
 
 /**

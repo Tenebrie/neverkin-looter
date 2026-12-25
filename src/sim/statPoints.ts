@@ -8,7 +8,7 @@ import type { Actor } from './world.ts';
 // has them. Rules go by the shares that they come to, and this is the only place that works those out.
 
 /** The stats that are counted in points. */
-export type PointStat = 'might' | 'precision' | 'ferocity' | 'haste' | 'healingPower';
+export type PointStat = 'might' | 'precision' | 'ferocity' | 'haste' | 'tempo' | 'healingPower';
 
 declare const counted: unique symbol;
 

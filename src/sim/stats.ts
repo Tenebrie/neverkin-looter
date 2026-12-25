@@ -70,6 +70,7 @@ export const WEAPON_TYPES: readonly HarmfulType[] = ['physical', 'kinetic'];
 export type ResistanceStat = `${HarmfulType}Resistance`;
 export type IncreaseStat = `${DamageType}Increased`;
 export type BuildUpStat = `${DamageType}BuildUp`;
+export type StatusStat = `${HarmfulType}Status`;
 
 /** Everything that adds up. Shares are fractions: 0.1 is 10%. */
 export type StatName =
@@ -94,7 +95,7 @@ export type StatName =
     | 'haste'
     /** A share faster to attack with weapons, which other skills don't get. */
     | 'weaponSpeed'
-    /** A share faster for cooldowns to recover: 1 is twice as fast. */
+    /** In points, for cooldowns to recover faster, see `getCooldownRate`. */
     | 'tempo'
     /** A share faster to walk: 0.1 is 10% faster. */
     | 'movementSpeed'
@@ -106,6 +107,8 @@ export type StatName =
     | 'stealth'
     /** A share more of the status that its hits of a type build up, such as burning for fire. */
     | BuildUpStat
+    /** A share more that the status of a type does: the harm that it brings, or how long it takes away control. */
+    | StatusStat
     /** The share of a buildup beyond what it takes that stays for the next time, see `buildUpTo`. */
     | 'buildUpKept'
     // These stretch what words stand for, see `Content.words`.
@@ -149,7 +152,7 @@ export type Stats = Readonly<
     Record<Exclude<StatName, PointStat>, number> & Record<PointStat, Points>
 >;
 
-type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat;
+type TypeStat = ResistanceStat | IncreaseStat | BuildUpStat | StatusStat;
 
 /** Each by its name, so that a stat can't be missing here. */
 const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
@@ -192,7 +195,7 @@ const ZERO = Object.assign(
     {},
     ZERO_OF_ITS_OWN,
     ...DAMAGE_TYPES.map(zeroOfType),
-    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0 })),
+    ...HARMFUL_TYPES.map((type) => ({ [`${type}Resistance`]: 0, [`${type}Status`]: 0 })),
 ) as Readonly<Record<StatName, number>>;
 
 /** Stats that are counted as they are, rather than as shares. Resistances are in points too. */
@@ -210,6 +213,7 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'precision',
     'ferocity',
     'haste',
+    'tempo',
     'healingPower',
     'thorns',
     'recentlyLonger',

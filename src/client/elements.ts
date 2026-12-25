@@ -27,8 +27,8 @@ export const isPanelLike = (target: EventTarget | null): boolean =>
 export const PANEL_SELECTOR = '[data-panel]';
 
 /**
- * Marks a panel or tooltip of the interface, which labels of items on the ground never show
- * through: those under it are hidden while it can be seen.
+ * Marks a panel or tooltip of the interface, under which nothing on the ground can be pointed at
+ * while it can be seen.
  */
 export function markAsPanel(element: HTMLElement): void {
     element.dataset.panel = '';

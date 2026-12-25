@@ -92,7 +92,7 @@ const content: Content = {
     },
     buffs: {
         inspired: { maxStacks: 3, stats: { spellPower: 2 } },
-        quick: { stats: { tempo: 1 } },
+        quick: { stats: { tempo: 100 } },
     },
     items: {
         helmet: { name: 'Helmet', icon: '', wornOn: 'head', shape: ['#'], stats: { health: 20 } },

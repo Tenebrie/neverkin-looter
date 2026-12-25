@@ -10,11 +10,9 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 
 ## The grammar
 
-- **A prefix is what your hits carry, or how you answer:** a mechanic. "Galvanised", "Smouldering",
-  "Spiked". Movement on feet is the agreed exception.
-- **A suffix is a habit: a condition or a small behaviour.** It says when, or what happens. "of the
-  Night Shift", "of Last Orders". Suffixes are where a build gets its rhythm, and they are what makes
-  two yellow items with the same stats play differently.
+- **A prefix is simple:** a stat, or what your hits carry. "+5 Might", "Galvanised". **A suffix is complex:** a
+  condition, a small behaviour, or something funky. "of the Night Shift", "of Last Orders". That is a rule of
+  thumb of the user's (2026-12-25), not a hard one. Ward and Reprisal have conditions and are still prefixes.
 - So a rare reads like a sentence: _Galvanised Sparking Dredger's Gauntlets of the Sidestep and of
   Small Hours_: static that shocks sooner, and it rewards dodging and fighting at night-shift tempo. A player
   reads what it does from the name before the tooltip.
@@ -25,20 +23,17 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 
 ## Prefixes: what your hits carry
 
-Reshaped by the lead developer (2026-12-22) to follow `buildDesign.md`: power comes from the base, and
-affixes are mechanical or situational. The first catalogue's plain-stat prefixes (Edge, Charge,
-Fervour, Precision, Haste, Tempo, Plate, Vigour) are gone: attack damage, spell power, armor and
-health belong to bases. What stays a plain number is either situational (one resistance) or agreed
-(movement on feet).
+Plain stats are families of their own since 2026-12-25, see below. The first catalogue had them, and between
+2026-12-22 and then only bases gave them.
 
-| Family      | Members (one per item)                                                                                                                                                                              | Slots                                                      |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                     | weapon, off hand, gloves                                   |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +30% buildup of that status                           | weapon of that type, gloves, hat, belt                     |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                         | weapon, gloves, hat                                        |
-| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you        | supporting ones: weapon, off hand, chest, legs, back, belt |
-| Reprisal    | When you are hit in melee: **Spiked** your attacker takes 4 physical damage · **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves                      |
-| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                        | hat, chest, legs, back, feet, hooves                       |
+| Family      | Members (one per item)                                                                                                                                                                       | Slots                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                              | weapon, off hand, gloves                                   |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +30% buildup of that status                    | weapon of that type, gloves, hat, belt                     |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                  | weapon, gloves, hat                                        |
+| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you | supporting ones: weapon, off hand, chest, legs, back, belt |
+| Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                             | chest, legs, back, belt, feet, hooves                      |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                 | hat, chest, legs, back, feet, hooves                       |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
@@ -87,39 +82,36 @@ one item's count for more.
 have it go on as they were. What bounds it is that nobody uses a skill more than once a tick, 60 times a
 second.
 
-### Movement: the guaranteed family on feet and hooves
+### Plain stats
 
-As agreed: a shoe's or hoof piece's first prefix is always one of these, and the player chooses what to
-give up. Briar chooses twice.
+Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
+Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Member         | What                                                          |
-| -------------- | ------------------------------------------------------------- |
-| **Quick**      | +10% move speed                                               |
-| **Purposeful** | +5% move speed, and +10 haste while moving                    |
-| **Sure**       | +5% move speed, and pushes and staggers hold you for 30% less |
-| **Light**      | +5% move speed, and the dodge recharges 15% faster            |
-| **Quiet**      | +5% move speed, and monsters notice you from 25% closer       |
+| Family       | Members (one per item)                                                                 | Slots                   |
+| ------------ | -------------------------------------------------------------------------------------- | ----------------------- |
+| **Might**    | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
+| **Critical** | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
+| **Pace**     | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
+| **Vigor**    | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
+| **Guard**    | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
+| **Resource** | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
 
-It was 25% and 20% until 2026-12-25, when the user toned boots down along with their base.
+**Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
+deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
+**Thunderous** (static) Shock Intensity by 15–20%, **Glacial** (cold) Freeze and **Dizzying** (kinetic) Daze
+Duration by 20–30%. Of a status that several filled, each strengthens their own part.
 
-**of Footwork** (suffix, boots and hooves): reduces the move speed penalty of skills by 5–15%, so that 10% make
-50% into 55%.
+Every class gets its own members of Resource. They were on a beast's back at first, but every body can be a
+Sentinel. An affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and
+what they craft, never on a shop's shelf, and does nothing for others.
 
-### Vigor and Recovery: more of what keeps one going
+### On feet and hooves
 
-From the user (2026-12-25). Clothes don't have health as a base stat anymore, so it comes from here.
+The first prefix is always one of Movement, and Briar chooses twice: **Quick** +10% move speed, or +5% and 5 of a
+stat while moving, which is haste for **Purposeful** and tempo for **Restless**. **Light**, +10–15% Dodge Recovery,
+and **Quiet**, +20–30% Stealth, are families of their own. **Sure**, against pushes and staggers, waits.
 
-| Member                       | What it does at level 1                        | Slots                          |
-| ---------------------------- | ---------------------------------------------- | ------------------------------ |
-| **Healthy** (prefix)         | +8–12 max health                               | hat, chest, gloves, legs, belt |
-| **Resinous** (prefix)        | +10–20 max tree sap, at every level            | chest, only for Sentinels      |
-| **of Early Nights** (suffix) | +0.5–1 natural health recovery                 | hat, chest, gloves, legs, belt |
-| **of Early Spring** (suffix) | +0.2–0.5 tree sap every second, at every level | chest, only for Sentinels      |
-
-The two about sap were on a beast's back at first, but every body can be a Sentinel (the user, 2026-12-25). An
-affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and what
-they craft, never on a shop's shelf, and does nothing for others. In code the two are `resourceLimit` and `resourceRecovery`, for any
-class that spends something.
+**of Footwork** (suffix): reduces the move speed penalty of skills by 5–15%, so that 10% make 50% into 55%.
 
 ### Packed: suffixes for a beast's back
 

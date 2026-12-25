@@ -34,7 +34,12 @@ export const ofTheLifeline = defineAffix<Thrown>({
     name: 'of the Lifeline',
     kind: 'suffix',
     family: 'lifeline',
-    rollsOn: { waist: 'any', torso: 'any', back: 'any', head: 'any' },
+    rollsOn: {
+        waist: ['supporting'],
+        torso: ['supporting'],
+        back: ['supporting'],
+        head: ['supporting'],
+    },
     tiers: [{ level: 1, min: 20, max: 20 }],
     grows: true,
     describe: (value) =>

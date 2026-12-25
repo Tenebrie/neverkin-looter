@@ -21,12 +21,19 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Asked for by the user on 2026-12-25. On the branch `status-buildup`.
 
-- Clothes have one or two base stats, side by side and equally large in the tooltip. The first is armor or
+- Clothes have one or two base stats, side by side in the tooltip, the first larger. The first is armor or
   barrier, or move speed on feet and hooves.
-- Boots and hooves give 5% move speed. Quick adds 10%, and the mixed prefixes 5%.
-- New: Healthy and of Early Nights for health, Resinous and of Early Spring for tree sap on chests, which
-  only roll for Sentinels, and three suffixes on a beast's back that hold while the bag is at least half-full.
+- Plain stats are prefixes, in the families Might, Critical, Pace, Vigor, Guard and Resource, see
+  `docs/affixes.md`. Affixes of a resource only roll for their class.
+- Might can be the strength of a status instead, on a weapon that deals its type, such as Burn Intensity.
+- Boots and hooves give 5% move speed. Quick adds 10%, or 5% with haste or tempo while moving. Dodge Recovery and
+  Stealth are prefixes of their own.
+- Tempo is in points, as haste is.
+- Three suffixes on a beast's back hold while the bag is at least half-full. "Keep excess Status Buildup" is a
+  suffix, and Lifeline needs a supporting item.
+- The main windows blur what is behind them, and names on the ground show there.
+- The item workshop marks the affixes that rolled on the item it shows.
 - The Snow Globe keeps a prefix a prefix, and a suffix a suffix.
 
-All numbers are first guesses.
+All numbers are first guesses. The user goes over the conditional suffixes next.
 <!-- SECTION:DESCRIPTION:END -->

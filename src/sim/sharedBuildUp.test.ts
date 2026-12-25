@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { fillBuildUp, getHarmLeft, giveBuff, isLocked, takeBuff } from './buffs.ts';
+import { buildUpTo, fillBuildUp, getHarmLeft, giveBuff, isLocked, takeBuff } from './buffs.ts';
 import type { Content } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { createSimulation } from './simulation.ts';
@@ -20,6 +20,8 @@ const content: Content = {
         warmth: { seconds: 8, maxStacks: 100, theme },
         blaze: { seconds: 2, maxStacks: 1000, stacksEndAlone: true, breaksOutOf: 'warmth' },
         plain: { seconds: 2 },
+        cold: { seconds: 8, maxStacks: 100, theme },
+        ice: { seconds: 2, builtUpBy: 'cold' },
     },
 };
 const spawn = () => spawnActor(createWorld(1), content, 'rat', { x: 0, y: 0 });
@@ -61,6 +63,25 @@ describe('a buildup that everyone fills', () => {
         expect(fillBuildUp(content, rat, 'warmth', ANN, { amount: 60, value: 100 })).toBeCloseTo(
             100,
         );
+    });
+});
+
+describe('losing control', () => {
+    /** The seconds that it lasts, after hits that each fill so much, with such a power. */
+    const freeze = (...hits: readonly (readonly [amount: number, power: number])[]) => {
+        const rat = spawn();
+        for (const [amount, power] of hits) buildUpTo(content, rat, 'ice', ANN, { amount, power });
+        return (rat.buffs['ice']?.ticksLeft ?? 0) / 60;
+    };
+
+    it('lasts longer by the part that each hit filled', () => {
+        expect(freeze([50, 1])).toBe(0);
+        expect(freeze([50, 1], [50, 1])).toBeCloseTo(2);
+        expect(freeze([50, 1.5], [50, 1])).toBeCloseTo(2.5);
+        expect(freeze([50, 1], [50, 1.5])).toBeCloseTo(2.5);
+        // What is too much doesn't count.
+        expect(freeze([50, 1], [500, 1.5])).toBeCloseTo(2.5);
+        expect(freeze([500, 1.5])).toBeCloseTo(3);
     });
 });
 

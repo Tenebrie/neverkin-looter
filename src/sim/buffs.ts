@@ -251,6 +251,8 @@ interface BuffOptions {
     thorns?: number | undefined;
     /** Health that this one takes in all, evenly over its time. For what `stacksEndAlone`. */
     harm?: number | undefined;
+    /** So many times as long as usual. */
+    lasts?: number;
     /** Added to `Buff.gathered`. */
     gathered?: number;
     /** The share of a buildup beyond what it takes that stays, see `getKeptBuildUp`. */
@@ -351,14 +353,18 @@ export function isLocked(
  * Brings someone closer to losing control: `buff` is what that is, such as being airborne, and it takes
  * `FULL_BUILD_UP` of what builds it up, less what their composure takes away. While they have it, nothing
  * more builds up, so that several at once count as one. A `kept` share of what was too much waits
- * until then, see `isLocked`.
+ * until then, see `isLocked`. It lasts `power` times as long, by the part that each hit filled.
  */
 export function buildUpTo(
     content: Content,
     actor: Actor,
     buff: BuffName,
     source: number,
-    { amount = FULL_BUILD_UP, kept = 0 }: { amount?: number; kept?: number } = {},
+    {
+        amount = FULL_BUILD_UP,
+        kept = 0,
+        power = 1,
+    }: { amount?: number; kept?: number; power?: number } = {},
 ): void {
     const { builtUpBy, sparesPlayers } = getBuffDef(content, buff);
     if (builtUpBy === undefined) throw new Error(`Nothing builds up to ${buff}`);
@@ -367,17 +373,24 @@ export function buildUpTo(
         applyBuff(content, actor, builtUpBy, source, { stacks: Math.max(1, Math.round(amount)) });
         return;
     }
-    const before = actor.buffs[builtUpBy]?.stacks ?? 0;
+    // Only what is more than usual is gathered, so that most of them carry nothing.
+    const { stacks: before = 0, gathered = 0 } = actor.buffs[builtUpBy] ?? {};
+    const fill = (stacks: number) =>
+        applyBuff(content, actor, builtUpBy, source, {
+            stacks,
+            gathered: ((power - 1) * stacks) / FULL_BUILD_UP,
+        });
     // Every attempt shows, also the first of someone who takes away all of it.
     const stacks = resistBuildUp(content, actor, buff, amount, before > 0 ? 0 : 1);
     if (before + stacks < FULL_BUILD_UP) {
-        applyBuff(content, actor, builtUpBy, source, { stacks });
+        fill(stacks);
         return;
     }
     takeBuff(actor, builtUpBy);
     const left = keepOverflow(before + stacks - FULL_BUILD_UP, kept);
-    if (left > 0) applyBuff(content, actor, builtUpBy, source, { stacks: left });
-    applyBuff(content, actor, buff, source);
+    if (left > 0) fill(left);
+    const lasts = 1 + gathered + ((power - 1) * (FULL_BUILD_UP - before)) / FULL_BUILD_UP;
+    applyBuff(content, actor, buff, source, { lasts });
     gainComposure(actor, buff);
 }
 
@@ -404,7 +417,7 @@ function applyBuff(
     actor: Actor,
     buff: BuffName,
     source: number,
-    { stacks = 1, healing, thorns, harm, gathered = 0 }: BuffOptions = {},
+    { stacks = 1, healing, thorns, harm, gathered = 0, lasts = 1 }: BuffOptions = {},
 ): void {
     const def = getBuffDef(content, buff);
     const isPlayers = getActorDef(content, actor).team === 'players';
@@ -435,7 +448,7 @@ function applyBuff(
     }
     if (strongestStays && stacks < before) return;
     const longer = lastsRecently ? getStats(content, actor).recentlyLonger : 0;
-    const ticksLeft = seconds === undefined ? Infinity : (seconds + longer) * TICK_RATE;
+    const ticksLeft = seconds === undefined ? Infinity : (seconds * lasts + longer) * TICK_RATE;
     const given = Math.min(after, stacks);
     const lent =
         thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };

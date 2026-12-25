@@ -48,6 +48,7 @@ export type {
     Power,
     StatLine,
     StatName,
+    StatusStat,
 } from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';

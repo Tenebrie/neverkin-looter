@@ -21,7 +21,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
     const harms: Record<string, number[]> = {};
     const radii: number[] = [];
     /** Of whoever deals the next hit, and how strong it is. */
-    const hitter = { strength: 1, attack: 0, spell: 0, buildUp: 1 };
+    const hitter = { strength: 1, attack: 0, spell: 0, buildUp: 1, statusPower: 1 };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -41,6 +41,9 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         },
         get buildUp() {
             return hitter.buildUp;
+        },
+        get statusPower() {
+            return hitter.statusPower;
         },
         // As in `fillBuildUp`, which `sharedBuildUp.test.ts` tests.
         fill(buff, amount, value) {

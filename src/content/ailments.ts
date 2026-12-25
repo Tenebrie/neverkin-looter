@@ -51,7 +51,11 @@ const defineHarmBuildUp = (
  */
 const fillWithHit = (ctx: AilmentContext, buildUp: string, amount: number): number | undefined => {
     const rate = ctx.isPlayer ? PLAYERS_FILL : 1;
-    return ctx.fill(buildUp, HIT_FILLS * ctx.strength * ctx.buildUp * rate, amount / ctx.strength);
+    return ctx.fill(
+        buildUp,
+        HIT_FILLS * ctx.strength * ctx.buildUp * rate,
+        (amount / ctx.strength) * ctx.statusPower,
+    );
 };
 
 /** Takes this share of a buff's stacks away every second. */
@@ -296,7 +300,7 @@ export function defineStatic(numbers: StaticNumbers) {
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
         const added =
             (charge.base + charge.attack * ctx.power('attack')) * ctx.strength * rate * ctx.buildUp;
-        const power = ctx.fill('staticBuildUp', added, ctx.power('spell'));
+        const power = ctx.fill('staticBuildUp', added, ctx.power('spell') * ctx.statusPower);
         ctx.give('staticFresh');
         if (power === undefined) return;
         ctx.give('shocked');

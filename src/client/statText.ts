@@ -119,18 +119,15 @@ const rankBaseStat = (stat: StatName): number => {
     return rank >= 0 ? rank : BASE_ORDER.length + (type >= 0 ? type : HARMFUL_TYPES.length);
 };
 
-/** As many stats of clothes stand side by side, both as large. */
-const MOST_MAINS = 2;
-
 /**
- * What an item's tooltip shows of its base, without its alignment: its main stats, and the others. A
- * weapon's main stat is its damage, and `speed` is how fast it attacks, also at 100%, so that weapons
+ * What an item's tooltip shows of its base, without its alignment: its main stat, the second one, which stands
+ * beside it, and any others. A weapon's are its damage, and how fast it attacks, also at 100%, so that weapons
  * compare easily.
  */
 export function listBaseStats(
     content: Content,
     def: Pick<ItemDef, 'weapon' | 'stats'>,
-): { mains: BaseStatText[]; speed?: BaseStatText; others: BaseStatText[] } {
+): { main?: BaseStatText; second?: BaseStatText; others: BaseStatText[] } {
     const others = (Object.entries(def.stats ?? {}) as [StatName, number][])
         .filter(([, value]) => value !== 0)
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
@@ -146,12 +143,15 @@ export function listBaseStats(
             };
         });
     const { weapon } = def;
-    if (!weapon) return { mains: others.slice(0, MOST_MAINS), others: others.slice(MOST_MAINS) };
+    if (!weapon) {
+        const [main, second, ...rest] = others;
+        return { ...(main && { main }), ...(second && { second }), others: rest };
+    }
     const named = (name: string, value: string) => ({ name, label: name, value });
     const { min, max } = weapon.damage;
     return {
-        mains: [named('Attack Damage', `${round(min)}–${round(max)}`)],
-        speed: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
+        main: named('Attack Damage', `${round(min)}–${round(max)}`),
+        second: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
         others,
     };
 }
@@ -176,8 +176,9 @@ function describeStat(content: Content, stat: StatName, value: number): string {
         const below = (content.words?.lowHealth ?? 0) + value;
         return `You are on [[low health]] while below ${Math.round(below * 100)}% health`;
     }
-    const plain = stat === 'health' ? 'max health' : getStatName(content, stat).toLowerCase();
-    const name = stat.endsWith('Resistance') ? `[[${plain}]]` : plain;
+    const plain = getStatName(content, stat).toLowerCase();
+    // The word alone would be any other, as nearly every text has it.
+    const name = stat.endsWith('Resistance') || stat === 'health' ? `[[${plain}]]` : plain;
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }

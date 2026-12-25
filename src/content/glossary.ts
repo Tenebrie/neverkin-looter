@@ -130,7 +130,7 @@ export const glossary = {
     },
     tempo: {
         name: 'Tempo',
-        description: 'Makes cooldowns recover faster. At +100%, twice as fast.',
+        description: `Makes cooldowns recover faster. ${POINTS}`,
     },
     movementSpeed: {
         name: 'Move Speed',
@@ -158,7 +158,8 @@ export const glossary = {
         name: 'Health',
         description: 'How much you can take before you fall.',
         icon: HEART,
-        iconColor: 0xff8f9e,
+        // As it is in its orb.
+        theme: { hot: 0xffb08a, main: 0xf4555c, deep: 0x5a0a16 },
         // Nearly every text mentions it.
         onlyWhereMarked: true,
     },
@@ -199,6 +200,33 @@ export const glossary = {
     resourceRecovery: {
         name: 'Tree Sap Recovery',
         description: 'Tree Sap that rises every second, on top of the usual.',
+    },
+    physicalStatus: {
+        name: 'Bleed Intensity',
+        description: 'Your part of any [[Bleeding]] takes that much more health.',
+    },
+    fireStatus: {
+        name: 'Burn Intensity',
+        description: 'Your part of any [[Burning]] takes that much more health.',
+    },
+    natureStatus: {
+        name: 'Poison Intensity',
+        description: 'Your part of any poison that breaks out is that much stronger.',
+    },
+    staticStatus: {
+        name: 'Shock Intensity',
+        description:
+            'Your part of the lightning that strikes the [[Shocked]] is that much stronger.',
+    },
+    coldStatus: {
+        name: 'Freeze Duration',
+        description:
+            'Enemies stay [[Frozen]] that much longer, by the part of it that your hits built up.',
+    },
+    kineticStatus: {
+        name: 'Daze Duration',
+        description:
+            'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up.',
     },
     healingPower: {
         name: 'Healing Power',

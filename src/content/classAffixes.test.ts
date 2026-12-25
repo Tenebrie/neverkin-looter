@@ -35,7 +35,7 @@ it('makes room for more sap, which spills once the item is off', async () => {
 });
 
 it('lets sap rise faster, in whole ones', async () => {
-    const [plain, faster] = [setUp([]), setUp([{ id: 'ofEarlySpring', value: 5 }])];
+    const [plain, faster] = [setUp([]), setUp([{ id: 'sprouting', value: 5 }])];
     await Promise.all([plain.wait(20.5), faster.wait(20.5)]);
     expect(plain.sapOf()).toBeGreaterThan(17);
     expect(faster.sapOf() / plain.sapOf()).toBeCloseTo(1.5, 1);

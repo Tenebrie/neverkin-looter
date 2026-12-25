@@ -101,6 +101,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
         );
         line(offence, 'Haste', inPoints('haste'));
+        line(offence, 'Tempo', inPoints('tempo'));
         // One number for what all damage is multiplied by, where might alone doesn't say it. Increases add
         // up, and more damage multiplies.
         const more = listSources(content, player, 'moreDamage');

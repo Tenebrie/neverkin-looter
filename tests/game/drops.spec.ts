@@ -2,7 +2,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
 import { getActorDef } from '../../src/sim/content.ts';
-import { expect, killInRift, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
+import { expect, killInRift, layOut, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
 const always = { sure: 1 };
@@ -252,4 +252,29 @@ test('the wheel looks closer with the pointer on an item', async ({ page, game }
     await page.mouse.wheel(0, -400);
     // Closer, so it is further from the middle of the screen.
     await expect.poll(readLeft).toBeGreaterThan(before + 3);
+});
+
+test('a name on the ground shows under an open window, which takes the pointer', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (!player) throw new Error('Nobody plays');
+    layOut(game, player.id, [{ kind: 'patchworkSkirt' }], player.position);
+    const label = page.locator('.drop-label');
+    await expect(label).toBeVisible();
+    const box = await label.boundingBox();
+    if (!box) throw new Error('No label');
+    // As if the window were over it.
+    await page.keyboard.press('KeyI');
+    await page.locator('#inventory').evaluate((panel) => {
+        Object.assign(panel.style, { inset: '0', transform: 'none' });
+    });
+    await page.mouse.move(box.x + box.width / 2 + 1, box.y + box.height / 2);
+    await page.waitForTimeout(200);
+    await expect(label).toHaveCSS('visibility', 'visible');
+    await expect(label).not.toHaveClass(/pointed-at/);
+    await page.keyboard.press('KeyI');
+    await expect(label).toHaveClass(/pointed-at/);
 });

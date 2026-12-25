@@ -35,6 +35,11 @@ export interface AilmentContext {
      */
     readonly buildUp: number;
     /**
+     * How strong this type's status is that comes of it, for whoever dealt the hit: 1, and more by their stat,
+     * see `StatusStat`. Harm multiplies by it, and what takes away control lasts by it.
+     */
+    readonly statusPower: number;
+    /**
      * What one share of a power comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
      */
@@ -137,7 +142,9 @@ export function createAilments(
                     return getPower(content, hitter, kind) * increase * dealt;
                 };
                 const plain = Math.max(power('attack'), power('spell'));
-                const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
+                const stats = hitter && getStats(content, hitter);
+                const own = stats?.[`${type}BuildUp`] ?? 0;
+                const statusPower = 1 + (type === 'life' ? 0 : (stats?.[`${type}Status`] ?? 0));
                 const buildUp = Math.max(0, 1 + own + more);
                 const kept = hitter ? getKeptBuildUp(content, hitter) : 0;
                 const ctx: AilmentContext = {
@@ -147,9 +154,14 @@ export function createAilments(
                     isTitled: getTitle(content, target) !== undefined,
                     strength: plain > 0 ? amount / plain : share,
                     buildUp,
+                    statusPower,
                     power,
                     buildUpTo: (buff, amount) =>
-                        buildUpTo(content, target, buff, source, { amount, kept }),
+                        buildUpTo(content, target, buff, source, {
+                            amount,
+                            kept,
+                            power: statusPower,
+                        }),
                     fill: (buff, amount, value) =>
                         fillBuildUp(content, target, buff, source, { amount, value, kept }),
                     harm: (buff, amount) =>

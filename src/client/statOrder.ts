@@ -14,7 +14,7 @@ type SelfNamed = Exclude<StatName, PointStat>;
 export const MORE_OFFENCE: readonly SelfNamed[] = [
     ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
     ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
-    'tempo',
+    ...HARMFUL_TYPES.map((type) => `${type}Status` as const),
 ];
 /** The same of its defence. */
 export const MORE_DEFENCE: readonly SelfNamed[] = [
@@ -30,7 +30,7 @@ export const MORE_DEFENCE: readonly SelfNamed[] = [
 
 const ORDER: readonly StatName[] = [
     ...(['attackDamage', 'weaponSpeed', 'spellPower', 'might'] as const),
-    ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste'] as const),
+    ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste', 'tempo'] as const),
     'moreDamage',
     ...MORE_OFFENCE,
     ...(['health', 'armor', 'barrier', 'healingPower', 'thorns', 'movementSpeed'] as const),

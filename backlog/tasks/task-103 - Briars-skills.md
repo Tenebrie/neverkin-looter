@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-25T03:58:00Z'
+updated_date: '2026-12-25T04:22:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -73,5 +73,6 @@ These wait for the same playtest.
 - Low health begins at 35% instead of 50%.
 - Shops have more goods, and pages for what was sold. New commands: `drop` and `restock`. The workshops are `itemworkshop` and `soundworkshop`.
 - `tune sound.room` tries a reverb, which is off by default.
+- Nail Gun and Bolt Thrower, the first weapons that are all kinetic. They share the Flare Pistol's model for now.
 - Against poisoned enemies can't roll on weapons until one of them deals nature damage.
 <!-- SECTION:DESCRIPTION:END -->

@@ -671,7 +671,7 @@ export function createInventoryPanel(
                 stowAsked = inventory.held.id;
                 act({ type: 'stow' });
             }
-            crafting.update(inventory);
+            crafting.update(inventory, player.kind);
             catcher.hidden = !isOpen || !(held || crafting.isUsing);
             heldIcon.hidden = !isOpen || !held;
             // Only open, where cells have a size.

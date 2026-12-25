@@ -5,6 +5,7 @@ import {
     describeRollsOn,
     getRarity,
     getTier,
+    openFor,
     RARITIES,
     rollItem,
 } from '../../sim/affixes.ts';
@@ -58,6 +59,8 @@ export const giveCommand = defineWorldCommand({
         for (const id of affixes) {
             const its = content.affixes?.[id];
             if (!its) continue;
+            if (its.onlyFor !== undefined && its.onlyFor !== player.kind)
+                throw new CommandError(`${id} is only for the class ${its.onlyFor}`);
             if (its.shelved) throw new CommandError(`${id} is shelved, so nothing rolls it`);
             if (!canRollOn(its, altered)) {
                 const tags = getItemTags(altered);
@@ -84,7 +87,9 @@ export const giveCommand = defineWorldCommand({
             throw new CommandError(
                 `A ${rarity} item has up to ${most} affixes, and up to ${ofEach} of each kind`,
             );
-        const rolled = rollItem(content, kind, level, rarity, world.rng, { wanted: affixes });
+        const rolled = rollItem(openFor(content, player.kind), kind, level, rarity, world.rng, {
+            wanted: affixes,
+        });
         const made =
             wanted === undefined
                 ? {

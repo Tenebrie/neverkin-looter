@@ -5,7 +5,7 @@ import {
     getRarityFor,
     getTier,
     growValue,
-    listAffixesFor,
+    listRollable,
     RARITIES,
     withRareName,
 } from './affixes.ts';
@@ -82,7 +82,7 @@ function listWheel(content: Content, item: Item, rolled: RolledAffix): UnrolledA
     const current = findAffixDef(content, id);
     if (!current) return [];
     const altered = getAlteredDef(content, without(item, rolled));
-    const able = new Set(listAffixesFor(content, altered).map(([one]) => one));
+    const able = new Set(listRollable(content, altered).map(([one]) => one));
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
         const tier = getTier(affix, item.level ?? 1);
         const isMember = affix.family === current.family && affix.kind === current.kind;
@@ -123,7 +123,7 @@ function listAllowed(
     const { ofEach } = RARITIES[getRarityFor(affixes.length + 1)];
     const own = affixes.flatMap(({ id }) => findAffixDef(content, id) ?? []);
     const isSame = (a: AffixDef, b: AffixDef) => a.family === b.family && a.kind === b.kind;
-    const free = listAffixesFor(content, getAlteredDef(content, { kind, affixes })).flatMap(
+    const free = listRollable(content, getAlteredDef(content, { kind, affixes })).flatMap(
         ([id, affix]) => {
             const tier = getTier(affix, level);
             const hasRoom = own.filter((one) => one.kind === affix.kind).length < ofEach;

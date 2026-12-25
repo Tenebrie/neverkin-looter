@@ -24,8 +24,8 @@ Asked for by the user on 2026-12-25. On the branch `status-buildup`.
 - Clothes have one or two base stats, side by side and equally large in the tooltip. The first is armor or
   barrier, or move speed on feet and hooves.
 - Boots and hooves give 5% move speed. Quick adds 10%, and the mixed prefixes 5%.
-- New: Healthy and of Early Nights for health, Resinous and of Early Spring for tree sap on a beast's back, and
-  three suffixes there that hold while the bag is at least half-full.
+- New: Healthy and of Early Nights for health, Resinous and of Early Spring for tree sap on chests, which
+  only roll for Sentinels, and three suffixes on a beast's back that hold while the bag is at least half-full.
 - The Snow Globe keeps a prefix a prefix, and a suffix a suffix.
 
 All numbers are first guesses.

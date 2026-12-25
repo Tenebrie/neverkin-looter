@@ -4,7 +4,7 @@ import { getBagFilled } from './inventory.ts';
 import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
-import type { BuffName } from './names.ts';
+import type { ActorKind, BuffName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -151,6 +151,11 @@ export interface AffixDef<
     rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
     /** On what it rolls on, the first prefix is always one of its family. */
     guaranteed?: boolean;
+    /**
+     * The class that it is for. It only rolls on what is made for a player of that class, see `openFor`, and
+     * does nothing for others.
+     */
+    onlyFor?: ActorKind;
     /** Nothing rolls it. Items that have it keep it, and it works on them as ever. */
     shelved?: true;
     /**
@@ -344,6 +349,43 @@ export const listAffixesFor = (
         ([, affix]) => !affix.shelved && canRollOn(affix, def) && !altersNothing(affix, def),
     );
 
+/** Those that can roll now. Those for one class only do in what `openFor` returns, so that none slips through. */
+export const listRollable = (
+    content: Pick<Content, 'affixes'>,
+    def: ItemDef,
+): [id: string, affix: AffixDef][] =>
+    listAffixesFor(content, def).filter(([, { onlyFor }]) => onlyFor === undefined);
+
+const openCache = new WeakMap<Content, Map<ActorKind | undefined, Content>>();
+
+/**
+ * The content to roll and craft with for a player of a class: the affixes that are only for that class roll as
+ * any other. Without a class, those of every class do, as development tools want it.
+ */
+export function openFor(content: Content, who?: ActorKind): Content {
+    const byClass = openCache.get(content) ?? new Map<ActorKind | undefined, Content>();
+    openCache.set(content, byClass);
+    const known = byClass.get(who);
+    if (known) return known;
+    const open = ({ onlyFor, ...affix }: AffixDef): AffixDef =>
+        onlyFor === undefined || who === undefined || onlyFor === who
+            ? affix
+            : { ...affix, onlyFor };
+    const affixes = Object.fromEntries(
+        Object.entries(content.affixes ?? {}).map(([id, affix]) => [id, open(affix)]),
+    );
+    const opened = { ...content, affixes };
+    byClass.set(who, opened);
+    return opened;
+}
+
+/** Whether an affix does anything for a wearer of a class with this on. */
+export const isActive = (
+    { onlyFor, needs }: Pick<AffixDef, 'onlyFor' | 'needs'>,
+    kind: ActorKind,
+    worn: WornState,
+): boolean => (onlyFor === undefined || onlyFor === kind) && (needs?.(worn) ?? true);
+
 /** A kind of item as it is with an affix on it, see `AffixDef.alters`. */
 export function alterDef(def: ItemDef, { alters }: Pick<AffixDef, 'alters'>): ItemDef {
     if (!alters) return def;
@@ -409,7 +451,7 @@ export function rollItem(
             return !def || !canRollOn(def, one) || canRollOn(def, alterDef(one, affix));
         });
     const listCandidates = (one: ItemDef) =>
-        listAffixesFor(content, one).filter(
+        listRollable(content, one).filter(
             ([id, affix]) => getTier(affix, level) !== undefined && sparesWanted(one, id, affix),
         );
     let candidates = listCandidates(def);

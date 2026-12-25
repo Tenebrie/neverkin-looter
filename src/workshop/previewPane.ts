@@ -2,7 +2,7 @@ import { describeItem } from '../client/itemTooltip.ts';
 import type { Subject } from '../net/workshopChanges.ts';
 import type { AffixDef, Rarity } from '../sim/affixes.ts';
 import { getAffixName } from '../net/workshopChangeText.ts';
-import { getRarity, isUnique, RARITIES, rollItem } from '../sim/affixes.ts';
+import { getRarity, isUnique, openFor, RARITIES, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { listAllBodies } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
@@ -185,7 +185,9 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
                 );
                 return;
             }
-            const rolled = rollItem(content, kind, level, rarity, createRng(seed), { wanted });
+            const rolled = rollItem(openFor(content), kind, level, rarity, createRng(seed), {
+                wanted,
+            });
             const item = { id: 1, ...rolled };
             const bodies = listAllBodies(content);
             const def = content.items?.[kind];

@@ -1,5 +1,5 @@
 import type { Rarity } from './affixes.ts';
-import { isUnique, RARITIES, rollItem } from './affixes.ts';
+import { isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
@@ -311,19 +311,21 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         const level = getItemLevel(rift);
         const players = world.actors.filter((actor) => isPlayer(content, actor));
         const inside = players.filter((player) => isInside(rift.dungeon, player.position));
-        const canWearOf = (id: number | undefined): CanWear => {
-            const owner = players.find((player) => player.id === id);
+        const findOwner = (id: number | undefined) => players.find((player) => player.id === id);
+        const canWearOf = (owner: Actor | undefined): CanWear => {
             // For whoever comes by.
             return owner ? (def) => canEverWear(content, owner, def) : () => true;
         };
         const plan = () => planLoot(table, rank, rng, part);
         const land = (planned: readonly { one: PlannedItem; owner: number | undefined }[]) => {
-            const items = planned.flatMap(({ owner, one }) =>
-                rollPlanned(content, one, level, rng, canWearOf(owner)).map((item) => ({
+            const items = planned.flatMap(({ owner, one }) => {
+                const player = findOwner(owner);
+                const opened = player ? openFor(content, player.kind) : content;
+                return rollPlanned(opened, one, level, rng, canWearOf(player)).map((item) => ({
                     item,
                     owner,
-                })),
-            );
+                }));
+            });
             if (items.length === 0) return;
             loot.drop(
                 items.map(({ item }) => item),

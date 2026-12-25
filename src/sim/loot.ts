@@ -2,7 +2,7 @@ import type { Account } from './accounts.ts';
 import type { CraftAction } from './crafting.ts';
 import { craft, isCraftable } from './crafting.ts';
 import { getAccountInReach, setAccount } from './accounts.ts';
-import { getRarity, isUnique } from './affixes.ts';
+import { getRarity, isUnique, openFor } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -128,7 +128,9 @@ export function planItemAction(
         return typeof traded === 'string' ? undefined : traded;
     }
     if (action.type === 'craft')
-        return isCraftable(content, inventory, action) ? { inventory, craft: action } : undefined;
+        return isCraftable(openFor(content, actor.kind), inventory, action)
+            ? { inventory, craft: action }
+            : undefined;
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -274,7 +276,7 @@ export function createLoot(
         const style = account ? getStyle(content, world, account.clothes, shop) : 0;
         const made =
             isBet && 'bets' in def
-                ? rollBet(content, world.rng, getOdds(def.bets, style), on)
+                ? rollBet(openFor(content, actor.kind), world.rng, getOdds(def.bets, style), on)
                 : { kind: on.kind };
         const item: Item = { id: world.nextId++, ...made };
         const wanted = receive(content, body, inventory, item, to);
@@ -302,7 +304,9 @@ export function createLoot(
             }
             if (plan.dropped) place([plan.dropped], actor.position);
             if (plan.order) settle(actor, plan.order);
-            const crafted = plan.craft && craft(content, world.rng, plan.inventory, plan.craft);
+            const crafted =
+                plan.craft &&
+                craft(openFor(content, actor.kind), world.rng, plan.inventory, plan.craft);
             if (!crafted || !plan.craft) return;
             actor.inventory = crafted.inventory;
             const { item } = plan.craft;

@@ -1,10 +1,16 @@
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
-// Vigor: simply more of what keeps one going, and more of it every second. On a beast's back, which only
-// Briar has, that is her tree sap, and on other clothes it is health.
+// Vigor: simply more of what keeps one going, and more of it every second. That is health, or on chests for
+// Sentinels also their tree sap.
 
 const clothes = { head: 'any', torso: 'any', hands: 'any', legs: 'any', waist: 'any' } as const;
+/** Whatever body she has, so on what every body wears. */
+const sap = {
+    onlyFor: 'sentinel',
+    rollsOn: { torso: 'any' },
+    details: 'Only for Sentinels',
+} as const satisfies AffixFamily;
 const more = { kind: 'prefix', family: 'vigor' } as const satisfies AffixFamily;
 const faster = { kind: 'suffix', family: 'recovery' } as const satisfies AffixFamily;
 
@@ -21,7 +27,7 @@ export const healthy = defineAffix({
 export const resinous = defineAffix({
     ...more,
     name: 'Resinous',
-    rollsOn: { back: 'any' },
+    ...sap,
     tiers: [{ level: 1, min: 10, max: 20 }],
     stats: (value) => ({ resourceLimit: value }),
 });
@@ -40,7 +46,7 @@ export const ofEarlyNights = defineAffix({
 export const ofEarlySpring = defineAffix({
     ...faster,
     name: 'of Early Spring',
-    rollsOn: { back: 'any' },
+    ...sap,
     tiers: [{ level: 1, min: 2, max: 5 }],
     stats: (value) => ({ resourceRecovery: value / 10 }),
 });

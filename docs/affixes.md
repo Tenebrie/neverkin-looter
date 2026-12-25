@@ -112,11 +112,13 @@ From the user (2026-12-25). Clothes don't have health as a base stat anymore, so
 | Member                       | What it does at level 1                        | Slots                          |
 | ---------------------------- | ---------------------------------------------- | ------------------------------ |
 | **Healthy** (prefix)         | +8–12 max health                               | hat, chest, gloves, legs, belt |
-| **Resinous** (prefix)        | +10–20 max tree sap, at every level            | beast back                     |
+| **Resinous** (prefix)        | +10–20 max tree sap, at every level            | chest, only for Sentinels      |
 | **of Early Nights** (suffix) | +0.5–1 natural health recovery                 | hat, chest, gloves, legs, belt |
-| **of Early Spring** (suffix) | +0.2–0.5 tree sap every second, at every level | beast back                     |
+| **of Early Spring** (suffix) | +0.2–0.5 tree sap every second, at every level | chest, only for Sentinels      |
 
-Only Briar has a beast's back. In code the two about sap are `resourceLimit` and `resourceRecovery`, for any
+The two about sap were on a beast's back at first, but every body can be a Sentinel (the user, 2026-12-25). An
+affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and what
+they craft, never on a shop's shelf, and does nothing for others. In code the two are `resourceLimit` and `resourceRecovery`, for any
 class that spends something.
 
 ### Packed: suffixes for a beast's back

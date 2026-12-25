@@ -5,6 +5,7 @@ import {
     findAffixDef,
     getAlteredDef,
     getWearerState,
+    isActive,
     readAffixState,
 } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -353,7 +354,7 @@ export function listSources(
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
     const def = findAffixDef(content, id);
     const worn = getWornState(content, actor);
-    if (def?.needs && !def.needs(worn)) return false;
+    if (def && !isActive(def, actor.kind, worn)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const maxHealth = getMaxHealthFrom(content, actor, steady);

@@ -4,7 +4,7 @@ title: 'The Extra part of town'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T19:40:00Z'
-updated_date: '2026-12-24T22:38:00Z'
+updated_date: '2026-12-25T05:20:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -25,4 +25,6 @@ The user's idea (2026-12-24): the town as it is now stays the part where gamepla
 It is the lead developer's own corner. Things may appear there without being announced, for the user to find, and the user keeps the veto. Nothing that players need belongs there.
 
 The first of it is on the branch `briar-skills` since 2026-12-24. What it is isn't written here, so that it can be found.
+
+The user found the frog choir on 2026-12-25 and suggested the greeting from the bridge, singing only to who is right below, and melodies that change after a rift. All three are on the branch. The user wants to hear the melodies as they come, so they aren't named here.
 <!-- SECTION:DESCRIPTION:END -->

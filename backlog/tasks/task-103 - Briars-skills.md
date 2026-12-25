@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-25T04:22:00Z'
+updated_date: '2026-12-25T05:20:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -75,4 +75,9 @@ These wait for the same playtest.
 - `tune sound.room` tries a reverb, which is off by default.
 - Nail Gun and Bolt Thrower, the first weapons that are all kinetic. They share the Flare Pistol's model for now.
 - Against poisoned enemies can't roll on weapons until one of them deals nature damage.
+- Affixes read "+9 Healing Power", or "Gain 20 Precision against Airborne enemies" with a condition. They have no full stops, and what was rolled is lit.
+- One keyword per type: "Weak Static Alignment", "Can have Static modifiers", and "Bleeding Buildup" after the status. Wounded is now called Bleeding.
+- Rolled stats are halved, and Brimming keeps less.
+- Affixes are listed in the order of the character sheet, which always lists Might and the like. A weapon's bar counts its alignment affixes.
+- Armor while stationary can't roll on weapons.
 <!-- SECTION:DESCRIPTION:END -->

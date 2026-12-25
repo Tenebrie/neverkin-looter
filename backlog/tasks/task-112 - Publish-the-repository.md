@@ -30,7 +30,7 @@ Checked on 2026-12-25, over the whole history and every branch: no keys, no cert
 The user decides:
 
 - The name and email address in every older commit. The user has set new ones for this repository. Replacing the old ones changes the ids of all commits, so it happens after the branches are merged and before the first push. A rehearsal on a copy left all files the same.
-- The licence. Without one, others may read the code but not use it.
+- The licence (decided 2026-12-25): WTFPL for the code and the assets, while the world and its lore stay the user's, as the README says.
 
 The history still has an old picture of the courier's runners with something like a real brand's logo.
 

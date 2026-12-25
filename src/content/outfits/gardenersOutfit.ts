@@ -16,7 +16,7 @@ export const gardenersOutfit = defineOutfit({
         gardenersGloves: {
             name: 'Gloves',
             wornOn: 'hands',
-            alt: 'Soft leather gardening gloves, stained green at the fingertips.',
+            alt: 'A pair of soft leather gardening gloves, stained green at the fingertips.',
             wornModel: { name: 'workGloves', color: 0x86684a, trim: 0x586b40 },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
@@ -30,14 +30,14 @@ export const gardenersOutfit = defineOutfit({
         gardenersBaskets: {
             name: 'Baskets',
             wornOn: 'back',
-            alt: 'A pair of woven willow baskets on a linen pad, draped over an invisible deer’s back and seen from the side, one hanging on each side, full of seedlings and sprigs of herbs.',
+            alt: 'A pack saddle with a pair of panniers: a curved linen saddle pad with a large round willow basket on each side, full of green seedlings and sprigs of herbs, held by leather straps with wooden buttons.',
             wornModel: { name: 'baskets', color: 0x9a7a4c, trim: 0x6f7d5a },
             picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
         gardenersClogs: {
             name: 'Clogs',
             wornOn: 'feet',
-            alt: 'Wooden clogs with a painted flower, crusted with soil.',
+            alt: 'A pair of plain carved wooden clogs, each with a painted flower on its toe, crusted with soil.',
             wornModel: { name: 'clogs', color: 0xa37c4e, trim: 0xa0463a },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },

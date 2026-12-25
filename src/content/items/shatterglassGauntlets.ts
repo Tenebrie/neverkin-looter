@@ -19,11 +19,7 @@ export const shatterglassGauntlets = defineItem({
         'M28 22 L28 9 L30 5 L42 5 L45 9 L45 22 Z M32 5 L32 1.5 L35 5 Z M37 5 L39 1 L41 5 Z ' +
         'M3 17 L20 17 L20 19 L3 19 Z M28 17 L45 17 L45 19 L28 19 Z',
     image: {
-        alt:
-            'A single heavy work gauntlet for a left hand, lying on its side with the fingers pointing right. ' +
-            'Scuffed dark leather, stitched and patched, with jagged shards of thick green-tinted car windscreen ' +
-            'glass riveted over the knuckles like teeth. Frost creeps over the glass and the cuff, and a faint ' +
-            'pale blue cold glows in the cracks.',
+        alt: 'A pair of heavy work gauntlets of scuffed dark leather, stitched and patched, with jagged shards of thick green-tinted car windscreen glass riveted over the knuckles like teeth. Frost creeps over the glass and the cuffs, and a faint pale blue cold glows in the cracks.',
         style: 'facetedFantasy',
         seed: 30,
         size: 512,

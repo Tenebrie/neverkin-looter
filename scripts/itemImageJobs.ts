@@ -5,6 +5,7 @@
 import type { ItemDef } from '../src/sim/items.ts';
 import { getCells, getSize } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
+import { getImageView } from './itemImageViews.ts';
 
 /** Image models work in blocks of this many pixels, and round other sizes down. */
 const BLOCK = 16;
@@ -88,11 +89,12 @@ export function getImageSize(
     return { width: toBlocks(cells.width), height: toBlocks(cells.height) };
 }
 
-/** The whole prompt: the style's around the item's `alt`, and its outfit's look before that. */
+/** The whole prompt: the style's around the item's `alt`, and its slot's view and its outfit's look before that. */
 export function getImagePrompt(def: ItemDef, style: ImageStyle): string {
     if (!def.image) throw new Error(`No image alt for ${def.name}`);
     const { look, alt } = def.image;
-    return [style.prefix, look, alt, style.suffix].filter(Boolean).join(' ');
+    const view = getImageView(def.wornOn);
+    return [style.prefix, view, look, alt, style.suffix].filter(Boolean).join(' ');
 }
 
 /** The folder of a run, such as `2026-12-21_14-03-12-klein`, in local time like the reports. */

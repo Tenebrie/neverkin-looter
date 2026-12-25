@@ -19,10 +19,7 @@ export const staticSneakers = defineItem({
         'M4 4 L20 4 L21 26 L30 29 Q44 31 45 40 L45 43 L4 43 Z M3 44 L46 44 L46 47 L3 47 Z ' +
         'M14 9 L9 20 L13 20 L10 29 L17 17 L13 17 L16 9 Z',
     image: {
-        alt:
-            'A single worn high-top sneaker seen from the side, the toe pointing right. A thick cracked rubber ' +
-            'sole and a faded canvas upper, stitched all over with a mesh of fine copper wire. Tiny blue-white ' +
-            'sparks crackle between the wires.',
+        alt: 'A pair of worn high-top sneakers. Thick cracked rubber soles and faded canvas uppers, stitched all over with a mesh of fine copper wire. Tiny blue-white sparks crackle between the wires.',
         style: 'facetedFantasy',
         seed: 1,
         size: 512,

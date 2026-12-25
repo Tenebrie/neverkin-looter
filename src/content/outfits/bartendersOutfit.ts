@@ -18,30 +18,28 @@ export const bartendersOutfit = defineOutfit({
         bartendersSleeveGarters: {
             name: 'Sleeve Garters',
             wornOn: 'hands',
-            alt:
-                'Elastic garters with brass clasps that keep the sleeves out of the drinks, worn ' +
-                'over rolled-up white sleeves.',
+            alt: 'A pair of short white shirt cuffs, rolled up, each held by a dark elastic garter with a brass clasp that keeps the sleeve out of the drinks.',
             wornModel: { name: 'sleeveGarters', color: 0x5a2430, trim: 0xa8874a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         bartendersSlacks: {
             name: 'Slacks',
             wornOn: 'legs',
-            alt: 'A pair of pressed black trousers laid out flat, both legs straight and full length, a little shiny at the knees.',
+            alt: 'A pair of pressed black trousers, both legs straight and full length, a little shiny at the knees.',
             wornModel: { name: 'trousers', color: 0x29282c, trim: 0x36353a },
             picture: { style: 'facetedFantasy', seed: 20, size: 512 },
         },
         bartendersPortableBar: {
             name: 'Portable Bar',
             wornOn: 'back',
-            alt: 'A small bar made to be worn on a deer’s back, seen from the side as if on an invisible back: a padded saddle with a rack of bottles held in wire holders, a folding wooden counter at the side and a brass rail.',
+            alt: 'A pack saddle made into a small bar: a padded saddle pad with a rack of glass bottles in wire holders on its side, a folding wooden counter below them and a brass rail along the top.',
             wornModel: { name: 'portableBar', color: 0x5a2430, trim: 0xa8874a },
             picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         bartendersWorkShoes: {
             name: 'Work Shoes',
             wornOn: 'feet',
-            alt: 'Polished black shoes, resoled with non-slip rubber.',
+            alt: 'A pair of low, polished black leather lace-up shoes, resoled with thick non-slip rubber.',
             wornModel: { name: 'shoes', color: 0x1e1c1e, trim: 0x4a4440 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },

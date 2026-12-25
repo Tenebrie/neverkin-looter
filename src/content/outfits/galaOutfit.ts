@@ -18,7 +18,7 @@ export const galaOutfit = defineOutfit({
         galaGloves: {
             name: 'Gloves',
             wornOn: 'hands',
-            alt: 'Long silk opera gloves, one with a burn mark at the wrist.',
+            alt: 'A pair of long, slim silk opera gloves that reach over the elbow, one with a burn mark at the wrist.',
             wornModel: { name: 'operaGloves', color: 0x1f1a28, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
@@ -32,14 +32,14 @@ export const galaOutfit = defineOutfit({
         galaCaparison: {
             name: 'Caparison',
             wornOn: 'back',
-            alt: 'A long velvet drape for a deer’s back, seen from the side as if draped over an invisible back, falling in folds down to the knees, with a hem embroidered in glowing thread.',
+            alt: 'A long velvet drape for a riding animal’s back, falling in deep folds almost to the ground on both sides like a ball gown, with a wide hem embroidered in glowing thread and a tasselled collar at the front.',
             wornModel: { name: 'caparison', color: 0x43285c, trim: 0x7a5a9c },
             picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },
         galaHeels: {
             name: 'Heels',
             wornOn: 'feet',
-            alt: 'Satin heels with the heels sawn down to something one can fight in.',
+            alt: 'A pair of elegant satin pumps, their heels sawn down to something one can fight in.',
             wornModel: { name: 'heels', color: 0x4d2f68, trim: 0x1f1a28 },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },

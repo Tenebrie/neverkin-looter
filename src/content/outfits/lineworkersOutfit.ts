@@ -32,14 +32,14 @@ export const lineworkersOutfit = defineOutfit({
         lineworkersCableSaddle: {
             name: 'Cable Saddle',
             wornOn: 'back',
-            alt: 'A padded saddle pad for a deer’s back, seen from the side as if on an invisible back, with a coil of copper cable strapped on top and tools hanging from loops along its edge.',
+            alt: 'A pack saddle for work on power lines: a padded saddle pad with a big coil of copper cable strapped to its side, and hand tools hanging from loops along its edge.',
             wornModel: { name: 'cableSaddle', color: 0xa85a26, trim: 0xa8653a },
             picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         lineworkersClimbingBoots: {
             name: 'Climbing Boots',
             wornOn: 'feet',
-            alt: 'Leather boots with steel climbing spikes strapped to the insides.',
+            alt: 'A pair of leather boots with steel climbing spikes strapped to the insides.',
             wornModel: { name: 'climbingBoots', color: 0x4a3626, trim: 0x6a4c34 },
             picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },

@@ -35,23 +35,21 @@ export const dredgersOutfit = defineOutfit({
         dredgersBarding: {
             name: 'Barding',
             wornOn: 'back',
-            alt: 'A heavy rubber cover for a deer’s back and hindquarters, seen from the side as if draped over an invisible back, hanging down in thick flaps with steel rivets along its edges.',
+            alt: 'A heavy rubber cover for a pack animal’s back, hanging down long on both sides in thick overlapping flaps, with steel rivets along its edges and a wide buckled strap across the front.',
             wornModel: { name: 'barding', color: 0x59604c, trim: 0x94803a },
             picture: { style: 'facetedFantasy', seed: 40, size: 512 },
         },
         dredgersBoots: {
             name: 'Boots',
             wornOn: 'feet',
-            alt: 'Steel-toed rubber boots with deep treads full of mud.',
+            alt: 'A pair of steel-toed rubber boots with deep treads full of mud.',
             wornModel: { name: 'rubberBoots', color: 0x4a4f3f, trim: 0x85868a },
             picture: { style: 'facetedFantasy', seed: 21, size: 512 },
         },
         dredgersHoofGuards: {
             name: 'Hoof Guards',
             wornOn: 'hooves',
-            alt:
-                'Two wide, flat round steel plates side by side, each much wider than a deer’s hoof, like ' +
-                'a small snowshoe, with a short rubber sleeve rising from its centre, to keep the wearer from sinking.',
+            alt: 'Two wide, flat round steel plates, like small snowshoes, each with a short rubber sleeve rising from its centre for a deer’s hoof, to keep the wearer from sinking.',
             wornModel: { name: 'hoofGuards', color: 0x59604c, trim: 0x85868a },
             picture: { style: 'facetedFantasy', seed: 52, size: 512 },
         },

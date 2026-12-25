@@ -51,6 +51,11 @@ export interface Renderer {
      * around all of it. Undefined if it wasn't drawn, or the renderer can't tell.
      */
     getScreenBounds(entityId: number): ScreenRect | undefined;
+    /**
+     * For each foot of an actor, whether it is on the ground, as of the last rendered view. Undefined if it
+     * wasn't drawn, or without feet that can be told apart.
+     */
+    getFeetDown?(entityId: number): readonly boolean[] | undefined;
     /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
     capture(): Promise<string>;
 }

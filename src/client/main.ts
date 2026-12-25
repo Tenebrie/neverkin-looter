@@ -856,7 +856,9 @@ function frame(time: number) {
             riftsClosed: session.world.riftsClosed ?? 0,
             time: shownTime,
         };
-        sound.hear({ ...heard, self: player.id }, focus);
+        // As they were drawn last, a frame ago.
+        const getFeetDown = (id: number) => renderer.getFeetDown?.(id);
+        sound.hear({ ...heard, self: player.id, getFeetDown }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
         const isLooking = !inventory.isOpen && !skillMenu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);

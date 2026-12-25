@@ -28,6 +28,8 @@ export interface BuiltActor {
     wear?: (garments: readonly Garment[]) => void;
     /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
     getSweep?: () => 1 | -1 | undefined;
+    /** For each foot, whether it is on the ground, on those whose footfalls are heard. */
+    getFeetDown?: () => readonly boolean[];
     /** Takes weapons in hand, on those who have hands for them. */
     hold?: (weapons: HeldWeapons) => void;
     /**
@@ -49,7 +51,7 @@ export interface BuiltActor {
 
 type Shape = Pick<
     BuiltActor,
-    'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'getSweep' | 'anchors'
+    'body' | 'materials' | 'sway' | 'wear' | 'hold' | 'getSweep' | 'getFeetDown' | 'anchors'
 >;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (

@@ -13,17 +13,15 @@ export interface SoundPart {
     loudness?: number;
 }
 
-/** A hoof has two halves, which land one after the other. */
-const SECOND_BEAT = { at: 0.08, loudness: -6 };
-
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
  * are only used here have names without a dash.
  */
 export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
-    'hoofWood-thunk1': [{ raw: 'woodThunk1' }, { raw: 'woodThunk3', ...SECOND_BEAT }],
-    'hoofWood-thunk3': [{ raw: 'woodThunk3' }, { raw: 'woodThunk5', ...SECOND_BEAT }],
-    'hoofWood-thunk5': [{ raw: 'woodThunk5' }, { raw: 'woodThunk1', ...SECOND_BEAT }],
+    // Every hoof is heard as it comes down, so each file has a single beat, of the two that most raw ones have.
+    'hoofWood-thunk1': [{ raw: 'woodThunk1', cut: { from: 0.07, seconds: 0.15 } }],
+    'hoofWood-thunk3': [{ raw: 'woodThunk3', cut: { from: 0, seconds: 0.165 } }],
+    'hoofWood-thunk5': [{ raw: 'woodThunk5', cut: { from: 0, seconds: 0.075 } }],
     // Without a click before the stab.
     'pointHit-knifeStab58412': [{ raw: 'knifeStab58412', cut: { from: 0.075, seconds: 0.19 } }],
     // Slow swings, from shortly before they are loudest, or else they would be heard after they land.
@@ -31,8 +29,15 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'bluntSwing-dark2': [{ raw: 'weaponDark2', cut: { from: 0.06, seconds: 0.45 } }],
     'bluntSwing-dark3': [{ raw: 'weaponDark3', cut: { from: 0.09, seconds: 0.42 } }],
     // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
-    'hoofMetal-plate1': [{ raw: 'horseHoof1' }, { raw: 'metalBoot1' }],
-    'hoofMetal-plate5': [{ raw: 'horseHoof4' }, { raw: 'metalBoot5' }],
+    'hoofMetal-plate1': [
+        { raw: 'horseHoof1', cut: { from: 0, seconds: 0.06 } },
+        { raw: 'metalBoot1', cut: { from: 0.075, seconds: 0.2 } },
+    ],
+    'hoofMetal-plate5': [
+        { raw: 'horseHoof4', cut: { from: 0, seconds: 0.085 } },
+        { raw: 'metalBoot5', cut: { from: 0.075, seconds: 0.2 } },
+    ],
+    'hoofMetal-boots7': [{ raw: 'hoofMetal-boots7', cut: { from: 0.055, seconds: 0.2 } }],
     'stepMetal-plate1': [{ raw: 'metalBoot1' }],
     'stepMetal-plate5': [{ raw: 'metalBoot5' }],
     // Its first shake, of several.
@@ -45,18 +50,9 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // The bright one is piercing on its own, so it is only the edge of a deep one.
     'portal-deepVanish': [{ raw: 'portal-slowDeep' }, { raw: 'vanishQuick6', loudness: -14 }],
     // The clearest steps of a horse that walks by.
-    'hoofStone-cobble1': [
-        { raw: 'horseCobble', cut: { from: 2.67, seconds: 0.25 } },
-        { raw: 'horseCobble', cut: { from: 9.9, seconds: 0.25 }, ...SECOND_BEAT },
-    ],
-    'hoofStone-cobble2': [
-        { raw: 'horseCobble', cut: { from: 7.57, seconds: 0.25 } },
-        { raw: 'horseCobble', cut: { from: 8.7, seconds: 0.2 }, ...SECOND_BEAT },
-    ],
-    'hoofStone-cobble3': [
-        { raw: 'horseCobble', cut: { from: 8.7, seconds: 0.2 } },
-        { raw: 'horseCobble', cut: { from: 6.43, seconds: 0.25 }, ...SECOND_BEAT },
-    ],
+    'hoofStone-cobble1': [{ raw: 'horseCobble', cut: { from: 2.67, seconds: 0.25 } }],
+    'hoofStone-cobble2': [{ raw: 'horseCobble', cut: { from: 7.57, seconds: 0.25 } }],
+    'hoofStone-cobble3': [{ raw: 'horseCobble', cut: { from: 8.7, seconds: 0.2 } }],
 };
 
 const cutOut = (

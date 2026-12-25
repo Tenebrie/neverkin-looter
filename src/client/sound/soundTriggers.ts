@@ -67,16 +67,20 @@ export interface HeardFrame {
     time: number;
     /** Our own player. */
     self: number;
+    /** See `Renderer.getFeetDown`. Without it, footfalls go by how far someone gets. */
+    getFeetDown?: ((actor: number) => readonly boolean[] | undefined) | undefined;
+}
+
+/** How a cue differs from how it usually sounds. */
+export interface CueTone {
+    /** How much higher it is, in semitones. */
+    note?: number | undefined;
+    /** How much quieter it is, in dB. */
+    softer?: number;
 }
 
 /** Told what can be heard, how much it matters to us, and where it is. */
-export type OnCue = (
-    cue: CueName,
-    importance: Importance,
-    position: Vec2,
-    /** How much higher than usual it is, in semitones. */
-    note?: number,
-) => void;
+export type OnCue = (cue: CueName, importance: Importance, position: Vec2, tone?: CueTone) => void;
 
 /**
  * Finds what can be heard in what is shown, so that sound and picture come together. The simulation and
@@ -229,7 +233,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const importance = event.actor === self ? 'own' : 'friend';
             if (model?.name === 'frog') {
                 const note = getFrogNote(model, riftsClosed, find(event.actor)?.velocity);
-                onCue('frogNote', importance, event.position, note);
+                onCue('frogNote', importance, event.position, { note });
             }
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
@@ -292,7 +296,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
 
     return {
         /** Call once for every frame that is shown. */
-        update({ events, actors, drops, items, rift, riftsClosed, time, self }: HeardFrame): void {
+        update(frame: HeardFrame): void {
+            const { events, actors, drops, items, rift, riftsClosed, time, self } = frame;
             const player = actors.find(({ id }) => id === self);
             const find = (id: number) =>
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
@@ -302,11 +307,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
                 else {
                     hearFlurry(actor, self);
-                    footfalls.update(actor, time, (feet, { id, kind, position }) =>
+                    const { id, kind, position } = actor;
+                    footfalls.update(actor, time, frame.getFeetDown?.(id), (feet, softer) =>
                         onCue(
                             getFootfallCue(feet, findSurface(rift, position)),
                             getImportance(id, kind, self),
                             position,
+                            { softer },
                         ),
                     );
                 }

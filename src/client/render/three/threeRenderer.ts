@@ -327,6 +327,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
 
         capture: () => frames.capture(),
 
+        getFeetDown: (entityId) => models.get(entityId)?.getFeetDown?.(),
+
         // The corners of the box around its body, where the body last stood. Those behind the camera would
         // come out mirrored, so they don't count, and without any others it is nowhere on the screen.
         getScreenBounds(entityId) {

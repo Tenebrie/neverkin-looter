@@ -136,6 +136,8 @@ whether the method works, before there is any system to regret.
 
 - `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for
   hooves on metal. Raw files that only recipes use have names without a dash.
+- Every foot is heard as it is drawn coming down (`treads.ts`), so a file for steps has a single beat and begins
+  at once. `?renderer=flat` has no feet, and goes by the distance.
 - Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
 
 ## To decide

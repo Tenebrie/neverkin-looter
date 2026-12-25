@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: In Progress
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-25T15:55:00Z'
+updated_date: '2026-12-25T16:55:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -92,4 +92,5 @@ These wait for the same playtest.
 - Rolled stats are halved, and Brimming keeps less.
 - Affixes are listed in the order of the character sheet, which always lists Might and the like. A weapon's bar counts its alignment affixes.
 - Armor while stationary can't roll on weapons.
+- Every hoof and foot is heard as it comes down, instead of one sound every few steps. On the spot they are softer.
 <!-- SECTION:DESCRIPTION:END -->

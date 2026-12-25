@@ -74,12 +74,12 @@ export function createGameSound(
     /** What the current frame sets off. The same list every time. */
     const calls: CueCall<CueName>[] = [];
     const createTriggers = () =>
-        createSoundTriggers(content, (cue, importance, position, note) => {
+        createSoundTriggers(content, (cue, importance, position, { note, softer = 0 } = {}) => {
             counts[cue] = (counts[cue] ?? 0) + 1;
             const fade = fadeByDistance(Math.hypot(position.x - focus.x, position.y - focus.y));
             if (fade === -Infinity) return;
             const pan = Math.max(-1, Math.min(1, getPan(position)));
-            calls.push({ cue, importance, fade, pan, note });
+            calls.push({ cue, importance, fade: fade - softer, pan, note });
         });
     let triggers = createTriggers();
 

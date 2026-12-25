@@ -5,8 +5,8 @@ import type { Surface } from '../../sim/surfaces.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { CueName } from './cues.ts';
 
-/** How far someone runs from one footfall to the next, in world units. A hoof's file has two beats. */
-const STRIDES = { step: 2.1, hoof: 2.7 };
+/** How far someone runs from one footfall to the next, in world units, where nobody sees their feet. */
+const STRIDES = { step: 2.1, hoof: 0.9 };
 type Feet = keyof typeof STRIDES;
 
 const CUES_BY_SURFACE = {
@@ -16,6 +16,8 @@ const CUES_BY_SURFACE = {
 
 export const getFootfallCue = (feet: Feet, surface: Surface) => CUES_BY_SURFACE[feet][surface];
 
+/** How much quieter a foot comes down when someone steps on the spot, in dB, and from which speed on it isn't. */
+const SOFTER = { most: 8, until: 4 };
 /** Slower than this isn't walking, such as when a prediction is corrected. In units per second. */
 const SLOWEST = 1;
 /** Further than this at once is a teleport, and a longer time a break. */
@@ -25,11 +27,16 @@ interface Walk {
     x: number;
     y: number;
     time: number;
-    /** Since the last footfall. */
+    /** Since the last footfall. Not used while their feet are seen. */
     distance: number;
+    /** Which of their feet were on the ground, if those are seen. */
+    feetDown: readonly boolean[];
 }
 
-/** The footfalls of players, from how far they are seen to move. Those of monsters would be too many. */
+/**
+ * The footfalls of players: one for each foot that is seen to come down, or by how far they get if the picture
+ * shows no feet. Those of monsters would be too many.
+ */
 export function createFootfalls(content: Content) {
     const walks = new Map<number, Walk>();
 
@@ -44,12 +51,20 @@ export function createFootfalls(content: Content) {
         health > 0 && !(action && getSkillDef(content, action.skill).evades !== undefined);
 
     return {
-        /** Call once per frame for everyone who may walk. `time` is in ticks. */
-        update(actor: Actor, time: number, onFootfall: (feet: Feet, actor: Actor) => void): void {
+        /**
+         * Call once per frame for everyone who may walk. `time` is in ticks, and `softer` how much quieter than
+         * at a run a foot comes down, in dB.
+         */
+        update(
+            actor: Actor,
+            time: number,
+            feetDown: readonly boolean[] | undefined,
+            onFootfall: (feet: Feet, softer: number) => void,
+        ): void {
             const { x, y } = actor.position;
             const walk = walks.get(actor.id);
             if (!walk) {
-                walks.set(actor.id, { x, y, time, distance: 0 });
+                walks.set(actor.id, { x, y, time, distance: 0, feetDown: [...(feetDown ?? [])] });
                 return;
             }
             const seconds = (time - walk.time) / TICK_RATE;
@@ -59,19 +74,31 @@ export function createFootfalls(content: Content) {
             walk.x = x;
             walk.y = y;
             walk.time = time;
+            const before = walk.feetDown;
+            walk.feetDown = [...(feetDown ?? [])];
             const isBreak = seconds > MOST.seconds || distance > MOST.distance;
-            if (isBreak || distance / seconds < SLOWEST || !isWalking(actor)) {
+            const speed = distance / seconds;
+            const isCarried = isBreak || !isWalking(actor);
+            const feet = getFeet(actor);
+            const softer = SOFTER.most * Math.max(0, 1 - speed / SOFTER.until);
+            if (feetDown) {
+                walk.distance = 0;
+                if (isCarried) return;
+                for (const [index, isDown] of feetDown.entries())
+                    if (isDown && before[index] === false) onFootfall(feet, softer);
+                return;
+            }
+            if (isCarried || speed < SLOWEST) {
                 walk.distance = 0;
                 return;
             }
-            const feet = getFeet(actor);
             // The first step comes soon after setting off.
             if (walk.distance === 0) walk.distance = STRIDES[feet] / 2;
             walk.distance += distance;
             if (walk.distance < STRIDES[feet]) return;
             // Never quite 0, which stands for someone who stood still.
             walk.distance = Math.max(1e-6, walk.distance - STRIDES[feet]);
-            onFootfall(feet, actor);
+            onFootfall(feet, softer);
         },
     };
 }

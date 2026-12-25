@@ -79,6 +79,8 @@ const plain = { candidates: ['a-1'], loudness: 0, pitch: 0, variation: 0, voices
 const cues = { ...CUES, bladeSwing: plain, bladeHit: plain, magicHit: plain, shotHit: plain };
 
 const heard: string[] = [];
+/** How much quieter than usual the quietest was, in dB. */
+let softest = 0;
 let triggers: ReturnType<typeof createSoundTriggers>;
 let world: ReturnType<typeof createWorld>;
 let self: Actor;
@@ -88,13 +90,17 @@ let wolf: Actor;
 const spawn = (kind: string, position: Vec2) => spawnActor(world, content, kind, position);
 
 beforeEach(() => {
+    softest = 0;
     world = createWorld();
     self = spawn('hero', { x: 0, y: 0 });
     friend = spawn('hero', { x: 4, y: 0 });
     wolf = spawn('wolf', { x: 2, y: 0 });
     triggers = createSoundTriggers(
         content,
-        (cue, importance) => heard.push(`${cue} ${importance}`),
+        (cue, importance, _position, { softer = 0 } = {}) => {
+            softest = Math.max(softest, softer);
+            heard.push(`${cue} ${importance}`);
+        },
         cues,
     );
 });
@@ -306,6 +312,22 @@ describe('footfalls', () => {
         expect(slow).toHaveLength(5);
         const deer = spawn('deer', { x: 0, y: 0 });
         expect(new Set(walk(deer, 7, 1, 2000))).toEqual(new Set(['hoofMetal friend']));
+    });
+
+    it('are one for each foot that is seen to come down, softer on the spot, and none in a roll', () => {
+        let down = [true, true, true, true];
+        const step = (time: number, feet: boolean[]) => {
+            down = feet;
+            return hear({ time, getFeetDown: (id) => (id === self.id ? down : undefined) });
+        };
+        const up = [false, false, true, true];
+        expect(step(0, up)).toEqual([]);
+        expect(step(1, [true, true, true, true])).toEqual(['stepMetal own', 'stepMetal own']);
+        expect(softest).toBeGreaterThan(0);
+        expect(step(2, [true, true, true, true])).toEqual([]);
+        expect(step(3, up)).toEqual([]);
+        self.action = { skill: 'roll', elapsed: 1, executed: true, aim: { x: 0, y: 0 } };
+        expect(step(4, [true, true, true, true])).toEqual([]);
     });
 
     it('go by what is under them: a deck, the first of two, or the ground of a rift', () => {

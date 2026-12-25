@@ -16,6 +16,7 @@ import type { HoofPlace } from './deerGait.ts';
 import { bendBack, getRun, getStrideLength, moveBody, placeHoof, SETS_OFF } from './deerGait.ts';
 import type { StridePlace } from './striding.ts';
 import { createStriding } from './striding.ts';
+import { createTreads } from './treads.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
 import { getDrumBeat } from './moves/mover.ts';
@@ -288,6 +289,7 @@ const createDryadOf =
         const spots = legs.map(({ x, z }) => ({ x: x + deer.position.x, z }));
         const footing = createFooting(spots);
         const striding = createStriding(spots.length);
+        const treads = createTreads(spots.length);
         /** Since she last moved, in seconds. */
         let still = Infinity;
         const strides: StridePlace = { x: 0, z: 0, lift: 0, swing: undefined };
@@ -402,6 +404,7 @@ const createDryadOf =
             materials: [painted],
             anchors: { head: hatPlace, back, ...hands.places },
             getSweep: () => hands.mover.getSweep(),
+            getFeetDown: () => treads.down,
             hold: hands.hold,
             wear,
             sway(clock, step, flash, pose) {
@@ -575,13 +578,14 @@ const createDryadOf =
                         mixBends(bent, other, stance.drum * rearing);
                     }
                     bendLeg(leg, bent);
-                    if (isPlanted || isGrounded) continue;
-                    // Where her hooves are at the end of a run is where they stay.
                     hoof.set(0, -leg.lower, 0).applyEuler(leg.shin.rotation);
                     hoof.y -= THIGH;
                     hoof.applyEuler(leg.thigh.rotation).add(leg.thigh.position);
                     hoof.applyMatrix4(deer.matrix);
-                    footing.put(index, { x: hoof.x, z: hoof.z, lift: lifted }, stand);
+                    // Where her hooves are at the end of a run is where they stay.
+                    if (!isPlanted && !isGrounded)
+                        footing.put(index, { x: hoof.x, z: hoof.z, lift: lifted }, stand);
+                    treads.update(index, hoof.applyMatrix4(figure.matrix).y);
                 }
                 // Running leaves her breathing deeper and faster for a while.
                 motion.winded +=

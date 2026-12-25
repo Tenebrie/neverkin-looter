@@ -91,6 +91,7 @@ const FIGHT: readonly (readonly [at: number, cue: CueName, pan: number])[] = [
         [0.2, 'stepWood', 0.4],
         [0.35, 'magicSwing', 0.6],
         [0.5, 'hoofWood', -0.2],
+        [0.55, 'hoofWood', -0.2],
         [0.6, 'hit', 0.5],
         [0.75, 'hoofHit', -0.4],
         [0.87, 'hoofHit', -0.4],
@@ -104,6 +105,7 @@ const FIGHT: readonly (readonly [at: number, cue: CueName, pan: number])[] = [
     ] as const),
     ...([
         [2, 'hoofWood', -0.3],
+        [2.05, 'hoofWood', -0.3],
         [2.1, 'dodge', 0.4],
         [2.2, 'swing', -0.5],
         [2.29, 'hoofSlam', -0.5],
@@ -114,6 +116,7 @@ const FIGHT: readonly (readonly [at: number, cue: CueName, pan: number])[] = [
         [3, 'swing', -0.2],
         [3.09, 'hit', -0.2],
         [3.2, 'hoofWood', -0.4],
+        [3.25, 'hoofWood', -0.4],
         [3.3, 'ratDeath', -0.6],
         [3.45, 'shotSwing', 0.5],
         [3.6, 'hit', 0.2],

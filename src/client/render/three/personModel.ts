@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
@@ -227,6 +228,7 @@ export function createPerson(
         lift: 0,
     }));
     const footing = createFooting(spots);
+    const treads = createTreads(spots.length);
     const ankle = new THREE.Vector3();
     const stand: Stand = { x: 0, z: 0, turn: 0, size: build.size };
     /** Where the feet should be, which a move may change. */
@@ -300,7 +302,7 @@ export function createPerson(
         const whenStanding = most - stance.sink;
         const height = whenStanding + (whenRunning - stance.sink * 0.3 - whenStanding) * free;
 
-        for (const { leg, x, z, lift, raise, knee, up } of places) {
+        for (const [index, { leg, x, z, lift, raise, knee, up }] of places.entries()) {
             // Seen from the pelvis, which is turned.
             const [cos, sin] = [Math.cos(pelvis.rotation.y), Math.sin(pelvis.rotation.y)];
             const down = Math.min(-0.2, ANKLE + lift - whenStanding);
@@ -315,6 +317,9 @@ export function createPerson(
             // Soles lie flat on the ground, and hang as they come off it.
             const inStride = Math.max(0, Math.cos((stride + leg.phase) * Math.PI * 2)) * free;
             const flat = (1 - Math.min(1, inStride * 1.5)) * (1 - up);
+            // How high the gait lifts a foot is only in the bend of the knee.
+            const inAir = Math.max(lift, inStride * 0.4, up * 0.4, stance.rise);
+            treads.update(index, inAir * build.size);
             const tilt = leg.thigh.rotation.z + leg.shin.rotation.z;
             const level = Math.max(-ANKLE_BEND, Math.min(ANKLE_BEND, -tilt));
             leg.ankle.rotation.set(-leg.thigh.rotation.x * flat, 0, level * flat);
@@ -474,6 +479,7 @@ export function createPerson(
         sway,
         wear,
         getSweep: () => weapons.mover.getSweep(),
+        getFeetDown: () => treads.down,
         hold: weapons.hold,
         anchors,
     };

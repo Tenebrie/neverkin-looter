@@ -36,8 +36,9 @@ export interface CueDef<Name extends string = string> {
     ducks?: { by: number; seconds: number };
 }
 
-const HOOF = { loudness: -12, pitch: 3, variation: 3, voices: 3 };
-const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 3 };
+// Sudden, as feet are heard when they are seen to come down. Hooves are quieter, as there are four of them.
+const HOOF = { loudness: -14, pitch: 3, variation: 3, voices: 8, isSudden: true };
+const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 4, isSudden: true };
 
 const SWING: CueDef<never> = {
     candidates: ['swing-hollowRod8', 'swing-mediumQuick', 'swing-poleSwish2'],

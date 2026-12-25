@@ -127,7 +127,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
   exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
-  sounds. Splice credits may be spent freely.
+  sounds. Splice credits may be spent freely. The user's own PC may be used over SSH, to copy this
+  repository there and run things, only inside the one folder set aside for it. Its address stays out of the
+  repository.
 - Follow the branches, as in Branches above. `main` has only finished features that the user has approved,
   and no bugs that we know of and that matter.
 - Keep `main` an ancestor of `dev`, so that `main` only ever moves forward to it. An emergency fix goes into
@@ -136,7 +138,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Get `npm run check` to pass before calling a piece of work done. This holds for subagents too, apart
   from the `breaker`'s own failing tests.
 - Get `npm run verify` to pass before `dev` goes into `main`.
-- Only the lead developer runs `npm run verify` or all game tests at once. Subagents never do.
+- Only the lead developer runs `npm run verify` or all game tests at once, and always in the background, so
+  that the user can talk to them meanwhile. Subagents never do.
 - Change the tests of a feature the user has accepted only when its design or the game changes, never
   to make a wrong result pass. The user doesn't need to confirm such changes, but tell them.
 

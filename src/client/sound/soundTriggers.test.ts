@@ -57,6 +57,8 @@ const content: Content = {
         ),
         smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
+        pound: skill({ pose: 'overhead', explosion: 'slam' }, { windup: 0.5 }),
+        storm: skill({ explosion: 'lightning' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
         scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
@@ -154,6 +156,18 @@ it('hears skills swing, dodge, or be silent', () => {
     expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);
     expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
     expect(hearEvents(use(self, 'shine'))).toEqual([]);
+});
+
+it('hears a slam on the ground swing and land, whether it hits anyone or not', () => {
+    self.action = { skill: 'pound', elapsed: 27, executed: false, aim: { x: 1, y: 0 } };
+    expect(hear({})).toEqual(['swing own']);
+    self.action.executed = true;
+    const { id, kind, position } = self;
+    const lands: SimEvent = {
+        ...{ type: 'explosion', source: id, kind, skill: 'pound', position, radius: 2 },
+    };
+    expect(hearEvents(use(self, 'pound'), lands)).toEqual(['slam own']);
+    self.action = null;
 });
 
 it('hears a swing just before it lands, and only once', () => {
@@ -279,6 +293,8 @@ describe('warnings', () => {
         expect(hear({ time: 100 + TICK_RATE - 1 })).toEqual([]);
         expect(hear({ time: 100 + TICK_RATE })).toEqual(['struck danger']);
         expect(hear({ time: 101 + TICK_RATE })).toEqual([]);
+        hear({ events: [{ ...telegraph('wolf', 3), skill: 'storm' } as SimEvent], time: 200 });
+        expect(hear({ time: 200 + TICK_RATE })).toEqual(['thunder danger']);
         hear({ events: [telegraph('wolf', 3)], time: 300 });
         hear({ events: [{ type: 'cancel', source: 9, ability: 1 }], time: 310 });
         expect(hear({ time: 300 + TICK_RATE })).toEqual([]);

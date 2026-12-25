@@ -233,11 +233,41 @@
         "id": "9600c57e-cc21-4455-a0ac-d04b58759437",
         "rejected": "Not liked"
     },
+    "lightningArea3": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Area_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f92e4ba2d4419ead5848e95c4c104922177f8f8413cced7db9f07fa6c7e82554/esm-mmo-game-magic-designed-lightning-area-03-wav",
+        "id": "3308d7ef-863f-4fc3-9799-27dca5e0af84"
+    },
+    "lightningArea4": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Area_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/afbbf6e760722c7767a355cef61bf45c1a7f6adf0f2c8f38023b5994be536c04/esm-mmo-game-magic-designed-lightning-area-04-wav",
+        "id": "a7838cda-7c6c-45c8-ab0b-e68bd04d4e33"
+    },
     "lightningCast1": {
         "file": "ESM_MMO_Game_Magic_Designed_Lightning_Cast_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/02e7e2311b05ab365241162e24c6feb78e21f13bc22f9770e672e2cec99620bd/esm-mmo-game-magic-designed-lightning-cast-01-wav",
         "id": "70b927e7-f610-4c38-a16b-f005ea4a566e"
+    },
+    "lightningCast7": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Cast_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0c2bf188b130cc582b7dd1113f88db0b310142f60a1d2ccc1c6501bc203e8c00/esm-mmo-game-magic-designed-lightning-cast-07-wav",
+        "id": "a38828bd-24b7-473f-9830-444520afcc74"
+    },
+    "lightningCast9": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Cast_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/fa64cd396a12a62c50727314ccd4e629199db1bd032579acf7e03faeb4638999/esm-mmo-game-magic-designed-lightning-cast-09-wav",
+        "id": "75884daa-0371-4a5a-a074-9749f493648e"
+    },
+    "lightningImpact10": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_10.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/50c9dbca1b74cae93296d8627ec3faafcc5400beacdd9b39b333812882cd925b/esm-mmo-game-magic-designed-lightning-impact-10-wav",
+        "id": "06ada75e-e17f-4d80-b8df-d45ae7cce34f"
     },
     "lightningImpact18": {
         "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_18.wav",
@@ -245,11 +275,71 @@
         "page": "https://splice.com/sounds/sample/6f38e9c0b8a2e86c48702c12de80092c70a919c622c64b220b2c6804250d8a36/esm-mmo-game-magic-designed-lightning-impact-18-wav",
         "id": "c2152a85-5e5e-45a6-8f8d-11e7be7ceb26"
     },
+    "lightningImpact4": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3aab22ef064c12d1daea8fdc91bd800cbfd107ff5194a27c3f9edfd1a0026458/esm-mmo-game-magic-designed-lightning-impact-04-wav",
+        "id": "1caf1815-67f6-4871-8dae-f16847a719c8"
+    },
+    "lightningImpact7": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/7374caf60231bb273edd7b0a1cc89d4830dd5655914f72dbc9cfc92b55e8aa68/esm-mmo-game-magic-designed-lightning-impact-07-wav",
+        "id": "0296f2f3-598b-4d00-bb30-acb78696fbb4"
+    },
+    "lightningImpact8": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_08.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/861ecb9769d5bc9149aef1a77af2d4b75a8f788a1eb7b72ee272881b4623e96b/esm-mmo-game-magic-designed-lightning-impact-08-wav",
+        "id": "ae876d86-5b00-4214-a662-60fdaf9a9495"
+    },
+    "lightningImpact9": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Impact_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/59ad2f817abfc7cddbfe9be6a1be6349aca6c50ca244f8af676fd85975cd987f/esm-mmo-game-magic-designed-lightning-impact-09-wav",
+        "id": "ad198e01-56ef-49d4-8da0-c0b672fcf3b8"
+    },
+    "lightningProjectile1": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Projectile_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f6f13b841b185c56363f83d3c0e1eb5ed918e2e03bb9d01cc63fc2d0e3ae2f99/esm-mmo-game-magic-designed-lightning-projectile-01-wav",
+        "id": "28099b68-ab0b-4fd8-966b-ab28291e50f8"
+    },
+    "lightningProjectile2": {
+        "file": "ESM_MMO_Game_Magic_Designed_Lightning_Projectile_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/5bff6ccd0c16f150b6e758521241506583ab281dd99b5700e86197313ba1d942/esm-mmo-game-magic-designed-lightning-projectile-02-wav",
+        "id": "f69401db-9027-4a9f-807f-4d996e093d29"
+    },
+    "loot-armorCommon2": {
+        "file": "ESM_Battle_Game_Armor_Common_Drop_2_Hit_Ground_Loot_Inventory_One_Shot.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/fd9348661133f9f1d834f5647bb5cd04ba0eb43a18074eb0ce7e200f5693f2d8/esm-battle-game-armor-common-drop-2-hit-ground-loot-inventory-one-shot-wav",
+        "id": "dec14977-5070-457c-b883-f3c2a8468273"
+    },
+    "loot-armorRare1": {
+        "file": "ESM_Battle_Game_Armor_Rare_Drop_1_Gear_Suit_Bag_Inventory_One_Shot.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/09fa3993cdf162610e58a9265526d56813809ed754c2347f754d452336cb9256/esm-battle-game-armor-rare-drop-1-gear-suit-bag-inventory-one-shot-wav",
+        "id": "051d62ab-1637-4a13-b4ac-8f725c321abd"
+    },
     "loot-coinSingle": {
         "file": "CoinDropSingle_S08FO.688.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/8b7d9208ea57d4090c5b56fc6ae04357d16e9558d743939f2c640f42a13c022a/coindropsingle-s08fo-688-wav",
         "id": "6fc3f30d-45e9-4bee-a9c1-cf7104cca58e"
+    },
+    "loot-leatherDrop1": {
+        "file": "ESM_One_Shot_Apocalyptic_Game_Armor_Clothing_Leather_Drop_1.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3cb8652a1d4582d5d87b6d3c2e08ea5c4c3ad7f029b424bd71ea86d46ae89050/esm-one-shot-apocalyptic-game-armor-clothing-leather-drop-1-wav",
+        "id": "e4c61ab6-a44a-4b7c-bb8a-f1572bdc20a8"
+    },
+    "loot-leatherDrop2": {
+        "file": "ESM_One_Shot_Apocalyptic_Game_Armor_Clothing_Leather_Drop_2.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3d1fb87917f7ab7fb0911e53cedfa678048f742bde97e03280148d737739c8d6/esm-one-shot-apocalyptic-game-armor-clothing-leather-drop-2-wav",
+        "id": "b429f154-e2c1-4264-bbe1-14c7c4cc4bde"
     },
     "loot-metalQuarter": {
         "file": "BOS_IEM_FX_Foley_One_Shot_Metal_Quarter.wav",

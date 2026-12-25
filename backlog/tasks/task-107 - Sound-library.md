@@ -31,5 +31,7 @@ The first version waits for the user's playtest:
 
 Blade, point, blunt, shot and magic have sounds of their own since 2026-12-24, apart from slams, which all share two.
 
-The user has gone through the whole library (2026-12-25). What they voted out is replaced by siblings of what they liked, after they heard each one. Warnings end in a hit, magic items sparkle as they land, and a level up is a frog choir until the user's own jingle. Still open: something heavier for loot, and more lightning.
+The user has gone through the whole library (2026-12-25). What they voted out is replaced by siblings of what they liked, after they heard each one. Warnings end in a hit, magic items sparkle as they land, and a level up is a frog choir until the user's own jingle. Lightning and loot have families of their own. Every effect is heard in a room.
+
+Still open: skills that only cast, such as Natural Nuisance, Nature Reserve and Curtain Call, are silent until they hit. The user's own gunshot is still to be found. The room is the same everywhere, and distance only makes sounds quieter, not duller or more distant.
 <!-- SECTION:DESCRIPTION:END -->

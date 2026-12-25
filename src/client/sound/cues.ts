@@ -56,7 +56,11 @@ const SLAM: CueDef<'thump'> = {
     ducks: { by: -5, seconds: 0.12 },
 };
 const ZAP: CueDef<never> = {
-    candidates: ['zap-electricalShort', 'zap-lightningImpact18', 'zap-lightningCast1'],
+    candidates: [
+        ...['zap-electricalShort', 'zap-lightningImpact4', 'zap-lightningImpact7'],
+        ...['zap-lightningImpact8', 'zap-lightningImpact9', 'zap-lightningImpact10'],
+        ...['zap-lightningImpact18'],
+    ],
     ...{ loudness: -6, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
 };
 
@@ -113,7 +117,14 @@ const STRIKE_CUES = {
         candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],
         ...HIT,
     },
-    magicSwing: ZAP,
+    magicSwing: {
+        ...ZAP,
+        candidates: [
+            ...['magicSwing-lightningCast1', 'magicSwing-lightningCast7'],
+            ...['magicSwing-lightningCast9', 'magicSwing-lightningProjectile1'],
+            ...['magicSwing-lightningProjectile2'],
+        ],
+    },
     magicHit: { candidates: ['magicHit-flame1', 'magicHit-flame4'], ...HIT },
 } as const satisfies Readonly<
     Record<StrikeMoment, CueDef<'thump'>> & Partial<Record<CellName, CueDef<'thump'>>>
@@ -171,6 +182,14 @@ const OTHER_CUES = defineCues({
         ...{ loudness: -6, pitch: 1.5, variation: 1, voices: 2 },
     },
     loot: {
+        candidates: [
+            ...['loot-leatherDrop1', 'loot-leatherDrop2'],
+            ...['loot-armorCommon2', 'loot-armorRare1'],
+        ],
+        ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
+    },
+    /** For a little scrap on the ground, once enemies drop any. */
+    scrap: {
         candidates: ['loot-coinSingle'],
         ...{ loudness: -7, pitch: 1.5, variation: 1.5, voices: 3 },
     },
@@ -178,6 +197,7 @@ const OTHER_CUES = defineCues({
     magic: {
         candidates: ['magic-sparkleCoin1'],
         ...{ loudness: -5, pitch: 1, variation: 1, voices: 2 },
+        layers: [{ cue: 'loot', loudness: -2 }],
     },
     rare: {
         candidates: ['rare-crystalUse'],
@@ -219,6 +239,12 @@ const OTHER_CUES = defineCues({
     struck: {
         candidates: ['slam-body1', 'slam-bodyKick'],
         ...{ loudness: -3, pitch: 2, variation: 1.5, voices: 3, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -4 }],
+    },
+    /** The same for lightning. */
+    thunder: {
+        candidates: ['thunder-lightningArea3', 'thunder-lightningArea4'],
+        ...{ loudness: -3, pitch: 1.5, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -4 }],
     },
     portal: {

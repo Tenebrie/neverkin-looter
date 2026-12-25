@@ -1,6 +1,9 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { CUES } from '../../src/client/sound/cues.ts';
 import { expect, test } from './fixtures.ts';
+
+const SLAMS = CUES.hoofSlam.candidates.length;
 
 test.use({ spawns: false });
 
@@ -24,7 +27,7 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
 
     await page.locator('[data-cue=hoofSlam]').click();
     await expect(page.locator('h1')).toHaveText('hoof slam');
-    await expect(page.locator('.candidate')).toHaveCount(4);
+    await expect(page.locator('.candidate')).toHaveCount(SLAMS);
     // A cell without sounds says what it borrows, and plays that.
     const blunt = page.locator('[data-cue=bluntSlam]');
     await expect(blunt).toHaveText('→ hoof slam');
@@ -46,16 +49,16 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
     await expect(page.locator('.setting .now').first()).toHaveText('1 dB');
     await page.getByLabel('Also use slam-body1', { exact: true }).selectOption('bluntSlam');
     await expect(blunt).toHaveText('1 sound');
-    await page.getByLabel('Move slam-body2', { exact: true }).selectOption('bladeSlam');
-    await page.getByRole('button', { name: 'Undo Used for of slam-body2' }).click();
-    await expect(page.locator('.candidate')).toHaveCount(4);
+    await page.getByLabel('Move slam-bodyKick', { exact: true }).selectOption('bladeSlam');
+    await page.getByRole('button', { name: 'Undo Used for of slam-bodyKick' }).click();
+    await expect(page.locator('.candidate')).toHaveCount(SLAMS);
 
     // The same votes as F7 in the game.
-    const row = page.locator('[data-sound=slam-body2]');
+    const row = page.locator('[data-sound=slam-bodyKick]');
     await row.getByRole('textbox').fill('Too soft');
     await row.getByRole('button', { name: 'Not that one' }).click();
     await expect(row).toHaveAttribute('data-verdict', 'out');
-    await expect(page.locator('[data-cue=hoofSlam]')).toHaveText('3 of 4 sounds');
+    await expect(page.locator('[data-cue=hoofSlam]')).toHaveText(`${SLAMS - 1} of ${SLAMS} sounds`);
     const votes = testInfo.outputPath('soundVotes.jsonl');
     await expect
         .poll(() => (existsSync(votes) ? readFileSync(votes, 'utf8') : ''))
@@ -76,7 +79,11 @@ test('the sound library opens from the terminal, plays and adjusts a cell, and s
         note: 'Softer slams',
         changes: [
             { type: 'setting', cue: 'hoofSlam', setting: 'loudness', from: 2, to: 1 },
-            { type: 'cues', sound: 'slam-body1', to: ['slam', 'hoofSlam', 'bluntSlam'] },
+            {
+                type: 'cues',
+                sound: 'slam-body1',
+                to: expect.arrayContaining(['slam', 'hoofSlam', 'bluntSlam']),
+            },
         ],
     });
     expect(read('changes.md')).toContain('2 dB → 1 dB');

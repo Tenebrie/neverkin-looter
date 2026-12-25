@@ -61,7 +61,44 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'zap-lightningImpact18': [
         { raw: 'lightningImpact18', cut: { from: 0, seconds: 0.75 }, fade: 0.4 },
     ],
-    'zap-lightningCast1': [{ raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.4 }],
+    'zap-lightningImpact4': [
+        { raw: 'lightningImpact4', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    'zap-lightningImpact7': [
+        { raw: 'lightningImpact7', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    'zap-lightningImpact8': [
+        { raw: 'lightningImpact8', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    'zap-lightningImpact9': [
+        { raw: 'lightningImpact9', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    'zap-lightningImpact10': [
+        { raw: 'lightningImpact10', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    // What a staff fires, as long as a shot.
+    'magicSwing-lightningCast1': [
+        { raw: 'lightningCast1', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
+    ],
+    'magicSwing-lightningCast7': [
+        { raw: 'lightningCast7', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
+    ],
+    'magicSwing-lightningCast9': [
+        { raw: 'lightningCast9', cut: { from: 0, seconds: 0.65 }, fade: 0.35 },
+    ],
+    'magicSwing-lightningProjectile1': [
+        { raw: 'lightningProjectile1', cut: { from: 0, seconds: 0.7 }, fade: 0.35 },
+    ],
+    'magicSwing-lightningProjectile2': [
+        { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
+    ],
+    // A storm strikes the ground.
+    'thunder-lightningArea3': [
+        { raw: 'lightningArea3', cut: { from: 0, seconds: 1.5 }, fade: 0.9 },
+    ],
+    'thunder-lightningArea4': [
+        { raw: 'lightningArea4', cut: { from: 0, seconds: 1.5 }, fade: 0.9 },
+    ],
     'magic-sparkleCoin1': [{ raw: 'sparkleCoin1', cut: { from: 0, seconds: 1.3 }, fade: 0.5 }],
     // Marbles in a glass, only at first.
     'mementoShake-marbles5': [{ raw: 'marblesGlass5', cut: { from: 0, seconds: 1.05 }, fade: 0.3 }],

@@ -26,6 +26,8 @@ const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
     ...(['slash', 'claw', 'throw', 'slam', 'flourish', 'thrust', 'lunge', 'spear'] as const),
     ...(['kick', 'boop', 'lash', 'wideLash', 'needle', 'pirouette'] as const),
 ]);
+/** Swings of the body alone, whose skills show no cast. */
+const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);
 /** The cast that fires whatever weapon is in hand. */
 const FIRING: SkillVfx['cast'] = 'thorn';
 /** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
@@ -167,9 +169,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
 
     /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
     const getSwing = (skill: string, kind: string, user: Actor | undefined) => {
-        const { cast } = getSkillVfx(content, skill, kind);
+        const { cast, pose } = getSkillVfx(content, skill, kind);
         const isFiring = cast === FIRING;
-        if (!isFiring && !SWUNG.has(cast)) return undefined;
+        const isSwung = SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
+        if (!isFiring && !isSwung) return undefined;
         const strikes = getMaterial(skill, user);
         // A gun that is swung makes no bang.
         const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
@@ -213,7 +216,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     ) => {
         if (event.type === 'hit') hearHit(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
-        else if (event.type === 'death') {
+        else if (event.type === 'explosion') {
+            // Heavy enough to be heard also where nobody stands.
+            const { source, kind, skill, position } = event;
+            const look = event.vfx ?? getSkillVfx(content, skill, kind).explosion;
+            if (look === 'slam' && !isMonster(kind))
+                onCue('slam', getImportance(source, kind, self), position);
+        } else if (event.type === 'death') {
             const { model } = findActorDefOfKind(content, event.kind) ?? {};
             // Nobody knows whose it was, and in a small group it is worth hearing.
             if (model?.name === 'rat') onCue('ratDeath', 'friend', event.position);
@@ -260,8 +269,12 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     const hearComing = (time: number, player: Actor | undefined) => {
         if (coming.length === 0) return;
         for (const { event, at } of coming)
-            if (at <= time)
-                onCue('struck', getDanger(event.position, event.radius, player), event.position);
+            if (at <= time) {
+                const { skill, kind, position, radius } = event;
+                const { explosion } = getSkillVfx(content, skill, kind);
+                const cue = explosion === 'lightning' ? 'thunder' : 'struck';
+                onCue(cue, getDanger(position, radius, player), position);
+            }
         coming = coming.filter(({ at }) => at > time);
     };
 

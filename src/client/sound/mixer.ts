@@ -11,7 +11,7 @@ const HIGHS = 2500;
 /** How far to the side a sound goes at the edge of the screen, from 0 to 1. */
 const WIDTH = 0.7;
 
-const room = tunable('sound.room', 0, {
+const room = tunable('sound.room', 0.25, {
     ...{ least: 0, most: 1 },
     help: 'How much of the room around them effects are heard in: 0 is none, 0.3 a street, 1 a hall',
 });

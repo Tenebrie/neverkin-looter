@@ -1,4 +1,4 @@
-import type { AnyEntityDef, Offer, Screen } from '../sim/entities.ts';
+import type { AnyEntityDef, Offer, Screen, SmallTalk } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { Rift } from '../sim/rift.ts';
 
@@ -21,12 +21,14 @@ export interface MenuEntry {
 export interface EntityMenu {
     /** Who asks, and what they say. */
     speaker?: { name: string; says: string };
+    /** What is only for fun, above the entries and without numbers, which so stay the same. */
+    smallTalk?: readonly MenuEntry[];
     entries: readonly MenuEntry[];
-    /** Which entry pressing the interaction key twice takes. */
+    /** Which of the `entries` pressing the interaction key twice takes. */
     usual: number;
 }
 
-function toAct(offer: Offer): MenuAct {
+function toAct(offer: Offer | SmallTalk): MenuAct {
     if (!('opens' in offer)) return { type: 'answer', text: offer.answers };
     return offer.opens === 'shop'
         ? { type: 'open', screen: 'shop', shop: offer.shop }
@@ -47,13 +49,12 @@ export function getEntityMenu(
 ): EntityMenu | undefined {
     const talk = getTalk(def);
     if (talk) {
-        const { name, greeting, offers, showsOff } = talk;
+        const { name, greeting, smallTalk = [], offers, showsOff } = talk;
+        const toEntry = (said: Offer | SmallTalk) => ({ label: said.label, act: toAct(said) });
         return {
             speaker: { name, says: (isDressedUp ? showsOff : undefined) ?? greeting },
-            entries: [
-                ...offers.map((offer) => ({ label: offer.label, act: toAct(offer) })),
-                { label: 'Goodbye', act: { type: 'leave' } },
-            ],
+            smallTalk: smallTalk.map(toEntry),
+            entries: [...offers.map(toEntry), { label: 'Goodbye', act: { type: 'leave' } }],
             usual: 0,
         };
     }

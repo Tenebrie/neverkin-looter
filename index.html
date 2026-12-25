@@ -828,6 +828,28 @@
                 font: inherit;
                 font-size: 0.85em;
             }
+            /* As wide without a number, so that all labels start at the same place. */
+            #choice:not([data-long]) kbd {
+                min-width: 0.65em;
+            }
+            /* Takes no room of its own: the entries around it reach up to it, so that no click is lost. */
+            #choice .divider {
+                position: relative;
+                pointer-events: none;
+            }
+            #choice .divider::before {
+                content: '';
+                position: absolute;
+                inset: 0 2.2em auto;
+                height: 1px;
+                background: rgb(201 168 119 / 35%);
+            }
+            #choice button:has(+ .divider) {
+                padding-bottom: 0.7em;
+            }
+            #choice .divider + button {
+                padding-top: 0.7em;
+            }
             #choice .note {
                 grid-column: 2;
                 color: #c4bccf;

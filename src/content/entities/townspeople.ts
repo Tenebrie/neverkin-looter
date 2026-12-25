@@ -7,8 +7,7 @@ const defineTownsperson = (
     who: TownspersonName,
     name: string,
     greeting: string,
-    offers: readonly Offer[] = [],
-    showsOff?: string,
+    { offers = [], ...rest }: Partial<Omit<Talk, 'name' | 'greeting'>> = {},
 ) =>
     ({
         model: { name: 'townsperson', who, color: 0xffffff },
@@ -19,7 +18,7 @@ const defineTownsperson = (
             name,
             greeting,
             offers,
-            ...(showsOff !== undefined && { showsOff }),
+            ...rest,
         } satisfies Talk,
     }) satisfies EntityDef;
 
@@ -32,7 +31,7 @@ export const townspeople = {
         'clerk',
         'The clerk',
         'If you lost it, it’s in a locker. If it’s not, it’s in the canal.',
-        [{ label: 'Open my locker', opens: 'locker' }],
+        { offers: [{ label: 'Open my locker', opens: 'locker' }] },
     ),
     /** Works at the bench in the yard. */
     mechanic: defineTownsperson(
@@ -47,24 +46,30 @@ export const townspeople = {
         'partsDealer',
         'The parts dealer',
         'Everything here fell off something. Nobody’s come back for it.',
-        [trade('partsDealer')],
-        'What, this? Fell off someone. You wouldn’t know them.',
+        {
+            offers: [trade('partsDealer')],
+            showsOff: 'What, this? Fell off someone. You wouldn’t know them.',
+        },
     ),
     /** Sells greens in the market, and clothes to grow them in. */
     gardener: defineTownsperson(
         'gardener',
         'The gardener',
         'They only bite if you’re rude to them.',
-        [trade('gardener')],
-        'I had to let it out for the roots. It’s happier now.',
+        {
+            offers: [trade('gardener')],
+            showsOff: 'I had to let it out for the roots. It’s happier now.',
+        },
     ),
     /** Deals in small odd things, in the corner of the yard. */
     curioDealer: defineTownsperson(
         'curioDealer',
         'The curio dealer',
         'Don’t touch that one. Or that one. This one’s fine. Probably.',
-        [trade('curioDealer')],
-        'An ancient piece. Last worn by a great hero. Or by you, I forget.',
+        {
+            offers: [trade('curioDealer')],
+            showsOff: 'An ancient piece. Last worn by a great hero. Or by you, I forget.',
+        },
     ),
     /** Works on the free deck of the barge in the south. */
     tailor: defineTownsperson(
@@ -73,20 +78,20 @@ export const townspeople = {
         'Arms up, let me look at you. Oh dear. No, no, it’s got character.',
     ),
     /** Runs Innsmouth, and would rather play cards. */
-    bartender: defineTownsperson(
-        'bartender',
-        'The bartender',
-        'What’ll it be?',
-        [{ label: 'Fancy a round of Gwent?', opens: 'cards' }, trade('bartender')],
-        'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
-    ),
+    bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', {
+        smallTalk: [{ label: 'Fancy a round of Gwent?', opens: 'cards' }],
+        offers: [trade('bartender')],
+        showsOff: 'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
+    }),
     /** Has a table outside Innsmouth, and has never once lost, or so they say. */
     gambler: defineTownsperson(
         'gambler',
         'The gambler',
         'Fair dice, honest table, and I never bluff. Two out of three, anyway.',
-        [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
-        'Won it off some poor soul. Lovely fit. Care to lose the rest?',
+        {
+            offers: [{ label: 'Feeling lucky?', opens: 'shop', shop: 'gambler' }],
+            showsOff: 'Won it off some poor soul. Lovely fit. Care to lose the rest?',
+        },
     ),
     /** Looks after the conduit. */
     technician: defineTownsperson(

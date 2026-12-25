@@ -58,6 +58,7 @@ export type {
     EntityContext,
     EntityDef,
     Offer,
+    SmallTalk,
     Placement,
     Prop,
     PropDef,

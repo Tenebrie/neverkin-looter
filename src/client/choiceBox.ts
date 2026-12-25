@@ -1,7 +1,7 @@
 import { INTERACT } from './bindings.ts';
 import { create, markAsPanel } from './elements.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
-import type { EntityMenu, MenuAct } from './entityMenu.ts';
+import type { EntityMenu, MenuAct, MenuEntry } from './entityMenu.ts';
 import { isTyping } from './input.ts';
 
 /** Which choice a key goes to, from the one marked. Undefined if it is for something else. */
@@ -24,7 +24,7 @@ export function pickByDigit(code: string): number | undefined {
 
 /**
  * Shows what an entity asks, such as the level of a rift, or what someone in town says and offers. A
- * click or the number of an entry picks it at once. The arrows mark another one, and the key that opened
+ * click or the number of an entry picks it at once. Small talk is above the others and has no numbers. The arrows mark another one, and the key that opened
  * it, or Enter, picks what is marked, so pressing that key twice takes the usual one. Escape or walking
  * away closes it. The player can still move meanwhile.
  */
@@ -42,6 +42,8 @@ export function createChoiceBox(
     const name = create('name', panel);
     const list = create('entries', panel);
     let menu: EntityMenu | undefined;
+    /** From the top, with the small talk. */
+    let shownEntries: { entry: MenuEntry; button: HTMLElement }[] = [];
     let marked = 0;
     /** What was said last, in the world rather than here, so that the entries stay where they are. */
     let says: string | undefined;
@@ -50,11 +52,12 @@ export function createChoiceBox(
     const close = () => {
         box.hidden = true;
         menu = undefined;
+        shownEntries = [];
         says = undefined;
         shown = '';
     };
     const pick = (index: number) => {
-        const act = menu?.entries[index]?.act;
+        const act = shownEntries[index]?.entry.act;
         if (!act) return;
         if (act.type === 'answer') {
             says = act.text;
@@ -65,25 +68,27 @@ export function createChoiceBox(
     };
     const mark = (index: number) => {
         marked = index;
-        [...list.children].forEach((button, at) => {
-            const element = button as HTMLElement;
-            element.dataset.current = `${at === marked}`;
+        shownEntries.forEach(({ button }, at) => {
+            button.dataset.current = `${at === marked}`;
             // As bright as it gets, so that pointing at it changes nothing more.
-            const swipe = element.querySelector<HTMLElement>('.swipe');
+            const swipe = button.querySelector<HTMLElement>('.swipe');
             if (swipe) swipe.dataset.strength = at === marked ? '1' : '0.25';
         });
     };
-    const draw = ({ speaker, entries, usual }: EntityMenu) => {
+    const draw = ({ speaker, smallTalk = [], entries, usual }: EntityMenu) => {
         says = speaker?.says;
         // Too many to have their notes under them.
-        box.toggleAttribute('data-long', entries.length > MOST_SPACIOUS);
+        box.toggleAttribute('data-long', smallTalk.length + entries.length > MOST_SPACIOUS);
         name.hidden = speaker === undefined;
         name.textContent = speaker?.name ?? '';
         list.replaceChildren();
-        entries.forEach(({ label, note }, index) => {
+        shownEntries = [];
+        const add = (entry: MenuEntry, digit = '') => {
+            const { label, note } = entry;
+            const index = shownEntries.length;
             const button = document.createElement('button');
             const key = document.createElement('kbd');
-            key.textContent = DIGITS[index] ?? '';
+            key.textContent = digit;
             // The button reaches further than its paint, up to the next one, so that none is missed.
             const swipe = create('swipe', button);
             swipe.dataset.spot = 'swipe';
@@ -93,8 +98,12 @@ export function createChoiceBox(
             button.addEventListener('pointerenter', () => mark(index));
             button.addEventListener('click', () => pick(index));
             list.append(button);
-        });
-        mark(usual);
+            shownEntries.push({ entry, button });
+        };
+        for (const entry of smallTalk) add(entry);
+        if (smallTalk.length > 0) create('divider', list);
+        entries.forEach((entry, index) => add(entry, DIGITS[index]));
+        mark(smallTalk.length + usual);
     };
 
     const fill = (now: EntityMenu) => {
@@ -112,11 +121,11 @@ export function createChoiceBox(
             if (box.hidden || event.repeat || isTyping(event)) return;
             if (event.metaKey || event.ctrlKey) return;
             const { code } = event;
-            const moved = moveChoice(code, marked, menu?.entries.length ?? 0);
+            const moved = moveChoice(code, marked, shownEntries.length);
             const number = pickByDigit(code);
             if (code === 'Escape') close();
             else if (moved !== undefined) mark(moved);
-            else if (number !== undefined) pick(number);
+            else if (number !== undefined) pick((menu?.smallTalk?.length ?? 0) + number);
             else if (code === INTERACT.code || code === 'Enter') pick(marked);
             else return;
             event.stopImmediatePropagation();

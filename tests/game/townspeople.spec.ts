@@ -75,9 +75,9 @@ for (const renderer of ['three', 'flat'])
         await page.evaluate(() => {
             const def = window.game?.content.entities?.bartender;
             if (typeof def?.interact !== 'object') throw new Error('Nobody to talk to');
-            const { offers } = def.interact;
+            const { smallTalk = [] } = def.interact;
             const rumour = { label: 'Heard any rumours?', answers: 'The boat is late again.' };
-            def.interact = { ...def.interact, offers: [...offers, rumour] };
+            def.interact = { ...def.interact, smallTalk: [...smallTalk, rumour] };
         });
         const { x, y } = getPerson(game, 'bartender').position;
         getPlayer(game).position = { x, y: y + 2.5 };
@@ -102,6 +102,39 @@ for (const renderer of ['three', 'flat'])
         await expect(box).toBeHidden();
         await expect(says).toHaveCount(0);
     });
+
+test('small talk is above what the numbers pick, and the key twice takes the first of those', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const box = page.locator('#choice');
+    const { x, y } = getPerson(game, 'bartender').position;
+    getPlayer(game).position = { x, y: y + 2.5 };
+    const shelf = page.locator('#inventory .shelf');
+    const talk = async () => {
+        await expect(page.locator('#prompt')).toContainText('Talk');
+        await page.keyboard.press(INTERACT.code);
+        await expect(box).toBeVisible();
+    };
+    await talk();
+    await expect(box.locator('button')).toHaveText([/^Fancy/, /^1Buy/, /^2Goodbye/]);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: testInfo.outputPath('smallTalk.png') });
+    await page.keyboard.press('Digit2');
+    await expect(box).toBeHidden();
+    await expect(shelf).toBeHidden();
+    for (const key of ['Digit1', INTERACT.code]) {
+        await talk();
+        await page.keyboard.press(key);
+        await expect(shelf).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(shelf).toBeHidden();
+    }
+    await talk();
+    await page.keyboard.press('ArrowUp');
+    await expect(box.locator('[data-current=true]')).toContainText('Fancy');
+});
 
 test('walking away or saying goodbye ends it, and the menu never opens over it', async ({
     page,

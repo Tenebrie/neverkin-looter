@@ -70,6 +70,8 @@ export interface World {
      * about their own. None yet, if missing.
      */
     accounts?: Readonly<Record<number, Account>>;
+    /** Replaced, never changed. As usual, if missing. */
+    handling?: Handling;
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -208,6 +210,12 @@ export interface ActorInput {
     /** Answers to `incoming` events. The position is the one after this input. */
     verdicts?: readonly Verdict[];
 }
+
+/**
+ * How quickly players get going and stop, in units per second squared, in place of what their bodies say. For
+ * trying numbers out, see `game` in the terminal.
+ */
+export type Handling = Partial<Record<'acceleration' | 'braking', number>>;
 
 export function createWorld(seed = 0): World {
     return {

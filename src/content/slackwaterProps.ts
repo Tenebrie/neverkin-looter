@@ -89,8 +89,8 @@ export const slackwaterProps = {
     },
 
     /** Walls and furniture of the workshop, which one can walk into. */
-    workshopBack: { solid: { width: 7.9, depth: 0.7 } },
-    workshopSide: { solid: { width: 0.4, depth: 4 } },
+    workshopBack: { isTall: true, solid: { width: 7.9, depth: 0.7 } },
+    workshopSide: { isTall: true, solid: { width: 0.4, depth: 4 } },
     workshopBench: { solid: { width: 4, depth: 1.8 } },
     workshopTools: { solid: { width: 2.4, depth: 2.4 } },
     workshop: {
@@ -101,23 +101,28 @@ export const slackwaterProps = {
         model: { ...kit('tailorBarge'), light: { color: 0xffb890, intensity: 40, range: 9 } },
     },
     marketStallFood: {
+        isTall: true,
         solid: STALL,
         model: { ...kit('marketStallFood'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
     },
     marketStallParts: {
+        isTall: true,
         solid: STALL,
         model: { ...kit('marketStallParts'), light: { color: 0xffd8b0, intensity: 35, range: 8 } },
     },
     marketStallGreens: {
+        isTall: true,
         solid: STALL,
         model: { ...kit('marketStallGreens'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
     },
     curioStall: {
+        isTall: true,
         solid: { width: 2.4, depth: 2.3 },
         model: { ...kit('curioStall'), light: { color: 0xc4c8ff, intensity: 35, range: 8 } },
     },
     /** The bar, 11 m wide. Its light is the bar's own, and the terrace has more. */
     innsmouth: {
+        isTall: true,
         solid: { width: 11.2, depth: 4.6 },
         model: { ...kit('innsmouth'), light: { color: 0xffc890, intensity: 80, range: 9 } },
     },
@@ -139,12 +144,17 @@ export const slackwaterProps = {
     },
     /** The players' storage. */
     luggageOffice: {
+        isTall: true,
         solid: { width: 3.7, depth: 1.9 },
         model: { ...kit('luggageOffice'), light: { color: 0xe0f0b0, intensity: 30, range: 7 } },
     },
-    deckhouse: { solid: CABIN, model: { ...kit('deckhouse'), light: warmWindows } },
-    containerHome: { solid: CABIN, model: { ...kit('containerHome'), light: warmWindows } },
-    doorsHome: { solid: CABIN, model: { ...kit('doorsHome'), light: warmWindows } },
+    deckhouse: { isTall: true, solid: CABIN, model: { ...kit('deckhouse'), light: warmWindows } },
+    containerHome: {
+        isTall: true,
+        solid: CABIN,
+        model: { ...kit('containerHome'), light: warmWindows },
+    },
+    doorsHome: { isTall: true, solid: CABIN, model: { ...kit('doorsHome'), light: warmWindows } },
     bench: { solid: 0.5, model: kit('bench') },
     bucketPlants: { solid: 0.55, model: kit('bucketPlants') },
     toyBoat: { solid: 0.55, model: kit('toyBoat') },
@@ -154,7 +164,7 @@ export const slackwaterProps = {
         model: { ...kit('riftGate'), light: { color: 0xff9a40, intensity: 12, range: 6 } },
     },
     /** A mast of the gate and its strut, 1.6 to either side of its middle and 0.8 behind it. */
-    riftGatePost: { solid: { width: 0.5, depth: 2.2 } },
+    riftGatePost: { isTall: true, solid: { width: 0.5, depth: 2.2 } },
 
     /** Behind the market, for the choir of `frogChoir.ts`. */
     choirRaft: { model: kit('choirRaft') },
@@ -167,6 +177,6 @@ export const slackwaterProps = {
     citySouthDecks: { model: { ...kit('citySouthDecks'), light: cityLamp } },
     canalBloom: { model: kit('canalBloom') },
     /** Its gate, which is on a deck. */
-    closedGate: { solid: { width: 2.2, depth: 0.5 } },
+    closedGate: { isTall: true, solid: { width: 2.2, depth: 0.5 } },
     closedBridge: { model: { ...kit('closedBridge'), light: cityLamp } },
 } satisfies Record<string, PropDef>;

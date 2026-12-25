@@ -117,6 +117,29 @@ it.each<[string, (time: number) => [number, number]]>([
     expect(most, `at ${at.toFixed(2)} s, in a run ${run.toFixed(2)}`).toBeLessThan(0.35);
 });
 
+/** The furthest that a hoof on the ground slides in a frame while she sets off and stops again. */
+function measureSlip(startsAt: number, seconds: number) {
+    const { go } = setup();
+    for (let i = 0; i < 60 + startsAt; i++) go(0, 0);
+    let [before, speed, most] = [go(0, 0), 0, 0];
+    for (let i = 0; i < (seconds + 0.6) * 60; i++) {
+        // As fast as she speeds up and stops in the game.
+        speed = i < seconds * 60 ? Math.min(7, speed + 45 * STEP) : Math.max(0, speed - 80 * STEP);
+        const now = go(speed, 0);
+        now.forEach((hoof, leg) => {
+            const last = before[leg] ?? hoof;
+            if (hoof.y < 0.015 && last.y < 0.015)
+                most = Math.max(most, Math.hypot(hoof.x - last.x, hoof.z - last.z));
+        });
+        before = now;
+    }
+    return most;
+}
+it('sets off and stops without a hoof that slides, whatever moment of her stride it is', () => {
+    const slips = Array.from({ length: 24 }, (_, index) => measureSlip(index, 0.1 + index * 0.04));
+    expect(Math.max(...slips)).toBeLessThan(0.06);
+});
+
 it('settles after a run, with all hooves down, and stays put', () => {
     const { go } = setup();
     for (let i = 0; i < 97; i++) go(7, 1);

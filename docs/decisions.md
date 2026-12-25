@@ -64,6 +64,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   overlap, and don't look at what stands on them. Whatever appears rather than walks, such as a saved
   item or a returning player, goes through `Ground.findSpot`, so the map can change without a
   migration.
+- **A leap knows where it lands before it sets off.** `carries: { by: 'leap' }` asks `landing.ts` for the closest
+  spot with room, passes over what is solid on the way there, and keeps the spot free, as monsters step out
+  of it. Nothing can be leapt over that is wide or has `isTall`, so mark houses, stalls and walls with it. Water isn't leapt over either.
+- **Speeding up and braking are two numbers,** as turning should stay crisp while setting off is soft. Bodies
+  have their own, and `game acceleration` and `game braking` try others. They belong to the world rather than to
+  `tune`, because the server and the prediction of every client have to move players the same way.
 - **`town.ts` lists each deck once, with what stands on it,** measured from the deck's middle and turned
   with it, see `deckLayout.ts`.
 - **Projectiles aren't entities.** A throw is a warning and a picture, until something can block or
@@ -548,6 +554,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   which every client works out by itself.
 - **Legs stand on the ground by themselves.** Feet stay where they are in the world and step after the body,
   and running takes over from a move's legs unless the move keeps them.
+- **A gait only says where feet would be.** `striding.ts` starts each stride from where the foot really stood, so
+  that nobody's feet jump or slide as they set off, turn or stop.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
   where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments
   of their own.

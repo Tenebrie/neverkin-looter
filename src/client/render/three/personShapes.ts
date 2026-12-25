@@ -45,6 +45,8 @@ export type PersonPart =
     /** From the hip or the knee, down. */
     | 'thigh'
     | 'shin'
+    /** What turns around the ankle, measured from the knee as well. */
+    | 'foot'
     /** Of a deer, see `hoofGarments.ts` and `beastGarments.ts`. People have neither. */
     | 'hoof'
     | 'beastBack';
@@ -277,6 +279,7 @@ const PARTS: readonly PersonPart[] = [
     'lowerArm',
     'thigh',
     'shin',
+    'foot',
 ];
 
 /** Someone dressed: the shape of each part, what of it shines, and what hangs loose. */

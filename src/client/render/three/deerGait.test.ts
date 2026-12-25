@@ -19,8 +19,8 @@ function goOn(pace: number, sideways = 0) {
             ...placeHoof(
                 stride,
                 lands,
-                { run, length, size: SIZE, isHind: leg > 1 },
-                { along: 0, lift: 0 },
+                { run, order: run, length, size: SIZE, isHind: leg > 1 },
+                { along: 0, lift: 0, swing: undefined },
             ),
         }));
         return { stride, came: stride * length, hooves };

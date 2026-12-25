@@ -55,6 +55,7 @@ export interface Session {
         | 'rift'
         | 'openRiftLevel'
         | 'accounts'
+        | 'handling'
     >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
@@ -322,6 +323,10 @@ export function createSession(
         }
         if (message.type === 'openRiftLevel') {
             world.openRiftLevel = message.level;
+            return;
+        }
+        if (message.type === 'handling') {
+            world.handling = message.handling;
             return;
         }
         if (message.type === 'reportSaved') {

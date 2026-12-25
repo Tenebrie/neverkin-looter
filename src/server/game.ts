@@ -215,6 +215,8 @@ interface Player extends Seat {
     rift: Rift | null;
     /** As last sent, or 1, which clients start from. */
     openRiftLevel: number;
+    /** As last sent, if ever. */
+    handling?: World['handling'];
     /** The smallest backlog during the current window, and how many ticks of it remain. */
     lowestBacklog: number;
     windowLeft: number;
@@ -937,7 +939,7 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops, ties, accounts } = world;
+        const { tick, rift, plainEntities, drops, ties, accounts, handling } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -954,6 +956,10 @@ export function createGame(
             if (player.openRiftLevel !== openRiftLevel) {
                 player.openRiftLevel = openRiftLevel;
                 sendJson(player, { type: 'openRiftLevel', level: openRiftLevel });
+            }
+            if (player.handling !== handling) {
+                player.handling = handling;
+                sendJson(player, { type: 'handling', handling: handling ?? {} });
             }
             const own = world.actors.find(({ id }) => id === player.id);
             const actors = world.actors.filter(

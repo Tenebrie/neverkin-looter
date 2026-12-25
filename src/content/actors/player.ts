@@ -13,7 +13,8 @@ export const player = defineActor({
     body: humanBody,
     radius: 0.5,
     moveSpeed: 7,
-    acceleration: 120,
+    acceleration: 45,
+    braking: 80,
     maxHealth: 100,
     stats: { attackDamage: 2, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
     // The last two are here to try out longer skills.

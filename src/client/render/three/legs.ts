@@ -81,6 +81,9 @@ const TELEPORT = 1.2;
 /** How soon a foot in the air gets to where it belongs, per second. */
 const LOOSE = 22;
 
+/** Higher than this, a foot isn't on the ground, in metres before `size`. */
+const IN_THE_AIR = 0.02;
+
 const NOWHERE_ELSE = { x: 0, z: 0 };
 
 /** Where a foot is, on the ground as seen from the body: x ahead and z to the right. */
@@ -142,14 +145,19 @@ export function createFooting(spots: readonly { x: number; z: number }[]) {
 
     return {
         feet: feet as readonly Readonly<Foot>[],
-        /** Puts a foot down where it is now, as seen from the body, such as at the end of a run. */
-        put(index: number, x: number, z: number, { turn, size, ...body }: Stand): void {
-            const foot = placed[index];
-            if (!foot) return;
+        /**
+         * Has a foot where it is now, as seen from the body, such as at the end of a run. In the air, it is on its
+         * way to where it belongs.
+         */
+        put(index: number, { x, z, lift }: Foot, { turn, size, ...body }: Stand): void {
+            const [foot, shown] = [placed[index], feet[index]];
+            if (!foot || !shown) return;
+            Object.assign(shown, { x, z, lift });
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
             foot.x = body.x + (x * cos + z * sin) * size;
             foot.z = body.z + (z * cos - x * sin) * size;
-            foot.step = 1;
+            foot.step = lift > IN_THE_AIR ? 0 : 1;
+            [foot.fromX, foot.fromZ, foot.high] = [foot.x, foot.z, STEP.height];
             isPlaced = true;
         },
         /** Moves on by a frame. `targets` are where a move wants the feet, in the order of `spots`. */

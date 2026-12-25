@@ -20,7 +20,7 @@ export interface Action {
     elapsed: number;
     /** Whether the wind-up is over and it has taken effect. */
     executed: boolean;
-    /** The ground position aimed at when it began, or up to now if it still follows the aim. */
+    /** The ground position aimed at when it began, or up to now if it still follows the aim. Of a leap, the landing. */
     aim: Vec2;
     /** The ally aimed at, see `ActorInput.ally`. */
     ally?: number;
@@ -34,6 +34,7 @@ export interface Action {
 /** Whether a skill carries its user along while they go on facing their aim, as when they walk. */
 export const goesSideways = ({ carries }: Pick<SkillDef, 'carries'>): boolean =>
     carries?.by === 'return' ||
+    carries?.by === 'leap' ||
     (carries?.by === 'dash' && carries.steering !== 'none' && carries.steering.by === 'moving');
 
 /** Called when a skill takes effect, with how many ticks late that is. */

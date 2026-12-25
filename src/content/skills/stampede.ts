@@ -24,7 +24,7 @@ export const stampede = definePlayerSkill({
     vfx: {
         trail: 'hooves',
         strike: { material: 'hoof' },
-        variants: { crash: { explosion: 'slam' } },
+        variants: { crash: { explosion: 'slam' }, halt: { explosion: 'slam' } },
     },
     section: 'power',
 
@@ -105,6 +105,10 @@ export const stampede = definePlayerSkill({
             }
             return;
         }
+        // Every charge ends with her hooves in the ground, which is what throws them.
+        const ahead = toVector(user.facing, 0.9);
+        const { x, y } = user.position;
+        ctx.show({ x: x + ahead.x, y: y + ahead.y }, 1.3, { variant: 'halt' });
         for (const { target } of carried) {
             ctx.push(target, toVector(user.facing, toss), 0.2);
             ctx.give(target, 'airborne');

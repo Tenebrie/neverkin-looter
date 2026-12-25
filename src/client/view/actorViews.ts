@@ -181,7 +181,8 @@ function getGlow(content: Content, { buffs }: Actor): ActorView['glow'] {
 /** How high everyone is. Buffs of others come without their time, so it is measured here. */
 function createLifts(content: Content) {
     interface Lift {
-        startedAt: number;
+        /** When it was thrown into the air. Undefined unless it still is. */
+        startedAt: number | undefined;
         height: number;
         updatedAt: number;
         /** How far it still goes up from a jolt. */
@@ -201,7 +202,7 @@ function createLifts(content: Content) {
         update(actor: Actor, time: number): number {
             const { id, buffs } = actor;
             const lift = lifts.get(id) ?? {
-                ...{ startedAt: time, height: 0, updatedAt: time, toRise: 0, jolted: 0 },
+                ...{ startedAt: undefined, height: 0, updatedAt: time, toRise: 0, jolted: 0 },
             };
             const jolted = getJolted(buffs);
             if (jolted > lift.jolted) lift.toRise = LIFT.jolt;
@@ -215,15 +216,23 @@ function createLifts(content: Content) {
                 lift.toRise -= rise;
                 const height = rise > 0 ? lift.height + rise : lift.height - fallen;
                 if (height > 0 || jolted > 0)
-                    lifts.set(id, { ...lift, height: Math.max(0, height), updatedAt: time });
+                    lifts.set(id, {
+                        ...lift,
+                        startedAt: undefined,
+                        height: Math.max(0, height),
+                        updatedAt: time,
+                    });
                 else lifts.delete(id);
                 return Math.max(0, height);
             }
             // Up and down again, for as long as the buff lasts.
             const ticks = toTicks(getBuffDef(content, buff).seconds ?? 1);
-            const progress = Math.min(1, (time - lift.startedAt) / ticks);
+            // Whoever is still coming down starts from where they are on the way up.
+            const already = Math.asin(Math.min(1, lift.height / LIFT.height)) / Math.PI;
+            const startedAt = lift.startedAt ?? time - already * ticks;
+            const progress = Math.min(1, (time - startedAt) / ticks);
             const height = Math.sin(Math.PI * progress) * LIFT.height;
-            lifts.set(id, { ...lift, height, updatedAt: time });
+            lifts.set(id, { ...lift, startedAt, height, updatedAt: time });
             return Math.max(0, height);
         },
 

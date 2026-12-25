@@ -82,7 +82,7 @@ function createSlippers(): Garment {
     const laces = [-0.31, -0.23, -0.15].map((y) =>
         createBand(y, 0.018, [0.05, 0.068, 0.056], PEARL, 7),
     );
-    return { ...heels, add: { shin: [...(heels.add?.shin ?? []), ...laces] } };
+    return { ...heels, add: { ...heels.add, shin: [...(heels.add?.shin ?? []), ...laces] } };
 }
 
 type Hair = PersonLook['hair'];

@@ -23,6 +23,9 @@ export interface LegTimes {
     walk: number;
 }
 
+/** Where a stride is as she sets off: her hind legs push, and her front ones come up. */
+export const SETS_OFF = 0.12;
+
 /** What her body does in a run: how high it goes, how far it tips and bends, and how low it is on average. */
 const BODY = { low: 0.065, bounce: 0.04, tip: 0.075, bend: 0.17 };
 
@@ -43,28 +46,40 @@ export interface HoofPlace {
     /** Along the way that she goes. */
     along: number;
     lift: number;
+    /** How far it has come through the air, from 0 to 1. Undefined on the ground. */
+    swing: number | undefined;
 }
 
 /**
  * Where a hoof is at some part of the stride. On the ground, it goes back exactly as fast as she goes ahead, so
- * that it stands still in the world. `size` is how much larger she is than her measures.
+ * that it stands still in the world. `order` is whose turn it is, from 0 for that of a walk to 1 for that of a run:
+ * it may change only slowly, or else hooves would have their turn twice. `size` is how much larger she is than
+ * her measures.
  */
 export function placeHoof(
     stride: number,
     { run: runs, walk: walks }: LegTimes,
-    { run, length, size, isHind }: { run: number; length: number; size: number; isHind: boolean },
+    {
+        run,
+        order,
+        length,
+        size,
+        isHind,
+    }: { run: number; order: number; length: number; size: number; isHind: boolean },
     out: HoofPlace,
 ): HoofPlace {
     const { sweep, follow, lift } = GAIT;
     /** The part of the stride that it stands. */
     const stands = (sweep * size) / length;
-    const since = (((stride - mix(walks, runs, run)) % 1) + 1) % 1;
+    const since = (((stride - mix(walks, runs, order)) % 1) + 1) % 1;
     if (since < stands) {
         out.along = sweep * (0.5 - since / stands);
         out.lift = 0;
+        out.swing = undefined;
         return out;
     }
     const part = (since - stands) / (1 - stands);
+    out.swing = part;
     // It leaves and lands moving back, as it does in between, so it swings out behind her and reaches ahead.
     const speed = -sweep * ((1 - stands) / stands) * follow;
     const [two, three] = [part * part, part * part * part];

@@ -304,6 +304,14 @@ describe('the player', () => {
         expect(game.speed).toBe(1);
     });
 
+    it('has players get going and stop as quickly as told, until told otherwise', () => {
+        client.run('game acceleration 30');
+        client.run('game braking 60');
+        expect(game.world.handling).toEqual({ acceleration: 30, braking: 60 });
+        expect(client.run('game acceleration')).toContain('as usual');
+        expect(game.world.handling).toEqual({ braking: 60 });
+    });
+
     it('gets buffs, another class and ready skills', () => {
         client.run('buff bless 3');
         expect(client.getActor().buffs['blessed']?.stacks).toBe(3);

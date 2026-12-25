@@ -9,7 +9,7 @@ import { getScale, getTurn } from './entities.ts';
 import type { Outline } from './rectangles.ts';
 import { toLocal, toOutline } from './rectangles.ts';
 import type { Rift } from './rift.ts';
-import type { Vec2, World } from './world.ts';
+import type { Handling, Vec2, World } from './world.ts';
 
 /** How to get somewhere. */
 export interface Route {
@@ -36,6 +36,10 @@ export interface Ground {
      * appears there rather than walking there.
      */
     findSpot(position: Vec2, radius: number): Vec2;
+    /** Whether nobody gets over what is here, however they leap: water, a wall, or something tall. */
+    stopsLeaps(position: Vec2): boolean;
+    /** See `World.handling`. */
+    readonly handling?: Handling | undefined;
     /** Undefined if there is no way, or it is very long. */
     route(from: Vec2, to: Vec2, radius: number): Route | undefined;
 }
@@ -46,6 +50,8 @@ interface Solid {
     /** Of a rectangle, how far its corners are from its middle. */
     radius: number;
     outline?: Outline;
+    /** See `PropDef.isTall`. */
+    isTall?: boolean | undefined;
 }
 
 /** How to get a body out of something: which way, with a length of 1, and how far. */
@@ -124,12 +130,14 @@ function leaveRectangle(
 }
 
 /** What decides where one can walk. */
-type Place = Pick<World, 'plainEntities'> & { rift: Pick<Rift, 'dungeon' | 'props'> | null };
+type Place = Pick<World, 'plainEntities' | 'handling'> & {
+    rift: Pick<Rift, 'dungeon' | 'props'> | null;
+};
 
 /** `maze` can be passed in to keep the routes it already knows. */
 export function createGround(
     content: Content,
-    { rift, plainEntities }: Place,
+    { rift, plainEntities, handling }: Place,
     maze = rift ? createMaze(rift.dungeon) : undefined,
 ): Ground {
     const dungeon = rift?.dungeon;
@@ -146,10 +154,12 @@ export function createGround(
             const def = defs[thing.kind];
             if (def?.solid === undefined) return [];
             const scale = getScale(def, thing);
-            if (typeof def.solid === 'number') return [{ position, radius: def.solid * scale }];
+            const isTall = 'isTall' in def && def.isTall;
+            if (typeof def.solid === 'number')
+                return [{ position, radius: def.solid * scale, isTall }];
             const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
             const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
-            return [{ position, radius: Math.hypot(width, depth) / 2, outline }];
+            return [{ position, radius: Math.hypot(width, depth) / 2, outline, isTall }];
         });
     const { room } = content;
     const decks = room.decks && decksOf(room.decks);
@@ -245,6 +255,16 @@ export function createGround(
             );
         },
 
+        stopsLeaps(position) {
+            const isInDungeon = dungeon !== undefined && isInside(dungeon, position);
+            if (isInDungeon ? maze?.isWall(position) : !ground.isOpen(position)) return true;
+            return (isInDungeon ? dungeonSolids : roomSolids).some(
+                (solid) => solid.isTall && findWayOut(solid, position, 0) !== undefined,
+            );
+        },
+
+        handling,
+
         findSpot(position, radius) {
             const body = { position: { ...position }, velocity: { x: 0, y: 0 } };
             ground.confine(body, radius);
@@ -295,15 +315,16 @@ function decksOf(defs: readonly Deck[]): Decks {
 /** Keeps the ground until something about it changes, and the routes for as long as the dungeon. */
 export function createGroundSource(
     content: Content,
-): (world: Pick<World, 'rift' | 'plainEntities'>) => Ground {
+): (world: Pick<World, 'rift' | 'plainEntities' | 'handling'>) => Ground {
     let dungeon: Dungeon | undefined;
     let maze: Maze | undefined;
     let entities: World['plainEntities'] | undefined;
     let ground: Ground | undefined;
     return (world) => {
-        const { rift, plainEntities } = world;
+        const { rift, plainEntities, handling } = world;
         const isSameDungeon = rift?.dungeon === dungeon;
-        if (ground && isSameDungeon && plainEntities === entities) return ground;
+        const isSame = isSameDungeon && plainEntities === entities;
+        if (ground && isSame && ground.handling === handling) return ground;
         if (!isSameDungeon) {
             dungeon = rift?.dungeon;
             maze = dungeon && createMaze(dungeon);
@@ -400,6 +421,9 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     };
 
     return {
+        /** Whether this is in a wall, rather than on the floor or in a pillar. */
+        isWall: ({ x, y }: Vec2): boolean => !'.o'.includes(at(columnOf(x), rowOf(y))),
+
         pushFromWalls(body: { position: Vec2; velocity: Vec2 }, radius: number): void {
             const { position } = body;
             leaveWall(position);

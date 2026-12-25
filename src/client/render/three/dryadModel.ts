@@ -13,7 +13,9 @@ import { createArmMover } from './arms.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
 import type { HoofPlace } from './deerGait.ts';
-import { bendBack, getRun, getStrideLength, moveBody, placeHoof } from './deerGait.ts';
+import { bendBack, getRun, getStrideLength, moveBody, placeHoof, SETS_OFF } from './deerGait.ts';
+import type { StridePlace } from './striding.ts';
+import { createStriding } from './striding.ts';
 import { ramp } from './loftShapes.ts';
 import type { Stance } from './moves/mover.ts';
 import { getDrumBeat } from './moves/mover.ts';
@@ -85,6 +87,11 @@ const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
  * ahead of a moving body they are put, in seconds.
  */
 const FOOTWORK = { ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
+
+/** Standing still for longer than this is a stop, in seconds. */
+const PAUSE = 0.03;
+/** How quickly her hooves go from the order of a walk to that of a run, per second. */
+const REORDER = 2.5;
 
 /** Where her legs are, and when each lands, see `deerGait.ts`: front left and right, then hind left and right. */
 const LEGS = [
@@ -280,6 +287,10 @@ const createDryadOf =
         // Her hooves, which stay where they are while she stands.
         const spots = legs.map(({ x, z }) => ({ x: x + deer.position.x, z }));
         const footing = createFooting(spots);
+        const striding = createStriding(spots.length);
+        /** Since she last moved, in seconds. */
+        let still = Infinity;
+        const strides: StridePlace = { x: 0, z: 0, lift: 0, swing: undefined };
         const stand: Stand = { x: 0, z: 0, turn: 0, size: SIZE };
         const turning = createTurning(body);
         const going = { x: 0, z: 0 };
@@ -346,11 +357,13 @@ const createDryadOf =
         const flick = { at: -Infinity, next: 1.5, count: 0 };
         let last: { x: number; z: number } | undefined;
         let stride = 0;
+        /** Whose turn it is among her hooves, see `placeHoof`. She sets off as if to run. */
+        let order = 1;
         /** How much ground the current one covers. */
         let length = getStrideLength(0, 0);
         /** Where each hoof was last, as seen from the deer. */
         const hooves = legs.map(({ x, z }) => new THREE.Vector3(x, 0, z));
-        const gait: HoofPlace = { along: 0, lift: 0 };
+        const gait: HoofPlace = { along: 0, lift: 0, swing: undefined };
         /** Where she is going, seen from where she looks. Together at most 1, at full speed. */
         let ahead = 0;
         let aside = 0;
@@ -409,11 +422,14 @@ const createDryadOf =
                 aside += (Math.sin(direction) * effort - aside) * soften;
                 pace = Math.min(1, Math.hypot(ahead, aside));
                 if (isWalking) {
+                    if (still > PAUSE) [stride, order] = [SETS_OFF, 1];
                     const part = Math.abs(Math.sin(direction));
                     length = getStrideLength(getRun(pace), part);
                     stride = (stride + distance / length) % 1;
                 }
+                still = isWalking ? 0 : still + step;
                 const run = getRun(pace);
+                if (isWalking) order += (run - order) * (1 - Math.exp(-step * REORDER));
                 const motionOfBody = moveBody(stride, pace, run);
                 bendTo(motionOfBody.bend * (cloths.length > 0 ? BEND_UNDER_CLOTH : 1));
                 // How the deer speeds up, slows down and turns, as she feels it: forward and to her right.
@@ -474,7 +490,8 @@ const createDryadOf =
                 fromGround.multiplyMatrices(figure.matrix, deer.matrix).invert();
 
                 Object.assign(stand, { x, z, turn: facing });
-                const isPlanted = pace < 0.12;
+                // A hiccup of a frame or two isn't a stop.
+                const isPlanted = still > PAUSE;
                 /** On her hind legs she steps rather than runs. */
                 const isBoxing = stance.drum > 0.5;
                 const stepsOf = (isHind: boolean, side: number) => {
@@ -506,22 +523,29 @@ const createDryadOf =
                     const at = footing.feet[index];
                     if (!at) continue;
                     hoof.set(at.x, at.lift, at.z);
+                    let lifted = 0;
                     const isGrounded = targets[index]?.isLoose === false;
-                    if (isGrounded) hoof.multiplyScalar(SIZE).applyMatrix4(fromGround);
-                    else {
+                    if (isGrounded) {
+                        hoof.multiplyScalar(SIZE).applyMatrix4(fromGround);
+                        striding.release(index);
+                    } else {
                         // In the air, it goes along with her, but a run is on the ground.
                         hoof.applyMatrix4(toDeer);
-                        placeHoof(stride, lands, { run, length, size: SIZE, isHind }, gait);
+                        placeHoof(stride, lands, { run, order, length, size: SIZE, isHind }, gait);
                         const spot = spots[index] ?? { x: 0, z: 0 };
                         const along = gait.along / Math.max(0.01, pace);
-                        runningTo
-                            .set(spot.x + ahead * along, gait.lift, spot.z + aside * along)
-                            .multiplyScalar(SIZE)
-                            .applyMatrix4(fromGround);
-                        hoof.lerp(
-                            runningTo,
-                            ramp(pace, 0.04, 0.14) * (1 - ramp(stance.rise, 0, 0.1)),
-                        );
+                        strides.x = spot.x + ahead * along;
+                        strides.z = spot.z + aside * along;
+                        strides.lift = gait.lift;
+                        strides.swing = gait.swing;
+                        const {
+                            x: toX,
+                            z: toZ,
+                            lift,
+                        } = striding.update(...([index, strides, at, stand, step] as const));
+                        runningTo.set(toX, lift, toZ).multiplyScalar(SIZE).applyMatrix4(fromGround);
+                        lifted = lift;
+                        hoof.lerp(runningTo, isPlanted ? 0 : 1 - ramp(stance.rise, 0, 0.1));
                     }
                     // However suddenly she starts, stops or turns around.
                     const furthest = (HOOF_SPEED.least + HOOF_SPEED.perSpeed * speed) * step;
@@ -556,7 +580,7 @@ const createDryadOf =
                     hoof.y -= THIGH;
                     hoof.applyEuler(leg.thigh.rotation).add(leg.thigh.position);
                     hoof.applyMatrix4(deer.matrix);
-                    footing.put(index, hoof.x, hoof.z, stand);
+                    footing.put(index, { x: hoof.x, z: hoof.z, lift: lifted }, stand);
                 }
                 // Running leaves her breathing deeper and faster for a while.
                 motion.winded +=

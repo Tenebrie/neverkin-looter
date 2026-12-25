@@ -181,8 +181,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     radius: number;
     /** Units per second. */
     moveSpeed: number;
-    /** Units per second squared. Also used for stopping and turning. */
+    /** How quickly it gets going, in units per second squared. */
     acceleration: number;
+    /** The same for stopping, slowing down and turning. As its `acceleration`, if missing. */
+    braking?: number;
     /**
      * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
      * it faces where the skill goes, unless the skill `hitsAllAround`. Without this, it faces there
@@ -259,7 +261,7 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
 }
 
 /** What a body decides about whoever has it. */
-type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'maxHealth';
+type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'braking' | 'maxHealth';
 
 /**
  * What a player can be, whatever their body. Together with a body it makes an `ActorDef`, see
@@ -331,6 +333,16 @@ export interface ReturnDef {
     by: 'return';
     /** Key into `Content.buffs`. */
     to: BuffName;
+}
+
+/**
+ * Over anything that isn't tall, for as long as the skill recovers. Where they land is settled as they set off,
+ * and kept free for them, see `findLanding`. They go on facing their aim.
+ */
+export interface LeapDef {
+    by: 'leap';
+    /** How far, if there is room there. */
+    distance: number;
 }
 
 /**
@@ -406,7 +418,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
     aimBy?: 'movement';
     /** Carries the user along once it takes effect, instead of letting them walk and turn. */
-    carries?: DashDef<Values> | ReturnDef;
+    carries?: DashDef<Values> | LeapDef | ReturnDef;
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
     /**
@@ -472,11 +484,12 @@ function composeActorDef(
     const known = composed.get(classDef)?.get(body)?.[gender];
     if (known) return known;
     const { look = { color: 0xffffff } } = classDef;
-    const { radius, moveSpeed, acceleration, maxHealth, height, models } = body;
+    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models } = body;
     const model = models?.[kind]?.[gender] ?? models?.[kind]?.female;
     const def: ActorDef = {
         ...classDef,
         ...{ body, radius, moveSpeed, acceleration, maxHealth },
+        ...(braking !== undefined && { braking }),
         ...(model !== undefined && { model: { ...look, name: model, height } }),
     };
     const byBody = composed.get(classDef) ?? new WeakMap<ClassBodyDef, ByGender>();

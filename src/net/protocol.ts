@@ -3,7 +3,7 @@ import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
 import type { SkillChoice } from '../sim/skillChoice.ts';
 import { OPEN_SLOTS } from '../sim/skillChoice.ts';
-import type { ActorInput, Gender, SkillSlot, Vec2 } from '../sim/world.ts';
+import type { ActorInput, Gender, Handling, SkillSlot, Vec2 } from '../sim/world.ts';
 import { GENDERS } from '../sim/world.ts';
 import { toCharacterName } from './characterName.ts';
 import type { Message } from './connection.ts';
@@ -154,6 +154,8 @@ export type ServerMessage =
     | { type: 'riftStatus'; status: RiftStatus }
     /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
     | { type: 'openRiftLevel'; level: number }
+    /** See `World.handling`, when it has changed. */
+    | { type: 'handling'; handling: Handling }
     /** The name a report is kept under, or null if it wasn't kept. */
     | { type: 'reportSaved'; name: string | null }
     /**

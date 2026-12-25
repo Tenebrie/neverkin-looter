@@ -60,6 +60,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run photograph -- <scene.mjs>`: pictures of the game. The `photographer` agent writes scenes.
 - `npm run icons`: icons as they look on skill and buff tiles.
 - `npm run images -- [item kinds]`: item images from a local model. The `illustrator` agent runs it.
+- `npm run images:choose -- <runs>`: a page where the user chooses between old and new pictures.
 - `npm run models:sheet -- <glb files>`: how 3D models look in the game, and what is wrong with their
   meshes. Use `--inspect` on generated ones.
 - `npm run models:flicker -- [glb files]`: where our own models flicker, as two of their surfaces lie in

@@ -4,7 +4,7 @@ export const pointedHat = defineItem({
     name: 'Pointed Hat',
     flavor: 'The witch’s own. It has seen better days, and it bends at the tip.',
     image: {
-        alt: 'A tall, wide-brimmed witch’s hat of faded dark purple felt, patched and mended with visible stitches, its pointed tip bent over to the left.',
+        alt: 'A tall, wide-brimmed witch’s hat of faded dark purple felt, patched and mended with visible stitches, standing upright and seen straight from the front, its wide brim level, its pointed tip bent over to the left.',
         style: 'facetedFantasy',
         seed: 30,
         size: 512,

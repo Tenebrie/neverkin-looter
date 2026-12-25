@@ -18,7 +18,7 @@ export const bartendersOutfit = defineOutfit({
         bartendersSleeveGarters: {
             name: 'Sleeve Garters',
             wornOn: 'hands',
-            alt: 'A pair of short white shirt cuffs, rolled up, each held by a dark elastic garter with a brass clasp that keeps the sleeve out of the drinks.',
+            alt: 'A pair of loose tubes of white shirt cloth, open at both ends, each gathered in the middle by a wide wine-red elastic band with a brass clasp.',
             wornModel: { name: 'sleeveGarters', color: 0x5a2430, trim: 0xa8874a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },

@@ -37,7 +37,7 @@ export const couriersOutfit = defineOutfit({
         couriersRunners: {
             name: 'Runners',
             wornOn: 'feet',
-            alt: 'A pair of worn running shoes, their soles glued back on.',
+            alt: 'A pair of worn running shoes with plain, smooth sides of patched teal mesh, without any stripes, letters or logo, a band of reflective tape around each heel, their soles glued back on.',
             wornModel: { name: 'runners', color: 0x3f6e6c, trim: 0xb0aa9a },
             picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },

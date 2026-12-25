@@ -30,7 +30,7 @@ export const gardenersOutfit = defineOutfit({
         gardenersBaskets: {
             name: 'Baskets',
             wornOn: 'back',
-            alt: 'A pack saddle with a pair of panniers: a curved linen saddle pad with a large round willow basket on each side, full of green seedlings and sprigs of herbs, held by leather straps with wooden buttons.',
+            alt: 'A pack saddle with a pair of panniers: a curved linen saddle pad with one large, round, brown wicker basket hanging on the near side, woven of willow and wide open at the top, and an identical wicker basket on the far side. Both baskets overflow with green seedlings and sprigs of herbs, and hang from leather straps with wooden buttons.',
             wornModel: { name: 'baskets', color: 0x9a7a4c, trim: 0x6f7d5a },
             picture: { style: 'facetedFantasy', seed: 41, size: 512 },
         },

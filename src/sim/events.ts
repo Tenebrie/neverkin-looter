@@ -124,6 +124,8 @@ export type SimEvent =
           rarity: Rarity | 'unique';
           position: Vec2;
       }
+    /** A player used something on this item, by its id, and changed it, see `CraftDef`. */
+    | { type: 'craft'; actor: number; item: number; position: Vec2 }
     /** A player's experience reached the next level, or more than one at once. */
     | { type: 'levelUp'; actor: number; from: number; level: number; position: Vec2 }
     | { type: 'death'; actor: number; kind: string; position: Vec2 };

@@ -389,6 +389,8 @@ export function rollItem(
     { full = false, wanted = [] }: { full?: boolean; wanted?: readonly string[] } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
+    // They are all alike, so that they stack.
+    if (def.craft) return { kind };
     const wornOn = wornOnOf(def);
     const random = (count: number) => Math.min(count - 1, Math.floor(getNextFloat(rng) * count));
     const pick = <T>(list: readonly T[]): T | undefined =>

@@ -99,11 +99,12 @@ type Who = Pick<Actor, 'name' | 'body' | 'gender' | 'chosenSkills'>;
 const readWho = (text: string): Who => (text === '' ? {} : (JSON.parse(text) as Who));
 
 /** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
-function describeRolls({ level, affixes, name }: Item, state?: ItemState): string {
+function describeRolls({ level, affixes, name, count }: Item, state?: ItemState): string {
     const rolls = {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count }),
         ...(state && { state }),
     };
     return Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';

@@ -85,6 +85,9 @@ export function describeEventEffects(
             const [theme, radius] = [getRarityTheme(event.rarity), BET_RADIUS[event.rarity]];
             return [{ style: 'reveal', theme, position: at, radius, follow }];
         }
+        // Only whoever does it sees it, in the bag.
+        case 'craft':
+            return [];
         case 'levelUp': {
             const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };
             const at = actors.get(event.actor)?.position ?? event.position;

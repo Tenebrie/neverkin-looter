@@ -9,7 +9,11 @@ import { expect, test } from './fixtures.ts';
 
 /** Fixed prices, whatever the live ones are. The client gets the same in `openShop`. */
 const worth = { common: 10, magic: 20, rare: 60, legendary: 200 };
-test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth } } });
+/** The bartender as one who only buys, whatever they have for now. */
+const { name, wish, loves, stock } = content.trade.shops.bartender;
+const bartender = { name, wish, loves, stock };
+const shops = { ...content.trade.shops, bartender };
+test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth, shops } } });
 
 const getPlayer = (game: Game) => {
     const player = game.world.actors.find(({ kind }) => kind === 'player');
@@ -59,7 +63,9 @@ function fillBag(game: Game, items: readonly Omit<Item, 'id'>[]) {
 /** Walks up to a keeper and opens their shop. */
 async function openShop(page: Page, game: Game, keeper: string, offer = 'Buy & Sell') {
     await page.evaluate((prices) => {
-        Object.assign(window.game?.content.trade ?? {}, { worth: prices });
+        const { trade } = window.game?.content ?? {};
+        Object.assign(trade ?? {}, { worth: prices });
+        delete trade?.shops.bartender?.supplies;
     }, worth);
     const person = game.world.plainEntities.find(({ kind }) => kind === keeper);
     if (!person) throw new Error(`No ${keeper}`);
@@ -70,6 +76,8 @@ async function openShop(page: Page, game: Game, keeper: string, offer = 'Buy & S
     await page.locator('#choice').getByText(offer).click();
     await expect(page.locator('#inventory .shelf')).toBeVisible();
     await expect(page.locator('#choice')).toBeHidden();
+    // Drawn a frame after the panel opens, which is sooner than anyone clicks but these tests.
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(listBag(game).length);
     return person;
 }
 

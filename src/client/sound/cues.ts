@@ -188,6 +188,11 @@ const OTHER_CUES = defineCues({
         candidates: ['dice-tableThrow4', 'dice-hardRoll'],
         ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
     },
+    /** A key turns an affix of an item. */
+    keyWind: {
+        candidates: ['keyWind-alarmClock1', 'keyWind-alarmClock2'],
+        ...{ loudness: -3, pitch: 1, variation: 1, voices: 2 },
+    },
     /** One of the choir, at the pitch of its note. */
     frogNote: {
         candidates: ['frogNote-kalimbaRibbit'],

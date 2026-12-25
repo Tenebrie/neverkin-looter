@@ -34,6 +34,11 @@ export interface LootRank {
     chance?: number;
     /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
     steps?: number;
+    /**
+     * How many items to craft with it drops on average, besides the rest, such as 1.25 for one and a chance of
+     * another. The members of a unit share it. None, if missing. Which kinds goes by `CraftDef.drop`.
+     */
+    crafting?: number;
     /** Every player in the rift gets all of this. Otherwise they take turns. */
     each?: boolean;
 }
@@ -123,19 +128,22 @@ export interface UnitPart {
 
 const WHOLE: UnitPart = { share: 1, isLast: true };
 
-/** An item that is going to drop, before anyone knows what kind it is. */
-interface PlannedItem extends GivenItem {
+/** An item to wear that is going to drop, before anyone knows what kind it is. */
+interface PlannedGear extends GivenItem {
     /** It drops for sure, so it is always something that whoever it is for can wear. */
     isSure: boolean;
 }
 
+/** Any item that is going to drop. */
+type PlannedItem = PlannedGear | 'crafting';
+
 /** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
-function planLoot(
+function planGear(
     table: LootTable,
     { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
     rng: Rng,
     { share, isLast }: UnitPart,
-): PlannedItem[] {
+): PlannedGear[] {
     const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
     const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
     return [
@@ -143,6 +151,16 @@ function planLoot(
         ...Array.from({ length: isLast ? sure : 0 }, () => any(true)),
         ...(chance > 0 && getNextFloat(rng) < chance * share ? [any(false)] : []),
     ];
+}
+
+/** The same with what it drops to craft with. */
+function planLoot(table: LootTable, rank: LootRank, rng: Rng, part: UnitPart): PlannedItem[] {
+    const gear = planGear(table, rank, rng, part);
+    const { crafting = 0 } = rank;
+    if (crafting <= 0) return gear;
+    const expected = crafting * part.share;
+    const count = Math.floor(expected) + (getNextFloat(rng) < expected % 1 ? 1 : 0);
+    return [...gear, ...Array.from({ length: count }, () => 'crafting' as const)];
 }
 
 type CanWear = (def: ItemDef) => boolean;
@@ -161,12 +179,20 @@ export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef):
  */
 function rollPlanned(
     content: Content,
-    { rarity, full = false, unique = 0, isSure }: PlannedItem,
+    planned: PlannedItem,
     level: number,
     rng: Rng,
     canWear: CanWear,
     isWanted: IsWanted = () => true,
 ): Omit<Item, 'id'>[] {
+    if (planned === 'crafting') {
+        const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { craft }]) =>
+            craft ? [[kind, craft.drop] as const] : [],
+        );
+        const kind = pickByWeight(rng, kinds);
+        return kind === undefined ? [] : [{ kind }];
+    }
+    const { rarity, full = false, unique = 0, isSure } = planned;
     const pickKind = (uniques: boolean) => {
         const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
             getDropWeight(def, level) > 0 && isUnique(def) === uniques && isWanted(kind, def)
@@ -224,7 +250,7 @@ export function rollWanted(
         rarity,
     }: { isWanted: IsWanted; canWear: CanWear; rarity?: Rarity | undefined },
 ): Omit<Item, 'id'> | undefined {
-    const [any] = planLoot(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, rng, WHOLE);
+    const [any] = planGear(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, rng, WHOLE);
     if (!any) return undefined;
     const planned = { rarity: rarity ?? any.rarity, isSure: false };
     const roll = (unique: number) =>
@@ -291,8 +317,8 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             return owner ? (def) => canEverWear(content, owner, def) : () => true;
         };
         const plan = () => planLoot(table, rank, rng, part);
-        const land = (planned: readonly (PlannedItem & { owner: number | undefined })[]) => {
-            const items = planned.flatMap(({ owner, ...one }) =>
+        const land = (planned: readonly { one: PlannedItem; owner: number | undefined }[]) => {
+            const items = planned.flatMap(({ owner, one }) =>
                 rollPlanned(content, one, level, rng, canWearOf(owner)).map((item) => ({
                     item,
                     owner,
@@ -307,7 +333,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             );
         };
         if (rank.each) {
-            land(inside.flatMap(({ id }) => plan().map((one) => ({ ...one, owner: id }))));
+            land(inside.flatMap(({ id }) => plan().map((one) => ({ one, owner: id }))));
             return;
         }
         // Whom it is for comes first, because what it is depends on what they can wear.
@@ -320,7 +346,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             planned.length,
         );
         world.lootTurns = turns;
-        land(planned.map((one, index) => ({ ...one, owner: owners[index] })));
+        land(planned.map((one, index) => ({ one, owner: owners[index] })));
     };
 
     return {

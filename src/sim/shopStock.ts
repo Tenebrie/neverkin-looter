@@ -58,10 +58,21 @@ function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[]
     return shelf;
 }
 
-const fillShelf = (content: Content, world: World, shop: ShopDef, style: number): ShelfItem[] => {
-    if ('bets' in shop) return layOutBets(content, world, shop.bets);
-    return shop.stock ? rollShelf(content, world, shop.stock, style) : [];
-};
+/** What it has for now, and what it never runs out of. */
+function fillShelf(content: Content, world: World, shop: ShopDef, style: number): ShelfItem[] {
+    const shelf =
+        'bets' in shop
+            ? layOutBets(content, world, shop.bets)
+            : shop.stock
+              ? rollShelf(content, world, shop.stock, style)
+              : [];
+    for (const [kind, price] of Object.entries(shop.supplies ?? {})) {
+        const item = { id: world.nextId++, kind };
+        const spot = findRoom(content, 'shelf', shelf, item);
+        if (spot) shelf.push({ item, ...spot, price, from: 'supply' });
+    }
+    return shelf;
+}
 
 /**
  * Rolls the shelves of every shop for one player, at the level of the highest open rift, and by what

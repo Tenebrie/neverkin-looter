@@ -100,7 +100,7 @@ const missingParts: IssueRule = {
         listItems(content).flatMap(([id, def]): Issue[] => {
             const lacks = [
                 def.image?.style === undefined || def.image.seed === undefined ? 'picture' : '',
-                def.wornModel ? '' : 'worn model',
+                def.wornModel || def.craft ? '' : 'worn model',
                 isUnique(def) && !def.flavor ? 'flavour' : '',
             ].filter(Boolean);
             if (lacks.length === 0) return [];

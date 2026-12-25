@@ -325,6 +325,11 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
+    if (type === 'craft') {
+        const { tool, item, affix } = value;
+        if (!isCount(tool) || !isCount(item) || !isName(affix)) return undefined;
+        return { type, tool, item, affix };
+    }
     if (type === 'sell' || type === 'buy') {
         const { item, shop } = value;
         if (!isCount(item) || !isName(shop)) return undefined;

@@ -23,7 +23,7 @@ export function listShelfTabs(
     shelf: readonly ShelfItem[],
 ): ShelfTab[] {
     const { goods, sold } = listShelfPages(content, shelf);
-    const label = 'bets' in def ? 'Bets' : def.stock ? 'Goods' : undefined;
+    const label = 'bets' in def ? 'Bets' : def.stock || def.supplies ? 'Goods' : undefined;
     // An empty page of what was sold, if there is nothing else to show.
     const pages = label === undefined && sold.length === 0 ? [[]] : sold;
     return [

@@ -1,4 +1,4 @@
-import { findAffixDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getItemName, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
@@ -19,6 +19,7 @@ import {
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingText } from './likingIcon.ts';
+import { getShownRarity } from './shownRarity.ts';
 import { createPriceText } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
 import { getPriceKey } from './tradeText.ts';
@@ -69,6 +70,8 @@ export function describeFit(
     bodies: readonly Pick<BodyDef, 'slots'>[],
 ): { text: string; fits: boolean } {
     const { fills = 1 } = def;
+    // Nobody wears it.
+    if (def.wornOn.length === 0) return { text: 'Crafting', fits: true };
     const findSlots = ({ slots }: Pick<BodyDef, 'slots'>) =>
         slots.filter((slot) => fitsSlot(def, slot));
     const own = findSlots(body);
@@ -615,7 +618,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             const item = items[index];
             other.hidden = !item;
             if (!item) continue;
-            other.dataset.rarity = getRarity(item);
+            other.dataset.rarity = getShownRarity(content, item);
             const mark = document.createElement('div');
             mark.className = 'worn-mark';
             mark.textContent = 'Worn';
@@ -685,7 +688,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
-                    element.dataset.rarity = getRarity(under.item);
+                    element.dataset.rarity = getShownRarity(content, under.item);
                     const { body, item, wearer, unidentified, price, bet, liking } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -704,6 +707,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         about.append(...createPriceText(price));
                     }
                     if (liking) create('wish', element).append(...createLikingText(liking));
+                    if (!price && !under.corner && getItemDef(content, item.kind).craft)
+                        create('hint', element, 'Right click to use it on an item');
                     if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }
             }

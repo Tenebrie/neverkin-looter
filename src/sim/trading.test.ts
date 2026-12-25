@@ -407,3 +407,39 @@ describe('the stock', () => {
         expect(getAccount(world, hero)).toBe(now);
     });
 });
+
+describe('what a shop never runs out of', () => {
+    const shop = { ...tradeTable.shops.ragman, supplies: { key: 7 } };
+    const stocked = {
+        ...content,
+        items: {
+            ...content.items,
+            key: {
+                ...{ name: 'Key', icon: '', wornOn: [], shape: ['#'] },
+                craft: { weigh: () => 1, stack: 5, worth: 2, drop: 1 },
+            },
+        },
+        trade: { ...tradeTable, shops: { ...tradeTable.shops, ragman: shop } },
+    } satisfies Content;
+
+    it('stays on the shelf, and is made anew for whoever pays for it', () => {
+        const world = createWorld();
+        const [supply] = rollShelves(stocked, world, {}).ragman ?? [];
+        if (!supply) throw new Error('Nothing there');
+        expect(supply).toMatchObject({ price: 7, from: 'supply', item: { kind: 'key' } });
+        const account: Account = {
+            ...{ locker: [], scrap: 20, clothes: {}, paid: {} },
+            shelves: { ragman: [supply] },
+        };
+        const body = { slots: [], size: { width: 1, height: 1 } };
+        const buy = { type: 'buy', item: supply.item.id, shop: 'ragman', to: 'bag' } as const;
+        const bought = trade(stocked, body, { inventory: EMPTY_INVENTORY, account }, buy);
+        if (typeof bought === 'string') throw new Error(bought);
+        expect(bought.account).toMatchObject({ scrap: 13, shelves: { ragman: [supply] } });
+        expect(bought.order).toMatchObject({ isBet: false, on: { kind: 'key' } });
+    });
+
+    it('sells for as much as the whole stack is worth', () => {
+        expect(getSellingPrice(stocked, { id: 1, kind: 'key', count: 3 })).toBe(6);
+    });
+});

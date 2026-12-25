@@ -3,7 +3,7 @@ import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getRarity } from '../sim/affixes.ts';
+
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, isPlayer } from '../sim/content.ts';
@@ -32,6 +32,7 @@ import { getChosenClass } from './chosenClass.ts';
 import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createFight } from './fight.ts';
+import { getShownRarity } from './shownRarity.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -836,6 +837,7 @@ function frame(time: number) {
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
+            else if (event.type === 'craft') inventory.flash(event.item, 'crafting');
             else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
@@ -940,7 +942,7 @@ function frame(time: number) {
                               id: drop.id,
                               item: drop.item,
                               text: getDropName(content, drop),
-                              rarity: getRarity(drop.item),
+                              rarity: getShownRarity(content, drop.item),
                               isUnique: isUniqueDrop(content, drop),
                               ...(drop.unidentified && { unidentified: drop.unidentified }),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),

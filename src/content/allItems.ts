@@ -37,9 +37,16 @@ import { silverNeedle } from './items/silverNeedle.ts';
 import { tarotDeck } from './items/tarotDeck.ts';
 import { weldingGloves } from './items/weldingGloves.ts';
 import { workGloves } from './items/workGloves.ts';
+import { overwoundKey } from './items/overwoundKey.ts';
+import { unwindingKey } from './items/unwindingKey.ts';
+import { windingKey } from './items/windingKey.ts';
 
 /** Every kind of item. */
 export const items = {
+    // To craft with.
+    windingKey,
+    unwindingKey,
+    overwoundKey,
     pointedHat,
     quiltedVest,
     firefightersCoat,

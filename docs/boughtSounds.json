@@ -182,6 +182,18 @@
         "page": "https://splice.com/sounds/sample/68af0c44a201e7ae155b3636b63d19d79d86ffe9af66ad6900310013881b26c9/tl-kalimba-oneshots-c2-softtape-kalimba-01-wav",
         "id": "9e338450-5010-489c-8e66-23a1c0130fb4"
     },
+    "keyWind-alarmClock1": {
+        "file": "AlarmClockWind_BW.13841.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/1d89ced321e3c48c5691d4cd645ee1fdcdb090fcf0939fc456826a4e8c4d34e9/alarmclockwind-bw-13841-wav",
+        "id": "5369f16e-1a96-4ac7-99bf-a49286eadc59"
+    },
+    "keyWind-alarmClock2": {
+        "file": "AlarmClockWind_BW.13842.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/c6f99e1db766a1961adb8063a6f40e175e9b0cabdc1cefd4a23c999e9578f7ff/alarmclockwind-bw-13842-wav",
+        "id": "89c4a663-05fd-4116-a7f2-40d7a56ed93d"
+    },
     "knifeStab58412": {
         "file": "KnifeStab_BW.58412.wav",
         "maker": "Blastwave FX",

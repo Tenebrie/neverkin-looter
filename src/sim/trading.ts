@@ -4,6 +4,7 @@ import type { Rarity } from './affixes.ts';
 import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
@@ -36,6 +37,8 @@ export type ShopDef = {
     wish?: string;
     /** Whether they love to wear this kind of item, see `Fashion`. */
     loves?: (def: ItemDef, kind: string) => boolean;
+    /** Kinds of item that it never runs out of, and what each costs in scrap. */
+    supplies?: Readonly<Record<string, number>>;
 } & (
     | {
           /** Null for one that only buys. */
@@ -59,10 +62,14 @@ export interface ShelfItem extends BagItem {
     readonly price: number;
     /**
      * Who put it there. What the player sold costs what they got for it, and so does what they `returned`
-     * for what they had just paid. A `bet` only stands for what one gets, and stays on the shelf.
+     * for what they had just paid. A `bet` and a `supply` only stand for what one gets, and stay on the shelf.
      */
-    readonly from: 'shop' | 'player' | 'returned' | 'bet';
+    readonly from: 'shop' | 'player' | 'returned' | 'bet' | 'supply';
 }
+
+/** Whether it is still there once it is bought. */
+export const staysOnShelf = ({ from }: Pick<ShelfItem, 'from'>): boolean =>
+    from === 'bet' || from === 'supply';
 
 /** What is on the shelf of each shop, by its key in `TradeTable.shops`. See `listShelfPages` for where. */
 export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
@@ -82,6 +89,7 @@ export function getSellingPrice(
     if (!trade) return 0;
     const rarity = getRarity(item);
     const def = items?.[item.kind];
+    if (def?.craft) return def.craft.worth * getCount(item);
     const isSpecial = rarity !== 'common' || (def !== undefined && isUnique(def));
     if (item.level === undefined && !isSpecial) return 0;
     return toScrap(trade.worth[rarity] * getPowerFactor(item.level ?? 1));
@@ -124,8 +132,9 @@ export type TradeProblem = 'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag
 /** Where something that is bought goes. */
 type Destination = Extract<TradeAction, { type: 'buy' }>['to'];
 
-/** A bet that is paid. Only the server can tell what comes of it. */
-export interface PaidBet {
+/** Something that is paid and has yet to be made. Only the server does that, and rolls what comes of a bet. */
+export interface PaidOrder {
+    isBet: boolean;
     shop: string;
     /** What stands for it on the shelf. */
     on: Item;
@@ -136,7 +145,7 @@ export interface PaidBet {
 export interface Fortune {
     inventory: Inventory;
     account: Account;
-    bet?: PaidBet;
+    order?: PaidOrder;
 }
 
 /**
@@ -174,10 +183,13 @@ export function trade(
         if (wanted.price > scrap) return 'tooExpensive';
         const received = receive(content, body, inventory, wanted.item, action.to);
         if (typeof received === 'string') return received;
-        if (wanted.from === 'bet')
+        if (staysOnShelf(wanted))
             return {
                 ...{ inventory, account: { ...account, scrap: scrap - wanted.price } },
-                bet: { shop: action.shop, on: wanted.item, to: action.to },
+                order: {
+                    ...{ shop: action.shop, on: wanted.item, to: action.to },
+                    isBet: wanted.from === 'bet',
+                },
             };
         const left = shelf.filter((one) => one !== wanted);
         return {

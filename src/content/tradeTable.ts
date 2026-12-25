@@ -88,6 +88,8 @@ export const tradeTable = {
             wish: 'One day I’ll go to sea. I’d need the boots for it.',
             loves: belongsTo(outfits.dredgersOutfit, 'pointedHat', 'thermos'),
             stock: null,
+            // For trying them out. They won't stay there.
+            supplies: { windingKey: 10, unwindingKey: 10, overwoundKey: 10 },
         },
     },
     fashion: { favouriteBonus: 5, floor: { shop: 'bartender', penalty: 5 } },

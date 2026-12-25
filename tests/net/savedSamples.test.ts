@@ -100,7 +100,13 @@ type Complete<Type> = Type extends readonly (infer Entry)[]
 
 /** A new part of what is saved doesn't compile until it is here, and then fails the test below. */
 const item: Complete<SavedItem> = {
-    ...{ kind: 'cap', level: 2, name: 'Grim Lid', affixes: [{ id: 'counting', value: 1.5 }] },
+    ...{
+        kind: 'cap',
+        level: 2,
+        name: 'Grim Lid',
+        count: 2,
+        affixes: [{ id: 'counting', value: 1.5 }],
+    },
     ...{ state: { counting: { count: 1 } }, worn: ['head'], bag: { x: 1, y: 2, turns: 0 } },
 };
 const drop: Complete<SavedDrop> = { item, x: 1.5, y: 2, unidentified: true };
@@ -176,7 +182,7 @@ describe('the format', () => {
         const record = createGameRecord(fixed);
         const { counting } = fixed.affixes ?? {};
         const cap = (id: number): Item => ({
-            ...{ id, kind: 'cap', level: 2, name: 'Grim Lid' },
+            ...{ id, kind: 'cap', level: 2, name: 'Grim Lid', count: 2 },
             affixes: [{ id: 'counting', value: 1.5 }],
             state: { version: 1, affixes: { counting: { ...counting?.state } } },
         });

@@ -127,12 +127,14 @@ const isState = (value: unknown): value is Record<string, AffixState> =>
  */
 export function readItem(value: unknown): SavedItem | undefined {
     if (!isRecord(value)) return undefined;
-    const { kind, level, affixes, name, state, worn, bag } = value;
+    const { kind, level, affixes, name, count, state, worn, bag } = value;
     if (!isName(kind)) return undefined;
     if (level !== undefined && !(typeof level === 'number' && Number.isFinite(level) && level >= 1))
         return undefined;
     if (affixes !== undefined && !isList(affixes, isAffix)) return undefined;
     if (name !== undefined && typeof name !== 'string') return undefined;
+    if (count !== undefined && !(Number.isInteger(count) && (count as number) > 1))
+        return undefined;
     if (state !== undefined && !isState(state)) return undefined;
     const spot = isRecord(bag) ? [bag.x, bag.y, bag.turns] : [];
     const [x, y, turns] = spot.filter((part) => typeof part === 'number');
@@ -142,6 +144,7 @@ export function readItem(value: unknown): SavedItem | undefined {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count: count as number }),
         ...(state && { state }),
         ...(isList(worn, isName) && worn.length > 0 && { worn }),
         ...(x !== undefined && y !== undefined && turns !== undefined && { bag: { x, y, turns } }),

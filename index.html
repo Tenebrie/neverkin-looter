@@ -2307,6 +2307,140 @@
             #inventory .item[data-lifted] {
                 opacity: 0.3;
             }
+            /* How many lie on top of each other. */
+            :is(#inventory .item, #held-item) .count {
+                position: absolute;
+                right: 3px;
+                bottom: 1px;
+                color: #fff;
+                font: 700 clamp(9px, calc(var(--cell) * 0.36), 16px) / 1.2 system-ui;
+                font-variant-numeric: tabular-nums;
+                text-shadow:
+                    0 0 3px #000,
+                    0 1px 2px #000;
+                pointer-events: none;
+            }
+            /* What the thing in use does nothing with. */
+            #inventory :is(.item, .slot .worn)[data-useless],
+            #inventory .slot[data-useless] .worn {
+                opacity: 0.25;
+            }
+            /* What is being used, at the pointer. */
+            #craft-cursor {
+                position: fixed;
+                z-index: var(--layer-item-tooltip);
+                width: 44px;
+                height: 44px;
+                pointer-events: none;
+                filter: drop-shadow(0 2px 4px rgb(0 0 0 / 80%));
+            }
+            #craft-cursor[hidden],
+            #craft-picker[hidden] {
+                display: none;
+            }
+            #craft-cursor svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+            #craft-cursor svg :is(.cells, .edges) {
+                display: none;
+            }
+            #craft-cursor svg .art {
+                fill: var(--crafting);
+            }
+            /* The affixes of an item, and what each would turn into. */
+            #craft-picker {
+                position: fixed;
+                z-index: var(--layer-item-tooltip);
+                width: 560px;
+                padding: 14px;
+                border: 1px solid color-mix(in srgb, var(--crafting) 60%, transparent);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 96%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font: 14px / 1.45 system-ui;
+                pointer-events: auto;
+            }
+            #craft-picker .title {
+                color: var(--crafting);
+                font-weight: 700;
+            }
+            #craft-picker .about {
+                margin-bottom: 8px;
+                color: #8f97bd;
+                font-size: 0.9em;
+            }
+            #craft-picker .turn {
+                position: relative;
+                display: grid;
+                grid-template-columns: 1fr 1.6em 1fr;
+                align-items: center;
+                width: 100%;
+                padding: 7px 8px;
+                border: 0;
+                border-top: 1px solid rgb(160 170 220 / 14%);
+                background: none;
+                color: #a9c4ff;
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+            #craft-picker .turn.suffix {
+                color: #bdb4f5;
+            }
+            #craft-picker .turn:hover:enabled {
+                background: rgb(232 180 138 / 13%);
+            }
+            #craft-picker .turn:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
+            #craft-picker b {
+                color: #fff;
+                font-weight: inherit;
+            }
+            #craft-picker .arrow {
+                color: var(--crafting);
+            }
+            #craft-picker :is(.none, .any) {
+                color: #8f97bd;
+            }
+            /* What was just turned lights up once. */
+            #craft-picker .turn[data-turned] .before {
+                animation: turned 0.7s ease-out;
+            }
+            @keyframes turned {
+                from {
+                    filter: brightness(2.2);
+                    text-shadow: 0 0 12px var(--crafting);
+                }
+            }
+            #craft-picker .outcomes {
+                position: absolute;
+                top: -1px;
+                right: calc(100% + 14px);
+                display: none;
+                width: 300px;
+                padding: 8px 12px;
+                border: 1px solid color-mix(in srgb, var(--crafting) 60%, transparent);
+                border-radius: 8px;
+                background: rgb(12 10 26 / 96%);
+            }
+            #craft-picker .turn:hover .outcomes {
+                display: block;
+            }
+            #craft-picker .outcome {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 2px 0;
+            }
+            #craft-picker .chance {
+                color: #8f97bd;
+                font-variant-numeric: tabular-nums;
+            }
             /* What the shopkeeper would like to wear, in their words. */
             #inventory .shop .wish {
                 margin: calc(var(--cell) * -0.1) 0 calc(var(--cell) * 0.15);
@@ -2866,6 +3000,7 @@
                 --rare: #ffe066;
                 --legendary: #ff9440;
                 --unique: #6fe0b4;
+                --crafting: #e8b48a;
                 /* How much of it is behind an item, in the middle and at the edges. */
                 --near: 24%;
                 --far: 8%;
@@ -2885,6 +3020,9 @@
             }
             [data-rarity='legendary'] {
                 --rarity: var(--legendary);
+            }
+            [data-rarity='crafting'] {
+                --rarity: var(--crafting);
             }
             .item-tooltip .name {
                 color: var(--rarity, var(--common));

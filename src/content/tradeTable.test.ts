@@ -45,7 +45,8 @@ it('always has room for all of its stock', () => {
         for (const [name, shop] of shops) {
             const shelf = shelves[name] ?? [];
             const count = 'bets' in shop ? listBets(content, 1).length : (shop.stock?.count ?? 0);
-            expect(shelf, name).toHaveLength(count);
+            const supplies = Object.keys('supplies' in shop ? shop.supplies : {});
+            expect(shelf, name).toHaveLength(count + supplies.length);
         }
     }
 });

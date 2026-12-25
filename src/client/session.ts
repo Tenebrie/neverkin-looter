@@ -249,6 +249,7 @@ export function createSession(
             event.type === 'shatter' ||
             event.type === 'discovery' ||
             event.type === 'betWon' ||
+            event.type === 'craft' ||
             event.type === 'levelUp'
         )
             return false;

@@ -193,6 +193,17 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the
 feeling that there is always something to do and a safe way to improve.
 
+- **Winding keys** (the user, 2026-12-25) turn one affix into another of its family, at the same tier, with its
+  value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the next one, the
+  Unwinding Key to the previous one, and the Overwound Key to any other, where the two next to it have
+  disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it can't be turned.
+  The player sees what an affix turns into before they click. So the order of affixes in `allAffixes.ts` is part of
+  the game's design.
+- **An affix that altered the item** can be turned too, and those that came with it stay, even if the item
+  couldn't roll them any more. This allows combinations that never drop.
+- **Items to craft with** lie in the bag in stacks, are used with a right click, and drop from monsters and
+  chests besides their other loot (`LootRank.crafting`). Later also from salvaging. The bartender sells the
+  keys only for testing.
 - **Adding an affix** offers three; the player picks one.
 - **Upgrading an affix** raises the level of the one the player chooses, at a known cost.
 - **Rerolling an affix's value** within its level is the small gamble, always optional.

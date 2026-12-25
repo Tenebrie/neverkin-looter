@@ -33,6 +33,8 @@ export interface SavedItem {
     level?: number;
     affixes?: SavedAffix[];
     name?: string;
+    /** How many lie on top of each other. One, if missing. */
+    count?: number;
     /** What its affixes remember, by affix, except for what they remember only while it is worn. */
     state?: Record<string, AffixState>;
     /** The slots it is worn in. */
@@ -88,7 +90,16 @@ export interface SavedWorld {
 /** The names of the parts of a type. One that is missing here doesn't compile. */
 type PartNames<Type> = Readonly<Record<keyof Required<Type>, true>>;
 export const ITEM_PARTS: PartNames<SavedItem> = {
-    ...{ kind: true, level: true, affixes: true, name: true, state: true, worn: true, bag: true },
+    ...{
+        kind: true,
+        level: true,
+        affixes: true,
+        name: true,
+        count: true,
+        state: true,
+        worn: true,
+        bag: true,
+    },
 };
 export const DROP_PARTS: PartNames<SavedDrop> = {
     item: true,
@@ -138,10 +149,11 @@ function recordItem(content: Content, item: Item): SavedItem {
         level: item.level,
         affixes: item.affixes,
         name: item.name,
+        count: item.count,
         state: item.state,
         extra: item.extra,
     };
-    const { level, affixes, name } = parts;
+    const { level, affixes, name, count } = parts;
     const lasting = Object.entries(parts.state?.affixes ?? {}).filter(
         ([id]) => !isTransient(content, id),
     );
@@ -151,6 +163,7 @@ function recordItem(content: Content, item: Item): SavedItem {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes: affixes.map(recordAffix) }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count }),
         // A copy, as the item's own goes on changing in place.
         ...(lasting.length > 0 && { state: copy(Object.fromEntries(lasting)) }),
     };
@@ -270,7 +283,7 @@ function restoreState(content: Content, id: string, saved: AffixState): AffixSta
 
 /** A new item with everything that was saved about it. Its kind must be known. */
 export function restoreItem(content: Content, saved: SavedItem, id: number): Item {
-    const { kind, level, affixes, name, state = {} } = saved;
+    const { kind, level, affixes, name, count, state = {} } = saved;
     const remembered = Object.entries(state)
         .filter(([affix]) => !isTransient(content, affix))
         .map(([affix, its]) => [affix, restoreState(content, affix, its)] as const);
@@ -279,6 +292,7 @@ export function restoreItem(content: Content, saved: SavedItem, id: number): Ite
         ...(level !== undefined && { level }),
         ...(affixes && { affixes: affixes.map((affix) => ({ ...affix })) }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count }),
         ...(remembered.length > 0 && {
             state: { version: 1, affixes: Object.fromEntries(remembered) },
         }),

@@ -25,5 +25,5 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user loves crafting their own gear. Crafting makes outfit pieces from resources; resources, stations and upkeep need a design. Later outfit pieces (hat, belt) and slots by level wait for a level system.
 
-The first items to craft with are the winding keys (TASK-110). The user also wants recipes as in MMOs, and salvaging items as a source of what one crafts with.
+The first things to craft with are mementos (TASK-110). The user also wants recipes as in MMOs, and salvaging items as a source of what one crafts with.
 <!-- SECTION:DESCRIPTION:END -->

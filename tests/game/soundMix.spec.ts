@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { expect, test } from '@playwright/test';
+import type { Volumes } from '../../src/client/sound/mixGraph.ts';
 
 const file = new URL('../../src/client/sound/mixGraph.ts', import.meta.url);
 /** What the game's sounds go through, for a page of its own. */
@@ -8,7 +9,7 @@ const script = stripTypeScriptTypes(readFileSync(file, 'utf8'));
 
 /** Sounds as loud as levelled files, each a burst that dies away. */
 interface Burst {
-    into: 'front' | 'rest' | 'music';
+    into: 'front' | 'rest' | 'music' | 'ambience' | 'room';
     at: number;
     /** In dB, on top of what the file has. */
     loudness: number;
@@ -18,16 +19,19 @@ interface Burst {
 
 test('the mix never clips, and keeps a critical hit above others', async ({ page }) => {
     /** What comes out, in dB: the highest peak, and how loud it is while each burst lasts. */
-    const render = (bursts: readonly Burst[]) =>
+    const render = (bursts: readonly Burst[], volumes: Partial<Volumes> = {}) =>
         page.evaluate(
-            async ({ code, bursts }) => {
+            async ({ code, bursts, volumes }) => {
                 const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
                 const { createMixGraph } = (await import(
                     url
                 )) as typeof import('../../src/client/sound/mixGraph.ts');
                 const rate = 48_000;
                 const context = new OfflineAudioContext(2, 2 * rate, rate);
-                const graph = createMixGraph(context, { all: 1, music: 1 });
+                const graph = createMixGraph(context, {
+                    ...{ all: 1, effects: 1, ambience: 1, music: 1 },
+                    ...volumes,
+                });
                 // The same noise every time.
                 let seed = 1;
                 const random = () => ((seed = (seed * 48271) % 2147483647) / 2147483647) * 2 - 1;
@@ -38,7 +42,9 @@ test('the mix never clips, and keeps a critical hit above others', async ({ page
                         samples[index] = 0.14 * random() * Math.exp(-index / rate / 0.08);
                     const source = new AudioBufferSourceNode(context, { buffer });
                     const gain = new GainNode(context, { gain: 10 ** (loudness / 20) });
-                    source.connect(gain).connect(graph[into]);
+                    if (into === 'room') graph.setRoom(1);
+                    const end = graph[into];
+                    if (end) source.connect(gain).connect(end);
                     source.start(at);
                     if (ducks) graph.duck(ducks.by, ducks.seconds, at);
                 }
@@ -53,7 +59,7 @@ test('the mix never clips, and keeps a critical hit above others', async ({ page
                 };
                 return { peak: toDecibels(peak), loud: bursts.map(({ at }) => measure(at)) };
             },
-            { code: script, bursts },
+            { code: script, bursts, volumes },
         );
 
     // As in the game: our own hits, and a critical one with its thump.
@@ -80,4 +86,19 @@ test('the mix never clips, and keeps a critical hit above others', async ({ page
     const [rest, music] = [await fall('rest'), await fall('music')];
     expect(music).toBeGreaterThan(1);
     expect(rest).toBeGreaterThan(music + 1);
+
+    // Each part has a volume, the echo of effects included, and leaves the others as they are.
+    const partOf = {
+        front: 'effects',
+        rest: 'effects',
+        room: 'effects',
+        ambience: 'ambience',
+    } as const;
+    for (const into of ['front', 'rest', 'room', 'ambience'] as const) {
+        const burst: Burst = { into, at: 0.5, loudness: 0 };
+        const part = partOf[into];
+        const other = part === 'effects' ? 'ambience' : 'effects';
+        expect((await render([burst], { [part]: 0 })).peak).toBe(-Infinity);
+        expect((await render([burst], { [other]: 0 })).peak).toBeGreaterThan(-60);
+    }
 });

@@ -24,7 +24,7 @@ import { soundWorkshopCommand } from './soundWorkshopCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
-import type { VolumeControl } from './volumeCommand.ts';
+import type { VolumeControl } from '../sound/pageMixer.ts';
 import { createVolumeCommand } from './volumeCommand.ts';
 
 export interface Terminal {

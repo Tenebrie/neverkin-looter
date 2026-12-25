@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { CUE_NAMES, CUES, getSoundName } from '../src/client/sound/cues.ts';
+import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE } from './soundFile.ts';
 import { mixParts, RECIPES } from './soundRecipes.ts';
@@ -10,9 +10,7 @@ const bought = JSON.parse(
 ) as Record<string, { rejected?: string }>;
 
 it('has every sound of the game from what was bought, and uses all of that but the rejected', () => {
-    const used = CUE_NAMES.flatMap((cue) =>
-        CUES[cue].candidates.map((candidate) => getSoundName(cue, candidate)),
-    );
+    const used = CUE_NAMES.flatMap((cue): readonly string[] => CUES[cue].candidates);
     expect(used).toEqual(expect.arrayContaining(Object.keys(RECIPES)));
     const raw = used.flatMap((name) => RECIPES[name]?.map((part) => part.raw) ?? [name]);
     const good = Object.keys(bought).filter((name) => bought[name]?.rejected === undefined);

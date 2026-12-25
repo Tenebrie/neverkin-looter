@@ -4,12 +4,12 @@ import { createLiquidShader } from './liquidShader.ts';
 import type { Uniforms } from './glPass.ts';
 import { approach, clamp01 } from './motion.ts';
 
-/** Health: red and alive, with a heartbeat that quickens when little is left. */
+/** Health: red and alive, with a heartbeat only when little is left, as it looks like being hurt. */
 export const HEALTH_LOOK = {
     holds: `${createLiquidShader(1)}
 vec3 holds(vec2 p, float jitter, float pixel) {
   float beat = fract(uBeats); beat = exp(-beat * 5.) + .55 * exp(-abs(beat - .24) * 16.);
-  vec3 light = fill(p, Stuff(vec3(.15, .004, .04), vec3(.95, .045, .12), vec3(1., .52, .26), 1.9, 1., 2.3, 1.15, beat * (.22 + uLow * .9)), jitter);
+  vec3 light = fill(p, Stuff(vec3(.15, .004, .04), vec3(.95, .045, .12), vec3(1., .52, .26), 1.9, 1., 2.3, 1.15, beat * uLow * 1.1), jitter);
   vec3 at = onGlass(p);
   return light + vec3(1., .60, .40) * motes(p, .32, .09, .16) * ramp(.02, -.12, at.y - surfaceAt(at.xz, uLevel)) * .45;
 }

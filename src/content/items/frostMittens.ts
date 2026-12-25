@@ -4,9 +4,9 @@ export const frostMittens = defineItem({
     name: 'Frost Mittens',
     flavor: 'Lined with something that stays cold, so whatever they touch does too.',
     image: {
-        alt: 'A pair of thick knitted wool mittens in faded pale blue, side by side, darned in places, with fleece cuffs. Frost crusts their tips, and a faint cold mist rises from them.',
+        alt: 'A pair of thick knitted wool mittens in faded pale blue, darned in places, with fleece cuffs. Frost crusts their tips, and a faint cold mist rises from them.',
         style: 'facetedFantasy',
-        seed: 31,
+        seed: 2,
         size: 512,
     },
     wornOn: 'hands',

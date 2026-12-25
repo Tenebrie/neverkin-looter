@@ -4,35 +4,35 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
 import type { Rift } from '../../sim/rift.ts';
 import { getTurn, getWindupProgress } from '../../sim/skills.ts';
-import { getWeaponsFor } from '../../sim/stats.ts';
+import { getWeaponsFor, usesWeapons } from '../../sim/stats.ts';
+import type { StrikeMaterial } from '../../sim/strikes.ts';
 import { createSurfaceFinder } from '../../sim/surfaces.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
 import { getSkillVfx } from '../view/skillVfx.ts';
-import type { CueName, Importance } from './cues.ts';
+import { TICK_RATE } from '../../sim/config.ts';
+import { getSkillSpeed } from '../../sim/actorStats.ts';
+import type { CueName, Cues, Importance } from './cues.ts';
+import type { MementoDef } from '../../sim/crafting.ts';
+import { CUES } from './cues.ts';
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
+import { getFrogNote } from './frogNote.ts';
+import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 
-/** What weapons sound like when they shoot, by their kind. Any other one swishes. */
-const SHOT_CUES: Readonly<Partial<Record<string, CueName>>> = { handgun: 'shot', staff: 'zap' };
+/** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
+const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
+    ...(['slash', 'claw', 'throw', 'slam', 'flourish', 'thrust', 'lunge', 'spear'] as const),
+    ...(['kick', 'boop', 'lash', 'wideLash', 'needle', 'pirouette'] as const),
+]);
+/** The cast that fires whatever weapon is in hand. */
+const FIRING: SkillVfx['cast'] = 'thorn';
+/** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
+const FIRED: ReadonlySet<StrikeMaterial | undefined> = new Set(['shot', 'magic'] as const);
 
-/** What the casts of skills sound like. Those without one are silent, or heard by what they hit. */
-const CAST_CUES: Readonly<Partial<Record<NonNullable<SkillVfx['cast']>, CueName>>> = {
-    slash: 'swing',
-    claw: 'swing',
-    throw: 'swing',
-    slam: 'swing',
-    flourish: 'swing',
-    thrust: 'swing',
-    lunge: 'swing',
-    spear: 'swing',
-    kick: 'swing',
-    lash: 'swing',
-    wideLash: 'swing',
-    needle: 'swing',
-    pirouette: 'swing',
-};
+/** How long before it lands a swing is heard, in seconds. The recordings are loudest until about then. */
+export const SWING_LEAD = 0.09;
 
 /** Shorter warnings than this come too often to be heard, as the claws of a crowd do. */
 const SHORTEST_WARNING = 0.6;
@@ -44,6 +44,11 @@ const JITTER_TICKS = 6;
 const RARE_SHINE = 2;
 
 /** What is heard along with the dice when a bet turns out well. */
+const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
+    wind: 'keyWind',
+    gain: 'mementoGain',
+    shake: 'mementoShake',
+};
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'levelUp', unique: 'levelUp' },
 };
@@ -56,6 +61,8 @@ export interface HeardFrame {
     items: readonly ItemDrop[];
     /** The one that is open, whose ground sounds different from the town's. */
     rift: Rift | null;
+    /** See `World.riftsClosed`. */
+    riftsClosed: number;
     /** Of the view, in ticks. */
     time: number;
     /** Our own player. */
@@ -63,13 +70,19 @@ export interface HeardFrame {
 }
 
 /** Told what can be heard, how much it matters to us, and where it is. */
-export type OnCue = (cue: CueName, importance: Importance, position: Vec2) => void;
+export type OnCue = (
+    cue: CueName,
+    importance: Importance,
+    position: Vec2,
+    /** How much higher than usual it is, in semitones. */
+    note?: number,
+) => void;
 
 /**
  * Finds what can be heard in what is shown, so that sound and picture come together. The simulation and
  * the content know nothing of it.
  */
-export function createSoundTriggers(content: Content, onCue: OnCue) {
+export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues = CUES) {
     const footfalls = createFootfalls(content);
     const findSurface = createSurfaceFinder(content);
     /** As last shown. Events about someone may come after they are gone. */
@@ -78,6 +91,11 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
     const flying = new Set<number>();
     /** How far monsters were with their skills when last seen, to tell when one begins. */
     const windups = new Map<number, { skill: string; elapsed: number }>();
+
+    /** Who has been heard to swing for the skill that they are about to use. */
+    const swung = new Set<number>();
+    /** How many swings of a flurry have been heard, by who is at it. */
+    const drummed = new Map<number, number>();
 
     const isMonster = (kind: string) => findActorDefOfKind(content, kind)?.team === 'monsters';
 
@@ -99,7 +117,16 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         if (damageType === 'static') onCue('zap', importance, position);
         // Lightning that strikes by itself is all there is to hear.
         if (cause === 'strike') return;
-        onCue(critical ? 'critical' : 'hit', importance, position);
+        const hitter = find(source);
+        const skill = hitter?.action?.skill;
+        const { strike } =
+            hitter && skill !== undefined ? getSkillVfx(content, skill, hitter.kind) : {};
+        const landing = {
+            lands: strike?.lands ?? 'hit',
+            material: skill === undefined ? undefined : getMaterial(skill, hitter),
+        };
+        for (const cue of listLandingCues(cues, landing, critical === true))
+            onCue(cue, importance, position);
     };
 
     const hearSkill = (
@@ -112,13 +139,49 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
             onCue('dodge', importance, position);
             return;
         }
+        const swing = getSwing(skill, kind, find(actor));
+        if (!swing || (swing.isEarly && swung.delete(actor))) return;
+        onCue(swing.cue, importance, position);
+    };
+
+    /** What a skill strikes with: what it says, or else the weapon whose turn it is, if it uses that. */
+    const getMaterial = (skill: string, user: Actor | undefined): StrikeMaterial | undefined => {
+        if (!user) return undefined;
+        const { strike, cast } = getSkillVfx(content, skill, user.kind);
+        if (strike && 'material' in strike) return strike.material;
+        if (cast !== FIRING && !usesWeapons(content, skill)) return undefined;
+        const weapons = getWeaponsFor(content, user, skill) ?? [];
+        const kind = weapons[getTurn(user) % Math.max(1, weapons.length)]?.weapon.kind;
+        return content.weaponKinds?.[kind ?? '']?.strikes;
+    };
+
+    /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
+    const getSwing = (skill: string, kind: string, user: Actor | undefined) => {
         const { cast } = getSkillVfx(content, skill, kind);
-        const user = find(actor);
-        const weapons = (user && getWeaponsFor(content, user, skill)) ?? [];
-        const inTurn = user && weapons[getTurn(user) % Math.max(1, weapons.length)]?.weapon.kind;
-        const cue =
-            cast === 'thorn' ? (SHOT_CUES[inTurn ?? ''] ?? 'swing') : cast && CAST_CUES[cast];
-        if (cue) onCue(cue, importance, position);
+        const isFiring = cast === FIRING;
+        if (!isFiring && !SWUNG.has(cast)) return undefined;
+        const strikes = getMaterial(skill, user);
+        // A gun that is swung makes no bang.
+        const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
+        const cue = findStrikeCue(cues, { moment: 'swing', material });
+        return { cue, isEarly: !FIRED.has(material) };
+    };
+
+    /** A swing is heard just before it lands, so that the hit is heard by itself, right as it does its damage. */
+    const hearSwing = (actor: Actor, self: number) => {
+        const { id, action, kind, position } = actor;
+        if (!action || action.executed) {
+            swung.delete(id);
+            return;
+        }
+        const { skill, elapsed } = action;
+        const { windup, evades } = getSkillDef(content, skill);
+        const left = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
+        if (left > SWING_LEAD || evades !== undefined || swung.has(id)) return;
+        const swing = getSwing(skill, kind, actor);
+        if (!swing?.isEarly) return;
+        swung.add(id);
+        onCue(swing.cue, getImportance(id, kind, self), position);
     };
 
     const warn = (position: Vec2, radius: number, player: Actor | undefined) => {
@@ -134,6 +197,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         self: number,
         player: Actor | undefined,
         find: (id: number) => Actor | undefined,
+        riftsClosed: number,
     ) => {
         if (event.type === 'hit') hearHit(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
@@ -156,6 +220,17 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
             onCue('dice', importance, event.position);
             const cue = BET_CUES[event.rarity];
             if (cue) onCue(cue, importance, event.position);
+        } else if (event.type === 'craft') {
+            const sound = content.items?.[event.memento]?.memento?.sound;
+            const importance = event.actor === self ? 'own' : 'friend';
+            if (sound) onCue(MEMENTO_CUES[sound], importance, event.position);
+        } else if (event.type === 'use') {
+            const { model } = content.entities?.[event.kind] ?? {};
+            const importance = event.actor === self ? 'own' : 'friend';
+            if (model?.name === 'frog') {
+                const note = getFrogNote(model, riftsClosed, find(event.actor)?.velocity);
+                onCue('frogNote', importance, event.position, note);
+            }
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
             onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);
@@ -182,6 +257,23 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
         warn(position, area.range, player);
     };
 
+    /** Each strike of a skill that goes on striking swings before it lands, also the first. */
+    const hearFlurry = (actor: Actor, self: number) => {
+        const { id, action, kind, position } = actor;
+        const { beat } = action ? getSkillVfx(content, action.skill, kind) : {};
+        if (!action || beat === undefined) {
+            drummed.delete(id);
+            return;
+        }
+        const { windup } = getSkillDef(content, action.skill);
+        const count = Math.floor((action.elapsed / TICK_RATE - windup + SWING_LEAD) / beat);
+        if (count > (drummed.get(id) ?? -1)) {
+            const swing = { moment: 'swing', material: getMaterial(action.skill, actor) } as const;
+            onCue(findStrikeCue(cues, swing), getImportance(id, kind, self), position);
+        }
+        drummed.set(id, count);
+    };
+
     const hearLanding = (drops: readonly DropView[], items: readonly ItemDrop[], self: number) => {
         // Those picked up in the air never land.
         if (flying.size > drops.length) {
@@ -200,14 +292,16 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
 
     return {
         /** Call once for every frame that is shown. */
-        update({ events, actors, drops, items, rift, time, self }: HeardFrame): void {
+        update({ events, actors, drops, items, rift, riftsClosed, time, self }: HeardFrame): void {
             const player = actors.find(({ id }) => id === self);
             const find = (id: number) =>
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
-            for (const event of events) hearEvent(event, self, player, find);
+            for (const event of events) hearEvent(event, self, player, find, riftsClosed);
             for (const actor of actors) {
+                hearSwing(actor, self);
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);
-                else
+                else {
+                    hearFlurry(actor, self);
                     footfalls.update(actor, time, (feet, { id, kind, position }) =>
                         onCue(
                             getFootfallCue(feet, findSurface(rift, position)),
@@ -215,6 +309,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue) {
                             position,
                         ),
                     );
+                }
             }
             if (windups.size > actors.length)
                 for (const id of windups.keys()) if (!find(id)) windups.delete(id);

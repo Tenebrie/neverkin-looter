@@ -5,16 +5,14 @@ import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { createBlades } from '../blades.ts';
 
-/** A blade of light that swings the other way every time, with sparks along its edge. */
+/** A blade of light that swings the way its user does, with sparks along its edge. */
 export function createSlash(stage: Stage): Effect {
     const blades = stage.layer(createBlades(stage.scene));
-    let nextTurn = 1;
 
     return (effect, { seed }) => {
         const { position, facing, arc, radius, theme } = effect;
         const { x, y } = position;
-        const turn = nextTurn;
-        nextTurn = -turn;
+        const turn = stage.getSweep(effect);
 
         for (let i = 0; i < 34; i++) {
             // Follow the blade's edge as it passes.

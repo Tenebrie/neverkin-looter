@@ -121,6 +121,7 @@ function findChannel(content: Content, actor: Actor): Cause[] {
     if (!action?.executed || !getSkillDef(content, action.skill).channel) return [];
     const { trail: style, theme } = getSkillVfx(content, action.skill, kind, '', actor);
     if (!style) return [];
-    const shape = { position, facing, radius: 1, arc: FULL_CIRCLE };
+    const { range: radius } = getArea(content, actor, action.skill);
+    const shape = { position, facing, radius, arc: FULL_CIRCLE };
     return [{ name: 'channel', effect: { style, theme, ...shape, progress: 0 } }];
 }

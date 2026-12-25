@@ -1,5 +1,6 @@
 import type { BodyDef, Item } from '../sim/items.ts';
-import type { Rarity } from '../sim/affixes.ts';
+import type { ShownRarity } from './shownRarity.ts';
+import { getCount } from '../sim/stacks.ts';
 import { getItemName } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDrop } from '../sim/loot.ts';
@@ -12,7 +13,7 @@ export interface DropLabel {
     item: Item;
     text: string;
     /** Which colour its name is in. */
-    rarity: Rarity;
+    rarity: ShownRarity;
     /** Its name has a colour of its own, as uniques have. */
     isUnique: boolean;
     /** It is a unique that nobody has discovered yet, see `ItemDrop.unidentified`. */
@@ -31,8 +32,11 @@ export interface DropLabel {
 export const UNIDENTIFIED_NAME = 'Unidentified unique';
 
 /** What an item on the ground is called. */
-export const getDropName = (content: Content, { item, unidentified }: ItemDrop): string =>
-    unidentified ? UNIDENTIFIED_NAME : getItemName(content, item).name;
+export function getDropName(content: Content, { item, unidentified }: ItemDrop): string {
+    if (unidentified) return UNIDENTIFIED_NAME;
+    const [{ name }, count] = [getItemName(content, item), getCount(item)];
+    return count > 1 ? `${name} × ${count}` : name;
+}
 
 /** The gap between labels that would cover each other. */
 const GAP = 2;

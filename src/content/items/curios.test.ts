@@ -54,7 +54,7 @@ async function fight(
     return { player, enemies, events };
 }
 
-const thrust = sentinel.skills.indexOf('spearThrust');
+const thrust = sentinel.skills.indexOf('aerialSlam');
 const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
 const deathsIn = (events: SimEvent[]) => events.filter(({ type }) => type === 'death');
 /** Off to the side, out of reach of the thrust but near whoever it hits. */

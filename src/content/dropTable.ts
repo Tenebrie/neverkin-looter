@@ -6,13 +6,14 @@ import type { LootTable } from '../sim/api.ts';
  * only the boss legendaries and uniques.
  */
 export const dropTable = {
-    ordinary: { chance: 0.18 },
+    ordinary: { chance: 0.18, mementos: 0.08 },
     ranks: {
-        elite: { chance: 0.5, steps: 1 },
-        titled: { sure: 1, chance: 0.35, steps: 1 },
-        sideChest: { sure: 3, steps: 1, each: true },
+        elite: { chance: 0.5, steps: 1, mementos: 0.25 },
+        titled: { sure: 1, chance: 0.35, steps: 1, mementos: 0.5 },
+        sideChest: { sure: 3, steps: 1, mementos: 1, each: true },
         boss: {
             given: [{ rarity: 'rare' }, { rarity: 'legendary', full: true, unique: 0.3 }],
+            mementos: 2,
             each: true,
         },
     },

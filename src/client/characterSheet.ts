@@ -18,9 +18,7 @@ import {
     getCriticalDamage,
     getPointShare,
 } from '../sim/statPoints.ts';
-import type { StatName } from '../sim/stats.ts';
 import {
-    DAMAGE_TYPES,
     getAlignment,
     getStats,
     getWeapons,
@@ -33,25 +31,11 @@ import type { Actor } from '../sim/world.ts';
 import { createAlignmentBar, listShares } from './alignmentBar.ts';
 import { create, css, markAsPanel } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
+import { MORE_DEFENCE, MORE_OFFENCE } from './statOrder.ts';
 import { formatStat, getStatName, getTypeName } from './statText.ts';
 
 /** Hits that armor is shown against, small and large. */
 const SAMPLE_HITS = [10, 40];
-
-// Stats that are worth a line only when something gives them.
-const MORE_OFFENCE: readonly Exclude<StatName, PointStat>[] = [
-    ...DAMAGE_TYPES.map((type) => `${type}Increased` as const),
-    ...DAMAGE_TYPES.map((type) => `${type}BuildUp` as const),
-    'tempo',
-];
-const MORE_DEFENCE: readonly Exclude<StatName, PointStat>[] = [
-    'barrierSooner',
-    'naturalHealthRecovery',
-    'fortitude',
-    'naturalResistanceRecovery',
-    'dodgeRecovery',
-    'stealth',
-];
 
 const whole = (value: number) => `${Math.round(value)}`;
 const round = (value: number) => Number(value.toFixed(1));
@@ -102,6 +86,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         /** Points and what they come to at the player's level, such as `18 (18%)`. */
         const inPoints = (stat: PointStat) =>
             `${round(countPoints(stats[stat]))} (${percent(getPointShare(content, player, stats[stat]))})`;
+        // These are there at nothing too, so that players know of them and the sheet keeps its shape.
+        line(offence, 'Might', inPoints('might'));
         line(
             offence,
             'Precision',
@@ -114,22 +100,20 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             inPoints('ferocity'),
             `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
         );
-        if (countPoints(stats.haste) !== 0) line(offence, 'Haste', inPoints('haste'));
-        // One number for what all damage is multiplied by. Increases add up, and more damage multiplies.
+        line(offence, 'Haste', inPoints('haste'));
+        // One number for what all damage is multiplied by, where might alone doesn't say it. Increases add
+        // up, and more damage multiplies.
         const more = listSources(content, player, 'moreDamage');
-        if (stats.increased !== 0 || more.length > 0)
+        const might = getPointShare(content, player, stats.might);
+        if (more.length > 0)
             line(
                 offence,
                 'Damage',
-                formatStat('increased', (1 + stats.increased) * (1 + stats.moreDamage) - 1),
-                more.length > 0
-                    ? [
-                          `${formatStat('increased', stats.increased)} increased`,
-                          ...more.map(
-                              ({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`,
-                          ),
-                      ].join('\n')
-                    : undefined,
+                formatStat('moreDamage', (1 + might) * (1 + stats.moreDamage) - 1),
+                [
+                    `${formatStat('moreDamage', might)} from Might`,
+                    ...more.map(({ name, value }) => `× ${Number((1 + value).toFixed(2))} ${name}`),
+                ].join('\n'),
             );
         for (const stat of MORE_OFFENCE)
             if (stats[stat] !== 0)
@@ -161,6 +145,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             );
         if (countPoints(stats.healingPower) !== 0)
             line(defence, 'Healing Power', inPoints('healingPower'));
+        if (stats.thorns !== 0)
+            line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
         // Everyone moves, so it is always there.
         line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)

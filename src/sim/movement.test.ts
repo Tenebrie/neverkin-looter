@@ -87,6 +87,22 @@ describe('movement', () => {
         expect(speedOf(actor.velocity)).toBeCloseTo(6);
     });
 
+    it('gets going and stops as quickly as it is told, and brakes while it turns around', async () => {
+        const { world, actor, run } = setup();
+        world.handling = { acceleration: 30, braking: 120 };
+        await run(6, { x: 1, y: 0 });
+        expect(actor.velocity.x).toBeCloseTo(3);
+        await run(6, { x: 1, y: 0 });
+        expect(actor.velocity.x).toBeCloseTo(6);
+        await run(2, { x: -1, y: 0 });
+        expect(actor.velocity.x).toBeCloseTo(2);
+        await run(1, origin);
+        expect(actor.velocity).toEqual(origin);
+        world.handling = {};
+        await run(3, { x: 1, y: 0 });
+        expect(actor.velocity.x).toBeCloseTo(3);
+    });
+
     it('is no faster diagonally', async () => {
         const { actor, run } = setup();
         await run(20, { x: 1, y: 1 });
@@ -207,6 +223,7 @@ describe('a move that is no number', () => {
             isTown: () => true,
             isTouching: () => false,
             isOpen: () => true,
+            stopsLeaps: () => false,
             findSpot: (position: Vec2) => position,
             route: () => undefined,
         };

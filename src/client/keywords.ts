@@ -44,12 +44,33 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** What the resistance to a type is called, by the type's name. */
 export const getResistanceName = (typeName: string) => `${typeName} Resistance`;
 
-/** What the affixes that ask for a tag are called together, such as `Fire modifiers`. */
-export function getModifiersName(content: Content, tag: string): string {
+/** The alignment and weak alignment of a type are keywords of their own, in its colour. */
+export const getAlignmentName = (typeName: string) => `${typeName} Alignment`;
+export const getWeakAlignmentName = (typeName: string) => `Weak ${typeName} Alignment`;
+
+/** The status that hits of a type leave, as texts call it. Some types leave none. */
+const findStatusName = (content: Content, type: DamageType): string | undefined => {
+    const { ailment } = content.damageTypes?.[type] ?? {};
+    return ailment && content.buffs?.[ailment]?.name;
+};
+
+/** What a type builds up, by the status that it leaves, such as `Bleeding Buildup` for physical. */
+export function getBuildUpName(content: Content, type: DamageType): string {
+    const status = findStatusName(content, type) ?? content.damageTypes?.[type]?.name ?? type;
+    // Static's status is a buildup itself.
+    return status.endsWith(' Buildup') ? status : `${status} Buildup`;
+}
+
+/** What a tag or a type is called where affixes ask for it, such as `Fire`. */
+export function getAskedName(content: Content, tag: string): string {
     const name =
         content.itemTags?.[tag]?.name ?? content.damageTypes?.[tag as DamageType]?.name ?? tag;
-    return `${name.charAt(0).toUpperCase()}${name.slice(1)} modifiers`;
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }
+
+/** What the affixes that ask for a tag are called together, such as `Fire modifiers`. */
+export const getModifiersName = (content: Content, tag: string): string =>
+    `${getAskedName(content, tag)} modifiers`;
 
 /** Explains what every tag that an affix can give its item opens it to. */
 function listModifierKeywords(content: Content): Keyword[] {
@@ -103,15 +124,27 @@ export function collectKeywords(content: Content): Keyword[] {
             onlyWhereMarked,
         }),
     );
+    const named = new Set(Object.values(content.buffs ?? {}).map(({ name }) => name));
     const fromTypes = DAMAGE_TYPES.flatMap((type): Keyword[] => {
         const def = content.damageTypes?.[type];
         if (!def) return [];
-        const left = def.ailment && content.buffs?.[def.ailment]?.name;
+        const left = findStatusName(content, type);
+        const buildUp = getBuildUpName(content, type);
         const heals = isHealingType(type);
         const leaves = left
             ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
             : 'It leaves nothing behind.';
         const description = [def.description, leaves].filter(Boolean).join(' ');
+        // What a type that heals does is unlike all others, so it says so itself.
+        const healing = heals && def.description ? ` ${def.description}` : '';
+        // It looks like the status that it is named after.
+        const leftBuff = def.ailment && content.buffs?.[def.ailment];
+        const leftLook = leftBuff
+            ? {
+                  ...(leftBuff.icon !== undefined && { icon: leftBuff.icon }),
+                  ...(leftBuff.theme && { color: leftBuff.theme.main }),
+              }
+            : {};
         const look = { ...(def.icon !== undefined && { icon: def.icon }), color: def.theme.main };
         return [
             { name: def.name, description, ...look, onlyWhereMarked: false },
@@ -123,10 +156,32 @@ export function collectKeywords(content: Content): Keyword[] {
                           name: getResistanceName(def.name),
                           description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
                           ...look,
-                          // Texts mark the type and the resistance as words of their own.
                           onlyWhereMarked: true,
                       },
                   ]),
+            {
+                name: getAlignmentName(def.name),
+                description: `An [[Alignment]] that makes its share of what you deal [[${def.name}]].${healing}`,
+                ...look,
+                onlyWhereMarked: true,
+            },
+            {
+                name: getWeakAlignmentName(def.name),
+                description: `A [[Weak Alignment]] that deals [[${def.name}]], as far as your other alignment leaves room for it.${healing}`,
+                ...look,
+                onlyWhereMarked: true,
+            },
+            // Those that fill a bar, such as Dazed's, are buffs that explain themselves.
+            ...(left && !named.has(buildUp)
+                ? [
+                      {
+                          name: buildUp,
+                          description: `A [[Status Buildup]]: how much [[${left}]] your [[${def.name}]] ${heals ? 'healing leaves' : 'hits leave'}.`,
+                          ...leftLook,
+                          onlyWhereMarked: true,
+                      },
+                  ]
+                : []),
         ];
     });
     const fromBuffs = Object.values(content.buffs ?? {}).flatMap(

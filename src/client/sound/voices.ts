@@ -1,10 +1,14 @@
 import type { CueDef, Importance } from './cues.ts';
-import { getSoundName, IMPORTANCE } from './cues.ts';
+import { IMPORTANCE } from './cues.ts';
 
 /** Within this many seconds, several of a cue are one that is a little louder. */
 const MERGE_SECONDS = 0.03;
 /** How much louder it gets each time their number doubles, and at most, in dB. */
 const MERGE = { perDoubling: 1.5, most: 4 };
+/** How much brighter or duller each is at most, in dB for each semitone of its cue. */
+const TONE_PER_SEMITONE = 1.5;
+/** How different two in a row are at least, as a part of all that they may differ by. */
+const APART = 0.25;
 /** How many sounds can be heard at once, of all cues together. */
 const MAX_VOICES = 24;
 /** Quieter than this isn't worth a voice, in dB. */
@@ -28,14 +32,19 @@ export interface CueCall<Name extends string> {
     fade: number;
     /** Where it is, from -1 on the left to 1 on the right. */
     pan: number;
+    /** How much higher than usual it is, in semitones, for what has a tune. */
+    note?: number | undefined;
 }
 
 /** A sound that is playing. */
 export interface Voice {
     readonly cue: string;
     readonly sound: string;
+    readonly note: number;
     /** How fast it plays, which is also how high. */
     readonly rate: number;
+    /** How much louder its highs are, in dB. Less than 0 is duller. */
+    readonly tone: number;
     readonly pan: number;
     /** Whether it stays as loud as it is while others are ducked. */
     readonly isInFront: boolean;
@@ -73,24 +82,43 @@ export function createVoices<Name extends string>(
     let playing: Voice[] = [];
     /** What plays on its own, see `playAlone`. */
     let alone: Voice | undefined;
-    /** The candidate that each cue plays next. */
-    const turns = new Map<Name, number>();
+    /** The candidates that each cue has yet to play, before any comes again. */
+    const waiting = new Map<Name, readonly string[]>();
+    const lastPlayed = new Map<Name, string>();
+    /** What each cue last got from `vary`, from -1 to 1. */
+    const lastVaried = new Map<string, number>();
 
-    /** From -most to most. */
-    const vary = (most: number) => (random() * 2 - 1) * most;
+    /** From -most to most. Never close to the last, as chance alone often gives almost the same again. */
+    const vary = (cue: Name, what: 'pitch' | 'tone' | 'loudness', most: number): number => {
+        const key = `${cue} ${what}`;
+        const last = lastVaried.get(key);
+        const next =
+            last === undefined
+                ? random() * 2 - 1
+                : // Around a circle, on which the closest quarters to both sides are left out.
+                  ((last + 1 + 2 * (APART + random() * (1 - 2 * APART))) % 2) - 1;
+        lastVaried.set(key, next);
+        return next * most;
+    };
 
-    /** The next candidate that can be heard. */
+    /** One of the candidates that can be heard, in an order that is shuffled each time all have played. */
     const takeSound = (cue: Name): string | undefined => {
-        const { candidates } = cues[cue];
-        const from = turns.get(cue) ?? 0;
-        for (let step = 0; step < candidates.length; step++) {
-            const index = (from + step) % candidates.length;
-            const sound = getSoundName(cue, candidates[index] ?? '');
-            if (isOut(sound) || speaker.getSeconds(sound) === undefined) continue;
-            turns.set(cue, index + 1);
-            return sound;
-        }
-        return undefined;
+        const audible = cues[cue].candidates.filter(
+            (sound) => !isOut(sound) && speaker.getSeconds(sound) !== undefined,
+        );
+        const left = audible.filter((sound) => waiting.get(cue)?.includes(sound));
+        // The last of one round doesn't also begin the next.
+        const fresh = audible.filter((sound) => sound !== lastPlayed.get(cue));
+        const from = [left, fresh, audible].find(({ length }) => length > 0) ?? [];
+        const sound = from[Math.floor(random() * from.length)];
+        if (sound === undefined) return undefined;
+        const rest = left.length > 0 ? left : audible;
+        waiting.set(
+            cue,
+            rest.filter((other) => other !== sound),
+        );
+        lastPlayed.set(cue, sound);
+        return sound;
     };
 
     const isLess = (a: Importance, b: Importance) => IMPORTANCE[a] < IMPORTANCE[b];
@@ -109,7 +137,7 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, pan }: CueCall<Name>,
+        { cue, importance, fade, pan, note = 0 }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -117,7 +145,7 @@ export function createVoices<Name extends string>(
         const def = cues[cue];
         const loudness = IMPORTANCE[importance] + def.loudness + fade + extra;
         if (loudness < AUDIBLE) return undefined;
-        const last = playing.findLast((voice) => voice.cue === cue);
+        const last = playing.findLast((voice) => voice.cue === cue && voice.note === note);
         const since = last ? now - last.startedAt : Infinity;
         if (last && since < MERGE_SECONDS) {
             const boost = (count: number) =>
@@ -137,10 +165,11 @@ export function createVoices<Name extends string>(
         const others = playing.filter((voice) => voice.cue === cue);
         if (!makeRoom(others, def.voices, importance)) return undefined;
         if (!makeRoom(playing, MAX_VOICES, importance)) return undefined;
-        const rate = 2 ** (vary(def.pitch) / 12);
+        const rate = 2 ** ((note + vary(cue, 'pitch', def.pitch)) / 12);
         const voice: Voice = {
-            ...{ cue, sound, rate, pan, isInFront, importance, count: 1, startedAt: now },
-            loudness: loudness + vary(def.variation),
+            ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
+            tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
+            loudness: loudness + vary(cue, 'loudness', def.variation),
             endsAt: now + seconds / rate,
         };
         playing.push(voice);
@@ -158,7 +187,17 @@ export function createVoices<Name extends string>(
             if (seconds === undefined) return;
             if (alone) speaker.stop(alone);
             alone = {
-                ...{ cue, sound, rate: 1, pan: 0, isInFront: true, importance: 'own', count: 1 },
+                ...{
+                    cue,
+                    sound,
+                    note: 0,
+                    rate: 1,
+                    tone: 0,
+                    pan: 0,
+                    isInFront: true,
+                    importance: 'own',
+                    count: 1,
+                },
                 ...{ loudness: IMPORTANCE.own + cues[cue].loudness },
                 ...{ startedAt: now, endsAt: now + seconds },
             };

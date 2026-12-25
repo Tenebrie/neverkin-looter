@@ -78,6 +78,38 @@ export const createPin =
         };
     };
 
+/** How many are drawn for a mark at its strongest. */
+const MOST_STUCK = 5;
+
+/** Little spears that stick out of whoever is impaled, one for each. */
+export const createStuckSpears =
+    (stage: Stage): Effect =>
+    ({ theme }, { seed }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
+        const length = 1;
+        return ({ position, height = 1, progress }) => {
+            const count = Math.round(progress * MOST_STUCK);
+            for (let index = 0; index < count; index++) {
+                // Apart from each other, and each stays where it is when another one comes.
+                const yaw = seed + index * 2.4;
+                const pitch = -0.35 - 0.25 * (index % 3);
+                const out = (Math.cos(pitch) * length) / 2;
+                const at = height * (0.5 + 0.09 * ((index * 2) % 5));
+                stage.spears.add(
+                    [
+                        position.x - Math.cos(yaw) * out,
+                        at - (Math.sin(pitch) * length) / 2,
+                        position.y - Math.sin(yaw) * out,
+                        length,
+                    ],
+                    [yaw, pitch, 0.075, 1.2],
+                    hot,
+                    main,
+                );
+            }
+        };
+    };
+
 /** Drops that fall from whoever bleeds. */
 export const createDrops =
     (stage: Stage): Effect =>

@@ -12,9 +12,14 @@ import type { Tie } from '../sim/ties.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 
+/** The speed is sent in steps of a fiftieth. Nothing at all means that the game is paused. */
+const SPEED_STEPS = 50;
+
 export interface Snapshot {
     tick: number;
     paused: boolean;
+    /** How fast time passes, if not as usual. */
+    speed?: number;
     /** The last input from the receiving player that this includes. */
     ack: number;
     /**
@@ -80,24 +85,26 @@ const TIES = 128;
 const OWN_WHO = 256;
 const OWN_ACCOUNT = 512;
 
-/** Who a player is, apart from their class, as text. Empty for everyone else. */
-function describeWho({ name, body, gender }: Actor): string {
+/** Who a player is and which skills they chose, apart from their class, as text. Empty for everyone else. */
+function describeWho({ name, body, gender, chosenSkills }: Actor): string {
     const who: Who = {
         ...(name !== undefined && { name }),
         ...(body !== undefined && { body }),
         ...(gender && { gender }),
+        ...(chosenSkills && { chosenSkills }),
     };
     return Object.keys(who).length > 0 ? JSON.stringify(who) : '';
 }
-type Who = Pick<Actor, 'name' | 'body' | 'gender'>;
+type Who = Pick<Actor, 'name' | 'body' | 'gender' | 'chosenSkills'>;
 const readWho = (text: string): Who => (text === '' ? {} : (JSON.parse(text) as Who));
 
 /** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
-function describeRolls({ level, affixes, name }: Item, state?: ItemState): string {
+function describeRolls({ level, affixes, name, count }: Item, state?: ItemState): string {
     const rolls = {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count }),
         ...(state && { state }),
     };
     return Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';
@@ -310,6 +317,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             action?.heading ?? -1,
             actor.inGroup ? 1 : 0,
             action?.ally ?? -1,
+            actor.pace?.sinceRest ?? 0,
         ];
     };
 
@@ -344,11 +352,21 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     };
 
     return (snapshot: Snapshot): Uint8Array<ArrayBuffer> => {
-        const { tick, paused, ack, actors, plainEntities, drops, ties, accounts, events } =
-            snapshot;
+        const {
+            tick,
+            paused,
+            speed = 1,
+            ack,
+            actors,
+            plainEntities,
+            drops,
+            ties,
+            accounts,
+            events,
+        } = snapshot;
         const writer = createWriter();
         writer.uint(tick);
-        writer.byte(paused ? 1 : 0);
+        writer.byte(paused ? 0 : Math.round(speed * SPEED_STEPS));
         writer.uint(ack);
 
         const newNames = new Set<string>();
@@ -634,7 +652,7 @@ export function createSnapshotDecoder() {
             ...(inventory && { inventory }),
             ...(account && { account: account.id }),
             ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
-            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19) } }),
+            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19), sinceRest: at(26) } }),
             ...(at(20) >= 0 && { sinceDodge: at(20) }),
             ...(at(21) >= 0 && { experience: at(21) }),
             ...(at(22) >= 0 && { swings: at(22) }),
@@ -714,7 +732,9 @@ export function createSnapshotDecoder() {
     return (bytes: Uint8Array): Snapshot => {
         const reader = createReader(bytes);
         const tick = reader.uint();
-        const paused = reader.byte() === 1;
+        const pace = reader.byte();
+        const paused = pace === 0;
+        const speed = paused ? 1 : pace / SPEED_STEPS;
         const ack = reader.uint();
         for (let left = reader.uint(); left > 0; left--) names.push(reader.text());
 
@@ -849,6 +869,7 @@ export function createSnapshotDecoder() {
         return {
             tick,
             paused,
+            ...(speed !== 1 && { speed }),
             ack,
             actors: hasOwn ? [fromExact(), ...others] : others,
             plainEntities,

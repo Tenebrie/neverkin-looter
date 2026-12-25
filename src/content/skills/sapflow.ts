@@ -29,6 +29,7 @@ export const sapflow = definePlayerSkill({
     icon: ICON,
     theme: SAP_THEME,
     vfx: { cast: 'throw', pose: 'castOnSelf', flight: 'orb', explosion: 'bloom' },
+    section: 'utility',
 
     windup: 0.14,
     recovery: 0.28,

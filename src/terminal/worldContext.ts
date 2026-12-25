@@ -18,6 +18,8 @@ export interface WorldContext {
      */
     reset: () => string | undefined;
     readonly savedGames: SavedGames;
+    /** Makes time pass faster or slower for everyone. 1 is as usual. */
+    setSpeed: (speed: number) => void;
     /** Tells them something before the command is done. */
     say: (line: string) => void;
     /** Switches what is being played. Missing where that isn't possible. */

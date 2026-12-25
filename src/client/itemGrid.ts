@@ -1,4 +1,4 @@
-import { getRarity } from '../sim/affixes.ts';
+import { getCount } from '../sim/stacks.ts';
 import type { Content } from '../sim/content.ts';
 import { listAllBodies } from '../sim/content.ts';
 import type { BagItem, BagSpot, Storage } from '../sim/inventory.ts';
@@ -8,6 +8,7 @@ import { getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { create, markAsAbout } from './elements.ts';
 import { createItemIcon } from './itemIcon.ts';
+import { getShownRarity } from './shownRarity.ts';
 import { describeFit } from './itemTooltip.ts';
 
 /**
@@ -129,7 +130,7 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
                 const def = getItemDef(content, one.item.kind);
                 const item = create('item', element);
                 elements.set(one.item.id, item);
-                item.dataset.rarity = getRarity(one.item);
+                item.dataset.rarity = getShownRarity(content, one.item);
                 markAsAbout(item, 'item', one.item.kind);
                 if (body && !describeFit(def, body, bodies).fits) item.dataset.unfit = '';
                 const turned = getSize(getCells(def.shape, one.turns));
@@ -138,6 +139,8 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
                 item.style.setProperty('--w', `${turned.width}`);
                 item.style.setProperty('--h', `${turned.height}`);
                 item.append(createItemIcon(content, one.item.kind, one.turns, getCellSize()));
+                const count = getCount(one.item);
+                if (count > 1) create('count', item, `${count}`);
                 decorate?.(item, one);
                 for (const [x, y] of getCoveredCells(content, one.item, one))
                     occupants.set(y * width + x, one);
@@ -149,6 +152,11 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
         /** Fades an item that is in hand, but still belongs here. */
         markLifted(id: number | undefined): void {
             for (const [one, item] of elements) item.toggleAttribute('data-lifted', one === id);
+        },
+        /** Fades all but these, by their ids, as a click would do nothing with the others. */
+        markUsable(ids: ReadonlySet<number> | undefined): void {
+            for (const [one, item] of elements)
+                item.toggleAttribute('data-useless', ids !== undefined && !ids.has(one));
         },
         /** Makes an item flash up, as it turns out to be of a rarity. Nothing if it isn't here. */
         flash(id: number, rarity: string): void {

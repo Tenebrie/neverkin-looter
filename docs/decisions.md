@@ -65,6 +65,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   overlap, and don't look at what stands on them. Whatever appears rather than walks, such as a saved
   item or a returning player, goes through `Ground.findSpot`, so the map can change without a
   migration.
+- **A leap knows where it lands before it sets off.** `carries: { by: 'leap' }` asks `landing.ts` for the closest
+  spot with room, passes over what is solid on the way there, and keeps the spot free, as monsters step out
+  of it. Nothing can be leapt over that is wide or has `isTall`, so mark houses, stalls and walls with it. Water isn't leapt over either.
+- **Speeding up and braking are two numbers,** as turning should stay crisp while setting off is soft. Bodies
+  have their own, and `game acceleration` and `game braking` try others. They belong to the world rather than to
+  `tune`, because the server and the prediction of every client have to move players the same way.
 - **`town.ts` lists each deck once, with what stands on it,** measured from the deck's middle and turned
   with it, see `deckLayout.ts`.
 - **Projectiles aren't entities.** A throw is a warning and a picture, until something can block or
@@ -165,6 +171,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Pushes are measured in distance.** Someone heavy only moves half as far and isn't interrupted, but
   loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill
   that pushes or drags wears a boss down without knowing about it.
+- **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
+  Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
+  wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control
+  restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
+  Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
+  an exception. Players are the only ones who never freeze.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.
@@ -179,7 +191,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   stays in its slot, and `hasNeeds` refuses it for server, prediction and skill bar alike. Bare hands
   count as melee.
 - **A skill for several weapons has variations,** which are ordinary skills listed on the first one, see
-  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. A slot's
+  `SkillDef.variations`. `getSkillIn` picks one by what the user holds, the main hand first. With a weapon for
+  each, such as a sword and a pistol, `getNextSkill` has them take turns by `Actor.swings`. A slot's
   variations share the level at which it opens and its cooldown, so changing weapons is no way around it.
 - **Each value of a skill says what it grows with, and the skill as a whole doesn't.** `scales` names
   `attack`, `spell` or `weapon`, which leaves it to the weapon in hand, see `getScales`. Whether a skill
@@ -337,6 +350,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   marked `transient` is forgotten when the item comes off, when what the affix needs is gone, on death, and
   when a world is loaded, see `lostAffixes.ts`. Others hear
   what someone wears has rolled, but not what it remembers.
+- **Words such as low health, stationary and recently have one meaning,** `Content.words`, which stats of the
+  wearer may stretch (`lowHealthMargin`, `recentlyLonger` and so on). Affixes ask for `isOnLowHealth`
+  or `isStationary` and never compare numbers themselves, so whatever stretches a word works for all of them.
+- **A buildup beyond what it takes can wait:** the attacker's `buildUpKept` leaves a share of it, which is locked
+  while its effect lasts, see `isLocked`. What is locked neither grows nor runs out.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
 - **A killing blow belongs to all who hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
@@ -381,6 +399,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
   measures real rifts against them and says what they should be. Experience is part of the actor, so
   it survives death, travel and leaving, and worlds saved without it start like new players.
+- **Players choose which skill is in which slot,** as one whole arrangement, `SkillChoice`, in which no skill can
+  be twice. Until they change anything, it is what their class lists, so new defaults reach them. It travels with
+  the input, so the client predicts it, and `getListedSkill` is the one place that reads it.
+- **A tap keeps its target:** the client remembers what the pointer was on while a key was down, and sends that
+  as the aim until the skill has gone off, see `pressAim.ts`. The server only ever knows of an aim.
 - **A locked skill is refused in one place,** `getNextSkill`, which server, prediction and skill bar
   all go through. A class says in `ActorDef.opensAt` at which level its skills open.
 - **Every modifier asks for a different answer** and shows on the monster. New ones go into
@@ -455,12 +478,15 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   account is made, and again for everyone when a boss dies, but not when a rift opens, which would be a
   way to reroll. Prices are on the shelf with the item, so what was sold costs what was paid for it. What
   a player paid is in `Account.paid`, which isn't saved either. `endRefunds` clears it when they leave
-  town, and for whatever anyone carries out for them. A full shelf lets go of what was sold first.
-  Clients predict trades with the same rules, in `trading.ts`. What things are worth and which shops
+  town, and for whatever anyone carries out for them.
+- **A shelf has pages, which are worked out and never kept,** in `shelfPages.ts`: the shop's own goods are on
+  one, and what the player sold on as many others as it takes, in the order it was sold. So nothing sold
+  makes way before the shops restock, and shelves from before there were pages show right too.
+- **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
-  needs no other step. Clothes become theirs where a shelf loses them. The client only draws the result, which
+  needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which
   is where another look for the same clothes would go.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
@@ -538,6 +564,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   which every client works out by itself.
 - **Legs stand on the ground by themselves.** Feet stay where they are in the world and step after the body,
   and running takes over from a move's legs unless the move keeps them.
+- **A gait only says where feet would be.** `striding.ts` starts each stride from where the foot really stood, so
+  that nobody's feet jump or slide as they set off, turn or stop.
 - **Garments are cut for humans, and fitted to other bodies.** `dryadClothes.ts` moves each one to
   where that part of a cervitaur is, and lays its cloth over the deer. Hooves and backs have garments
   of their own.

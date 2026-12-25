@@ -2,6 +2,8 @@ import type { Content } from '../sim/content.ts';
 import { getActorDefOfKind, listPlayerKinds } from '../sim/content.ts';
 import { describeRollsOn, RARITIES } from '../sim/affixes.ts';
 import type { Rarity } from '../sim/affixes.ts';
+import { getItemTags } from '../sim/itemTags.ts';
+import type { ItemDef } from '../sim/items.ts';
 import { CommandError } from './commandError.ts';
 import type { Argument, Vocabulary } from './defineCommand.ts';
 import type { Suggestion } from './matching.ts';
@@ -90,13 +92,42 @@ export const playerClass = oneOf('class', ({ content }) =>
     }),
 );
 
-export const item = oneOf(
-    'item',
-    fromRecord(
-        ({ items }) => items,
-        ({ name, wornOn }) => `${name}, ${[wornOn].flat().join(' or ')}`,
-    ),
+/** The slots that take an item, as in `SlotDef.takes`. */
+export const listWornOn = ({ wornOn }: Pick<ItemDef, 'wornOn'>): readonly string[] =>
+    [wornOn].flat();
+
+const listItems = fromRecord(
+    ({ items }) => items,
+    (def) => `${def.name}, ${listWornOn(def).join(' or ')}`,
 );
+export const item = oneOf('item', listItems);
+
+/** What sets some items apart: a slot, a tag that they have, or the name of one. */
+export const droppable = oneOf('slot, tag or item', (known) => {
+    const { items = {}, affixes = {}, itemTags, weaponKinds } = known.content;
+    const defs = Object.values(items);
+    const slots = [...new Set(defs.flatMap(listWornOn))];
+    // Also those that only an affix gives, see `AffixDef.alters`.
+    const given = Object.values(affixes).flatMap(({ alters, shelved }) =>
+        shelved || !alters
+            ? []
+            : [...(alters.tags ?? []), ...(alters.weakType ? [alters.weakType] : [])],
+    );
+    const tags = [...new Set([...defs.flatMap(getItemTags), ...given])].filter(
+        (tag) => !slots.includes(tag),
+    );
+    // The only weapon of its kind can be called like that kind.
+    const isNew = ({ value }: Suggestion) => !tags.includes(value) && !slots.includes(value);
+    const describeTag = (tag: string) => {
+        const weapon = weaponKinds?.[tag];
+        return weapon ? `any ${weapon.name}` : `anything ${itemTags?.[tag]?.name ?? tag}`;
+    };
+    return [
+        ...slots.map((value) => ({ value, note: 'anything for this slot' })),
+        ...tags.map((value) => ({ value, note: describeTag(value) })),
+        ...listItems(known).filter(isNew),
+    ];
+});
 
 export const affix = oneOf(
     'affix',

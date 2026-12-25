@@ -34,7 +34,7 @@ health belong to bases. What stays a plain number is either situational (one res
 | Family      | Members (one per item)                                                                                                                                                                              | Slots                                                      |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                     | weapon, off hand, gloves                                   |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (wounds), **Jarring** (daze): +30% buildup of that status                             | weapon of that type, gloves, hat, belt                     |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +30% buildup of that status                           | weapon of that type, gloves, hat, belt                     |
 | Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                         | weapon, gloves, hat                                        |
 | Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 50% spell power force around you        | supporting ones: weapon, off hand, chest, legs, back, belt |
 | Reprisal    | When you are hit in melee: **Spiked** your attacker takes 4 physical damage · **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times | chest, legs, back, belt, feet, hooves                      |
@@ -107,16 +107,16 @@ They use the item reactions that the curios use, so most need nothing new in the
 
 ### Rhythm: what you do
 
-| Suffix                | Habit                                                                        |
-| --------------------- | ---------------------------------------------------------------------------- |
-| **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                |
-| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +10 precision.             |
-| **of the Opening**    | The first hit on each enemy deals 40% more.                                  |
-| **of Follow-through** | Every third hit on the same enemy deals 20% more.                            |
-| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                |
-| **of Close Quarters** | +15% damage against enemies within 2 m.                                      |
-| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                        |
-| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery. |
+| Suffix                | Habit                                                                           |
+| --------------------- | ------------------------------------------------------------------------------- |
+| **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                   |
+| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons. |
+| **of the Opening**    | The first hit on each enemy deals 40% more.                                     |
+| **of Follow-through** | Every third hit on the same enemy deals 20% more.                               |
+| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                   |
+| **of Close Quarters** | +15% damage against enemies within 2 m.                                         |
+| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                           |
+| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.    |
 
 The pairs are meant: Long Reach and Close Quarters are the same worth for opposite players, as are
 Planting and Sidestep.

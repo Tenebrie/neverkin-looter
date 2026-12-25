@@ -23,9 +23,11 @@ const RUNNING = 7.5;
 /** How high the hips are over an ankle at the end of a straight leg, and when someone just stands. */
 const ANKLE = JOINTS.hip - JOINTS.leg * 2;
 const STANDING = JOINTS.hip - 0.004;
-/** Knees are never quite straight, which tilts the shoes: this much higher, their toes stay above ground. */
-const TILTED = 0.025;
+/** The furthest that an ankle bends either way, in radians. */
+const ANKLE_BEND = 0.9;
 const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
+/** How much of a turn of the chest is in the waist. The rest is in the middle of the back. */
+const SPINE = { waist: 0.4 };
 /** How quickly someone turns to where they face, per second. */
 const TURNING = 24;
 /** Turned further than this, one walks backwards instead. */
@@ -117,8 +119,10 @@ export function createPerson(
         const shin = group(thigh, 0, -JOINTS.leg);
         add(thigh, 'thigh');
         add(shin, 'shin');
+        const ankle = group(shin, 0, -JOINTS.leg);
+        add(group(ankle, 0, JOINTS.leg), 'foot');
         const leg: Leg = { thigh, shin, upper: JOINTS.leg, lower: JOINTS.leg };
-        return { ...leg, side, phase: side < 0 ? 0 : 0.5 };
+        return { ...leg, ankle, side, phase: side < 0 ? 0 : 0.5 };
     });
     let cloths: readonly Cloth[] = [];
     /** Along both legs, as seen from the pelvis, for cloth to lie on. */
@@ -278,7 +282,7 @@ export function createPerson(
             target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
             target.isLoose = !isPlanted || place.up > 0.01 || stance.rise > 0.01;
         }
-        footing.update(stand, step, targets);
+        footing.update(stand, step, targets, turning.coming);
 
         /** As high as both feet allow that are on the ground. */
         let most = STANDING;
@@ -290,7 +294,7 @@ export function createPerson(
             place.z = foot.z - sideways - Math.cos(pelvis.rotation.y) * side * hipWidth;
             const away = Math.min(0.7, Math.hypot(place.x, place.z));
             const reach = JOINTS.leg * 2 * 0.985;
-            const high = Math.sqrt(reach * reach - away * away) + ANKLE + TILTED + place.lift;
+            const high = Math.sqrt(reach * reach - away * away) + ANKLE + place.lift;
             most = Math.min(most, high + (STANDING - high) * place.up);
         }
         const whenStanding = most - stance.sink;
@@ -299,7 +303,7 @@ export function createPerson(
         for (const { leg, x, z, lift, raise, knee, up } of places) {
             // Seen from the pelvis, which is turned.
             const [cos, sin] = [Math.cos(pelvis.rotation.y), Math.sin(pelvis.rotation.y)];
-            const down = Math.min(-0.2, ANKLE + TILTED + lift - whenStanding);
+            const down = Math.min(-0.2, ANKLE + lift - whenStanding);
             reachWithLeg(leg, x * cos - z * sin, down, x * sin + z * cos, standing);
             raised.aside = -leg.side * 0.06;
             raised.ahead = raise;
@@ -308,6 +312,12 @@ export function createPerson(
             run(leg);
             mixBends(standing, running, free);
             bendLeg(leg, standing);
+            // Soles lie flat on the ground, and hang as they come off it.
+            const inStride = Math.max(0, Math.cos((stride + leg.phase) * Math.PI * 2)) * free;
+            const flat = (1 - Math.min(1, inStride * 1.5)) * (1 - up);
+            const tilt = leg.thigh.rotation.z + leg.shin.rotation.z;
+            const level = Math.max(-ANKLE_BEND, Math.min(ANKLE_BEND, -tilt));
+            leg.ankle.rotation.set(-leg.thigh.rotation.x * flat, 0, level * flat);
         }
         // Where the feet are at the end of a run is where they stay.
         if (!isPlanted) {
@@ -316,7 +326,8 @@ export function createPerson(
                 ankle.y -= JOINTS.leg;
                 ankle.applyEuler(thigh.rotation).applyEuler(pelvis.rotation);
                 const side = index === 0 ? -1 : 1;
-                footing.put(index, ankle.x, ankle.z + side * hipWidth, stand);
+                const at = { x: ankle.x, z: ankle.z + side * hipWidth, lift: 0 };
+                footing.put(index, at, stand);
             }
         }
         return height;
@@ -335,6 +346,7 @@ export function createPerson(
         const facing = turning.update(
             step,
             Math.max(TURNING, weapons.mover.playing ? weapons.mover.fade : 0),
+            !isWalking && pace < 0.12 && !weapons.mover.playing,
         );
         const soften = 1 - Math.exp(-step * 12);
         pace += ((isWalking ? Math.min(1, speed / RUNNING) : 0) - pace) * soften;
@@ -395,11 +407,16 @@ export function createPerson(
         swayed = lean + chestLean;
         const nod = springs.nod.update(0, Math.max(-6, Math.min(6, lift)) * 1.2, step);
         spine.rotation.x = tilt;
+        spine.rotation.y = turning.twist * SPINE.waist;
         spine.rotation.z = lean + flash * 0.2 - bent * 0.5;
         const twist = Math.sin(stride * Math.PI * 2) * 0.16 * pace * way * (1 - stance.legs);
 
         const turn = resting.turn + stance.turn + twist;
-        midBack.rotation.set(tilt * 0.4, turn, chestLean + air * 0.01 - bent * 0.5);
+        midBack.rotation.set(
+            tilt * 0.4,
+            turn + turning.twist * (1 - SPINE.waist),
+            chestLean + air * 0.01 - bent * 0.5,
+        );
         weapons.stick(step);
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
@@ -411,7 +428,7 @@ export function createPerson(
         Object.assign(doing, { clock, step, pace, pose });
         after?.(doing);
         // The head keeps looking where they aim, and in a spin it stays there as long as it can.
-        head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 - turning.left * 0.35;
+        head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 + turning.look;
         head.rotation.z =
             stance.lean * 0.75 -
             resting.bow -
@@ -447,5 +464,17 @@ export function createPerson(
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };
-    return { body, figure, hips, legs, stance, chest, sway, wear, hold: weapons.hold, anchors };
+    return {
+        body,
+        figure,
+        hips,
+        legs,
+        stance,
+        chest,
+        sway,
+        wear,
+        getSweep: () => weapons.mover.getSweep(),
+        hold: weapons.hold,
+        anchors,
+    };
 }

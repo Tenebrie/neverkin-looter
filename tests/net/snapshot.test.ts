@@ -497,7 +497,7 @@ describe('snapshots', () => {
         // Old items have none of it, and stay as they are.
         const hat = { id: 51, kind: 'hat' };
         hero.inventory = { bag: [{ item: hat, x: 0, y: 0, turns: 0 }], worn: { hands: gloves } };
-        hero.pace = { still: 12, moved: 30 };
+        hero.pace = { still: 12, moved: 30, sinceRest: 42 };
         hero.sinceDodge = 4;
         hero.inGroup = true;
         other.inventory = {
@@ -607,4 +607,16 @@ describe('snapshots', () => {
         encode(snapshot);
         expect(encode({ ...snapshot, tick: 3 }).length).toBeLessThan(12);
     });
+});
+
+it('says how fast time passes, and whether it does', () => {
+    const [encode, decode] = [createSnapshotEncoder(content, 1), createSnapshotDecoder()];
+    const rest = { tick: 1, ack: 0, actors: [], plainEntities: [], drops: [], events: [] };
+    expect(decode(encode({ ...rest, paused: false }))).not.toHaveProperty('speed');
+    expect(decode(encode({ ...rest, paused: false, speed: 0.02 }))).toMatchObject({ speed: 0.02 });
+    expect(decode(encode({ ...rest, paused: false, speed: 3 }))).toMatchObject({
+        paused: false,
+        speed: 3,
+    });
+    expect(decode(encode({ ...rest, paused: true, speed: 3 }))).toMatchObject({ paused: true });
 });

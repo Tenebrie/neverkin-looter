@@ -8,7 +8,8 @@ export const humanBody = defineBody({
     name: 'Human',
     radius: 0.5,
     moveSpeed: 7,
-    acceleration: 120,
+    acceleration: 45,
+    braking: 80,
     maxHealth: 100,
     height: 2,
     // By class and gender. Where one is missing, the female one is shown.

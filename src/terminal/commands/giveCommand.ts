@@ -4,7 +4,6 @@ import {
     canRollOn,
     describeRollsOn,
     getRarity,
-    getItemName,
     getTier,
     RARITIES,
     rollItem,
@@ -15,6 +14,10 @@ import { HIGHEST_ITEM_LEVEL, getItemLevel } from '../../sim/monsterDrops.ts';
 import { affix, item, number, rarity as rarityType } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, many, optional } from '../defineCommand.ts';
+import { describeMade } from '../describeMade.ts';
+
+/** More than any stack has. */
+const MOST_ITEMS = 999;
 
 export const giveCommand = defineWorldCommand({
     name: 'give',
@@ -23,17 +26,27 @@ export const giveCommand = defineWorldCommand({
         'It rolls like one that dropped. With affixes but no rarity, it has only those.',
         'The level is that of the open rift, or 1.',
     ],
-    examples: ['give pointedHat rare', 'give harbourCutlass --affix searing --level 5'],
+    examples: [
+        'give windingKey --count 10',
+        'give pointedHat rare',
+        'give harbourCutlass --affix searing --level 5',
+    ],
     args: { kind: item, rarity: optional(rarityType) },
     flags: {
         level: number({ label: 'level', least: 1, most: HIGHEST_ITEM_LEVEL, isWhole: true }),
         affix: many(affix),
+        count: number({ label: 'items', least: 1, most: MOST_ITEMS, isWhole: true }),
     },
     run(
         { content, world, player, simulation },
-        { kind, rarity: wanted, level: given, affix: affixes },
+        { kind, rarity: wanted, level: given, affix: affixes, count = 1 },
     ) {
         const def = getItemDef(content, kind);
+        const { stack = 0 } = def.memento ?? {};
+        if (count > 1 && count > stack)
+            throw new CommandError(
+                stack > 0 ? `Up to ${stack} of them stack` : `${kind} doesn't stack`,
+            );
         const level = given ?? (world.rift ? getItemLevel(world.rift) : 1);
         const slots = [def.wornOn].flat();
         const families = new Set<string>();
@@ -79,10 +92,11 @@ export const giveCommand = defineWorldCommand({
                       affixes: (rolled.affixes ?? []).filter(({ id }) => affixes.includes(id)),
                   }
                 : rolled;
-        const { item: added, isInBag } = simulation.interventions.giveItem(player, made);
-        const rolls = (added.affixes ?? []).map(({ id, value }) => `${id} ${value}`).join(', ');
-        const { name } = getItemName(content, added);
+        const { item: added, isInBag } = simulation.interventions.giveItem(player, {
+            ...made,
+            ...(count > 1 && { count }),
+        });
         const where = isInBag ? 'In your bag' : 'At your feet';
-        return `${where}: ${name}, ${getRarity(added)} ${kind} of level ${level}${rolls && `: ${rolls}`}`;
+        return `${where}: ${describeMade(content, added, level)}`;
     },
 });

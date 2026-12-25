@@ -15,6 +15,7 @@ import { getItemDef } from '../sim/items.ts';
 import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
+import { againstStatus } from './affixes/againstStatus.ts';
 import { affixes } from './allAffixes.ts';
 import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
@@ -46,7 +47,8 @@ it('rolls only on what can be worn, from the first level, with a word that says 
 });
 
 it('reaches enough families for a legendary on every item, and three where nothing asks for a tag', () => {
-    for (const [kind, def] of Object.entries(items)) {
+    for (const [kind, def] of Object.entries<ItemDef>(items)) {
+        if (def.memento) continue;
         const families = (side: 'prefix' | 'suffix') =>
             new Set(
                 listAffixesFor(content, def).flatMap(([, affix]) =>
@@ -65,7 +67,10 @@ const AHEAD = [
     ...['quickcharge', 'sharing', 'retorting'].flatMap((id) =>
         ['back', 'waist', 'legs'].map((slot) => `${id}: supporting on ${slot}`),
     ),
-    'festering: nature on weapon',
+    ...['festering', 'mightAgainstPoisoned', 'precisionAgainstPoisoned'].map(
+        (id) => `${id}: nature on weapon`,
+    ),
+    'ferocityAgainstPoisoned: nature on weapon',
 ];
 
 it('asks only for tags that some item in that slot has or can be given', () => {
@@ -112,6 +117,14 @@ it('rolls every piece as legendary, gives feet and hooves movement first, and sa
     }
 });
 
+it('ends no line of an affix with a full stop', () => {
+    const lines = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, def]) => [
+        ...describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value: def.tiers[0]!.min }),
+        { text: def.details ?? '' },
+    ]);
+    expect(lines.map(({ text }) => text).filter((text) => text.endsWith('.'))).toEqual([]);
+});
+
 it('marks only keywords that exist, in what affixes say', () => {
     const keywords = getKeywords(content);
     const unknown = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, { tiers }]) =>
@@ -151,6 +164,8 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
             ...['supportingOneHanded', 'supportingTwoHanded'],
+            ...['ofTheLastStand', 'ofTheCorneredRat', 'ofTheEarlyBird', 'ofMorningCoffee'],
+            ...['ofCleanSheets', ...Object.keys(againstStatus)],
         ].sort(),
     );
     const item = { id: 1, kind: 'quiltedVest' };

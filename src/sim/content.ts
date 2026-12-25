@@ -26,6 +26,7 @@ import type {
     DamageType,
     HarmfulType,
     HealingType,
+    Power,
     SkillPower,
     StatLine,
 } from './stats.ts';
@@ -35,12 +36,22 @@ import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
+import type { WeaponKindDef } from './weapons.ts';
 import type { Actor, ActorIdentity, ActorInput, Gender, World } from './world.ts';
 
 /**
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
  * contain code, but anything that changes during play belongs in `World`, as plain data.
  */
+export interface WordLimits {
+    /** Low health is below this share of the maximum. */
+    lowHealth: number;
+    /** Stationary is whoever has stood still for this many seconds. */
+    stationary: number;
+    /** Recently is up to this many seconds ago. */
+    recently: number;
+}
+
 export interface Content {
     /** Where players start. */
     room: RoomDef;
@@ -61,12 +72,14 @@ export interface Content {
     items?: Readonly<Record<string, ItemDef>>;
     /** How far away someone in another's presence may be, in world units. Without it, nobody is. */
     presence?: number;
+    /** What some words in texts stand for. Without them, they are true of nobody. */
+    words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
-    /** What each kind of weapon is called in the middle of a sentence, by `WeaponDef.kind`. */
-    weaponKinds?: Readonly<Record<string, string>>;
+    /** The kinds of weapons, by `WeaponDef.kind`. */
+    weaponKinds?: Readonly<Record<string, WeaponKindDef>>;
     /** The tags that items can be given, see `ItemDef.tags`. */
     itemTags?: Readonly<Record<string, ItemTagDef>>;
     /** What each type of damage is called and looks like. */
@@ -179,8 +192,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     radius: number;
     /** Units per second. */
     moveSpeed: number;
-    /** Units per second squared. Also used for stopping and turning. */
+    /** How quickly it gets going, in units per second squared. */
     acceleration: number;
+    /** The same for stopping, slowing down and turning. As its `acceleration`, if missing. */
+    braking?: number;
     /**
      * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
      * it faces where the skill goes, unless the skill `hitsAllAround`. Without this, it faces there
@@ -257,7 +272,7 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
 }
 
 /** What a body decides about whoever has it. */
-type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'maxHealth';
+type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'braking' | 'maxHealth';
 
 /**
  * What a player can be, whatever their body. Together with a body it makes an `ActorDef`, see
@@ -331,6 +346,23 @@ export interface ReturnDef {
     to: BuffName;
 }
 
+/**
+ * Over anything that isn't tall, for as long as the skill recovers. Where they land is settled as they set off,
+ * and kept free for them, see `findLanding`. They go on facing their aim.
+ */
+export interface LeapDef {
+    by: 'leap';
+    /** How far, if there is room there. */
+    distance: number;
+}
+
+/**
+ * What a skill is to whoever picks one: what they do all the time, what they save up for, what helps, or
+ * what gets them somewhere.
+ */
+export const SKILL_SECTIONS = ['attack', 'power', 'utility', 'movement'] as const;
+export type SkillSection = (typeof SKILL_SECTIONS)[number];
+
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
@@ -360,6 +392,14 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.
      */
     scales?: Readonly<Partial<Record<keyof Values & string, SkillPower>>>;
+    /**
+     * Shares of powers that values grow by on top of what they are: with `{ damage: { spell: 0.4 } }`, 40%
+     * of spell power is added to the damage, whatever it `scales` with. Of a plain number, such as a radius,
+     * it is that many units for each point of the power.
+     */
+    adds?: Readonly<
+        Partial<Record<keyof Values & string, Readonly<Partial<Record<Power, number>>>>>
+    >;
     /** A type of its own, rather than what the user's items make of it. */
     damageType?: DamageType;
     /**
@@ -369,6 +409,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     windup: number;
     /** Goes by where the user aims when it takes effect, rather than when it began. */
     followsAim?: boolean;
+    /** Where a player finds it among the skills of their class. */
+    section?: SkillSection;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /**
@@ -387,7 +429,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Points it where the user is moving, unless they stand still. Otherwise it goes by their aim. */
     aimBy?: 'movement';
     /** Carries the user along once it takes effect, instead of letting them walk and turn. */
-    carries?: DashDef<Values> | ReturnDef;
+    carries?: DashDef<Values> | LeapDef | ReturnDef;
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
     evades?: number;
     /**
@@ -409,6 +451,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     shines?(self: Pick<SelfContext, 'stacksOf'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
+    /**
+     * How many times as far as its `area` it reaches, by its values and by what its user had just before
+     * using it.
+     */
+    reachBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
     followUp?: { skill: SkillName; buff: BuffName; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */
@@ -448,11 +495,12 @@ function composeActorDef(
     const known = composed.get(classDef)?.get(body)?.[gender];
     if (known) return known;
     const { look = { color: 0xffffff } } = classDef;
-    const { radius, moveSpeed, acceleration, maxHealth, height, models } = body;
+    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models } = body;
     const model = models?.[kind]?.[gender] ?? models?.[kind]?.female;
     const def: ActorDef = {
         ...classDef,
         ...{ body, radius, moveSpeed, acceleration, maxHealth },
+        ...(braking !== undefined && { braking }),
         ...(model !== undefined && { model: { ...look, name: model, height } }),
     };
     const byBody = composed.get(classDef) ?? new WeakMap<ClassBodyDef, ByGender>();

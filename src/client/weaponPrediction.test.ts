@@ -86,8 +86,9 @@ it.each([
         [40, 30, 40, 30],
     ],
     [
+        // One shoots and the other strikes, as two variations of the same skill.
         ['pistol', 'sword'],
-        [40, 40, 40, 40],
+        [40, 10, 40, 10],
     ],
 ])(
     'predicts what %s deal in turn as the server does, also from a snapshot',

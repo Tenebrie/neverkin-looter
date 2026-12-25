@@ -20,6 +20,7 @@ import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
+import { applySkillChoice } from './skillChoice.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
 import { asItIs } from './healing.ts';
@@ -50,6 +51,7 @@ import {
 } from './savedGame.ts';
 import { restockShops, rollShelves } from './shopStock.ts';
 import { updateSpawner } from './spawner.ts';
+import { createThorns } from './thorns.ts';
 import { createTies } from './ties.ts';
 import { passName } from './units.ts';
 import type { Actor, ActorInput, Inputs, World } from './world.ts';
@@ -92,7 +94,10 @@ export interface Simulation {
      * Gives a new actor in the town what was saved about a character of its kind. Returns the items
      * that the game doesn't have.
      */
-    restore(actor: Actor, saved: Pick<SavedCharacter, 'experience' | 'items'>): SavedItem[];
+    restore(
+        actor: Actor,
+        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items'>,
+    ): SavedItem[];
     /**
      * Adds what was saved that someone has in the town, for `Actor.account`, and stocks the shops for them.
      * Returns which it is, and what of the locker has to stay in the file.
@@ -126,6 +131,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             buffs.hit(actor, hit);
             hooks.strike(hit);
             items.struck(actor, hit.source, hit.amount);
+            thorns.struck(actor, hit);
         },
         onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onLanded(attack, amount) {
@@ -166,6 +172,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         (user, skill, had, options) => abilities.cast(user, skill, had, options),
         attempt,
     );
+    const thorns = createThorns(content, world, () => combat);
     const ailments = createAilments(content, world, () => combat, emit, attempt);
     const ties = createTies(
         content,
@@ -271,6 +278,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => wakeMonsters(world, content, groundFor(world)));
 
         for (const actor of [...world.actors]) {
+            for (const { skillChoice } of [inputs.get(actor.id) ?? []].flat())
+                applySkillChoice(content, actor, skillChoice);
             if (!attempt(() => prepare(actor))) continue;
             const ground = groundFor(world);
             const input =
@@ -370,12 +379,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
             rifts.arrive(actor);
         },
-        restore(actor, { experience, items: saved }) {
+        restore(actor, { experience, skills, items: saved }) {
             const { body } = getActorDef(content, actor);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
             if (body) actor.inventory = inventory;
             actor.experience = experience;
+            // As it is, so that a skill that only another build has is still there when that one runs again.
+            if (skills) actor.chosenSkills = { ...skills };
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;

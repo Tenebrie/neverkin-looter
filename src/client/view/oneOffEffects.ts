@@ -63,8 +63,13 @@ export function createOneOffEffects(
             return playing.map((effect) => {
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
-                const { facing = 0, arc = FULL_CIRCLE, origin, height } = effect;
-                const from = { ...(origin && { origin }), ...(height && { height }) };
+                const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
+                const from = {
+                    ...(origin && { origin }),
+                    ...(height && { height }),
+                    ...(user !== undefined && { user }),
+                    ...(effect.follow && { follows: effect.follow.actor }),
+                };
                 const progress = getProgress(startedAt, ticks, time);
                 return { id, style, theme, position, facing, radius, arc, progress, ...from };
             });

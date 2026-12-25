@@ -4,13 +4,14 @@ import type { Rarity } from './affixes.ts';
 import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, findRoom } from './inventory.ts';
+import { addToBag, changeInventory } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
-import { pickClothes } from './merchantClothes.ts';
 import { getPowerFactor } from './powerCurve.ts';
+import { findSoldSpot } from './shelfPages.ts';
 import type { Actor, World } from './world.ts';
 
 // Buying and selling. Clients run the same rules to see the result at once. What shops stock is rolled
@@ -36,6 +37,8 @@ export type ShopDef = {
     wish?: string;
     /** Whether they love to wear this kind of item, see `Fashion`. */
     loves?: (def: ItemDef, kind: string) => boolean;
+    /** Kinds of item that it never runs out of, and what each costs in scrap. */
+    supplies?: Readonly<Record<string, number>>;
 } & (
     | {
           /** Null for one that only buys. */
@@ -59,12 +62,16 @@ export interface ShelfItem extends BagItem {
     readonly price: number;
     /**
      * Who put it there. What the player sold costs what they got for it, and so does what they `returned`
-     * for what they had just paid. A `bet` only stands for what one gets, and stays on the shelf.
+     * for what they had just paid. A `bet` and a `supply` only stand for what one gets, and stay on the shelf.
      */
-    readonly from: 'shop' | 'player' | 'returned' | 'bet';
+    readonly from: 'shop' | 'player' | 'returned' | 'bet' | 'supply';
 }
 
-/** What is on the shelf of each shop, by its key in `TradeTable.shops`. */
+/** Whether it is still there once it is bought. */
+export const staysOnShelf = ({ from }: Pick<ShelfItem, 'from'>): boolean =>
+    from === 'bet' || from === 'supply';
+
+/** What is on the shelf of each shop, by its key in `TradeTable.shops`. See `listShelfPages` for where. */
 export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
@@ -82,6 +89,7 @@ export function getSellingPrice(
     if (!trade) return 0;
     const rarity = getRarity(item);
     const def = items?.[item.kind];
+    if (def?.memento) return def.memento.worth * getCount(item);
     const isSpecial = rarity !== 'common' || (def !== undefined && isUnique(def));
     if (item.level === undefined && !isSpecial) return 0;
     return toScrap(trade.worth[rarity] * getPowerFactor(item.level ?? 1));
@@ -119,14 +127,14 @@ export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
  * Why nothing is bought or sold. `gone` is an item that isn't there, or no longer, and `noPlace` one that
  * can't go where the player wants it by hand.
  */
-export type TradeProblem =
-    'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace' | 'noRoomOnShelf';
+export type TradeProblem = 'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace';
 
 /** Where something that is bought goes. */
 type Destination = Extract<TradeAction, { type: 'buy' }>['to'];
 
-/** A bet that is paid. Only the server can tell what comes of it. */
-export interface PaidBet {
+/** Something that is paid and has yet to be made. Only the server does that, and rolls what comes of a bet. */
+export interface PaidOrder {
+    isBet: boolean;
     shop: string;
     /** What stands for it on the shelf. */
     on: Item;
@@ -137,19 +145,7 @@ export interface PaidBet {
 export interface Fortune {
     inventory: Inventory;
     account: Account;
-    bet?: PaidBet;
-}
-
-/** Finds room for something that is sold. If there is none, what was sold first makes way for good. */
-function makeRoom(content: Content, shelf: readonly ShelfItem[], item: Item) {
-    let left = shelf;
-    for (;;) {
-        const spot = findRoom(content, 'shelf', left, item);
-        if (spot) return { left, spot };
-        const oldest = left.find(({ from }) => from === 'player' || from === 'returned');
-        if (!oldest) return undefined;
-        left = left.filter((one) => one !== oldest);
-    }
+    order?: PaidOrder;
 }
 
 /**
@@ -187,17 +183,22 @@ export function trade(
         if (wanted.price > scrap) return 'tooExpensive';
         const received = receive(content, body, inventory, wanted.item, action.to);
         if (typeof received === 'string') return received;
-        if (wanted.from === 'bet')
+        if (staysOnShelf(wanted))
             return {
                 ...{ inventory, account: { ...account, scrap: scrap - wanted.price } },
-                bet: { shop: action.shop, on: wanted.item, to: action.to },
+                order: {
+                    ...{ shop: action.shop, on: wanted.item, to: action.to },
+                    isBet: wanted.from === 'bet',
+                },
             };
         const left = shelf.filter((one) => one !== wanted);
+        // Things in stacks are worth the same each, however many are left of what was bought.
+        const isStack = content.items?.[wanted.item.kind]?.memento !== undefined;
         return {
             inventory: received,
             account: {
                 ...{ ...account, scrap: scrap - wanted.price, shelves: putOnShelf(left) },
-                paid: { ...account.paid, [wanted.item.id]: wanted.price },
+                paid: isStack ? account.paid : { ...account.paid, [wanted.item.id]: wanted.price },
             },
         };
     }
@@ -206,27 +207,15 @@ export function trade(
     const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
     if (!sold) return 'gone';
     const { price, isRefund } = getOffer(content, account, sold);
-    const room = makeRoom(content, shelf, sold);
-    if (!room) return 'noRoomOnShelf';
     const paid = Object.fromEntries(
         Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
     );
     const added: ShelfItem = {
         item: sold,
-        ...room.spot,
+        ...findSoldSpot(content, shelf, sold),
         price,
         from: isRefund ? 'returned' : 'player',
     };
-    // What makes way can't be bought back any more, but they may have it on.
-    const gone = shelf.filter((one) => one.from === 'player' && !room.left.includes(one));
-    const kept = [...(account.clothes[action.shop] ?? []), ...gone.map(({ item }) => item)];
-    const clothes =
-        gone.length === 0
-            ? account.clothes
-            : {
-                  ...account.clothes,
-                  [action.shop]: pickClothes(content, action.shop, kept).map(({ item }) => item),
-              };
     return {
         inventory: isHeld
             ? rest
@@ -234,8 +223,7 @@ export function trade(
         account: {
             ...account,
             scrap: scrap + price,
-            shelves: putOnShelf([...room.left, added]),
-            clothes,
+            shelves: putOnShelf([...shelf, added]),
             paid,
         },
     };

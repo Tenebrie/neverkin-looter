@@ -7,6 +7,7 @@ import {
     createDrops,
     createMoons,
     createPin,
+    createStuckSpears,
     createRegrowth,
     createSprouts,
     createStars,
@@ -29,7 +30,7 @@ import { createFlourish } from './effects/flourishEffect.ts';
 import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
-import { createHooves, createKick } from './effects/hoovesEffects.ts';
+import { createBoop, createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
@@ -61,6 +62,7 @@ import {
     createUnravel,
     createWideLash,
 } from './effects/ribbonEffects.ts';
+import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThorn, createThrust, jab, lunge } from './effects/spearEffects.ts';
@@ -73,6 +75,7 @@ import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
+import type { Hands } from './stage.ts';
 import { createStage, easeOut } from './stage.ts';
 
 /** How long the mark under whoever we lock on to takes to close in on them. */
@@ -123,6 +126,9 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         verdict: createVerdict(stage),
         moons: createMoons(stage),
         pin: createPin(stage),
+        spears: createStuckSpears(stage),
+        roots: createRoots(stage),
+        brambles: createBrambles(stage),
         drops: createDrops(stage),
         sprouts: createSprouts(stage),
         regrowth: createRegrowth(stage),
@@ -144,10 +150,12 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         spear: createSpearThrow(stage),
         thorn: createThorn(stage),
         kick: createKick(stage),
+        boop: createBoop(stage),
         quills: createQuills(stage),
         quillShot: createQuillShot(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
+        boxing: createBoxing(stage),
         leap: createLeap(stage),
         bloom: createBloom(stage),
         mend: createMend(stage),
@@ -203,8 +211,9 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         show(
             now: number,
             { focus, areas, effects, lockOn }: Pick<View, 'focus' | 'areas' | 'effects' | 'lockOn'>,
+            hands: Hands,
         ): { shake: number; waves: Wave[] } {
-            const seconds = stage.beginFrame(now, focus);
+            const seconds = stage.beginFrame(now, focus, hands);
 
             const starting = new Map<EffectStyle, number>();
             for (const { id, style } of effects) {

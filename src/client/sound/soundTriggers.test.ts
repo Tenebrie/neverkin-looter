@@ -9,6 +9,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { DropView } from '../render/renderer.ts';
+import { CUES } from './cues.ts';
 import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
 
@@ -46,7 +47,15 @@ const content: Content = {
     },
     skills: {
         cut: skill({ cast: 'slash' }),
+        chop: skill({ cast: 'slash' }, { windup: 0.5 }),
+        box: skill({ trail: 'boxing', beat: 0.1, strike: { material: 'hoof' } }, { windup: 0.5 }),
         shoot: skill({ cast: 'thorn' }),
+        hack: skill({ cast: 'slash' }, { scales: { damage: 'attack' }, windup: 0.5 }),
+        kick: skill(
+            { cast: 'kick', strike: { material: 'hoof', lands: 'slam' } },
+            { scales: { damage: 'attack' } },
+        ),
+        smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
@@ -56,8 +65,18 @@ const content: Content = {
         pistol: createWeapon('handgun'),
         rod: createWeapon('staff'),
         sling: createWeapon('sling'),
+        axe: createWeapon('axe'),
+    },
+    weaponKinds: {
+        handgun: { name: 'handgun', strikes: 'shot' },
+        staff: { name: 'staff', strikes: 'magic' },
+        axe: { name: 'axe', strikes: 'blade' },
     },
 };
+
+const plain = { candidates: ['a-1'], loudness: 0, pitch: 0, variation: 0, voices: 1 };
+/** The game's cues, but with sounds of their own for blades, and for what magic hits. */
+const cues = { ...CUES, bladeSwing: plain, bladeHit: plain, magicHit: plain, shotHit: plain };
 
 const heard: string[] = [];
 let triggers: ReturnType<typeof createSoundTriggers>;
@@ -73,15 +92,17 @@ beforeEach(() => {
     self = spawn('hero', { x: 0, y: 0 });
     friend = spawn('hero', { x: 4, y: 0 });
     wolf = spawn('wolf', { x: 2, y: 0 });
-    triggers = createSoundTriggers(content, (cue, importance) =>
-        heard.push(`${cue} ${importance}`),
+    triggers = createSoundTriggers(
+        content,
+        (cue, importance) => heard.push(`${cue} ${importance}`),
+        cues,
     );
 });
 
 /** What is heard in one frame. */
 function hear(frame: Partial<HeardFrame>): string[] {
     heard.length = 0;
-    const nothing = { events: [], drops: [], items: [], rift: null, time: 0 };
+    const nothing = { events: [], drops: [], items: [], rift: null, riftsClosed: 0, time: 0 };
     triggers.update({ ...nothing, actors: world.actors, self: self.id, ...frame });
     return [...heard];
 }
@@ -126,15 +147,92 @@ it('hears skills swing, dodge, or be silent', () => {
     expect(hearEvents(use(self, 'shine'))).toEqual([]);
 });
 
+it('hears a swing just before it lands, and only once', () => {
+    const wind = (elapsed: number, executed = false) => {
+        self.action = { skill: 'chop', elapsed, executed, aim: { x: 1, y: 0 } };
+    };
+    wind(1);
+    expect(hear({})).toEqual([]);
+    wind(0.45 * TICK_RATE);
+    expect(hear({})).toEqual(['swing own']);
+    expect(hear({})).toEqual([]);
+    wind(0.5 * TICK_RATE, true);
+    expect(hearEvents(use(self, 'chop'), hit(self, wolf))).toEqual(['hit own']);
+    // The next one is another.
+    wind(0.45 * TICK_RATE);
+    expect(hear({})).toEqual(['swing own']);
+    self.action = null;
+    expect(hear({})).toEqual([]);
+});
+
+it('hears each strike of a flurry swing, and then land if there is someone', () => {
+    const goOn = (seconds: number, ...events: SimEvent[]) => {
+        const elapsed = Math.round(seconds * TICK_RATE);
+        self.action = { skill: 'box', elapsed, executed: seconds >= 0.5, aim: { x: 1, y: 0 } };
+        return hear({ events });
+    };
+    // Each lands on a tenth, and swings a little before.
+    expect(goOn(0.45)).toEqual(['hoofSwing own']);
+    expect(goOn(0.5, hit(self, wolf))).toEqual(['hoofHit own']);
+    expect(goOn(0.52)).toEqual(['hoofSwing own']);
+    expect(goOn(0.6, hit(self, wolf))).toEqual(['hoofHit own']);
+    expect(goOn(0.62)).toEqual(['hoofSwing own']);
+    expect(goOn(0.7)).toEqual([]);
+    expect(goOn(0.72)).toEqual(['hoofSwing own']);
+});
+
 it('hears shots by the weapon that they come from', () => {
     const gunner = spawn('gunner', { x: 0, y: 0 });
     const shootWith = (kind: string) => {
         gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind } } };
         return hearEvents(use(gunner, 'shoot'));
     };
-    expect(shootWith('pistol')).toEqual(['shot friend']);
-    expect(shootWith('rod')).toEqual(['zap friend']);
+    expect(shootWith('pistol')).toEqual(['shotSwing friend']);
+    expect(shootWith('rod')).toEqual(['magicSwing friend']);
     expect(shootWith('sling')).toEqual(['swing friend']);
+});
+
+describe('what strikes', () => {
+    let gunner: Actor;
+    beforeEach(() => (gunner = spawn('gunner', { x: 0, y: 0 })));
+    /** What is heard of a skill as it is used, and as it hits. */
+    const strikeWith = (kind: string, name: string, more: Partial<EventOf<'hit'>> = {}) => {
+        gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind } } };
+        gunner.action = { skill: name, elapsed: 40, executed: true, aim: { x: 1, y: 0 } };
+        return hearEvents(use(gunner, name), hit(gunner, wolf, more));
+    };
+
+    it('is the weapon in use, both as it swings and as it hits', () => {
+        expect(strikeWith('axe', 'hack')).toEqual(['bladeSwing friend', 'bladeHit friend']);
+        expect(strikeWith('rod', 'shoot')).toEqual(['magicSwing friend', 'magicHit friend']);
+        // Without a material, and so with the sounds for any.
+        expect(strikeWith('sling', 'hack')).toEqual(['swing friend', 'hit friend']);
+    });
+
+    it('is what the skill says instead, and how hard, also when critical', () => {
+        expect(strikeWith('axe', 'kick')).toEqual(['hoofSwing friend', 'hoofSlam friend']);
+        const critical = strikeWith('axe', 'kick', { critical: true });
+        expect(critical).toEqual(['hoofSwing friend', 'critical friend', 'hoofSlam friend']);
+        expect(strikeWith('axe', 'hack', { critical: true })).toEqual([
+            'bladeSwing friend',
+            'critical friend',
+        ]);
+    });
+
+    it('is not the weapon for a skill that does without, nor does a gun go off when swung', () => {
+        expect(strikeWith('axe', 'smite')).toEqual(['swing friend', 'hit friend']);
+        expect(strikeWith('pistol', 'smite')).toEqual(['swing friend', 'hit friend']);
+        expect(strikeWith('pistol', 'hack')).toEqual(['swing friend', 'shotHit friend']);
+    });
+
+    it('is heard just before it lands, too', () => {
+        gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind: 'axe' } } };
+        gunner.action = {
+            ...{ skill: 'hack', elapsed: 0.45 * TICK_RATE, executed: false },
+            aim: { x: 1, y: 0 },
+        };
+        expect(hear({})).toEqual(['bladeSwing friend']);
+    });
 });
 
 it('hears only rats squeak as they die', () => {
@@ -176,7 +274,8 @@ describe('warnings', () => {
         expect(windUp('smash', 30)).toEqual([]);
         // Time may go back a little.
         expect(windUp('smash', 28)).toEqual([]);
-        expect(windUp('smash', 80)).toEqual([]);
+        // As it lands, there is only its swing.
+        expect(windUp('smash', 58)).toEqual(['swing rest']);
         expect(windUp('smash', 0)).toEqual(['warning danger']);
         expect(windUp('scratch', 0)).toEqual([]);
     });

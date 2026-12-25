@@ -9,6 +9,7 @@ import type {
     StillModel,
     GarmentName,
     TownspersonModel,
+    FrogModel,
     TownspersonName,
     WeaponName,
     WornModel,
@@ -28,6 +29,7 @@ export type {
     Theme,
     GarmentName,
     TownspersonModel,
+    FrogModel,
     TownspersonName,
     WeaponName,
     WornModel,
@@ -133,6 +135,8 @@ export const EFFECT_SECONDS = {
     /** From the muzzle or the tip of a weapon to the end of its range. */
     thorn: 0.35,
     kick: 0.4,
+    /** A hoof on a nose. */
+    boop: 0.3,
     /** A fan of slow spines. As long as `quillVolley`'s fly to the end of their range. */
     quills: 1.3,
     /** One slow spine behind another. As long as `quillShot`'s fly. */
@@ -166,6 +170,8 @@ export const EFFECT_SECONDS = {
     orb: 0,
     /** The same, but it lands early and waits there. */
     card: 0,
+    /** A fence of thorns around `position`, for as long as it stands. */
+    brambles: 0,
     /** Life flowing from `position` to `origin`. */
     leech: 0,
     // Someone being hit, or dying. `facing` points away from the attacker.
@@ -175,6 +181,8 @@ export const EFFECT_SECONDS = {
     spores: 1.2,
     /** A heavy blow on the ground, all around. */
     slam: 0.7,
+    /** Thorny roots that shoot up out of the ground, and sink back. */
+    roots: 0.9,
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,
@@ -192,6 +200,8 @@ export const EFFECT_SECONDS = {
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,
+    /** Many hits at once, for as long as it is shown. */
+    boxing: 0,
     /** Its first part follows whoever leaps, and the rest is their landing. */
     leap: 0.6,
     /** A ribbon between `origin` and `position`, whose height is `height`. */
@@ -203,6 +213,7 @@ export const EFFECT_SECONDS = {
     verdict: 0,
     moons: 0,
     pin: 0,
+    spears: 0,
     drops: 0,
     sprouts: 0,
     regrowth: 0,
@@ -234,6 +245,10 @@ export interface EffectView {
     radius: number;
     /** Of whoever it is on, if anyone. */
     height?: number;
+    /** Who does it, by id, if anyone. */
+    user?: number;
+    /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
+    follows?: number;
     /** The full angle, in radians. */
     arc: number;
     /** From 0 to 1. */

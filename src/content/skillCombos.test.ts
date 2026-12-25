@@ -8,9 +8,7 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
-import { TAPPED } from './treeSap.ts';
 import { hindKick } from './skills/hindKick.ts';
-import { spearThrust } from './skills/spearThrust.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
@@ -139,22 +137,8 @@ it('Stampede tosses whoever she carried into the air, for a spear to catch', asy
     for (let i = 0; i < 60 && !('airborne' in enemy.buffs); i++) await run(1 / 60, undefined, aim);
     expect(enemy.buffs).toHaveProperty('airborne');
     await run(1 / 60, 'secondary', aim);
-    await run(0.6, undefined, aim);
-    expect(enemy.buffs).toHaveProperty('immobilized');
-});
-
-it('jabs draw sap from enemies that something holds', async () => {
-    const gain = async (buff?: string) => {
-        const { hero, enemies, run, give } = arena('sentinel', [[2.5, 0]]);
-        const [enemy] = enemies;
-        if (enemy && buff !== undefined) give(enemy, buff);
-        await run(1 / 60, 0);
-        await run(spearThrust.windup + 0.1);
-        return hero.buffs.sap?.stacks ?? 0;
-    };
-    const free = await gain();
-    expect((await gain('pinned')) - free).toBe(TAPPED);
-    expect((await gain('immobilized')) - free).toBe(TAPPED);
+    await run(0.9, undefined, aim);
+    expect(enemy.buffs).toHaveProperty('pinned');
 });
 
 it('whatever stuns someone stops the attack that they had begun', async () => {
@@ -170,22 +154,29 @@ it('whatever stuns someone stops the attack that they had begun', async () => {
     }
 });
 
-it('someone heavy goes through Briar’s whole combo, but is never helpless', async () => {
+it('someone heavy flies too, once enough kicks have built it up, and can then be pinned', async () => {
     const { hero, world, run, slotOf } = arena('sentinel', []);
-    hero.health = 1e5;
+    hero.health = 1e6;
     const boss = spawnActor(world, content, 'unhugged', { x: 3, y: 0 });
-    boss.health = 1e5;
-    boss.stamina = 1e5;
-    await run(0.05, slotOf('hindKick'));
-    await run(hindKick.windup + 0.05);
-    expect(boss.buffs).toHaveProperty('airborne');
-    expect(isStunned(content, boss)).toBe(false);
-    await run(hindKick.recovery);
-    // Not asked for at once, as nobody is that quick.
-    await run(0.1);
-    await run(0.05, 'secondary');
-    await run(0.6);
-    // As for anyone else in the air, rather than only pinned.
-    expect(boss.buffs).toHaveProperty('immobilized');
-    expect(boss.buffs).not.toHaveProperty('airborne');
+    boss.health = 1e6;
+    boss.stamina = 1e6;
+    giveBuff(content, hero, 'sap', hero.id, { stacks: 50 });
+    const built: number[] = [];
+    for (let kick = 0; kick < 12 && !('airborne' in boss.buffs); kick++) {
+        boss.position = { x: hero.position.x + 3, y: hero.position.y };
+        hero.cooldowns = {};
+        const aim = { ...boss.position };
+        await run(0.05, slotOf('hindKick'), aim);
+        await run(hindKick.windup + 0.05, undefined, aim);
+        const { stacks } = boss.buffs['airborneBuildUp'] ?? {};
+        if (stacks !== undefined) built.push(stacks);
+        if (!('airborne' in boss.buffs)) await run(hindKick.recovery, undefined, aim);
+    }
+    expect(built.length).toBeGreaterThan(3);
+    expect(built).toEqual(built.toSorted((a, b) => a - b));
+    expect(isStunned(content, boss)).toBe(true);
+    await run(hindKick.recovery, undefined, { ...boss.position });
+    await run(0.05, 'secondary', { ...boss.position });
+    await run(0.9);
+    expect(boss.buffs).toHaveProperty('pinned');
 });

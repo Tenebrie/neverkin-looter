@@ -22,6 +22,8 @@ import { thermos } from './items/thermos.ts';
 import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
 import { flarePistol } from './items/flarePistol.ts';
+import { boltThrower } from './items/boltThrower.ts';
+import { nailGun } from './items/nailGun.ts';
 import { frostMittens } from './items/frostMittens.ts';
 import { harbourCutlass } from './items/harbourCutlass.ts';
 import { lightningStaff } from './items/lightningStaff.ts';
@@ -35,9 +37,28 @@ import { silverNeedle } from './items/silverNeedle.ts';
 import { tarotDeck } from './items/tarotDeck.ts';
 import { weldingGloves } from './items/weldingGloves.ts';
 import { workGloves } from './items/workGloves.ts';
+import { chaoticWindingKey } from './items/chaoticWindingKey.ts';
+import { mirroredWindingKey } from './items/mirroredWindingKey.ts';
+import { windingKey } from './items/windingKey.ts';
+import { orangeThread } from './items/orangeThread.ts';
+import { whiteThread } from './items/whiteThread.ts';
+import { yellowThread } from './items/yellowThread.ts';
+import { snowGlobe } from './items/snowGlobe.ts';
+import { blueThread } from './items/blueThread.ts';
+import { spiritLevel } from './items/spiritLevel.ts';
 
 /** Every kind of item. */
 export const items = {
+    // Mementos, which are used up on other items.
+    whiteThread,
+    blueThread,
+    yellowThread,
+    orangeThread,
+    windingKey,
+    mirroredWindingKey,
+    chaoticWindingKey,
+    snowGlobe,
+    spiritLevel,
     pointedHat,
     quiltedVest,
     firefightersCoat,
@@ -56,6 +77,8 @@ export const items = {
     swordcane,
     flarePistol,
     rivetGun,
+    nailGun,
+    boltThrower,
     lightningStaff,
     pylonStaff,
     tarotDeck,

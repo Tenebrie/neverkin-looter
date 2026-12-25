@@ -25,7 +25,7 @@ const corner = (file: string) => ({ avoidsWalls: true, model: kit(file) });
 const PILLAR = 0.85;
 
 export const harbourProps = {
-    craneLeg: { solid: PILLAR, model: kit('craneLeg') },
+    craneLeg: { isTall: true, solid: PILLAR, model: kit('craneLeg') },
     drumStack: { solid: PILLAR, model: kit('drumStack') },
     mooringPost: { solid: PILLAR, model: kit('mooringPost') },
     /** Stand where the way to the boss goes on. */

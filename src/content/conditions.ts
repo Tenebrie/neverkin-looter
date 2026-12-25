@@ -5,6 +5,7 @@ import type { BuffDef } from '../sim/api.ts';
 // `ailments.ts`.
 
 const HELD_THEME = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 };
+const STUN_THEME = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 const AIR_THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 
 /** Its explanation ends with how long it lasts, so texts that give it don't say that. */
@@ -20,8 +21,40 @@ const defineCondition = (
 /** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
 const WITHERING = { share: 0.36, healing: 2 };
 
+/** How many spears fit into someone, and what each leaves of their speed. */
+const MOST_SPEARS = 5;
+const SPEAR_DRAG = 0.93;
+
 /** The part of a hit that goes on to whoever they are Stitched to. */
 export const STITCH_SHARE = 0.3;
+
+const AIRBORNE_ICON =
+    'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z';
+const STUNNED_ICON =
+    'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z';
+
+/** How long a buildup stays after the last attempt, in seconds. */
+const BUILD_UP_SECONDS = 8;
+
+/** What fills up until someone loses control, see `BuffDef.builtUpBy`. */
+const defineBuildUp = (to: string, look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>): BuffDef => ({
+    name: `${to} Buildup`,
+    description: `When it fills, whoever has it is ${to}. Composure takes its share of it, and wears down. It fades after ${BUILD_UP_SECONDS} s.`,
+    ...look,
+    vfx: { meter: true, ...look.vfx },
+    tile: 'meter',
+    seconds: BUILD_UP_SECONDS,
+    maxStacks: 100,
+});
+
+export const controlBuildUps = {
+    airborneBuildUp: defineBuildUp('Airborne', {
+        icon: AIRBORNE_ICON,
+        theme: AIR_THEME,
+        vfx: { jolts: true },
+    }),
+    stunnedBuildUp: defineBuildUp('Stunned', { icon: STUNNED_ICON, theme: STUN_THEME }),
+} satisfies Record<string, BuffDef>;
 
 export const conditions = {
     slowed: defineCondition({
@@ -47,24 +80,23 @@ export const conditions = {
     }),
     airborne: defineCondition({
         name: 'Airborne',
-        icon: 'M4 9.5 L12 1.5 L20 9.5 L20 13 L12 5 L4 13 Z M4 16.5 L12 8.5 L20 16.5 L20 20 L12 12 L4 20 Z M7 21.5 L17 21.5 L17 23 L7 23 Z',
-        description:
-            'In the air, and helpless until they land. Heavy enemies only stagger, and go on.',
+        icon: AIRBORNE_ICON,
+        description: 'In the air, and helpless until they land.',
         theme: AIR_THEME,
         vfx: { lifts: true },
         seconds: 1.5,
         stuns: true,
-        sparesHeavy: true,
+        builtUpBy: 'airborneBuildUp',
     }),
     stunned: defineCondition({
         name: 'Stunned',
-        icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M9 14.2 L10.2 13 L11.4 14.2 L12.4 13.2 L11.2 12 L12.4 10.8 L11.4 9.8 Z M4 1.5 L5 4 L7.5 5 L5 6 L4 8.5 L3 6 L0.5 5 L3 4 Z M12 0.5 L13 3 L15.5 4 L13 5 L12 7.5 L11 5 L8.5 4 L11 3 Z M20 1.5 L21 4 L23.5 5 L21 6 L20 8.5 L19 6 L16.5 5 L19 4 Z',
-        description: 'Sees stars, and can do nothing. Heavy enemies go on.',
-        theme: { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 },
+        icon: STUNNED_ICON,
+        description: 'Sees stars, and can do nothing.',
+        theme: STUN_THEME,
         vfx: { mark: 'stars' },
         seconds: 1.8,
         stuns: true,
-        sparesHeavy: true,
+        builtUpBy: 'stunnedBuildUp',
     }),
     pinned: defineCondition({
         name: 'Pinned',
@@ -76,6 +108,16 @@ export const conditions = {
         moveFactor: 0.15,
         tether: 2.5,
         holds: true,
+    }),
+    impaled: defineCondition({
+        name: 'Impaled',
+        icon: 'M12 9 A7 7 0 1 0 12.01 9 Z M11.2 0.5 L12.8 0.5 L12.8 13 L14.4 13 L12 17.5 L9.6 13 L11.2 13 Z M2.2 2.6 L3.4 1.6 L9 9 L7.8 10 Z M21.8 2.6 L20.6 1.6 L15 9 L16.2 10 Z',
+        description: `Has ethereal spears stuck in them, up to ${MOST_SPEARS}. Each slows them by ${Math.round((1 - SPEAR_DRAG) * 100)}%. Hooves drive them deeper, or kick them out.`,
+        theme: HELD_THEME,
+        vfx: { mark: 'spears', full: MOST_SPEARS },
+        seconds: 8,
+        maxStacks: MOST_SPEARS,
+        moveFactor: SPEAR_DRAG,
     }),
     /** For as long as a ribbon ties them, see `ribbons.ts`. */
     stitched: defineCondition({

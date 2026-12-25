@@ -5,6 +5,8 @@ import { defineAffix } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item, SlotDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
+import type { Points } from './statPoints.ts';
+import { countPoints } from './statPoints.ts';
 import {
     getAfterDodgeStats,
     getAgainstStats,
@@ -52,11 +54,11 @@ const affixes: Record<string, AffixDef> = {
     }),
     dodging: defineAffix({
         ...about('dodging'),
-        afterDodge: { text: '', seconds: 1, stats: (value) => ({ increased: value }) },
+        afterDodge: { text: '', seconds: 1, stats: (value) => ({ might: value }) },
     }),
     picky: defineAffix({
         ...about('picky'),
-        against: { text: '', holds: () => true, stats: (value) => ({ increased: value }) },
+        against: { text: '', holds: () => true, stats: (value) => ({ might: value }) },
     }),
     aligned: defineAffix({ ...about('aligned'), types: (value) => ({ fire: value / 100 }) }),
     furious: defineAffix({ ...about('furious'), stats: (value) => ({ moreDamage: value / 100 }) }),
@@ -111,6 +113,8 @@ const wearing = (worn: Record<string, Item>) => {
     return { world, hero };
 };
 
+const toNumber = (points?: Points) => (points ? countPoints(points) : undefined);
+
 describe('Affix Power', () => {
     it('raises everything that an affix does, and nothing without it', async () => {
         const rolled = {
@@ -126,8 +130,11 @@ describe('Affix Power', () => {
             await createSimulation(content, world, strictHost).step(new Map());
             return [
                 ...[armor, spellPower, barrier, moreDamage * 100],
-                getAfterDodgeStats(content, hero, stats, 0)?.increased,
-                getAgainstStats(content, hero, stats, () => ({ statuses: 0 }))?.increased,
+                toNumber(getAfterDodgeStats(content, hero, stats, 0)?.might),
+                toNumber(
+                    getAgainstStats(content, hero, stats, () => ({ statuses: 0, has: () => false }))
+                        ?.might,
+                ),
                 (getAlignment(content, hero).own.fire ?? 0) * 100,
                 (listSources(content, hero, 'moreDamage')[0]?.value ?? 0) * 100,
                 ...heard,
@@ -155,13 +162,13 @@ describe('Affix Power', () => {
         expect(getStats(content, hero).armor).toBe(23);
     });
 
-    it('keeps amounts whole, and other values to a decimal', () => {
+    it('keeps everything whole', () => {
         const { hero } = wearing({
             main: make(1, 'foil', { bold: 55, whole: 5, steady: 3 }),
         });
         const of = (id: string) => listWornAffixes(content, hero).find((one) => one.id === id);
         expect(of('whole')).toMatchObject({ value: 8, power: 0.55 });
-        expect(of('steady')).toMatchObject({ value: 4.7, power: 0.55 });
+        expect(of('steady')).toMatchObject({ value: 5, power: 0.55 });
     });
 
     it('leaves an affix whose needs aren’t met without any effect', () => {

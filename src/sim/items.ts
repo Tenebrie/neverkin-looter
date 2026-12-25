@@ -1,3 +1,4 @@
+import type { MementoDef } from './crafting.ts';
 import type { WornState } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { ItemReactions } from './itemReactions.ts';
@@ -27,6 +28,8 @@ export interface Item {
     readonly affixes?: readonly RolledAffix[];
     /** A name of its own, which rares and better get when they roll. */
     readonly name?: string;
+    /** How many of them lie on top of each other, see `MementoDef.stack`. One, if missing. */
+    readonly count?: number;
     /**
      * What its affixes remember, see `AffixDef.state`. The only part of an item that changes, and it
      * changes in place, so that the item stays the same object wherever it is.
@@ -90,12 +93,17 @@ export interface ItemDef {
     image?: { alt: string; look?: string; style?: string; seed?: number; size?: number };
 
     // The rules.
-    /** Which slots take it, as in `SlotDef.takes`, or several kinds if it fits more than one. */
+    /**
+     * Which slots take it, as in `SlotDef.takes`, or several kinds if it fits more than one. None, for what
+     * isn't worn.
+     */
     wornOn: string | readonly string[];
     /** How many slots of that kind it fills at once, such as both hands. 1 if missing. */
     fills?: number;
     /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
     shape: readonly string[];
+    /** Makes it something to use on other items. */
+    memento?: MementoDef;
     /** What it adds to whoever wears it. */
     stats?: StatLine;
     /** Makes it a weapon, which skills can use. */

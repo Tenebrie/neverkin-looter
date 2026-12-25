@@ -262,28 +262,31 @@ describe('a trade', () => {
         expect(sell(-1)).toBe('gone');
     });
 
-    it('makes room on a full shelf by letting go of what was sold first, never of the stock', () => {
-        const rows = Array.from({ length: STORAGES.shelf.height }, (_, y) => ({
-            ...offer(make('row', 1), 10, y < 2 ? 'shop' : 'player'),
+    it('never pushes anything off the shelf, however much is sold', () => {
+        const row = (y: number, from: ShelfItem['from']) => ({
+            ...offer(make('row', 1), 10, from),
             ...at(0, y),
-        }));
-        const row = make('row', 1);
-        const sell = { type: 'sell', item: row.id, shop } as const;
-        const sold = trade(
-            content,
-            body,
-            { inventory: carry(row), account: own(0, ...rows) },
-            sell,
-        );
-        if (typeof sold === 'string') throw new Error(sold);
-        const [first, second, , ...others] = rows;
-        expect(sold.account.shelves[shop]).toEqual([
-            ...[first, second, ...others],
-            { ...offer(row, 10, 'player'), ...at(0, 2) },
-        ]);
-        const stock = rows.map((one) => ({ ...one, from: 'shop' as const }));
-        const full = { inventory: carry(row), account: own(0, ...stock) };
-        expect(trade(content, body, full, sell)).toBe('noRoomOnShelf');
+        });
+        const stock = Array.from({ length: STORAGES.shelf.height }, (_, y) => row(y, 'shop'));
+        let now: Fortune = { inventory: EMPTY_INVENTORY, account: own(0, ...stock) };
+        const sold: Item[] = [];
+        for (let count = 0; count < 2 * STORAGES.shelf.height + 1; count++) {
+            const item = make('row', 1);
+            sold.push(item);
+            const fortune = { ...now, inventory: carry(item) };
+            const after = trade(content, body, fortune, { type: 'sell', item: item.id, shop });
+            if (typeof after === 'string') throw new Error(after);
+            now = after;
+        }
+        const shelf = now.account.shelves[shop] ?? [];
+        expect(shelf.map(({ item }) => item)).toEqual([...stock.map(({ item }) => item), ...sold]);
+        expect(now.account.scrap).toBe(10 * sold.length);
+        // The first can still be bought back.
+        const [first] = sold;
+        const buy = { type: 'buy', item: first?.id ?? -1, shop, to: 'bag' } as const;
+        expect(trade(content, body, now, buy)).toMatchObject({
+            inventory: { bag: [{ item: first }] },
+        });
     });
 });
 
@@ -402,5 +405,70 @@ describe('the stock', () => {
         // Once, however long the rift stays open.
         await simulation.step(new Map());
         expect(getAccount(world, hero)).toBe(now);
+    });
+});
+
+describe('what a shop never runs out of', () => {
+    const shop = { ...tradeTable.shops.ragman, supplies: { key: 7 } };
+    const stocked = {
+        ...content,
+        items: {
+            ...content.items,
+            key: {
+                ...{ name: 'Key', icon: '', wornOn: [], shape: ['#'] },
+                memento: {
+                    ...{ stack: 5, worth: 2, drop: 1, sound: 'wind', picks: 'item' },
+                    plan: () => [],
+                },
+            },
+        },
+        trade: { ...tradeTable, shops: { ...tradeTable.shops, ragman: shop } },
+    } satisfies Content;
+
+    it('stays on the shelf, and is made anew for whoever pays for it', () => {
+        const world = createWorld();
+        const [supply] = rollShelves(stocked, world, {}).ragman ?? [];
+        if (!supply) throw new Error('Nothing there');
+        expect(supply).toMatchObject({ price: 7, from: 'supply', item: { kind: 'key' } });
+        const account: Account = {
+            ...{ locker: [], scrap: 20, clothes: {}, paid: {} },
+            shelves: { ragman: [supply] },
+        };
+        const body = { slots: [], size: { width: 1, height: 1 } };
+        const buy = { type: 'buy', item: supply.item.id, shop: 'ragman', to: 'bag' } as const;
+        const bought = trade(stocked, body, { inventory: EMPTY_INVENTORY, account }, buy);
+        if (typeof bought === 'string') throw new Error(bought);
+        expect(bought.account).toMatchObject({ scrap: 13, shelves: { ragman: [supply] } });
+        expect(bought.order).toMatchObject({ isBet: false, on: { kind: 'key' } });
+    });
+
+    it('is never refunded, as a stack that was bought back may have lost some since', () => {
+        const stack = { id: 1, kind: 'key', count: 4 };
+        const account: Account = { locker: [], scrap: 0, clothes: {}, paid: {}, shelves: {} };
+        const body = { slots: [], size: { width: 1, height: 1 } };
+        const inventory = {
+            ...EMPTY_INVENTORY,
+            bag: [{ item: stack, x: 0, y: 0, turns: 0 as const }],
+        };
+        const sold = trade(
+            stocked,
+            body,
+            { inventory, account },
+            { type: 'sell', item: 1, shop: 'ragman' },
+        );
+        if (typeof sold === 'string') throw new Error(sold);
+        expect(sold.account.scrap).toBe(8);
+        const buy = { type: 'buy', item: 1, shop: 'ragman', to: 'bag' } as const;
+        const back = trade(stocked, body, sold, buy);
+        if (typeof back === 'string') throw new Error(back);
+        expect(back.account.scrap).toBe(0);
+        expect(getOffer(stocked, back.account, { id: 1, kind: 'key' })).toEqual({
+            price: 2,
+            isRefund: false,
+        });
+    });
+
+    it('sells for as much as the whole stack is worth', () => {
+        expect(getSellingPrice(stocked, { id: 1, kind: 'key', count: 3 })).toBe(6);
     });
 });

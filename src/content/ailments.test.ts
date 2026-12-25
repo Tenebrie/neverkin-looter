@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { AilmentContext, BuffContext, Power } from '../sim/api.ts';
 import type { StaticNumbers } from './ailments.ts';
-import { burn, chill, defineStatic, openWounds, poison, poisoned, stagger } from './ailments.ts';
+import {
+    ailmentBuffs,
+    burn,
+    chill,
+    defineStatic,
+    openWounds,
+    poison,
+    poisoned,
+    stagger,
+} from './ailments.ts';
 
 /** Someone to be hit, with buffs kept as plain numbers. */
 function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = {}) {
@@ -30,7 +39,17 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         get buildUp() {
             return hitter.buildUp;
         },
-        power: (power: Power) => hitter[power],
+        // As without any composure, see `composure.test.ts` for the rest.
+        keepOverflow: () => 0,
+        buildUpTo(buff, amount) {
+            const { builtUpBy = '', sparesPlayers } = ailmentBuffs[buff as 'frozen' | 'dazed'];
+            if (stacksOf(buff) > 0) return;
+            give(builtUpBy, Math.round(amount));
+            if (stacksOf(builtUpBy) < 100 || (isPlayer && sparesPlayers)) return;
+            take(builtUpBy);
+            give(buff);
+        },
+        power: (power: Power) => (power === 'thorns' ? 0 : hitter[power]),
         stacksOf,
         give,
         take,
@@ -73,13 +92,6 @@ describe('cold', () => {
         expect(stacksOf('frozen')).toBe(0);
         expect(stacksOf('chilled')).toBeGreaterThan(0);
         expect(stacksOf('chilled')).toBeLessThan(100);
-    });
-
-    it('lets bosses thaw for longer', () => {
-        const boss = createTarget({ isTitled: true });
-        for (let i = 0; i < 10; i++) chill(boss.ailment, 30);
-        expect(boss.stacksOf('thawingSlowly')).toBe(1);
-        expect(boss.stacksOf('thawing')).toBe(0);
     });
 });
 

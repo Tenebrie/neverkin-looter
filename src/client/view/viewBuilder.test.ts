@@ -287,3 +287,36 @@ it('numbers show what was healed only to those it is about, and nothing that did
         { kind: 'healed', text: '+1', position: { x: 0, y: 0 } },
     ]);
 });
+
+describe('someone thrown into the air', () => {
+    const flying: Content = {
+        ...content,
+        buffs: {
+            airborne: { seconds: 1.5, stuns: true, builtUpBy: 'building', vfx: { lifts: true } },
+            building: { seconds: 8, maxStacks: 100, vfx: { jolts: true } },
+        },
+    };
+    const buff = (stacks: number) => ({ stacks, ticksLeft: 9, source: 1 });
+
+    it('goes as high every time, also if it built up in between', () => {
+        const builder = createViewBuilder(flying);
+        const dummy = spawnActor(createWorld(), flying, 'dummy', { x: 3, y: 4 });
+        let time = 0;
+        /** The highest that they get within so many ticks. */
+        const watch = (ticks: number, buffs: Actor['buffs']) => {
+            let most = 0;
+            for (const end = time + ticks; time < end; time++) {
+                const { actors } = builder.view([{ ...dummy, buffs }], origin, time);
+                most = Math.max(most, actors[0]?.lift ?? 0);
+            }
+            return most;
+        };
+        const first = watch(90, { airborne: buff(1) });
+        expect(first).toBeGreaterThan(2);
+        for (const ticks of [3, 60, 200]) {
+            watch(ticks, { building: buff(80) });
+            expect(watch(90, { airborne: buff(1) })).toBeCloseTo(first, 1);
+        }
+        expect(watch(90, {})).toBeLessThan(0.1);
+    });
+});

@@ -21,7 +21,12 @@ export const stampede = definePlayerSkill({
         `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nRunning into a wall ends the charge. Enemies you push are crushed for ${crash} damage and Stunned.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
     theme: SAP_THEME,
-    vfx: { trail: 'hooves', variants: { crash: { explosion: 'slam' } } },
+    vfx: {
+        trail: 'hooves',
+        strike: { material: 'hoof' },
+        variants: { crash: { explosion: 'slam' }, halt: { explosion: 'slam' } },
+    },
+    section: 'power',
 
     scales: { damage: 'attack', crash: 'attack' },
     windup: 0.08,
@@ -100,7 +105,13 @@ export const stampede = definePlayerSkill({
             }
             return;
         }
-        for (const { target } of carried)
-            if (ctx.push(target, toVector(user.facing, toss), 0.2)) ctx.give(target, 'airborne');
+        // Every charge ends with her hooves in the ground, which is what throws them.
+        const ahead = toVector(user.facing, 0.9);
+        const { x, y } = user.position;
+        ctx.show({ x: x + ahead.x, y: y + ahead.y }, 1.3, { variant: 'halt' });
+        for (const { target } of carried) {
+            ctx.push(target, toVector(user.facing, toss), 0.2);
+            ctx.give(target, 'airborne');
+        }
     },
 });

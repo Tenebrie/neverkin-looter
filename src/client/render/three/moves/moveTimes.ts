@@ -53,6 +53,8 @@ export const moveTimes: Readonly<Record<Move, MoveTimes>> = {
     lash: USUAL,
     lashBack: USUAL,
     wideLash: USUAL,
+    boop: { ...USUAL, raise: 0.26, recover: 0.32 },
+    hoofDrum: USUAL,
     stitch: QUICK,
     pirouette: LONG,
     curtsy: { ...SOFT, recover: 0.8 },

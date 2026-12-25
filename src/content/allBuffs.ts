@@ -8,7 +8,7 @@ import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
 import { bossAlignments } from './bossAlignments.ts';
 import { broken } from './breakBar.ts';
-import { conditions } from './conditions.ts';
+import { conditions, controlBuildUps } from './conditions.ts';
 import { conga } from './congaLine.ts';
 import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
@@ -19,7 +19,9 @@ import { riftborn } from './riftPower.ts';
 import { judged } from './skills/judgement.ts';
 import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
-import { rhythm } from './skills/spearThrust.ts';
+import { fury } from './skills/guardiansFury.ts';
+import { trespassing } from './skills/natureReserve.ts';
+import { rhythm } from './skills/aerialSlam.ts';
 import { warded } from './skills/wardFriends.ts';
 import { tarotBuffs } from './tarotCards.ts';
 import { sapBuffs } from './treeSap.ts';
@@ -31,7 +33,10 @@ export const buffs = {
     ...sapBuffs,
     sapflowing,
     rhythm,
+    fury,
+    trespassing,
     ...conditions,
+    ...controlBuildUps,
     broken,
     ...bossAlignments,
     ...eliteBuffs,

@@ -1,5 +1,6 @@
 import { createPass } from '../bar/glPass.ts';
 import { rgbOf } from '../bar/motion.ts';
+import { createPaintedScrolling, getHidden } from './paintedScrolling.ts';
 import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 
 // Paints what ordinary HTML lies on. An element says so with attributes:
@@ -67,6 +68,8 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         root.toggleAttribute('data-unpainted', false);
     });
 
+    const scrolling = createPaintedScrolling(root);
+    let lastFrame = 0;
     const pointer = { x: -9999, y: -9999 };
     window.addEventListener('pointermove', ({ clientX, clientY }) => {
         Object.assign(pointer, { x: clientX, y: clientY });
@@ -88,10 +91,13 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             const { left, top, width, height } = element.getBoundingClientRect();
             return [left + width / 2 - x, y - top - height / 2, width / 2, height / 2];
         };
-        /** How low and how high an element can be seen, from the middle of the surface. */
-        const clip = (element: Element): [low: number, high: number] => {
-            const scroller = element.closest('[data-scrolls]')?.getBoundingClientRect();
-            return scroller ? [y - scroller.bottom, y - scroller.top] : [-FAR, FAR];
+        /** How low and how high an element can be seen, from the middle of the surface, and how softly it ends there. */
+        const clip = (element: Element): [low: number, high: number, ...soft: number[]] => {
+            const list = element.closest('[data-scrolls]');
+            if (!list) return [-FAR, FAR, 0, 0];
+            const { top, bottom } = list.getBoundingClientRect();
+            const { above, below } = getHidden(list);
+            return [y - bottom, y - top, below, above];
         };
         const isShown = (element: Element) => {
             if (element.getClientRects().length === 0) return false;
@@ -103,6 +109,7 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             [...surface.querySelectorAll<HTMLElement>(selector)].filter(isShown).slice(0, most);
         const spots = find('[data-spot]', MOST_SPOTS);
         const calm = find('[data-calm]', MOST_CALM);
+        const list = surface.querySelector('[data-scrolls]');
         const hues = spots.flatMap((spot) => {
             const own = spot.matches(CHOSEN) ? 1 : Number(spot.dataset.strength ?? 0);
             const wanted = Math.min(1, own + (spot.matches(POINTED_AT) ? HINT : 0));
@@ -137,6 +144,7 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             uSpot: spots.flatMap(place),
             uSpotHue: hues,
             uSpotClip: spots.flatMap(clip),
+            uRoll: list ? [...clip(list).slice(0, 2), list.scrollTop] : [FAR, FAR, 0],
             uCalmCount: calm.length,
             uCalm: calm.flatMap(place),
         });
@@ -144,7 +152,11 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
 
     return {
         paint(time) {
-            if (gl.isContextLost() || time - last < 1000 / RATE - 1) return;
+            const hasScrolled = scrolling.move(Math.min((time - lastFrame) / 1000, 0.1));
+            lastFrame = time;
+            // Along with what scrolls, it is painted in every frame.
+            const isDue = hasScrolled || time - last >= 1000 / RATE - 1;
+            if (gl.isContextLost() || !isDue) return;
             const seconds = Math.min((time - last) / 1000, 0.1);
             if (time - last > UNSEEN) since.clear();
             last = time;

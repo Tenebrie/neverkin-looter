@@ -22,7 +22,7 @@ So the user should only ever do the fourth, on a shortlist, and preferably witho
 
 ### 1. Survival of the fittest, in the game (recommended)
 
-Every sound starts with **three candidates, and the game plays all three in turn**. Games want variants
+Every sound starts with **three candidates, and the game shuffles all three**. Games want variants
 anyway, so nobody hears a test, only variety. When something grates, one key means _not that one_, and
 the last sound heard is out. Another means _more like that_. The votes go into a log, as F8 reports do. A
 sound that lost its candidates gets new ones, searched near those that were liked.
@@ -120,8 +120,18 @@ whether the method works, before there is any system to regret.
   files, start `dev` again.
 - `src/client/sound/cues.ts` says what there is to hear and how loud, `soundTriggers.ts` what sets it off,
   `voices.ts` what is heard of it, and `mixGraph.ts` how it is mixed. Music has a way in, and nothing in it.
+- **Strikes are a table** of what happens (`swing`, `hit`, `slam`) by what strikes (`blade`, `point`, `blunt`,
+  `hoof`, `shot`, `magic`), see `strikeCells.ts`. Each kind of weapon says its material in `weaponKinds.ts`,
+  and a skill that strikes with something else, or harder, says so in `SkillVfx.strike`. A cell without
+  sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
+  nothing of their own. Unique sounds are extras.
+- `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
+  heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
+  count as those with F7 do.
+- A sound keeps the name of its file wherever it is used, such as `punch-boxingGlove` for hooves, as votes
+  go by it.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
-  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` and `sound` in the terminal set the loudness and play a cue.
+  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` in the terminal sets the loudness.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 
 - `scripts/soundRecipes.ts` puts sounds together from pieces of raw files, such as a hoof and a plate for

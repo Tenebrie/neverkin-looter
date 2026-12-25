@@ -372,12 +372,16 @@ const createWitchOf =
             }
         };
 
-        const { body, chest, sway, wear, hold, anchors } = createPerson(getLook(), painted, {
-            idle,
-            after,
-        });
+        const { body, chest, sway, wear, getSweep, hold, anchors } = createPerson(
+            getLook(),
+            painted,
+            {
+                idle,
+                after,
+            },
+        );
         chest.add(hand);
-        return { body, materials: [painted], sway, wear, hold, anchors };
+        return { body, materials: [painted], sway, wear, getSweep, hold, anchors };
     };
 
 export const createWitch = createWitchOf(share(() => createLook(HER_BUILD, createHerHair())));

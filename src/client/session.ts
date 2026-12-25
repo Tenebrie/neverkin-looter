@@ -1,3 +1,5 @@
+import type { SkillChoice } from '../sim/skillChoice.ts';
+import { applySkillChoice } from '../sim/skillChoice.ts';
 import type { Connection } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
@@ -52,13 +54,17 @@ export interface Session {
         | 'ties'
         | 'rift'
         | 'openRiftLevel'
+        | 'riftsClosed'
         | 'accounts'
+        | 'handling'
     >;
     readonly playerId: number | undefined;
     /** Undefined until we have joined. */
     readonly player: Actor | undefined;
     /** True while everyone is in a menu. */
     readonly paused: boolean;
+    /** How many times as fast as usual time passes. */
+    readonly speed: number;
     /** True while the server doesn't answer. Our player stands still until it does. */
     readonly isWaiting: boolean;
     /** Where one can walk right now, as our prediction sees it. */
@@ -163,8 +169,11 @@ export function createSession(
     let player: Actor | undefined;
     let previousPose: Pose | undefined;
     let paused = true;
+    let speed = 1;
     /** Ticks since the last snapshot. */
     let silence = 0;
+    /** What our player chose while nothing could be sent. */
+    let unsentChoice: SkillChoice | undefined;
     let inMenu = false;
     let seq = 0;
     /** Inputs the server hasn't confirmed yet. */
@@ -198,6 +207,7 @@ export function createSession(
     const send = (message: ClientMessage) => connection.send(JSON.stringify(message));
 
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
+        applySkillChoice(content, actor, input.skillChoice);
         if (actor.health <= 0) return;
         controlActor(actor, input, content, groundFor(world), onExecute);
         // As on the server, after moving.
@@ -239,6 +249,7 @@ export function createSession(
             event.type === 'shatter' ||
             event.type === 'discovery' ||
             event.type === 'betWon' ||
+            event.type === 'craft' ||
             event.type === 'levelUp'
         )
             return false;
@@ -257,6 +268,7 @@ export function createSession(
         world.ties = snapshot.ties ?? [];
         world.accounts = snapshot.accounts ?? {};
         paused = snapshot.paused;
+        speed = snapshot.speed ?? 1;
         silence = 0;
 
         const isOwn = (id: number) => id === playerId;
@@ -315,6 +327,14 @@ export function createSession(
             world.openRiftLevel = message.level;
             return;
         }
+        if (message.type === 'riftsClosed') {
+            world.riftsClosed = message.count;
+            return;
+        }
+        if (message.type === 'handling') {
+            world.handling = message.handling;
+            return;
+        }
         if (message.type === 'reportSaved') {
             reporting.shift()?.(message.name);
             return;
@@ -368,6 +388,9 @@ export function createSession(
         },
         get player() {
             return player;
+        },
+        get speed() {
+            return speed;
         },
         get paused() {
             return paused;
@@ -427,7 +450,8 @@ export function createSession(
             return new Promise((resolve) => reporting.push(resolve));
         },
 
-        tick(input) {
+        tick(wanted) {
+            unsentChoice = wanted.skillChoice ?? unsentChoice;
             if (!player || paused) return;
             silence++;
             if (silence > MAX_SILENCE_TICKS) {
@@ -436,6 +460,8 @@ export function createSession(
                 previousPose = poseOf(player);
                 return;
             }
+            const input = { ...wanted, ...(unsentChoice && { skillChoice: unsentChoice }) };
+            unsentChoice = undefined;
             const actor = player;
             previousPose = poseOf(actor);
             prediction.tick(actor, shownOthers);

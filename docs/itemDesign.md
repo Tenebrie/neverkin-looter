@@ -26,7 +26,7 @@ pieces 2×2; back pieces 3×2.
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.
-- **Raising a tier** (white to blue to yellow to orange) raises the base values too, and costs an
+- **Raising the rarity** (white to blue to yellow to orange) raises the base values too, and costs an
   investment. With time, a white item can become a legendary.
 
 ## Affixes
@@ -39,9 +39,20 @@ pieces 2×2; back pieces 3×2.
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
-- **Flat values, not percentages,** for precision, ferocity, haste and Healing Power (the user, 2026-12-24), so that they can
+- **Flat values, not percentages,** for might, precision, ferocity, haste and Healing Power (the user, 2026-12-24), so that they can
   scale into the endgame. They are points: one is 1% at level 1, and it takes twice as many every ten levels
   of whoever has them. What a class has by nature stays the same at every level. Other percentages stay.
+- **Might** is the general stat for increased damage (the user, 2026-12-25). It is a rating like precision, and adds
+  up with other increases, while "more" multiplies.
+- **Stats against a status** (`againstStatus.ts`) fill the pool until there are more interesting affixes. Each
+  stat is a family. Those that attack are on weapons and gloves, those that defend on armor. A status that
+  takes away control gives twice as much, as it is harder to get.
+- **Wording:** `+9 healing power` is a stat that always counts. One with a condition is a sentence, `Gain 20
+precision against Airborne enemies`, without a plus. Neither ends with a full stop.
+  Only the numbers that rolled are lit. What an affix opens its item to comes last. Values are whole
+  numbers, also with Affix Power.
+- **Order:** a tooltip lists prefixes and then suffixes, each by their stats in the order of the character sheet
+  (`statOrder.ts`).
 - **Affix Power** multiplies what an item's other affixes rolled. The affixes that give it aren't raised.
 - **"More" multiplies.** Increases add up; `moreDamage` multiplies across its sources, after them,
   for trade-offs such as "and 6% more damage".
@@ -146,19 +157,19 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   dealer for 8 times.
 - **Starting gear sells for nothing,** to be rid of it. It is what is common and has no item level.
 - **Every player has their own shelves,** which change when a boss dies: weapons at the parts dealer, clothes
-  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
+  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys, apart from what is there for testing, see Crafting. Items are of
   the level of the highest open rift, and never uniques.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else.
 - **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and
-  puts on what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
+  puts on or uses what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
   the shop or the locker that is open, or else onto the ground, and from there into the bag. What is worn has
   to be taken off first to be sold. The key for using things closes a shop or the locker.
 - **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
   legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
-- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies or the shelf needs the room.
-- **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
+- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
+- **What was bought can be given back** (but for stacks, which are always worth their count) for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
 - **Shopkeepers wear what they were sold** (the user, 2026-12-24): the highest item level for each place on
   their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
@@ -182,9 +193,29 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the
 feeling that there is always something to do and a safe way to improve.
 
-- **Adding an affix** offers three; the player picks one.
-- **Upgrading an affix** raises the level of the one the player chooses, at a known cost.
-- **Rerolling an affix's value** within its level is the small gamble, always optional.
+- **Mementos** (the user, 2026-12-25) are what one crafts with, as currency items are in Path of Exile. The
+  Bloom is mildly psychic, and rifts are made of what it remembers. It doesn't understand the small things that
+  people once owned, so it gives them strange properties: common objects with uncommon ones, as in Control
+  or The Lost Room. What a memento does is what the Bloom thinks the thing is for.
+- **They are used up on an item** with a right click on the memento and a left click on the item. They lie in
+  stacks, which sell whole, and drop from monsters and chests besides their other loot (`LootRank.mementos`). Later
+  they mostly come from salvaging. The bartender sells them only for testing.
+- **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
+- **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
+  Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next
+  rarity with its first, third and fifth affix, and can get to six. Mementos that belong together share a theme.
+- **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, at the tier of the item's level,
+  with its value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the
+  next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
+  next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
+  can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
+- **The Snow Globe** replaces an affix with any other that the item can have, never the same one. Meant to be rare.
+- **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
+  worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. One perfect roll makes a perfect item, so it is meant to be rare.
+- **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
+  couldn't roll them any more. This allows combinations that never drop, which is what the user wants
+  crafting to be (2026-12-25). Keep it.
+- **Not there yet:** a choice between offered affixes, and rerolling only an affix's value.
 - **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
   early, so that later outfits are worth moving to.
 - Later: moving affixes between items of the same slot, and extracting unique effects.
@@ -211,7 +242,7 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Gathering:** minigames that give base materials, the world's own resources: cloth, leather,
   rubber, steel and copper, and the scarce ones (cobalt, neodymium, lithium, gold) for the best
   work. An outfit needs what it is made of.
-- **Salvaging:** breaking down items gives the materials for their tier, so that adding affixes to
+- **Salvaging:** breaking down items gives the materials for their rarity, so that adding affixes to
   yellow items takes what yellow items break into.
 
 ## Worth of stats

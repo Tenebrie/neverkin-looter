@@ -2,6 +2,7 @@
 // the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
 import type { BuffName } from './names.ts';
+import type { SkillStrike } from './strikes.ts';
 import type { Theme } from './theme.ts';
 
 /**
@@ -43,6 +44,8 @@ export const MOVES = {
         'lash',
         'lashBack',
         'wideLash',
+        'boop',
+        'hoofDrum',
         'stitch',
         'pirouette',
         'curtsy',
@@ -111,6 +114,7 @@ export interface SkillVfx {
         | 'spear'
         | 'thorn'
         | 'kick'
+        | 'boop'
         | 'quills'
         | 'quillShot'
         | 'leap'
@@ -124,7 +128,11 @@ export interface SkillVfx {
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. */
-    trail?: 'afterimage' | 'hooves';
+    trail?: 'afterimage' | 'hooves' | 'boxing';
+    /** It strikes again after this many seconds, for as long as it goes on. */
+    beat?: number;
+    /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
+    strike?: SkillStrike;
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */
@@ -141,13 +149,14 @@ export interface SkillVfx {
         | 'slam'
         | 'curtain'
         | 'unravel'
-        | 'snip';
+        | 'snip'
+        | 'roots';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Changes to its cast while the user has a buff, by the name of the buff. */
     withBuff?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
-    flight?: 'orb' | 'card';
+    flight?: 'orb' | 'card' | 'brambles';
     /** Shown while a warning follows someone. */
     link?: 'leech';
 }
@@ -172,6 +181,7 @@ export interface BuffVfx {
         | 'verdict'
         | 'moons'
         | 'pin'
+        | 'spears'
         | 'drops'
         | 'sprouts'
         | 'regrowth'
@@ -204,6 +214,8 @@ export interface BuffVfx {
     stills?: boolean;
     /** Whoever has it flies up, and lands when it ends. */
     lifts?: boolean;
+    /** Throws whoever has it up a little each time that it grows. */
+    jolts?: boolean;
     /** Its stacks are parts of a dress that whoever has it still wears, all of them at `maxStacks`. */
     dresses?: boolean;
     /** Whoever has it hops to a beat, the same for everyone. */

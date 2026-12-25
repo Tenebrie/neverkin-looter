@@ -1,3 +1,5 @@
+import type { ComposureShift } from './composure.ts';
+import type { SkillChoice } from './skillChoice.ts';
 import type { BuffName, SkillName } from './names.ts';
 import type { Account } from './accounts.ts';
 import { createFreshFields } from './actorFields.ts';
@@ -63,11 +65,15 @@ export interface World {
      * `getOpenRiftLevel`, which also knows where it begins.
      */
     openRiftLevel?: number;
+    /** How many rifts have closed since the server started. None yet, if missing. */
+    riftsClosed?: number;
     /**
      * What each player has in the town, see `Actor.account`. Replaced, never changed. Clients only hear
      * about their own. None yet, if missing.
      */
     accounts?: Readonly<Record<number, Account>>;
+    /** Replaced, never changed. As usual, if missing. */
+    handling?: Handling;
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */
@@ -87,6 +93,8 @@ export interface Actor extends Entity {
     buffs: Readonly<Record<BuffName, Buff>>;
     /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
     stamina?: number;
+    /** How much better or worse than usual it bears each buff that takes away control, see `composure.ts`. */
+    composure?: Readonly<Record<BuffName, ComposureShift>>;
     /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
     barrier?: { left: number; since: number };
     /**
@@ -129,10 +137,11 @@ export interface Actor extends Entity {
     /** Shown above its head. */
     label?: string;
     /**
-     * How many of its turns it has stood still, and how many it moved before that, for what goes by
-     * them, such as the conditions of affixes. Up to `LONGEST_FACT`. Kept for those with a body.
+     * How many of its turns it has stood still, how many it moved before that, and how long ago it was
+     * last stationary, for what goes by them, such as the conditions of affixes. Up to `LONGEST_FACT`.
+     * Kept for those with a body.
      */
-    pace?: { still: number; moved: number };
+    pace?: { still: number; moved: number; sinceRest: number };
     /**
      * Whether someone else on its side is in its presence, see `Content.presence`, for the conditions of
      * affixes. Only the server finds out. Kept for those with a body.
@@ -161,6 +170,8 @@ export interface Actor extends Entity {
     gender?: Gender;
     /** What it carries, if it has a body. Others only hear about what it wears. */
     inventory?: Inventory;
+    /** What a player has put in their slots. As their class lists it, if missing. Replaced, never changed. */
+    chosenSkills?: SkillChoice;
     /** Which of `World.accounts` is theirs. Someone's characters share one. */
     account?: number;
     /** See `ActorDef.memory`. Clients don't hear about it. */
@@ -195,11 +206,19 @@ export interface ActorInput {
     choice?: number;
     /** Something done with items. */
     item?: ItemAction;
+    /** What the player wants in their slots from now on, all of them. */
+    skillChoice?: SkillChoice;
     /** Which tick was on the player's screen. What they hit is judged by where things were then. */
     saw?: number;
     /** Answers to `incoming` events. The position is the one after this input. */
     verdicts?: readonly Verdict[];
 }
+
+/**
+ * How quickly players get going and stop, in units per second squared, in place of what their bodies say. For
+ * trying numbers out, see `game` in the terminal.
+ */
+export type Handling = Partial<Record<'acceleration' | 'braking', number>>;
 
 export function createWorld(seed = 0): World {
     return {

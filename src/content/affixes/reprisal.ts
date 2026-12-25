@@ -17,13 +17,7 @@ export const spiked = defineAffix({
     name: 'Spiked',
     tiers: [{ level: 1, min: 4, max: 4 }],
     grows: true,
-    describe: (value) => `Deal ${value} Physical damage to your attacker when [[hit in melee]]`,
-    react: {
-        struck(ctx, { by }) {
-            if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
-            ctx.damage(by, ctx.value, { physical: 1 });
-        },
-    },
+    stats: (value) => ({ thorns: value }),
 });
 
 export const braced: BuffDef = {
@@ -45,7 +39,7 @@ export const bracing = defineAffix({
     tiers: [{ level: 1, min: 10, max: 10 }],
     grows: true,
     describe: (value) =>
-        `Your next hit deals +${value} Physical damage after being [[hit in melee]]`,
+        `Your next hit deals ${value} extra Physical damage after being [[hit in melee]]`,
     ownBuffs: ['braced'],
     react: {
         struck(ctx, { by }) {
@@ -78,7 +72,7 @@ export const steadfast = defineAffix({
     tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
     grows: true,
     describe: (value) =>
-        `Gain +${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
+        `Gain ${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
     ownBuffs: ['steadfastArmor'],
     react: {
         struck(ctx, { by }) {

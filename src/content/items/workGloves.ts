@@ -6,7 +6,7 @@ export const workGloves = defineItem({
     image: {
         alt: 'A pair of worn grey canvas work gloves with leather palms, side by side, caked with dried mud and mended with patches at the fingertips.',
         style: 'facetedFantasy',
-        seed: 30,
+        seed: 2,
         size: 512,
     },
     wornOn: 'hands',

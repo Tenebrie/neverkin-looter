@@ -2,11 +2,21 @@ import { updatePace } from './affixes.ts';
 import { getMoveFactor, getSkillSpeed, isStunned } from './actorStats.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
-import type { Content } from './content.ts';
-import { getActorDef, getSkillDef } from './content.ts';
+import type { ActorDef, Content } from './content.ts';
+import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
-import { aimActor, bendHeading, dashActor, dragActor, moveActor, turnActor } from './movement.ts';
-import type { OnExecute } from './skills.ts';
+import { findLanding } from './landing.ts';
+import {
+    aimActor,
+    bendHeading,
+    dashActor,
+    dragActor,
+    flyActor,
+    moveActor,
+    toHeading,
+    turnActor,
+} from './movement.ts';
+import type { Action, OnExecute } from './skills.ts';
 import { goesSideways, interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
@@ -26,7 +36,7 @@ export function controlActor(
     act(actor, wanted, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
-        updatePace(actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
+        updatePace(content, actor, Math.hypot(actor.position.x - x, actor.position.y - y) > MOVED);
 }
 
 /** What wears off in a second, in radians, so that only quick turning adds up. */
@@ -47,6 +57,28 @@ function updateSpin(content: Content, actor: Actor, before: number): void {
     }
     actor.spin = 0;
     giveBuff(content, actor, dizzyFrom, actor.id);
+}
+
+/** How much of a leap is behind them, by how much of its time is. It sets off faster than it lands. */
+const getLeapt = (part: number): number => {
+    const reached = Math.min(1, part);
+    return reached * (1.3 - 0.3 * reached);
+};
+
+/** Settles where a leap that has just begun comes down. */
+function planLeap(
+    content: Content,
+    { position, facing }: Actor,
+    action: Action,
+    { radius }: ActorDef,
+    ground: Ground,
+): void {
+    const { carries } = getSkillDef(content, action.skill);
+    if (carries?.by !== 'leap') return;
+    const { distance } = carries;
+    action.aim = findLanding(ground, position, action.heading ?? facing, distance, radius);
+    const [x, y] = [action.aim.x - position.x, action.aim.y - position.y];
+    if (Math.hypot(x, y) > 0.01) action.heading = toHeading(Math.atan2(y, x));
 }
 
 /** Less than this in a turn isn't moving, in world units. */
@@ -81,7 +113,10 @@ function act(
         if (input.ally === undefined) delete actor.action.ally;
         else actor.action.ally = input.ally;
     }
+    const before = actor.action;
     updateAction(content, actor, input, onExecute);
+    if (actor.action && actor.action !== before)
+        planLeap(content, actor, actor.action, def, ground);
 
     if (actor.drag) {
         dragActor(actor, actor.drag, def, ground);
@@ -100,6 +135,24 @@ function act(
         dashActor(actor, { heading: Math.atan2(dy, dx), speed }, def, ground);
         // There, and not a step further.
         if (left === 1) actor.velocity = { x: 0, y: 0 };
+    } else if (actor.action && skill && carries?.by === 'leap') {
+        const { aim, elapsed } = actor.action;
+        const pace = getSkillSpeed(content, actor, actor.action.skill);
+        const ticks = skill.recovery * TICK_RATE;
+        const since = elapsed - skill.windup * TICK_RATE;
+        const before = getLeapt(Math.max(0, since - pace) / ticks);
+        // The turn after which it is over is the one that lands.
+        const after = since + pace >= ticks ? 1 : getLeapt(since / ticks);
+        const part = before < 1 ? (after - before) / (1 - before) : 1;
+        const { x, y } = actor.position;
+        flyActor(actor, { x: (aim.x - x) * part, y: (aim.y - y) * part });
+        if (after < 1) return;
+        // On the ground again, they go on as fast as they walk.
+        const most = def.moveSpeed * getMoveFactor(content, actor);
+        const speed = Math.hypot(actor.velocity.x, actor.velocity.y);
+        const kept = Math.min(1, most / Math.max(1e-6, speed));
+        actor.velocity = { x: actor.velocity.x * kept, y: actor.velocity.y * kept };
+        ground.confine(actor, def.radius);
     } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.
         const pace = getSkillSpeed(content, actor, actor.action.skill);
@@ -118,6 +171,7 @@ function act(
         dashActor(actor, { heading, speed }, def, ground);
     } else {
         const speed = (skill?.moveFactor ?? 1) * getMoveFactor(content, actor);
-        moveActor(actor, input?.move, def, ground, speed);
+        const handling = isPlayer(content, actor) ? ground.handling : undefined;
+        moveActor(actor, input?.move, def, ground, speed, handling);
     }
 }

@@ -1,48 +1,45 @@
 import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { LEAF_THEME } from '../treeSap.ts';
+import { costsSap, LEAF_THEME } from '../treeSap.ts';
 
 const RANGE = 11;
+const COST = 10;
 
 /** Between two looks at what the spear touches. */
 const STEP = 0.05;
 
-const values = { damage: 1.35, speed: 32, width: 0.6, carry: 5, seconds: 0.3, buildUp: 1 };
+const values = { damage: 2.2, speed: 32, width: 0.6, carry: 4, seconds: 0.25 };
 
-async function pin(ctx: SkillContext<typeof values>, target: Actor, by: Vec2) {
-    const { landed } = await ctx.damage(target, ctx.values.damage, {
-        direct: true,
-        buildUp: ctx.values.buildUp,
-    });
+async function impale(ctx: SkillContext<typeof values>, target: Actor, by: Vec2) {
+    const { landed } = await ctx.damage(target, ctx.values.damage, { direct: true });
     if (!landed) return;
+    ctx.give(target, 'impaled');
     if ('airborne' in target.buffs) {
         ctx.takeFrom(target, 'airborne');
         ctx.push(target, by, ctx.values.seconds);
-        ctx.give(target, 'immobilized');
-    } else {
+        // Where they come down, as being carried further would tear them loose.
+        await ctx.wait(ctx.values.seconds);
         ctx.give(target, 'pinned');
     }
 }
 
-/** Holds everyone in a line. Whoever it catches in the air is carried along. */
-export const pinningSpear = definePlayerSkill({
+const thrown = {
     name: 'Pinning Spear',
-    description: ({ damage, buildUp }) =>
-        `Throw a piercing spear dealing ${damage} damage and applying ${buildUp * 100}% increased [[status effect buildup|Buildup]]. Enemies hit are Pinned.\nAirborne enemies are instead Knocked Back and Immobilized.`,
     icon: 'M11 1 L15 8 L12.7 8 L12.7 17 L9.3 17 L9.3 8 L7 8 Z M4 18 L18 18 L21 22 L1 22 Z',
     theme: LEAF_THEME,
     vfx: { cast: 'spear', pose: 'toss' },
+    section: 'power' as const,
 
     scales: { damage: 'spell' },
-    windup: 0.34,
-    recovery: 0.36,
-    cooldown: { seconds: 5, charges: 3 },
+    windup: 0.3,
+    recovery: 0.32,
     moveFactor: 0.6,
     area: { range: RANGE, arc: toRadians(8) },
     values,
+    ...costsSap(COST),
     outlivesUser: true,
-    async execute(ctx) {
+    async execute(ctx: SkillContext<typeof values>) {
         const { damage, speed, width, carry } = ctx.values;
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
@@ -61,10 +58,29 @@ export const pinningSpear = definePlayerSkill({
             for (const target of inTheWay) {
                 if (met.has(target.id)) continue;
                 met.add(target.id);
-                hits.push(pin(ctx, target, toVector(facing, carry)));
+                hits.push(impale(ctx, target, toVector(facing, carry)));
             }
             await ctx.wait(STEP);
         }
         await Promise.all(hits);
     },
+} as const;
+
+const describe = (damage: number, more = '') =>
+    `Throw an ethereal spear through everyone in a line, for ${damage} damage. It stays in them: they are Impaled.\nAirborne enemies are carried along and Pinned to the ground.${more}\nCosts ${COST} sap.`;
+
+/** With a spear in hand, which adds what it deals. */
+export const pinningSpear = definePlayerSkill({
+    ...thrown,
+    description: ({ damage }) => describe(damage),
+    needs: 'spear',
+    adds: { damage: { attack: 1.4 } },
+    variations: ['conjuredSpear'],
+});
+
+/** The same with any other weapon, or none. */
+export const conjuredSpear = definePlayerSkill({
+    ...thrown,
+    description: ({ damage }) =>
+        describe(damage, ' With a spear in your hands, your attack damage counts too.'),
 });

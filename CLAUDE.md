@@ -17,10 +17,14 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
-- `workshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
+- `itemworkshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
   affixes, tags and keywords. It never changes source files. What the user sends becomes a folder in
   `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
   F8 works there too, and its reports have the draft instead of a world.
+- `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing every sound in different
+  situations and adjusting it. It never changes source files. What the user sends becomes a folder in
+  `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply them in
+  `src/client/sound/cues.ts`.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
@@ -60,6 +64,7 @@ What each is for. Its options are in the comment at the top of its script, which
   one move into another. Use it to check a move without the game.
 - `npm run icons`: icons as they look on skill and buff tiles.
 - `npm run images -- [item kinds]`: item images from a local model. The `illustrator` agent runs it.
+- `npm run images:choose -- <runs>`: a page where the user chooses between old and new pictures.
 - `npm run models:sheet -- <glb files>`: how 3D models look in the game, and what is wrong with their
   meshes. Use `--inspect` on generated ones.
 - `npm run models:flicker -- [glb files]`: where our own models flicker, as two of their surfaces lie in
@@ -98,8 +103,17 @@ Lint enforces these boundaries.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.
 - `src/workshop`: the item workshop, a development tool with a page of its own. It may use content, the
   simulation and the client's tooltip and pictures. The game never imports from it.
+- `src/soundLibrary`: the sound library's page, a development tool. The game never imports from it.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
+
+## Branches
+
+- `main`: what is approved and finished. It is what others see, once it is published.
+- `dev`: the current state of the work, checked out in the main checkout. Small fixes, documents and the board
+  go here directly. Features may be unfinished, once their concept is settled.
+- Feature branches: experiments, ideas and side quests, from `dev`. They go into `dev` once the user has tried them
+  and the concept is more or less settled.
 
 ## Rules
 
@@ -114,11 +128,14 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
   exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
   sounds. Splice credits may be spent freely.
-- Keep earlier features and content working in `main`. Feature branches may break things
-  temporarily, until they are merged.
+- Follow the branches, as in Branches above. `main` has only finished features that the user has approved,
+  and no bugs that we know of and that matter.
+- Keep `main` an ancestor of `dev`, so that `main` only ever moves forward to it. An emergency fix goes into
+  `main` first, and into `dev` right after.
+- Keep earlier features and content working in `dev`. Feature branches may break things temporarily.
 - Get `npm run check` to pass before calling a piece of work done. This holds for subagents too, apart
   from the `breaker`'s own failing tests.
-- Get `npm run verify` to pass before a large feature counts as finished and is merged into `main`.
+- Get `npm run verify` to pass before `dev` goes into `main`.
 - Only the lead developer runs `npm run verify` or all game tests at once. Subagents never do.
 - Change the tests of a feature the user has accepted only when its design or the game changes, never
   to make a wrong result pass. The user doesn't need to confirm such changes, but tell them.
@@ -152,7 +169,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Keep drafts of prototypes on a branch, and merge the version that was chosen.
 - Test behaviour with fixed test data rather than live balance values.
 - Keep the workspace tidy: the repository, memories, this file and other instructions. Delete
-  branches once they are merged into `main`.
+  branches once they are merged into `dev`.
 - Hand work over first, then tidy. Start the `housekeeper` agent in the background before ending the
   turn, for the instructions and memories, and tidy the rest when it reports. Bring its proposals
   that change a rule to the user. Keep that pass light.
@@ -167,7 +184,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Give new features fitting visuals and effects without being asked.
 - Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
   to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done
-  once it is merged into `main`. Add what you find left to do, and correct items that no longer hold.
+  once the user has accepted it and it is in `dev`. Add what you find left to do, and correct items that no longer hold.
 - Give board items their milestone, if the user has placed them in one, and only their direct
   dependencies, which the board draws as a graph. Write descriptions in the task's markdown by hand, so
   that the diff stays readable.
@@ -178,9 +195,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 ### May
 
 - Offer your own ideas about the game, its visuals and anything else.
-- Merge a feature branch into `main` without asking, once the checks that the rules ask for pass
-  and the user has accepted the feature in play or not asked for corrections. Raise any doubts
-  about it before merging.
+- Merge a feature branch into `dev` without asking, once `npm run check` and the game tests about what changed
+  pass and the user has tried it and settled on its concept. Raise any doubts about it before merging.
+  Ask before `dev` goes into `main`.
 - Try things, make mistakes, or say that a task is too difficult. Explain, and suggest ways forward.
 - Delegate execution and menial work to subagents, such as photo scripts, mechanical test updates
   or a first pass of models, and keep the design and the decisions. A brief says the goal, the

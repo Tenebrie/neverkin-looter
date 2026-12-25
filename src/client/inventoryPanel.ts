@@ -6,13 +6,14 @@ import { nameBet } from '../sim/gambling.ts';
 import type { ByHand, Inventory, ItemAction } from '../sim/inventory.ts';
 import { getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
-import { getRarity } from '../sim/affixes.ts';
+import { getCount } from '../sim/stacks.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import { isLoved, wouldWear } from '../sim/merchantClothes.ts';
-import type { ShelfItem } from '../sim/trading.ts';
-import { getOffer } from '../sim/trading.ts';
+import type { ShelfItem, ShopDef } from '../sim/trading.ts';
+import { getOffer, staysOnShelf } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { SEND, TURN } from './bindings.ts';
+import { createCraftPicker } from './craftPicker.ts';
 import { markAsAbout, markAsPanel } from './elements.ts';
 import { isTyping } from './input.ts';
 import { createItemGrid, isInside } from './itemGrid.ts';
@@ -23,6 +24,8 @@ import { createItemTooltip } from './itemTooltip.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingIcon } from './likingIcon.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
+import { getShownRarity } from './shownRarity.ts';
+import { createShelfTabs, listShelfTabs } from './shelfTabs.ts';
 import type { PriceText } from './tradeText.ts';
 import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
 
@@ -121,6 +124,10 @@ export function createInventoryPanel(
     const shopPanel = create('div', 'card shop', beside);
     const shopName = create('div', 'locker-title', shopPanel);
     const shopWish = create('div', 'wish', shopPanel);
+    const shelfTabs = createShelfTabs(shopPanel, (index) => {
+        shelfPage = index;
+        if (account) drawBeside(account);
+    });
     const shelf = createItemGrid(shopPanel, content, 'shelf');
     const shopHint = create('div', 'hint', shopPanel);
     shopHint.textContent = SHOP_HINT;
@@ -130,6 +137,7 @@ export function createInventoryPanel(
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
     const tooltip = createItemTooltip(host, content, 'item-tooltip');
+    const crafting = createCraftPicker(host, content, act);
 
     let isOpen = false;
     let pointer: Vec2 = { x: 0, y: 0 };
@@ -146,6 +154,8 @@ export function createInventoryPanel(
     /** What they have beside the bag now, and what is drawn of it. */
     let account: Account | undefined;
     let shownAccount: Account | undefined;
+    /** Which page of the shelf is shown, the first being 0. */
+    let shelfPage = 0;
     const slotElements = new Map<string, HTMLElement>();
     let scrap = 0;
     /**
@@ -171,7 +181,11 @@ export function createInventoryPanel(
         return [bag, besideNow.opens === 'shop' ? shelf : locker];
     };
 
-    /** What is on the shelf of the open shop. */
+    /** The shop that is open. */
+    const getShop = (): ShopDef | undefined =>
+        besideNow?.opens === 'shop' ? content.trade?.shops[besideNow.shop] : undefined;
+
+    /** What is on the shelf of the open shop, on all of its pages. */
     const getShelf = (): readonly ShelfItem[] =>
         (besideNow?.opens === 'shop' && account?.shelves[besideNow.shop]) || [];
 
@@ -184,7 +198,7 @@ export function createInventoryPanel(
 
     /** What the gambler calls something on the shelf. */
     const getBetName = (item: Item): string | undefined => {
-        const def = besideNow?.opens === 'shop' && content.trade?.shops[besideNow.shop];
+        const def = getShop();
         return def && 'bets' in def && isBet(item)
             ? nameBet(content, def.bets, item.kind)
             : undefined;
@@ -223,9 +237,11 @@ export function createInventoryPanel(
 
     /** The grid that a click would be for. */
     const getGridUnder = (): ItemGrid | undefined =>
-        listGrids().find((grid) =>
-            grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
-        );
+        shelfTabs.isUnder(pointer)
+            ? undefined
+            : listGrids().find((grid) =>
+                  grid.isUnder(pointer, grip !== undefined, getSlotUnder() !== undefined),
+              );
 
     const getSlotUnder = (): SlotDef | undefined =>
         body?.slots.find(({ name }) => {
@@ -271,7 +287,7 @@ export function createInventoryPanel(
             element.querySelector('.worn')?.remove();
             element.dataset.state = item ? 'worn' : 'empty';
             if (item) {
-                element.dataset.rarity = getRarity(item);
+                element.dataset.rarity = getShownRarity(content, item);
                 markAsAbout(element, 'item', item.kind);
             } else {
                 delete element.dataset.rarity;
@@ -340,7 +356,7 @@ export function createInventoryPanel(
             shopHint.replaceChildren(...(hint ? createPriceText(hint) : [SHOP_HINT]));
         }
         // What the pointer is on, when the hand is free.
-        const hovered = held || !isOpen ? undefined : getItemUnder();
+        const hovered = held || !isOpen || crafting.isChoosing ? undefined : getItemUnder();
         const liking = hovered && getLiking(hovered);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
@@ -395,6 +411,19 @@ export function createInventoryPanel(
         if (!inventory || !body) return;
         // It was meant for an empty hand.
         if (performance.now() - swappedAt < REACTION_MS) return;
+        // Sending something across never uses anything on it.
+        if (isToss) crafting.stop();
+        if (crafting.isUsing) {
+            const under = getItemUnder();
+            const isSwitching = isQuick && under && getItemDef(content, under.kind).memento;
+            crafting.closeList();
+            if (isSwitching && bag.getItemAt(pointer)) crafting.start(under, pointer);
+            else if (!isQuick && under && crafting.usable?.has(under.id))
+                crafting.choose(under, pointer);
+            // A miss by a little isn't meant to put it away.
+            else if (isQuick || !under) crafting.stop();
+            return;
+        }
         const held = getInHand();
         const offered = inventory.held ? undefined : getOffered();
         const shop = besideNow?.opens === 'shop' ? besideNow.shop : undefined;
@@ -403,8 +432,8 @@ export function createInventoryPanel(
             if (!offered) act(how);
             else if (shop !== undefined) {
                 act({ type: 'buy', item: offered.item.id, shop, to: how });
-                // A bet stays on the shelf, so nothing else says that it is made.
-                if (offered.from === 'bet' && offered.price <= scrap) {
+                // What stays on the shelf doesn't say that it is bought.
+                if (staysOnShelf(offered) && offered.price <= scrap) {
                     offeredId = undefined;
                     awaitsSwap = true;
                 }
@@ -460,6 +489,10 @@ export function createInventoryPanel(
             const occupant = grid.getItemAt(pointer);
             if (!occupant) return;
             const { id } = occupant.item;
+            if (isQuick && grid === bag && getItemDef(content, occupant.item.kind).memento) {
+                crafting.start(occupant.item, pointer);
+                return;
+            }
             if (isQuick) {
                 act({ type: grid.storage === 'locker' ? 'move' : 'equip', item: id });
                 return;
@@ -481,6 +514,7 @@ export function createInventoryPanel(
 
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };
+        crafting.move(pointer);
         if (isOpen) drawHover();
     });
     const isQuick = (event: PointerEvent) => event.button === 2 || event.shiftKey;
@@ -489,7 +523,8 @@ export function createInventoryPanel(
         if (event.button !== 1) click(isQuick(event), SEND.isHeld(event));
     });
     catcher.addEventListener('pointerdown', (event) => {
-        if (isQuick(event)) rotate();
+        if (crafting.isUsing) crafting.stop();
+        else if (isQuick(event)) rotate();
         else if (!inventory?.held) offeredId = undefined;
         // It was meant for what was there a moment ago, such as to sell something.
         else if (performance.now() - Math.max(closedAt, swappedAt) >= REACTION_MS)
@@ -523,6 +558,7 @@ export function createInventoryPanel(
         panel.hidden = !open;
         if (open) return;
         tooltip.hide();
+        crafting.stop();
         setBeside(undefined);
     };
     const setBeside = (what: Beside | undefined) => {
@@ -530,13 +566,15 @@ export function createInventoryPanel(
         beside.hidden = !what;
         lockerPanel.hidden = what?.opens !== 'locker';
         shopPanel.hidden = what?.opens !== 'shop';
-        const shop = what?.opens === 'shop' ? content.trade?.shops[what.shop] : undefined;
+        const shop = getShop();
         shopName.textContent = shop?.name ?? '';
         shopWish.textContent = shop?.wish ? `“${shop.wish}”` : '';
         // The marks are about this shop.
         shownInventory = undefined;
         account = shownAccount = undefined;
         offeredId = surprise = undefined;
+        shelfPage = 0;
+        shelfTabs.startOver();
         locker.draw([], body);
         shelf.draw([], body);
     };
@@ -545,9 +583,14 @@ export function createInventoryPanel(
         const isRedrawn = shownAccount !== undefined;
         shownAccount = account;
         const before = shelf.getItemAt(pointer)?.item.id;
+        const shop = getShop();
         if (besideNow?.opens === 'locker') locker.draw(account.locker, body);
-        else {
-            shelf.draw(getShelf(), body, (element, { price, from }) => {
+        else if (shop) {
+            const tabs = listShelfTabs(content, shop, getShelf());
+            // The last page is gone once everything on it is bought back.
+            shelfPage = Math.min(shelfPage, tabs.length - 1);
+            shelfTabs.draw(tabs, shelfPage);
+            shelf.draw(tabs[shelfPage]?.items ?? [], body, (element, { price, from }) => {
                 const tag = create('div', 'price', element);
                 tag.textContent = describeTag(price);
                 tag.toggleAttribute('data-long', tag.textContent.length > 3);
@@ -569,7 +612,9 @@ export function createInventoryPanel(
         (event) => {
             if (!isOpen || isTyping(event)) return;
             const turning = TURN.find(({ code }) => code === event.code);
-            if (event.code === 'Escape') setOpen(false);
+            if (event.code === 'Escape' && crafting.isChoosing) crafting.closeList();
+            else if (event.code === 'Escape' && crafting.isUsing) crafting.stop();
+            else if (event.code === 'Escape') setOpen(false);
             else if (turning && getInHand()) {
                 if (!event.repeat) rotate(turning.turns);
             } else return;
@@ -626,27 +671,32 @@ export function createInventoryPanel(
                 stowAsked = inventory.held.id;
                 act({ type: 'stow' });
             }
-            catcher.hidden = !isOpen || !held;
+            crafting.update(inventory);
+            catcher.hidden = !isOpen || !(held || crafting.isUsing);
             heldIcon.hidden = !isOpen || !held;
             // Only open, where cells have a size.
-            const heldKey = isOpen && held && grip ? `${held.id}@${grip.turns}` : undefined;
+            const heldKey =
+                isOpen && held && grip ? `${held.id}@${grip.turns}×${getCount(held)}` : undefined;
             if (heldKey !== shownHeld) {
                 shownHeld = heldKey;
-                if (held) heldIcon.dataset.rarity = getRarity(held);
+                if (held) heldIcon.dataset.rarity = getShownRarity(content, held);
                 heldIcon.toggleAttribute('data-bet', held !== undefined && isBet(held));
                 heldIcon.replaceChildren(
                     ...(heldKey !== undefined && held && grip
                         ? [createItemIcon(content, held.kind, grip.turns, bag.getCellSize())]
                         : []),
                 );
+                if (held && getCount(held) > 1)
+                    create('div', 'count', heldIcon).textContent = `${getCount(held)}`;
             }
-            if (!isOpen) return;
+            // Also while closed, so that the panel has its full size from the moment it opens.
             if (body !== shownBody) {
                 shownBody = body;
                 drawDoll();
                 shownInventory = undefined;
                 shownAccount = undefined;
             }
+            if (!isOpen) return;
             if (account && account !== shownAccount) {
                 drawBeside(account);
                 drawBag();
@@ -660,6 +710,12 @@ export function createInventoryPanel(
                 drawWorn();
                 // It may be about something that moved.
                 tooltip.markStale();
+            }
+            bag.markUsable(crafting.usable);
+            for (const [name, element] of slotElements) {
+                const worn = inventory?.worn[name];
+                const isUseless = worn && crafting.usable && !crafting.usable.has(worn.id);
+                element.toggleAttribute('data-useless', isUseless === true);
             }
             drawHover();
         },

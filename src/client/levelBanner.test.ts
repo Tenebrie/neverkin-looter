@@ -33,4 +33,8 @@ it('names the skills that a new level opened, with their keys', () => {
     expect(opened(1, 2)).toEqual(['Q Kick']);
     expect(opened(1, 3)).toEqual(['Q Kick', 'E Charge']);
     expect(opened(3, 4)).toEqual([]);
+    // In no slot, it is the key to where one puts it in one.
+    const chosenSkills = { 0: 'jab', 4: 'kick' };
+    const all = getOpenedSkills(content, { kind: 'hero', chosenSkills }, 1, 3);
+    expect(all.map(({ key, name }) => `${key} ${name}`)).toEqual(['1 Kick', 'K Charge']);
 });

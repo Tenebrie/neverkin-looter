@@ -15,7 +15,7 @@ import {
     placeItemTooltip,
     wouldHold,
 } from './itemTooltip.ts';
-import { describeAffix } from './statText.ts';
+import { describeAffix, stressRolled } from './statText.ts';
 import { content as game } from '../content/gameContent.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
 
@@ -256,7 +256,7 @@ it('says what affixes come to as if the item was put on now', () => {
     expect(read({ left: foil })).toEqual(['+18 armor']);
     expect(read({ left: { id: 2, kind: 'foil' } })).toEqual(['+10 armor']);
     expect(describeAffix(content, foil, foil.affixes[0]!)).toEqual([
-        { text: 'Bold: +80%', conditional: true },
+        { text: 'Bold: 80%', conditional: true },
     ]);
 });
 
@@ -264,4 +264,16 @@ it('tries on nothing that nobody has discovered, as clients only know its shape'
     const wearer = spawnActor(createWorld(1), game, 'dancer', { x: 0, y: 0 });
     const item = { id: 900, kind: UNKNOWN_KIND };
     expect(getShownValues(game, { item, unidentified: { shape: ['##'] } }, wearer)).toBe('');
+});
+
+it('tells what always counts from what has a condition, and lights only what rolled', () => {
+    const read = (id: string) => {
+        const [line, other] = [20, 41].map(
+            (value) => describeAffix(game, { id: 1, kind: 'softBoots' }, { id, value })[0]?.text,
+        );
+        return stressRolled(line ?? '', other);
+    };
+    expect(read('mightAgainstBurning')).toBe('Gain *20* might against [[Burning]] enemies');
+    expect(read('ofTheSidestep')).toMatch(/^Deal \*20%\* .* for [\d.]+ s after dodging$/);
+    expect(stressRolled('+9 armor', '+19 armor')).toBe('*+9* armor');
 });

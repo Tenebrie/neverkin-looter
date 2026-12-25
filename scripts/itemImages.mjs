@@ -64,10 +64,13 @@ import {
 import { getMainCheckout } from './mainCheckout.ts';
 import { isProcessAlive, takeModelLock } from './modelGuards.ts';
 
-const PYTHON = resolve('.venv/bin/python');
+// Other worktrees use the models of the main checkout, rather than download them again.
+const MODELS = join(getMainCheckout(), 'models');
+const PYTHON = join(getMainCheckout(), '.venv/bin/python');
+const env = { HF_HOME: join(MODELS, 'huggingface'), ...process.env };
 const WORKER = resolve('scripts/itemImageWorker.py');
 /** In the main checkout, so that runs from every worktree know of each other. */
-const LOCK = join(getMainCheckout(), 'models/modelRun.lock');
+const LOCK = join(MODELS, 'modelRun.lock');
 const RUNS = resolve('logs/images');
 /** How the worker says that it ended the run early for memory, with what it drew kept. */
 const STOPPED_FOR_MEMORY = 4;
@@ -143,7 +146,7 @@ const run = {
     },
     size,
     lora: style.lora
-        ? { path: resolve('models/loras', style.lora.file), scale: style.lora.scale }
+        ? { path: join(MODELS, 'loras', style.lora.file), scale: style.lora.scale }
         : null,
     steps,
     out,
@@ -155,7 +158,7 @@ writeFileSync(runFile, `${JSON.stringify(run, null, 4)}\n`);
 
 const started = performance.now();
 console.log(`${jobs.length} images of ${kinds.length} items in ${values.style}, ${steps} steps.`);
-const worker = spawn(PYTHON, [WORKER, runFile], { stdio: 'inherit' });
+const worker = spawn(PYTHON, [WORKER, runFile], { stdio: 'inherit', env });
 // Stopped from outside: the worker goes too, and the lock is given back on exit.
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(signal, () => {
@@ -263,7 +266,7 @@ function refinishImages(kinds) {
     });
     const runFile = join(out, 'run.json');
     writeFileSync(runFile, `${JSON.stringify({ style: 'refinish', out, jobs }, null, 4)}\n`);
-    const worker = spawnSync(PYTHON, [WORKER, runFile, '--refinish'], { stdio: 'inherit' });
+    const worker = spawnSync(PYTHON, [WORKER, runFile, '--refinish'], { stdio: 'inherit', env });
     if (worker.status !== 0) {
         console.error('The image worker failed, so the kept pictures are as they were.');
         return 1;

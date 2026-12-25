@@ -24,6 +24,7 @@ export const judgement = definePlayerSkill({
     icon: 'M11 2 L13 2 L13 5 L20 6.5 L23 14 A4 4 0 0 1 15 14 L18 8 L13 7 L13 19 L17 21 L7 21 L11 19 L11 7 L6 8 L9 14 A4 4 0 0 1 1 14 L4 6.5 L11 5 Z',
     theme: VERDICT_THEME,
     vfx: { cast: 'throw', pose: 'deal' },
+    section: 'power',
 
     scales: { damage: 'spell', blast: 'spell' },
     windup: 0.15,

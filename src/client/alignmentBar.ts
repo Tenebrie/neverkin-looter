@@ -1,6 +1,8 @@
 import type { Content } from '../sim/content.ts';
-import type { ItemDef } from '../sim/items.ts';
+import { findAffixDef, getAlteredDef } from '../sim/affixes.ts';
+import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { Alignment, DamageMix, DamageType } from '../sim/stats.ts';
+import { sumMixes } from '../sim/stats.ts';
 import { create, createIcon, css } from './elements.ts';
 import { explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
@@ -28,6 +30,19 @@ export function listShares({ own, weak }: Alignment): AlignmentShare[] {
         shares.reduce((sum, { share }) => sum + share, 0),
     );
     return shares.map((one) => ({ ...one, share: one.share / total }));
+}
+
+/** What an item is with its affixes, also with what they align its wearer with. `getValue` is what each comes to. */
+export function withAffixTypes(
+    content: Content,
+    item: Item,
+    getValue: (rolled: RolledAffix) => number,
+): ItemDef {
+    const def = getAlteredDef(content, item);
+    const fromAffixes = (item.affixes ?? []).map(
+        (rolled) => findAffixDef(content, rolled.id)?.types?.(getValue(rolled)) ?? {},
+    );
+    return { ...def, types: sumMixes([def.types ?? {}, ...fromAffixes]) };
 }
 
 /** What an item aligns its wearer with, and what it deals on its own as far as that leaves room. */

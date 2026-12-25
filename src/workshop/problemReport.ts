@@ -2,7 +2,7 @@ import { collectPageErrors } from '../client/pageErrors.ts';
 import { createReportBox } from '../client/reportBox.ts';
 import { capturePage } from '../client/reportCapture.ts';
 import type { WorkshopReport } from '../net/workshopChanges.ts';
-import { MAX_TEXT } from '../net/workshopChanges.ts';
+import { MAX_TEXT } from '../net/messageChecks.ts';
 import type { Workshop } from './workshopState.ts';
 
 const cut = (text: string) => text.slice(0, MAX_TEXT);

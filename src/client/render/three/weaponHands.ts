@@ -3,7 +3,7 @@ import type { ActorView } from '../renderer.ts';
 import type { LegCount } from './moves/allMoves.ts';
 import { LONG } from './moves/allMoves.ts';
 import type { Stance } from './moves/mover.ts';
-import { createMover, ease, STANCE } from './moves/mover.ts';
+import { createMover, ease, getDrumBeat, STANCE } from './moves/mover.ts';
 import type { Grip, Rest } from './moves/moveTypes.ts';
 import { RESTS } from './moves/moveTypes.ts';
 import { ramp } from './loftShapes.ts';
@@ -72,6 +72,9 @@ const SHAFT_AHEAD = 0.6;
 const SHAFT_PARTS = 16;
 /** How much further a long weapon leans past the body than away from it. */
 const ASKEW = 1.3;
+
+/** How far a fist that drums goes out and back, and up and down, in metres. */
+const DRUM = { out: 0.3, up: 0.07 };
 
 const AHEAD = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -142,6 +145,8 @@ export function createWeaponHands(
         place.quaternion.copy(bend).multiply(aim);
     };
 
+    /** For how long the fists have drummed, see `Carriage.drum`. */
+    let drummed = 0;
     /** How far a skirt still flies out. */
     let flared = 0;
     const [grip, low, out, along] = [
@@ -322,6 +327,17 @@ export function createWeaponHands(
             flared = Math.max(now.flare, flared * Math.exp(-Math.max(0, step) * FALLING));
             toBody(now.rightX, now.rightY, now.rightZ, right);
             toBody(now.leftX, now.leftY, now.leftZ, left);
+            if (legs === 2 && now.drum > 0.001) {
+                drummed += step;
+                for (const [hand, side] of [
+                    [right, 1],
+                    [left, -1],
+                ] as const) {
+                    const { out, up } = getDrumBeat(drummed, side);
+                    hand.x += (out - 0.5) * DRUM.out * now.drum * size;
+                    hand.y += up * DRUM.up * now.drum * size;
+                }
+            }
             const holder = held.main ?? own;
             point(places.mainHand, now.rightYaw, now.rightPitch, now.rightRoll);
             const long = holder && LONG.includes(holder.grip) ? holder : undefined;

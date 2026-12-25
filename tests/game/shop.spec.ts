@@ -9,7 +9,11 @@ import { expect, test } from './fixtures.ts';
 
 /** Fixed prices, whatever the live ones are. The client gets the same in `openShop`. */
 const worth = { common: 10, magic: 20, rare: 60, legendary: 200 };
-test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth } } });
+/** The bartender as one who only buys, whatever they have for now. */
+const { name, wish, loves, stock } = content.trade.shops.bartender;
+const bartender = { name, wish, loves, stock };
+const shops = { ...content.trade.shops, bartender };
+test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth, shops } } });
 
 const getPlayer = (game: Game) => {
     const player = game.world.actors.find(({ kind }) => kind === 'player');
@@ -59,7 +63,9 @@ function fillBag(game: Game, items: readonly Omit<Item, 'id'>[]) {
 /** Walks up to a keeper and opens their shop. */
 async function openShop(page: Page, game: Game, keeper: string, offer = 'Buy & Sell') {
     await page.evaluate((prices) => {
-        Object.assign(window.game?.content.trade ?? {}, { worth: prices });
+        const { trade } = window.game?.content ?? {};
+        Object.assign(trade ?? {}, { worth: prices });
+        delete trade?.shops.bartender?.supplies;
     }, worth);
     const person = game.world.plainEntities.find(({ kind }) => kind === keeper);
     if (!person) throw new Error(`No ${keeper}`);
@@ -70,6 +76,8 @@ async function openShop(page: Page, game: Game, keeper: string, offer = 'Buy & S
     await page.locator('#choice').getByText(offer).click();
     await expect(page.locator('#inventory .shelf')).toBeVisible();
     await expect(page.locator('#choice')).toBeHidden();
+    // Drawn a frame after the panel opens, which is sooner than anyone clicks but these tests.
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(listBag(game).length);
     return person;
 }
 
@@ -91,11 +99,13 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     const shop = page.locator('#inventory .shop');
     const scrap = page.locator('#inventory .purse .amount');
     const tags = shop.locator('.item .price');
+    const tabs = shop.locator('.tab');
     const message = page.locator('#message');
     const tooltip = page.locator('#item-tooltip');
     await expect(scrap).toHaveText('18');
     await expect(tags).toHaveText(['25', '500']);
     await expect(shop.locator('[data-dear]')).toHaveCount(2);
+    await expect(tabs).toHaveCount(0);
     await expect(page.locator('#character')).toBeHidden();
     const size = await shop.boundingBox();
 
@@ -112,7 +122,12 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await page.screenshot({ path: testInfo.outputPath('selling.png') });
     await clickWithControl(page, await findCell(page, 'bag', 0, 0));
     await expect(scrap).toHaveText('28');
-    await expect(tags).toHaveText(['25', '500', '10']);
+    // It is on a page of its own, whose tab says so.
+    await expect(tags).toHaveText(['25', '500']);
+    await expect(tabs).toHaveText(['Goods', 'Sold1']);
+    await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs.last()).toHaveAttribute('data-new', '');
+    await page.screenshot({ path: testInfo.outputPath('sold.png') });
     await expect.poll(() => getAccount(game).scrap).toBe(28);
     expect(listBag(game)).toEqual(['harbourCutlass', 'pointedHat']);
 
@@ -131,7 +146,10 @@ test('things are sold, bought and bought back at a stall', async ({ page, game }
     await page.mouse.up();
     await expect(page.locator('#held-item')).toBeHidden();
     await expect(scrap).toHaveText('23');
-    await expect(tags).toHaveText(['500', '10', '20']);
+    await expect(tags).toHaveText(['500']);
+    await tabs.getByText('Sold').click();
+    await expect(tags).toHaveText(['10', '20']);
+    await expect(tabs.last()).not.toHaveAttribute('data-new', '');
     await expect.poll(() => getAccount(game).scrap).toBe(23);
     expect(listBag(game)).toEqual(['fencingFoil', 'pointedHat']);
 
@@ -221,8 +239,12 @@ test('things are carried off the shelf, and paid for once they are put down', as
     await page.mouse.click(...(await findCell(page, 'shelf', 5, 6)));
     await expect(scrap).toHaveText('60');
     await expect.poll(() => getAccount(game).scrap).toBe(60);
+    await shop.locator('.tab').getByText('Sold').click();
     await page.mouse.click(...(await findCell(page, 'shelf', 0, 0)), { button: 'right' });
     await expect(scrap).toHaveText('35');
+    // That was all there was on that page, so the goods are back.
+    await expect(shop.locator('.tab')).toHaveCount(0);
+    await expect(shop.locator('.item')).toHaveCount(2);
     await expect.poll(() => listBag(game)).toEqual(['softBoots', 'workGloves']);
 
     // Too expensive, it stays in hand and says so.
@@ -333,10 +355,11 @@ test('a shopkeeper puts on what they were sold, until it is bought back', async 
     change(game, { scrap: scrap.reduce((sum, price) => sum + price) });
     await openShop(page, game, 'gardener');
     const shelf = getAccount(game).shelves.gardener ?? [];
-    await expect(page.locator('#inventory .shelf .item')).toHaveCount(shelf.length);
-    for (const { x, y, from } of shelf)
-        if (from === 'player')
-            await page.mouse.click(...(await findCell(page, 'shelf', x, y)), { button: 'right' });
+    await page.locator('#inventory .shop .tab').getByText('Sold').click();
+    const sold = shelf.filter(({ from }) => from === 'player');
+    await expect(page.locator('#inventory .shelf .item')).toHaveCount(sold.length);
+    for (const { x, y } of sold)
+        await page.mouse.click(...(await findCell(page, 'shelf', x, y)), { button: 'right' });
     await expect.poll(() => listBag(game)).toEqual(['galaSkirt', 'pointedHat']);
     await page.keyboard.press('Escape');
     await page.keyboard.press(INTERACT.code);
@@ -406,6 +429,65 @@ test('nothing is bought or thrown away by a click that was meant for something e
     await page.waitForTimeout(600);
     expect(game.world.drops).toEqual([]);
     await expect(page.locator('#held-item')).toBeVisible();
+});
+
+test('what is sold fills page after page, in a panel that keeps its size', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    fillBag(game, [{ kind: 'softBoots', level: 1 }]);
+    await openShop(page, game, 'bartender');
+    const shop = page.locator('#inventory .shop');
+    const tabs = shop.locator('.tab');
+    await expect(tabs).toHaveCount(0);
+    const [size, grid] = [await shop.boundingBox(), await shop.locator('.grid').boundingBox()];
+
+    // Two cells wide and high, so 36 to a page.
+    const sell = (count: number) => {
+        const bartender = Array.from({ length: count }, (_, index) => ({
+            ...{ item: { id: 5000 + index, kind: 'softBoots', level: 1 }, turns: 0 as const },
+            ...{ x: (index % 6) * 2, y: (Math.floor(index / 6) % 6) * 2 },
+            ...{ price: 10, from: 'player' as const },
+        }));
+        change(game, { shelves: { ...getAccount(game).shelves, bartender } });
+    };
+    sell(36);
+    await expect(shop.locator('.item')).toHaveCount(36);
+    await expect(tabs).toHaveCount(0);
+    await clickWithControl(page, await findCell(page, 'bag', 0, 0));
+    await expect(tabs).toHaveText(['Sold36', '21']);
+    await expect(tabs.last()).toHaveAttribute('data-new', '');
+    await expect(shop.locator('.item')).toHaveCount(36);
+    await expect.poll(() => listBag(game)).toEqual([]);
+
+    // A tab only shows its page, also for what is held.
+    fillBag(game, [{ kind: 'pointedHat', level: 1 }]);
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(1);
+    await page.mouse.click(...(await findCell(page, 'bag', 0, 0)));
+    await expect(page.locator('#held-item')).toBeVisible();
+    await tabs.last().click();
+    await expect(shop.locator('.item')).toHaveCount(1);
+    await expect(page.locator('#held-item')).toBeVisible();
+    await page.mouse.click(...(await findCell(page, 'shelf', 6, 6)));
+    await expect(tabs).toHaveText(['Sold36', '22']);
+    await expect.poll(() => getAccount(game).shelves.bartender?.length).toBe(38);
+
+    // However many there are, they fit.
+    for (const [count, pages] of [
+        [36 * 4, 4],
+        [36 * 14, 14],
+    ] as const) {
+        sell(count);
+        await expect(tabs).toHaveCount(pages);
+        await page.screenshot({ path: testInfo.outputPath(`pages${pages}.png`) });
+        const last = await tabs.last().boundingBox();
+        expect((last?.x ?? 0) + (last?.width ?? 0)).toBeLessThanOrEqual(
+            (grid?.x ?? 0) + (grid?.width ?? 0) + 1,
+        );
+        expect(await shop.boundingBox()).toEqual(size);
+        expect(await shop.locator('.grid').boundingBox()).toEqual(grid);
+    }
 });
 
 test('large prices fit on narrow things', async ({ page, game }, testInfo) => {

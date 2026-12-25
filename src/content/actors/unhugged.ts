@@ -30,6 +30,8 @@ export const unhugged = defineActor({
     wakeDistance: 13,
     spreads: true,
     heavy: true,
+    // Hard to throw around for long, see `composure.ts`.
+    stats: { fortitude: 1.5 },
     pushedBy: 0.15,
     // Unless the rift says otherwise, see `bossAlignments.ts`.
     types: { fire: 1 },

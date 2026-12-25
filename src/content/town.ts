@@ -145,6 +145,37 @@ const home: Plan = {
 /** How long one can walk on each, in metres. */
 const SEAMS = { longSeam: 11.6, shortSeam: 4.6, seamPatch: 1.6 };
 
+/** The Extra part of town: nobody needs anything here. A choir rehearses on it. */
+const extra: Plan = {
+    at: [12.1, 14.4],
+    size: [8.6, 4],
+    surface: 'wood',
+    entities: [
+        ['frogBass', -2.1, -1.4],
+        ['frogBaritone', -1.23, -1.45],
+        ['frogTenor', -0.36, -1.5],
+        ['frogCountertenor', 0.51, -1.5],
+        ['frogAlto', 1.38, -1.5],
+        ['frogMezzo', 2.25, -1.5],
+        ['frogSoprano', 3.12, -1.45],
+        ['frogTreble', 3.99, -1.4],
+    ],
+    props: [
+        ['choirRaft', 0, 0],
+        ['barrelLantern', -3.8, 1.5],
+    ],
+};
+
+/** From the market to the Extra part. */
+const gangway: Plan = {
+    at: [8.75, 11.55],
+    // Longer than it looks, so that it reaches well onto both decks.
+    size: [4.6, 1.7],
+    turn: 90,
+    surface: 'wood',
+    props: [['plankGangway', 0, 0]],
+};
+
 /** Where two decks are joined, from north to south. With a turn of 90, from west to east. */
 const seam = (kind: keyof typeof SEAMS, x: number, y: number, turn = 0): Plan => ({
     at: [x, y],
@@ -213,7 +244,7 @@ const city: Pick<Plan, 'at' | 'props'> = {
         // To the south, low, and closer behind the tailor's barge.
         ['citySouthDecks', -14.2, 17.7],
         ['citySouthDecks', 0, 15.1, 180],
-        ['citySouthDecks', 14.2, 16.8],
+        ['citySouthDecks', 14.2, 20.6],
         ['canalBloom', -13.6, 13.2],
         ['canalBloom', 0, 10.6],
         ['canalBloom', 13.6, 12.3],
@@ -225,7 +256,11 @@ const city: Pick<Plan, 'at' | 'props'> = {
 export const town = {
     // Everything one can walk on has to be within this.
     width: 60,
-    height: 40,
+    height: 46,
     // The seams come last, so that a step sounds like the deck wherever there is one.
-    ...layDecks([square, ferry, yard, market, home, tailor, ...seams], city, TOWN_SCALE),
+    ...layDecks(
+        [square, ferry, yard, market, home, tailor, extra, gangway, ...seams],
+        city,
+        TOWN_SCALE,
+    ),
 } satisfies RoomDef;

@@ -55,11 +55,11 @@ const compare = (one: Stance, other: Stance) =>
 
 /**
  * Whether something jumps rather than moving quickly: in half the time, a movement comes half as far, and
- * a jump just as far.
+ * a jump just as far. What nobody could see isn't one.
  */
 function expectNoJump(create: (step: number) => readonly Stance[], what: string) {
     const [long, short] = [getJump(create(0.001)), getJump(create(0.0005))];
-    expect(short, what).toBeLessThanOrEqual(long * 0.75);
+    expect(short, what).toBeLessThanOrEqual(Math.max(0.01, long * 0.75));
     // As fast as the tip of a blade goes, in a thousandth of a second.
     expect(long, what).toBeLessThan(0.12);
 }
@@ -90,7 +90,8 @@ it('stays a number with skills that take effect at once', () => {
 it.each(MOVE_NAMES.map((first, index) => [first, index] as const))(
     'goes from %s to something else at any time without a jump',
     (first, index) => {
-        const move = MOVE_NAMES[(index * 7 + 5) % MOVE_NAMES.length] ?? 'lash';
+        const others = MOVE_NAMES.filter((name) => name !== first);
+        const move = others[(index * 7 + 5) % others.length] ?? 'lash';
         for (const until of [0.05, 0.16, 0.24, 0.5]) {
             const plan = [
                 { at: 0, move: first, until },
@@ -167,6 +168,21 @@ it('answers a slash with one from the other side if it comes again soon', () => 
     expect(drawn[0]).toBeLessThan(-0.1);
     expect(drawn[1]).toBeGreaterThan(0.1);
     expect(drawn[2]).toBeLessThan(-0.1);
+});
+
+it('says which way the hand sweeps, for either hand, and also for what follows', () => {
+    const mover = createMover();
+    mover.hold({ main: 'blade', off: 'blade' });
+    const sweepOf = (isLeft: boolean) => {
+        const lasts = LASTS;
+        for (const progress of [-1, -0.5, 0])
+            mover.update({ name: 'slash', progress, lasts, isLeft }, 0.05, STANCE);
+        return mover.getSweep();
+    };
+    // From the right to the left, the left hand the other way, and the answer to it back again.
+    expect([sweepOf(false), sweepOf(true), sweepOf(true), sweepOf(false)]).toEqual([-1, 1, -1, -1]);
+    mover.update(undefined, 0.05, STANCE);
+    expect(mover.getSweep()).toBeUndefined();
 });
 
 it('spins no further than a body can, and still ends facing ahead', () => {

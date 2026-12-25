@@ -1,7 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { createFlyingCards } from './flyingCards.ts';
-import { createFlyingSpears } from './flyingSpears.ts';
+import { createBlurStreaks } from './blurStreaks.ts';
+import { createFlyingSpears, createThornShafts } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
@@ -31,6 +32,23 @@ export function createStream(perSecond: number): (seconds: number) => number {
     };
 }
 
+/** The weapon in someone's hand, or the hand if it is empty: where it ends, and which way it points. */
+export interface WeaponEnd {
+    tip: THREE.Vector3;
+    along: THREE.Vector3;
+    /** How far the end is from the hand, in metres. */
+    length: number;
+}
+/** The one that is furthest ahead of them. Undefined for those without hands. */
+type FindWeaponEnd = (actor: number, facing: number) => WeaponEnd | undefined;
+
+/** What effects ask about the hands of whoever they belong to. */
+export interface Hands {
+    findWeaponEnd: FindWeaponEnd;
+    /** Which way their weapon sweeps, see `Mover.getSweep`. */
+    findSweep: (actor: number) => 1 | -1 | undefined;
+}
+
 interface Shock {
     x: number;
     z: number;
@@ -54,6 +72,9 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     let trauma = 0;
     let clock = 0;
     let focus = { x: 0, y: 0 };
+    let hands: Hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
+    /** For those without hands. */
+    let nextTurn: 1 | -1 = 1;
 
     /** Throws particles in all directions, or within `spread` around `facing`. */
     const burst = (
@@ -123,6 +144,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         glows: layer(createGlows(scene)),
         cards: layer(createFlyingCards(scene)),
         spears: layer(createFlyingSpears(scene)),
+        thorns: layer(createThornShafts(scene)),
+        blurs: layer(createBlurStreaks(scene)),
         /** Seconds, without jumps. */
         get clock() {
             return clock;
@@ -149,8 +172,20 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             shocks.push({ x: position.x, z: position.y, radius, start: clock });
         },
 
+        /** Where the weapon of whoever an effect follows ends now. */
+        getWeaponEnd: ({ follows, facing }: Pick<EffectView, 'follows' | 'facing'>) =>
+            follows === undefined ? undefined : hands.findWeaponEnd(follows, facing),
+        /** Which way a blade goes, as the hand that swings it: 1 to the right. Without one, back and forth. */
+        getSweep({ user }: Pick<EffectView, 'user'>): 1 | -1 {
+            const sweep = user === undefined ? undefined : hands.findSweep(user);
+            if (sweep !== undefined) return sweep;
+            nextTurn = nextTurn === 1 ? -1 : 1;
+            return nextTurn;
+        },
+
         /** Returns the seconds since the last frame. */
-        beginFrame(now: number, newFocus: typeof focus): number {
+        beginFrame(now: number, newFocus: typeof focus, newHands: Hands): number {
+            hands = newHands;
             const seconds = now - clock;
             clock = now;
             focus = newFocus;

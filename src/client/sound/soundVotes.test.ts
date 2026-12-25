@@ -37,7 +37,6 @@ it('takes a vote back when it is given again, and changes it for another', () =>
     votes.toggle('hit-a', 'out');
     expect(votes.get('hit-a').verdict).toBe('none');
     expect(onVote).toHaveBeenLastCalledWith('hit-a', { verdict: 'none', comment: '' });
-    expect(votes.clear('hit-a')).toBe(false);
     expect(onVote).toHaveBeenCalledTimes(3);
 });
 
@@ -56,7 +55,7 @@ it('keeps why, with or without a verdict, until that is taken back too', () => {
     // The same again is nothing new.
     votes.comment('hit-a', 'Too wet');
     expect(onVote).toHaveBeenCalledTimes(3);
-    expect(votes.clear('hit-a')).toBe(true);
+    votes.comment('hit-a', '');
     expect(votes.get('hit-a').comment).toBe('');
 });
 

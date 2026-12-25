@@ -1,4 +1,5 @@
 import type { AffixDef } from '../sim/api.ts';
+import { againstStatus } from './affixes/againstStatus.ts';
 import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
 import {
     supportingOneHanded,
@@ -12,6 +13,7 @@ import {
     healing,
     honedPhysical,
 } from './affixes/altered.ts';
+import { brimming } from './affixes/brimming.ts';
 import {
     festering,
     frosted,
@@ -20,9 +22,16 @@ import {
     smouldering,
     sparking,
 } from './affixes/buildUp.ts';
+import {
+    ofCleanSheets,
+    ofMorningCoffee,
+    ofNerve,
+    ofTheCorneredRat,
+    ofTheEarlyBird,
+    ofTheLastStand,
+} from './affixes/healthState.ts';
 import { light, purposeful, quick, quiet } from './affixes/movementFamily.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
-import { ofNerve } from './affixes/ofNerve.ts';
 import { ofPlanting } from './affixes/ofPlanting.ts';
 import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
@@ -33,6 +42,12 @@ import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
 import { bracing, spiked, steadfast } from './affixes/reprisal.ts';
 import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
+import {
+    ofDelicateFrame,
+    ofSlowUptake,
+    ofTemporalDilation,
+    ofTheLateHare,
+} from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
@@ -65,6 +80,7 @@ export const affixes = {
     festering,
     lacerating,
     jarring,
+    brimming,
     keenEyed,
     cruel,
     exploiting,
@@ -94,6 +110,16 @@ export const affixes = {
     ofPlanting,
     ofTheOpening,
     ofNerve,
+    ofTheLastStand,
+    ofTheCorneredRat,
+    ofTheEarlyBird,
+    ofMorningCoffee,
+    ofCleanSheets,
+    ofTemporalDilation,
+    ofTheLateHare,
+    ofSlowUptake,
+    ofDelicateFrame,
+    ...againstStatus,
     ofTheHarvest,
     ofTheLeech,
     ofLastOrders,

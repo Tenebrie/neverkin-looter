@@ -2,7 +2,7 @@ import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import type { Inventory } from '../../sim/inventory.ts';
 import type { BodyDef } from '../../sim/items.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { getMaxHealth, getSize, getSkillSpeed, isSpared } from '../../sim/actorStats.ts';
+import { getMaxHealth, getSize, getSkillSpeed } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
@@ -22,7 +22,7 @@ import type { RecentHits } from './recentHits.ts';
 import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
-const LIFT = { height: 2.2, fallPerSecond: 9 };
+const LIFT = { height: 2.2, jolt: 0.45, fallPerSecond: 9 };
 
 const MOVES: ReadonlySet<string> = new Set(ALL_MOVES);
 
@@ -180,28 +180,59 @@ function getGlow(content: Content, { buffs }: Actor): ActorView['glow'] {
 
 /** How high everyone is. Buffs of others come without their time, so it is measured here. */
 function createLifts(content: Content) {
-    const lifts = new Map<number, { startedAt: number; height: number; updatedAt: number }>();
+    interface Lift {
+        /** When it was thrown into the air. Undefined unless it still is. */
+        startedAt: number | undefined;
+        height: number;
+        updatedAt: number;
+        /** How far it still goes up from a jolt. */
+        toRise: number;
+        /** How far what jolts them had built up, see `BuffVfx.jolts`. */
+        jolted: number;
+    }
+    const lifts = new Map<number, Lift>();
+    const getJolted = (buffs: Actor['buffs']) => {
+        let most = 0;
+        for (const [name, { stacks }] of Object.entries(buffs))
+            if (stacks > most && getBuffDef(content, name).vfx?.jolts) most = stacks;
+        return most;
+    };
     return {
         /** Call once per frame for everyone. Returns the height above the ground. */
         update(actor: Actor, time: number): number {
             const { id, buffs } = actor;
-            const lift = lifts.get(id) ?? { startedAt: time, height: 0, updatedAt: time };
-            const buff = Object.keys(buffs).find(
-                (name) => getBuffDef(content, name).vfx?.lifts && !isSpared(content, actor, name),
-            );
+            const lift = lifts.get(id) ?? {
+                ...{ startedAt: undefined, height: 0, updatedAt: time, toRise: 0, jolted: 0 },
+            };
+            const jolted = getJolted(buffs);
+            if (jolted > lift.jolted) lift.toRise = LIFT.jolt;
+            lift.jolted = jolted;
+            const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).vfx?.lifts);
             if (buff === undefined) {
                 // Back down, if it isn't there yet.
                 const fallen = ((time - lift.updatedAt) / TICK_RATE) * LIFT.fallPerSecond;
-                const height = lift.height - fallen;
-                if (height > 0) lifts.set(id, { ...lift, height, updatedAt: time });
+                // Up as fast as it comes down, and then down.
+                const rise = Math.min(lift.toRise, fallen);
+                lift.toRise -= rise;
+                const height = rise > 0 ? lift.height + rise : lift.height - fallen;
+                if (height > 0 || jolted > 0)
+                    lifts.set(id, {
+                        ...lift,
+                        startedAt: undefined,
+                        height: Math.max(0, height),
+                        updatedAt: time,
+                    });
                 else lifts.delete(id);
                 return Math.max(0, height);
             }
             // Up and down again, for as long as the buff lasts.
             const ticks = toTicks(getBuffDef(content, buff).seconds ?? 1);
-            const progress = Math.min(1, (time - lift.startedAt) / ticks);
+            // Whoever is still coming down starts from where they are on the way up.
+            const already = Math.asin(Math.min(1, lift.height / LIFT.height)) / Math.PI;
+            const startedAt = lift.startedAt ?? time - already * ticks;
+            const progress = Math.min(1, (time - startedAt) / ticks);
             const height = Math.sin(Math.PI * progress) * LIFT.height;
-            lifts.set(id, { ...lift, height, updatedAt: time });
+            lifts.set(id, { ...lift, startedAt, height, updatedAt: time });
             return Math.max(0, height);
         },
 

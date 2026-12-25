@@ -42,6 +42,24 @@ describe('a person', () => {
         expect(countTriangles(body)).toBeLessThan(4500);
     });
 
+    it('stands on the whole of its soles, from the heels to the toes', () => {
+        const { body, sway } = createOne();
+        for (let frame = 0; frame < 90; frame++) sway(frame * STEP, STEP, 0, undefined);
+        body.updateMatrixWorld(true);
+        const point = new THREE.Vector3();
+        for (const side of [-1, 1]) {
+            const touching: number[] = [];
+            body.traverse((one) => {
+                const position = (one as Partial<THREE.Mesh>).geometry?.getAttribute('position');
+                for (let index = 0; index < (position?.count ?? 0); index++) {
+                    point.fromBufferAttribute(position!, index).applyMatrix4(one.matrixWorld);
+                    if (Math.abs(point.y) < 0.015 && point.z * side > 0) touching.push(point.x);
+                }
+            });
+            expect(Math.max(...touching) - Math.min(...touching)).toBeGreaterThan(0.22);
+        }
+    });
+
     it('changes clothes, and gets its own back', () => {
         const { body, wear } = createOne();
         const own = countTriangles(body);

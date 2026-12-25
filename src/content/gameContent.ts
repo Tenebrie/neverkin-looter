@@ -7,7 +7,7 @@ import { buffs } from './allBuffs.ts';
 import { damageTypes } from './damageTypes.ts';
 import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
-import { PRESENCE } from './gameWords.ts';
+import { PRESENCE, words } from './gameWords.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
 import { itemTags } from './itemTags.ts';
@@ -35,6 +35,7 @@ export const content = {
     items,
     itemTags,
     presence: PRESENCE,
+    words,
     affixes,
     rareNames,
     weaponKinds,

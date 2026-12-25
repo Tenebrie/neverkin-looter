@@ -471,15 +471,42 @@
                 --edge: #ff6a80;
             }
             #target .guard[data-kind='condition'] {
-                --fill: rgb(12 10 26 / 82%);
+                --fill: color-mix(in srgb, var(--keyword, #e4e8ff) 60%, #0c0a1a);
                 --edge: var(--keyword, #e4e8ff);
-                --part: 0%;
             }
             #target .guard .stacks {
                 position: absolute;
                 right: 2px;
                 bottom: -1px;
                 font: 700 11px system-ui;
+            }
+            /* What a skill is every other time, below all about it, see `showSkill`. */
+            .tooltip .stats + .name {
+                margin-top: 14px;
+            }
+            /* A buildup that waits for the end of what it led to, see `lockBadge.ts`. */
+            .lock-badge {
+                position: absolute;
+                right: -4px;
+                bottom: -4px;
+                box-sizing: border-box;
+                width: 15px;
+                height: 15px;
+                border: 1px solid rgb(255 255 255 / 45%);
+                border-radius: 50%;
+                background: #0c0a1a;
+            }
+            #target .guard .lock-badge svg,
+            .lock-badge svg {
+                position: absolute;
+                inset: 1px;
+                width: auto;
+                height: auto;
+                fill: #fff;
+                filter: none;
+            }
+            #target .guard:has(.lock-badge) > svg {
+                opacity: 0.6;
             }
             #target .guard:hover {
                 border-color: #fff;
@@ -756,6 +783,136 @@
             #choice[data-long] .note {
                 grid-column: 3;
             }
+            /* Which skill is in which slot, over the skill bar, which stays in sight. See `skillMenu.ts`. */
+            #skill-menu:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-panels);
+                --hue: #8f88b4;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                font-variant-numeric: lining-nums;
+                text-shadow: 0 1px 2px #04020c;
+                pointer-events: none;
+            }
+            /* Not moved by a transform, which its tooltips would go by instead of the window. */
+            #skill-menu .panel {
+                position: absolute;
+                inset: 3vh 0 max(23vh, 215px);
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                width: min(66em, 94vw);
+                margin: auto;
+                padding: 1.6em 2.4em;
+                pointer-events: auto;
+            }
+            #skill-menu[data-unpainted] .panel {
+                border-radius: 12px;
+                background: #17112aee;
+            }
+            #skill-menu .title {
+                font: 700 2.3em/1.1 var(--names);
+            }
+            #skill-menu .slots {
+                display: flex;
+                justify-content: center;
+                gap: 1em;
+                margin: 0.4em 0 1.2em;
+            }
+            #skill-menu .place {
+                display: grid;
+                justify-items: center;
+                width: 4.6em;
+                padding: 0.7em 0 0.35em;
+            }
+            #skill-menu .tile {
+                display: grid;
+                place-items: center;
+                width: 3em;
+                height: 3em;
+            }
+            #skill-menu .tile > svg,
+            #skill-menu .held-skill svg {
+                width: 2.5em;
+                height: 2.5em;
+                fill: var(--hot);
+                filter: drop-shadow(0 1px 3px #04020c);
+            }
+            #skill-menu .key {
+                min-height: 1.35em;
+                color: #b9b0c8;
+                font-weight: 700;
+                font-size: 0.9em;
+                text-align: right;
+            }
+            #skill-menu .list {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                scrollbar-width: thin;
+                scrollbar-color: #8f88b466 transparent;
+            }
+            #skill-menu .line {
+                height: 0.25em;
+            }
+            #skill-menu .section {
+                padding-bottom: 0.15em;
+                color: #b9b0c8;
+                font: italic 500 1.2em/1.2 var(--names);
+            }
+            #skill-menu .entries {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.6em 1.2em;
+                margin: 0.5em 0 1.1em;
+            }
+            #skill-menu .entry {
+                display: grid;
+                grid-template-columns: auto 1fr 2.8em;
+                column-gap: 0.8em;
+                align-items: start;
+                padding: 0.6em 0.8em;
+            }
+            #skill-menu :is(.entry, .place[data-skill]) {
+                cursor: var(--cursor-hand);
+            }
+            #skill-menu .texts .name {
+                font: 700 1.3em/1.15 var(--names);
+            }
+            #skill-menu .texts .description {
+                color: #cfc8d8;
+            }
+            #skill-menu .texts .lock {
+                color: #ffd98a;
+                font-weight: 600;
+            }
+            #skill-menu .entry[data-locked] > .tile > svg {
+                opacity: 0.45;
+            }
+            #skill-menu .tooltip {
+                position: fixed;
+                bottom: auto;
+                background: rgb(12 10 26 / 98%);
+                transform: none;
+                text-align: left;
+                text-shadow: none;
+            }
+            /* Those in the way of a skill that is on its way. */
+            #skill-menu[data-dragging] .tooltip {
+                display: none;
+            }
+            #skill-menu .held-skill {
+                position: fixed;
+                left: 0;
+                top: 0;
+                filter: drop-shadow(0 0 7px var(--main)) drop-shadow(0 4px 6px #000);
+            }
+            #skill-menu .held-skill svg {
+                display: block;
+                width: 3.4em;
+                height: 3.4em;
+            }
             .slot .seconds {
                 position: absolute;
                 inset: 0;
@@ -799,8 +956,7 @@
                 font-size: 12px;
                 text-shadow: 0 1px 3px #000;
             }
-            .slot .tooltip,
-            .buff .tooltip {
+            :is(.slot, .buff, .tile) .tooltip {
                 position: absolute;
                 left: 50%;
                 bottom: calc(100% + 12px);
@@ -822,8 +978,7 @@
                 pointer-events: none;
             }
             /* Over the gap below, so that the pointer can move up to its keywords. */
-            .slot .tooltip::after,
-            .buff .tooltip::after {
+            :is(.slot, .buff) .tooltip::after {
                 content: '';
                 position: absolute;
                 inset: 100% 0 auto;
@@ -834,8 +989,7 @@
                 left: 0;
                 transform: none;
             }
-            .slot:hover .tooltip,
-            .buff:hover .tooltip,
+            :is(.slot, .buff, .tile):hover .tooltip,
             .tooltip[data-locked],
             .tooltip[data-held] {
                 visibility: visible;
@@ -847,10 +1001,7 @@
              * Once it is pinned, see tooltipPin.ts, it takes the
              * pointer, so that its keywords can be clicked, and its border brightens to say so.
              */
-            .slot .tooltip[data-pinned],
-            .buff .tooltip[data-pinned],
-            .slot .tooltip[data-held],
-            .buff .tooltip[data-held] {
+            :is(.slot, .buff, .tile) .tooltip:is([data-pinned], [data-held]) {
                 border-color: var(--hot);
                 box-shadow:
                     0 0 0 1px color-mix(in srgb, var(--hot) 35%, transparent),
@@ -885,7 +1036,8 @@
             }
             /* A word that says what it means when clicked, see keywordStack.ts. */
             .keyword {
-                color: var(--keyword, #ffd98a);
+                /* Dark ones, such as that of blood, are as bright as it takes to read them. */
+                color: oklch(from var(--keyword, #ffd98a) max(l, 0.66) c h);
                 text-decoration: underline dotted
                     color-mix(in srgb, var(--keyword, #ffd98a) 75%, transparent);
                 text-underline-offset: 0.2em;
@@ -1210,6 +1362,19 @@
                 background: #17112aee;
             }
             /* That of any screen, see surfacePainter.ts. By itself, it is as large as its pixels. */
+            /* Its paint can't follow it past its ends, see `paintedScrolling.ts`. */
+            [data-scrolls] {
+                overscroll-behavior: none;
+            }
+            /* Fades where it goes on, but not while one of its tooltips is open, which would fade too. */
+            [data-scrolls]:not(:has(.tile:hover, .tooltip:is([data-pinned], [data-held]))) {
+                mask-image: linear-gradient(
+                    transparent,
+                    #000 var(--above, 0px),
+                    #000 calc(100% - var(--below, 0px)),
+                    transparent
+                );
+            }
             .paint {
                 position: absolute;
                 inset: 0;
@@ -2142,15 +2307,199 @@
             #inventory .item[data-lifted] {
                 opacity: 0.3;
             }
+            /* How many lie on top of each other. */
+            :is(#inventory .item, #held-item) .count {
+                position: absolute;
+                right: 3px;
+                bottom: 1px;
+                color: #fff;
+                font: 700 clamp(9px, calc(var(--cell) * 0.36), 16px) / 1.2 system-ui;
+                font-variant-numeric: tabular-nums;
+                text-shadow:
+                    0 0 3px #000,
+                    0 1px 2px #000;
+                pointer-events: none;
+            }
+            /* What the thing in use does nothing with. */
+            #inventory :is(.item, .slot .worn)[data-useless],
+            #inventory .slot[data-useless] .worn {
+                opacity: 0.25;
+            }
+            /* What is being used, at the pointer. */
+            #craft-cursor {
+                position: fixed;
+                z-index: var(--layer-item-tooltip);
+                width: 44px;
+                height: 44px;
+                pointer-events: none;
+                filter: drop-shadow(0 2px 4px rgb(0 0 0 / 80%));
+            }
+            #craft-cursor[hidden],
+            #craft-picker[hidden] {
+                display: none;
+            }
+            #craft-cursor svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+            #craft-cursor svg :is(.cells, .edges) {
+                display: none;
+            }
+            #craft-cursor svg .art {
+                fill: var(--memento);
+            }
+            /* The affixes of an item, and what each would turn into. */
+            #craft-picker {
+                position: fixed;
+                z-index: var(--layer-item-tooltip);
+                width: 560px;
+                padding: 14px;
+                border: 1px solid color-mix(in srgb, var(--memento) 60%, transparent);
+                border-radius: 10px;
+                background: rgb(12 10 26 / 96%);
+                box-shadow: 0 8px 32px rgb(0 0 0 / 60%);
+                color: #cdd3ee;
+                font: 14px / 1.45 system-ui;
+                pointer-events: auto;
+            }
+            #craft-picker .title {
+                color: var(--memento);
+                font-weight: 700;
+            }
+            #craft-picker .about {
+                margin-bottom: 8px;
+                color: #8f97bd;
+                font-size: 0.9em;
+            }
+            #craft-picker .turn {
+                position: relative;
+                display: grid;
+                grid-template-columns: 1fr 1.6em 1fr;
+                align-items: center;
+                width: 100%;
+                padding: 7px 8px;
+                border: 0;
+                border-top: 1px solid rgb(160 170 220 / 14%);
+                background: none;
+                color: #a9c4ff;
+                font: inherit;
+                text-align: left;
+                cursor: pointer;
+            }
+            #craft-picker .turn.suffix {
+                color: #bdb4f5;
+            }
+            #craft-picker .turn:hover:enabled {
+                background: rgb(232 180 138 / 13%);
+            }
+            #craft-picker .turn:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
+            #craft-picker b {
+                color: #fff;
+                font-weight: inherit;
+            }
+            #craft-picker .arrow {
+                color: var(--memento);
+            }
+            #craft-picker :is(.none, .any) {
+                color: #8f97bd;
+            }
+            /* What was just turned lights up once. */
+            #craft-picker .turn[data-turned] .before {
+                animation: turned 0.7s ease-out;
+            }
+            @keyframes turned {
+                from {
+                    filter: brightness(2.2);
+                    text-shadow: 0 0 12px var(--memento);
+                }
+            }
+            #craft-picker .outcomes {
+                position: absolute;
+                top: -1px;
+                right: calc(100% + 14px);
+                display: none;
+                width: 300px;
+                padding: 8px 12px;
+                border: 1px solid color-mix(in srgb, var(--memento) 60%, transparent);
+                border-radius: 8px;
+                background: rgb(12 10 26 / 96%);
+            }
+            #craft-picker .turn:hover .outcomes {
+                display: block;
+            }
+            #craft-picker .outcome {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                padding: 2px 0;
+            }
+            #craft-picker .chance {
+                color: #8f97bd;
+                font-variant-numeric: tabular-nums;
+            }
             /* What the shopkeeper would like to wear, in their words. */
             #inventory .shop .wish {
-                margin: calc(var(--cell) * -0.1) 0 calc(var(--cell) * 0.25);
+                margin: calc(var(--cell) * -0.1) 0 calc(var(--cell) * 0.15);
                 color: #b9a9d6;
                 font-size: min(calc(var(--cell) * 0.34), 15px);
                 font-style: italic;
                 text-align: center;
             }
             #inventory .shop .wish:empty {
+                display: none;
+            }
+            /* The pages of the shelf. The row keeps its height without any, so that the panel keeps its size. */
+            #inventory .shop .tabs {
+                display: flex;
+                gap: calc(var(--cell) * 0.08);
+                height: calc(var(--cell) * 0.72);
+                font-size: min(calc(var(--cell) * 0.38), 17px);
+            }
+            #inventory .shop .tab {
+                display: flex;
+                flex: 0 1 auto;
+                gap: 0.4em;
+                align-items: center;
+                justify-content: center;
+                box-sizing: border-box;
+                min-width: 0;
+                padding: 0 calc(var(--cell) * 0.28);
+                overflow: hidden;
+                border-radius: 5px 5px 0 0;
+                color: #8f97bd;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+                cursor: var(--cursor-hand);
+            }
+            #inventory .shop .tab:hover {
+                color: #dfe6ff;
+            }
+            #inventory .shop .tab[aria-selected='true'] {
+                background: rgb(160 170 220 / 16%);
+                color: #dfe6ff;
+            }
+            /* How many things are on it, brighter while some of them are news. */
+            #inventory .shop .tab .count {
+                padding: 0 0.4em;
+                border-radius: 0.7em;
+                background: rgb(160 170 220 / 13%);
+                font-size: 0.8em;
+                line-height: 1.4;
+            }
+            #inventory .shop .tab[data-new] {
+                color: #a5f0c4;
+            }
+            #inventory .shop .tab[data-new] .count {
+                background: rgb(125 255 176 / 20%);
+            }
+            #inventory .shop .tabs[data-many] .tab {
+                padding: 0 calc(var(--cell) * 0.16);
+            }
+            #inventory .shop .tabs[data-many] .count {
                 display: none;
             }
             /* What they would put on, in a corner of it. */
@@ -2651,6 +3000,7 @@
                 --rare: #ffe066;
                 --legendary: #ff9440;
                 --unique: #6fe0b4;
+                --memento: #e8b48a;
                 /* How much of it is behind an item, in the middle and at the edges. */
                 --near: 24%;
                 --far: 8%;
@@ -2670,6 +3020,9 @@
             }
             [data-rarity='legendary'] {
                 --rarity: var(--legendary);
+            }
+            [data-rarity='memento'] {
+                --rarity: var(--memento);
             }
             .item-tooltip .name {
                 color: var(--rarity, var(--common));
@@ -2701,7 +3054,7 @@
             .item-tooltip .affixes:empty {
                 display: none;
             }
-            /* Prefixes are power, suffixes habits, each in a colour of its own. */
+            /* Prefixes are power, suffixes habits, in shades close enough to read as one. */
             .item-tooltip .affixes {
                 margin-top: 8px;
                 padding-top: 7px;
@@ -2735,7 +3088,12 @@
             }
             .item-tooltip .affix-lines.suffix,
             .item-tooltip .affix.suffix {
-                color: #b6e8a8;
+                color: #bdb4f5;
+            }
+            /* What rolled, unlike numbers that every item with this affix has. */
+            .item-tooltip .affix b {
+                color: #fff6e0;
+                font-weight: inherit;
             }
             /* Raised by Affix Power: brighter, with an arrow. */
             .item-tooltip .affix-lines[data-raised] .affix {
@@ -3084,7 +3442,7 @@
                 }
             }
             /* At text size, among words. Last, so that no rule for icons on tiles wins. */
-            .tooltip svg.inline-icon {
+            svg.inline-icon {
                 position: static;
                 display: inline-block;
                 width: 1.05em;

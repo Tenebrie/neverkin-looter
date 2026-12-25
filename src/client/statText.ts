@@ -4,14 +4,22 @@ import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
 import { DAMAGE_TYPES, FLAT_STATS, HARMFUL_TYPES, MORE_STATS, resistanceOf } from '../sim/stats.ts';
-import { getModifiersName, getResistanceName } from './keywords.ts';
+import {
+    getAlignmentName,
+    getAskedName,
+    getBuildUpName,
+    getModifiersName,
+    getResistanceName,
+    getWeakAlignmentName,
+} from './keywords.ts';
+import { listStats } from './statOrder.ts';
 
 // How stats read, wherever players see them.
 
 const NAMES: Partial<Record<StatName, string>> = {
     attackDamage: 'Attack Damage',
     spellPower: 'Spell Power',
-    increased: 'Damage',
+    might: 'Might',
     moreDamage: 'More Damage',
     criticalChance: 'Critical Chance',
     criticalDamage: 'Critical Damage',
@@ -23,12 +31,18 @@ const NAMES: Partial<Record<StatName, string>> = {
     movementSpeed: 'Movement Speed',
     dodgeRecovery: 'Dodge Recovery',
     stealth: 'Stealth',
+    buildUpKept: 'Buildup Kept',
+    recentlyLonger: 'Recently',
+    stationaryLonger: 'Stationary',
+    fullHealthMargin: 'Full Health',
+    lowHealthMargin: 'Low Health',
     health: 'Health',
     armor: 'Armor',
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
     naturalHealthRecovery: 'Natural Health Recovery',
     healingPower: 'Healing Power',
+    thorns: 'Thorns',
     fortitude: 'Fortitude',
     naturalResistanceRecovery: 'Natural Resistance Recovery',
 };
@@ -47,9 +61,9 @@ export function getStatName(content: Content, stat: StatName): string {
     const known = NAMES[stat];
     if (known) return known;
     const type = DAMAGE_TYPES.find((one) => stat.startsWith(one)) ?? 'physical';
+    if (stat.endsWith('BuildUp')) return `[[${getBuildUpName(content, type)}]]`;
     const name = getTypeName(content, type);
-    if (stat.endsWith('Resistance')) return getResistanceName(name);
-    return stat.endsWith('BuildUp') ? `${name} [[Buildup]]` : `${name} Damage`;
+    return stat.endsWith('Resistance') ? getResistanceName(name) : `${name} Damage`;
 }
 
 const round = (value: number) => Number(value.toFixed(1));
@@ -87,6 +101,7 @@ const BASE_ORDER: readonly StatName[] = [
     'precision',
     'naturalHealthRecovery',
     'healingPower',
+    'thorns',
     'fortitude',
     'naturalResistanceRecovery',
 ];
@@ -140,17 +155,42 @@ export function listBaseStats(
  */
 function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
+    const percent = `${Math.round(value * 100)}%`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
-    const name = getStatName(content, stat).toLowerCase();
+    if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
+    if (stat === 'recentlyLonger')
+        return `Your actions count as [[recent|recently]] for ${round(value)} s longer`;
+    if (stat === 'stationaryLonger')
+        return `You still count as [[stationary]] for ${round(value)} s after you start to move`;
+    if (stat === 'fullHealthMargin')
+        return `You are on [[full health]] while above ${Math.round((1 - value) * 100)}% health`;
+    if (stat === 'lowHealthMargin') {
+        const below = (content.words?.lowHealth ?? 0) + value;
+        return `You are on [[low health]] while below ${Math.round(below * 100)}% health`;
+    }
+    const plain = getStatName(content, stat).toLowerCase();
+    const name = stat.endsWith('Resistance') ? `[[${plain}]]` : plain;
     const amount = formatStat(stat, value);
     return `${value > 0 && !amount.startsWith('+') ? '+' : ''}${amount} ${name}`;
 }
 
+/** Lines that say what an amount does, in which it doesn't stand first, read the same with a condition. */
+const isSentence = (text: string) => /^[A-Z]/.test(text);
+
+/**
+ * A stat that only counts sometimes, such as `Gain 20 precision`, to which the condition is added. A plus
+ * is kept for what always counts, so that players can tell the two apart at a glance.
+ */
+function describeGain(content: Content, stat: StatName, value: number): string {
+    const text = describeStat(content, stat, value);
+    if (isSentence(text)) return text;
+    if (MORE_STATS.has(stat)) return `Deal ${text}`;
+    return `${value < 0 ? 'Lose' : 'Gain'} ${text.replace(/^[+-]/, '')}`;
+}
+
 /** Each stat on its own. */
 const describeStats = (content: Content, line: StatLine) =>
-    (Object.entries(line) as [StatName, number][])
-        .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => describeStat(content, stat, value));
+    listStats(line).map(([stat, value]) => describeStat(content, stat, value));
 
 /** What an affix aligns its wearer with, such as `+30% Static Alignment`. */
 const describeAlignment = (content: Content, mix: DamageMix) =>
@@ -158,40 +198,54 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
         .filter(([, share]) => share !== 0)
         .map(
             ([type, share]) =>
-                `+${round(share * 100)}% ${getTypeName(content, type)} [[Alignment]]`,
+                `+${round(share * 100)}% [[${getAlignmentName(getTypeName(content, type))}]]`,
         )
         .join(', ');
 
 /** A line for each stat, in the words around it, see `AffixCondition.text`. */
 const describeEach = (content: Content, text: string, line: StatLine, conditional: boolean) =>
-    (Object.entries(line) as [StatName, number][])
-        .filter(([, value]) => value !== 0)
-        .map(([stat, value]) => ({
-            text: text.replace('{stat}', describeStat(content, stat, value)),
-            conditional,
-        }));
+    listStats(line).map(([stat, value]) => ({
+        text: text.replace('{stat}', describeGain(content, stat, value)),
+        conditional,
+    }));
 
 /**
- * What an affix makes of its item: a line for each tag and type that others can now ask for, and its new
- * weak alignment, which stands below its damage too.
+ * What an affix makes of its item: its new weak alignment, which stands below its damage too, and a line
+ * for each tag and type that others can now ask for.
  */
 const describeAlters = (content: Content, { tags, weakType }: Alteration): string[] => [
-    ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
-        (tag) => `May have [[${getModifiersName(content, tag)}]]`,
-    ),
     ...(weakType === undefined
         ? []
-        : [`100% ${getTypeName(content, weakType)} [[Weak Alignment]]`]),
+        : [`[[${getWeakAlignmentName(getTypeName(content, weakType))}]]`]),
+    ...[...(tags ?? []), ...(weakType === undefined ? [] : [weakType])].map(
+        (tag) =>
+            `Can have [[${getAskedName(content, tag)}|${getModifiersName(content, tag)}]] modifiers`,
+    ),
 ];
 
 /** The lines of a text, of which the empty ones are left out. */
 export const splitLines = (text: string): string[] =>
     text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
 
+const AMOUNT = /[+-]?\d+(?:\.\d+)?%?/g;
+
 /**
- * The lines a rolled affix has in its item's tooltip: what it makes of the item, what it always adds and what it moves of what
- * the wearer deals, what it adds while its condition holds, after a dodge or against some targets, and
- * what else it does. A line break in any of them starts another. None for an affix that content lacks.
+ * Marks the numbers of a line that go with what its affix rolled, so that they stand out from those that
+ * are the same on every item. They are those that differ in `other`, the same line for another roll.
+ */
+export function stressRolled(line: string, other: string | undefined): string {
+    const others = other?.match(AMOUNT) ?? [];
+    let index = 0;
+    return line.replace(AMOUNT, (amount) => {
+        const its = others[index++];
+        return its === undefined || its === amount ? amount : `*${amount}*`;
+    });
+}
+
+/**
+ * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
+ * wearer deals, what it adds while its condition holds, after a dodge or against some enemies, what else
+ * it does, and last what it makes of the item. A line break in any of them starts another. None for an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
@@ -209,12 +263,11 @@ export function describeAffix(
     // All that it does needs that to hold.
     const isPicky = 'needs' in def;
     const lines = [
-        ...(def.alters ? describeAlters(content, def.alters) : []).map((text) => ({
-            text,
-            conditional: false,
-        })),
         ...power.map((one) => ({
-            text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
+            text: one.text.replace(
+                '{power}',
+                `${isPicky ? '' : '+'}${round(one.share(value) * 100)}%`,
+            ),
             conditional: isPicky,
         })),
         ...always.map((text) => ({ text, conditional: isPicky })),
@@ -225,6 +278,10 @@ export function describeAffix(
             : []),
         ...(against ? describeEach(content, against.text, against.stats(value), false) : []),
         ...(def.describe ? [{ text: def.describe(round(value)), conditional: isPicky }] : []),
+        ...(def.alters ? describeAlters(content, def.alters) : []).map((text) => ({
+            text,
+            conditional: false,
+        })),
     ];
     return lines.flatMap(({ text, conditional }) =>
         splitLines(text).map((line) => ({ text: line, conditional })),

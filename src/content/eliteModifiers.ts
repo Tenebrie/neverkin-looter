@@ -25,6 +25,7 @@ const ranks = {
         damageDealt: 1.3,
         size: 1.5,
         heavy: true,
+        stats: { fortitude: 0.5 },
         titled: true,
         castsOnDeath: 'relief',
         loot: 'titled' satisfies LootRankName,

@@ -34,6 +34,11 @@ export interface LootRank {
     chance?: number;
     /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
     steps?: number;
+    /**
+     * How many mementos it drops on average, besides the rest, such as 1.25 for one and a chance of
+     * another. The members of a unit share it. None, if missing. Which kinds goes by `MementoDef.drop`.
+     */
+    mementos?: number;
     /** Every player in the rift gets all of this. Otherwise they take turns. */
     each?: boolean;
 }
@@ -123,19 +128,22 @@ export interface UnitPart {
 
 const WHOLE: UnitPart = { share: 1, isLast: true };
 
-/** An item that is going to drop, before anyone knows what kind it is. */
-interface PlannedItem extends GivenItem {
+/** An item to wear that is going to drop, before anyone knows what kind it is. */
+interface PlannedGear extends GivenItem {
     /** It drops for sure, so it is always something that whoever it is for can wear. */
     isSure: boolean;
 }
 
+/** Any item that is going to drop. */
+type PlannedItem = PlannedGear | 'memento';
+
 /** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
-function planLoot(
+function planGear(
     table: LootTable,
     { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
     rng: Rng,
     { share, isLast }: UnitPart,
-): PlannedItem[] {
+): PlannedGear[] {
     const weights = Object.entries(getRarityWeights(table, steps)) as [Rarity, number][];
     const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
     return [
@@ -145,7 +153,19 @@ function planLoot(
     ];
 }
 
+/** The same with its mementos. */
+function planLoot(table: LootTable, rank: LootRank, rng: Rng, part: UnitPart): PlannedItem[] {
+    const gear = planGear(table, rank, rng, part);
+    const { mementos = 0 } = rank;
+    if (mementos <= 0) return gear;
+    const expected = mementos * part.share;
+    const count = Math.floor(expected) + (getNextFloat(rng) < expected % 1 ? 1 : 0);
+    return [...gear, ...Array.from({ length: count }, () => 'memento' as const)];
+}
+
 type CanWear = (def: ItemDef) => boolean;
+/** Whether something may drop at all, where someone asked for something. */
+type IsWanted = (kind: string, def: ItemDef) => boolean;
 
 /** Whether someone has any slot that takes an item. */
 export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
@@ -154,18 +174,28 @@ export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef):
 
 /**
  * Rolls what a planned item is, and its affixes. What drops by chance is rolled once more if it can't
- * be worn, at the same rarity, so that it still can drop but rarely does.
+ * be worn, at the same rarity, so that it still can drop but rarely does. Nothing if no kind that
+ * `isWanted` drops at this level.
  */
 function rollPlanned(
     content: Content,
-    { rarity, full = false, unique = 0, isSure }: PlannedItem,
+    planned: PlannedItem,
     level: number,
     rng: Rng,
     canWear: CanWear,
+    isWanted: IsWanted = () => true,
 ): Omit<Item, 'id'>[] {
+    if (planned === 'memento') {
+        const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { memento }]) =>
+            memento ? [[kind, memento.drop] as const] : [],
+        );
+        const kind = pickByWeight(rng, kinds);
+        return kind === undefined ? [] : [{ kind }];
+    }
+    const { rarity, full = false, unique = 0, isSure } = planned;
     const pickKind = (uniques: boolean) => {
         const dropping = Object.entries(content.items ?? {}).flatMap(([kind, def]) =>
-            getDropWeight(def, level) > 0 && isUnique(def) === uniques
+            getDropWeight(def, level) > 0 && isUnique(def) === uniques && isWanted(kind, def)
                 ? [{ choice: [kind, getDropWeight(def, level)] as const, fits: canWear(def) }]
                 : [],
         );
@@ -201,6 +231,38 @@ export function rollLoot(
 ): Omit<Item, 'id'>[] {
     return planLoot(table, rank, rng, part).flatMap((planned) =>
         rollPlanned(content, planned, level, rng, canWear),
+    );
+}
+
+/**
+ * Rolls one item as ordinary monsters drop them, for someone who asked for it: of the kinds that they want,
+ * and of this rarity if one is given. Uniques only if nothing else `isWanted`, as they never drop by the
+ * way. Undefined if none of it drops at this level.
+ */
+export function rollWanted(
+    content: Content,
+    table: LootTable,
+    level: number,
+    rng: Rng,
+    {
+        isWanted,
+        canWear,
+        rarity,
+    }: { isWanted: IsWanted; canWear: CanWear; rarity?: Rarity | undefined },
+): Omit<Item, 'id'> | undefined {
+    const [any] = planGear(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, rng, WHOLE);
+    if (!any) return undefined;
+    const planned = { rarity: rarity ?? any.rarity, isSure: false };
+    const roll = (unique: number) =>
+        rollPlanned(content, { ...planned, unique }, level, rng, canWear, isWanted)[0];
+    return roll(0) ?? roll(1);
+}
+
+/** The item levels at which any of these kinds drops, from the lowest. */
+export function listDropLevels(content: Content, isWanted: IsWanted): number[] {
+    const wanted = Object.entries(content.items ?? {}).filter(([kind, def]) => isWanted(kind, def));
+    return Array.from({ length: HIGHEST_ITEM_LEVEL }, (_, index) => index + 1).filter((level) =>
+        wanted.some(([, def]) => getDropWeight(def, level) > 0),
     );
 }
 
@@ -255,8 +317,8 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             return owner ? (def) => canEverWear(content, owner, def) : () => true;
         };
         const plan = () => planLoot(table, rank, rng, part);
-        const land = (planned: readonly (PlannedItem & { owner: number | undefined })[]) => {
-            const items = planned.flatMap(({ owner, ...one }) =>
+        const land = (planned: readonly { one: PlannedItem; owner: number | undefined }[]) => {
+            const items = planned.flatMap(({ owner, one }) =>
                 rollPlanned(content, one, level, rng, canWearOf(owner)).map((item) => ({
                     item,
                     owner,
@@ -271,7 +333,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             );
         };
         if (rank.each) {
-            land(inside.flatMap(({ id }) => plan().map((one) => ({ ...one, owner: id }))));
+            land(inside.flatMap(({ id }) => plan().map((one) => ({ one, owner: id }))));
             return;
         }
         // Whom it is for comes first, because what it is depends on what they can wear.
@@ -284,7 +346,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             planned.length,
         );
         world.lootTurns = turns;
-        land(planned.map((one, index) => ({ ...one, owner: owners[index] })));
+        land(planned.map((one, index) => ({ one, owner: owners[index] })));
     };
 
     return {

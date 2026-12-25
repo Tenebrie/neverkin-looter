@@ -211,3 +211,20 @@ it('ends at the portal, and hits nobody between the town and where she arrives',
     const after = asleep.map(({ health, position }) => ({ health, position }));
     expect(after).toEqual(before.map((position) => ({ health: 1000, position })));
 });
+
+it('ends with her hooves in the ground, whether or not she ran into something', async () => {
+    for (const [hold, variant] of [
+        [1, 'halt'],
+        [90, 'crash'],
+    ] as const) {
+        const { simulation, briar, slot } = enterRoom({ x: 1006, y: 1012 });
+        const still = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1012 } };
+        const shown: unknown[] = [];
+        for (let tick = 0; tick < 100; tick++) {
+            const input = tick < hold ? { ...still, skill: slot } : still;
+            const events = await simulation.step(new Map([[briar.id, input]]));
+            for (const event of events) if (event.type === 'explosion') shown.push(event.variant);
+        }
+        expect(shown[0]).toBe(variant);
+    }
+});

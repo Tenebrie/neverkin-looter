@@ -8,9 +8,10 @@ import { isInside } from './dungeon.ts';
 import type { Experience } from './experience.ts';
 import type { Ground } from './ground.ts';
 import type { Item } from './items.ts';
-import type { Loot } from './loot.ts';
+import type { Loot, NewItem } from './loot.ts';
 import { slide } from './movement.ts';
 import type { Rifts } from './rift.ts';
+import { restockShops } from './shopStock.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
@@ -40,7 +41,7 @@ export function createInterventions(
     }: {
         combat: Pick<Combat, 'wear'>;
         experience: Experience;
-        loot: Pick<Loot, 'hand'>;
+        loot: Pick<Loot, 'hand' | 'drop'>;
         rifts: Rifts;
         groundFor: (world: World) => Ground;
         removeActor: (id: number) => void;
@@ -151,6 +152,13 @@ export function createInterventions(
         /** Returns whether it went in their bag, rather than at their feet. */
         giveItem: (actor: Actor, made: Omit<Item, 'id'>): { item: Item; isInBag: boolean } =>
             loot.hand(made, actor),
+
+        /** Drops new items at someone's feet, unidentified where a monster's would be. Returns them. */
+        dropItems: (actor: Actor, made: readonly NewItem[]): Item[] =>
+            loot.drop(made, actor.position, undefined, { unidentified: true }),
+
+        /** Gives every player new shelves, as when a boss dies. */
+        restockShops: (): void => restockShops(content, world),
 
         /** Gives a player scrap, or takes what they have of it. Returns how much they have then, if they can. */
         giveScrap(actor: Actor, amount: number): number | undefined {

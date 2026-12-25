@@ -1,26 +1,28 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createRng, getNextFloat } from '../../sim/rng.ts';
 import type { CueDef, Importance } from './cues.ts';
 import type { CueCall, Speaker, Voice } from './voices.ts';
 import { createVoices, fadeByDistance } from './voices.ts';
 
-type Name = 'hit' | 'critical' | 'thump' | 'warning' | 'crowd';
+type Name = 'steps' | 'hit' | 'critical' | 'thump' | 'warning' | 'crowd';
 const plain = { loudness: 0, pitch: 0, variation: 0, voices: 2 };
 const cues: Record<Name, CueDef<Name>> = {
+    steps: { ...plain, candidates: ['a', 'b', 'c'], pitch: 3, variation: 2 },
     hit: {
         ...plain,
-        candidates: ['a', 'b', 'c'],
+        candidates: ['hit-a', 'hit-b', 'hit-c'],
         loudness: -2,
         layers: [{ cue: 'thump', loudness: -9 }],
     },
     critical: {
         ...plain,
-        candidates: ['a'],
+        candidates: ['critical-a'],
         layers: [{ cue: 'thump', loudness: 0 }],
         ducks: { by: -6, seconds: 0.1 },
     },
-    thump: { ...plain, candidates: ['a'], voices: 9 },
-    warning: { ...plain, candidates: ['a'], spacing: 0.5 },
-    crowd: { ...plain, candidates: ['a'], voices: 99 },
+    thump: { ...plain, candidates: ['thump-a'], voices: 9 },
+    warning: { ...plain, candidates: ['warning-a'], spacing: 0.5 },
+    crowd: { ...plain, candidates: ['crowd-a'], voices: 99 },
 };
 
 /** Everything that was started and not stopped, also what has ended by itself since. */
@@ -60,14 +62,16 @@ describe('a sound on its own', () => {
         out.add('hit-b');
         voices.playAlone('hit', 'hit-b', 0);
         expect([...playing]).toMatchObject([{ sound: 'hit-b', rate: 1, pan: 0, loudness: -6 }]);
-        expect(hitAt(0)).toEqual(['hit-a']);
+        expect(hitAt(0)).toHaveLength(1);
     });
 
     it('ends the last one, and nothing else', () => {
         hitAt(0);
         voices.playAlone('hit', 'hit-c', 0);
         voices.playAlone('thump', 'thump-a', 0.1);
-        expect([...playing].map(({ sound }) => sound)).toEqual(['hit-a', 'thump-a', 'thump-a']);
+        expect([...playing].map(({ sound }) => sound)).toMatchObject(
+            [/^hit/, 'thump-a', 'thump-a'].map((sound) => expect.stringMatching(sound) as string),
+        );
     });
 
     it('is silent if it is not there', () => {
@@ -78,8 +82,46 @@ describe('a sound on its own', () => {
 });
 
 describe('candidates', () => {
-    it('play in turn', () => {
-        expect([0, 2, 4, 6].flatMap(hitAt)).toEqual(['hit-a', 'hit-b', 'hit-c', 'hit-a']);
+    /** Many steps, one after another, with real chance. */
+    const walk = () => {
+        const speaker: Speaker = {
+            ...{ getSeconds: () => 0.2, start() {}, change() {}, stop() {}, duck() {} },
+        };
+        const rng = createRng(7);
+        const random = () => getNextFloat(rng);
+        const walker = createVoices(cues, speaker, () => false, random);
+        return Array.from({ length: 300 }, (_, index) =>
+            walker.play([call('steps')], index),
+        ).flat();
+    };
+
+    it('all play before any comes again, in another order each time', () => {
+        const sounds = walk().map(({ sound }) => sound);
+        const rounds = new Set<string>();
+        for (let index = 0; index < sounds.length; index += 3) {
+            const round = sounds.slice(index, index + 3);
+            expect(new Set(round).size).toBe(3);
+            rounds.add(round.join());
+        }
+        expect(rounds.size).toBe(6);
+        for (const [index, sound] of sounds.entries()) expect(sound).not.toBe(sounds[index + 1]);
+    });
+
+    it('never sound almost the same twice in a row, and stay within what the cue allows', () => {
+        const heard = walk().map(({ rate, tone, loudness }) => ({
+            pitch: 12 * Math.log2(rate),
+            ...{ tone, loudness: loudness + 4 },
+        }));
+        for (const [what, most] of [
+            ['pitch', 3],
+            ['tone', 4.5],
+            ['loudness', 2],
+        ] as const)
+            for (const [index, one] of heard.entries()) {
+                expect(Math.abs(one[what])).toBeLessThanOrEqual(most + 1e-9);
+                const last = heard[index - 1];
+                if (last) expect(Math.abs(one[what] - last[what])).toBeGreaterThan(most * 0.49);
+            }
     });
 
     it('are left out once voted out or missing, until the cue is silent with its layers', () => {

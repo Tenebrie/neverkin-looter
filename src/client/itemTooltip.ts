@@ -1,7 +1,7 @@
-import { findAffixDef, getAlteredDef, getItemName, getRarity, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, getItemName, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
-import type { BodyDef, Item, ItemDef, SlotDef } from '../sim/items.ts';
+import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { isHolding } from '../sim/stats.ts';
@@ -10,17 +10,24 @@ import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import { createAlignmentBar, getItemAlignment, listShares } from './alignmentBar.ts';
+import {
+    createAlignmentBar,
+    getItemAlignment,
+    listShares,
+    withAffixTypes,
+} from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingText } from './likingIcon.ts';
+import { getShownRarity } from './shownRarity.ts';
 import { createPriceText } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
 import { getPriceKey } from './tradeText.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
-import { describeAffix, listBaseStats } from './statText.ts';
+import { sortAffixes } from './statOrder.ts';
+import { describeAffix, listBaseStats, stressRolled } from './statText.ts';
 import { markAsPinnable, onPinButton, onPinKey } from './tooltipPin.ts';
 import { COMPARE } from './bindings.ts';
 import { watchKeys } from './heldKeys.ts';
@@ -63,6 +70,8 @@ export function describeFit(
     bodies: readonly Pick<BodyDef, 'slots'>[],
 ): { text: string; fits: boolean } {
     const { fills = 1 } = def;
+    // Nobody wears it.
+    if (def.wornOn.length === 0) return { text: 'Memento', fits: true };
     const findSlots = ({ slots }: Pick<BodyDef, 'slots'>) =>
         slots.filter((slot) => fitsSlot(def, slot));
     const own = findSlots(body);
@@ -222,33 +231,41 @@ export function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
-    appendBaseStats(heading, content, getAlteredDef(content, item));
     const keywords = getKeywords(content);
     const imagined = wearer && imagineWearing(content, wearer, item);
+    const valueOf = (rolled: RolledAffix) =>
+        imagined
+            ? getAffixValue(content, imagined, item, rolled)
+            : { value: rolled.value, power: 0 };
+    appendBaseStats(
+        heading,
+        content,
+        withAffixTypes(content, item, (rolled) => valueOf(rolled).value),
+    );
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
         tooltip.append(affixes);
-        for (const rolled of item.affixes) {
+        for (const rolled of sortAffixes(content, item)) {
             const affix = findAffixDef(content, rolled.id);
             if (!affix) continue;
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
-            const { value, power } = imagined
-                ? getAffixValue(content, imagined, item, rolled)
-                : { value: rolled.value, power: 0 };
+            const { value, power } = valueOf(rolled);
             group.dataset.name = [
                 affix.name,
                 ...(power > 0 ? [`▲ ${Math.round(power * 100)}%`] : []),
             ].join(' · ');
             if (affix.details !== undefined) group.dataset.details = affix.details;
             if (power > 0) group.dataset.raised = '';
-            for (const { text, conditional } of describeLines(content, item, {
-                ...rolled,
-                value,
-            })) {
+            const read = (rolledValue: number) =>
+                describeLines(content, item, { ...rolled, value: rolledValue });
+            const others = read(value * 2 + 1);
+            for (const [index, { text, conditional }] of read(value).entries()) {
                 const element = line(`affix ${affix.kind}`, '', group);
-                appendKeywordText(element, text, keywords, { asNamed: true });
+                appendKeywordText(element, stressRolled(text, others[index]?.text), keywords, {
+                    asNamed: true,
+                });
                 const holds = !imagined || isHolding(content, imagined, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;
@@ -601,7 +618,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             const item = items[index];
             other.hidden = !item;
             if (!item) continue;
-            other.dataset.rarity = getRarity(item);
+            other.dataset.rarity = getShownRarity(content, item);
             const mark = document.createElement('div');
             mark.className = 'worn-mark';
             mark.textContent = 'Worn';
@@ -671,7 +688,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
-                    element.dataset.rarity = getRarity(under.item);
+                    element.dataset.rarity = getShownRarity(content, under.item);
                     const { body, item, wearer, unidentified, price, bet, liking } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -690,6 +707,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                         about.append(...createPriceText(price));
                     }
                     if (liking) create('wish', element).append(...createLikingText(liking));
+                    if (!price && !under.corner && getItemDef(content, item.kind).memento)
+                        create('hint', element, 'Right click to use it on an item');
                     if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
                 }
             }

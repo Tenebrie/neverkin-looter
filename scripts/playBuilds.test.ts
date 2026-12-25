@@ -109,7 +109,7 @@ it('builds each commit in a folder of its own, and stays with the last if one fa
     expect(git('branch', '--show-current').trim()).toBe('broken');
 });
 
-it('has the item workshop at an address of its own, in builds that know it', () => {
+it('has the tools at addresses of their own, in builds that know them', () => {
     const dist = mkdtempSync(join(root, 'dist-'));
     writeFileSync(join(dist, 'index.html'), '<head></head>game');
     expect([...readPages({ dist }, '').keys()]).toEqual(['/']);
@@ -117,4 +117,6 @@ it('has the item workshop at an address of its own, in builds that know it', () 
     expect(readPages({ dist }, 'go()').get('/workshop')).toBe(
         '<head><script>go()</script></head>workshop',
     );
+    writeFileSync(join(dist, 'sounds.html'), '<head></head>sounds');
+    expect([...readPages({ dist }, '').keys()]).toEqual(['/', '/workshop', '/sounds']);
 });

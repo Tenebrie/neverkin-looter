@@ -49,7 +49,6 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
     return {
         /** Call once per tick, before our player acts. */
         tick(player: Actor, others: readonly Actor[]): void {
-            world.tick++;
             world.actors = [player, ...others].map(copyOf);
             const present = new Set(world.actors.map(({ id }) => id));
             for (const [id, copy] of copies) {
@@ -58,7 +57,10 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
                 copies.delete(id);
             }
             if (player.health <= 0) abilities.cancel(player.id);
+            // What is due since the last tick goes by how that one ended, as the server continues skills
+            // only after everyone has acted.
             void abilities.resume();
+            world.tick++;
         },
 
         start: (player: Actor, action: Readonly<Action>, ticksLate: number) =>

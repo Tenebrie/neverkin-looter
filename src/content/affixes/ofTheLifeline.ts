@@ -1,6 +1,6 @@
 import type { AffixState, BuffDef } from '../../sim/api.ts';
 import { defineAffix } from '../defineAffix.ts';
-import { LOW_HEALTH, PRESENCE } from '../gameWords.ts';
+import { PRESENCE } from '../gameWords.ts';
 
 /** Seconds before it can happen again, so that someone hovering around low health isn't given it all the time. */
 const EVERY = 2;
@@ -46,10 +46,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
             const { wearer, state } = ctx;
             const low = ctx
                 .friendsNear(wearer.position, Infinity)
-                .filter(
-                    (other) =>
-                        other !== wearer && other.health < ctx.maxHealthOf(other) * LOW_HEALTH,
-                )
+                .filter((other) => other !== wearer && ctx.isOnLowHealth(other))
                 .map(({ id }) => id);
             // Those who were low when it first looked didn't fall while it watched.
             const before = state.low ?? low;

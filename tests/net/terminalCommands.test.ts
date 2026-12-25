@@ -8,7 +8,9 @@ import type { Content } from '../../src/sim/content.ts';
 import { carveDungeon, isInside } from '../../src/sim/dungeon.ts';
 import type { BodyDef } from '../../src/sim/items.ts';
 import type { Actor, Vec2 } from '../../src/sim/world.ts';
+import { worldCommands } from '../../src/terminal/allWorldCommands.ts';
 import { CommandError } from '../../src/terminal/commandError.ts';
+import { complete } from '../../src/terminal/completion.ts';
 import { strictHost } from '../support/host.ts';
 
 const body: BodyDef = {
@@ -31,6 +33,7 @@ const createAffix = (more: Pick<AffixDef, 'kind' | 'family' | 'rollsOn'>): Affix
     ...more,
 });
 const isAnyFit = () => true;
+const piece = { icon: '', wornOn: 'head', shape: ['#'], drop: 1 } as const;
 
 /** Fixed content, so that the live game can change without these tests. */
 const content: Content = {
@@ -146,7 +149,7 @@ function join(game: Game) {
     return { send, told, type, run, fail, getActor, leave: () => close() };
 }
 
-function start(terminal: TerminalAccess | undefined = {}) {
+function start(terminal: TerminalAccess | undefined = {}, played: Content = content) {
     const reports: IssueReport[] = [];
     const monitor = {
         ...{ record() {}, report() {} },
@@ -155,7 +158,7 @@ function start(terminal: TerminalAccess | undefined = {}) {
             return 'saved';
         },
     };
-    const game = createGame(content, 'hero', () => 5, strictHost, monitor, undefined, terminal);
+    const game = createGame(played, 'hero', () => 5, strictHost, monitor, undefined, terminal);
     return { game, reports, client: join(game) };
 }
 
@@ -273,6 +276,178 @@ describe('items', () => {
     });
 });
 
+describe('drop', () => {
+    /** Kinds that drop at different levels, and as often as each other. */
+    const droppingContent: Content = {
+        ...content,
+        items: {
+            // What the hero starts with, which never drops.
+            cap: { ...piece, name: 'Cap', drop: 0 },
+            beanie: { ...piece, name: 'Beanie' },
+            tiara: { ...piece, name: 'Tiara', dropLevels: { from: 3 } },
+            boater: { ...piece, name: 'Boater', dropLevels: { from: 1, to: 2 } },
+            mitten: { ...piece, name: 'Mitten', wornOn: 'hands', tags: ['woollen'] },
+            slingshot: {
+                ...{ ...piece, name: 'Slingshot', wornOn: 'weapon' },
+                weapon: {
+                    ...{ kind: 'sling', fights: 'ranged', power: 'attack' },
+                    damage: { min: 1, max: 2 },
+                },
+            },
+            crown: { ...piece, name: 'Crown', react: {} },
+            heirloom: { ...piece, name: 'Heirloom', drop: 0 },
+        },
+        affixes: {
+            ...content.affixes,
+            kindled: {
+                ...createAffix({ kind: 'prefix', family: 'made', rollsOn: { weapon: 'any' } }),
+                alters: { weakType: 'fire' },
+            },
+        },
+        weaponKinds: { sling: { name: 'sling', strikes: 'shot' } },
+        itemTags: { woollen: { name: 'woollen', description: '' } },
+        loot: {
+            ordinary: { chance: 0 },
+            ranks: {},
+            rarities: { common: 1, magic: 1, rare: 0, legendary: 0 },
+            step: { share: 0.5, upTo: 'rare' },
+        },
+    };
+    const kindsOf = () => new Set(game.world.drops.map(({ item }) => item.kind));
+    beforeEach(() => ({ game, client } = start({}, droppingContent)));
+
+    it('drops anything that ordinary monsters would, at their feet and at their level', () => {
+        client.run('tp 4 -5');
+        client.run('level 2');
+        const said = client.run('drop --count 50');
+        expect(said.split('\n')).toHaveLength(50);
+        expect(said).toMatch(/^At your feet: .* of level 2/);
+        const { drops } = game.world;
+        expect(drops).toHaveLength(50);
+        for (const { item, from } of drops) {
+            expect(item.level).toBe(2);
+            expect(from).toEqual({ x: 4, y: -5 });
+        }
+        expect([...kindsOf()].sort()).toEqual(['beanie', 'boater', 'mitten', 'slingshot']);
+        const rarities = new Set(drops.map(({ item }) => item.affixes?.length ?? 0));
+        expect(Math.max(...rarities)).toBeLessThanOrEqual(2);
+        expect(client.getActor().inventory?.bag).toEqual([]);
+    });
+
+    it.each([
+        ['head', ['beanie', 'tiara']],
+        ['hands', ['mitten']],
+        ['sling', ['slingshot']],
+        ['ranged', ['slingshot']],
+        ['tiara', ['tiara']],
+        ['crown', ['crown']],
+    ])('drops only what was asked for: %s', (what, kinds) => {
+        client.run(`drop ${what} --level 4 --count 30`);
+        expect([...kindsOf()].sort()).toEqual(kinds);
+        for (const { item } of game.world.drops) expect(item.level).toBe(4);
+    });
+
+    it('drops what only an affix makes what was asked for', () => {
+        client.run('drop woollen --count 40');
+        for (const { item } of game.world.drops)
+            expect(item.kind === 'mitten' || item.affixes?.some(({ id }) => id === 'knitted')).toBe(
+                true,
+            );
+        expect(kindsOf().size).toBeGreaterThan(1);
+        game.world.drops = [];
+        client.run('drop fire --count 5');
+        for (const { item } of game.world.drops) {
+            expect(item.kind).toBe('slingshot');
+            expect(item.affixes?.map(({ id }) => id)).toContain('kindled');
+        }
+        expect(client.fail('drop fire --common')).toContain('That takes an affix');
+    });
+
+    it('rolls the rarity that was asked for, either way', () => {
+        expect(client.run('drop beanie --legendary')).toContain('beanie of level 1');
+        client.run('drop beanie --rarity legendary');
+        // More than ordinary monsters ever give.
+        for (const { item } of game.world.drops) expect(item.affixes?.length).toBeGreaterThan(2);
+        client.run('drop beanie --common');
+        expect(game.world.drops.at(-1)?.item.affixes ?? []).toEqual([]);
+        expect(client.fail('drop --rare --legendary')).toContain('only one rarity');
+        expect(client.fail('drop --rare --rarity magic')).toContain('only one rarity');
+        client.run('drop --rare --rarity rare');
+    });
+
+    it('says from or up to which level something drops, if not now', () => {
+        expect(client.fail('drop tiara')).toBe(
+            "tiara doesn't drop at level 1. It does from level 3 on",
+        );
+        expect(client.fail('drop boater --level 5')).toBe(
+            "boater doesn't drop at level 5. It only does up to level 2",
+        );
+        expect(client.fail('drop heirloom')).toContain('It never does');
+        expect(client.fail('drop bow')).toContain('No slot, tag or item is called "bow"');
+        expect(game.world.drops).toEqual([]);
+    });
+
+    it('leaves a unique unidentified that nobody has discovered, as monsters do', () => {
+        client.run('drop crown');
+        expect(game.world.drops[0]?.unidentified).toEqual({ shape: ['#'] });
+        game.world.discovered = ['crown'];
+        client.run('drop crown');
+        expect(game.world.drops[1]?.unidentified).toBeUndefined();
+    });
+
+    it('suggests slots, tags and items, and each only once', () => {
+        const known = { content: droppingContent };
+        const suggest = (line: string) =>
+            complete(line, line.length, worldCommands, known).suggestions;
+        const values = suggest('drop ').map(({ value }) => value);
+        expect(new Set(values).size).toBe(values.length);
+        expect(values).toEqual(expect.arrayContaining(['head', 'sling', 'woollen', 'tiara']));
+        expect(suggest('drop sling')[0]).toEqual({ value: 'sling', note: 'any sling' });
+        expect(suggest('drop sling --leg')[0]?.value).toBe('--legendary');
+        expect(suggest('drop --rarity r')[0]?.value).toBe('rare');
+    });
+});
+
+describe('restock', () => {
+    it('refills the shops for everyone, who lose what they sold', () => {
+        const shops = {
+            stall: {
+                name: 'Hats',
+                stock: {
+                    ...{ sells: () => true, count: 3, markup: 2 },
+                    rarities: { common: 1, magic: 0, rare: 0, legendary: 0 },
+                },
+            },
+        };
+        const worth = { common: 1, magic: 2, rare: 3, legendary: 4 };
+        ({ game, client } = start(
+            {},
+            {
+                ...content,
+                items: { ...content.items, beanie: { ...piece, name: 'Beanie' } },
+                trade: { worth, shops },
+            },
+        ));
+        join(game);
+        const listIds = () =>
+            Object.values(game.world.accounts ?? {}).map(({ shelves }) =>
+                shelves['stall']?.map(({ item }) => item.id),
+            );
+        const before = listIds();
+        expect(before).toHaveLength(2);
+        expect(client.run('restock')).toBe('Every shop has new goods');
+        for (const [index, ids] of listIds().entries()) {
+            expect(ids).toHaveLength(3);
+            expect(before[index]).toHaveLength(3);
+            for (const id of ids ?? []) expect(before[index]).not.toContain(id);
+        }
+    });
+
+    it('says so where there are no shops', () => {
+        expect(client.fail('restock')).toBe('There are no shops here');
+    });
+});
+
 describe('the player', () => {
     it('gets levels and experience, up and down', () => {
         expect(client.run('level 3')).toBe('You are level 3');
@@ -293,6 +468,23 @@ describe('the player', () => {
         await game.tick();
         expect(client.run('god')).toBe('You can be hurt again');
         expect(client.getActor().invulnerable).toBeFalsy();
+    });
+
+    it('plays slower or faster, until told otherwise', async () => {
+        client.run('game speed 0.2');
+        await game.tick();
+        expect(game.speed).toBe(0.2);
+        expect(client.fail('game speed 0')).toContain('from 0.02 to 3');
+        client.run('game speed');
+        expect(game.speed).toBe(1);
+    });
+
+    it('has players get going and stop as quickly as told, until told otherwise', () => {
+        client.run('game acceleration 30');
+        client.run('game braking 60');
+        expect(game.world.handling).toEqual({ acceleration: 30, braking: 60 });
+        expect(client.run('game acceleration')).toContain('as usual');
+        expect(game.world.handling).toEqual({ braking: 60 });
     });
 
     it('gets buffs, another class and ready skills', () => {

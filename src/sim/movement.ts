@@ -1,9 +1,10 @@
-import { getRadius } from './actorStats.ts';
+import { getRadius, isHeavy } from './actorStats.ts';
 import { SECONDS_PER_TICK } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Ground } from './ground.ts';
-import type { Actor, Vec2, World } from './world.ts';
+import { getSkillDef } from './content.ts';
+import type { Actor, Handling, Vec2, World } from './world.ts';
 
 /** Returns whether there was anywhere to turn to. */
 export function aimActor(actor: Actor, aim: Vec2): boolean {
@@ -45,6 +46,7 @@ export function moveActor(
     def: ActorDef,
     ground: Ground,
     speedFactor = 1,
+    { acceleration = def.acceleration, braking = def.braking ?? acceleration }: Handling = {},
 ): void {
     if (def.fixed) return;
     const { velocity } = actor;
@@ -52,10 +54,14 @@ export function moveActor(
     const moveX = move?.x ?? 0;
     const moveY = move?.y ?? 0;
     const speed = (def.moveSpeed * speedFactor) / Math.max(1, Math.hypot(moveX, moveY));
-    const changeX = moveX * speed - velocity.x;
-    const changeY = moveY * speed - velocity.y;
+    const [wantedX, wantedY] = [moveX * speed, moveY * speed];
+    const changeX = wantedX - velocity.x;
+    const changeY = wantedY - velocity.y;
     const change = Math.hypot(changeX, changeY);
-    const maxChange = def.acceleration * SECONDS_PER_TICK;
+    // Whatever takes away from how fast it goes the way it goes, such as turning, is braking.
+    const isSpeedingUp =
+        wantedX * velocity.x + wantedY * velocity.y >= velocity.x ** 2 + velocity.y ** 2;
+    const maxChange = (isSpeedingUp ? acceleration : braking) * SECONDS_PER_TICK;
     const applied = change > maxChange ? maxChange / change : 1;
     velocity.x += changeX * applied;
     velocity.y += changeY * applied;
@@ -97,6 +103,13 @@ export function dashActor(
     actor.impact = { luck: actor.luck, share: Math.max(before, lost) };
 }
 
+/** Moves one actor by one tick through the air, past anything on the ground. */
+export function flyActor(actor: Actor, by: Vec2): void {
+    actor.position.x += by.x;
+    actor.position.y += by.y;
+    actor.velocity = { x: by.x / SECONDS_PER_TICK, y: by.y / SECONDS_PER_TICK };
+}
+
 /** Moves one actor by one tick of being dragged. It stops where the drag ends, without sliding on. */
 export function dragActor(
     actor: Actor,
@@ -112,6 +125,8 @@ export function dragActor(
     if (!actor.drag) actor.velocity = { x: 0, y: 0 };
 }
 
+/** How far someone gets out of the way of a landing in one tick. They have a whole leap for it. */
+const MAKES_ROOM = 0.12;
 /** The furthest a body moves between two looks at the walls, as a part of its radius. */
 const STEP_PER_RADIUS = 0.5;
 /** The most looks at the walls in one move, however far it goes. Far more than any push needs. */
@@ -152,12 +167,21 @@ export function slide(
 
 /**
  * Pushes overlapping actors apart, for those whose definition asks for it. The larger one gives way
- * less, by how much ground each covers, so that a crowd of small ones doesn't shove a boss around.
+ * less, by how much ground each covers, so that a crowd of small ones doesn't shove a boss around. All but
+ * the heavy also make room where someone is about to land.
  */
 export function spreadActors(world: World, content: Content, ground: Ground): void {
     const crowd = world.actors
         .filter((actor) => actor.health > 0 && getActorDef(content, actor).spreads)
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));
+
+    /** Where those who are in the air come down. */
+    const landings = world.actors.flatMap((actor) => {
+        const { action } = actor;
+        if (actor.health <= 0 || !action) return [];
+        const isLeaping = getSkillDef(content, action.skill).carries?.by === 'leap';
+        return isLeaping ? [{ spot: action.aim, radius: getRadius(content, actor), actor }] : [];
+    });
 
     const starts = crowd.map(({ actor }) => ({ ...actor.position }));
     for (const [index, a] of crowd.entries()) {
@@ -177,6 +201,18 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             b.actor.position.y += pushY * (1 - share);
         }
     }
+    for (const { actor, radius } of crowd)
+        for (const landing of landings) {
+            if (landing.actor === actor || isHeavy(content, actor)) continue;
+            const { position } = actor;
+            const [x, y] = [position.x - landing.spot.x, position.y - landing.spot.y];
+            const distance = Math.hypot(x, y);
+            const reach = radius + landing.radius;
+            if (distance >= reach) continue;
+            const by = Math.min(MAKES_ROOM, reach - distance);
+            position.x += (distance > 0 ? x / distance : 1) * by;
+            position.y += (distance > 0 ? y / distance : 0) * by;
+        }
     // Moved back and then along the way, so that nobody is squeezed through a wall.
     for (const [index, { actor, radius }] of crowd.entries()) {
         const start = starts[index] ?? actor.position;

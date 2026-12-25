@@ -1,7 +1,9 @@
 import type { Verdict } from '../sim/combat.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
-import type { ActorInput, Gender, SkillSlot, Vec2 } from '../sim/world.ts';
+import type { SkillChoice } from '../sim/skillChoice.ts';
+import { OPEN_SLOTS } from '../sim/skillChoice.ts';
+import type { ActorInput, Gender, Handling, SkillSlot, Vec2 } from '../sim/world.ts';
 import { GENDERS } from '../sim/world.ts';
 import { toCharacterName } from './characterName.ts';
 import type { Message } from './connection.ts';
@@ -35,6 +37,15 @@ export interface SoundOpinion {
 }
 /** How long such a comment can be. */
 export const MAX_SOUND_COMMENT = 300;
+
+/** A copy of an opinion, or undefined if it is malformed. */
+export function toSoundOpinion(value: Record<string, unknown>): SoundOpinion | undefined {
+    const verdict = SOUND_VERDICTS.find((one) => one === value.verdict);
+    const { comment } = value;
+    if (!verdict || typeof comment !== 'string' || comment.length > MAX_SOUND_COMMENT)
+        return undefined;
+    return { verdict, comment };
+}
 
 /** What someone chooses for a new character. */
 export interface NewCharacter {
@@ -143,6 +154,10 @@ export type ServerMessage =
     | { type: 'riftStatus'; status: RiftStatus }
     /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
     | { type: 'openRiftLevel'; level: number }
+    /** See `World.riftsClosed`, when it isn't 0 or has changed. */
+    | { type: 'riftsClosed'; count: number }
+    /** See `World.handling`, when it has changed. */
+    | { type: 'handling'; handling: Handling }
     /** The name a report is kept under, or null if it wasn't kept. */
     | { type: 'reportSaved'; name: string | null }
     /**
@@ -206,10 +221,8 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'stats', stats: message.stats };
     }
     if (message.type === 'soundVote' && isName(message.sound)) {
-        const { sound, comment } = message;
-        const verdict = SOUND_VERDICTS.find((one) => one === message.verdict);
-        if (typeof comment !== 'string' || comment.length > MAX_SOUND_COMMENT) return undefined;
-        return verdict && { type: 'soundVote', sound, verdict, comment };
+        const opinion = toSoundOpinion(message);
+        return opinion && { type: 'soundVote', sound: message.sound, ...opinion };
     }
     if (
         message.type === 'report' &&
@@ -223,10 +236,13 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, ally, skill, interact, choice, item, saw, verdicts } = message.input;
+        const { move, aim, ally, skill, interact, choice, item, skillChoice, saw, verdicts } =
+            message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
+        const chosen = skillChoice === undefined ? undefined : toSkillChoice(skillChoice);
+        if (skillChoice !== undefined && !chosen) return undefined;
         if (ally !== undefined && !isCount(ally)) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (choice !== undefined && !isCount(choice)) return undefined;
@@ -243,6 +259,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 ...(interact === true && { interact }),
                 ...(choice !== undefined && { choice }),
                 ...(action && { item: action }),
+                ...(chosen && { skillChoice: chosen }),
                 ...(saw !== undefined && { saw: saw as number }),
                 ...(verdicts && { verdicts }),
             },
@@ -273,6 +290,14 @@ function toNewCharacter(value: unknown): NewCharacter | undefined {
     return { name, class: kind, body, gender };
 }
 
+/** A copy with nothing but the slots. Whether someone can have those skills is up to the game. */
+function toSkillChoice(value: unknown): SkillChoice | undefined {
+    if (!isRecord(value)) return undefined;
+    const filled = OPEN_SLOTS.filter((slot) => Object.hasOwn(value, slot));
+    if (!filled.every((slot) => isName(value[slot]))) return undefined;
+    return Object.fromEntries(filled.map((slot) => [slot, value[slot]]));
+}
+
 /** Counters are sent back as 32 bits. */
 function isCount(value: unknown): value is number {
     return Number.isInteger(value) && (value as number) >= 0 && (value as number) < 2 ** 32;
@@ -300,6 +325,12 @@ function toItemAction(value: unknown): ItemAction | undefined {
     if (type === 'wear' || type === 'unequip')
         return isName(value.slot) ? { type, slot: value.slot } : undefined;
     if (type === 'drop' || type === 'stow') return { type };
+    if (type === 'craft') {
+        const { tool, item, affix } = value;
+        if (!isCount(tool) || !isCount(item) || (affix !== null && !isName(affix)))
+            return undefined;
+        return { type, tool, item, affix };
+    }
     if (type === 'sell' || type === 'buy') {
         const { item, shop } = value;
         if (!isCount(item) || !isName(shop)) return undefined;

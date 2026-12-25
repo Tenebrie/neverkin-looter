@@ -5,10 +5,14 @@ export { carveDungeon, isOpen, getRandomInt } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { getNextFloat } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
+export { COMPOSURE } from './composure.ts';
+export { MELEE_REACH } from './thorns.ts';
 export { FLAT_STATS } from './stats.ts';
 export { ASSIST_SECONDS } from './killCredit.ts';
 export { fitsSlot } from './items.ts';
-export { defineAffix, isUnique } from './affixes.ts';
+export type { MementoDef } from './crafting.ts';
+export { getRollShare, listAdditions, listReplacements, listTurns, rollAt } from './crafting.ts';
+export { defineAffix, getRarity, isUnique } from './affixes.ts';
 export type {
     AffixContext,
     AffixDef,
@@ -31,6 +35,7 @@ export type {
     SkillDef,
     SkillValues,
     Think,
+    WordLimits,
 } from './content.ts';
 export { HARMFUL_TYPES } from './stats.ts';
 export type {
@@ -56,7 +61,7 @@ export type {
     Talk,
 } from './entities.ts';
 export type { AffixState, BodyDef, ItemDef, SlotDef } from './items.ts';
-export type { TownspersonName, WornModel } from './models.ts';
+export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.ts';
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
@@ -64,6 +69,7 @@ export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
+export type { WeaponKindDef } from './weapons.ts';
 export type { HitsWith, SkillContext } from './abilities.ts';
 export { rollUnitSize } from './units.ts';
 export type { UnitRankDef } from './units.ts';

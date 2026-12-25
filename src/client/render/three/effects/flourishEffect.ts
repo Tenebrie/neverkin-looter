@@ -6,16 +6,14 @@ import { createBlades } from '../blades.ts';
 
 const COUNT = 7;
 
-/** A fan of cards that opens along a wide sweep, the other way every time. */
+/** A fan of cards that opens along a wide sweep, the way that the hand goes. */
 export function createFlourish(stage: Stage): Effect {
     const blades = stage.layer(createBlades(stage.scene));
-    let nextTurn = 1;
 
     return (effect, { seed }) => {
         const { position, facing, arc, radius, theme } = effect;
         const { x, y } = position;
-        const turn = nextTurn;
-        nextTurn = -turn;
+        const turn = stage.getSweep(effect);
         stage.flash(effect, 22, 0.25, 8);
 
         const [hot, main] = [rgb(theme.hot, 1.2), rgb(theme.main)];

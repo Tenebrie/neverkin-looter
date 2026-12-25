@@ -1,4 +1,6 @@
 import type { Account } from './accounts.ts';
+import type { CraftAction } from './crafting.ts';
+import { craft, isCraftable } from './crafting.ts';
 import { getAccountInReach, setAccount } from './accounts.ts';
 import { getRarity, isUnique } from './affixes.ts';
 import { TICK_RATE } from './config.ts';
@@ -13,7 +15,7 @@ import { addToBag, changeInventory, changeLocker, findRoomFor, wearIfFree } from
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
 import { slide } from './movement.ts';
-import type { PaidBet } from './trading.ts';
+import type { PaidOrder } from './trading.ts';
 import { planTrade, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -95,8 +97,10 @@ export interface ItemPlan {
     dropped?: Item;
     /** What they have in the town then, if that changes. */
     account?: Account;
-    /** What they paid for without knowing what it is. */
-    bet?: PaidBet;
+    /** What they paid for that has yet to be made. */
+    order?: PaidOrder;
+    /** What they use on an item, of which only the server can tell what comes. */
+    craft?: CraftAction;
 }
 
 /**
@@ -123,6 +127,8 @@ export function planItemAction(
         const traded = planTrade(content, world, actor, action);
         return typeof traded === 'string' ? undefined : traded;
     }
+    if (action.type === 'craft')
+        return isCraftable(content, inventory, action) ? { inventory, craft: action } : undefined;
     if (action.type === 'pickUp') {
         const drop = drops.find(({ id }) => id === action.drop);
         if (!drop || !canPickUp(drop, actor, tick)) return undefined;
@@ -255,20 +261,27 @@ export function createLoot(
         emit({ type: 'discovery', actor: finder.id, kind, position: { ...finder.position } });
     };
 
-    /** Rolls what comes of a bet, and gives it to them: where they wanted it, or else wherever it fits. */
-    const settle = (actor: Actor, { shop, on, to }: PaidBet) => {
+    /**
+     * Makes what someone paid for, which is rolled for a bet, and gives it to them: where they wanted it, or
+     * else wherever it fits.
+     */
+    const settle = (actor: Actor, { shop, on, to, isBet }: PaidOrder) => {
         const { body } = getActorDef(content, actor);
         const { inventory } = actor;
         const def = content.trade?.shops[shop];
-        if (!body || !inventory || !def || !('bets' in def)) return;
+        if (!body || !inventory || !def) return;
         const account = world.accounts?.[actor.account ?? -1];
         const style = account ? getStyle(content, world, account.clothes, shop) : 0;
-        const odds = getOdds(def.bets, style);
-        const item = { id: world.nextId++, ...rollBet(content, world.rng, odds, on) };
+        const made =
+            isBet && 'bets' in def
+                ? rollBet(content, world.rng, getOdds(def.bets, style), on)
+                : { kind: on.kind };
+        const item: Item = { id: world.nextId++, ...made };
         const wanted = receive(content, body, inventory, item, to);
         const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
         if (received) actor.inventory = received;
         else place([item], actor.position, actor.id);
+        if (!isBet) return;
         discover(item, actor);
         emit({
             ...{ type: 'betWon', actor: actor.id, item: item.id, position: { ...actor.position } },
@@ -288,17 +301,31 @@ export function createLoot(
                 discover(picked.item, actor);
             }
             if (plan.dropped) place([plan.dropped], actor.position);
-            if (plan.bet) settle(actor, plan.bet);
+            if (plan.order) settle(actor, plan.order);
+            const crafted = plan.craft && craft(content, world.rng, plan.inventory, plan.craft);
+            if (!crafted || !plan.craft) return;
+            actor.inventory = crafted.inventory;
+            const { item } = plan.craft;
+            emit({
+                ...{ type: 'craft', actor: actor.id, memento: crafted.used, item },
+                position: { ...actor.position },
+            });
         },
 
-        /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. */
-        drop(made: readonly NewItem[], center: Vec2, owner?: Owners, options?: DropOptions): void {
+        /** Makes new items, of these kinds or as rolled, and drops them around a spot for someone. Returns them. */
+        drop(
+            made: readonly NewItem[],
+            center: Vec2,
+            owner?: Owners,
+            options?: DropOptions,
+        ): Item[] {
             const items = made.map((item) =>
                 typeof item === 'string'
                     ? { id: world.nextId++, kind: item }
                     : { id: world.nextId++, ...item },
             );
             place(items, center, owner, options);
+            return items;
         },
 
         /**

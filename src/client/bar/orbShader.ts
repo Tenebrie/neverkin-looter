@@ -18,7 +18,8 @@ const MAIN = /* glsl */ `
 void main() {
   vec2 p = (gl_FragCoord.xy / uSize * 2. - 1.) * EXTENT;
   float r = length(p), pixel = 2. * EXTENT / uSize.x;
-  float jitter = fract(hash(vec3(gl_FragCoord.xy, 1.)) + floor(uTime * 120.) * .61803);
+  // The same everywhere and always, as anything else is seen as noise.
+  float jitter = .5;
   float alarm = uLow * exp(-uBeats * 3.2), power = uPower;
   vec3 tint = uTint;
   // Inside is what it holds. On the ring around it is the same, mirrored, so that the metal carries its light.

@@ -1,7 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
-import { giveBuff, takeBuff } from './buffs.ts';
+import { buildUpTo, getKeptBuildUp, giveBuff, keepOverflow, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -37,6 +37,10 @@ export interface AilmentContext {
      * type, as for their skills. Nothing if they are gone.
      */
     power(power: Power): number;
+    /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
+    buildUpTo(buff: BuffName, amount: number): void;
+    /** How many of so many stacks beyond a full buildup stay for the next time, by whoever dealt the hit. */
+    keepOverflow(surplus: number): number;
     stacksOf(buff: BuffName): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: BuffName, stacks?: number): void;
@@ -119,12 +123,15 @@ export function createAilments(
                 if (!typeDef?.onHit || amount <= 0 || target.health <= 0) continue;
                 const power = (kind: Power) => {
                     if (!hitter) return 0;
-                    const increase = getIncrease(getStats(content, hitter), { [type]: 1 });
+                    const increase = getIncrease(content, hitter, getStats(content, hitter), {
+                        [type]: 1,
+                    });
                     const dealt = getDamageDealt(content, hitter);
                     return getPower(content, hitter, kind) * increase * dealt;
                 };
                 const own = hitter ? getStats(content, hitter)[`${type}BuildUp`] : 0;
                 const buildUp = Math.max(0, 1 + own + more);
+                const kept = hitter ? getKeptBuildUp(content, hitter) : 0;
                 const ctx: AilmentContext = {
                     target,
                     maxHealth: getMaxHealth(content, target),
@@ -133,8 +140,12 @@ export function createAilments(
                     share,
                     buildUp,
                     power,
+                    buildUpTo: (buff, amount) =>
+                        buildUpTo(content, target, buff, source, { amount, kept }),
+                    keepOverflow: (surplus) => keepOverflow(surplus, kept),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
-                    give: (buff, stacks) => giveBuff(content, target, buff, source, { stacks }),
+                    give: (buff, stacks) =>
+                        giveBuff(content, target, buff, source, { stacks, kept }),
                     take: (buff, stacks) => takeBuff(target, buff, stacks),
                     strike: (radius, all) => strike(target, source, type, radius, all),
                 };

@@ -3,7 +3,7 @@ import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
-import { getRarity } from '../sim/affixes.ts';
+
 import { getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, isPlayer } from '../sim/content.ts';
@@ -19,7 +19,7 @@ import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../si
 import { getItemDef } from '../sim/items.ts';
 import { planTrade } from '../sim/trading.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
-import { PEEK_ITEM_NAMES } from './bindings.ts';
+import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
 import { createVesselBar } from './bar/vesselBar.ts';
 import { createCharacterSheet } from './characterSheet.ts';
@@ -32,6 +32,7 @@ import { getChosenClass } from './chosenClass.ts';
 import { guardDoubleClicks } from './clickGuard.ts';
 import { createDamageNumbers } from './damageNumbers.ts';
 import { createFight } from './fight.ts';
+import { getShownRarity } from './shownRarity.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
 import { createItemTooltip } from './itemTooltip.ts';
@@ -81,7 +82,9 @@ import { createWalkToGoal, getDropDestination, getEntityDestination } from './wa
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
-import { isSkillReady, mustWait } from './skillReadiness.ts';
+import { createSkillMenu } from './skillMenu.ts';
+import { createPressAim } from './pressAim.ts';
+import { isSkillReady, mustWait, repeatsWhileHeld } from './skillReadiness.ts';
 
 declare global {
     interface Window {
@@ -101,7 +104,7 @@ declare global {
          */
         game?: Pick<Session, 'world' | 'playerId' | 'paused'> &
             Pick<Terminal, 'run'> & {
-                sound: Pick<GameSound, 'counts' | 'listHeard'>;
+                sound: Pick<GameSound, 'counts' | 'listHeard' | 'play' | 'vote'>;
                 /** What the client goes by, for tests that change something about it. */
                 content: Content;
             };
@@ -141,7 +144,10 @@ const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : 
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 
 guardDoubleClicks();
-const input = createInput(() => approachPerson());
+const input = createInput({
+    takesClick: () => approachPerson(),
+    onSkill: (slot) => rememberAim(slot, 'press'),
+});
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
 const getAimOf = (
     { position: { x, y } }: Actor,
@@ -239,6 +245,7 @@ const menu = createMenu(document.body, {
     },
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
+    onSkills: () => openSkills(),
 });
 const characterStage = createCharacterStage(content);
 const characterScreen = createCharacterScreen(document.body, content, {
@@ -277,6 +284,8 @@ const characterSheet = createCharacterSheet(document.body, content);
 // After the HUD, so that it can make room below the boss.
 const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
+// Before the inventory, which it covers.
+const skillMenu = createSkillMenu(document.body, content);
 /** What to do with items, one per tick, in order. */
 const itemActions: ItemAction[] = [];
 const inventory = createInventoryPanel(document.body, content, (action) => {
@@ -290,6 +299,11 @@ const inventory = createInventoryPanel(document.body, content, (action) => {
     }
     itemActions.push(action);
 });
+/** Opens the skills in place of the inventory, as there is no room for both. */
+function openSkills() {
+    if (inventory.isOpen) inventory.toggle();
+    if (!skillMenu.isOpen) skillMenu.toggle();
+}
 type Goal = { type: 'drop'; id: number; toHand: boolean } | { type: 'person'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
@@ -402,6 +416,7 @@ function connect() {
         hasLeft = true;
         connection.close();
         cardTable.close();
+        skillMenu.close();
         if (inventory.isOpen) inventory.toggle();
         itemActions.length = 0;
         walkToGoal.cancel();
@@ -524,6 +539,20 @@ window.addEventListener(
     { passive: true },
 );
 
+/** What the pointer was on for each skill, as long as its key was down. */
+const pressAim = createPressAim();
+/** Everyone, as last shown. */
+let shownActors: readonly Actor[] = [];
+function rememberAim(slot: SkillSlot, how: 'press' | 'point') {
+    const { player } = session;
+    if (!player) return;
+    const who = pointedAlly ?? lockedOn ?? pointedAt;
+    pressAim[how](slot, {
+        at: getAimOf(player, who?.position),
+        ...(who && { who: { id: who.id, isAlly: who === pointedAlly } }),
+    });
+}
+
 /** What was asked for in the last tick, and what was in use after it. */
 let asked: { slot: SkillSlot; during: string | undefined } | undefined;
 
@@ -546,12 +575,16 @@ const advance = createFixedStep(() => {
         return;
     }
     // The server can start it before we would, such as when it knows that the last one was interrupted.
-    if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot))
+    if (asked && player.action?.skill !== asked.during && isInUse(content, player, asked.slot)) {
         input.used(asked.slot);
-    const skill = input.skill(
-        (slot) => isSkillReady(content, player, slot),
-        (slot) => mustWait(content, player, slot),
-    );
+        pressAim.start(asked.slot);
+    }
+    const skill = input.skill({
+        isReady: (slot) => isSkillReady(content, player, slot),
+        mustWait: (slot) => mustWait(content, player, slot),
+        repeats: (slot) => repeatsWhileHeld(content, player, slot),
+    });
+    for (const { slot } of SLOTS) if (input.isSlotHeld(slot)) rememberAim(slot, 'point');
     // Moving or attacking stops walking to what was clicked.
     const wanted = input.move();
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
@@ -572,10 +605,22 @@ const advance = createFixedStep(() => {
     );
     const { x, y } = player.position;
     // An ally to heal goes before whoever we are locked on to, and walking.
-    const aim =
+    const live =
         walk?.type === 'walk' && !lockedOn && !pointedAlly
             ? { x: x + move.x * 5, y: y + move.y * 5 }
             : getAimOf(player, pointedAlly?.position ?? seen);
+    // Once its key is up, a skill still goes where the pointer was, and only then follows it again.
+    const kept = pressAim.find(
+        content,
+        player,
+        skill,
+        (slot) => input.isSlotHeld(slot),
+        (id) => {
+            const actor = shownActors.find((one) => one.id === id && one.health > 0);
+            return actor && getAimOf(player, actor.position);
+        },
+    );
+    const ally = kept ? kept.who?.isAlly && kept.who.id : pointedAlly?.id;
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -594,20 +639,23 @@ const advance = createFixedStep(() => {
     const choice = chosen;
     chosen = undefined;
     const item = itemActions.shift();
+    const skillChoice = skillMenu.takeChoice();
     session.tick({
         move,
-        aim,
-        ...(pointedAlly && { ally: pointedAlly.id }),
+        aim: kept?.at ?? live,
+        ...(typeof ally === 'number' && { ally }),
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
         ...(item && { item }),
+        ...(skillChoice && { skillChoice }),
     });
     const { action } = player;
     asked = skill === undefined ? undefined : { slot: skill, during: action?.skill };
     if (skill === undefined || action === before) return;
     if (isInUse(content, player, skill)) {
         input.used(skill);
+        pressAim.start(skill);
         vesselBar.use(skill);
     }
 });
@@ -631,6 +679,7 @@ function startReport() {
         player: session.player,
         panels: {
             ...{ inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
+            skills: skillMenu.isOpen,
             terminal: terminal.isOpen,
         },
         pointedAt,
@@ -712,10 +761,17 @@ function frame(time: number) {
     if (session.terminal) editMode.allow();
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
-    const elapsed = paused || gap > STALL_SECONDS ? 0 : gap;
+    const elapsed = paused || gap > STALL_SECONDS ? 0 : gap * session.speed;
     lastTime = time;
     if (!paused) meter.record('frameMs', gap * 1000);
-    if (input.inventory() && player && !menu.isOpen) inventory.toggle();
+    if (input.inventory() && player && !menu.isOpen) {
+        skillMenu.close();
+        inventory.toggle();
+    }
+    if (input.skills() && player && !menu.isOpen) {
+        if (skillMenu.isOpen) skillMenu.close();
+        else openSkills();
+    }
     // The same key names the affixes in tooltips.
     document.body.toggleAttribute('data-naming', input.isHeld(PEEK_ITEM_NAMES.codes));
     if (input.itemNames() && !menu.isOpen) {
@@ -748,6 +804,7 @@ function frame(time: number) {
     });
     characterScreen.show(isGoingBack ? undefined : choice, session.saveProblem);
     characterScreen.paint(time);
+    skillMenu.paint(time);
     const { figure } = characterScreen;
     if (!player && figure)
         renderer.render(characterStage.view(figure, characterScreen.turn, time / 1000));
@@ -773,12 +830,14 @@ function frame(time: number) {
         lastDraw = time;
         readAt = { ...pointer };
         const shown = session.frame(elapsed, amount);
+        shownActors = shown.actors;
         viewBuilder.record(shown.events, shown.time, player.id);
         const isFighting = fight.update(player, shown.actors, shown.events, shown.time);
         for (const event of shown.events)
             if (event.type === 'discovery')
                 hud.announceDiscovery(getItemDef(content, event.kind).name);
             else if (event.type === 'betWon') inventory.flash(event.item, event.rarity);
+            else if (event.type === 'craft') inventory.flash(event.item, 'memento');
             else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
@@ -794,11 +853,12 @@ function frame(time: number) {
             drops: dropViews.drops,
             items: drops,
             rift,
+            riftsClosed: session.world.riftsClosed ?? 0,
             time: shownTime,
         };
         sound.hear({ ...heard, self: player.id }, focus);
         // Before drawing, so that the mark is under whoever was just locked on to.
-        const isLooking = !inventory.isOpen;
+        const isLooking = !inventory.isOpen && !skillMenu.isOpen;
         const toScreen = (ground: Vec2, height: number) => renderer.toScreen(ground, height);
         const getBounds = (id: number) => renderer.getScreenBounds(id);
         if (!terminal.isShading) worldPointer = input.pointer();
@@ -882,7 +942,7 @@ function frame(time: number) {
                               id: drop.id,
                               item: drop.item,
                               text: getDropName(content, drop),
-                              rarity: getRarity(drop.item),
+                              rarity: getShownRarity(content, drop.item),
                               isUnique: isUniqueDrop(content, drop),
                               ...(drop.unidentified && { unidentified: drop.unidentified }),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
@@ -931,11 +991,13 @@ function frame(time: number) {
         // There is no room for it next to what else is open.
         const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
         characterSheet.show(player, inventory.isOpen && isAlone);
+        skillMenu.show(player);
         for (const slot of input.presses()) if (!menu.isOpen) vesselBar.press(slot);
         // What is done in the terminal shows in it at once, while the world waits.
         vesselBar.show(player, terminal.isOpen ? Math.min(gap, STALL_SECONDS) : elapsed);
         const boss = findBoss(content, player, shown.actors);
-        const target = pointedAlly ?? lockedOn ?? pointedAt;
+        // What a boss goes through matters all the time, not only to whoever points at it.
+        const target = pointedAlly ?? lockedOn ?? pointedAt ?? boss;
         targetFrame.show(
             target,
             (lockedOn !== undefined && !pointedAlly) || menu.isOpen,

@@ -87,7 +87,7 @@ export const toWords = (name: string): string =>
 /** What a tag is called, such as `tarot deck`. One that content doesn't know is called as in the code. */
 export const getTagName = ({ itemTags, weaponKinds, damageTypes }: Names, tag: string): string =>
     itemTags?.[tag]?.name ||
-    weaponKinds?.[tag] ||
+    weaponKinds?.[tag]?.name ||
     damageTypes?.[tag as DamageType]?.name.toLowerCase() ||
     toWords(tag);
 

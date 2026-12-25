@@ -10,7 +10,7 @@ import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
-import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
+import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './entities.ts';
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
@@ -158,14 +158,15 @@ export function createRifts(
     };
     if (world.rift) world.rift = completeRift(world.rift);
 
-    const findTouched = (actor: Actor) =>
-        findEntityInReach(content, world, actor, ({ touch }) => touch !== undefined);
     /** Entities that appear around players, or that players appear in, don't count as walked into. */
     const getUsedTo = (actor: Actor) => {
-        const id = findTouched(actor)?.entity.id;
+        const id = findTouched(content, world, actor)?.entity.id;
         if (id === undefined) touching.delete(actor.id);
         else touching.set(actor.id, id);
     };
+
+    const tellUse = (actor: Actor, { kind, position }: Entity) =>
+        emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
 
     const travel = (actor: Actor, to: Vec2) => {
         const from = { ...actor.position };
@@ -206,6 +207,7 @@ export function createRifts(
             ...{ boss, portal: spawnEntity(world, portal).id },
             ...(plan.tileset !== undefined && { tileset: plan.tileset }),
         };
+        listPlayers().forEach(getUsedTo);
         // Large ones, or those next to a wall, may not quite fit where they were put.
         const ground = groundFor(world);
         for (const one of world.actors)
@@ -225,6 +227,7 @@ export function createRifts(
         );
         world.drops = world.drops.filter(({ position }) => !isInside(rift.dungeon, position));
         world.rift = null;
+        world.riftsClosed = (world.riftsClosed ?? 0) + 1;
         world.returnTo = {};
     };
 
@@ -314,21 +317,22 @@ export function createRifts(
             );
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;
-            const { kind, position } = entity;
-            emit({ type: 'use', actor: actor.id, kind, position: { ...position } });
+            tellUse(actor, entity);
             found.def.interact(contextFor(actor, entity, choice));
         },
 
         /** Call after a player has moved. */
         touch(actor: Actor): void {
-            const now = findTouched(actor);
+            const now = findTouched(content, world, actor);
             if (now?.entity.id === touching.get(actor.id)) return;
             if (!now) {
                 touching.delete(actor.id);
                 return;
             }
             touching.set(actor.id, now.entity.id);
-            now.def.touch?.(contextFor(actor, now.entity));
+            const { entity, def } = now;
+            if (typeof def.touch === 'function') def.touch(contextFor(actor, entity));
+            else tellUse(actor, entity);
         },
 
         /** Where a dead player returns: the start of the rift they died in, or the town. */

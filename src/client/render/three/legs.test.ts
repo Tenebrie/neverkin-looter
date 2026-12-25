@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import type { Leg, LegBend } from './legs.ts';
+import { createTurning } from './turning.ts';
 import { bendLeg, createFooting, reachWithLeg } from './legs.ts';
 
 function createLeg(upper: number, lower: number): Leg {
@@ -34,6 +35,14 @@ it('bends a leg so that it ends where the foot is, with the knee ahead', () => {
     }
 });
 
+/** Of someone with four legs, whose front ones are far from the middle. */
+const FOUR = [
+    { x: 0.4, z: -0.15 },
+    { x: 0.4, z: 0.15 },
+    { x: -0.4, z: -0.15 },
+    { x: -0.4, z: 0.15 },
+];
+
 describe('feet', () => {
     const spots = [
         { x: 0, z: -0.15 },
@@ -64,6 +73,47 @@ describe('feet', () => {
             expect(foot.x).toBeCloseTo(spots[index]?.x ?? NaN);
             expect(foot.z).toBeCloseTo(spots[index]?.z ?? NaN);
         });
+    });
+
+    it('come along with a small turn as well, until they stand under the body', () => {
+        const footing = createFooting(FOUR);
+        const stand = { x: 0, z: 0, turn: 0, size: 1 };
+        footing.update(stand, 1 / 60, FOUR);
+        stand.turn = 0.2;
+        footing.update(stand, 1 / 60, FOUR, 0.001);
+        for (let i = 0; i < 90; i++) footing.update(stand, 1 / 60, FOUR);
+        for (const [index, { x, z }] of FOUR.entries()) {
+            const foot = footing.feet[index];
+            expect(Math.hypot((foot?.x ?? 9) - x, (foot?.z ?? 9) - z)).toBeLessThan(0.071);
+            expect(foot?.lift).toBeLessThan(0.001);
+        }
+    });
+
+    it.each([0.7, 1, -1.6, 3])('turn by %f with few steps, and never hop', (angle) => {
+        const body = new THREE.Group();
+        const turning = createTurning(body);
+        const footing = createFooting(FOUR);
+        const steps = FOUR.map(() => 0);
+        let wasUp = FOUR.map(() => false);
+        for (let frame = 0; frame < 240; frame++) {
+            // The pointer never comes to rest at once.
+            const reached = Math.min(1, frame / 12) + 0.04 * Math.exp(-frame / 40);
+            if (frame > 0) body.rotation.y = angle * reached;
+            const turn = turning.update(1 / 120, 17, true);
+            footing.update({ x: 0, z: 0, turn, size: 1 }, 1 / 120, FOUR, turning.coming);
+            const isUp = footing.feet.map(({ lift }) => lift > 0.01);
+            isUp.forEach(
+                (is, index) => (steps[index] = (steps[index] ?? 0) + Number(is && !wasUp[index])),
+            );
+            wasUp = isUp;
+            // Neither both front ones nor both hind ones, other than in passing from one to the other.
+            const [a, b, c, d] = footing.feet.map(({ lift }) => lift > 0.045);
+            expect([a && b, c && d]).toEqual([false, false]);
+        }
+        // Each comes along by as much as they go ahead of the body, and hardly more often.
+        for (const count of steps)
+            expect(count).toBeLessThanOrEqual(Math.ceil(Math.abs(angle) / 0.6) + 1);
+        expect(wasUp).toEqual([false, false, false, false]);
     });
 
     it('get where a move wants them in quick steps, without ever sliding', () => {

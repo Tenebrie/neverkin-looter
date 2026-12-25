@@ -14,7 +14,7 @@ export const ofTheSidestep = defineAffix({
     rollsOn: { feet: 'any', hooves: 'any', legs: 'any', hands: 'any', weapon: 'any' },
     tiers: [{ level: 1, min: 25, max: 25 }],
     afterDodge: {
-        text: `Gain {stat} for ${READIED} s after dodging`,
+        text: `{stat} for ${READIED} s after dodging`,
         seconds: READIED,
         stats: (value) => ({ moreDamage: value / 100 }),
     },

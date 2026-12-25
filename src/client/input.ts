@@ -1,7 +1,7 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
-import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SLOTS } from './bindings.ts';
+import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SKILLS, SLOTS } from './bindings.ts';
 import { createSkillPresses } from './skillPresses.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
@@ -29,6 +29,14 @@ const BUTTON_BITS = [
     [2, 2],
 ] as const;
 
+/** What of the player decides which of the keys counts, see `skillReadiness.ts`. */
+export interface SkillRules {
+    isReady: (slot: SkillSlot) => boolean;
+    mustWait: (slot: SkillSlot) => boolean;
+    /** Whether holding the key uses it again. */
+    repeats: (slot: SkillSlot) => boolean;
+}
+
 export interface Input {
     /** The direction held right now. Opposite keys cancel out. */
     move(): Vec2;
@@ -43,10 +51,9 @@ export interface Input {
      * held attack goes on by itself after another skill, and a tap waits for the one that goes on, which
      * `mustWait` says. Call once per tick.
      */
-    skill(
-        isReady: (slot: SkillSlot) => boolean,
-        mustWait: (slot: SkillSlot) => boolean,
-    ): SkillSlot | undefined;
+    skill(by: SkillRules): SkillSlot | undefined;
+    /** Whether the key of a slot is down. */
+    isSlotHeld(slot: SkillSlot): boolean;
     /** Call when a slot's skill has started, so that one press never starts it twice. */
     used(slot: SkillSlot): void;
     /** The skill slots whose keys went down since the last call, whether they can be used or not. */
@@ -56,6 +63,8 @@ export interface Input {
     /** Whether the key for the inventory was just pressed. Call once per frame. */
     inventory(): boolean;
     /** Whether the key for the names of items was just pressed. Call once per frame. */
+    /** Whether the key for the skills was just pressed. Call once per frame. */
+    skills(): boolean;
     itemNames(): boolean;
     /** Whether the key for reporting a problem was just pressed. Call once per frame. */
     report(): boolean;
@@ -66,8 +75,17 @@ export interface Input {
     forget(): void;
 }
 
-/** `takesClick` is asked about every click on the world, and keeps those it says yes to from the skills. */
-export function createInput(takesClick: () => boolean = () => false): Input {
+/**
+ * `takesClick` is asked about every click on the world, and keeps those it says yes to from the skills.
+ * `onSkill` hears of each skill's key as it goes down, while the pointer is still where it was meant.
+ */
+export function createInput({
+    takesClick,
+    onSkill,
+}: {
+    takesClick: () => boolean;
+    onSkill: (slot: SkillSlot) => void;
+}): Input {
     /** Keys and buttons, by `Binding.code`. */
     const held = new Set<string>();
     const pressed = new Set<string>();
@@ -82,12 +100,9 @@ export function createInput(takesClick: () => boolean = () => false): Input {
     const isUi = (target: EventTarget | null) =>
         target instanceof Element && target.closest('[data-ui]') !== null;
 
-    const isSkillHeld = (slot: SkillSlot) =>
+    const isSlotHeld = (slot: SkillSlot) =>
         SKILL_KEYS.some(
-            (binding) =>
-                binding.slot === slot &&
-                !binding.once &&
-                codesOf(binding).some((code) => held.has(code)),
+            (binding) => binding.slot === slot && codesOf(binding).some((code) => held.has(code)),
         );
 
     const press = (code: string) => {
@@ -97,6 +112,7 @@ export function createInput(takesClick: () => boolean = () => false): Input {
         if (!binding || isOverUi()) return;
         newPresses.push(binding.slot);
         skillPresses.add(binding.slot);
+        onSkill(binding.slot);
     };
 
     window.addEventListener('keydown', (event) => {
@@ -116,6 +132,7 @@ export function createInput(takesClick: () => boolean = () => false): Input {
     // Mouse events rather than pointer events, which tell only of the first button that goes down and
     // the last that comes up, so that a second one would be missed, or stay held forever.
     window.addEventListener('mousedown', (event) => {
+        pointer = { x: event.clientX, y: event.clientY };
         // Panels and labels on top of the game handle their own clicks.
         const isTaken = event.button === 0 ? isUi(event.target) : isPanelLike(event.target);
         if (isTaken || (event.button === 0 && takesClick())) return;
@@ -146,8 +163,10 @@ export function createInput(takesClick: () => boolean = () => false): Input {
             pointer = to;
         },
         isHeld: (codes) => codes.some((code) => held.has(code)),
-        skill(isReady, mustWait) {
-            const wanted = skillPresses.take(isReady, isSkillHeld, mustWait);
+        isSlotHeld,
+        skill({ isReady, mustWait, repeats }) {
+            const goesOn = (slot: SkillSlot) => isSlotHeld(slot) && repeats(slot);
+            const wanted = skillPresses.take(isReady, goesOn, mustWait);
             return isOverUi() ? undefined : wanted;
         },
         used: (slot) => skillPresses.used(slot),
@@ -159,6 +178,7 @@ export function createInput(takesClick: () => boolean = () => false): Input {
         interact: () => pressed.delete(INTERACT.code),
         // Both are forgotten, so pressing both at once toggles only once.
         inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
+        skills: () => pressed.delete(SKILLS.code),
         itemNames: () => pressed.delete(ITEM_NAMES.code),
         report: () => pressed.delete(REPORT.code),
         forget() {

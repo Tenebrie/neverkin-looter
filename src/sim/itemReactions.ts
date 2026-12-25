@@ -3,7 +3,7 @@ import type { AffixContext } from './affixes.ts';
 import { changeAffixState } from './affixes.ts';
 import type { Attempt } from './attempt.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
-import { giveBuff, takeBuff } from './buffs.ts';
+import { getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -15,7 +15,7 @@ import type { AffixState } from './items.ts';
 import { getItemDef } from './items.ts';
 import { isEvading } from './skills.ts';
 import type { DamageMix, DamageType, Stats } from './stats.ts';
-import { getMainType, getStats } from './stats.ts';
+import { getMainType, getStats, isOnLowHealth } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
 import { getWornState, listWornAffixes } from './wornAffixes.ts';
@@ -32,6 +32,9 @@ export interface ItemContext {
     /** Seconds since the world began. */
     readonly now: number;
     maxHealthOf(actor: Actor): number;
+    isOnLowHealth(actor: Actor): boolean;
+    /** How long ago counts as recent for the wearer, in seconds. */
+    readonly recently: number;
     /** What everything adds up to for someone, as `getStats` has it. */
     statsOf(actor: Actor): Stats;
     /** Players and bosses can't be locked down for long, so effects that would stop short. */
@@ -175,7 +178,13 @@ export function createItemReactions(
                 getTitle(content, actor) === undefined,
             isEvading: () => isEvading(content, wearer),
             stacksOf: (actor, buff) => actor.buffs[buff]?.stacks ?? 0,
-            give: (actor, buff, stacks) => giveBuff(content, actor, buff, wearer.id, { stacks }),
+            give: (actor, buff, stacks) =>
+                giveBuff(content, actor, buff, wearer.id, {
+                    stacks,
+                    kept: getKeptBuildUp(content, wearer),
+                }),
+            isOnLowHealth: (actor) => isOnLowHealth(content, actor),
+            recently: (content.words?.recently ?? 0) + getStats(content, wearer).recentlyLonger,
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),

@@ -2,7 +2,8 @@ import type { BuffName, SkillName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import { getMaxHealth, isSpared } from './actorStats.ts';
+import { getMaxHealth } from './actorStats.ts';
+import { FULL_BUILD_UP, gainComposure, resistBuildUp, settleComposure } from './composure.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
@@ -28,8 +29,16 @@ export interface Buff {
     healing?: number;
     /** Its stacks, each with the time that they have left, see `BuffDef.stacksEndAlone`. Only the server knows. */
     parts?: readonly BuffPart[];
+    /** Thorns that answer every hit of whoever has it, by the id of whoever lent them. Only the server knows. */
+    lent?: Readonly<Record<number, LentThorns>>;
     /** Where its owner got it, if that matters. Only its owner's client hears about it. */
     from?: Vec2;
+}
+
+/** Each lender's run out on their own, however many share the buff. See `thorns.ts`. */
+interface LentThorns {
+    readonly thorns: number;
+    readonly ticksLeft: number;
 }
 
 /** Stacks that were given together, and so end together. */
@@ -58,6 +67,8 @@ export interface BuffDef {
     // The rules.
     /** How long it lasts, starting over when it is given again. Without this, it stays. */
     seconds?: number;
+    /** Its time is what counts as recent, so it lasts longer for those with `recentlyLonger`. */
+    lastsRecently?: boolean;
     /** 1 if left out. */
     maxStacks?: number;
     /**
@@ -141,10 +152,12 @@ export interface BuffDef {
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /**
-     * Someone heavy has it, so that whatever goes by it works on them, but it neither stuns nor lifts
-     * them.
+     * Whatever gives it only builds it up: 100 stacks of this buff are it. For whatever takes away control, which
+     * everyone resists with their composure, see `composure.ts`.
      */
-    sparesHeavy?: boolean;
+    builtUpBy?: BuffName;
+    /** Players never get it, however much has built up. */
+    sparesPlayers?: boolean;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */
     holds?: boolean;
     /**
@@ -212,19 +225,116 @@ export const decide: Think = (world, content, actor, ground) => {
 /** Absorbs floating point error. */
 const TINY = 1e-6;
 
+interface BuffOptions {
+    stacks?: number | undefined;
+    healing?: Healing;
+    thorns?: number | undefined;
+    /** The share of a buildup beyond what it takes that stays, see `getKeptBuildUp`. */
+    kept?: number;
+}
+
+/** How much of what someone builds up beyond what it takes stays for the next time, from 0 to 1. */
+export const getKeptBuildUp = (content: Content, giver: Actor): number =>
+    Math.min(1, Math.max(0, getStats(content, giver).buildUpKept));
+
+/** So many of the stacks that were too many stay. Never enough to fill it again at once. */
+export const keepOverflow = (surplus: number, kept: number): number =>
+    Math.min(FULL_BUILD_UP - 1, Math.floor(Math.max(0, surplus) * kept + TINY));
+
+/** What each buildup leads to, by the buffs of a game. */
+const leadsTo = new WeakMap<object, Map<BuffName, BuffName>>();
+
+/** What this buff builds up to, if it is a buildup. */
+function getBuildsUpTo({ buffs = {} }: Content, buff: BuffName): BuffName | undefined {
+    let known = leadsTo.get(buffs);
+    if (!known) {
+        known = new Map(
+            Object.entries(buffs).flatMap(([name, { builtUpBy }]) =>
+                builtUpBy === undefined ? [] : [[builtUpBy, name] as const],
+            ),
+        );
+        leadsTo.set(buffs, known);
+    }
+    return known.get(buff);
+}
+
+/**
+ * Whether a buildup waits while whoever has it has what it leads to: nothing adds to it, and it doesn't run
+ * out.
+ */
+export function isLocked(
+    content: Content,
+    { buffs }: Pick<Actor, 'buffs'>,
+    buff: BuffName,
+): boolean {
+    const leads = getBuildsUpTo(content, buff);
+    return leads !== undefined && leads in buffs;
+}
+
+/**
+ * Brings someone closer to losing control: `buff` is what that is, such as being airborne, and it takes
+ * `FULL_BUILD_UP` of what builds it up, less what their composure takes away. While they have it, nothing
+ * more builds up, so that several at once count as one. A `kept` share of what was too much waits
+ * until then, see `isLocked`.
+ */
+export function buildUpTo(
+    content: Content,
+    actor: Actor,
+    buff: BuffName,
+    source: number,
+    { amount = FULL_BUILD_UP, kept = 0 }: { amount?: number; kept?: number } = {},
+): void {
+    const { builtUpBy, sparesPlayers } = getBuffDef(content, buff);
+    if (builtUpBy === undefined) throw new Error(`Nothing builds up to ${buff}`);
+    if (buff in actor.buffs) return;
+    if (sparesPlayers && getActorDef(content, actor).team === 'players') {
+        applyBuff(content, actor, builtUpBy, source, { stacks: Math.max(1, Math.round(amount)) });
+        return;
+    }
+    const before = actor.buffs[builtUpBy]?.stacks ?? 0;
+    // Every attempt shows, also the first of someone who takes away all of it.
+    const stacks = resistBuildUp(content, actor, buff, amount, before > 0 ? 0 : 1);
+    if (before + stacks < FULL_BUILD_UP) {
+        applyBuff(content, actor, builtUpBy, source, { stacks });
+        return;
+    }
+    takeBuff(actor, builtUpBy);
+    const left = keepOverflow(before + stacks - FULL_BUILD_UP, kept);
+    if (left > 0) applyBuff(content, actor, builtUpBy, source, { stacks: left });
+    applyBuff(content, actor, buff, source);
+    gainComposure(actor, buff);
+}
+
+/** Gives someone a buff, or builds it up if that is how they get it, see `BuffDef.builtUpBy`. */
 export function giveBuff(
     content: Content,
     actor: Actor,
     buff: BuffName,
     source: number,
-    { stacks = 1, healing }: { stacks?: number | undefined; healing?: Healing } = {},
+    options: BuffOptions = {},
+): void {
+    const buildsUpTo = getBuildsUpTo(content, buff);
+    const { stacks: amount = 1, kept = 0 } = options;
+    if (getBuffDef(content, buff).builtUpBy !== undefined)
+        buildUpTo(content, actor, buff, source, { kept });
+    // Whatever gives it, nothing gets past their composure.
+    else if (buildsUpTo !== undefined)
+        buildUpTo(content, actor, buildsUpTo, source, { amount, kept });
+    else applyBuff(content, actor, buff, source, options);
+}
+
+function applyBuff(
+    content: Content,
+    actor: Actor,
+    buff: BuffName,
+    source: number,
+    { stacks = 1, healing, thorns }: BuffOptions = {},
 ): void {
     const def = getBuffDef(content, buff);
     const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
-    const { strongestStays = false, stacksEndAlone = false } = def;
+    const { strongestStays = false, stacksEndAlone = false, lastsRecently = false } = def;
     // Also what they were about to do.
-    if (stuns && !isSpared(content, actor, buff) && actor.action && !actor.action.executed)
-        actor.action = null;
+    if (stuns && actor.action && !actor.action.executed) actor.action = null;
     const had = actor.buffs[buff];
     const isNew = !had;
     const before = had?.stacks ?? 0;
@@ -242,8 +352,11 @@ export function giveBuff(
         };
     }
     if (strongestStays && stacks < before) return;
-    const ticksLeft = seconds === undefined ? Infinity : seconds * TICK_RATE;
+    const longer = lastsRecently ? getStats(content, actor).recentlyLonger : 0;
+    const ticksLeft = seconds === undefined ? Infinity : (seconds + longer) * TICK_RATE;
     const given = Math.min(after, stacks);
+    const lent =
+        thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };
     actor.buffs = {
         ...actor.buffs,
         [buff]: {
@@ -256,6 +369,7 @@ export function giveBuff(
                 ],
             }),
             source,
+            ...(lent && { lent }),
             ...(healingLeft > 0 && { healing: healingLeft }),
             ...((tether !== undefined || remembersPlace) && { from: { ...actor.position } }),
         },
@@ -319,18 +433,30 @@ function keepNewest(parts: readonly BuffPart[], stacks: number): BuffPart[] {
 /** A buff a tick later, without the stacks that ended. */
 function ageBuff(buff: Buff): Buff {
     const ticksLeft = buff.ticksLeft - 1;
-    if (!buff.parts) return { ...buff, ticksLeft };
+    const lent = buff.lent && {
+        lent: Object.fromEntries(
+            Object.entries(buff.lent)
+                .map(([id, one]) => [id, { ...one, ticksLeft: one.ticksLeft - 1 }] as const)
+                .filter(([, one]) => one.ticksLeft > TINY),
+        ),
+    };
+    if (!buff.parts) return { ...buff, ticksLeft, ...lent };
     const parts = buff.parts
         .map((part) => ({ ...part, ticksLeft: part.ticksLeft - 1 }))
         .filter((part) => part.ticksLeft > TINY);
-    return { ...buff, ticksLeft, parts, stacks: parts.reduce((sum, one) => sum + one.stacks, 0) };
+    const stacks = parts.reduce((sum, one) => sum + one.stacks, 0);
+    return { ...buff, ticksLeft, ...lent, parts, stacks };
 }
 
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */
 export function updateBuffs(content: Content, actor: Actor): void {
+    settleComposure(actor);
     const current = Object.entries(actor.buffs);
     if (current.length > 0) {
-        const aged = current.map(([name, buff]) => [name, ageBuff(buff)] as const);
+        const aged = current.map(
+            ([name, buff]) =>
+                [name, isLocked(content, actor, name) ? buff : ageBuff(buff)] as const,
+        );
         actor.buffs = Object.fromEntries(aged.filter(([, { ticksLeft }]) => ticksLeft > TINY));
         for (const [name, { ticksLeft }] of aged) {
             if (ticksLeft > TINY) continue;

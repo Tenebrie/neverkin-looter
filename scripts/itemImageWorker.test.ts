@@ -2,10 +2,11 @@
 // without one, as the image tool can't run then either.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { getMainCheckout } from './mainCheckout.ts';
 
-const PYTHON = resolve('.venv/bin/python');
+const PYTHON = join(getMainCheckout(), '.venv/bin/python');
 
 /**
  * What a Python expression gives, with the worker imported as `worker` and PIL's `Image`, after the

@@ -16,7 +16,7 @@ import {
 
 const paint = new THREE.Color();
 
-/** A foot from the heel to the toes, in the space of the shin. */
+/** A foot from the heel to the toes. It turns around the ankle, but is measured as the shin is. */
 const createFoot = (one: THREE.Color, toe: THREE.Color, wide = 1) =>
     paintShape(
         createLoft(
@@ -60,6 +60,8 @@ export const createLacedBoots = ({ main, trim }: Dyes): Garment => ({
                 (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
             ),
             createBand(-0.195, 0.05, [0.066, 0.079, 0.067], trim, 7),
+        ],
+        foot: [
             createFoot(main, main),
             createSole(darken(main, 0.5), 0.05, 0.19, 0.022),
             createSole(darken(main, 0.5), -0.08, 0, 0.034),
@@ -84,9 +86,8 @@ export const createSoftBoots = ({ main, trim }: Dyes): Garment => ({
                 (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
             ),
             createBand(-0.13, 0.07, [0.07, 0.083, 0.071], darken(main, 1.25), 7),
-            createFoot(main, trim, 1.04),
-            createSole(darken(main, 0.55), -0.07, 0.19, 0.016),
         ],
+        foot: [createFoot(main, trim, 1.04), createSole(darken(main, 0.55), -0.07, 0.19, 0.016)],
         hoof: [
             createTube(
                 [
@@ -119,7 +120,7 @@ const createCollarOfShoe = (one: THREE.Color, top = -0.4) =>
 export const createShoes = ({ main, trim }: Dyes): Garment => ({
     slot: 'feet',
     add: {
-        shin: [
+        foot: [
             createCollarOfShoe(main),
             createFoot(main, darken(main, 1.5)),
             createSole(trim, -0.08, 0.19, 0.022),
@@ -131,7 +132,7 @@ export const createShoes = ({ main, trim }: Dyes): Garment => ({
 export const createRunners = ({ main, trim }: Dyes): Garment => ({
     slot: 'feet',
     add: {
-        shin: [
+        foot: [
             createCollarOfShoe(main, -0.385),
             createFoot(main, darken(main, 0.7), 1.06),
             createSole(trim, -0.09, 0.2, 0.034, 0.062),
@@ -155,6 +156,8 @@ export const createRubberBoots = ({ main, trim }: Dyes): Garment => ({
                 (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
             ),
             createBand(-0.105, 0.025, [0.079, 0.091, 0.081], darken(main, 0.65), 7),
+        ],
+        foot: [
             createFoot(main, trim, 1.18),
             createSole(darken(main, 0.4), -0.09, 0.2, 0.034, 0.066),
         ],
@@ -165,9 +168,9 @@ export const createRubberBoots = ({ main, trim }: Dyes): Garment => ({
 export const createHeels = ({ main, trim }: Dyes): Garment => ({
     slot: 'feet',
     add: {
-        shin: [
+        shin: [createBand(-0.4, 0.016, [0.043, 0.046, 0.041], trim, 7)],
+        foot: [
             createFoot(main, main, 0.88),
-            createBand(-0.4, 0.016, [0.043, 0.046, 0.041], trim, 7),
             createSole(trim, 0.05, 0.18, 0.012, 0.045),
             createBlock([-0.045, -0.475, 0], [0.034, 0.05, 0.04], trim),
         ],
@@ -178,7 +181,7 @@ export const createHeels = ({ main, trim }: Dyes): Garment => ({
 export const createClogs = ({ main, trim }: Dyes): Garment => ({
     slot: 'feet',
     add: {
-        shin: [
+        foot: [
             createFoot(main, main, 1.25),
             createSole(darken(main, 0.7), -0.08, 0.19, 0.036, 0.062),
             createBlock([0.1, -0.415, 0], [0.036, 0.012, 0.036], trim, [0, 0.8, -0.3]),
@@ -193,6 +196,7 @@ export function createClimbingBoots(dyes: Dyes): Garment {
     return {
         ...boots,
         add: {
+            ...boots.add,
             shin: [
                 ...(boots.add?.shin ?? []),
                 createBand(-0.33, 0.022, [0.057, 0.062, 0.057], IRON, 7),
@@ -228,11 +232,10 @@ export const createSneakers = ({ main, trim }: Dyes): Garment => ({
                 7,
                 (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.2 * normal.y),
             ),
-            createFoot(main, trim, 1.12),
-            createSole(trim, -0.09, 0.2, 0.036, 0.066),
             createBand(-0.345, 0.012, [0.054, 0.06, 0.054], COPPER, 7),
             createBand(-0.4, 0.012, [0.058, 0.061, 0.056], COPPER, 7),
         ],
+        foot: [createFoot(main, trim, 1.12), createSole(trim, -0.09, 0.2, 0.036, 0.066)],
         hoof: [
             ...createHoofCap(main, trim),
             createBand(-0.33, 0.1, [0.046, 0.046, 0.043], main, 7),
@@ -245,7 +248,7 @@ export const createSneakers = ({ main, trim }: Dyes): Garment => ({
             createBlock([0.07, -0.39, 0.02], [0.01, 0.055, 0.008], color(0xc4e8ff), [0.5, 0, 0.3]),
             createBlock([0.02, -0.43, 0.06], [0.05, 0.01, 0.008], color(0xc4e8ff), [0, 0, 0.6]),
         ],
-        shin: [
+        foot: [
             createBlock(
                 [0.06, -0.385, 0.012],
                 [0.01, 0.055, 0.008],

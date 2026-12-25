@@ -16,6 +16,7 @@ export const ribbonLash = definePlayerSkill({
         pose: { melee: 'slash', ranged: 'quickShot', otherwise: 'lash' },
         explosion: 'snip',
     },
+    section: 'attack',
 
     scales: { damage: 'attack', third: 'attack' },
     windup: 0.3,

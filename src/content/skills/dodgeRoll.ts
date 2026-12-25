@@ -11,6 +11,7 @@ export const dodgeRoll = definePlayerSkill({
     icon: 'M12 4 A8 8 0 1 0 20 12 L17 12 A5 5 0 1 1 12 7 L12 10 L18 5.5 L12 1 Z',
     theme: { hot: 0xf2fffb, main: 0x62e6c8, deep: 0x1b6b66 },
     vfx: { pose: 'roll', trail: 'afterimage', ghosts: true },
+    section: 'movement',
 
     windup: 0,
     recovery: SECONDS,

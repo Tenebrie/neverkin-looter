@@ -1,15 +1,8 @@
-import type {
-    Actor,
-    ActorContext,
-    BuffDef,
-    SelfContext,
-    SkillContext,
-    TakenHit,
-} from '../sim/api.ts';
+import type { ActorContext, BuffDef, SelfContext, SkillContext, TakenHit } from '../sim/api.ts';
 
 /** Briar's resource. It rises by itself, and faster when she or her friends get hurt. */
 export const SAP_LIMIT = 100;
-const RISE = { amount: 2, seconds: 0.4 };
+const RISE = { amount: 1, seconds: 1 };
 /** Sap for every point of damage. */
 const PER_DAMAGE = { own: 0.2, friend: 0.7 };
 
@@ -27,14 +20,18 @@ export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =
 export const gainSapForFriend = (ctx: ActorContext, { amount }: TakenHit): void =>
     ctx.give('sap', Math.ceil(amount * PER_DAMAGE.friend));
 
-/** How much sap she gets for each enemy she hits with her weapon while something holds them. */
-export const TAPPED = 3;
-
-export function tapSap(
-    { user, isHeld, give }: Pick<SkillContext, 'user' | 'isHeld' | 'give'>,
-    target: Actor,
+/**
+ * Sap for an attack that hit anyone, however many: a crowd would fill her up at once. A part of one is given
+ * by chance, so that a little spell power is worth something too.
+ */
+export function gainSap(
+    { user, give, random }: Pick<SkillContext, 'user' | 'give' | 'random'>,
+    sap: number,
+    hits: readonly boolean[],
 ): void {
-    if (isHeld(target)) give(user, 'sap', { stacks: TAPPED });
+    if (!hits.includes(true)) return;
+    const stacks = Math.floor(sap + random());
+    if (stacks > 0) give(user, 'sap', { stacks });
 }
 
 /** The parts of a skill's definition that make it cost sap. */
@@ -57,7 +54,7 @@ export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
         description:
-            'Rises by itself, and faster when you or another ally are hurt. Spent on Sapflow and Stampede.',
+            'What your other skills cost. Hit enemies with Aerial Slam and Hoofboxing to get it. It also rises slowly by itself, and when you or another ally are hurt.',
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,

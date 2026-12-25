@@ -16,7 +16,8 @@ uniform vec2 uAt, uHalf, uHand; // its middle from the bottom left, half its siz
 uniform float uScale, uSeed, uAge, uReach;
 uniform vec3 uHue;
 uniform vec4 uCalm[${MOST_CALM}], uSpot[${MOST_SPOTS}], uSpotHue[${MOST_SPOTS}];
-uniform vec2 uSpotClip[${MOST_SPOTS}]; // how low and how high each can be seen
+uniform vec4 uSpotClip[${MOST_SPOTS}]; // how low and how high each can be seen, and how softly it ends at either
+uniform vec3 uRoll; // how low and how high the list in it goes, and how far that is scrolled
 uniform int uCalmCount, uSpotCount;
 const vec3 LAMP = vec3(-.459, .719, .519);
 const vec3 EYE = vec3(0., 0., -1.);
@@ -76,7 +77,9 @@ vec3 addSwipe(vec3 top, vec2 q, vec2 h, vec3 own, float held, float handOn) {
 }
 
 /** Paints one thin stroke that runs dry to the right. */
-vec3 addRule(vec3 top, vec2 p, vec2 q, vec2 h, vec3 own) {
+vec3 addRule(vec3 top, vec2 q, vec2 h, vec3 own) {
+  // Its bristles go by where it is itself, or they would swarm as it scrolls.
+  vec2 p = q + h;
   float hairs = noise(vec3(p.x * .011, p.y * .27, uSeed + 2.)), drag = noise(vec3(p.x * .020, p.y * .070, uSeed + 4.));
   float along = (q.x + h.x) / (2. * h.x), thick = h.y * (1. + .5 * (drag - .5));
   float on = ramp(thick + .8, thick - 1.2, abs(q.y + (noise(vec3(p.x * .02, uSeed, 9.)) - .5) * h.y * .7)) * ramp(-.01, .012, along + (hairs - .5) * .012);
@@ -85,10 +88,10 @@ vec3 addRule(vec3 top, vec2 p, vec2 q, vec2 h, vec3 own) {
 }
 
 /** Flakes, each lying at an angle of its own, so that they light up one by one. They gather as stars do. */
-vec3 addStars(vec2 p, vec2 lean, float hand, vec3 HAND) {
+vec3 addStars(vec2 page, vec2 p, vec2 lean, float hand, vec3 HAND) {
   float clear_ = 1.;
   for (int i = 0; i < uCalmCount; i++) {
-    vec2 far = abs(p - uCalm[i].xy) - uCalm[i].zw;
+    vec2 far = abs(page - uCalm[i].xy) - uCalm[i].zw;
     clear_ = min(clear_, ramp(3., 16., max(far.x, far.y)));
   }
   float drift = ramp(.42, .80, fbm(vec3(p * vec2(.0055, .011) + uSeed * 5., 2.)) + .10 * (noise(vec3(p * .03, 5.)) - .5));
@@ -118,8 +121,11 @@ void main() {
   // The pointer is a lamp too, a hand's breadth above the page.
   vec3 toHand = vec3(uHand - p, 150.), HAND = normalize(toHand);
   float hand = GLOW / (1. + pow(length(toHand.xy) / 230., 2.));
-  float weave = .5 + .75 * (noise(vec3(p * vec2(.17, .30), 7.)) - .5) + .55 * (noise(vec3(p * vec2(.42, .62), 4.)) - .5);
-  float blot = noise(vec3(p * .021 + uSeed, 3.));
+  // What scrolls takes the canvas under it and the flakes along, as if all of it were one long sheet.
+  bool isRolled = p.y > uRoll.x && p.y < uRoll.y;
+  vec2 sheet = p - vec2(0., isRolled ? uRoll.z : 0.);
+  float weave = .5 + .75 * (noise(vec3(sheet * vec2(.17, .30), 7.)) - .5) + .55 * (noise(vec3(sheet * vec2(.42, .62), 4.)) - .5);
+  float blot = noise(vec3(sheet * .021 + uSeed, 3.));
   float cover = 0., under = 0., tone = 0., streak = 0., unused = 0.;
   vec2 slope = vec2(0.), slopeUnder = vec2(0.);
   addStrokes(p, 0., weave, blot, under, slopeUnder, unused, unused);
@@ -137,11 +143,13 @@ void main() {
     vec2 h = uSpot[i].zw, q = p - uSpot[i].xy;
     if (max(abs(q.x) - h.x, abs(q.y) - h.y) > 24. || p.y < uSpotClip[i].x || p.y > uSpotClip[i].y) continue;
     float held = fract(uSpotHue[i].w);
-    top = uSpotHue[i].w < 2. ? addSwipe(top, q, h, uSpotHue[i].rgb, held, handOn) : addRule(top, p, q, h, uSpotHue[i].rgb);
+    vec3 painted = uSpotHue[i].w < 2. ? addSwipe(top, q, h, uSpotHue[i].rgb, held, handOn) : addRule(top, q, h, uSpotHue[i].rgb);
+    vec4 clip = uSpotClip[i];
+    top = mix(top, painted, ramp(clip.x, clip.x + clip.z + .01, p.y) * ramp(clip.y, clip.y - clip.w - .01, p.y));
   }
   float all = max(cover, under * .90);
   vec3 c = mix(low * under, top, cover) + vec3(.55, .53, .66) * wet * all;
-  if (all > .01) c += addStars(p, N.xy, hand, HAND) * all;
+  if (all > .01) c += addStars(p, sheet, N.xy, hand, HAND) * all * (isRolled ? ramp(uRoll.x, uRoll.x + 20., p.y) * ramp(uRoll.y, uRoll.y - 20., p.y) : 1.);
   // Its shadow.
   vec2 past = abs(p - vec2(5., -9.)) - b + 30.;
   float around = max(max(past.x, past.y), (past.x + past.y + 18.) * .7071);

@@ -1,0 +1,82 @@
+import type { Content } from './content.ts';
+import { getActorDef } from './content.ts';
+import type { SkillName } from './names.ts';
+import type { SkillSlot } from './world.ts';
+import type { Wielder } from './wornAffixes.ts';
+
+// Which of their class's skills a player has in which slot. Until they change anything, it is what the
+// class lists, so whatever a class gets later shows up for them.
+
+/** The slots that players fill themselves, which are those with a button on the bar. */
+export const OPEN_SLOTS = [0, 'secondary', 1, 3, 2, 'dodge', 4] as const satisfies SkillSlot[];
+export type OpenSlot = (typeof OPEN_SLOTS)[number];
+
+/** The skill in each slot. One that is missing is empty, and no skill is in two of them. */
+export type SkillChoice = Readonly<Partial<Record<OpenSlot, SkillName>>>;
+
+export const isOpenSlot = (slot: SkillSlot): slot is OpenSlot =>
+    (OPEN_SLOTS as readonly SkillSlot[]).includes(slot);
+
+/** Every skill that someone can put in a slot, each once, whichever variation they would get. */
+export function listChoosableSkills(content: Content, actor: Wielder): SkillName[] {
+    const { skills, secondary, dodge } = getActorDef(content, actor);
+    return [...new Set([...skills, secondary, dodge])].filter((skill) => skill !== undefined);
+}
+
+/** What is left of a choice once everything is gone that its owner can't have, such as twice the same. */
+export function fitSkillChoice(
+    content: Content,
+    actor: Wielder,
+    choice: Readonly<Record<string, SkillName>>,
+): SkillChoice {
+    const left = new Set(listChoosableSkills(content, actor));
+    return Object.fromEntries(
+        OPEN_SLOTS.flatMap((slot) => {
+            const skill = Object.hasOwn(choice, slot) ? choice[slot] : undefined;
+            return skill !== undefined && left.delete(skill) ? [[slot, skill]] : [];
+        }),
+    );
+}
+
+/**
+ * Gives someone what they chose, dead or alive. A choice from skills of which they have none is for a class that
+ * they no longer are, so it changes nothing.
+ */
+export function applySkillChoice(
+    content: Content,
+    actor: Wielder,
+    choice: SkillChoice | undefined,
+): void {
+    if (!choice) return;
+    const fitting = fitSkillChoice(content, actor, choice);
+    if (Object.keys(choice).length > 0 && Object.keys(fitting).length === 0) return;
+    actor.chosenSkills = fitting;
+}
+
+/** What someone has in their slots now. */
+export function getSkillChoice(content: Content, actor: Wielder): SkillChoice {
+    if (actor.chosenSkills) return fitSkillChoice(content, actor, actor.chosenSkills);
+    const def = getActorDef(content, actor);
+    return Object.fromEntries(
+        OPEN_SLOTS.flatMap((slot) => {
+            const skill = typeof slot === 'number' ? def.skills[slot] : def[slot];
+            return skill === undefined ? [] : [[slot, skill]];
+        }),
+    );
+}
+
+/** Puts a skill in a slot. If it was in another one, what it takes the place of goes there. */
+export function placeSkill(choice: SkillChoice, skill: SkillName, slot: OpenSlot): SkillChoice {
+    const from = OPEN_SLOTS.find((other) => choice[other] === skill);
+    const before = choice[slot];
+    const next = { ...choice };
+    if (from !== undefined) delete next[from];
+    if (from !== undefined && from !== slot && before !== undefined) next[from] = before;
+    return { ...next, [slot]: skill };
+}
+
+export function clearSlot(choice: SkillChoice, slot: OpenSlot): SkillChoice {
+    const next = { ...choice };
+    delete next[slot];
+    return next;
+}

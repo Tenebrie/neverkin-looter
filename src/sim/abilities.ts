@@ -1,8 +1,8 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
-import { getDamageDealt, getMaxHealth, getRadius } from './actorStats.ts';
-import { giveBuff, isHeld, releaseActor, takeBuff } from './buffs.ts';
+import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed } from './actorStats.ts';
+import { giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -20,7 +20,7 @@ import {
     getIncrease,
     getMainHealing,
     getNextHit,
-    getReach,
+    getReachNow,
     getSkillMix,
     getSkillValues,
     getStats,
@@ -121,6 +121,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         seconds: number,
         options?: { from?: Vec2; variant?: string },
     ): Promise<void>;
+    /** Whether something that flies has reached the ally it was aimed at, see `HitsWith`. */
+    hasReachedAlly(): boolean;
     /** Everyone on the user's team who touches a circle, also the user. */
     friends(point: Vec2, radius: number): Actor[];
     /**
@@ -134,9 +136,13 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     show(center: Vec2, radius: number, options?: { variant?: string; unforeseen?: boolean }): void;
     /**
      * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
-     * on top of what is still to come.
+     * on top of what is still to come. `thorns` answer every hit of theirs while they have it.
      */
-    give(target: Actor, buff: BuffName, options?: { stacks?: number; healing?: number }): void;
+    give(
+        target: Actor,
+        buff: BuffName,
+        options?: { stacks?: number; healing?: number; thorns?: number },
+    ): void;
     takeFrom(target: Actor, buff: BuffName): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
     readonly isCondition: (buff: BuffName) => boolean;
@@ -179,6 +185,11 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
+    /**
+     * Waits for the next of several attacks that one long use consists of: as much sooner as the user is faster
+     * with this skill, but never within one tick. It comes from where the user is by then, and is a swing of its own.
+     */
+    waitForNextAttack(seconds: number): Promise<void>;
 }
 
 /** One use of a skill, from taking effect until its code has finished. */
@@ -264,6 +275,11 @@ export function createAbilities(
 ) {
     const running = new Set<Ability>();
     let waiting: Waiting[] = [];
+    /**
+     * What everyone has last used themselves. Whether they are still at it goes by this and not by their
+     * `action`, which is another object every tick where a client foresees its own skills.
+     */
+    const lastUses = new WeakMap<Actor, Ability>();
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
     let queued: {
         user: Actor;
@@ -309,7 +325,7 @@ export function createAbilities(
         };
 
         const stats = getStats(content, user);
-        const increase = getIncrease(stats, types);
+        const increase = getIncrease(content, user, stats, types);
 
         /**
          * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
@@ -342,7 +358,10 @@ export function createAbilities(
             hit = next?.stats ?? hit;
             const critical = roll < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
-            const more = hit === stats || increase <= 0 ? 1 : getIncrease(hit, types) / increase;
+            const more =
+                hit === stats || increase <= 0
+                    ? 1
+                    : getIncrease(content, user, hit, types) / increase;
             const dealt = getDamageDealt(content, user) * strength;
             const added = Object.entries(next?.damage ?? {}) as [DamageType, number][];
             return {
@@ -351,7 +370,7 @@ export function createAbilities(
                 added: Object.fromEntries(
                     added.map(([type, amount]) => [
                         type,
-                        amount * getIncrease(hit, { [type]: 1 }) * dealt,
+                        amount * getIncrease(content, user, hit, { [type]: 1 }) * dealt,
                     ]),
                 ),
             };
@@ -394,12 +413,14 @@ export function createAbilities(
             baseAmount: number,
             { buildUp, unforeseen: isUnforeseen }: Pick<HitsWith, 'buildUp' | 'unforeseen'> = {},
         ) => {
+            // Something that only finds its way there, and does the rest afterwards.
+            if (baseAmount <= 0) return;
             // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
             const hit = ability.used ? addAfterDodge(stats) : stats;
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
             const dealt = getDamageDealt(content, user) * ability.share * strength;
-            const amount = baseAmount * getIncrease(hit, types) * dealt;
+            const amount = baseAmount * getIncrease(content, user, hit, types) * dealt;
             combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,
                 critical,
@@ -444,7 +465,7 @@ export function createAbilities(
         };
 
         const isInUse = () =>
-            mayAct() && user.action?.skill === skill && user.luck === ability.luck;
+            mayAct() && user.action?.executed === true && lastUses.get(user) === ability;
 
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
@@ -476,6 +497,7 @@ export function createAbilities(
                         : undefined;
                 });
             },
+            hasReachedAlly: () => hasReached,
             friends(point, radius) {
                 if (!mayAct()) return [];
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
@@ -588,10 +610,12 @@ export function createAbilities(
                 });
                 return wait(seconds);
             },
-            give(target, buff, { stacks, healing } = {}) {
+            give(target, buff, { stacks, healing, thorns } = {}) {
                 if (!mayAct() || target.health <= 0) return;
                 giveBuff(content, target, buff, user.id, {
                     stacks,
+                    thorns,
+                    kept: getKeptBuildUp(content, user),
                     ...(healing !== undefined && {
                         healing: countHealing(content, user, healing),
                     }),
@@ -650,6 +674,14 @@ export function createAbilities(
                 if (left > 0) setCooldown(content, user, skill, left);
             },
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
+            async waitForNextAttack(seconds) {
+                const sooner = seconds / getSkillSpeed(content, user, skill);
+                await (mayAct() ? wait(Math.max(1 / TICK_RATE, sooner)) : never());
+                skillArea.position = { ...user.position };
+                skillArea.facing = user.facing;
+                hasReached = false;
+                ability.swing = { hasHit: false };
+            },
         };
     };
 
@@ -662,7 +694,7 @@ export function createAbilities(
 
     const begin = (
         user: Actor,
-        { skill, aim, ally, heading }: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
+        action: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
         {
             luck,
             turn,
@@ -673,10 +705,11 @@ export function createAbilities(
         }: Pick<Actor, 'luck' | 'buffs'> &
             Pick<Ability, 'turn' | 'used'> & { ticksLate: number; share?: number },
     ) => {
+        const { skill, aim, ally, heading } = action;
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
-        const reach = getReach(content, user, skill, turn);
+        const reach = getReachNow(content, { ...user, buffs }, skill, turn);
         const types = getSkillMix(content, user, skill);
         const isAimed = ally !== undefined && ally !== id && getHealingShare(types) > 0;
         const aimedAt = isAimed
@@ -710,6 +743,7 @@ export function createAbilities(
         const range = area.range * reach;
         const placed = { ...area, range, position: { ...position }, facing };
         const ctx = createContext(ability, placed, { ...aim }, buffs, types, aimedAt);
+        if (used) lastUses.set(user, ability);
         running.add(ability);
         active = ability;
         const run = async () => {

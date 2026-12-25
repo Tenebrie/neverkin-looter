@@ -14,7 +14,7 @@ const swashbuckler = {
 } as const satisfies AffixFamily;
 
 /** How the lines of all of them begin. */
-const POWER = 'Swashbuckling: {power} [[Affix Power]]';
+const POWER = 'Swashbuckling: gain {power} [[Affix Power]]';
 
 export const daring = defineAffix({
     ...swashbuckler,
@@ -45,7 +45,7 @@ const showOff = (name: string, called: string, to: AffixPower['to'], details?: s
             {
                 text: `${POWER} for this item`,
                 to: 'thisItem',
-                share: (value) => value / 200,
+                share: (value) => Math.round(value / 2) / 100,
             },
             {
                 text: `${POWER} for your ${called}`,

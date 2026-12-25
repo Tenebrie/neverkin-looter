@@ -26,6 +26,8 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     arc?: number;
     /** An actor to move along with, and for how many ticks. */
     follow?: { actor: number; ticks: number };
+    /** Who does it, by id. */
+    user?: number;
     /** Of whoever does it. */
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
@@ -83,6 +85,9 @@ export function describeEventEffects(
             const [theme, radius] = [getRarityTheme(event.rarity), BET_RADIUS[event.rarity]];
             return [{ style: 'reveal', theme, position: at, radius, follow }];
         }
+        // Only whoever does it sees it, in the bag.
+        case 'craft':
+            return [];
         case 'levelUp': {
             const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };
             const at = actors.get(event.actor)?.position ?? event.position;
@@ -136,6 +141,7 @@ function describeSkill(
         effects.push({
             ...shared,
             style: vfx.cast,
+            user: actor,
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         });

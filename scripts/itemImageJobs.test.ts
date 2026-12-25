@@ -17,7 +17,8 @@ import {
 const makeItem = (shape: string[], alt?: string): ItemDef => ({
     name: `Test ${shape.join('/')}`,
     icon: 'M0 0 Z',
-    wornOn: 'hands',
+    // Not a slot that has a view.
+    wornOn: 'pocket',
     shape,
     ...(alt === undefined ? {} : { image: { alt } }),
 });
@@ -273,4 +274,13 @@ describe('findPictureSources', () => {
             [],
         );
     });
+});
+
+it('asks for the same view of everything in a slot, before what the item is', () => {
+    const glove = { ...makeItem(['#'], 'A glove.'), wornOn: 'hands' };
+    const mitten = { ...makeItem(['#'], 'A mitten.'), wornOn: 'hands' };
+    const [before = ''] = getImagePrompt(glove, style).split('A glove.');
+    expect(before).toContain('from the front');
+    expect(getImagePrompt(mitten, style)).toBe(`${before}A mitten. Alone.`);
+    expect(getImagePrompt(makeItem(['#'], 'A coin.'), style)).toBe('Painted. A coin. Alone.');
 });

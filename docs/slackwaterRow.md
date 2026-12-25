@@ -41,6 +41,10 @@ The decks, as rectangles by their middle:
 | The market | 12.9, 6.7  | 12 × 8  | -1.5° | pale planks                 | stalls around an open middle                             |
 | Home       | -12.6, 7.2 | 12 × 9  | 1.5°  | mixed planks and plates     | three cabins around a fire                               |
 
+**The Extra part** is south of the market, over a gangway: a raft of 8.6 × 4 m at (12.1, 14.4), see `extra` in
+`town.ts` and `slackwaterExtra.py`. Nobody needs anything there. It is the lead developer's own corner, and
+the user has the veto.
+
 The tailor's narrowboat lies south of the square. The decks are joined along their whole sides, and the
 seams are plated over, so the town is one floor.
 

@@ -4,9 +4,9 @@ export const ropeBelt = defineItem({
     name: 'Rope Belt',
     flavor: 'Holds things up, and things on.',
     image: {
-        alt: 'A belt of thick, frayed hemp rope laid out straight, knotted at the front with the ends hanging down, and two iron rings tied onto it.',
+        alt: 'A belt of thick, frayed hemp rope closed into a ring and seen straight from the front, knotted at the front with two short frayed ends hanging down, and two iron rings tied onto it.',
         style: 'facetedFantasy',
-        seed: 32,
+        seed: 52,
         size: 512,
     },
     wornOn: 'waist',

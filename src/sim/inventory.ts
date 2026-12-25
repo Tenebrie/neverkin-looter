@@ -1,6 +1,7 @@
 import type { Content } from './content.ts';
 import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
 import { fitsSlot, getCells, getItemDef } from './items.ts';
+import { getCount, pour, pourOnAll } from './stacks.ts';
 
 /** The size of every bag, in cells. */
 export const BAG = { width: 12, height: 6 };
@@ -38,7 +39,10 @@ export interface Inventory {
 
 /** What puts something held in its place. */
 export type ByHand =
-    /** Puts what is held there. If one item is in the way, that is held instead. */
+    /**
+     * Puts what is held there. If one item is in the way, that is held instead, unless they stack: then what is
+     * held goes on top, and what there is no room for stays in hand.
+     */
     | { type: 'put'; into: Exclude<Storage, 'shelf'>; spot: BagSpot }
     /** Wears what is held. Whatever was in the way is held instead. */
     | { type: 'wear'; slot: string };
@@ -69,7 +73,9 @@ export type ItemAction =
      * Buys something from the shelf of a shop, or back. It goes where there is room in the bag, or where
      * the player puts it or wears it by hand.
      */
-    | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand };
+    | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand }
+    /** Uses a memento from the bag up on another item, in the bag or worn, or on one of its affixes. */
+    | { type: 'craft'; tool: number; item: number; affix: string | null };
 
 export const EMPTY_INVENTORY: Inventory = { bag: [], worn: {} };
 
@@ -147,14 +153,54 @@ export const findRoom = (
     item: Item,
 ) => findRoomFor(content, storage, placed, getShape(content, item));
 
-/** Puts something in the first free spot of the bag, if there is one. */
+/**
+ * What lies there with something more: on top of others that it stacks with, and the rest in the first free
+ * spot. Undefined if there isn't room for all of it.
+ */
+export function addTo(
+    content: Content,
+    storage: Storage,
+    before: readonly BagItem[],
+    item: Item,
+): readonly BagItem[] | undefined {
+    const { placed, left } = pourOnAll(content, item, before);
+    if (!left) return placed;
+    const spot = findRoom(content, storage, placed, left);
+    return spot && [...placed, { item: left, ...spot }];
+}
+
+/** The same with the bag. */
 export function addToBag(
     content: Content,
     inventory: Inventory,
     item: Item,
 ): Inventory | undefined {
-    const spot = findRoom(content, 'bag', inventory.bag, item);
-    return spot && { ...inventory, bag: [...inventory.bag, { item, ...spot }] };
+    const bag = addTo(content, 'bag', inventory.bag, item);
+    return bag && { ...inventory, bag };
+}
+
+/** What lies there and what is held after putting that down, see `ByHand`. */
+function putDown(
+    content: Content,
+    storage: Storage,
+    before: readonly BagItem[],
+    held: Item,
+    spot: BagSpot,
+): { placed: readonly BagItem[]; held?: Item } | undefined {
+    const inTheWay = findInTheWay(content, storage, before, held, spot);
+    if (!inTheWay || inTheWay.length > 1) return undefined;
+    const [other] = inTheWay;
+    if (!other) return { placed: [...before, { item: held, ...spot }] };
+    const { onto, left } = pour(content, held, other.item);
+    if (left && getCount(left) === getCount(held))
+        return {
+            placed: [...before.filter((one) => one !== other), { item: held, ...spot }],
+            held: other.item,
+        };
+    return {
+        placed: before.map((one) => (one === other ? { ...one, item: onto } : one)),
+        ...(left && { held: left }),
+    };
 }
 
 /** The same, with nothing held. */
@@ -260,13 +306,13 @@ export function wearIfFree(
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
  * Picking up and dropping also involve the ground, see `createLoot`, others the locker, see
- * `changeLocker`, and buying and selling a shop, see `trade`.
+ * `changeLocker`, buying and selling a shop, see `trade`, and crafting chance, see `craft`.
  */
 export function changeInventory(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
-    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'buy' }>,
+    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'buy' | 'craft' }>,
 ): Inventory | undefined {
     const { held } = inventory;
     if (action.type === 'take') {
@@ -279,16 +325,14 @@ export function changeInventory(
     }
     if (action.type === 'put') {
         if (!held || action.into !== 'bag') return undefined;
-        const inTheWay = findInTheWay(content, 'bag', inventory.bag, held, action.spot);
-        if (!inTheWay || inTheWay.length > 1) return undefined;
-        const [swapped] = inTheWay;
-        const bag = inventory.bag.filter((other) => other !== swapped);
-        const rest = withoutHeld(inventory);
-        return {
-            ...rest,
-            bag: [...bag, { item: held, ...action.spot }],
-            ...(swapped && { held: swapped.item }),
-        };
+        const put = putDown(content, 'bag', inventory.bag, held, action.spot);
+        return (
+            put && {
+                ...withoutHeld(inventory),
+                bag: put.placed,
+                ...(put.held && { held: put.held }),
+            }
+        );
     }
     if (action.type === 'wear') {
         if (!held) return undefined;
@@ -352,25 +396,18 @@ export function changeLocker(
 ): Belongings | undefined {
     const { held } = inventory;
     if (action.type === 'stow') {
-        const spot = held && findRoom(content, 'locker', locker, held);
-        if (!spot) return undefined;
-        return {
-            inventory: withoutHeld(inventory),
-            locker: [...locker, { item: held, ...spot }],
-        };
+        const stored = held && addTo(content, 'locker', locker, held);
+        return stored && { inventory: withoutHeld(inventory), locker: stored };
     }
     if (action.type === 'put') {
         if (!held || action.into !== 'locker') return undefined;
-        const inTheWay = findInTheWay(content, 'locker', locker, held, action.spot);
-        if (!inTheWay || inTheWay.length > 1) return undefined;
-        const [swapped] = inTheWay;
-        return {
-            inventory: { ...withoutHeld(inventory), ...(swapped && { held: swapped.item }) },
-            locker: [
-                ...locker.filter((other) => other !== swapped),
-                { item: held, ...action.spot },
-            ],
-        };
+        const put = putDown(content, 'locker', locker, held, action.spot);
+        return (
+            put && {
+                inventory: { ...withoutHeld(inventory), ...(put.held && { held: put.held }) },
+                locker: put.placed,
+            }
+        );
     }
     if (action.type !== 'take' && action.type !== 'move') return undefined;
     const isIt = ({ item }: BagItem) => item.id === action.item;
@@ -386,13 +423,8 @@ export function changeLocker(
     }
     const carried = inventory.bag.find(isIt);
     if (!carried || action.type !== 'move') return undefined;
-    const spot = findRoom(content, 'locker', locker, carried.item);
-    return (
-        spot && {
-            inventory: removeFromBag(inventory, action.item),
-            locker: [...locker, { item: carried.item, ...spot }],
-        }
-    );
+    const added = addTo(content, 'locker', locker, carried.item);
+    return added && { inventory: removeFromBag(inventory, action.item), locker: added };
 }
 
 /** Fits what someone carries to a new body. Returns what no longer fits anywhere. */

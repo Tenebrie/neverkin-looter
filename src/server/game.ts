@@ -87,6 +87,8 @@ export interface Game {
     tick(stillDue?: number): Promise<void>;
     /** Call when time passes that will never be simulated, because the server is overloaded. */
     skip(ticks: number): void;
+    /** How many times as fast as usual to call `tick`. */
+    readonly speed: number;
     /** Tells everyone to load the page again once this server is gone. */
     announceRestart(): void;
     /** Saves at once, such as before the server stops. Does nothing without a file. */
@@ -123,7 +125,8 @@ export interface Monitor {
 
 /** What a player thinks of a sound, by the name of its file. */
 export interface SoundVote extends SoundOpinion {
-    player: number;
+    /** Missing if it was given on the page of the sound library, where nobody plays. */
+    player?: number;
     sound: string;
 }
 
@@ -212,6 +215,10 @@ interface Player extends Seat {
     rift: Rift | null;
     /** As last sent, or 1, which clients start from. */
     openRiftLevel: number;
+    /** As last sent, or 0, which clients start from. */
+    riftsClosed: number;
+    /** As last sent, if ever. */
+    handling?: World['handling'];
     /** The smallest backlog during the current window, and how many ticks of it remain. */
     lowestBacklog: number;
     windowLeft: number;
@@ -316,6 +323,7 @@ export function createGame(
     /** The last `REPORTED_SECONDS` of `events`, for reports. */
     let recentEvents: TimedEvent[] = [];
     let usedCommands: UsedCommand[] = [];
+    let speed = 1;
     /** Set when players must hear something right away, even if the game is paused. */
     let changed = false;
     let ticking = false;
@@ -604,6 +612,7 @@ export function createGame(
                 {
                     ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
                     savedGames,
+                    setSpeed: (wanted) => (speed = wanted),
                     say: (text) => answer([text], {}),
                 },
                 { content, ...(builds && { builds: [] }), saves: savedGames.getNames() },
@@ -759,6 +768,7 @@ export function createGame(
             missed: events.length,
             rift: null,
             openRiftLevel: 1,
+            riftsClosed: 0,
             lowestBacklog: Infinity,
             windowLeft: BACKLOG_WINDOW,
             excess: 0,
@@ -932,7 +942,16 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops, ties, accounts } = world;
+        const {
+            tick,
+            rift,
+            plainEntities,
+            drops,
+            ties,
+            accounts,
+            handling,
+            riftsClosed = 0,
+        } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -949,6 +968,14 @@ export function createGame(
             if (player.openRiftLevel !== openRiftLevel) {
                 player.openRiftLevel = openRiftLevel;
                 sendJson(player, { type: 'openRiftLevel', level: openRiftLevel });
+            }
+            if (player.riftsClosed !== riftsClosed) {
+                player.riftsClosed = riftsClosed;
+                sendJson(player, { type: 'riftsClosed', count: riftsClosed });
+            }
+            if (player.handling !== handling) {
+                player.handling = handling;
+                sendJson(player, { type: 'handling', handling: handling ?? {} });
             }
             const own = world.actors.find(({ id }) => id === player.id);
             const actors = world.actors.filter(
@@ -970,6 +997,7 @@ export function createGame(
                 player.encodeSnapshot({
                     tick,
                     paused,
+                    speed,
                     ack: player.ack,
                     actors,
                     plainEntities,
@@ -986,6 +1014,9 @@ export function createGame(
     return {
         get world() {
             return simulation.world;
+        },
+        get speed() {
+            return speed;
         },
 
         join(connection, key, from) {

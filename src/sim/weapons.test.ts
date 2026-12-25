@@ -214,10 +214,11 @@ describe('a skill that leaves its power to the weapon', () => {
 });
 
 describe('two weapons', () => {
-    it('only count if they fit the skill', async () => {
+    it('only count if they fit the skill, or a variation that takes turns with it', async () => {
         const { player, use } = setup('sword', 'pistol');
-        expect(getSkillSpeed(content, player, 'strike')).toBeCloseTo(1.5);
-        expect(getSkillSpeed(content, player, 'shot')).toBeCloseTo(0.5);
+        expect(getSkillSpeed(content, player, 'swordDance')).toBeCloseTo(1.5);
+        for (const skill of ['strike', 'shot'])
+            expect(getSkillSpeed(content, player, skill), skill).toBeCloseTo(TWO_WEAPONS_SPEED);
         expect(getSkillValues(content, player, 'shot')).toEqual({ damage: 52 });
         // All of them, for a skill that needs nothing.
         expect(getSkillSpeed(content, player, 'brew')).toBeCloseTo(TWO_WEAPONS_SPEED);

@@ -127,12 +127,14 @@ const isState = (value: unknown): value is Record<string, AffixState> =>
  */
 export function readItem(value: unknown): SavedItem | undefined {
     if (!isRecord(value)) return undefined;
-    const { kind, level, affixes, name, state, worn, bag } = value;
+    const { kind, level, affixes, name, count, state, worn, bag } = value;
     if (!isName(kind)) return undefined;
     if (level !== undefined && !(typeof level === 'number' && Number.isFinite(level) && level >= 1))
         return undefined;
     if (affixes !== undefined && !isList(affixes, isAffix)) return undefined;
     if (name !== undefined && typeof name !== 'string') return undefined;
+    if (count !== undefined && !(Number.isInteger(count) && (count as number) > 1))
+        return undefined;
     if (state !== undefined && !isState(state)) return undefined;
     const spot = isRecord(bag) ? [bag.x, bag.y, bag.turns] : [];
     const [x, y, turns] = spot.filter((part) => typeof part === 'number');
@@ -142,6 +144,7 @@ export function readItem(value: unknown): SavedItem | undefined {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
+        ...(count !== undefined && { count: count as number }),
         ...(state && { state }),
         ...(isList(worn, isName) && worn.length > 0 && { worn }),
         ...(x !== undefined && y !== undefined && turns !== undefined && { bag: { x, y, turns } }),
@@ -206,17 +209,20 @@ export function readCharacter(value: JsonRecord): {
     unread: Json[];
     leftOver: Json[];
 } {
-    const { id, name, class: kind, body, gender, experience, items } = value;
+    const { id, name, class: kind, body, gender, experience, skills, items } = value;
     const { read, unread } = sortOut(Array.isArray(items) ? items : [], readItem);
     const isRight =
         typeof experience === 'number' && Number.isFinite(experience) && experience >= 0;
     const known = GENDERS.find((one) => one === gender);
+    const areSkills =
+        isRecord(skills) && Object.entries(skills).every((entry) => entry.every(isName));
     const isNamed = typeof name === 'string' && name.trim() !== '';
     const odd = {
         ...(!isRight && { experience: experience ?? null }),
         ...(name !== undefined && !isNamed && { name }),
         ...(body !== undefined && !isName(body) && { body }),
         ...(gender !== undefined && !known && { gender }),
+        ...(skills !== undefined && !areSkills && { skills }),
     };
     return {
         character: {
@@ -226,6 +232,7 @@ export function readCharacter(value: JsonRecord): {
             ...(isName(body) && { body }),
             ...(known && { gender: known }),
             experience: isRight ? experience : 0,
+            ...(areSkills && { skills: skills as Record<string, string> }),
             items: read,
         },
         unread,

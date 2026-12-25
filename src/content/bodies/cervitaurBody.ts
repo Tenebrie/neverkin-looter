@@ -10,7 +10,8 @@ export const cervitaurBody = defineBody({
     name: 'Cervitaur',
     radius: 0.6,
     moveSpeed: 7,
-    acceleration: 120,
+    acceleration: 45,
+    braking: 80,
     maxHealth: 140,
     height: 3.1,
     // By class and gender. Where one is missing, the female one is shown.

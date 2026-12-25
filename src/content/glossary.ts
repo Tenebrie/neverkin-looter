@@ -1,6 +1,6 @@
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
-import { ASSIST_SECONDS, LEVELS_TO_DOUBLE } from '../sim/api.ts';
-import { LOW_HEALTH, PRESENCE, RECENTLY } from './gameWords.ts';
+import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE } from '../sim/api.ts';
+import { PRESENCE, words } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -31,6 +31,11 @@ const ATTACK_SPEED_ICON =
 const MOVEMENT_ICON =
     'M7 2 L14 2 L14 11 L21 14.5 C22.4 15.3 22.5 17 22.5 18 L7 18 Z M7 19.4 L22.5 19.4 L22.5 21.6 L7 21.6 Z ' +
     'M1 6 L5.4 6 L5.4 7.8 L1 7.8 Z M2.4 10 L5.4 10 L5.4 11.8 L2.4 11.8 Z M1 14 L5.4 14 L5.4 15.8 L1 15.8 Z';
+
+/** A twig with three thorns. */
+const THORNS_ICON =
+    'M3 22.5 L1.5 21 L9.6 12.9 L3.4 9.6 L11.6 10.9 L14 8.5 L12.6 1.5 L16.2 6.3 L20.9 1.6 L22.4 3.1 L16.8 8.7 ' +
+    'L22.5 12.6 L15.2 10.3 L12.3 13.2 L13.2 20.4 L10.2 15.3 Z';
 
 /** A tower. */
 const FORTITUDE_ICON =
@@ -68,7 +73,7 @@ const HEALING_ICON =
     'M9.5 21 C4 16.4 1 13.2 1 9.6 A4.4 4.4 0 0 1 9.5 7.6 A4.4 4.4 0 0 1 18 9.6 C18 13.2 15 16.4 9.5 21 Z ' +
     'M18.4 1 L20.8 1 L20.8 3.6 L23.4 3.6 L23.4 6 L20.8 6 L20.8 8.6 L18.4 8.6 L18.4 6 L15.8 6 L15.8 3.6 L18.4 3.6 Z';
 
-/** What a point of precision, ferocity, haste or Healing Power is worth. */
+/** What a point of might, precision, ferocity, haste or Healing Power is worth. */
 const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
 
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
@@ -95,6 +100,12 @@ export const glossary = {
             'How fast weapons are. Attacks and other skills that use them are that much faster, and two weapons are faster than one.',
         icon: ATTACK_SPEED_ICON,
         iconColor: 0xaab2d6,
+    },
+    might: {
+        name: 'Might',
+        description: `Raises all damage you deal. It adds up with everything else that raises it, while [[more]] damage multiplies. ${POINTS}`,
+        // It is a word of its own.
+        onlyWhereMarked: false,
     },
     precision: {
         name: 'Precision',
@@ -187,9 +198,23 @@ export const glossary = {
         icon: HEALING_ICON,
         iconColor: 0xa9e6b4,
     },
+    thorns: {
+        name: 'Thorns',
+        description:
+            'Whoever hits you in melee takes this much physical damage, every time. Some skills deal a share of it.',
+        icon: THORNS_ICON,
+        iconColor: 0xb4e07a,
+    },
+    composure: {
+        name: 'Composure',
+        description:
+            `The resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its share of what would build up, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, and each time it happens to someone, theirs is restored and gains ${COMPOSURE.gain}%, so it gets harder every time. Above 100%, it lasts longer. ` +
+            `After ${COMPOSURE.pause} s without another attempt, it goes back to what it was.`,
+    },
     fortitude: {
         name: 'Fortitude',
-        description: 'Makes each point of resistance hold more damage before it wears down.',
+        description:
+            'Makes each point of resistance hold more damage before it wears down, and each point of [[Composure]] more buildup.',
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },
@@ -215,15 +240,20 @@ export const glossary = {
             'What a damage type leaves on whoever it hits, such as Burning, Chilled or Frozen, Static Buildup or Shocked. Each type counts once.',
     },
     buildUp: {
-        name: 'Buildup',
+        name: 'Status Buildup',
         description:
-            'How much of its status a hit of a type leaves: wounds for physical, a daze for kinetic, burning for fire, chill for cold, Static Buildup for static, poison for nature and Regeneration for life.',
+            'How much of its status a hit of a type leaves: Bleeding for physical, Dazed for kinetic, Burning for fire, Chilled for cold, Static Buildup for static, Poisoned for nature and Regeneration for life.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
     lowHealth: {
         name: 'Low Health',
-        description: `Below ${LOW_HEALTH * 100}% of maximum health.`,
+        description: `Below ${words.lowHealth * 100}% of maximum health, unless something of yours says otherwise.`,
+        isPlainWord: true,
+    },
+    fullHealth: {
+        name: 'Full Health',
+        description: 'With no health missing, unless something of yours says otherwise.',
         isPlainWord: true,
     },
     stationary: {
@@ -254,7 +284,7 @@ export const glossary = {
     },
     recently: {
         name: 'Recently',
-        description: `Within the last ${RECENTLY} s.`,
+        description: `Within the last ${words.recently} s.`,
         isPlainWord: true,
         onlyWhereMarked: true,
     },

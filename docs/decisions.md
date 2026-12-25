@@ -368,8 +368,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Words such as low health, stationary and recently have one meaning,** `Content.words`, which stats of the
   wearer may stretch (`lowHealthMargin`, `recentlyLonger` and so on). Affixes ask for `isOnLowHealth`
   or `isStationary` and never compare numbers themselves, so whatever stretches a word works for all of them.
-- **A buildup beyond what it takes can wait:** the attacker's `buildUpKept` leaves a share of it, which is locked
-  while its effect lasts, see `isLocked`. What is locked neither grows nor runs out.
+- **A buildup beyond what it takes can wait:** the attacker's `buildUpKept` leaves a share of it for the next. If it
+  takes control away, it is locked while that lasts, see `isLocked`, and neither grows nor runs out.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
 - **A killing blow belongs to all who hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by

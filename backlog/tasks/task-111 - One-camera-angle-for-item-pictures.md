@@ -31,5 +31,5 @@ Agreed with the user (2026-12-25):
 - The gala skirt keeps its picture, which the user loves. Any design that a new angle would spoil keeps its old picture too.
 - Old pictures stay until the user has chosen between old and new, side by side.
 
-Things for the back are the least clear. The gardener's baskets hang in front and behind, as if along the deer, and should hang on its left and right. Proposed: seen from the front, like the saddlebags, as an arch with one side hanging on the left and one on the right.
+Things for the back are worn by an invisible deer that stands side-on, facing right and turned a little towards us, as in the picture of the gala caparison. That one stays as it is, and the others follow it. What hangs on both sides shows in full on the near side and peeks out behind on the far one. The gardener's baskets are wrong now, as they hang on the front and the back of the deer.
 <!-- SECTION:DESCRIPTION:END -->

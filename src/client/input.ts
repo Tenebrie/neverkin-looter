@@ -18,7 +18,7 @@ const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
 /** Whether a key goes into a text box, such as the report's, rather than to the game. */
 export const isTyping = ({ target }: Event): boolean =>
     target instanceof HTMLElement &&
-    (target instanceof HTMLInputElement ||
+    ((target instanceof HTMLInputElement && target.type !== 'range') ||
         target instanceof HTMLTextAreaElement ||
         target.isContentEditable);
 

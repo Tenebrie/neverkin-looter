@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, runCommand, test } from './fixtures.ts';
 
 const tick = (page: Page) => page.evaluate(() => window.game?.world.tick ?? 0);
 
@@ -171,4 +171,52 @@ test('the controls are behind a button of the menu', async ({ page }) => {
     await expect(page.locator('#menu')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#menu')).toBeHidden();
+});
+
+test('the settings set how loud the game is, and stay', async ({ page }, testInfo) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+    const menu = page.locator('#menu');
+    const slider = (name: string) => menu.locator('.slider', { hasText: name });
+    const open = async () => {
+        await page.keyboard.press('Escape');
+        await page.getByRole('button', { name: 'Settings' }).click();
+        await expect(slider('Effects')).toBeVisible();
+    };
+    await open();
+    await expect(slider('Volume').locator('.value')).toHaveText('70');
+    await expect(slider('Effects').locator('.value')).toHaveText('100');
+
+    // Dragged to the middle, and its stroke ends there.
+    const box = await slider('Effects').boundingBox();
+    if (!box) throw new Error('No slider');
+    const [left, y] = [box.x + box.width / 4, box.y + box.height / 2];
+    await page.mouse.move(left, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(slider('Effects').locator('.value')).toHaveText('50');
+    const stroke = await slider('Effects').locator('.stroke').boundingBox();
+    expect((stroke?.width ?? 0) / box.width).toBeCloseTo(0.5, 1);
+    // By keys too, which leaves the others alone.
+    await page.keyboard.press('ArrowLeft');
+    await expect(slider('Effects').locator('.value')).toHaveText('45');
+    await expect(slider('Surroundings').locator('.value')).toHaveText('100');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: testInfo.outputPath('settings.png') });
+    // Escape goes back from a slider as well.
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+
+    // What the terminal sets shows here.
+    await runCommand(page, 'volume 30');
+    await open();
+    await expect(slider('Volume').locator('.value')).toHaveText('30');
+    await page.reload();
+    await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+    await open();
+    await expect(slider('Effects').locator('.value')).toHaveText('45');
+    await expect(slider('Volume').locator('.value')).toHaveText('30');
 });

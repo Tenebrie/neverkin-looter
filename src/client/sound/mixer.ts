@@ -1,4 +1,5 @@
 import { createLoopPlayer } from './loopPlayer.ts';
+import type { VolumePart, Volumes } from './mixGraph.ts';
 import { COMPRESSOR, createMixGraph, toGain } from './mixGraph.ts';
 import { tunable } from '../tuning.ts';
 import type { Speaker, Voice } from './voices.ts';
@@ -56,10 +57,8 @@ export interface Mixer extends Speaker {
     readonly loaded: Promise<void>;
     /** What plays on and on, by the names of the files, and how loud. All others fade out. */
     setLoops(loops: ReadonlyMap<string, number>): void;
-    /** Of everything, from 0 to 1. It takes about this many seconds, or is at once. */
-    setVolume(volume: number, seconds?: number): void;
-    /** Of the music alone, on top of that. */
-    setMusicVolume(volume: number): void;
+    /** From 0 to 1. It takes about this many seconds, or is at once. */
+    setVolume(part: VolumePart, volume: number, seconds?: number): void;
     /** Where music goes in, once there is any. Undefined before `unlock`. */
     readonly music: AudioNode | undefined;
 }
@@ -68,11 +67,8 @@ export interface Mixer extends Speaker {
  * Plays sounds with the browser's audio. Each goes through its own loudness and place, and then through
  * the mix of all, see `createMixGraph`.
  */
-export function createMixer(
-    sounds: readonly string[],
-    volumes: { all: number; music: number },
-): Mixer {
-    volumes = { ...volumes };
+export function createMixer(sounds: readonly string[], initial: Readonly<Volumes>): Mixer {
+    const volumes = { ...initial };
     const buffers = new Map<string, AudioBuffer>();
     const nodes = new Map<Voice, { source: AudioBufferSourceNode; gain: GainNode }>();
     let context: AudioContext | undefined;
@@ -118,13 +114,9 @@ export function createMixer(
             graph?.setAmbience(toGain(ambience.value));
             loopPlayer?.set(loops);
         },
-        setVolume(volume, seconds) {
-            volumes.all = volume;
-            graph?.setVolume(volume, seconds);
-        },
-        setMusicVolume(volume) {
-            volumes.music = volume;
-            graph?.setMusicVolume(volume);
+        setVolume(part, volume, seconds) {
+            volumes[part] = volume;
+            graph?.setVolume(part, volume, seconds);
         },
         get music() {
             return graph?.music;
@@ -200,7 +192,6 @@ export const createSilentMixer = (): Mixer => ({
     unlock() {},
     setLoops() {},
     setVolume() {},
-    setMusicVolume() {},
     getSeconds: () => 0.3,
     start() {},
     change() {},

@@ -123,7 +123,7 @@ document.body.append(
         { className: 'top' },
         make('strong', {}, 'Sound workshop'),
         make('label', { className: 'in-fight' }, inFight, 'A fight in the background'),
-        make('span', { className: 'about' }, `Volume ${page.volume}, as in the game`),
+        make('span', { className: 'about' }, `Volume ${page.getVolume('all')}, as in the game`),
         said,
     ),
     make(

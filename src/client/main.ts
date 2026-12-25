@@ -248,6 +248,11 @@ const menu = createMenu(document.body, {
     // Not only the connection, as the server may run another build by now.
     onPlayHere: () => window.location.reload(),
     onSkills: () => openSkills(),
+    getSound: () => ({
+        getVolume: (part) => sound.getVolume(part),
+        setVolume: (part, percent) => sound.setVolume(part, percent),
+        playSample: () => sound.playOwn('bladeHit'),
+    }),
 });
 const characterStage = createCharacterStage(content);
 const characterScreen = createCharacterScreen(document.body, content, {
@@ -809,7 +814,7 @@ function runFrame(time: number) {
         (actor) => actor.id === player?.id || !isPlayer(content, actor),
     );
     const isPaused = paused || (menu.isOpen && isAlone);
-    sound.setAside(isPaused || !player || cardTable.isOpen);
+    sound.setAside((isPaused && !menu.isAtSettings) || !player || cardTable.isOpen);
     profiler.begin('panels');
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,

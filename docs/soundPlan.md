@@ -148,7 +148,7 @@ whether the method works, before there is any system to regret.
   heard in several situations and adjusted. `CLAUDE.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
-  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. `volume` in the terminal sets the loudness.
+  counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. The menu's settings set the loudness of everything, of effects and of the surroundings, and `volume` in the terminal that of everything. Music gets a slider once the game plays any.
 - The `soundEngineer` agent measures the mix.
 - Browsers that a script controls play nothing. Tests read `window.game.sound.counts` instead.
 

@@ -7,6 +7,7 @@ import type { CueName } from './cues.ts';
 import { CUES } from './cues.ts';
 import type { HeardSound } from './lastHeard.ts';
 import { createLastHeard } from './lastHeard.ts';
+import type { VolumeControl } from './pageMixer.ts';
 import { createPageMixer } from './pageMixer.ts';
 import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
@@ -21,7 +22,7 @@ export interface CandidateStatus extends SoundOpinion {
 }
 
 /** All that is heard of the game. */
-export interface GameSound {
+export interface GameSound extends VolumeControl {
     /** Call once for every frame that is shown, with where the camera looks. */
     hear(frame: HeardFrame, focus: Vec2): void;
     /** For another world, whose ids mean something else. */
@@ -30,8 +31,6 @@ export interface GameSound {
     play(cue: CueName): Promise<string[]>;
     /** Plays one sound of a cue on its own, to be sure which one it is. */
     playAlone(cue: CueName, sound: string): void;
-    /** From 0 to 100, kept in this browser. */
-    volume: number;
     /** Plays a cue of something that we did in a menu, right where we are. */
     playOwn(cue: CueName): void;
     /** Fades out while the game rests, or something else has the player's ears, such as the card table. */
@@ -122,12 +121,8 @@ export function createGameSound(
             lastHeard.add(heard, gameTime);
         },
         playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
-        get volume() {
-            return page.volume;
-        },
-        set volume(wanted) {
-            page.volume = wanted;
-        },
+        getVolume: (part) => page.getVolume(part),
+        setVolume: (part, percent) => page.setVolume(part, percent),
         setAside: (isAside) => page.setAside(isAside),
         listHeard: () => lastHeard.list(gameTime),
         listCandidates: (cue) =>

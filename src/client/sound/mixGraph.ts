@@ -14,6 +14,11 @@ const MAKE_UP = 2;
 /** Turns the last peaks down before they would clip: 20 dB more in are 1 dB more out. */
 const LIMITER = { threshold: -6, ratio: 20, knee: 0, attack: 0.001, release: 0.12 };
 
+/** What has a volume of its own: `all` is on top of the others, and `ambience` is what a place sounds like. */
+export type VolumePart = 'all' | 'effects' | 'ambience' | 'music';
+/** From 0 to 1. */
+export type Volumes = Record<VolumePart, number>;
+
 /** Finished tracks are far louder than effects, so music goes in quieter by this many dB. */
 const MUSIC_TRIM = -12;
 
@@ -49,24 +54,33 @@ export const toGain = (decibels: number): number => 10 ** (decibels / 20);
 
 /**
  * The way of all sound to the player's ears. Effects go in `front`, or in the `rest`, which can be
- * ducked, and then through a compressor. `music` has a volume of its own and is ducked a little along
- * with them. Effects also go into the `room` around them, which is off until `setRoom`. One limiter is for all, and last comes the volume, which so doesn't change the mix.
+ * ducked, and then through a compressor. `music` is ducked a little along
+ * with them. Effects also go into the `room` around them, which is off until `setRoom`. Each part then has its volume. One limiter is for all, and last comes the volume of all. So no volume
+ * changes how the effects are mixed.
  *
  * Imports nothing, as a game test runs it by itself.
  */
-export function createMixGraph(context: BaseAudioContext, volumes: { all: number; music: number }) {
+export function createMixGraph(context: BaseAudioContext, volumes: Readonly<Volumes>) {
     const front = new GainNode(context, { gain: toGain(MAKE_UP) });
     const rest = new GainNode(context);
     const music = new GainNode(context);
-    const musicVolume = new GainNode(context, { gain: volumes.music * toGain(MUSIC_TRIM) });
+    /** How loud each part is at a volume of 1. */
+    const trims: Readonly<Volumes> = { all: 1, effects: 1, ambience: 1, music: toGain(MUSIC_TRIM) };
+    const createVolume = (part: VolumePart) =>
+        new GainNode(context, { gain: volumes[part] * trims[part] });
+    const levels = {
+        all: createVolume('all'),
+        effects: createVolume('effects'),
+        ambience: createVolume('ambience'),
+        music: createVolume('music'),
+    };
     const ambience = new GainNode(context);
     const limiter = new DynamicsCompressorNode(context, LIMITER);
-    const out = new GainNode(context, { gain: volumes.all });
     const effects = new DynamicsCompressorNode(context, COMPRESSOR);
-    rest.connect(front).connect(effects).connect(limiter);
-    music.connect(musicVolume).connect(limiter);
-    ambience.connect(limiter);
-    limiter.connect(out).connect(context.destination);
+    rest.connect(front).connect(effects).connect(levels.effects).connect(limiter);
+    music.connect(levels.music).connect(limiter);
+    ambience.connect(levels.ambience).connect(limiter);
+    limiter.connect(levels.all).connect(context.destination);
 
     let room: { input: GainNode; share: GainNode } | undefined;
     let roomShare = 0;
@@ -90,8 +104,8 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         /** What a place sounds like by itself. Nothing ducks it, as it is what everything else is heard over. */
         ambience,
         setAmbience: (volume: number) => void change(ambience, volume),
-        setVolume: (volume: number, seconds?: number) => void change(out, volume, seconds),
-        setMusicVolume: (volume: number) => void change(musicVolume, volume * toGain(MUSIC_TRIM)),
+        setVolume: (part: VolumePart, volume: number, seconds?: number) =>
+            void change(levels[part], volume * trims[part], seconds),
         /** Other settings than `COMPRESSOR`, and how much others are ducked, from 0 for never to 1. */
         tune(settings: Readonly<typeof COMPRESSOR>, duckingShare: number): void {
             ducking = duckingShare;
@@ -116,7 +130,7 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
                 const delay = new DelayNode(context, { delayTime: ROOM.delay });
                 const answer = new ConvolverNode(context, { buffer: createRoomAnswer(context) });
                 input.connect(highs).connect(delay).connect(answer);
-                answer.connect(share).connect(limiter);
+                answer.connect(share).connect(levels.effects);
             }
             change(room.share, wanted);
         },

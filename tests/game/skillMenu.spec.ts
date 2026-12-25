@@ -117,6 +117,7 @@ test('the skills keep their paint while a report is written, and scroll no furth
     await start(page, game);
     await page.keyboard.press('KeyK');
     const list = page.locator('#skill-menu .list');
+    await expect(list).toBeVisible();
     const { x, y } = await middleOf(list);
     await page.mouse.move(x, y);
     await page.mouse.wheel(0, 9000);

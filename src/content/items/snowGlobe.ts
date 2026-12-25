@@ -9,6 +9,8 @@ export const snowGlobe = defineMemento(
         flavor: 'Shake it, and something settles. It is never what was there before.',
         image: {
             alt: 'A snow globe: a round clear glass ball on a thick dark red wooden base. Inside, a tiny lighthouse on a rock stands in swirling white snow, with a teal glow.',
+            style: 'facetedFantasy',
+            seed: 3,
             size: 512,
         },
     },

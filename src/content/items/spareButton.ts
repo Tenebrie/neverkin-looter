@@ -9,7 +9,7 @@ export const spareButton = defineAffixAdder({
     effect: 'Adds a random affix to a magic item. The third one makes it rare.',
     flavor: 'It came in a tiny bag with something else. It has decided that this is the something else.',
     image: {
-        alt: 'One large round coat button with four holes, seen from the front. It is dark blue and glossy, with a thick raised rim, and a loop of loose yellow thread runs through its holes.',
+        alt: 'One large round coat button with four holes, seen from the front. It is bright sky blue and glossy, with a thick raised rim, and yellow thread is sewn through its holes. It floats in the air, without any shadow.',
         size: 512,
     },
     on: 'magic',

@@ -9,6 +9,8 @@ export const participationTrophy = defineAffixAdder({
     flavor: 'The Bloom has never seen anyone lose. It thinks that this is what they are for.',
     image: {
         alt: 'A small, cheap golden plastic trophy cup with two big round handles, on a square black base. The gold paint is shiny and a little worn at the edges, and the cup leans slightly to one side.',
+        style: 'facetedFantasy',
+        seed: 2,
         size: 512,
     },
     on: 'rare',

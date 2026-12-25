@@ -18,10 +18,12 @@ export const spiritLevel = defineMemento(
     {
         name: 'Spirit Level',
         icon: 'M1 7 L23 7 L23 17 L1 17 Z M7 9.5 L17 9.5 L17 14.5 L7 14.5 Z M10.5 10.5 L13.5 10.5 L13.5 13.5 L10.5 13.5 Z',
-        effect: 'All other affixes of an item become as good a roll as the one of your choice.',
+        effect: 'Copies how well an affix of your choice rolled to all others. If it has its highest value, so do they. If it has its lowest, so do they.',
         flavor: 'It was made to keep shelves straight. The Bloom read the name, and took it at its word.',
         image: {
             alt: 'A short, thick bubble spirit level, the tool of a carpenter, lying slightly tilted: a chunky bright yellow bar with a big glass vial in its middle, full of glowing green liquid with one round air bubble.',
+            style: 'facetedFantasy',
+            seed: 3,
             size: 512,
         },
     },

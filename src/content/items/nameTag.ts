@@ -7,6 +7,8 @@ export const nameTag = defineAffixAdder({
     flavor: 'It asks everything it meets who it is, and believes the answer.',
     image: {
         alt: 'A plain name badge for a visitor, standing upright: a wide white rectangular card in a clear plastic holder, with a thick bright blue band along its top edge, and a metal clip on top. The card is empty.',
+        style: 'facetedFantasy',
+        seed: 2,
         size: 512,
     },
     on: 'common',

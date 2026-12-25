@@ -7,6 +7,8 @@ export const birthdayCandle = defineAffixAdder({
     flavor: 'It grants wishes, but nobody told it whose.',
     image: {
         alt: 'A single short, thick birthday cake candle standing upright, with orange and white spiral stripes. A big warm teardrop flame burns on its wick, and melted wax runs down its side.',
+        style: 'facetedFantasy',
+        seed: 1,
         size: 512,
     },
     on: 'legendary',

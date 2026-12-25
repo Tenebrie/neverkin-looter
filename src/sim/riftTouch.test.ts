@@ -9,6 +9,9 @@ import { createWorld, populateRoom, spawnActor } from './world.ts';
 
 const still = { x: 0, y: 0 };
 const gate = { x: 8, y: 0 };
+/** Two that overlap hear someone in the same spot. */
+const spot = { at: { x: 0, y: 0 }, width: 4, depth: 4 };
+
 const content: Content = {
     room: {
         ...{ width: 40, height: 40 },
@@ -33,8 +36,8 @@ const content: Content = {
         stone: { reach: 3, interact: (ctx) => ctx.openRift() },
         gate: { reach: 1, touch: (ctx) => ctx.enterRift() },
         exit: { reach: 1, touch: (ctx) => ctx.goHome() },
-        low: { reach: 2, touch: 'noticed' },
-        high: { reach: 2, touch: 'noticed' },
+        low: { touch: { noticesIn: [spot] } },
+        high: { touch: { noticesIn: [spot] } },
     },
     rift: {
         portal: { kind: 'gate', position: gate },

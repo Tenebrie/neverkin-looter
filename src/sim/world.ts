@@ -65,6 +65,8 @@ export interface World {
      * `getOpenRiftLevel`, which also knows where it begins.
      */
     openRiftLevel?: number;
+    /** How many rifts have closed since the server started. None yet, if missing. */
+    riftsClosed?: number;
     /**
      * What each player has in the town, see `Actor.account`. Replaced, never changed. Clients only hear
      * about their own. None yet, if missing.

@@ -112,11 +112,32 @@ export interface TownspersonModel extends StillModelBase {
     who: TownspersonName;
 }
 
+/** A rectangle on the ground, from wherever it belongs to. */
+export interface GroundRect {
+    readonly at: Readonly<{ x: number; y: number }>;
+    /** Along x. */
+    readonly width: number;
+    /** Along y. */
+    readonly depth: number;
+}
+
+/** What a frog sings in one tune, in semitones above the lowest note of the choir. */
+export interface FrogPart {
+    /** For someone on their way east, and for anyone who only stands there. */
+    readonly there: number;
+    /** For someone on their way back west. */
+    readonly back: number;
+}
+
 /** A frog who sings. */
 export interface FrogModel extends StillModelBase {
     name: 'frog';
-    /** What it sings, in semitones above the lowest of them. */
-    note: number;
+    /** How low its voice is, in semitones above the lowest of them. The lower, the larger the frog. */
+    voice: number;
+    /** What it sings in each tune of the choir, which takes up the next one after every rift. */
+    parts: readonly FrogPart[];
+    /** Where somebody has to walk for it to sing, from where it sits. */
+    hears: readonly GroundRect[];
 }
 
 /** Anything that stands still: props, and entities that aren't actors. */

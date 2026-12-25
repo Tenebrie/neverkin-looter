@@ -17,8 +17,6 @@ const BOW_TIE = shade(0xb04a4a);
 
 /** How large the lowest voice is, and how much smaller each semitone above it makes them. */
 const SIZE = { lowest: 1.15, perNote: 0.035 };
-/** Where somebody who makes it sing is: ahead of it, and no further aside than halfway to the next one. */
-const STAGE = { ahead: 2.9, aside: 0.57 };
 /** How long a note takes, in seconds. */
 const NOTE = 0.7;
 /** The furthest it turns to look at somebody, in radians, and from how far. */
@@ -107,20 +105,24 @@ const createPad = () =>
         { start: 0, end: 0 },
     );
 
-/** A frog who sings when our character walks past, and watches them come. The lower its note, the larger. */
-export const frog: BuildModel<FrogModel> = ({ note, color }, random, { createMaterial }) => {
+/** A frog who sings when our character walks past, and watches them come. The lower its voice, the larger. */
+export const frog: BuildModel<FrogModel> = (
+    { voice: pitch, hears, color },
+    random,
+    { createMaterial },
+) => {
     const painted = createMaterial(0xffffff);
     painted.vertexColors = true;
     const [pad, singer] = [new THREE.Group(), new THREE.Group()];
     const throat = new THREE.Mesh(createThroat(), painted);
     throat.position.set(0.36, 0.26, 0);
-    singer.add(new THREE.Mesh(createBody(shade(color), note === 0), painted), throat);
+    singer.add(new THREE.Mesh(createBody(shade(color), pitch === 0), painted), throat);
     singer.position.y = 0.03;
     pad.add(new THREE.Mesh(createPad(), painted), singer);
     pad.traverse((one) => {
         if (one instanceof THREE.Mesh) one.castShadow = one.receiveShadow = true;
     });
-    pad.scale.setScalar(SIZE.lowest - SIZE.perNote * note);
+    pad.scale.setScalar(SIZE.lowest - SIZE.perNote * pitch);
     // It is made to look along x, and everything that is placed faces south.
     const object = new THREE.Group();
     object.rotation.y = -Math.PI / 2;
@@ -141,7 +143,11 @@ export const frog: BuildModel<FrogModel> = ({ note, color }, random, { createMat
                 object.updateWorldMatrix(true, false);
                 object.worldToLocal(focusHere.set(focus.x, 0, focus.y));
                 const { x, z } = focusHere;
-                const isHere = x > -0.2 && x < STAGE.ahead && Math.abs(z) < STAGE.aside;
+                // Ahead of it is south, and its right is west.
+                const isHere = hears.some(
+                    ({ at, width, depth }) =>
+                        Math.abs(-z - at.x) <= width / 2 && Math.abs(x - at.y) <= depth / 2,
+                );
                 if (isHere && !wasHere) sangAt = clock;
                 wasHere = isHere;
 

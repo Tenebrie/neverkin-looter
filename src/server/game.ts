@@ -215,6 +215,8 @@ interface Player extends Seat {
     rift: Rift | null;
     /** As last sent, or 1, which clients start from. */
     openRiftLevel: number;
+    /** As last sent, or 0, which clients start from. */
+    riftsClosed: number;
     /** As last sent, if ever. */
     handling?: World['handling'];
     /** The smallest backlog during the current window, and how many ticks of it remain. */
@@ -766,6 +768,7 @@ export function createGame(
             missed: events.length,
             rift: null,
             openRiftLevel: 1,
+            riftsClosed: 0,
             lowestBacklog: Infinity,
             windowLeft: BACKLOG_WINDOW,
             excess: 0,
@@ -939,7 +942,16 @@ export function createGame(
 
         if (!changed && (paused || world.tick % SNAPSHOT_TICKS !== 0)) return;
         changed = false;
-        const { tick, rift, plainEntities, drops, ties, accounts, handling } = world;
+        const {
+            tick,
+            rift,
+            plainEntities,
+            drops,
+            ties,
+            accounts,
+            handling,
+            riftsClosed = 0,
+        } = world;
         const openRiftLevel = getOpenRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
@@ -956,6 +968,10 @@ export function createGame(
             if (player.openRiftLevel !== openRiftLevel) {
                 player.openRiftLevel = openRiftLevel;
                 sendJson(player, { type: 'openRiftLevel', level: openRiftLevel });
+            }
+            if (player.riftsClosed !== riftsClosed) {
+                player.riftsClosed = riftsClosed;
+                sendJson(player, { type: 'riftsClosed', count: riftsClosed });
             }
             if (player.handling !== handling) {
                 player.handling = handling;

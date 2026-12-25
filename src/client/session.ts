@@ -54,6 +54,7 @@ export interface Session {
         | 'ties'
         | 'rift'
         | 'openRiftLevel'
+        | 'riftsClosed'
         | 'accounts'
         | 'handling'
     >;
@@ -323,6 +324,10 @@ export function createSession(
         }
         if (message.type === 'openRiftLevel') {
             world.openRiftLevel = message.level;
+            return;
+        }
+        if (message.type === 'riftsClosed') {
+            world.riftsClosed = message.count;
             return;
         }
         if (message.type === 'handling') {

@@ -102,7 +102,7 @@ beforeEach(() => {
 /** What is heard in one frame. */
 function hear(frame: Partial<HeardFrame>): string[] {
     heard.length = 0;
-    const nothing = { events: [], drops: [], items: [], rift: null, time: 0 };
+    const nothing = { events: [], drops: [], items: [], rift: null, riftsClosed: 0, time: 0 };
     triggers.update({ ...nothing, actors: world.actors, self: self.id, ...frame });
     return [...heard];
 }

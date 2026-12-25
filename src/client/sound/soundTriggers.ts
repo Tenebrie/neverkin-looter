@@ -17,6 +17,7 @@ import { getSkillSpeed } from '../../sim/actorStats.ts';
 import type { CueName, Cues, Importance } from './cues.ts';
 import { CUES } from './cues.ts';
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
+import { getFrogNote } from './frogNote.ts';
 import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
@@ -54,6 +55,8 @@ export interface HeardFrame {
     items: readonly ItemDrop[];
     /** The one that is open, whose ground sounds different from the town's. */
     rift: Rift | null;
+    /** See `World.riftsClosed`. */
+    riftsClosed: number;
     /** Of the view, in ticks. */
     time: number;
     /** Our own player. */
@@ -188,6 +191,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         self: number,
         player: Actor | undefined,
         find: (id: number) => Actor | undefined,
+        riftsClosed: number,
     ) => {
         if (event.type === 'hit') hearHit(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
@@ -213,7 +217,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         } else if (event.type === 'use') {
             const { model } = content.entities?.[event.kind] ?? {};
             const importance = event.actor === self ? 'own' : 'friend';
-            if (model?.name === 'frog') onCue('frogNote', importance, event.position, model.note);
+            if (model?.name === 'frog') {
+                const note = getFrogNote(model, riftsClosed, find(event.actor)?.velocity);
+                onCue('frogNote', importance, event.position, note);
+            }
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
             onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);
@@ -275,11 +282,11 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
 
     return {
         /** Call once for every frame that is shown. */
-        update({ events, actors, drops, items, rift, time, self }: HeardFrame): void {
+        update({ events, actors, drops, items, rift, riftsClosed, time, self }: HeardFrame): void {
             const player = actors.find(({ id }) => id === self);
             const find = (id: number) =>
                 actors.find((actor) => actor.id === id) ?? before.find((actor) => actor.id === id);
-            for (const event of events) hearEvent(event, self, player, find);
+            for (const event of events) hearEvent(event, self, player, find, riftsClosed);
             for (const actor of actors) {
                 hearSwing(actor, self);
                 if (getActorDef(content, actor).team === 'monsters') hearWindup(actor, player);

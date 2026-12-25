@@ -851,6 +851,7 @@ function frame(time: number) {
             drops: dropViews.drops,
             items: drops,
             rift,
+            riftsClosed: session.world.riftsClosed ?? 0,
             time: shownTime,
         };
         sound.hear({ ...heard, self: player.id }, focus);

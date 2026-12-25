@@ -1,6 +1,6 @@
 import type { Content } from './content.ts';
 import { findActorDefOfKind } from './content.ts';
-import type { Model, StillModel } from './models.ts';
+import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
 import type { EntityVfx } from './vfx.ts';
@@ -121,10 +121,10 @@ export interface AnyEntityDef {
      */
     interact?: ((ctx: EntityContext) => void) | Talk;
     /**
-     * What happens when a player walks into its reach. Walks to somewhere else keep out of it, unless they are
-     * only `noticed`, which is told to everyone as using it is, to be seen and heard.
+     * What happens when a player walks into its reach. Walks to somewhere else keep out of it. Or where players
+     * are only noticed, which is told to everyone as using it is, to be seen and heard.
      */
-    touch?: ((ctx: EntityContext) => void) | 'noticed';
+    touch?: ((ctx: EntityContext) => void) | { readonly noticesIn: readonly GroundRect[] };
 }
 
 /** Everything about a kind of entity that isn't an actor. Those have an `ActorDef`. */
@@ -212,6 +212,35 @@ export function findEntityInReach(
     plainEntities.forEach(consider);
     for (const actor of actors) if (actor.id !== id && actor.health > 0) consider(actor);
     return best;
+}
+
+/** Whether a point, as seen from what a rectangle belongs to, is in it. */
+export const isInRect = ({ at, width, depth }: GroundRect, x: number, y: number): boolean =>
+    Math.abs(x - at.x) <= width / 2 && Math.abs(y - at.y) <= depth / 2;
+
+/** What a player has walked into, see `AnyEntityDef.touch`. */
+export function findTouched(
+    content: Content,
+    world: Pick<World, 'plainEntities' | 'actors'>,
+    player: Pick<Actor, 'id' | 'position'>,
+): { entity: Entity; def: AnyEntityDef } | undefined {
+    const inReach = findEntityInReach(
+        content,
+        world,
+        player,
+        ({ touch }) => typeof touch === 'function',
+    );
+    if (inReach) return inReach;
+    for (const entity of world.plainEntities) {
+        const def = getEntityDef(content, entity.kind);
+        if (typeof def.touch !== 'object') continue;
+        const [x, y] = [
+            player.position.x - entity.position.x,
+            player.position.y - entity.position.y,
+        ];
+        if (def.touch.noticesIn.some((rect) => isInRect(rect, x, y))) return { entity, def };
+    }
+    return undefined;
 }
 
 const isSameScreen = (one: Screen, other: Screen): boolean =>

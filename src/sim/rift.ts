@@ -10,7 +10,7 @@ import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
-import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
+import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './entities.ts';
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
@@ -158,11 +158,9 @@ export function createRifts(
     };
     if (world.rift) world.rift = completeRift(world.rift);
 
-    const findTouched = (actor: Actor) =>
-        findEntityInReach(content, world, actor, ({ touch }) => touch !== undefined);
     /** Entities that appear around players, or that players appear in, don't count as walked into. */
     const getUsedTo = (actor: Actor) => {
-        const id = findTouched(actor)?.entity.id;
+        const id = findTouched(content, world, actor)?.entity.id;
         if (id === undefined) touching.delete(actor.id);
         else touching.set(actor.id, id);
     };
@@ -229,6 +227,7 @@ export function createRifts(
         );
         world.drops = world.drops.filter(({ position }) => !isInside(rift.dungeon, position));
         world.rift = null;
+        world.riftsClosed = (world.riftsClosed ?? 0) + 1;
         world.returnTo = {};
     };
 
@@ -324,7 +323,7 @@ export function createRifts(
 
         /** Call after a player has moved. */
         touch(actor: Actor): void {
-            const now = findTouched(actor);
+            const now = findTouched(content, world, actor);
             if (now?.entity.id === touching.get(actor.id)) return;
             if (!now) {
                 touching.delete(actor.id);

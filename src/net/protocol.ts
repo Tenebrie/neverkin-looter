@@ -154,6 +154,8 @@ export type ServerMessage =
     | { type: 'riftStatus'; status: RiftStatus }
     /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
     | { type: 'openRiftLevel'; level: number }
+    /** See `World.riftsClosed`, when it isn't 0 or has changed. */
+    | { type: 'riftsClosed'; count: number }
     /** See `World.handling`, when it has changed. */
     | { type: 'handling'; handling: Handling }
     /** The name a report is kept under, or null if it wasn't kept. */

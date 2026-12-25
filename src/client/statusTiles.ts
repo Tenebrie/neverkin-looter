@@ -18,26 +18,41 @@ export interface TilePlace {
     row: 'status' | 'buildUp' | 'alone';
 }
 
+/** Seconds that a column stays empty for whoever had it, in case they come back. */
+const KEPT_SECONDS = 5;
+
 /**
- * Gives every buff a column that it shares with its buildup. Columns keep their order for as long as either of the
- * two is there, so that a tile never jumps when the buildup breaks out.
+ * Gives every buff a column that it shares with its buildup. No tile ever moves while it is there: a column that is
+ * empty stays so until something new takes it. Once nothing is left at all, they start over.
  */
 export function createTileColumns(content: Content) {
-    let columns: BuffName[] = [];
+    let columns: { status: BuffName; seenAt: number }[] = [];
     const pairs = new Set(
         Object.keys(content.buffs ?? {}).flatMap((name) => getOutcome(content, name) ?? []),
     );
-    const getColumn = (buff: BuffName) => getOutcome(content, buff) ?? buff;
+    const findColumn = (status: BuffName, time: number): number => {
+        const own = columns.findIndex((column) => column.status === status);
+        if (own >= 0) return own;
+        const empty = columns.findIndex(({ seenAt }) => time - seenAt > KEPT_SECONDS);
+        return empty >= 0 ? empty : columns.length;
+    };
     return {
-        place(buffs: readonly BuffName[]): Map<BuffName, TilePlace> {
-            const wanted = new Set(buffs.map(getColumn));
-            const kept = columns.filter((name) => wanted.has(name));
-            columns = [...kept, ...[...wanted].filter((name) => !kept.includes(name))];
+        /** Call it every frame, with a time in seconds. */
+        place(buffs: readonly BuffName[], time: number): Map<BuffName, TilePlace> {
+            if (buffs.length === 0) columns = [];
+            const shown = buffs.map((buff) => ({
+                buff,
+                status: getOutcome(content, buff) ?? buff,
+            }));
+            // First those that have a column, so that nobody new takes it.
+            for (const column of columns)
+                if (shown.some(({ status }) => status === column.status)) column.seenAt = time;
             return new Map(
-                buffs.map((buff) => {
-                    const status = getColumn(buff);
+                shown.map(({ buff, status }) => {
+                    const column = findColumn(status, time);
+                    columns[column] = { status, seenAt: time };
                     const row = status !== buff ? 'buildUp' : pairs.has(buff) ? 'status' : 'alone';
-                    return [buff, { column: columns.indexOf(status) + 1, row }];
+                    return [buff, { column: column + 1, row }];
                 }),
             );
         },

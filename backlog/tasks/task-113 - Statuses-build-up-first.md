@@ -30,6 +30,8 @@ From the user (2026-12-25): no status on the first hit. All go through a buildup
 - Cold and what takes away control work as before: their buildup is locked while the effect lasts.
 - Static fills more slowly, and its lightning uses the spell power of everyone who filled it.
 - A buildup's icon is right under the icon of what it leads to. Every number shows, also above 9.
+- Icons never move while they are there. An empty place waits 5 s for whoever had it.
+- The target dummy has 200 health, as Dazed, Chilled and Poisoned go by the share of health that a hit takes.
 - Regeneration still starts at the first hit, as it helps.
 
 On the branch `status-buildup`, to be tried before it goes into `dev`. All numbers are first guesses.

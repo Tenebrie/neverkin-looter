@@ -94,6 +94,12 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 .sort(
                     (a, b) => Number(a.isNext) - Number(b.isNext) || a.name.localeCompare(b.name),
                 );
+            const isInOrb = (name: string) =>
+                ['card', 'nextCard', 'gauge'].includes(getBuffDef(content, name).tile ?? '');
+            const places = columns.place(
+                visible.map(({ name }) => name).filter((name) => !isInOrb(name)),
+                performance.now() / 1000,
+            );
             const state = visible.map((buff) => Object.values(buff).join()).join(';');
             if (state === shown) return hand;
             shown = state;
@@ -108,11 +114,6 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 [resources, []],
                 [others, []],
             ]);
-            const isInOrb = (name: string) =>
-                ['card', 'nextCard', 'gauge'].includes(getBuffDef(content, name).tile ?? '');
-            const places = columns.place(
-                visible.map(({ name }) => name).filter((name) => !isInOrb(name)),
-            );
             for (const { name, stacks, secondsLeft, isWaiting } of visible) {
                 const {
                     tile: kind,

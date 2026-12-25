@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
+import { getMaxHealth } from '../../sim/actorStats.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { createSimulation } from '../../sim/simulation.ts';
@@ -67,7 +68,7 @@ describe('target dummy', () => {
         expect(unit).toBe('dps');
         expect(Number(value)).toBeGreaterThanOrEqual(40);
         expect(Number(value)).toBeLessThanOrEqual(42);
-        expect(dummy.health).toBe(1);
+        expect(dummy.health).toBe(getMaxHealth(content, dummy));
     });
 
     it('falls for 3 seconds without a hit, then starts over', async () => {

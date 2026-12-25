@@ -454,7 +454,10 @@
             /* Each status with its buildup right under it, see `statusTiles.ts`. */
             #target .passing:not([hidden]) {
                 display: grid;
+                /* Both rows and the left end stay where they are, whatever comes and goes. */
+                grid-template-rows: 30px 30px;
                 grid-auto-columns: 30px;
+                justify-content: start;
             }
             #target .passing [data-row] {
                 grid-row: 1;
@@ -1142,7 +1145,8 @@
             /* As over a target, but from the bottom up, so that what has no buildup stays where it is. */
             #buffs {
                 display: grid;
-                grid-auto-columns: 30px;
+                grid-template-rows: 32px 32px;
+                grid-auto-columns: 32px;
                 justify-content: start;
                 gap: 6px;
             }

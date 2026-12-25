@@ -27,7 +27,8 @@ export const targetDummy = defineActor({
     invulnerable: true,
     moveSpeed: 0,
     acceleration: 0,
-    maxHealth: 1,
+    // It never loses any, but how fast it is dazed, frozen or poisoned goes by it. Twice a brute's.
+    maxHealth: 200,
     skills: [],
 
     memory: noFight,

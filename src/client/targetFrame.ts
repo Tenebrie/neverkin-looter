@@ -207,12 +207,18 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     /** What it has for a while, such as Frozen or Pinned. */
     const passing = create('guards passing', frame);
     const passingTiles = new Map<string, HTMLElement>();
-    const columns = createTileColumns(content);
+    let columns = createTileColumns(content);
+    /** Whose columns those are. */
+    let columnsOf: number | undefined;
     /** By the keyword, and kept while it changes, so that an explanation under the pointer stays. */
     const tiles = new Map<string, HTMLElement>();
     let shown = '';
 
     const describe = (actor: Actor) => {
+        if (columnsOf !== actor.id) {
+            columnsOf = actor.id;
+            columns = createTileColumns(content);
+        }
         const def = getActorDef(content, actor);
         const stats = getStats(content, actor);
         // What weapons deal is what players expect.
@@ -247,7 +253,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const passes = seconds !== undefined || breaksOutOf !== undefined;
             return passes && called !== undefined && icon !== undefined;
         });
-        const places = columns.place(passingBuffs);
+        const places = columns.place(passingBuffs, performance.now() / 1000);
         const conditions = passingBuffs.flatMap((buff) => {
             const def = getBuffDef(content, buff);
             const { name: called, maxStacks = 1 } = def;

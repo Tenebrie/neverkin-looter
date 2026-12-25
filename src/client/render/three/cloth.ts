@@ -10,6 +10,11 @@ const LEG = { width: 0.19, height: 0.13 };
 const CARRIED = 0.62;
 /** How far cloth slides or lifts from where it lies on something, in metres. Its weight keeps it there. */
 const LIFTED = 0.015;
+/**
+ * How much longer than at rest cloth gets, and how much where a leg pushes a drape out, so that it rises
+ * over a knee rather than being cut by it.
+ */
+const STRETCH = { usual: 1.04, overLeg: 1.5 };
 
 /** One row of a sheet around the body: its height, and how far it is from the middle. */
 export interface ClothRow {
@@ -186,6 +191,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             // What the wearer moves by is taken off in `update`, all at once.
             at.addScaledVector(velocity, step);
             at.addScaledVector(carried, -step);
+            let isOverLeg = false;
             for (const leg of legs) {
                 if (Math.abs(leg.y - at.y) > LEG.height) continue;
                 const aside = Math.abs((at.x - leg.x) * out.z - (at.z - leg.z) * out.x);
@@ -193,7 +199,9 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                 const least =
                     leg.x * out.x + leg.z * out.z + legRoom * (1 - (aside / LEG.width) ** 2);
                 const short = least - (at.x * out.x + at.z * out.z);
-                if (short > 0) at.addScaledVector(out, short);
+                if (short <= 0) continue;
+                isOverLeg = true;
+                at.addScaledVector(out, short);
             }
             // What holds it up is under it and inside it.
             if (place) {
@@ -206,7 +214,8 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             if (!above) return;
             one.subVectors(at, above.at);
             const now = one.length();
-            const wanted = Math.min(length * 1.04, Math.max(length * 0.8, now));
+            const most = place && isOverLeg ? STRETCH.overLeg : STRETCH.usual;
+            const wanted = Math.min(length * most, Math.max(length * 0.8, now));
             if (now > 0.0001) at.copy(above.at).addScaledVector(one, wanted / now);
             if (isLying) at.sub(rest).clampLength(0, LIFTED).add(rest);
         });

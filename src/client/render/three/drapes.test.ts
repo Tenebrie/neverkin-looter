@@ -60,8 +60,10 @@ function createWearer(name: GarmentName, create = createDryad) {
         return far && far.distance / size;
     };
     return {
-        move(speed: number, pose?: ActorView['pose']) {
-            body.position.x += speed * STEP;
+        /** `way` is where she goes, in radians from where she looks. */
+        move(speed: number, pose?: ActorView['pose'], way = 0) {
+            body.position.x += speed * STEP * Math.cos(way);
+            body.position.z += speed * STEP * Math.sin(way);
             sway?.((clock += STEP), STEP, 0, pose);
         },
         /**
@@ -92,6 +94,10 @@ function createWearer(name: GarmentName, create = createDryad) {
                 for (let x = -1; x < 0.3; x += 0.045)
                     for (const side of [-1, 1])
                         compare(new THREE.Vector3(x, y, 0), new THREE.Vector3(0, 0, side), false);
+            // Where her knees come up behind it.
+            for (const y of [0.76, 0.84, 0.92, 1])
+                for (let z = -0.24; z <= 0.24; z += 0.04)
+                    compare(new THREE.Vector3(0, y, z), new THREE.Vector3(1, 0, 0), false);
             // Around the waist, level.
             for (const y of [1.28, 1.32, 1.36])
                 for (let turn = -1.5; turn <= 1.5; turn += 0.25)
@@ -101,6 +107,16 @@ function createWearer(name: GarmentName, create = createDryad) {
                         true,
                     );
             return found;
+        },
+        /** From the waist down to the hem, straight ahead: how far out the cloth is, at each height. */
+        traceFront() {
+            body.updateMatrixWorld(true);
+            const line: { y: number; x: number }[] = [];
+            for (let y = 1.4; y > 0.5; y -= 0.05) {
+                const x = reach([cloth], new THREE.Vector3(0, y, 0), new THREE.Vector3(1, 0, 0));
+                if (x !== undefined) line.push({ y, x });
+            }
+            return line;
         },
     };
 }
@@ -121,16 +137,42 @@ it.each([
     },
 );
 
+it.each(['caparison', 'barding'] as const)(
+    'falls from the waist in one slope, without a shelf: %s',
+    (name) => {
+        const wearer = createWearer(name);
+        for (let frame = 0; frame < 60; frame++) wearer.move(0);
+        const line = wearer.traceFront();
+        const steps = line.slice(1).map(({ x }, index) => x - (line[index]?.x ?? x));
+        // Out by no more than it goes down, and never back in below something that stands out.
+        expect(Math.max(...steps)).toBeLessThan(0.06);
+        expect(Math.min(...steps)).toBeGreaterThan(-0.005);
+        // Close to the waist right under it.
+        for (const { x, y } of line.filter((one) => one.y > 1.2))
+            expect(x).toBeLessThan(0.17 + (1.44 - y) * 0.95);
+    },
+);
+
+it('hangs down to the middle of the forelegs, as low in front as at the sides', () => {
+    const wearer = createWearer('caparison');
+    for (let frame = 0; frame < 60; frame++) wearer.move(0);
+    const lowest = wearer.traceFront().at(-1)?.y ?? Infinity;
+    expect(lowest).toBeLessThan(0.8);
+    expect(lowest).toBeGreaterThan(0.6);
+});
+
 it.each([
-    ['caparison', 3],
-    ['caparison', 8],
-    ['caparison', -5],
-    ['barding', 8],
-] as const)('stays outside of a body that runs: %s at %s', (name, speed) => {
+    ['caparison', 3, 0],
+    ['caparison', 8, 0],
+    ['caparison', 5, Math.PI],
+    ['caparison', 5, 0.8],
+    ['caparison', 5, 1.6],
+    ['barding', 8, 0],
+] as const)('stays outside of a body that runs: %s at %s towards %s', (name, speed, way) => {
     const wearer = createWearer(name);
     for (let frame = 0; frame < 100; frame++) {
-        wearer.move(speed);
-        if (frame > 30 && frame % 6 === 0) expect(wearer.findClipping()).toEqual([]);
+        wearer.move(speed, undefined, way);
+        if (frame > 30 && frame % 3 === 0) expect(wearer.findClipping()).toEqual([]);
     }
     // As she stops, too.
     for (let frame = 0; frame < 6; frame++) {

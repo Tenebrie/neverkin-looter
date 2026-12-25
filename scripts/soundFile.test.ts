@@ -10,6 +10,7 @@ import {
     measureLoudness,
     measurePeak,
     readWav,
+    makeLoop,
     resample,
     trim,
     writeWav,
@@ -224,4 +225,33 @@ it('cuts away what leads up to a sudden sound, and leaves it to others', () => {
     const swelling = change(tone, (value, index) => (index < 0.15 * GAME_RATE ? 0.2 : 1) * value);
     expect(getSeconds(trim(swelling, true))).toBeCloseTo(0.26, 1);
     expect(getSeconds(trim(swelling))).toBeCloseTo(0.4, 1);
+});
+
+it('makes a loop whose end goes on where it begins', () => {
+    // A tone that doesn't fit into the loop a whole number of times, and gets louder.
+    const samples = Float32Array.from(
+        { length: 48_000 * 10 },
+        (_, index) => (0.1 + index / 1e7) * Math.sin(index / 37.3),
+    );
+    const { channels } = makeLoop({ rate: 48_000, channels: [samples] });
+    const [left = samples] = channels;
+    expect(channels).toHaveLength(2);
+    expect(left.length).toBeLessThan(samples.length);
+    const steepest = Math.max(
+        ...left.slice(1, 9000).map((value, i) => Math.abs(value - (left[i] ?? 0))),
+    );
+    expect(Math.abs((left[0] ?? 0) - (left.at(-1) ?? 0))).toBeLessThanOrEqual(steepest * 1.5);
+});
+
+it('makes loops of the calmest stretch, as a knock would come round every time', () => {
+    const samples = Float32Array.from({ length: 1000 * 60 }, (_, index) =>
+        index === 5000 ? 0.9 : 0.1 * Math.sin(index / 3),
+    );
+    const [left = samples] = makeLoop({ rate: 1000, channels: [samples] }).channels;
+    const getPeak = (from: number) =>
+        left
+            .slice(from * 48_000, (from + 9) * 48_000)
+            .reduce((most, value) => Math.max(most, Math.abs(value)), 0);
+    const [peak, later] = [getPeak(0), getPeak(9)];
+    expect(peak / later).toBeCloseTo(1, 1);
 });

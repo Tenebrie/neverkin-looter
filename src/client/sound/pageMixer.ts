@@ -4,6 +4,9 @@ import { createMixer, createSilentMixer } from './mixer.ts';
 /** The sounds that were there when the client was built, see `rsbuild.config.ts`. */
 declare const SOUND_FILES: readonly string[];
 
+/** Loops of places are long, so each is loaded only where it is heard. */
+const isLoop = (sound: string) => sound.startsWith('ambience-');
+
 const VOLUME_STORED_AS = 'entailorment-volume';
 const USUAL_VOLUME = 70;
 
@@ -36,7 +39,10 @@ export function createPageMixer(): PageMixer {
     const isSilent = navigator.webdriver;
     const mixer = isSilent
         ? createSilentMixer()
-        : createMixer(SOUND_FILES, { all: toLoudness(volume), music: 1 });
+        : createMixer(
+              SOUND_FILES.filter((sound) => !isLoop(sound)),
+              { all: toLoudness(volume), music: 1 },
+          );
     const applyVolume = () => mixer.setVolume(isAside ? 0 : toLoudness(volume));
 
     // Before anything that keeps presses to itself.

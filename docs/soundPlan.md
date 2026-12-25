@@ -143,8 +143,10 @@ whether the method works, before there is any system to regret.
   at once. `?renderer=flat` has no feet, and goes by the distance.
 - All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. What is
   further away is quieter, duller, and has more of the room.
-- The `soundEngineer` agent measures the mix. Its first audit (2026-12-25) asked for ambience above all: quiet loops
-  about 20 dB under a fight, one for each place.
+- A place has an `ambience`, and `ambienceLayers.ts` says which loops that is. Each is the same everywhere, grows with
+  the water around us or with how close a rift's boss is, or comes and goes by itself. `tune sound.ambience` makes
+  them all louder or quieter. Together they are 15 to 20 dB under a fight.
+- The `soundEngineer` agent measures the mix.
 - `tune sound.` lists what else can be tried while playing: the compressor, and `sound.ducking`, which is how much
   warnings, slams and critical hits turn everything else down.
 - It is the browser's own Web Audio, without a library.

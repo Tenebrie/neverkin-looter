@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { AMBIENCE_SOUNDS } from '../src/client/sound/ambienceLayers.ts';
 import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE } from './soundFile.ts';
@@ -14,7 +15,7 @@ it('has every sound of the game from what was bought, and uses all of that but t
     expect(used).toEqual(expect.arrayContaining(Object.keys(RECIPES)));
     const raw = used.flatMap((name) => RECIPES[name]?.map((part) => part.raw) ?? [name]);
     const good = Object.keys(bought).filter((name) => bought[name]?.rejected === undefined);
-    expect([...new Set(raw)].sort()).toEqual(good.sort());
+    expect([...new Set([...raw, ...AMBIENCE_SOUNDS])].sort()).toEqual(good.sort());
 });
 
 /** Silence, then a tone, at a rate of its own. */

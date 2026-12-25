@@ -33,5 +33,5 @@ Blade, point, blunt, shot and magic have sounds of their own since 2026-12-24, a
 
 The user has gone through the whole library (2026-12-25). What they voted out is replaced by siblings of what they liked, after they heard each one. Warnings end in a hit, magic items sparkle as they land, and a level up is a frog choir until the user's own jingle. Lightning and loot have families of their own. Every effect is heard in a room.
 
-Still open: skills that only cast, such as Natural Nuisance, Nature Reserve and Curtain Call, are silent until they hit. The room is the same everywhere. There is no ambience yet, which the sound engineer's audit puts first: a quiet loop for the town and one for each tileset.
+Still open: skills that only cast, such as Natural Nuisance, Nature Reserve and Curtain Call, are silent until they hit. The room is the same everywhere. Town and rift have ambience in layers, which the library and F7 don't list yet.
 <!-- SECTION:DESCRIPTION:END -->

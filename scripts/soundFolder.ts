@@ -11,7 +11,7 @@ import {
 import { join, resolve } from 'node:path';
 import { isSudden } from '../src/client/sound/cues.ts';
 import { getMainCheckout } from './mainCheckout.ts';
-import { changeLoudness, makeGameReady, readWav, writeWav } from './soundFile.ts';
+import { changeLoudness, makeGameReady, makeLoop, readWav, writeWav } from './soundFile.ts';
 import type { SoundPart } from './soundRecipes.ts';
 import { getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
@@ -20,6 +20,8 @@ import { getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
 /** Such as `hit-swordCut1.wav`, see `CueDef.candidates` in `src/client/sound/cues.ts`. */
 const FILE = /^([a-z][a-zA-Z]*-[a-zA-Z0-9]+)\.wav$/;
+/** What a place sounds like, see `ambienceLayers.ts`. */
+const isLoop = (name: string) => name.startsWith('ambience-');
 /** What each file was made from, so that only changes are made again. */
 const STAMPS = 'prepared.json';
 
@@ -101,7 +103,8 @@ export function prepareSounds(
         }
         try {
             const read = (file: string) => readWav(files.get(file) ?? Buffer.alloc(0));
-            const ready = makeGameReady(parts ? mixParts(parts, read) : read(name), sudden);
+            const sound = parts ? mixParts(parts, read) : read(name);
+            const ready = isLoop(name) ? makeLoop(sound) : makeGameReady(sound, sudden);
             const final = parts ? changeLoudness(ready, getLoudness(parts)) : ready;
             replaceFile(join(folder, `${name}.wav`), writeWav(final));
             stamps[name] = stamp;

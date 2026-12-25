@@ -1,6 +1,7 @@
 // How a dungeon looks. Plain data, which the simulation ignores: the renderer turns it into walls and
 // ground, so a new place needs only a definition and its model files.
 
+import type { Ambience } from './ambiences.ts';
 import type { Surface } from './surfaces.ts';
 
 /** A kind of wall, made elsewhere like a `FileModel`, with its front at z = 0 facing +z. */
@@ -67,6 +68,8 @@ export interface GroundDef {
 }
 
 export interface TilesetDef {
+    /** What it sounds like when nothing happens. Silent if missing. */
+    ambience?: Ambience;
     walls: WallsDef;
     ground: GroundDef;
     /** What stands around, as keys into `Content.props`. For whoever generates a dungeon. */

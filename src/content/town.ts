@@ -257,6 +257,7 @@ export const town = {
     // Everything one can walk on has to be within this.
     width: 60,
     height: 46,
+    ambience: 'harbourTown',
     // The seams come last, so that a step sounds like the deck wherever there is one.
     ...layDecks(
         [square, ferry, yard, market, home, tailor, extra, gangway, ...seams],

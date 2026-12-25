@@ -44,6 +44,7 @@ export const harbourProps = {
 } satisfies Record<string, PropDef>;
 
 export const drownedHarbour = {
+    ambience: 'sunkenHarbour',
     walls: {
         pieces: [
             { file: 'harbour/wallBrick', weight: 10 },

@@ -1,3 +1,4 @@
+import { createLoopPlayer } from './loopPlayer.ts';
 import { COMPRESSOR, createMixGraph, toGain } from './mixGraph.ts';
 import { tunable } from '../tuning.ts';
 import type { Speaker, Voice } from './voices.ts';
@@ -17,6 +18,10 @@ const room = tunable('sound.room', 0.5, {
     help: 'How much of the room around them effects are heard in: 0 is none, 0.5 a street, 1 a hall',
 });
 
+const ambience = tunable('sound.ambience', 0, {
+    ...{ least: -40, most: 24 },
+    help: 'How much louder the sound of a place itself is, in dB. Less than 0 is quieter',
+});
 const ducking = tunable('sound.ducking', 1, {
     ...{ least: 0, most: 1 },
     help: 'How much warnings, slams and critical hits turn everything else down: 0 is not at all',
@@ -49,6 +54,8 @@ export interface Mixer extends Speaker {
     unlock(): void;
     /** Resolves once the sounds are loaded, or at once if there are none. Never before `unlock`. */
     readonly loaded: Promise<void>;
+    /** What plays on and on, by the names of the files, and how loud. All others fade out. */
+    setLoops(loops: ReadonlyMap<string, number>): void;
     /** Of everything, from 0 to 1. */
     setVolume(volume: number): void;
     /** Of the music alone, on top of that. */
@@ -70,17 +77,23 @@ export function createMixer(
     const nodes = new Map<Voice, { source: AudioBufferSourceNode; gain: GainNode }>();
     let context: AudioContext | undefined;
     let graph: ReturnType<typeof createMixGraph> | undefined;
+    let loopPlayer: ReturnType<typeof createLoopPlayer> | undefined;
     let finishLoading = () => {};
     const loaded = new Promise<void>((resolve) => (finishLoading = resolve));
 
-    const load = async (into: AudioContext, sound: string) => {
+    const read = async (into: AudioContext, sound: string) => {
         try {
             const response = await fetch(`/sounds/${sound}.wav`);
             if (!response.ok) throw new Error(`The server says ${response.status}`);
-            buffers.set(sound, await into.decodeAudioData(await response.arrayBuffer()));
+            return await into.decodeAudioData(await response.arrayBuffer());
         } catch (error) {
             console.warn(`The sound ${sound} doesn't load:`, error);
+            return undefined;
         }
+    };
+    const load = async (into: AudioContext, sound: string) => {
+        const buffer = await read(into, sound);
+        if (buffer) buffers.set(sound, buffer);
     };
 
     return {
@@ -91,10 +104,19 @@ export function createMixer(
                 const created = new AudioContext({ latencyHint: 'interactive' });
                 context = created;
                 graph = createMixGraph(created, volumes);
+                loopPlayer = createLoopPlayer(created, graph.ambience, (sound) =>
+                    read(created, sound),
+                );
                 void Promise.all(sounds.map((sound) => load(created, sound))).then(finishLoading);
             }
             // Browsers also stop it later, such as for a call.
             if (context.state !== 'running') void context.resume().catch(() => {});
+        },
+        setLoops(loops) {
+            // Before it runs, whoever wants them asks again soon.
+            if (context?.state !== 'running') return;
+            graph?.setAmbience(toGain(ambience.value));
+            loopPlayer?.set(loops);
         },
         setVolume(volume) {
             volumes.all = volume;
@@ -176,6 +198,7 @@ export const createSilentMixer = (): Mixer => ({
     loaded: Promise.resolve(),
     music: undefined,
     unlock() {},
+    setLoops() {},
     setVolume() {},
     setMusicVolume() {},
     getSeconds: () => 0.3,

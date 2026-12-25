@@ -2,6 +2,7 @@ import type { SoundOpinion, SoundVerdict } from '../../net/protocol.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
+import { createAmbience } from './ambience.ts';
 import type { CueName } from './cues.ts';
 import { CUES } from './cues.ts';
 import type { HeardSound } from './lastHeard.ts';
@@ -86,6 +87,11 @@ export function createGameSound(
             },
         );
     let triggers = createTriggers();
+    const ambience = createAmbience(content, (loops) => mixer.setLoops(loops));
+    // Nothing is shown then, so nothing would change either.
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) ambience.rest();
+    });
 
     return {
         hear(frame, at) {
@@ -93,10 +99,12 @@ export function createGameSound(
             gameTime = frame.time / TICK_RATE;
             calls.length = 0;
             triggers.update(frame);
+            ambience.update(frame.rift, at, now());
             if (calls.length > 0) lastHeard.add(voices.play(calls, now()), gameTime);
         },
         startOver() {
             triggers = createTriggers();
+            ambience.rest();
             lastHeard.forget();
         },
         async play(cue) {

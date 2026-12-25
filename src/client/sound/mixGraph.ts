@@ -59,11 +59,13 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
     const rest = new GainNode(context);
     const music = new GainNode(context);
     const musicVolume = new GainNode(context, { gain: volumes.music * toGain(MUSIC_TRIM) });
+    const ambience = new GainNode(context);
     const limiter = new DynamicsCompressorNode(context, LIMITER);
     const out = new GainNode(context, { gain: volumes.all });
     const effects = new DynamicsCompressorNode(context, COMPRESSOR);
     rest.connect(front).connect(effects).connect(limiter);
     music.connect(musicVolume).connect(limiter);
+    ambience.connect(limiter);
     limiter.connect(out).connect(context.destination);
 
     let room: { input: GainNode; share: GainNode } | undefined;
@@ -85,6 +87,9 @@ export function createMixGraph(context: BaseAudioContext, volumes: { all: number
         front,
         rest,
         music,
+        /** What a place sounds like by itself. Nothing ducks it, as it is what everything else is heard over. */
+        ambience,
+        setAmbience: (volume: number) => void change(ambience, volume),
         setVolume: (volume: number) => void change(out, volume),
         setMusicVolume: (volume: number) => void change(musicVolume, volume * toGain(MUSIC_TRIM)),
         /** Other settings than `COMPRESSOR`, and how much others are ducked, from 0 for never to 1. */

@@ -2,6 +2,7 @@ import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
+import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
@@ -156,6 +157,8 @@ export interface RoomDef {
     height: number;
     /** With any, one can walk only on them. Gangplanks are decks too, which overlap those they join. */
     decks?: readonly Deck[];
+    /** What it sounds like when nothing happens. Silent if missing. */
+    ambience?: Ambience;
     props?: readonly Prop[];
     // What and who is there from the start.
     entities?: readonly Placement[];

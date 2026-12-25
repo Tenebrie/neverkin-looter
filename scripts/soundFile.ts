@@ -230,6 +230,54 @@ export function level(sound: Sound): Sound {
     return changeLoudness(sound, Math.min(wanted, possible));
 }
 
+/** How long the end of a loop fades into its beginning, in seconds, so that nobody hears where it starts over. */
+const SEAM_SECONDS = 3;
+/** Loops are at most this long, as they stay in memory while they play. */
+const LOOP_SECONDS = 24;
+
+/** Where the calmest stretch of this many samples begins. Whatever stands out would come round again and again. */
+function findCalmest({ rate, channels }: Sound, count: number): number {
+    const samples = channels[0] ?? new Float32Array();
+    const peaks = Array.from({ length: Math.ceil(samples.length / rate) }, (_, second) =>
+        samples
+            .subarray(second * rate, (second + 1) * rate)
+            .reduce((most, value) => Math.max(most, Math.abs(value)), 0),
+    );
+    const seconds = Math.ceil(count / rate);
+    let best = { from: 0, peak: Infinity };
+    for (let from = 0; from * rate + count <= samples.length; from++) {
+        const peak = Math.max(...peaks.slice(from, from + seconds));
+        if (peak < best.peak) best = { from, peak };
+    }
+    return best.from * rate;
+}
+
+/** Makes a loop of a recording that goes on for a while, as loud on average as other sounds are at their loudest. */
+export function makeLoop(sound: Sound): Sound {
+    if (isClipped(sound)) throw new Error('It is clipped: its peaks are cut off');
+    const whole = widen(sound);
+    const length = whole.channels[0]?.length ?? 0;
+    const seam = Math.floor(Math.min(SEAM_SECONDS * whole.rate, length / 4));
+    const count = Math.min(length - seam, LOOP_SECONDS * whole.rate);
+    const from = findCalmest(whole, count + seam);
+    // What comes after the end fades out over the beginning.
+    const channels = whole.channels.map((samples) =>
+        samples.slice(from, from + count).map((value, index) => {
+            if (index >= seam) return value;
+            const angle = ((index / seam) * Math.PI) / 2;
+            return value * Math.sin(angle) + (samples[from + count + index] ?? 0) * Math.cos(angle);
+        }),
+    );
+    const ready = resample({ rate: whole.rate, channels }, GAME_RATE);
+    const power = ready.channels.reduce(
+        (sum, samples) => sum + samples.reduce((all, value) => all + value * value, 0),
+        0,
+    );
+    const average = power / ready.channels.length / (ready.channels[0]?.length ?? 1);
+    const wanted = GAME_LOUDNESS - toDecibels(Math.sqrt(average));
+    return changeLoudness(ready, Math.min(wanted, GAME_PEAK - measurePeak(ready)));
+}
+
 /** Always with two channels, as browsers play a single one more quietly. */
 const widen = ({ rate, channels }: Sound): Sound => {
     const [left, right = left] = channels;

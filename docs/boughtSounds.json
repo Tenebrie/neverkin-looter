@@ -1,4 +1,46 @@
 {
+    "ambience-caveDrips": {
+        "file": "ESM_PG_cinematic_fx_ambience_loop_cave_water_drips_waves_wind_reverb_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/fb4fa5b56d640ea8c3638f93caab2b635ea970226d3fcacbbc6a302f00c52815/esm-pg-cinematic-fx-ambience-loop-cave-water-drips-waves-wind-reverb-01-wav",
+        "id": "8c4052a9-8dca-4b06-a77e-2297938a1d17"
+    },
+    "ambience-caveRumble": {
+        "file": "ESM_PG_cinematic_fx_ambience_loop_cave_water_wind_rumble_birds_insect.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/8137275486c1f0dd1c132e60265a1756c7ccd47f0b41e1a620f9eab051236f4f/esm-pg-cinematic-fx-ambience-loop-cave-water-wind-rumble-birds-insect-wav",
+        "id": "ffabca0a-078e-453b-8265-14a6d9817adc"
+    },
+    "ambience-crickets": {
+        "file": "ESM_FG_nature_loop_ambience_night_evening_crickets_calm_subtle.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c02beccc35106fbef72bf426002d75bc2f529454add8dfc7865d42a9afa55fea/esm-fg-nature-loop-ambience-night-evening-crickets-calm-subtle-wav",
+        "id": "59eda255-ff2e-4804-b636-3a3905aaf87f"
+    },
+    "ambience-gustyWind": {
+        "file": "ESM_FG_nature_loop_ambience_windy_gusty_day_atmosphere.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6d9cef85dfecd87c128d3df422beb6054f9aa14fa697394573988888bc52143d/esm-fg-nature-loop-ambience-windy-gusty-day-atmosphere-wav",
+        "id": "f7051c87-c8d6-49b4-aa7f-d06f90c5b1e1"
+    },
+    "ambience-lakeDock": {
+        "file": "ESM_PSSLP_Cinematic_FX_summer_lake_dock_afteroon_evening_quiet_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/3c256dd6e7374c44f58bc7d6fc0e828feb946bccd9e64b2e28495b78ed1ed570/esm-psslp-cinematic-fx-summer-lake-dock-afteroon-evening-quiet-01-wav",
+        "id": "9c1486a0-37ec-40ff-b6fd-46aa64225d28"
+    },
+    "ambience-waterHull": {
+        "file": "ESM_PG_cinematic_fx_ship_loop_water_sail_waves_raft_canoe_travel_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0456d3cdba676080afaef33f84efba2be0f5c109fe615b49b1e882c743c181c2/esm-pg-cinematic-fx-ship-loop-water-sail-waves-raft-canoe-travel-01-wav",
+        "id": "27413982-62c4-4896-a296-506a385768eb"
+    },
+    "ambience-waterRipple": {
+        "file": "ESM_QG_Cinematic_FX_ambience_nature_loop_calm_gurgle_ripple.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/bc0210f35ebf5652e9d2bc52df075f9b43faa5d5980ad697db7ca0f9fbf28778/esm-qg-cinematic-fx-ambience-nature-loop-calm-gurgle-ripple-wav",
+        "id": "7a1dcc5f-e8a7-470a-b693-4263f7866dd8"
+    },
     "bladeHit-swordKill1": {
         "file": "ESM_Sword_Kill_1_Sound_FX_Military_Gore_Blood.wav",
         "maker": "Epic Stock Media",

@@ -29,8 +29,10 @@ Checked on 2026-12-25, over the whole history and every branch: no keys, no cert
 
 The user decides:
 
-- The email address in every commit, which is the one that git is set up with on this machine. Replacing it changes the ids of all commits, so it has to happen before the first push. A rehearsal on a copy left all files the same.
+- The name and email address in every older commit. The user has set new ones for this repository. Replacing the old ones changes the ids of all commits, so it happens after the branches are merged and before the first push. A rehearsal on a copy left all files the same.
 - The licence. Without one, others may read the code but not use it.
+
+The history still has an old picture of the courier's runners with something like a real brand's logo.
 
 Before the push: repeat the check on what was added since, and correct the few commit ids in documents and `.claude/housekeeping.json` if the history was rewritten.
 <!-- SECTION:DESCRIPTION:END -->

@@ -20,6 +20,7 @@
     "test:game": "playwright test",
     "check": "node scripts/verify.mjs --fast",
     "verify": "node scripts/verify.mjs",
+    "remote": "node scripts/remoteRun.mjs",
     "check:times": "node scripts/checkTimes.mjs",
     "perf": "node scripts/perf.mjs",
     "housekeep": "node scripts/housekeep.mjs",

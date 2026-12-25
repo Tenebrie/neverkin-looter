@@ -14,5 +14,5 @@ export const brimming = defineAffix({
         { level: 6, min: 25, max: 40 },
     ],
     stats: (value) => ({ buildUpKept: value / 100 }),
-    details: 'While someone has what it built up to, the rest waits, and nothing adds to it',
+    details: 'Waits while they are Dazed, Frozen, Airborne or Stunned',
 });

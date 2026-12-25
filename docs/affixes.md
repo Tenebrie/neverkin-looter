@@ -253,8 +253,8 @@ Built (2026-12-22), with the numbers above at level 1, from where flat ones grow
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
-hits tear open, by kinetic's), the daze's stagger, burning, chill, static (before Shock's rate) and
-poison. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
+hits tear open, by kinetic's), the daze's stagger, heat, chill, static (before Shock's rate) and
+toxin. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
 comes after it. Sharing's barrier lasts 6 s, and Retorting's force reaches 3 m. Reprisal answers a
 monster within 3 m, as what a hit came from isn't known; Bracing's hit is the next of a skill that

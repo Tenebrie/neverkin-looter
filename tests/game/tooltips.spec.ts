@@ -317,7 +317,7 @@ test('static buildup fills a line in the target frame, and its tile names its po
     const tile = page.locator('.buff[data-buff="staticBuildUp"]');
     await tile.hover();
     const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack Damage"]');
-    await expect(share).toHaveText('(150%)');
+    await expect(share).toHaveText('(60%)');
     await expect(share.locator('svg.inline-icon')).toHaveCount(1);
 
     // Straight above, 32 pixels to a unit, so the pointer is on its body.

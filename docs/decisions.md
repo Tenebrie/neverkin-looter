@@ -177,6 +177,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
   Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
   an exception. Players are the only ones who never freeze.
+- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts and Toxin fill by
+  a hit's share of its type, not by its damage, and gather its damage times the part that it filled
+  (`Buff.gathered`). A full one breaks out (`BuffDef.breaksOutOf`) as strong as what it gathered. Harm always
+  stacks: each burn or bleed is a part of its buff with its own health to take, time and source (`BuffPart.harm`),
+  and `harm` given directly, as by a skill, skips the buildup. Composure resists only what takes control away,
+  whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.

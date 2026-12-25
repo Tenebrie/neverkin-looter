@@ -1,0 +1,36 @@
+---
+id: TASK-113
+title: 'Statuses build up first'
+status: Acceptance
+assignee: []
+created_date: '2026-12-25T18:30:00Z'
+updated_date: '2026-12-25T18:52:00Z'
+labels:
+  - combat
+milestone: m-1
+dependencies: []
+priority: high
+type: task
+ordinal: 58113
+workflow_history:
+  - at: '2026-12-25T18:30:00Z'
+    status: In Progress
+  - at: '2026-12-25T18:52:00Z'
+    status: Acceptance
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From the user (2026-12-25): no status on the first hit. All go through a buildup that all players share.
+
+- Heat leads to Burning, Cuts to Bleeding and Toxin to Poisoned. About 7 hits of one type fill one; on players about 4.
+- A buildup remembers the damage of each hit by the part that it filled. Once full, that becomes one burn or bleed.
+- Burns and bleeds always stack, each with its own time and its own owner. Poison adds up as before.
+- Cold and what takes away control work as before: their buildup is locked while the effect lasts.
+- Static fills more slowly, and its lightning uses the spell power of everyone who filled it.
+- A buildup's icon is right under the icon of what it leads to. Every number shows, also above 9.
+- Regeneration still starts at the first hit, as it helps.
+
+On the branch `status-buildup`, to be tried before it goes into `dev`. All numbers are first guesses.
+<!-- SECTION:DESCRIPTION:END -->

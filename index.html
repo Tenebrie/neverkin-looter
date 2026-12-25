@@ -31,6 +31,8 @@
                 /* With the shade that dims everything below. */
                 --layer-terminal: 9;
                 --layer-report: 10;
+                /* Measures everything below, and takes no clicks. */
+                --layer-profiler: 11;
             }
             html,
             /* Large and bright enough to find in a fight. The browser draws it, so it never lags. */
@@ -174,7 +176,7 @@
                 position: fixed;
                 top: 22px;
                 right: 6px;
-                z-index: var(--layer-hud-front);
+                z-index: var(--layer-profiler);
                 width: 292px;
                 padding: 8px 10px;
                 border-radius: 6px;

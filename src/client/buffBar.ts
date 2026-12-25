@@ -1,12 +1,11 @@
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { isLocked } from '../sim/buffs.ts';
 import { getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { showLockBadge } from './lockBadge.ts';
-import { createTileColumns, describeStacks, placeTile } from './statusTiles.ts';
+import { createStatusTiles, showStatusTile } from './statusTiles.ts';
 import { makePinnable } from './tooltipPin.ts';
 
 /** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
@@ -49,7 +48,7 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
     resources.id = 'buff-bar';
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
-    const columns = createTileColumns(content);
+    const statusTiles = createStatusTiles(content);
     let shown = '';
     /** The cards in hand, in the order that they came. Only how many there are of each is known. */
     let hand: string[] = [];
@@ -89,18 +88,20 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     stacks,
                     secondsLeft: Math.ceil(ticksLeft / TICK_RATE),
                     isNext: getBuffDef(content, name).tile === 'nextCard',
-                    isWaiting: isLocked(content, { buffs }, name),
                 }))
                 .sort(
                     (a, b) => Number(a.isNext) - Number(b.isNext) || a.name.localeCompare(b.name),
                 );
             const isInOrb = (name: string) =>
                 ['card', 'nextCard', 'gauge'].includes(getBuffDef(content, name).tile ?? '');
-            const places = columns.place(
+            const statuses = statusTiles.arrange(
+                { buffs },
                 visible.map(({ name }) => name).filter((name) => !isInOrb(name)),
                 performance.now() / 1000,
             );
-            const state = visible.map((buff) => Object.values(buff).join()).join(';');
+            const state = [...visible, ...statuses]
+                .map((buff) => Object.values(buff).join())
+                .join(';');
             if (state === shown) return hand;
             shown = state;
             const unused = new Set(tiles.keys());
@@ -114,15 +115,16 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 [resources, []],
                 [others, []],
             ]);
-            for (const { name, stacks, secondsLeft, isWaiting } of visible) {
+            for (const { name, stacks, secondsLeft } of visible) {
                 const {
                     tile: kind,
                     maxStacks = 1,
                     stacksEndAlone = false,
                 } = getBuffDef(content, name);
-                const isCard = kind === 'card' || kind === 'nextCard';
-                const isGauge = kind === 'gauge' || kind === 'meter';
                 const row = isInOrb(name) ? resources : others;
+                const status = statuses.find(({ buff }) => buff === name);
+                // It is part of the tile of what it built up to.
+                if (row === others && !status) continue;
                 for (let index = 0; index < (kind === 'card' ? stacks : 1); index++) {
                     const key = `${name}#${index}`;
                     unused.delete(key);
@@ -132,14 +134,15 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                         tiles.set(key, tile);
                     }
                     order.get(row)?.push(tile.element);
-                    if (isGauge)
+                    if (kind === 'gauge')
                         tile.element.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
-                    showLockBadge(tile.element, isWaiting);
-                    const place = places.get(name);
-                    if (row === others && place) placeTile(tile.element, place);
-                    setText(tile.stacks, isCard ? '' : describeStacks(content, name, stacks));
+                    if (!status) continue;
+                    showLockBadge(tile.element, status.isWaiting);
+                    showStatusTile(tile.element, status);
+                    setText(tile.stacks, status.count);
                     // Stacks that end one by one have no one time, and their number says how it goes.
-                    const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone && !isWaiting;
+                    const hasTime =
+                        Number.isFinite(secondsLeft) && !stacksEndAlone && !status.isFaint;
                     setText(tile.time, hasTime ? `${secondsLeft}` : '');
                 }
             }

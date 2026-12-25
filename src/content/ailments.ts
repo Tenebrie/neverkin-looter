@@ -69,7 +69,7 @@ const BLEEDING_SECONDS = 5;
 
 export const cuts = defineHarmBuildUp({
     ...{ name: 'Cuts', from: 'physical', to: 'Bleeding' },
-    icon: 'M3 14 L14 2.5 L15.5 3.6 L5 16 Z M8 20 L20 6 L21.5 7.2 L10 21.6 Z',
+    icon: BLOOD_ICON,
     theme: BLOOD,
 });
 
@@ -135,16 +135,19 @@ export function stagger(ctx: AilmentContext, amount: number): void {
 const BURNING = 2;
 const BURNING_SECONDS = 4;
 
+const FIRE_ICON =
+    'M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 8.5 9 9 6 C10 8.5 11 9.5 12.5 10 C12.5 7 11 4.5 12 2 Z';
+
 export const heat = defineHarmBuildUp({
     ...{ name: 'Heat', from: 'fire', to: 'Burning' },
-    icon: 'M6 21 C2 16 10 13 6 7 C5 5 6 3 7.5 2 C7 6 12 9 9 15 C8 17 8 19 9 21 Z M14 21 C10 16 18 13 14 7 C13 5 14 3 15.5 2 C15 6 20 9 17 15 C16 17 16 19 17 21 Z',
+    icon: FIRE_ICON,
     theme: FIRE,
 });
 
 export const burning: BuffDef = {
     condition: true,
     name: 'Burning',
-    icon: 'M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 8.5 9 9 6 C10 8.5 11 9.5 12.5 10 C12.5 7 11 4.5 12 2 Z',
+    icon: FIRE_ICON,
     description: `Loses ${share(BURNING)} of a hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
     theme: FIRE,
     vfx: { mark: 'flames', glows: true, full: 4 },
@@ -206,6 +209,9 @@ export function chill(ctx: AilmentContext, amount: number): void {
 // it, and spell power makes the strike: that of everyone who filled it, by their part. The lightning is
 // whoever's hit completes it.
 
+const SHOCK_ICON =
+    'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z';
+
 /** The numbers of static, so that tests can choose their own. */
 export interface StaticNumbers {
     /** What every static hit adds, before its share of the hit: a base, and a share of attack. */
@@ -243,7 +249,7 @@ export function defineStatic(numbers: StaticNumbers) {
 
     const staticBuildUp: BuffDef = {
         name: 'Static Buildup',
-        icon: 'M13 2 L5 14 L11 14 L10 22 L19 9 L13 9 Z',
+        icon: SHOCK_ICON,
         description:
             `A fully static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, and one that is 30% static adds 30% of that. Everyone's hits add up. ` +
             'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
@@ -267,7 +273,7 @@ export function defineStatic(numbers: StaticNumbers) {
     const shocked: BuffDef = {
         condition: true,
         name: 'Shocked',
-        icon: 'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z',
+        icon: SHOCK_ICON,
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
             `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked and everyone near them: ` +
@@ -326,16 +332,19 @@ export const weakened: BuffDef = {
     damageDealt: WEAKNESS.dealt,
 };
 
+const POISON_ICON =
+    'M14 3 A5 5 0 1 1 13.99 3 Z M7 13 A3.5 3.5 0 1 1 6.99 13 Z M16 16 A2.5 2.5 0 1 1 15.99 16 Z';
+
 export const toxin = defineHarmBuildUp({
     ...{ name: 'Toxin', from: 'nature', to: 'Poisoned' },
-    icon: 'M9 2 L15 2 L15 4 L14 4 L14 9 L20 19 C21 21 20 22 18 22 L6 22 C4 22 3 21 4 19 L10 9 L10 4 L9 4 Z',
+    icon: POISON_ICON,
     theme: NATURE,
 });
 
 export const poisoned: BuffDef = {
     condition: true,
     name: 'Poisoned',
-    icon: 'M14 3 A5 5 0 1 1 13.99 3 Z M7 13 A3.5 3.5 0 1 1 6.99 13 Z M16 16 A2.5 2.5 0 1 1 15.99 16 Z',
+    icon: POISON_ICON,
     description:
         `Loses health every second, ${share(POISON_WEAR)} of the poison. Every time that it breaks out adds ${share(OUTBREAK)} of a hit's damage to it, and it fades by ${share(IMMUNITY)} of maximum health per second.\n` +
         `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +

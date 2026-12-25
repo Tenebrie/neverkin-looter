@@ -1,5 +1,4 @@
 import { getMaxHealth, getName, getSize, getTitle } from '../sim/actorStats.ts';
-import { isLocked } from '../sim/buffs.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, getBuffDef } from '../sim/content.ts';
 import { getArmor } from '../sim/defences.ts';
@@ -19,8 +18,8 @@ import {
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
 import { getBuffMeter } from './buffMeters.ts';
-import type { TilePlace } from './statusTiles.ts';
-import { createTileColumns, describeStacks, placeTile } from './statusTiles.ts';
+import type { StatusTile } from './statusTiles.ts';
+import { createStatusTiles, showStatusTile } from './statusTiles.ts';
 import { create, css } from './elements.ts';
 import { appendKeywordText, createKeywordTile, getKeyword, getKeywords } from './keywords.ts';
 import { showLockBadge } from './lockBadge.ts';
@@ -207,17 +206,17 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     /** What it has for a while, such as Frozen or Pinned. */
     const passing = create('guards passing', frame);
     const passingTiles = new Map<string, HTMLElement>();
-    let columns = createTileColumns(content);
-    /** Whose columns those are. */
-    let columnsOf: number | undefined;
+    let statusTiles = createStatusTiles(content);
+    /** Whose tiles those are. */
+    let tilesOf: number | undefined;
     /** By the keyword, and kept while it changes, so that an explanation under the pointer stays. */
     const tiles = new Map<string, HTMLElement>();
     let shown = '';
 
     const describe = (actor: Actor) => {
-        if (columnsOf !== actor.id) {
-            columnsOf = actor.id;
-            columns = createTileColumns(content);
+        if (tilesOf !== actor.id) {
+            tilesOf = actor.id;
+            statusTiles = createStatusTiles(content);
         }
         const def = getActorDef(content, actor);
         const stats = getStats(content, actor);
@@ -253,19 +252,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const passes = seconds !== undefined || breaksOutOf !== undefined;
             return passes && called !== undefined && icon !== undefined;
         });
-        const places = columns.place(passingBuffs, performance.now() / 1000);
-        const conditions = passingBuffs.flatMap((buff) => {
-            const def = getBuffDef(content, buff);
-            const { name: called, maxStacks = 1 } = def;
-            const place = places.get(buff);
-            const stacks = actor.buffs[buff]?.stacks ?? 0;
-            const filled = def.tile === 'meter' ? stacks / maxStacks : undefined;
-            const isWaiting = isLocked(content, actor, buff);
-            const count = describeStacks(content, buff, stacks);
-            return called !== undefined && place
-                ? [{ name: called, count, filled, isWaiting, place }]
-                : [];
-        });
+        const conditions = statusTiles.arrange(actor, passingBuffs, performance.now() / 1000);
         const title = isFriend
             ? getName(content, actor)
             : (getTitle(content, actor) ?? actor.label ?? def.name ?? actor.kind);
@@ -296,37 +283,27 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         row.hidden = tiles.size === 0;
     };
 
-    interface Condition {
-        name: string;
-        /** The number on it, if it has one. */
-        count: string;
-        /** From 0 to 1, if it is something that fills up. */
-        filled: number | undefined;
-        /** It neither grows nor fades, as what it leads to lasts. */
-        isWaiting: boolean;
-        place: TilePlace;
-    }
-    const drawConditions = (conditions: readonly Condition[]) => {
-        for (const [name, tile] of passingTiles) {
-            if (conditions.some((one) => one.name === name)) continue;
+    const drawConditions = (conditions: readonly StatusTile[]) => {
+        for (const [buff, tile] of passingTiles) {
+            if (conditions.some((one) => one.buff === buff)) continue;
             tile.remove();
-            passingTiles.delete(name);
+            passingTiles.delete(buff);
         }
-        for (const { name, count, filled, isWaiting, place } of conditions) {
-            let tile = passingTiles.get(name);
+        for (const status of conditions) {
+            const { buff, count, isWaiting } = status;
+            let tile = passingTiles.get(buff);
             if (!tile) {
-                const keyword = getKeyword(keywords, name);
+                const keyword = getKeyword(keywords, getBuffDef(content, buff).name ?? '');
                 if (!keyword) continue;
                 tile = createKeywordTile(keyword);
                 tile.classList.add('guard');
                 tile.dataset.kind = 'condition';
                 create('stacks', tile);
                 passing.append(tile);
-                passingTiles.set(name, tile);
+                passingTiles.set(buff, tile);
             }
-            tile.style.setProperty('--part', `${((filled ?? 0) * 100).toFixed(1)}%`);
             showLockBadge(tile, isWaiting);
-            placeTile(tile, place);
+            showStatusTile(tile, status);
             const number = tile.querySelector('.stacks');
             if (number && number.textContent !== count) number.textContent = count;
         }

@@ -451,19 +451,19 @@
                 gap: 6px;
                 margin-top: 5px;
             }
-            /* Each status with its buildup right under it, see `statusTiles.ts`. */
+            /* The left end stays where it is, whatever comes and goes, see `statusTiles.ts`. */
             #target .passing:not([hidden]) {
                 display: grid;
-                /* Both rows and the left end stay where they are, whatever comes and goes. */
-                grid-template-rows: 30px 30px;
                 grid-auto-columns: 30px;
                 justify-content: start;
             }
-            #target .passing [data-row] {
+            #target .passing > *,
+            #buffs > * {
                 grid-row: 1;
             }
-            #target .passing [data-row='buildUp'] {
-                grid-row: 2;
+            /* It only builds up, and does nothing yet. */
+            [data-faint] > svg {
+                opacity: 0.45;
             }
             /*
              * What protects it, filled from the bottom as far as it does: steel for armor and
@@ -493,6 +493,9 @@
                 right: 2px;
                 bottom: -1px;
                 font: 700 11px system-ui;
+                /* Not in the colour of the tile, which may be filled with it. */
+                color: #fff;
+                text-shadow: 0 1px 2px #000;
             }
             /* What a skill is every other time, below all about it, see `showSkill`. */
             .tooltip .stats + .name {
@@ -501,7 +504,8 @@
             /* A buildup that waits for the end of what it led to, see `lockBadge.ts`. */
             .lock-badge {
                 position: absolute;
-                right: -4px;
+                /* Away from the number and the time. */
+                left: -4px;
                 bottom: -4px;
                 box-sizing: border-box;
                 width: 15px;
@@ -1142,19 +1146,11 @@
                 gap: 8px;
                 font-size: 12px;
             }
-            /* As over a target, but from the bottom up, so that what has no buildup stays where it is. */
             #buffs {
                 display: grid;
-                grid-template-rows: 32px 32px;
                 grid-auto-columns: 32px;
                 justify-content: start;
                 gap: 6px;
-            }
-            #buffs [data-row] {
-                grid-row: 2;
-            }
-            #buffs [data-row='status'] {
-                grid-row: 1;
             }
             /*
              * What the class spends, as tiles over what is drawn in its orb, which only say what it is. Cards lie
@@ -1228,14 +1224,14 @@
                 filter: drop-shadow(0 0 4px var(--main));
             }
             /* A tile that fills up from the bottom, for what builds up to something. */
-            .buff.meter {
+            #buffs .buff {
                 background: linear-gradient(
                     0deg,
                     color-mix(in srgb, var(--main) 70%, #0c0a1a) var(--part),
                     rgb(12 10 26 / 75%) 0
                 );
             }
-            .buff.meter svg {
+            #buffs .buff svg {
                 filter: drop-shadow(0 1px 2px #000);
             }
             .buff .stacks,

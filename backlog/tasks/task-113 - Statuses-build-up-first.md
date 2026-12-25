@@ -29,7 +29,7 @@ From the user (2026-12-25): no status on the first hit. All go through a buildup
 - Burns and bleeds always stack, each with its own time and its own owner. Poison adds up as before.
 - Cold and what takes away control work as before: their buildup is locked while the effect lasts.
 - Static fills more slowly, and its lightning uses the spell power of everyone who filled it.
-- A buildup's icon is right under the icon of what it leads to. Every number shows, also above 9.
+- A status and its buildup share one icon. The background fills as it builds up, and the icon is faint until the status is active. Every number shows, also above 9.
 - Icons never move while they are there. An empty place waits 5 s for whoever had it.
 - The target dummy has 200 health, as Dazed, Chilled and Poisoned go by the share of health that a hit takes.
 - Dazed fills a third as fast on monsters: plain attacks no longer daze a mob before it dies. On players as before.

@@ -26,7 +26,7 @@ pieces 2×2; back pieces 3×2.
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.
-- **Raising a tier** (white to blue to yellow to orange) raises the base values too, and costs an
+- **Raising the rarity** (white to blue to yellow to orange) raises the base values too, and costs an
   investment. With time, a white item can become a legendary.
 
 ## Affixes
@@ -157,18 +157,18 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   dealer for 8 times.
 - **Starting gear sells for nothing,** to be rid of it. It is what is common and has no item level.
 - **Every player has their own shelves,** which change when a boss dies: weapons at the parts dealer, clothes
-  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys. Items are of
+  at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys, apart from what is there for testing, see Crafting. Items are of
   the level of the highest open rift, and never uniques.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else.
 - **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and
-  puts on what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
+  puts on or uses what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
   the shop or the locker that is open, or else onto the ground, and from there into the bag. What is worn has
   to be taken off first to be sold. The key for using things closes a shop or the locker.
 - **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
   legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
-- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies or the shelf needs the room.
+- **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
 - **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
 - **Shopkeepers wear what they were sold** (the user, 2026-12-24): the highest item level for each place on
@@ -205,8 +205,8 @@ feeling that there is always something to do and a safe way to improve.
   chests besides their other loot (`LootRank.crafting`). Later also from salvaging. The bartender sells the
   keys only for testing.
 - **Adding an affix** offers three; the player picks one.
-- **Upgrading an affix** raises the level of the one the player chooses, at a known cost.
-- **Rerolling an affix's value** within its level is the small gamble, always optional.
+- **Upgrading an affix** raises the tier of the one the player chooses, at a known cost.
+- **Rerolling an affix's value** within its tier is the small gamble, always optional.
 - **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
   early, so that later outfits are worth moving to.
 - Later: moving affixes between items of the same slot, and extracting unique effects.
@@ -233,7 +233,7 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Gathering:** minigames that give base materials, the world's own resources: cloth, leather,
   rubber, steel and copper, and the scarce ones (cobalt, neodymium, lithium, gold) for the best
   work. An outfit needs what it is made of.
-- **Salvaging:** breaking down items gives the materials for their tier, so that adding affixes to
+- **Salvaging:** breaking down items gives the materials for their rarity, so that adding affixes to
   yellow items takes what yellow items break into.
 
 ## Worth of stats

@@ -9,16 +9,17 @@ import type { Garment, PersonPart } from './personShapes.ts';
 
 /** The parts that a build changes, which share one outline. Limbs only move along with their joints. */
 const TORSO: readonly PersonPart[] = ['hips', 'chest'];
-const USUAL = getTorsoOutline({ size: 1, shoulders: 1, waist: 1, hips: 1, belly: 1 });
+/** The outline of the usual build. */
+export const USUAL = getTorsoOutline({ size: 1, shoulders: 1, waist: 1, hips: 1, belly: 1 });
 
-interface Reach {
+export interface Reach {
     front: number;
     back: number;
     side: number;
 }
 
 /** How far the body reaches at a height. Below the widest of the hips, things hang straight down. */
-function reachAt(rings: readonly Ring[], y: number): Reach {
+export function reachAt(rings: readonly Ring[], y: number): Reach {
     const above = rings.findIndex(([height]) => height >= y);
     const next = rings[above === -1 ? rings.length - 1 : above];
     const last = above > 0 ? rings[above - 1] : next;

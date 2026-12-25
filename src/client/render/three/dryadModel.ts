@@ -3,7 +3,7 @@ import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
-import { DEER_BACK, DEER_WAIST } from './deerSurface.ts';
+import { DEER_BACK, DEER_WAIST, getWaistHold } from './deerSurface.ts';
 import { dressPart, getDeerCloth } from './dryadClothes.ts';
 import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
@@ -28,7 +28,7 @@ type Place = readonly [number, number, number];
 
 /** How fast hooves get anywhere at most, compared with her body, in world units per second, by how fast she goes. */
 const HOOF_SPEED = { least: 8, perSpeed: 1.3 };
-/** How much of the bend of her back is left when cloth lies on it, which only knows her at rest. */
+/** How much of the bend of her back is left when cloth lies on it, which would fold more than it can. */
 const BEND_UNDER_CLOTH = 0.35;
 /** The length of an upper or a lower arm. */
 const LIMB = 0.37;
@@ -164,6 +164,18 @@ const createDryadOf =
         /** How far her back is bent, see `bendBack`. */
         let bend = 0;
         const bentAt = { x: 0, y: 0 };
+        /** What she carries on her back, which bends along, and how it is while she stands straight. */
+        let loads: { mesh: THREE.Mesh; flat: THREE.BufferAttribute }[] = [];
+        const bendLoad = ({ mesh, flat }: (typeof loads)[number]) => {
+            const position = mesh.geometry.getAttribute('position');
+            for (let index = 0; index < flat.count; index++) {
+                bentAt.x = flat.getX(index) + DEER_BACK.x;
+                bentAt.y = flat.getY(index) + DEER_BACK.y;
+                bendBack(bentAt, bend);
+                position.setXY(index, bentAt.x - DEER_BACK.x, bentAt.y - DEER_BACK.y);
+            }
+            position.needsUpdate = true;
+        };
         const bendTo = (wanted: number) => {
             if (Math.abs(wanted - bend) < 1e-4) return;
             bend = wanted;
@@ -181,6 +193,7 @@ const createDryadOf =
                 thigh.position.x = bentAt.x;
                 thigh.position.y = bentAt.y;
             }
+            for (const load of loads) bendLoad(load);
             [bentAt.x, bentAt.y] = [TAIL_ROOT[0], TAIL_ROOT[1]];
             bendBack(bentAt, bend);
             tail.position.x = bentAt.x;
@@ -323,6 +336,26 @@ const createDryadOf =
         const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
         let extras: THREE.Mesh[] = [];
         let cloths: readonly Cloth[] = [];
+        /** How her waist is tipped against the deer, and where it is, as seen from it. */
+        const tipped = { turn: new THREE.Quaternion(), at: WAIST.clone() };
+        const [deerTurn, upright, held] = [
+            new THREE.Quaternion(),
+            new THREE.Vector3(),
+            new THREE.Vector3(),
+        ];
+        const tipWaist = () => {
+            tipped.at.copy(upper.position).applyMatrix4(toDeer);
+            deerTurn.copy(deer.quaternion).invert().multiply(upper.quaternion);
+            // As she turns around, cloth slides over her rather than twisting along.
+            tipped.turn.setFromUnitVectors(UP, upright.copy(UP).applyQuaternion(deerTurn));
+        };
+        /** Cloth lies on her back as it is bent, and around her waist wherever that goes. */
+        const followBody = (point: THREE.Vector3) => {
+            const hold = getWaistHold(point);
+            if (hold > 0) held.copy(point).sub(WAIST).applyQuaternion(tipped.turn).add(tipped.at);
+            bendBack(point, bend);
+            if (hold > 0) point.lerp(held, hold);
+        };
         const alongLegs = legs.flatMap(() => [0, 1, 2, 3].map(() => new THREE.Vector3()));
         const wear = (garments: readonly Garment[]) => {
             for (const mesh of [...extras, ...cloths.map((cloth) => cloth.mesh)]) {
@@ -335,11 +368,12 @@ const createDryadOf =
                 shape: THREE.BufferGeometry | undefined,
                 material: THREE.Material,
             ) => {
-                if (!shape) return;
+                if (!shape) return undefined;
                 const mesh = new THREE.Mesh(shape, material);
                 if (material === bright) mesh.userData['castsShadow'] = false;
                 parent.add(mesh);
                 extras.push(mesh);
+                return mesh;
             };
             for (const { part, mesh, own, place } of dressable) {
                 const dressed = dressPart(part, own, garments, look.build, place);
@@ -349,8 +383,14 @@ const createDryadOf =
                 addExtra(mesh, dressed.shine, bright);
             }
             const load = dressPart('beastBack', undefined, garments, look.build);
-            addExtra(back, load?.shape, painted);
-            addExtra(back, load?.shine, bright);
+            loads = [
+                addExtra(back, load?.shape, painted),
+                addExtra(back, load?.shine, bright),
+            ].flatMap((mesh) => {
+                const flat = mesh?.geometry.getAttribute('position').clone();
+                return mesh && flat instanceof THREE.BufferAttribute ? [{ mesh, flat }] : [];
+            });
+            for (const one of loads) bendLoad(one);
             cloths = getDeerCloth(garments).map((spec) => createCloth(spec, painted));
             for (const { mesh } of cloths) deer.add(mesh);
         };
@@ -680,7 +720,8 @@ const createDryadOf =
                         at?.applyMatrix4(thigh.matrix);
                     }
                 });
-                for (const cloth of cloths) cloth.update(clock, step, alongLegs);
+                tipWaist();
+                for (const cloth of cloths) cloth.update(clock, step, alongLegs, followBody);
             },
         };
     };

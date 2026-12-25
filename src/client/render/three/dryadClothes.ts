@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
-import { placeAroundWaist } from './deerSurface.ts';
-import { createFit, fitGarment } from './fitGarment.ts';
-import { mergeShapes } from './loftShapes.ts';
+import { placeAroundWaist, WAIST_RINGS } from './deerSurface.ts';
+import type { Reach } from './fitGarment.ts';
+import { createFit, fitGarment, reachAt, USUAL } from './fitGarment.ts';
+import { mergeShapes, ramp } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
 import type { Cover, Garment, GarmentSlot, PersonPart } from './personShapes.ts';
 
@@ -19,6 +20,10 @@ const ALONG_ARM = HER_WRIST / WRIST;
 const ALONG_HAND = 0.8;
 /** How much higher her shoulders are above her waist than a person's above the hips. */
 const LIFT = 0.09;
+/** Where the waist that grows out of the deer ends, and her chest goes on. */
+const WAIST_TOP = Math.max(...WAIST_RINGS.map(([y]) => y));
+/** What is worn over her waist turns with her chest, so its flat sides need room to pass corners. */
+const LOOSE = 1.08;
 
 const scaleSides =
     (ahead: number, aside: number, lift = 0): Fit =>
@@ -54,6 +59,35 @@ const FITS: Partial<Record<PersonPart, readonly [there: Fit, back: Fit]>> = {
             ),
     ],
 };
+
+/**
+ * Her waist widens into the deer, where a person's goes on down to the hips. What is worn there moves out
+ * by as much as she is wider, so that it stays as far from her as it is from a person.
+ */
+function createWaistFit([there, back]: readonly [Fit, Fit]): Fit {
+    const at = new THREE.Vector3();
+    /** How far a person's body reaches this way at her height `y`, on her. */
+    const reachOfPerson = (y: number, axis: 'x' | 'z', reach: keyof Reach) => {
+        const usual = reachAt(USUAL, back(at.set(0, y, 0)).y)[reach];
+        return Math.abs(there(at.set(axis === 'x' ? usual : 0, 0, axis === 'z' ? usual : 0))[axis]);
+    };
+    return (point) => {
+        const { x, y, z } = point;
+        // Above that, `FITS` is all it takes.
+        const part = ramp(y, WAIST_TOP + 0.04, WAIST_TOP - 0.02);
+        if (part === 0) return point;
+        const hers = reachAt(WAIST_RINGS, y);
+        const isAhead = x > 0;
+        const ahead = reachOfPerson(y, 'x', isAhead ? 'front' : 'back');
+        const aside = reachOfPerson(y, 'z', 'side');
+        const more = {
+            x: part * Math.max(0, hers[isAhead ? 'front' : 'back'] * LOOSE - ahead),
+            z: part * Math.max(0, hers.side * LOOSE - aside),
+        };
+        const away = Math.max(1, Math.hypot(x / ahead, z / aside));
+        return point.set(x + (x / ahead / away) * more.x, y, z + (z / aside / away) * more.z);
+    };
+}
 
 function fitShape(shape: THREE.BufferGeometry, fit: Fit | undefined): THREE.BufferGeometry {
     const fitted = shape.clone();
@@ -136,12 +170,15 @@ export function dressPart(
     const worn = place
         ? garments.filter((garment) => garment.place === place)
         : LAYERS.flatMap((slot) => garments.filter((garment) => garment.slot === slot));
-    const layers =
-        part === 'chest' || part === 'hips' ? worn.map((one) => fitGarment(one, build)) : worn;
-    const [there, back] = FITS[part] ?? [];
+    const isTorso = part === 'chest' || part === 'hips';
+    const layers = isTorso ? worn.map((one) => fitGarment(one, build)) : worn;
+    const fits = FITS[part];
+    const [there, back] = fits ?? [];
+    const widen = isTorso && fits ? createWaistFit(fits) : undefined;
+    const fitWorn: Fit | undefined = there && widen ? (point) => widen(there(point)) : there;
     const covers = layers.flatMap(({ cover }) => cover?.[part] ?? []).reverse();
     const fitAll = (shapes: readonly THREE.BufferGeometry[]) =>
-        shapes.map((shape) => fitShape(shape, there));
+        shapes.map((shape) => fitShape(shape, fitWorn));
     const added = fitAll(layers.flatMap(({ add }) => add?.[part] ?? []));
     const shining = fitAll(layers.flatMap(({ shine }) => shine?.[part] ?? []));
     const base = own && (covers.length > 0 && back ? coverShape(own, covers, back) : own.clone());

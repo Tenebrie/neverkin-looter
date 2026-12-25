@@ -24,7 +24,7 @@ export const giveCommand = defineWorldCommand({
     name: 'give',
     help: 'Makes an item for you, in your bag if there is room, or else at your feet',
     details: [
-        'It rolls like one that dropped. With affixes but no rarity, it has only those.',
+        'It rolls like one that dropped. With affixes but no rarity, it has only those, and what it always has.',
         'The level is that of the open rift, or 1.',
     ],
     examples: [
@@ -90,11 +90,12 @@ export const giveCommand = defineWorldCommand({
         const rolled = rollItem(openFor(content, player.kind), kind, level, rarity, world.rng, {
             wanted: affixes,
         });
+        const keeps = [...affixes, ...(def.inherent ?? [])];
         const made =
             wanted === undefined
                 ? {
                       ...rolled,
-                      affixes: (rolled.affixes ?? []).filter(({ id }) => affixes.includes(id)),
+                      affixes: (rolled.affixes ?? []).filter(({ id }) => keeps.includes(id)),
                   }
                 : rolled;
         const { item: added, isInBag } = simulation.interventions.giveItem(player, {

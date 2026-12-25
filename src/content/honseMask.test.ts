@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { findAffixDef, isUnique, rollItem } from '../sim/affixes.ts';
 import { getActorDef } from '../sim/content.ts';
-import type { ItemDef } from '../sim/items.ts';
+import { listOutcomes } from '../sim/crafting.ts';
+import type { Item, ItemDef } from '../sim/items.ts';
 import { fitsSlot } from '../sim/items.ts';
 import { createRng } from '../sim/rng.ts';
 import { canRide } from '../sim/riding.ts';
@@ -19,6 +20,32 @@ it('has six affixes, whatever it rolls, and they all say the same', () => {
             expect(lines).toEqual(Array(6).fill('Honse'));
         }
     expect(isUnique(content.items.honseMask)).toBe(true);
+});
+
+it('gets nothing but Honse from threads as long as it lacks any', () => {
+    const threads = Object.keys(content.items).filter((kind) => kind.endsWith('Thread'));
+    expect(threads.length).toBeGreaterThan(3);
+    let item: Item = { id: 1, kind: 'honseMask', level: 5 };
+    for (let count = 0; count < 6; count++) {
+        const outcomes = threads.flatMap((kind) => listOutcomes(content, { kind }, item, null));
+        const added = outcomes.filter(({ affixes }) => affixes.length > count);
+        expect(added.length).toBeGreaterThan(0);
+        for (const { affixes } of added)
+            for (const { id } of affixes) expect(id).toMatch(/^honse\d$/);
+        const next = added[0]?.affixes.map(({ id }) => ({ id, value: 1 })) ?? [];
+        item = { ...item, affixes: next };
+    }
+});
+
+it('gets its Honse back from a Snow Globe', () => {
+    const { affixes = [], ...mask } = rollItem(content, 'honseMask', 5, 'legendary', createRng(1));
+    const prefix = Object.entries(content.affixes).find(
+        ([id, def]) => def.kind === 'prefix' && !id.startsWith('honse'),
+    );
+    const odd = { id: prefix?.[0] ?? '', value: 1 };
+    const item = { ...mask, id: 1, affixes: affixes.map((one, at) => (at === 0 ? odd : one)) };
+    const outcomes = listOutcomes(content, { kind: 'snowGlobe' }, item, odd.id);
+    expect(outcomes.map((one) => one.affixes[0]?.id)).toEqual([affixes[0]?.id]);
 });
 
 it('makes a honse of anyone, who can only walk', () => {

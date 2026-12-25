@@ -49,6 +49,10 @@ const content: Content = {
     },
     items: {
         cap: { icon: '', name: 'Cap', wornOn: 'head', shape: ['##'] },
+        bobbleHat: {
+            ...{ icon: '', name: 'Bobble Hat', wornOn: 'head', shape: ['#'] },
+            inherent: ['warm'],
+        },
         torch: { icon: '', name: 'Torch', wornOn: 'head', shape: ['#'], weakType: 'fire' },
     },
     affixes: {
@@ -258,6 +262,11 @@ describe('items', () => {
         expect(inBag()).toMatchObject([
             { kind: 'cap', level: 4, affixes: [{ id: 'warm', value: 2 }] },
         ]);
+    });
+
+    it('always have what their kind always has', () => {
+        client.run('give bobbleHat');
+        expect(inBag()[0]?.affixes?.map(({ id }) => id)).toEqual(['warm']);
     });
 
     it('are refused if nothing like them could drop', () => {

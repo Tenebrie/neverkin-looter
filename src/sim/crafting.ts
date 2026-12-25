@@ -112,7 +112,8 @@ export function listTurns(
 
 /**
  * Every affix that an item has room for besides its own, by the same rules as when it drops: one of each
- * family, no more of a kind than its rarity then allows, and one that is guaranteed before any other.
+ * family, no more of a kind than its rarity then allows, and one that is guaranteed before any other. What the
+ * item should always have but lacks comes before all of them.
  * Families are equally likely, and so are the members of each.
  */
 function listAllowed(
@@ -131,10 +132,12 @@ function listAllowed(
             return tier && hasRoom && isNew ? [{ id, affix, tier }] : [];
         },
     );
+    const { inherent = [] } = getItemDef(content, kind);
+    const missing = free.filter(({ id }) => inherent.includes(id));
     const guaranteed = own.some((one) => one.guaranteed)
         ? []
         : free.filter(({ affix }) => affix.guaranteed);
-    const allowed = guaranteed.length > 0 ? guaranteed : free;
+    const allowed = [missing, guaranteed].find((some) => some.length > 0) ?? free;
     return allowed.map(({ id, affix, tier }) => ({
         ...{ id, tier },
         weight: 1 / allowed.filter((other) => isSame(other.affix, affix)).length,

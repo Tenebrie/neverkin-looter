@@ -31,7 +31,7 @@ The user's idea (2026-12-25), and the first items to craft with. A right click u
 
 On the branch `winding-keys`, which is built on `briar-skills`. They drop from monsters and chests, and lie in stacks of 20.
 
-Before the merge: the `breaker`, as items and saves change.
+The user loves it (2026-12-25), above all that a turned alignment allows combinations that never drop. The `breaker` found four faults, which are fixed. It waits for `briar-skills` to be merged, and then for `npm run verify`.
 
 Left to do: the bartender sells them without end only for testing, so take `supplies` out of `tradeTable.ts` later. Stacks can't be split yet. Salvaging as another source belongs to TASK-10.
 <!-- SECTION:DESCRIPTION:END -->

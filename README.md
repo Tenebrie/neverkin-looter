@@ -37,8 +37,12 @@ Two things are not in this repository, and the game runs without them:
 The simulation in `src/sim` is deterministic and knows nothing about specific content, which lives in
 `src/content`. The server has the final say, and clients predict.
 
-## What isn't ours
+## Licence
 
-- The fonts [Grenze](public/fonts/grenzeLicence.txt) and [Source Sans 3](public/fonts/sourceSans3Licence.txt)
-  are under the SIL Open Font License.
-- The pictures of items are generated with image models.
+- **The code and the assets**, such as models and pictures, are under the [WTFPL](LICENSE): do what the fuck
+  you want to. They come without any warranty. The pictures of items are generated with image models.
+- **The world and its lore** are not. The setting, its places, peoples and history, and its characters
+  and their stories are © Tenebrie, all rights reserved, wherever they appear in this repository. Read them, enjoy
+  them, and make up your own.
+- **The fonts** belong to others: [Grenze](public/fonts/grenzeLicence.txt) and
+  [Source Sans 3](public/fonts/sourceSans3Licence.txt) are under the SIL Open Font License.

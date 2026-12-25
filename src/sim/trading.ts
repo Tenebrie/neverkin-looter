@@ -192,11 +192,13 @@ export function trade(
                 },
             };
         const left = shelf.filter((one) => one !== wanted);
+        // Things in stacks are worth the same each, however many are left of what was bought.
+        const isStack = content.items?.[wanted.item.kind]?.craft !== undefined;
         return {
             inventory: received,
             account: {
                 ...{ ...account, scrap: scrap - wanted.price, shelves: putOnShelf(left) },
-                paid: { ...account.paid, [wanted.item.id]: wanted.price },
+                paid: isStack ? account.paid : { ...account.paid, [wanted.item.id]: wanted.price },
             },
         };
     }

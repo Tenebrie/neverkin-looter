@@ -439,6 +439,32 @@ describe('what a shop never runs out of', () => {
         expect(bought.order).toMatchObject({ isBet: false, on: { kind: 'key' } });
     });
 
+    it('is never refunded, as a stack that was bought back may have lost some since', () => {
+        const stack = { id: 1, kind: 'key', count: 4 };
+        const account: Account = { locker: [], scrap: 0, clothes: {}, paid: {}, shelves: {} };
+        const body = { slots: [], size: { width: 1, height: 1 } };
+        const inventory = {
+            ...EMPTY_INVENTORY,
+            bag: [{ item: stack, x: 0, y: 0, turns: 0 as const }],
+        };
+        const sold = trade(
+            stocked,
+            body,
+            { inventory, account },
+            { type: 'sell', item: 1, shop: 'ragman' },
+        );
+        if (typeof sold === 'string') throw new Error(sold);
+        expect(sold.account.scrap).toBe(8);
+        const buy = { type: 'buy', item: 1, shop: 'ragman', to: 'bag' } as const;
+        const back = trade(stocked, body, sold, buy);
+        if (typeof back === 'string') throw new Error(back);
+        expect(back.account.scrap).toBe(0);
+        expect(getOffer(stocked, back.account, { id: 1, kind: 'key' })).toEqual({
+            price: 2,
+            isRefund: false,
+        });
+    });
+
     it('sells for as much as the whole stack is worth', () => {
         expect(getSellingPrice(stocked, { id: 1, kind: 'key', count: 3 })).toBe(6);
     });

@@ -65,8 +65,19 @@ describe('the wheel of a family', () => {
     it('skips what the item could not have rolled', () => {
         expect(turn('next', capWith(1, 'fire'), 'fire')).toEqual(['cold']);
         expect(turn('next', capWith(1, 'cold'), 'cold')).toEqual(['low']);
-        // That one has no second tier.
-        expect(turn('next', capWith(5, 'cold'), 'cold')).toEqual(['static']);
+    });
+
+    it('goes all the way around at any level, also with members of fewer tiers', () => {
+        for (const level of [1, 5]) {
+            const seen = ['fire'];
+            for (let turns = 0; turns < 4; turns++) {
+                const now = seen.at(-1) ?? '';
+                const [next = ''] = turn('next', capWith(level, now), now);
+                expect(turn('previous', capWith(level, next), next)).toEqual([now]);
+                seen.push(next);
+            }
+            expect(seen).toEqual(['fire', 'cold', 'low', 'static', 'fire']);
+        }
     });
 
     it('does not turn one that is alone, or that is not there', () => {
@@ -94,6 +105,11 @@ describe('using a key', () => {
     });
     const use = (inventory: Inventory, affix: string, seed = 1) =>
         craft(content, createRng(seed), inventory, { type: 'craft', tool: 2, item: 1, affix });
+
+    it('rolls what the new affix has at the level of the item, whatever the old one had', () => {
+        const value = use(carry(capWith(5, 'low')), 'low')?.bag[0]?.item.affixes?.[0]?.value;
+        expect(value).toBeGreaterThan(11);
+    });
 
     it('rolls the new affix from the same tier, in the old place', () => {
         const values = Array.from({ length: 40 }, (_, seed) => {

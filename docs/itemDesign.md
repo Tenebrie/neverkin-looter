@@ -169,7 +169,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
   legendary (4%), or in one of 300 a unique. There are no refunds. It is a sink for scrap.
 - **What was sold can be bought back** in the same shop for what it paid, until the next boss dies.
-- **What was bought can be given back** for what it cost, to any shop, until it or any of the player's
+- **What was bought can be given back** (but for stacks, which are always worth their count) for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
 - **Shopkeepers wear what they were sold** (the user, 2026-12-24): the highest item level for each place on
   their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
@@ -193,7 +193,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 Gambling should be 5–10% of crafting, not nearly all of it as in Path of Exile 2, while keeping the
 feeling that there is always something to do and a safe way to improve.
 
-- **Winding keys** (the user, 2026-12-25) turn one affix into another of its family, at the same tier, with its
+- **Winding keys** (the user, 2026-12-25) turn one affix into another of its family, at the tier of the item's level, with its
   value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the next one, the
   Unwinding Key to the previous one, and the Overwound Key to any other, where the two next to it have
   disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it can't be turned.

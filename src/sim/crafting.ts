@@ -18,22 +18,21 @@ export type CraftAction = Extract<ItemAction, { type: 'craft' }>;
 export interface CraftOutcome {
     id: string;
     affix: AffixDef;
-    /** What it rolls between, which is the tier that the old one had. */
+    /** What it rolls between, which is what an item of this level always does. */
     tier: AffixTier;
     chance: number;
 }
 
 /**
  * The family of one of an item's affixes as a wheel: every member that could be there instead, with that
- * affix itself among them, in the order that content lists them. Members that the item can't roll, or not in the
- * same tier, aren't on it. What the affix itself makes of the item doesn't count, as it goes.
+ * affix itself among them, in the order that content lists them. Members that the item can't roll aren't on it.
+ * What the affix itself makes of the item doesn't count, as it goes. So the wheel is the same from each of its
+ * members, and one always gets back to where one was.
  */
 function listWheel(content: Content, item: Item, id: string): Omit<CraftOutcome, 'chance'>[] {
     const { level = 1, affixes = [], kind } = item;
     const current = findAffixDef(content, id);
-    const tierNow = current && getTier(current, level);
-    if (!current || !tierNow) return [];
-    const step = current.tiers.indexOf(tierNow);
+    if (!current) return [];
     const others = affixes.filter((one) => one.id !== id);
     const able = new Set(
         listAffixesFor(content, getAlteredDef(content, { kind, affixes: others })).map(
@@ -41,9 +40,9 @@ function listWheel(content: Content, item: Item, id: string): Omit<CraftOutcome,
         ),
     );
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
-        const tier = affix.tiers[step];
+        const tier = getTier(affix, level);
         const isMember = affix.family === current.family && affix.kind === current.kind;
-        if (!isMember || !tier || tier.level > level) return [];
+        if (!isMember || !tier) return [];
         return one === id || able.has(one) ? [{ id: one, affix, tier }] : [];
     });
 }

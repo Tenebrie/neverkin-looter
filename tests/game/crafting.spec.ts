@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Game } from '../../src/server/game.ts';
 import { STORAGES } from '../../src/sim/inventory.ts';
+import type { Inventory } from '../../src/sim/inventory.ts';
 import type { Item } from '../../src/sim/items.ts';
 import { expect, test } from './fixtures.ts';
 
@@ -59,6 +60,8 @@ test('a key from the bag turns the affix that the player chooses, again and agai
     const list = page.locator('#craft-picker');
     // The only one of its family can't be turned.
     await expect(list.locator('[data-affix=ofPlanting]')).toBeDisabled();
+    // Clicks right after the list opened are those of a double click.
+    await page.waitForTimeout(250);
     await list.locator('[data-affix=insulated]').click();
     await expect
         .poll(() => listAffixes(game, 9001))
@@ -83,4 +86,71 @@ test('a key from the bag turns the affix that the player chooses, again and agai
     await page.keyboard.press('Escape');
     await expect(page.locator('#craft-cursor')).toBeHidden();
     await expect(page.locator('#inventory')).toBeVisible();
+});
+
+function setBag(game: Game, bag: Inventory['bag']) {
+    const player = game.world.actors.find(({ kind }) => kind === 'player');
+    if (player) player.inventory = { ...getInventory(game), bag };
+}
+const countKeys = (game: Game) =>
+    getInventory(game).bag.find(({ item }) => item.id === 9000)?.item.count;
+const vest: Item = {
+    ...{ id: 9001, kind: 'quiltedVest', level: 1, name: 'Grim Vest' },
+    affixes: [
+        { id: 'insulated', value: 20 },
+        { id: 'ofPlanting', value: 5 },
+        { id: 'ofNerve', value: 9 },
+    ],
+};
+const keys = { x: 0, y: 0, turns: 0 as const, item: { id: 9000, kind: 'windingKey', count: 9 } };
+
+test('dodging after a turn does not use up another key', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    setBag(game, [keys, { x: 2, y: 0, turns: 0, item: vest }]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(2);
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await page.mouse.click(...(await findCell(page, 2, 0)));
+    await page.waitForTimeout(250);
+    await page.locator('#craft-picker [data-affix=insulated]').click();
+    await expect.poll(() => countKeys(game)).toBe(8);
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(600);
+    expect(countKeys(game)).toBe(8);
+});
+
+/** Its middle row, which the list puts at the height of the pointer, can be turned. */
+const turnable: Item = {
+    ...vest,
+    affixes: [
+        { id: 'insulated', value: 20 },
+        { id: 'ofNerve', value: 9 },
+        { id: 'ofTemporalDilation', value: 3 },
+    ],
+};
+test('a double click on an item does not use a key, where the list covers it', async ({
+    page,
+    game,
+}) => {
+    await page.setViewportSize({ width: 900, height: 720 });
+    await page.goto('/?renderer=flat');
+    setBag(game, [
+        { ...keys, x: 11 },
+        { x: 0, y: 2, turns: 0, item: turnable },
+    ]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(2);
+    // Anywhere on it, as the list is around the height of the pointer.
+    for (const y of [2, 3, 4]) {
+        await page.mouse.click(...(await findCell(page, 11, 0)), { button: 'right' });
+        const spot = await findCell(page, 0, y);
+        await page.mouse.click(...spot);
+        await page.mouse.click(...spot);
+        await page.waitForTimeout(400);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        if (await page.locator('#inventory').isHidden()) await page.keyboard.press('KeyI');
+    }
+    expect(countKeys(game)).toBe(9);
 });

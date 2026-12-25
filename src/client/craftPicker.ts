@@ -42,6 +42,8 @@ export function createCraftPicker(
     list.dataset.keywords = '';
     list.hidden = true;
     markAsPanel(list);
+    // A row that was clicked would keep the focus, and Space, which also dodges, would click it again.
+    list.addEventListener('mousedown', (event) => event.preventDefault());
     const title = create('title', list);
     const about = create('about', list);
     let rows: { place: number; row: HTMLButtonElement }[] = [];
@@ -109,7 +111,7 @@ export function createCraftPicker(
         }
     };
 
-    /** When a row last changed, which a second click right after can't have been meant for. */
+    /** When the list opened or a row last changed, which a second click right after can't have been meant for. */
     let changedAt = -Infinity;
 
     /** The rows stay while their affixes turn, so that one can go on clicking on the same one. */
@@ -193,6 +195,7 @@ export function createCraftPicker(
             list.hidden = false;
             // It would cover what one reads, and the title says what it is.
             cursor.hidden = true;
+            changedAt = performance.now();
             const { width, height } = list.getBoundingClientRect();
             const left = pointer.x - width - OFFSET;
             const top = Math.min(pointer.y - height / 2, window.innerHeight - height - MARGIN);

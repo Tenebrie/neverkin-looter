@@ -33,9 +33,8 @@ it('goes by a fixed order for the main stat, the second and the others, however 
     expect(second).toEqual({ name: 'Health', label: 'Health', value: '5' });
     expect(others).toEqual([
         { name: 'Fortitude', label: 'Fortitude', value: '25%' },
-        // By the type alone, as its icon says the rest.
-        { name: 'fire Resistance', label: 'fire', value: '60%' },
-        { name: 'cold Resistance', label: 'cold', value: '20%' },
+        { name: 'fire Resistance', label: 'fire Resistance', value: '60%' },
+        { name: 'cold Resistance', label: 'cold Resistance', value: '20%' },
     ]);
 });
 

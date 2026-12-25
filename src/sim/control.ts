@@ -102,9 +102,10 @@ function act(
     const current = actor.action && getSkillDef(content, actor.action.skill);
     const isWindingUp = actor.action !== null && !actor.action.executed;
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
-    // buys a moment.
+    // buys a moment. Unless they walk on meanwhile, or else they would slide.
     const isBound =
-        (current?.carries !== undefined && !goesSideways(current)) || def.turnSpeed !== undefined;
+        (current?.carries !== undefined && !goesSideways(current)) ||
+        (def.turnSpeed !== undefined && current?.moveFactor === 0);
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;

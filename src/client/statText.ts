@@ -135,11 +135,10 @@ export function listBaseStats(
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
         .map(([stat, value]): BaseStatText => {
             const name = getStatName(content, stat);
-            const type = HARMFUL_TYPES.find((one) => stat === resistanceOf(one));
             const amount = formatStat(stat, value);
             return {
                 name,
-                label: type ? getTypeName(content, type) : (SHORT_NAMES[stat] ?? name),
+                label: SHORT_NAMES[stat] ?? name,
                 // What the item has. Only what affixes add to that has a sign.
                 value: amount.replace('+', ''),
             };

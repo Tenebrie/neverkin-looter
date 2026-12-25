@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { layOverThighs } from './seatedCloth.ts';
 import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
@@ -526,7 +527,9 @@ export function createPerson(
                 at.applyMatrix4(thigh.matrix);
             }
         });
-        for (const cloth of cloths) cloth.update(clock, step, alongLegs);
+        for (const cloth of cloths)
+            if (seat) cloth.update(clock, step, [], (point) => layOverThighs(point, legs));
+            else cloth.update(clock, step, alongLegs);
     };
     // Once every part is there.
     wear([]);

@@ -31,12 +31,16 @@ const bite: SkillDef = {
     },
 };
 
+/** Which it walks on after. */
+const snap: SkillDef = { ...bite, recovery: 1, moveFactor: 0.5 };
+
 const content: Content = {
     room: { width: 60, height: 60 },
     actors: {
         hero: { ...body, team: 'players', moveSpeed: 8, skills: ['swat', 'shove', 'jolt'] },
         biter: { ...body, skills: ['bite'], think: chase },
         turner: { ...body, skills: ['bite'], think: chase, turnSpeed: Math.PI },
+        heeler: { ...body, skills: ['snap'], think: chase, turnSpeed: Math.PI },
         stomper: { ...body, skills: ['stomp'], think: chase, turnSpeed: Math.PI },
         statue: body,
         archer: { ...body, skills: ['shoot'], think: keepDistance(5) },
@@ -60,6 +64,7 @@ const content: Content = {
     },
     skills: {
         bite,
+        snap,
         swat: {
             ...bite,
             windup: 0,
@@ -322,6 +327,20 @@ describe('a monster that turns', () => {
         expect(count('hit')).toBe(1);
         await run(0.5);
         expect(count('hit')).toBe(2);
+    });
+
+    it('turns along while it walks on after an attack, rather than sliding', async () => {
+        const { hero, add, run, count } = setup();
+        const heeler = add('heeler', 1);
+        heeler.facing = Math.PI;
+        await run(0.25);
+        expect(count('hit')).toBe(1);
+        hero.position = { x: 1, y: 6 };
+        await run(0.6);
+        expect(heeler.action).not.toBeNull();
+        const { x, y } = heeler.velocity;
+        expect(Math.hypot(x, y)).toBeGreaterThan(0.5);
+        expect(heeler.facing).toBeCloseTo(Math.atan2(y, x), 1);
     });
 
     it('hits all around it without turning first, when its skill does', async () => {

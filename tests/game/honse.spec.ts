@@ -18,7 +18,9 @@ test('a mask makes a honse, which can only walk, until it is taken off', async (
     };
     await page.keyboard.press('KeyI');
     const clickMask = async () => {
-        const box = await page.locator('#inventory [data-item="honseMask"]').first().boundingBox();
+        const mask = page.locator('#inventory [data-item="honseMask"]').first();
+        await mask.waitFor();
+        const box = await mask.boundingBox();
         if (!box) throw new Error('It should be in the inventory');
         const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
         await page.mouse.click(...at, { button: 'right' });

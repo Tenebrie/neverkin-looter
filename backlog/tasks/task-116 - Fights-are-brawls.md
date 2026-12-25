@@ -4,7 +4,7 @@ title: 'Fights are brawls'
 status: Acceptance
 assignee: []
 created_date: '2026-12-25T20:46:00Z'
-updated_date: '2026-12-25T20:46:00Z'
+updated_date: '2026-12-26T00:17:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -32,6 +32,7 @@ the branch `status-buildup`.
   can again after 4 s. Bloom Rats walk at 5 instead of 7.5. Other melee monsters could get the same skill.
 - Dazed lasts 1.2 s on monsters, and has a mark of its own.
 - "Movement Speed" is now "Move Speed".
+- Monsters that walk on after an attack turn along. Those that stand still for it, such as the Brute, can still be hit from behind.
 
 Still open: how much each class can take. Without healing or dodging, Briar loses 10–35% of her health to a pack,
 and Moiré and the Hexdealer up to about half.

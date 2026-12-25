@@ -190,8 +190,8 @@ function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): voi
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed, and values
- * as they are in their hands, marked where Affix Power raises them; below a
- * line, what it does beyond them and its story. `describeLines` says what each affix reads as, which
+ * as they are in their hands, marked where Affix Power raises them. What it does beyond them comes
+ * before the affixes, and its story last. `describeLines` says what each affix reads as, which
  * the item workshop tries other words for.
  */
 export function describeItem(
@@ -243,6 +243,16 @@ export function describeItem(
         content,
         withAffixTypes(content, item, (rolled) => valueOf(rolled).value),
     );
+    // Right below what it is, as it is what makes it unlike others.
+    if (def.effect) {
+        const details = document.createElement('div');
+        details.className = 'details';
+        tooltip.append(details);
+        const element = line('effect', '', details);
+        appendKeywordText(element, def.effect, keywords, { asNamed: true });
+        const works = !imagined || hasItsNeeds(content, imagined, def);
+        if (def.needs) element.dataset.holds = `${works}`;
+    }
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -275,17 +285,7 @@ export function describeItem(
             }
         }
     }
-    if (!def.effect && !def.flavor) return tooltip;
-    const details = document.createElement('div');
-    details.className = 'details';
-    tooltip.append(details);
-    if (def.effect) {
-        const element = line('effect', '', details);
-        appendKeywordText(element, def.effect, keywords, { asNamed: true });
-        const works = !imagined || hasItsNeeds(content, imagined, def);
-        if (def.needs) element.dataset.holds = `${works}`;
-    }
-    if (def.flavor) line('flavor', def.flavor, details);
+    if (def.flavor) line('flavor', def.flavor, tooltip);
     return tooltip;
 }
 

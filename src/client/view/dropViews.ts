@@ -42,20 +42,18 @@ export const isUniqueDrop = (content: Content, { item, unidentified }: ItemDrop)
 
 /**
  * Items on the ground, and how long ago each dropped, with the flourish of a legendary or a unique that has just
- * landed. `time` is in ticks, and is what everyone is shown at, which is a little in the past: nothing falls out
- * of a monster that is still seen standing. Paused, that moment never comes, so everything is there at once.
+ * landed. `time` is what is shown, in ticks. Only something put there while the world is paused is ahead of it, as
+ * from the terminal, and lies there at once.
  */
 export function describeDrops(
     content: Content,
     drops: readonly ItemDrop[],
     time: number,
-    isPaused = false,
 ): { drops: DropView[]; effects: EffectView[] } {
     const effects: EffectView[] = [];
-    const views = drops.flatMap((drop): DropView[] => {
+    const views = drops.map((drop): DropView => {
         const { id, item, position, from, droppedAt } = drop;
         const since = (time - droppedAt) / TICK_RATE;
-        if (since < 0 && !isPaused) return [];
         const age = since < 0 ? DROP_SECONDS : since;
         const rarity = getRarity(item);
         const unique = isUniqueDrop(content, drop);
@@ -73,13 +71,11 @@ export function describeDrops(
                 progress: landed,
             });
         }
-        return [
-            {
-                ...{ id, position, from, age },
-                color: unique ? UNIQUE_COLOR : RARITY_COLORS[rarity],
-                shine: unique ? 3 : SHINES[rarity],
-            },
-        ];
+        return {
+            ...{ id, position, from, age },
+            color: unique ? UNIQUE_COLOR : RARITY_COLORS[rarity],
+            shine: unique ? 3 : SHINES[rarity],
+        };
     });
     return { drops: views, effects };
 }

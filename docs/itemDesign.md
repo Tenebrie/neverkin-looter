@@ -137,7 +137,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios and Overlock for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock and Shelf Defense for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells

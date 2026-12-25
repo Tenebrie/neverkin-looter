@@ -880,11 +880,12 @@ function runFrame(time: number) {
                 levelBanner.announce(player, event.from, event.level);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
-        const { rift, plainEntities, drops, ties, tick } = session.world;
+        const { plainEntities, drops, ties } = shown;
+        const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
         const { view, dropViews } = profiler.time('view', () => {
             const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-            return { view, dropViews: describeDrops(content, drops, shown.time, paused) };
+            return { view, dropViews: describeDrops(content, drops, shown.time) };
         });
         const { events, actors, time: shownTime } = shown;
         const heard = {
@@ -1062,7 +1063,7 @@ function runFrame(time: number) {
         hud.show({
             player,
             boss,
-            world: session.world,
+            world: { ...session.world, plainEntities, drops },
             healthGhostOf: (id) => viewBuilder.healthGhostOf(id),
             isBesideOpen: inventory.isBesideOpen,
         });

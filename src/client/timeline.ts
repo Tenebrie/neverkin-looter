@@ -1,6 +1,9 @@
 import { SNAPSHOT_TICKS } from '../net/protocol.ts';
 import type { TimedEvent } from '../net/snapshot.ts';
 import type { SimEvent } from '../sim/events.ts';
+import type { ItemDrop } from '../sim/loot.ts';
+import type { Tie } from '../sim/ties.ts';
+import type { Entity } from '../sim/entities.ts';
 import type { Actor } from '../sim/world.ts';
 import { interpolate } from './timing.ts';
 
@@ -13,12 +16,21 @@ const MAX_DELAY_TICKS = 15;
  */
 const STALLED_SNAPSHOTS = 4;
 
+/** What there is besides actors, which nothing moves gradually: it is one way in one snapshot and another in the next. */
+export interface Scene {
+    readonly plainEntities: readonly Entity[];
+    readonly drops: readonly ItemDrop[];
+    readonly ties: readonly Tie[];
+}
+
+const EMPTY: Scene = { plainEntities: [], drops: [], ties: [] };
+
 /**
  * Plays back snapshots slightly in the past, so there is nearly always a next one to move towards.
  * The delay adapts to how unevenly snapshots arrive. Times are in server ticks.
  */
 export function createTimeline() {
-    let snapshots: { tick: number; actors: readonly Actor[] }[] = [];
+    let snapshots: { tick: number; actors: readonly Actor[]; scene: Scene }[] = [];
     let events: TimedEvent[] = [];
     let serverTime = 0;
     let jitter = 0;
@@ -33,7 +45,12 @@ export function createTimeline() {
             return delay;
         },
 
-        add(tick: number, actors: readonly Actor[], newEvents: readonly TimedEvent[]): void {
+        add(
+            tick: number,
+            actors: readonly Actor[],
+            newEvents: readonly TimedEvent[],
+            scene: Scene = EMPTY,
+        ): void {
             const error = tick - serverTime;
             sinceFrame++;
             const stalled = sinceFrame > STALLED_SNAPSHOTS;
@@ -49,7 +66,7 @@ export function createTimeline() {
             const isPaused = snapshots.at(-1)?.tick === tick;
             snapshots = [
                 ...(isPaused ? [] : snapshots.filter((snapshot) => snapshot.tick < tick)),
-                { tick, actors },
+                { tick, actors, scene },
             ];
             events.push(...newEvents);
         },
@@ -91,6 +108,11 @@ export function createTimeline() {
                       }
                     : actor,
             );
+        },
+
+        /** Everything else as of the time that `advance` returned last. */
+        get scene(): Scene {
+            return snapshots[0]?.scene ?? EMPTY;
         },
 
         /** Returns each event once, when its time has come. */

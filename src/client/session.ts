@@ -22,6 +22,7 @@ import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
 import { profiler } from './profiler/profiler.ts';
+import type { Scene } from './timeline.ts';
 import { createTimeline } from './timeline.ts';
 import type { Pose } from './timing.ts';
 import { interpolate } from './timing.ts';
@@ -125,7 +126,11 @@ export type CommandAnswer = Pick<
     'lines' | 'failed' | 'done'
 >;
 
-export interface Frame {
+/**
+ * The world as it is on screen, all of the same moment, which is a little in the past. What is drawn or heard comes
+ * from here, or else it happens before whatever caused it. `Session.world` is the latest that we know, for acting.
+ */
+export interface Frame extends Scene {
     /** In ticks. Only meaningful compared with other frames. */
     time: number;
     actors: Actor[];
@@ -277,6 +282,11 @@ export function createSession(
             snapshot.tick,
             snapshot.actors.filter(({ id }) => !isOwn(id)),
             snapshot.events.filter(({ event }) => !isShown(event)),
+            {
+                plainEntities: snapshot.plainEntities,
+                drops: snapshot.drops,
+                ties: snapshot.ties ?? [],
+            },
         );
 
         const own = snapshot.actors.find(({ id }) => isOwn(id));
@@ -514,7 +524,13 @@ export function createSession(
                     actors.push({ ...own, position, action });
                 }
             }
-            return { time, actors, events };
+            const { plainEntities, drops, ties } = timeline.scene;
+            // What we have just picked up is gone at once.
+            const left = new Set(world.drops.map(({ id }) => id));
+            return {
+                ...{ time, actors, events, plainEntities, ties },
+                drops: drops.filter(({ id }) => left.has(id)),
+            };
         },
     };
 }

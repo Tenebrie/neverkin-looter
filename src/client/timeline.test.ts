@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor } from '../sim/world.ts';
 import { createTimeline } from './timeline.ts';
 
@@ -24,4 +25,21 @@ it('shows at once what changes while the world is paused, also on a shaky connec
     timeline.add(410, [at(2), at(3)], []);
     timeline.advance(20);
     expect(timeline.actorsAt(timeline.advance(20)).map(({ id }) => id)).toEqual([2, 3]);
+});
+
+it('shows what lies on the ground no sooner than who dropped it is seen to', () => {
+    const timeline = createTimeline();
+    const drop = { id: 9, droppedAt: 40 } as ItemDrop;
+    for (let tick = 2; tick <= 60; tick += 2) {
+        const drops = tick >= 40 ? [drop] : [];
+        timeline.add(tick, [at(1)], [], { plainEntities: [], ties: [], drops });
+        for (let frame = 0; frame < 2; frame++) {
+            const time = timeline.advance(1);
+            expect([time >= 40, timeline.scene.drops.length]).toEqual([
+                time >= 40,
+                Number(time >= 40),
+            ]);
+        }
+    }
+    expect(timeline.scene.drops).toEqual([drop]);
 });

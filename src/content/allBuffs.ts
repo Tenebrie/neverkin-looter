@@ -13,6 +13,7 @@ import { conga } from './congaLine.ts';
 import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
+import { nailed } from './items/shelfDefense.ts';
 import { sparked } from './items/staticSneakers.ts';
 import { ribbonBuffs } from './ribbons.ts';
 import { riftborn } from './riftPower.ts';
@@ -45,6 +46,7 @@ export const buffs = {
     warded,
     capacitor,
     sparked,
+    nailed,
     lifeline,
     sharedBarrier,
     braced,

@@ -19,7 +19,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   what it did would be lost.
 - **An overloaded server catches up tick by tick,** each with the player's next input. Beyond a
   second it skips ticks, because it would never catch up.
-- **Everything else is shown slightly in the past,** by a delay that adapts to the connection.
+- **Everything else is shown slightly in the past,** by a delay that adapts to the connection. `Session.frame` gives
+  the whole world of one moment, and drawing and sound go by nothing else. `Session.world` is the latest that is
+  known, for acting. Something drawn from there happens before its cause: loot once fell out of living monsters.
 - **Players decide what they hit.** Each input says which tick was on screen, and the server checks
   the hit against where monsters were then.
 - **Players judge whether attacks touched them.** When a client shows an attack landing, it reports

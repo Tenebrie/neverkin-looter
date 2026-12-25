@@ -4,4 +4,5 @@ export const orangeThread = defineThread({
     on: 'legendary',
     drop: 1,
     flavor: 'There is always exactly enough left.',
+    seed: 1,
 });

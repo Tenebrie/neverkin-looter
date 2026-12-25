@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from '../cloth.ts';
-import { getDrapeHeight, placeOnBack } from '../deerSurface.ts';
-import { createBlade, createLoft, paintShape } from '../loftShapes.ts';
+import { getDrapeHeight, layOnBack } from '../deerSurface.ts';
+import { createBlade, createLoft, paintShape, ramp } from '../loftShapes.ts';
 import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
 import {
@@ -191,17 +191,15 @@ export function createCableSaddle({ main, trim }: Dyes): Garment {
  * the spine. `columns` and `paint` are as in `ClothSpec`.
  */
 function createDrape({
-    length,
-    front,
-    waves = () => 0,
+    hem,
+    folds = 0,
     strip,
     ...look
 }: {
-    length: number;
-    /** How much shorter it is over her breast, so that it stays clear of her knees. */
-    front: number;
-    /** How much longer it is at `around`, in metres. */
-    waves?: (around: number) => number;
+    /** How high above the ground it ends, all around but at her tail. */
+    hem: number;
+    /** How far out every other column stands at the hem, in metres, in folds that run down from the waist. */
+    folds?: number;
     strip: { width: number; color: THREE.Color; shine?: THREE.Color };
 } & Pick<ClothSpec, 'columns' | 'stiffness' | 'paint'>): Pick<Garment, 'add' | 'shine' | 'cloth'> {
     /** Along the spine, on top of the cloth. */
@@ -216,12 +214,21 @@ function createDrape({
             ),
             paintPlain(one),
         );
-    /** How long it is at `around`. At the back, it ends above the root of her tail, which comes out under it. */
-    const measure = (around: number) => {
-        const ahead = Math.cos(around);
-        const full = length + waves(around) - front * Math.max(0, ahead) ** 2;
-        return full + (TO_TAIL - full) * Math.max(0, -ahead) ** 24;
+    /** Down from where it is sewn on. At the back, it ends above the root of her tail, which comes out under it. */
+    const lay = (around: number) => {
+        const path = layOnBack(around);
+        const isOut = Math.cos((around * look.columns) / 2) > 0;
+        const full = path.measureTo(hem - (isOut ? folds / 2 : 0));
+        const behind = Math.max(0, -Math.cos(around));
+        const atTail = behind ** 48;
+        return {
+            ...path,
+            length: full + (TO_TAIL - full) * atTail,
+            // Smooth over her haunches, where it is pulled apart around the tail.
+            fold: isOut ? folds * ramp(behind, 0.95, 0.7) : 0,
+        };
     };
+    const lines = new Map<number, ReturnType<typeof lay>>();
     return {
         add: { beastBack: [createStrip(strip.width, 0.024, 0.006, strip.color)] },
         ...(strip.shine && {
@@ -231,19 +238,21 @@ function createDrape({
         }),
         cloth: [
             {
-                ...{ from: 0, to: Math.PI * 2 },
-                // Evenly down, with a narrow one for the hem. `placeOnBack` says where they lie.
-                rows: [0, 0.16, 0.32, 0.48, 0.64, 0.8, 1 - HEM / length, 1].map((part) => ({
-                    ...{ y: -length * part, front: 0, back: 0, side: 0 },
+                ...{ from: 0, to: Math.PI * 2, legRoom: 0.17 },
+                // From 0 to 1, evenly, with a narrow one for the hem. Where that is follows below.
+                rows: [0, 1 / 7, 2 / 7, 3 / 7, 4 / 7, 5 / 7, 6 / 7, 1].map((part) => ({
+                    ...{ y: -part, front: 0, back: 0, side: 0 },
                 })),
-                // As many rows wherever it is shorter, and a hem as narrow.
-                place(around, down) {
-                    const above = measure(around) - HEM;
-                    const part = down / (length - HEM);
-                    return placeOnBack(
-                        around,
-                        part < 1 ? above * part : above + down + HEM - length,
-                    );
+                place(around, part) {
+                    const line = lines.get(around) ?? lay(around);
+                    lines.set(around, line);
+                    const down =
+                        part > 0.99
+                            ? line.length
+                            : (line.length - HEM) * Math.min(1, part * (7 / 6));
+                    const { at, ...rest } = line.at(down);
+                    at.addScaledVector(rest.out, (line.fold * down) / line.length);
+                    return { at, ...rest };
                 },
                 ...look,
             },
@@ -254,7 +263,7 @@ function createDrape({
 /** Rubber in thick flaps, with rivets of steel. */
 export const createBarding = ({ main, trim }: Dyes): Garment => {
     const { add, ...drape } = createDrape({
-        ...{ length: 0.62, front: 0.24, columns: 20, stiffness: 2.4 },
+        ...{ hem: 0.94, columns: 20, stiffness: 2.4 },
         strip: { width: 0.09, color: trim },
         paint: (column, row, isInside) =>
             paint
@@ -279,8 +288,7 @@ export const createBarding = ({ main, trim }: Dyes): Garment => {
 export const createCaparison = ({ main, trim }: Dyes): Garment => ({
     slot: 'back',
     ...createDrape({
-        ...{ length: 0.82, front: 0.36, columns: 26, stiffness: 1.1 },
-        waves: (around) => 0.025 * Math.cos(around * 13),
+        ...{ hem: 0.73, folds: 0.06, columns: 32, stiffness: 1.1 },
         strip: { width: 0.06, color: trim, shine: color(0xc79aff) },
         paint: (column, row, isInside) =>
             paint

@@ -52,6 +52,11 @@ function scatter(seed: number): number {
 const HIP = 0.98;
 const THIGH = 0.46;
 const SHINS = { front: 0.5215, hind: 0.531 };
+/** What keeps cloth off a leg: points down its thigh to the knee, and down its shin. */
+const LEG_POINTS = [
+    ...[0.2, 0.33, THIGH].map((down) => ({ down, isShin: false })),
+    ...[0.2, 0.4].map((down) => ({ down, isShin: true })),
+];
 /** How quickly she turns to where she faces, per second. There is more of her to turn than of a person. */
 const TURNING = 17;
 /**
@@ -356,7 +361,7 @@ const createDryadOf =
             bendBack(point, bend);
             if (hold > 0) point.lerp(held, hold);
         };
-        const alongLegs = legs.flatMap(() => [0, 1, 2, 3].map(() => new THREE.Vector3()));
+        const alongLegs = legs.flatMap(() => LEG_POINTS.map(() => new THREE.Vector3()));
         const wear = (garments: readonly Garment[]) => {
             for (const mesh of [...extras, ...cloths.map((cloth) => cloth.mesh)]) {
                 mesh.removeFromParent();
@@ -714,11 +719,11 @@ const createDryadOf =
                 legs.forEach(({ thigh, shin }, leg) => {
                     thigh.updateMatrix();
                     shin.updateMatrix();
-                    for (let index = 0; index < 4; index++) {
-                        const at = alongLegs[leg * 4 + index]?.set(0, -0.23 * (index % 2) - 0.1, 0);
-                        if (index > 1) at?.applyMatrix4(shin.matrix);
+                    LEG_POINTS.forEach(({ down, isShin }, index) => {
+                        const at = alongLegs[leg * LEG_POINTS.length + index]?.set(0, -down, 0);
+                        if (isShin) at?.applyMatrix4(shin.matrix);
                         at?.applyMatrix4(thigh.matrix);
-                    }
+                    });
                 });
                 tipWaist();
                 for (const cloth of cloths) cloth.update(clock, step, alongLegs, followBody);

@@ -14,6 +14,7 @@ import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { createSea } from './sea.ts';
+import { createSight } from './sight.ts';
 import { buildStillModel } from './stillModels.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
 import { findOutline, moveClear } from './wallClearance.ts';
@@ -87,9 +88,19 @@ interface PlacedModel {
     scale?: number | undefined;
 }
 
-/** Models that were built together, and are drawn all at once. */
+/** Something that is drawn, or not at all while neither it nor its shadow is in view. */
+interface Piece {
+    object: THREE.Object3D;
+    /** Around it in the world, where it stays. */
+    extent: THREE.Box3;
+    /** Only called while it is drawn. */
+    move?: NonNullable<BuiltModel['moving']>['update'];
+}
+
+/** Models that were built together. */
 interface Group {
     object: THREE.Object3D;
+    pieces: Piece[];
     moving: NonNullable<BuiltModel['moving']>[];
     lights: PlacedLight[];
     dispose(): void;
@@ -140,6 +151,7 @@ export function createPlaces(
     const build = (placed: readonly PlacedModel[]): Group => {
         const group = new THREE.Group();
         const chunks = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
+        const pieces: Piece[] = [];
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
         for (const { model, position, turn = 0, scale: ownScale = 1 } of placed) {
@@ -159,6 +171,11 @@ export function createPlaces(
                 holder.add(built.moving.object);
                 group.add(holder);
                 moving.push(built.moving);
+                pieces.push({
+                    object: holder,
+                    extent: new THREE.Box3().setFromObject(holder),
+                    move: built.moving.update,
+                });
             }
             if (model.light) {
                 const at = built.lightAt ?? new THREE.Vector3(0, built.lightHeight ?? 1.5, 0);
@@ -175,11 +192,13 @@ export function createPlaces(
             mesh.castShadow = true;
             mesh.receiveShadow = true;
             group.add(mesh);
+            pieces.push({ object: mesh, extent: new THREE.Box3().setFromObject(mesh) });
             for (const { part } of parts) part.shape.dispose();
         }
         scene.add(group);
         return {
             object: group,
+            pieces,
             moving,
             lights,
             dispose() {
@@ -358,6 +377,7 @@ export function createPlaces(
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
     let isFirstFrame = true;
+    const sight = createSight();
 
     return {
         glow,
@@ -378,14 +398,10 @@ export function createPlaces(
                 focus,
             }: Pick<View, 'rift' | 'isInRift' | 'entities' | 'focus'>,
             clock: number,
+            camera: THREE.Camera,
         ): void {
-            samples.visible = isFirstFrame;
-            isFirstFrame = false;
-            update(next, nextEntities);
-            // Whoever is already inside, such as after a refresh, needs floor and walls right away.
-            do pending.shift()?.();
-            while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
-            light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
+            // In the scene, their matrices would be worked out every frame, though nobody sees them.
+            if (!isFirstFrame) samples.removeFromParent();
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
@@ -399,9 +415,20 @@ export function createPlaces(
                 ambient.intensity = townAmbient.value;
             }
             ambient.color.set(ambientColor.value);
-            const groups = [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
-            for (const { moving } of groups)
-                for (const { update: move } of moving) move(clock, focus);
+            const getGroups = () => [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
+            // Before anything new is built, which is then drawn once wherever it is, to prepare for it.
+            sight.look(camera, main.position);
+            if (!isFirstFrame)
+                for (const { pieces } of getGroups())
+                    for (const { object, extent } of pieces) object.visible = sight.canSee(extent);
+            isFirstFrame = false;
+            update(next, nextEntities);
+            // Whoever is already inside, such as after a refresh, needs floor and walls right away.
+            do pending.shift()?.();
+            while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
+            light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
+            for (const { pieces } of getGroups())
+                for (const { object, move } of pieces) if (object.visible) move?.(clock, focus);
             setTime(clock);
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);

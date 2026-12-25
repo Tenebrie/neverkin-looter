@@ -9,8 +9,6 @@ import { townspeople } from '../townspeople/allTownspeople.ts';
 
 /** How close someone has to be for them to look up, and how far they turn their head, in radians. */
 const ATTENTION = { distance: 7, turn: 1.15 };
-/** Beyond this they are out of sight, and needn't move. */
-const OUT_OF_SIGHT = 32;
 /** The longest step they take at once, if time jumps. */
 const MAX_STEP = 0.1;
 
@@ -73,7 +71,6 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
                 last = clock;
                 object.updateWorldMatrix(true, false);
                 object.worldToLocal(focusHere.set(focus.x, 0, focus.y));
-                if (Math.hypot(focusHere.x, focusHere.z) > OUT_OF_SIGHT) return;
                 sway(clock + ahead, step, 0, undefined);
             },
         },

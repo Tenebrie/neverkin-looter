@@ -46,7 +46,12 @@ const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, isWet = false }) => {
-    const renderer = new THREE.WebGPURenderer({ antialias: true, trackTimestamp: true });
+    const renderer = new THREE.WebGPURenderer({
+        antialias: true,
+        // Only the finished picture goes to the screen. The scene has a depth of its own.
+        depth: false,
+        trackTimestamp: true,
+    });
     renderer.shadowMap.enabled = true;
     host.append(renderer.domElement);
     const frames = createFrameCapture(renderer.domElement);
@@ -192,8 +197,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     ? wantedCloseness
                     : closeness + left * (1 - ZOOM_LEFT ** step);
             lastTime = time;
+            placeCamera(focus, askedCamera);
             profiler.time('places', () => {
-                places.show({ rift, isInRift, entities, focus }, clock);
+                places.show({ rift, isInRift, entities, focus }, clock, camera);
                 drops.show(dropViews, clock);
             });
             profiler.begin('bodies');
@@ -304,7 +310,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             }
 
             bars.flush();
-            samples.visible = isFirstFrame;
+            if (!isFirstFrame) samples.removeFromParent();
             outline.show(isFirstFrame ? sampleModels[0]?.body : outlined?.body, outlined?.color);
             const pointedAt = entities.find((entity) => entity.isPointedAt);
             friendlyOutline.show(pointedAt && places.find(pointedAt.id)?.object);
@@ -313,7 +319,6 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lightPool.show(lights, focus);
             profiler.end();
 
-            placeCamera(focus, askedCamera);
             const { shake, waves } = profiler.time('effects', () =>
                 effects.show(
                     clock,

@@ -558,6 +558,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   uses `addSharedShine`.
 - **What everyone has many of is drawn at once,** such as health bars and items on the ground: each thing
   drawn on its own costs CPU time, which is what limits crowded fights.
+- **What nobody can see isn't drawn, nor does it move.** `sight.ts` tells whether the camera sees something that
+  stands still, or its shadow. The shadow map takes in the whole town, so without this everyone in it would be
+  drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
 - **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
 - **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the

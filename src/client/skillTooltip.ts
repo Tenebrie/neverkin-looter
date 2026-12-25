@@ -1,4 +1,4 @@
-import { getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
+import { getCastPace, getCooldownRate, getSkillSpeed } from '../sim/actorStats.ts';
 import type { Content, SkillDef, SkillValues } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getLevel, getOpeningLevel } from '../sim/levels.ts';
@@ -29,6 +29,8 @@ const inSeconds = (seconds: number) => `${Number(seconds.toFixed(2))} s`;
 export interface SkillPace {
     speed: number;
     cooldownRate: number;
+    /** How fast they walk while they use it, from its `moveFactor`. */
+    getWalk: (moveFactor: number) => number;
 }
 
 /**
@@ -37,7 +39,9 @@ export interface SkillPace {
  */
 export function getSkillStats(
     def: SkillDef,
-    { speed, cooldownRate }: SkillPace = { speed: 1, cooldownRate: 1 },
+    { speed, cooldownRate, getWalk }: SkillPace = {
+        ...{ speed: 1, cooldownRate: 1, getWalk: (moveFactor) => moveFactor },
+    },
 ): [string, string][] {
     const { recovery, moveFactor } = def;
     const { seconds, charges } = getRecharge(def);
@@ -48,7 +52,12 @@ export function getSkillStats(
             ? [['Takes effect at', inSeconds(windup)] as [string, string]]
             : []),
         ...(moveFactor !== 1
-            ? [['Move speed during cast', `${Math.round(moveFactor * 100)}%`] as [string, string]]
+            ? [
+                  ['Move speed during cast', `${Math.round(getWalk(moveFactor) * 100)}%`] as [
+                      string,
+                      string,
+                  ],
+              ]
             : []),
         ...(seconds > 0
             ? [['Cooldown', inSeconds(seconds / cooldownRate)] as [string, string]]
@@ -261,6 +270,7 @@ export function showSkill(
     const pace = {
         speed: getSkillSpeed(content, player, skill),
         cooldownRate: getCooldownRate(content, player),
+        getWalk: (moveFactor: number) => getCastPace(content, player, moveFactor),
     };
     const obstacles = [
         ...getLock(content, player, listed),

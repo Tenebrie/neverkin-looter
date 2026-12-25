@@ -33,9 +33,9 @@ pieces 2×2; back pieces 3×2.
 
 - **An affix starts at a random level** between a minimum and maximum set by the base, and can be
   upgraded or rerolled. It never rolls far below what the item level supports.
-- **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as movement speed
+- **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as move speed
   on feet and hooves, an item's first prefix is always one of that family.
-- **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% movement speed, or
+- **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% move speed, or
   20% and 5% more damage, or 20% and some armor. Only one of a family per item. This is the main tool
   for anything very desirable: it becomes guaranteed or likely, but comes with a choice. Briar has
   two hoof slots, so she makes the choice twice.
@@ -233,7 +233,7 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
   that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
   itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
-  boots can still have movement speed. No negative affix as a tax.
+  boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An
   exception, not the rule.
 

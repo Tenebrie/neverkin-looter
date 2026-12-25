@@ -23,6 +23,7 @@ const MARKS = new Set<EffectView['style']>([
         'sprouts',
         'regrowth',
         'stars',
+        'spiral',
     ] as const),
     ...([
         'embers',

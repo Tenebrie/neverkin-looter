@@ -1,12 +1,13 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineBasicAttack } from '../defineSkill.ts';
 
-export const claw = defineMonsterSkill({
+export const claw = defineBasicAttack({
     theme: { hot: 0xffd8b8, main: 0xff3418, deep: 0x780a04 },
-    vfx: { pose: 'swipe', windup: 'area', cast: 'claw' },
+    vfx: { pose: 'swipe', cast: 'claw' },
 
-    windup: 0.5,
-    recovery: 0.7,
-    moveFactor: 0,
+    windup: 0.15,
+    recovery: 1.05,
+    // It stays at the heels of whoever walks on.
+    moveFactor: 0.5,
     area: { range: 1.7, arc: toRadians(70) },
     values: { damage: 8 },
     execute(ctx) {

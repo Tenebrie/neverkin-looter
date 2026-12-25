@@ -60,7 +60,7 @@ their own with the same name.
 | Member                                                               | What it does, from level 1, and from 6                                          | Slots                                |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
 | **Supporting**                                                       | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
-| **Worried**                                                          | Supporting, and 2–4%, 4–6% movement speed in a group. Twice that for both hands | gloves, weapons for spells           |
+| **Worried**                                                          | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands     | gloves, weapons for spells           |
 | **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Honed** | The weak alignment becomes fire, cold, static, kinetic or physical              | weapons of any other type            |
 | **Healing**                                                          | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
 
@@ -92,13 +92,16 @@ second.
 As agreed: a shoe's or hoof piece's first prefix is always one of these, and the player chooses what to
 give up. Briar chooses twice.
 
-| Member         | What                                                               |
-| -------------- | ------------------------------------------------------------------ |
-| **Quick**      | +25% movement speed                                                |
-| **Purposeful** | +20% movement speed, and +10 haste while moving                    |
-| **Sure**       | +20% movement speed, and pushes and staggers hold you for 30% less |
-| **Light**      | +20% movement speed, and the dodge recharges 15% faster            |
-| **Quiet**      | +20% movement speed, and monsters notice you from 25% closer       |
+| Member         | What                                                           |
+| -------------- | -------------------------------------------------------------- |
+| **Quick**      | +25% move speed                                                |
+| **Purposeful** | +20% move speed, and +10 haste while moving                    |
+| **Sure**       | +20% move speed, and pushes and staggers hold you for 30% less |
+| **Light**      | +20% move speed, and the dodge recharges 15% faster            |
+| **Quiet**      | +20% move speed, and monsters notice you from 25% closer       |
+
+**of Footwork** (suffix, boots and hooves): reduces the move speed penalty of skills by 5–15%, so that 10% make
+50% into 55%.
 
 ## Suffixes: habits
 
@@ -166,7 +169,7 @@ makes two players' gear talk to each other.
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **of the Lifeline**     | 20 barrier for another player in your presence who reaches low health. Once every 2 s, and whoever falls low in between gets it then, if they still are. |
 | **of Last Orders**      | Allies in your presence, you too, restore 3 health on killing blows of their own. Supporting gloves only.                                                |
-| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% movement speed for 2 s.                                                                                |
+| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% move speed for 2 s.                                                                                    |
 | **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.                                                                         |
 | **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.                                                                           |
 | **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup.                                                              |
@@ -181,7 +184,7 @@ a cap set by the item level. The tooltip shows how far along it is, like a progr
 
 | Suffix        | Grows with               | At full                                            |
 | ------------- | ------------------------ | -------------------------------------------------- |
-| **Broken-in** | distance walked in it    | +8% movement speed (boots and hooves)              |
+| **Broken-in** | distance walked in it    | +8% move speed (boots and hooves)                  |
 | **Blooded**   | kills with it            | +3 attack damage (weapons)                         |
 | **Weathered** | damage of one type taken | +20 resistance to that type (the type it met most) |
 | **Familiar**  | time worn                | +5% to its other affixes' values                   |
@@ -193,15 +196,15 @@ is a reason to keep a good item rather than replace it with one 3% better, which
 
 Implicits come with a base and make it a sidegrade rather than a number. Ideas for the first outfits:
 
-| Base                  | Implicit                                                        |
-| --------------------- | --------------------------------------------------------------- |
-| Bartender's Waistcoat | (exists)                                                        |
-| Courier's Runners     | The first 2 s after leaving a rift's start: +30% movement speed |
-| Dredger's Waders      | Slowing ground (water, chill) slows you 50% less                |
-| Lineworker's Gloves   | +20 static resistance; static buildup on you is 25% slower      |
-| Gardener's Smock      | Healing you receive is 10% stronger (Mending)                   |
-| Gala Gown             | Enemies that hit you are taunted towards you for 1 s            |
-| Any back piece        | +2 bag cells (saddlebags carry)                                 |
+| Base                  | Implicit                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| Bartender's Waistcoat | (exists)                                                    |
+| Courier's Runners     | The first 2 s after leaving a rift's start: +30% move speed |
+| Dredger's Waders      | Slowing ground (water, chill) slows you 50% less            |
+| Lineworker's Gloves   | +20 static resistance; static buildup on you is 25% slower  |
+| Gardener's Smock      | Healing you receive is 10% stronger (Mending)               |
+| Gala Gown             | Enemies that hit you are taunted towards you for 1 s        |
+| Any back piece        | +2 bag cells (saddlebags carry)                             |
 
 The back piece's extra bag room is a body budget answer: Briar's back stands in for legs and carries.
 

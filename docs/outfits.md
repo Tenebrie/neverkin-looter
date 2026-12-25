@@ -30,9 +30,9 @@ of the base items already in the game. Pieces get whole points, tenths of health
 hundredths of shares, and what is left over goes to the largest remainder, so that each body's
 pieces add up to the whole outfit. `defineOutfit` does the sums.
 
-**Feet and hooves give movement speed, and nothing else:** 10% for shoes and for each hoof piece. Briar wears
+**Feet and hooves give move speed, and nothing else:** 10% for shoes and for each hoof piece. Briar wears
 two pairs, so she gets twice as much: that is part of the point of having four legs. Later, affixes
-on them always include movement speed, and a player may give up some of it for another stat of
+on them always include move speed, and a player may give up some of it for another stat of
 equal worth, such as 25% speed, or 20% with some damage.
 
 ## The first outfits, levels 1–10

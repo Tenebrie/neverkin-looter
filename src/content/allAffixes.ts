@@ -31,6 +31,7 @@ import {
     ofTheLastStand,
 } from './affixes/healthState.ts';
 import { light, purposeful, quick, quiet } from './affixes/movementFamily.ts';
+import { ofFootwork } from './affixes/ofFootwork.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
 import { ofPlanting } from './affixes/ofPlanting.ts';
 import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
@@ -106,6 +107,7 @@ export const affixes = {
     light,
     quiet,
     // Suffixes: habits.
+    ofFootwork,
     ofTheSidestep,
     ofPlanting,
     ofTheOpening,

@@ -1,5 +1,5 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { gainSap } from '../treeSap.ts';
 import { forBriar } from '../forestLook.ts';
@@ -35,7 +35,7 @@ export const aerialSlam = definePlayerSkill({
     adds: STRIKE.adds,
     windup: 0.26,
     recovery: 0.28,
-    moveFactor: 0.8,
+    moveFactor: CAST_PACE,
     area: { range: 4.4, arc: toRadians(34) },
     values: { damage: STRIKE.damage, sap: STRIKE.sap, push: 0.3, seconds: 0.08 },
     followUp: everyThirdIs('aerialSlamFinish'),

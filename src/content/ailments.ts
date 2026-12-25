@@ -115,8 +115,10 @@ export const dazed: BuffDef = {
     icon: DAZED_ICON,
     description: 'Knocked off balance, and can do nothing for a moment.',
     theme: DAZE,
-    vfx: { mark: 'stars' },
-    seconds: 0.6,
+    vfx: { mark: 'spiral' },
+    seconds: 1.2,
+    // Kinetic hits daze them far more easily, see `DAZES`.
+    secondsOnPlayers: 0.6,
     stuns: true,
     builtUpBy: 'staggering',
 };

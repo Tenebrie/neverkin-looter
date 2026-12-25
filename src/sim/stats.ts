@@ -97,6 +97,8 @@ export type StatName =
     | 'tempo'
     /** A share faster to walk: 0.1 is 10% faster. */
     | 'movementSpeed'
+    /** The share of what skills slow their user down by that is gone: at 0.1, half speed becomes 55%. */
+    | 'castSlowReduced'
     /** A share faster for the dodge's cooldown to recover, on top of tempo. */
     | 'dodgeRecovery'
     /** A share closer that sleeping monsters let it come before they wake. */
@@ -158,6 +160,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     weaponSpeed: 0,
     tempo: 0,
     movementSpeed: 0,
+    castSlowReduced: 0,
     dodgeRecovery: 0,
     stealth: 0,
     buildUpKept: 0,

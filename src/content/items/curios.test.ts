@@ -169,6 +169,8 @@ describe('Bloodletter Cleaver', () => {
     it('lets a critical hit on someone who wasn’t bleeding only cut them', async () => {
         const { enemies, events } = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, {
             content: certain,
+            // It never hits back, so no thorns hit it again.
+            kind: 'mender',
             ticks: 20,
         });
         expect(events.some((event) => event.type === 'hit' && event.cause === 'item')).toBe(false);

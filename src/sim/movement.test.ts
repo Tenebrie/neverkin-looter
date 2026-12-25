@@ -51,7 +51,12 @@ const content: Content = {
             spreads: true,
         },
     },
-    skills: {},
+    skills: {
+        aim: {
+            ...{ windup: 1, recovery: 1, moveFactor: 0.5, area: { range: 1, arc: 1 } },
+            execute() {},
+        },
+    },
     items: {
         boots: {
             name: 'Boots',
@@ -59,6 +64,13 @@ const content: Content = {
             wornOn: 'feet',
             shape: ['#'],
             stats: { movementSpeed: 0.5 },
+        },
+        dancingShoes: {
+            name: 'Dancing Shoes',
+            icon: '',
+            wornOn: 'feet',
+            shape: ['#'],
+            stats: { castSlowReduced: 0.1 },
         },
     },
 };
@@ -115,11 +127,24 @@ describe('movement', () => {
         expect(speedOf(actor.velocity)).toBeCloseTo(3);
     });
 
-    it('moves faster with movement speed', async () => {
+    it('moves faster with move speed', async () => {
         const { world, actor, run } = setup();
         actor.inventory = { bag: [], worn: { feet: { id: world.nextId++, kind: 'boots' } } };
         await run(20, { x: 1, y: 0 });
         expect(speedOf(actor.velocity)).toBeCloseTo(9);
+    });
+
+    it('is slowed by skills, and less by what takes a share of that away', async () => {
+        const { world, actor, run } = setup();
+        const use = async () => {
+            actor.action = { skill: 'aim', elapsed: 0, executed: false, aim: origin };
+            await run(20, { x: 1, y: 0 });
+            return speedOf(actor.velocity);
+        };
+        expect(await use()).toBeCloseTo(6 * 0.5);
+        const shoes = { id: world.nextId++, kind: 'dancingShoes' };
+        actor.inventory = { bag: [], worn: { feet: shoes } };
+        expect(await use()).toBeCloseTo(6 * 0.55);
     });
 
     it('comes to a full stop when input ends', async () => {

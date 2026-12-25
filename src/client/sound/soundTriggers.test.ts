@@ -62,6 +62,7 @@ const content: Content = {
         storm: skill({ explosion: 'lightning' }),
         roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
+        spit: skill({ explosion: 'burst', isSudden: true }),
         scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
     },
     items: {
@@ -304,6 +305,12 @@ describe('warnings', () => {
         hear({ events: [telegraph('wolf', 3)], time: 300 });
         hear({ events: [{ type: 'cancel', source: 9, ability: 1 }], time: 310 });
         expect(hear({ time: 300 + TICK_RATE })).toEqual([]);
+    });
+
+    it('never come for what nothing warns of', () => {
+        const sudden = { ...telegraph('wolf', 3), skill: 'spit' } as SimEvent;
+        expect(hear({ events: [sudden], time: 100 })).toEqual([]);
+        expect(hear({ time: 100 + TICK_RATE })).toEqual([]);
     });
 
     const windUp = (name: string, elapsed: number) => {

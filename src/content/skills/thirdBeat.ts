@@ -1,5 +1,5 @@
 import type { Vec2 } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { isTied, SILK_THEME } from '../ribbons.ts';
 import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
 
@@ -20,7 +20,7 @@ export const thirdBeat = definePlayerSkill({
     scales: { damage: 'attack' },
     windup: 0.36,
     recovery: 0.6,
-    moveFactor: 0.9,
+    moveFactor: CAST_PACE,
     area: { range: LASH_RANGE + 0.4, arc: toRadians(110) },
     values: { damage: THIRD_DAMAGE, tip: 2 },
     changeSelf: (self) => self.take('beat'),

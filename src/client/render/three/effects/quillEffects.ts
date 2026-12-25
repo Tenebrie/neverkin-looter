@@ -1,18 +1,19 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import { EFFECT_SECONDS } from '../../renderer.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 
 /** As many as `quillVolley` shoots. */
 const SPINES = 5;
-/** Where they leave its back, and how they fly: a little lower all the way, slowly. */
+/** Where they leave its back, and how they fly: a little lower all the way. */
 const HEIGHT = { start: 0.65, end: 0.35 };
 const LENGTH = 0.5;
 const THICK = 0.06;
 
 /** The seconds that a spine flies, and those between two of `quillShot`. */
-const FLIGHT = 1.3;
-const APART = 0.22;
+const FLIGHT = EFFECT_SECONDS.quills;
+const APART = EFFECT_SECONDS.quillShot - FLIGHT;
 
 /** What comes off its back as it shakes. */
 function burstQuills(
@@ -57,7 +58,7 @@ function drawSpine(
     stage.glows.add([x, height, z, 0.45], rgb(theme.main, 0.5 * (1 - fading)));
 }
 
-/** A fan of spines shaken loose, flying out slowly over the slice of its area. */
+/** A fan of spines shaken loose, flying out over the slice of its area. */
 export const createQuills =
     (stage: Stage): Effect =>
     (view, { share }) => {

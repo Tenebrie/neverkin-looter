@@ -1,4 +1,4 @@
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { CARD_THEMES } from '../tarotCards.ts';
 
@@ -16,7 +16,7 @@ export const wither = definePlayerSkill({
     windup: 0.12,
     recovery: 0.3,
     cooldown: 5,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values: { damage: 0.4, radius: 2.8, maxThrow: 11, flight: 0.4 },
     outlivesUser: true,

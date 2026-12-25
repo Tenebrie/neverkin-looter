@@ -59,11 +59,18 @@ export function getStamina(content: Content, actor: Actor): StaminaDef | undefin
     return stamina;
 }
 
-/** How much faster or slower its buffs and its movement speed make it move. */
+/** How much faster or slower its buffs and its move speed make it move. */
 export function getMoveFactor(content: Content, actor: Actor): number {
     const factor = multiply(content, actor, (def) => def.moveFactor);
     const buffs = factor < 1 && isHeavy(content, actor) ? 1 - (1 - factor) * HEAVY_SLOW : factor;
     return buffs * Math.max(0.1, 1 + getStats(content, actor).movementSpeed);
+}
+
+/** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
+export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {
+    if (moveFactor >= 1) return moveFactor;
+    const gone = Math.min(1, Math.max(0, getStats(content, actor).castSlowReduced));
+    return 1 - (1 - moveFactor) * (1 - gone);
 }
 
 /** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */

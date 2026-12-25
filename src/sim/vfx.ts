@@ -101,6 +101,8 @@ type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 export interface SkillVfx {
     /** Outlines the skill's area on the ground while it winds up. */
     windup?: 'area';
+    /** Nothing warns of it: neither its wind-up nor where it lands shows on the ground, or can be heard before. */
+    isSudden?: boolean;
     charge?: 'charge';
     cast?:
         | 'slash'
@@ -186,6 +188,7 @@ export interface BuffVfx {
         | 'sprouts'
         | 'regrowth'
         | 'stars'
+        | 'spiral'
         | 'embers'
         | 'fumes'
         | 'twins'

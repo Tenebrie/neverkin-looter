@@ -1,5 +1,5 @@
 import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { costsSap } from '../treeSap.ts';
 import { forBriar } from '../forestLook.ts';
@@ -34,7 +34,7 @@ const thrown = {
     scales: { damage: 'spell' },
     windup: 0.3,
     recovery: 0.32,
-    moveFactor: 0.6,
+    moveFactor: CAST_PACE,
     area: { range: RANGE, arc: toRadians(8) },
     values,
     ...costsSap(COST),

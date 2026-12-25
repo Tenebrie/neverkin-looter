@@ -133,7 +133,7 @@ export const glossary = {
         description: 'Makes cooldowns recover faster. At +100%, twice as fast.',
     },
     movementSpeed: {
-        name: 'Movement Speed',
+        name: 'Move Speed',
         description: 'How much faster you walk.',
         icon: MOVEMENT_ICON,
         iconColor: 0x8fe0c0,

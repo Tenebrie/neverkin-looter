@@ -1,5 +1,5 @@
 import type { Actor, SkillContext } from '../../sim/api.ts';
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 
 /**
@@ -39,7 +39,7 @@ export const theDevil = definePlayerSkill({
     windup: 0.12,
     recovery: 0.3,
     cooldown: 9,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values: { damage: 0.6, radius: 4.2, maxThrow: 11, delay: 0.6, pull: 0.25 },
     outlivesUser: true,

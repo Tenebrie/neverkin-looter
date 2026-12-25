@@ -18,7 +18,7 @@ export const quick = defineAffix({
     stats: (value) => ({ movementSpeed: value / 100 }),
 });
 
-/** It rolls its haste, as its movement speed is the same for all. */
+/** It rolls its haste, as its move speed is the same for all. */
 export const purposeful = defineAffix({
     ...movement,
     name: 'Purposeful',

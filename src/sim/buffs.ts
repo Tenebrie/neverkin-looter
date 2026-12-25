@@ -75,6 +75,8 @@ export interface BuffDef {
     // The rules.
     /** How long it lasts, starting over when it is given again. Without this, it stays. */
     seconds?: number;
+    /** The same on players, if that differs. */
+    secondsOnPlayers?: number;
     /** Its time is what counts as recent, so it lasts longer for those with `recentlyLonger`. */
     lastsRecently?: boolean;
     /** 1 if left out. */
@@ -400,7 +402,9 @@ function applyBuff(
     { stacks = 1, healing, thorns, harm, gathered = 0 }: BuffOptions = {},
 ): void {
     const def = getBuffDef(content, buff);
-    const { seconds, maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
+    const isPlayers = getActorDef(content, actor).team === 'players';
+    const seconds = (isPlayers ? def.secondsOnPlayers : undefined) ?? def.seconds;
+    const { maxStacks = 1, tether, remembersPlace, stats, stuns, shared = {} } = def;
     const { strongestStays = false, stacksEndAlone = false, lastsRecently = false } = def;
     if (harm !== undefined && (!stacksEndAlone || seconds === undefined))
         throw new Error(`${buff} can't take health, as its stacks don't end on their own`);

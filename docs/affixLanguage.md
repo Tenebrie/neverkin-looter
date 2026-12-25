@@ -8,7 +8,7 @@
 - **One plain sentence without a full stop,** from the wearer's side: "Restore 8 health after landing a killing
   blow". Several effects are several lines.
 - **It starts with what it does,** as a verb: Gain, Deal, Restore, Grant. Grant is for others, and gain for
-  oneself. A stat that always counts is only the stat: "+20% movement speed".
+  oneself. A stat that always counts is only the stat: "+20% move speed".
 - **When comes after what:** "Gain +9 armor for 3 s, up to 3 times, after being hit in melee". No label in front,
   such as "Revenge:". The exception is Swashbuckling, which starts its line: "Swashbuckling: ...".
 - **After** something that happens, **while** something holds, **against** some enemies, **for each** of what is

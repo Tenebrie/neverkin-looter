@@ -148,7 +148,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         if (stats.thorns !== 0)
             line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
         // Everyone moves, so it is always there.
-        line(defence, 'Movement Speed', formatStat('movementSpeed', stats.movementSpeed));
+        line(defence, 'Move Speed', formatStat('movementSpeed', stats.movementSpeed));
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)
                 line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));

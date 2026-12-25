@@ -27,7 +27,8 @@ it('tooltips show the whole cast, and only the stats that apply', () => {
 
 it('tooltips show times as fast as haste and tempo make them', () => {
     const slow = { ...skill, windup: 0.4, cooldown: 8 };
-    expect(getSkillStats(slow, { speed: 2, cooldownRate: 4 })).toEqual([
+    const getWalk = (moveFactor: number) => moveFactor;
+    expect(getSkillStats(slow, { speed: 2, cooldownRate: 4, getWalk })).toEqual([
         ['Cast time', '0.3 s'],
         ['Cooldown', '2 s'],
     ]);

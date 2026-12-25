@@ -28,7 +28,7 @@ const tailors = defineOutfit({
     },
 });
 
-/** What some items add up to, without the movement speed of shoes and hooves. */
+/** What some items add up to, without the move speed of shoes and hooves. */
 function addUp(...defs: ItemDef[]): Record<string, number> {
     const sum: Record<string, number> = {};
     for (const def of defs)
@@ -94,7 +94,7 @@ describe('an outfit', () => {
         expect(OUTFIT_SHARES.torso + OUTFIT_SHARES.legs + OUTFIT_SHARES.hands).toBeCloseTo(1);
     });
 
-    it('gives shoes and each pair of hooves movement speed alone, as much each', () => {
+    it('gives shoes and each pair of hooves move speed alone, as much each', () => {
         const { tailorsShoes, tailorsHoofPads } = tailors.items;
         expect(tailorsShoes.stats).toEqual({ movementSpeed: FEET_SPEED });
         expect(tailorsHoofPads.stats).toEqual({ movementSpeed: HOOF_SPEED });

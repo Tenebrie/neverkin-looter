@@ -171,6 +171,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Pushes are measured in distance.** Someone heavy only moves half as far and isn't interrupted, but
   loses the full distance as stamina, and breaks when it runs out, see `ActorDef.stamina`. So every skill
   that pushes or drags wears a boss down without knowing about it.
+- **Only what hurts a lot is warned of:** basic attacks of monsters have neither an area on the ground nor a
+  warning sound, and wind up for a quarter of a second at most (`defineBasicAttack`). So some damage is
+  always taken, and fights are brawls that healing and thorns answer. Bosses, elite modifiers and heavy hits
+  such as a Brute's keep their warnings. Players walk at half speed while using most skills (`CAST_PACE`).
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control

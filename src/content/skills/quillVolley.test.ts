@@ -5,6 +5,9 @@ import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content as game } from '../gameContent.ts';
 import { toRadians } from '../defineSkill.ts';
+import { EFFECT_SECONDS } from '../../client/render/renderer.ts';
+import { FLIGHT } from '../quillFlight.ts';
+import { quillShot } from './quillShot.ts';
 import { quillVolley } from './quillVolley.ts';
 
 const target: ActorDef = {
@@ -15,13 +18,13 @@ const target: ActorDef = {
     maxHealth: 100,
     skills: [],
 };
-// Three spines, 20 degrees apart, that fly 9 units in 1.3 seconds.
+// Three spines, 20 degrees apart, that fly 9 units in `FLIGHT` seconds.
 const values = { damage: 10, spines: 3, width: 0.2, range: 9, spread: toRadians(40) };
 const content: Content = {
     ...game,
     // The one with the fan.
     actors: { ...game.actors, quillRat: game.actors.flurryRat ?? target, target },
-    skills: { ...game.skills, quillVolley: { ...quillVolley, windup: 0.8, values } },
+    skills: { ...game.skills, quillVolley: { ...quillVolley, windup: 0.2, values } },
 };
 
 const isHit = ({ health }: { health: number }) => health < 100;
@@ -46,13 +49,13 @@ it('stops in players only where they say that it touched them', async () => {
         asked = events.filter((event) => event.type === 'incoming');
         if (isHit(player)) hitAt ??= tick / 60;
     }
-    // Once, when the spine has flown there, at 9 units in 1.3 seconds.
+    // Once, when the spine has flown there, at 9 units in `FLIGHT` seconds.
     expect(player.health).toBeGreaterThan(85);
-    expect(hitAt).toBeGreaterThan(0.8 + (4.3 / 9) * 1.3 - 0.1);
-    expect(hitAt).toBeLessThan(0.8 + (5.7 / 9) * 1.3 + 0.1);
+    expect(hitAt).toBeGreaterThan(0.2 + (4.3 / 9) * FLIGHT - 0.1);
+    expect(hitAt).toBeLessThan(0.2 + (5.7 / 9) * FLIGHT + 0.1);
 });
 
-it('turns its back first, then fires a fan of slow spines that can be stood between', async () => {
+it('turns its back first, then fires a fan of spines that can be stood between', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const rat = spawnActor(world, content, 'quillRat', { x: 0, y: 0 });
@@ -72,11 +75,11 @@ it('turns its back first, then fires a fan of slow spines that can be stood betw
             new Map([[rat.id, { move: { x: 0, y: 0 }, aim, ...(skill === 0 && { skill }) }]]),
         );
     await step(0);
-    for (let tick = 0; tick < 0.75 * 60; tick++) await step();
+    for (let tick = 0; tick < 0.15 * 60; tick++) await step();
     // Nothing yet while it bristles.
     expect(onLines.map(isHit)).toEqual([false, false, false]);
-    // The close ones are hit before the far one, a third of a second after it fires.
-    for (let tick = 0; tick < 0.5 * 60; tick++) await step();
+    // The close ones are hit before the far one, soon after it fires.
+    for (let tick = 0; tick < 0.4 * 60; tick++) await step();
     expect(onLines.map(isHit)).toEqual([true, false, true]);
     for (let tick = 0; tick < 1.2 * 60; tick++) await step();
     expect(onLines.map(isHit)).toEqual([true, true, true]);
@@ -108,4 +111,9 @@ it('comes one behind the other from a common quill rat, and a step aside avoids 
     }
     expect(hits).toHaveLength(2);
     expect(aside?.health).toBe(100);
+});
+
+it('flies as long as it is drawn', () => {
+    expect(EFFECT_SECONDS.quills).toBeCloseTo(FLIGHT);
+    expect(EFFECT_SECONDS.quillShot).toBeCloseTo(FLIGHT + (quillShot.values?.apart ?? 0));
 });

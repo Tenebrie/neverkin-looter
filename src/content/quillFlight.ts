@@ -3,7 +3,7 @@ import { toVector } from './direction.ts';
 import { getLostPower } from './riftPower.ts';
 
 /** Seconds that a spine flies to the end of its range, as `EFFECT_SECONDS.quills` draws it. */
-const FLIGHT = 1.3;
+export const FLIGHT = 0.8;
 /** Between two looks at what a spine touches. */
 const STEP = 0.05;
 /**
@@ -14,7 +14,7 @@ const LENIENCE = 1;
 /** Where the spines leave its back, from its middle. */
 const BACK = 0.3;
 
-/** A spine that a rat shook loose, flying slowly enough to step aside. It stops in the first it meets. */
+/** A spine that a rat shook loose. It stops in the first it meets. */
 export async function flySpine(
     ctx: SkillContext<{ damage: number; width: number; range: number }>,
     start: Vec2,

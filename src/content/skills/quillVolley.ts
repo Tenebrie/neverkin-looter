@@ -1,4 +1,4 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineBasicAttack } from '../defineSkill.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
 import { flySpine } from '../quillFlight.ts';
 
@@ -6,14 +6,13 @@ import { flySpine } from '../quillFlight.ts';
 const values = { damage: 6, spines: 5, width: 0.2, range: 9, spread: toRadians(50) };
 
 /**
- * Turns its back, raises its spines and shakes them loose: a fan of them, slow enough to step
- * between from afar, or to dodge. Each stops in the first one it meets.
+ * Whips its back around and shakes its spines loose: a fan of them, with room to stand between from afar. Each stops in the first one it meets.
  */
-export const quillVolley = defineMonsterSkill({
+export const quillVolley = defineBasicAttack({
     theme: BLOOM_THEME,
     vfx: { cast: 'quills', pose: 'bristle' },
 
-    windup: 0.8,
+    windup: 0.25,
     recovery: 0.6,
     cooldown: 2.6,
     moveFactor: 0,

@@ -1,4 +1,4 @@
-import { toRadians, definePlayerSkill } from '../defineSkill.ts';
+import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 
 export const strike = definePlayerSkill({
     name: 'Strike',
@@ -11,7 +11,7 @@ export const strike = definePlayerSkill({
     scales: { damage: 'attack' },
     windup: 0.08,
     recovery: 0.24,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 2.2, arc: toRadians(100) },
     values: { damage: 1.5 },
     execute(ctx) {

@@ -1,5 +1,5 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
 import { forBriar, FOREST_THEMES } from '../forestLook.ts';
@@ -34,7 +34,7 @@ export const sapflow = definePlayerSkill({
     windup: 0.14,
     recovery: 0.28,
     cooldown: 1,
-    moveFactor: 0.7,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     // A share of the maximum health of whoever is healed.
     values: { healing: 0.3, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },

@@ -1,5 +1,5 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
 import { forBriar, FOREST_THEMES } from '../forestLook.ts';
@@ -34,7 +34,7 @@ export const natureReserve = definePlayerSkill({
     windup: 0.26,
     recovery: 0.4,
     cooldown: 12,
-    moveFactor: 0.6,
+    moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values: { radius: 3.8, seconds: 8, thorns: 0, maxThrow: 9 },
     ...costsSap(COST),

@@ -1,4 +1,4 @@
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { flyToFirst } from '../straightFlight.ts';
 import { gainSap } from '../treeSap.ts';
@@ -20,7 +20,7 @@ export const aerialVolleyFinish = definePlayerSkill({
     adds: { damage: { spell: 0.9 }, sap: { spell: 0.06 } },
     windup: 0.44,
     recovery: 0.4,
-    moveFactor: 0.6,
+    moveFactor: CAST_PACE,
     area: { range: 9, arc: toRadians(6) },
     values: {
         ...{ damage: FINISH.damage, sap: FINISH.sap },

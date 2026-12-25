@@ -232,6 +232,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         } else if (event.type === 'telegraph') {
             const { position, radius, seconds } = event;
             if (!isMonster(event.kind) || seconds < SHORTEST_WARNING) return;
+            if (getSkillVfx(content, event.skill, event.kind).isSudden) return;
             onCue('warning', getDanger(position, radius, player), position, { lasts: seconds });
             coming.push({ event, at: time + seconds * TICK_RATE });
         } else if (event.type === 'cancel') {

@@ -114,8 +114,8 @@ Lint enforces these boundaries.
 - `main`: what is approved and finished. It is what others see, once it is published.
 - `dev`: the current state of the work, checked out in the main checkout. Small fixes, documents and the board
   go here directly. Features may be unfinished, once their concept is settled.
-- Feature branches: experiments, ideas and side quests, from `dev`. They go into `dev` once the user has tried them
-  and the concept is more or less settled.
+- Feature branches: experiments, ideas and side quests, from `dev`. The rules say
+  when they go into `dev`.
 
 ## Rules
 
@@ -132,14 +132,15 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   sounds. Splice credits may be spent freely. The user's own PC may be used over SSH whenever it helps, to copy this
   repository there and run things, only inside the one folder set aside for it. Its address stays out of the
   repository.
-- Follow the branches, as in Branches above. `main` has only finished features that the user has approved,
-  and no bugs that we know of and that matter.
+- Follow the branches, as in Branches above. `main` has no bugs that we know of
+  and that matter.
 - Keep `main` an ancestor of `dev`, so that `main` only ever moves forward to it. An emergency fix goes into
   `main` first, and into `dev` right after.
 - Keep earlier features and content working in `dev`. Feature branches may break things temporarily.
 - Get `npm run check` to pass before calling a piece of work done. This holds for subagents too, apart
   from the `breaker`'s own failing tests.
-- Get `npm run verify` to pass before `dev` goes into `main`.
+- Get `npm run verify` to pass before `dev` goes into `main`, or `npm run check` here and all game tests
+  through `npm run remote`.
 - Only the lead developer runs `npm run verify` or all game tests at once, and always in the background, so
   that the user can talk to them meanwhile. Subagents never do.
 - Change the tests of a feature the user has accepted only when its design or the game changes, never

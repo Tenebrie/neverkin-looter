@@ -529,7 +529,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   own: a save whose list isn't the start of the known one is from another version.
   Migrations work on plain data and use nothing of the game, which moves on. What one drops or can't
   place goes into the save's `leftOver`.
-- **A migration on `main` is never changed, unless it loses something.** Another mistake is corrected
+- **A migration on `dev` or `main` is never changed, unless it loses something.** Another mistake is corrected
   by a new migration, so that saves of a format stay alike. But nothing later can bring back what is
   lost, so that is fixed in place. Saves that already went through it are repaired by loading the
   copy from before the upgrade, which is never cleared away.

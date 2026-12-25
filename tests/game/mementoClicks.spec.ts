@@ -28,13 +28,13 @@ const buttons: BagItem = {
     x: 0,
     y: 0,
     turns: 0,
-    item: { id: 9000, kind: 'spareButton', count: 5 },
+    item: { id: 9000, kind: 'blueThread', count: 5 },
 };
 const vest: BagItem = {
     ...{ x: 3, y: 0, turns: 0 },
     item: { id: 9001, kind: 'quiltedVest', level: 1, affixes: [{ id: 'insulated', value: 20 }] },
 };
-async function takeButtons(page: Page, game: Game) {
+async function takeThread(page: Page, game: Game) {
     await page.goto('/?renderer=flat');
     setBag(game, [buttons, vest]);
     await page.keyboard.press('KeyI');
@@ -48,11 +48,11 @@ test('two quick clicks use one memento, also when something else in the bag chan
     page,
     game,
 }) => {
-    await takeButtons(page, game);
+    await takeThread(page, game);
     const spot = await findCell(page, 3, 0);
     // Something picked up a moment ago arrives between the clicks.
     const { bag } = getPlayer(game).inventory;
-    setBag(game, [...bag, { x: 8, y: 0, turns: 0, item: { id: 9005, kind: 'nameTag' } }]);
+    setBag(game, [...bag, { x: 8, y: 0, turns: 0, item: { id: 9005, kind: 'whiteThread' } }]);
     await page.waitForTimeout(200);
     await expect(page.locator('#inventory .bag .item')).toHaveCount(2);
     await page.mouse.click(...spot);
@@ -69,7 +69,7 @@ test('two quick clicks use one memento, also when something else in the bag chan
 });
 
 test('a click that sends an item across does not use a memento on it', async ({ page, game }) => {
-    await takeButtons(page, game);
+    await takeThread(page, game);
     await page.keyboard.down('ControlOrMeta');
     await page.mouse.click(...(await findCell(page, 3, 0)));
     await page.keyboard.up('ControlOrMeta');

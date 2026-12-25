@@ -201,9 +201,9 @@ feeling that there is always something to do and a safe way to improve.
   stacks, which sell whole, and drop from monsters and chests besides their other loot (`LootRank.mementos`). Later
   they mostly come from salvaging. The bartender sells them only for testing.
 - **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
-- **One for each rarity adds one affix** (`defineAffixAdder.ts`), by the same rules as drops: the Blank Name
-  Tag for common, the Spare Button for magic, the Participation Trophy for rare and the Birthday Candle for legendary items. An
-  item becomes the next rarity with its first, third and fifth affix, and can get to six.
+- **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
+  Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next
+  rarity with its first, third and fifth affix, and can get to six. Mementos that belong together share a theme.
 - **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, at the tier of the item's level,
   with its value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two

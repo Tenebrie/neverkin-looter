@@ -40,20 +40,20 @@ import { workGloves } from './items/workGloves.ts';
 import { chaoticWindingKey } from './items/chaoticWindingKey.ts';
 import { mirroredWindingKey } from './items/mirroredWindingKey.ts';
 import { windingKey } from './items/windingKey.ts';
-import { birthdayCandle } from './items/birthdayCandle.ts';
-import { nameTag } from './items/nameTag.ts';
-import { participationTrophy } from './items/participationTrophy.ts';
+import { orangeThread } from './items/orangeThread.ts';
+import { whiteThread } from './items/whiteThread.ts';
+import { yellowThread } from './items/yellowThread.ts';
 import { snowGlobe } from './items/snowGlobe.ts';
-import { spareButton } from './items/spareButton.ts';
+import { blueThread } from './items/blueThread.ts';
 import { spiritLevel } from './items/spiritLevel.ts';
 
 /** Every kind of item. */
 export const items = {
     // Mementos, which are used up on other items.
-    nameTag,
-    spareButton,
-    participationTrophy,
-    birthdayCandle,
+    whiteThread,
+    blueThread,
+    yellowThread,
+    orangeThread,
     windingKey,
     mirroredWindingKey,
     chaoticWindingKey,

@@ -162,8 +162,8 @@ test('a memento for whole items works on a click, once for a double click', asyn
 }) => {
     await page.goto('/?renderer=flat');
     setBag(game, [
-        { x: 0, y: 0, turns: 0, item: { id: 9000, kind: 'spareButton', count: 5 } },
-        { x: 1, y: 0, turns: 0, item: { id: 9002, kind: 'nameTag', count: 2 } },
+        { x: 0, y: 0, turns: 0, item: { id: 9000, kind: 'blueThread', count: 5 } },
+        { x: 1, y: 0, turns: 0, item: { id: 9002, kind: 'whiteThread', count: 2 } },
         { x: 3, y: 0, turns: 0, item: { id: 9001, kind: 'quiltedVest', level: 1 } },
     ]);
     await page.keyboard.press('KeyI');

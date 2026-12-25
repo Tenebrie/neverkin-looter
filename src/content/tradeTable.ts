@@ -90,7 +90,7 @@ export const tradeTable = {
             stock: null,
             // For trying them out. They won't stay there.
             supplies: {
-                ...{ nameTag: 10, spareButton: 10, participationTrophy: 10, birthdayCandle: 10 },
+                ...{ whiteThread: 10, blueThread: 10, yellowThread: 10, orangeThread: 10 },
                 ...{ windingKey: 10, mirroredWindingKey: 10, chaoticWindingKey: 10 },
                 ...{ snowGlobe: 10, spiritLevel: 10 },
             },

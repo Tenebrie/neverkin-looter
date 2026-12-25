@@ -28,12 +28,12 @@ function use(kind: string, item: Item, affix: string | null = null, seed = 1): I
 
 it('makes a legendary with six affixes of any common item, one memento at a time', () => {
     const LADDER = [
-        ['nameTag', 'magic'],
-        ['spareButton', 'magic'],
-        ['spareButton', 'rare'],
-        ['participationTrophy', 'rare'],
-        ['participationTrophy', 'legendary'],
-        ['birthdayCandle', 'legendary'],
+        ['whiteThread', 'magic'],
+        ['blueThread', 'magic'],
+        ['blueThread', 'rare'],
+        ['yellowThread', 'rare'],
+        ['yellowThread', 'legendary'],
+        ['orangeThread', 'legendary'],
     ] as const;
     const adders = [...new Set(LADDER.map(([kind]) => kind))];
     for (const [kind, def] of Object.entries(items)) {

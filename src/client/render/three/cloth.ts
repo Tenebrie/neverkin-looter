@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { profiler } from '../../profiler/profiler.ts';
 
 /** The longest step it takes at once, so that it stays steady when frames are slow. */
 const MAX_STEP = 1 / 90;
@@ -226,38 +227,39 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             if (isLying) at.sub(rest).clampLength(0, LIFTED).add(rest);
         });
     };
+    const move: Cloth['update'] = (clock, step, legs, follow) => {
+        if (follow) {
+            for (const { rest, straight } of spots) follow(rest.copy(straight));
+            measure();
+        }
+        mesh.updateWorldMatrix(true, false);
+        // Where everything of the last frame is now, as seen from the mesh.
+        moved.copy(mesh.matrixWorld).invert().multiply(last);
+        last.copy(mesh.matrixWorld);
+        const jump = was.setFromMatrixPosition(moved).length();
+        if (!isPlaced || jump > TELEPORT || !Number.isFinite(jump)) {
+            isPlaced = true;
+            for (const { at, rest, velocity } of spots) {
+                at.copy(rest);
+                velocity.set(0, 0, 0);
+            }
+            write();
+            return;
+        }
+        if (step <= 0) return;
+        turned.setFromMatrix4(moved);
+        for (const { rest, carried, velocity } of spots) {
+            // How fast the place where it is sewn on moves through the world.
+            carried.copy(rest).sub(was.copy(rest).applyMatrix4(moved)).divideScalar(step);
+            carried.clampLength(0, 14);
+            velocity.applyMatrix3(turned).clampLength(0, 16);
+        }
+        const steps = Math.ceil(step / MAX_STEP);
+        for (let done = 0; done < steps; done++) simulate(clock, step / steps, legs);
+        write();
+    };
     return {
         mesh,
-        update(clock, step, legs, follow) {
-            if (follow) {
-                for (const { rest, straight } of spots) follow(rest.copy(straight));
-                measure();
-            }
-            mesh.updateWorldMatrix(true, false);
-            // Where everything of the last frame is now, as seen from the mesh.
-            moved.copy(mesh.matrixWorld).invert().multiply(last);
-            last.copy(mesh.matrixWorld);
-            const jump = was.setFromMatrixPosition(moved).length();
-            if (!isPlaced || jump > TELEPORT || !Number.isFinite(jump)) {
-                isPlaced = true;
-                for (const { at, rest, velocity } of spots) {
-                    at.copy(rest);
-                    velocity.set(0, 0, 0);
-                }
-                write();
-                return;
-            }
-            if (step <= 0) return;
-            turned.setFromMatrix4(moved);
-            for (const { rest, carried, velocity } of spots) {
-                // How fast the place where it is sewn on moves through the world.
-                carried.copy(rest).sub(was.copy(rest).applyMatrix4(moved)).divideScalar(step);
-                carried.clampLength(0, 14);
-                velocity.applyMatrix3(turned).clampLength(0, 16);
-            }
-            const steps = Math.ceil(step / MAX_STEP);
-            for (let done = 0; done < steps; done++) simulate(clock, step / steps, legs);
-            write();
-        },
+        update: (...given) => profiler.time('cloth', () => move(...given)),
     };
 }

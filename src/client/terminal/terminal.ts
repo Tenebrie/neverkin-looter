@@ -18,6 +18,8 @@ import type { PageContext } from './pageCommand.ts';
 import type { DebugViews } from './debugCommand.ts';
 import { createDebugCommand } from './debugCommand.ts';
 import { poseCommand } from './poseCommand.ts';
+import type { ProfilerSwitch } from './profilerCommand.ts';
+import { createProfilerCommand } from './profilerCommand.ts';
 import { soundWorkshopCommand } from './soundWorkshopCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
@@ -50,6 +52,7 @@ export function createTerminal(
         getEditMode,
         getSound,
         getDebugViews,
+        getProfiler,
         send,
         ...options
     }: {
@@ -58,6 +61,7 @@ export function createTerminal(
         getEditMode: () => EditCommands;
         getSound: () => VolumeControl;
         getDebugViews: () => DebugViews;
+        getProfiler: () => ProfilerSwitch;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -77,6 +81,7 @@ export function createTerminal(
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
         createDebugCommand(getDebugViews),
+        createProfilerCommand(getProfiler),
         itemWorkshopCommand,
         soundWorkshopCommand,
         createHelpCommand(() => getAll()),

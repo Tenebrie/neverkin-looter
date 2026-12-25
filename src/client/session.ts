@@ -1,6 +1,6 @@
 import type { SkillChoice } from '../sim/skillChoice.ts';
 import { applySkillChoice } from '../sim/skillChoice.ts';
-import type { Connection } from '../net/connection.ts';
+import type { Connection, Message } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
 import { touches } from '../sim/area.ts';
 import type { Verdict } from '../sim/combat.ts';
@@ -21,6 +21,7 @@ import type { OnExecute } from '../sim/skills.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
+import { profiler } from './profiler/profiler.ts';
 import { createTimeline } from './timeline.ts';
 import type { Pose } from './timing.ts';
 import { interpolate } from './timing.ts';
@@ -304,7 +305,7 @@ export function createSession(
         player = own;
     };
 
-    connection.onMessage((data) => {
+    const hear = (data: Message) => {
         if (typeof data !== 'string') {
             receive(decodeSnapshot(data));
             return;
@@ -372,7 +373,8 @@ export function createSession(
         ({ playerId, character, isBack = false } = message);
         choice = undefined;
         if (inMenu) send({ type: 'menu', open: true });
-    });
+    };
+    connection.onMessage((data) => profiler.time('messages', () => hear(data)));
     connection.onClose(() => {
         const lines = ['The connection was lost before it was done'];
         for (const onAnswer of commands.values()) onAnswer({ lines, failed: true, done: true });

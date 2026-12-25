@@ -19,6 +19,8 @@ import {
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
 import { getBuffMeter } from './buffMeters.ts';
+import type { TilePlace } from './statusTiles.ts';
+import { createTileColumns, describeStacks, placeTile } from './statusTiles.ts';
 import { create, css } from './elements.ts';
 import { appendKeywordText, createKeywordTile, getKeyword, getKeywords } from './keywords.ts';
 import { showLockBadge } from './lockBadge.ts';
@@ -205,6 +207,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     /** What it has for a while, such as Frozen or Pinned. */
     const passing = create('guards passing', frame);
     const passingTiles = new Map<string, HTMLElement>();
+    const columns = createTileColumns(content);
     /** By the keyword, and kept while it changes, so that an explanation under the pointer stays. */
     const tiles = new Map<string, HTMLElement>();
     let shown = '';
@@ -236,15 +239,26 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
         // Those that stay are what makes it special.
         const modifiers = Object.keys(actor.buffs)
             .map((buff) => getBuffDef(content, buff))
-            .filter(({ seconds }) => seconds === undefined)
+            .filter(({ seconds, breaksOutOf }) => seconds === undefined && !breaksOutOf)
             .flatMap(({ name: modifier }) => modifier ?? []);
-        const conditions = Object.entries(actor.buffs).flatMap(([buff, { stacks }]) => {
+        // A buildup may stay once it is there, and what it leads to counts as passing too.
+        const passingBuffs = Object.keys(actor.buffs).filter((buff) => {
+            const { seconds, name: called, icon, breaksOutOf } = getBuffDef(content, buff);
+            const passes = seconds !== undefined || breaksOutOf !== undefined;
+            return passes && called !== undefined && icon !== undefined;
+        });
+        const places = columns.place(passingBuffs);
+        const conditions = passingBuffs.flatMap((buff) => {
             const def = getBuffDef(content, buff);
-            const { seconds, name: called, icon, maxStacks = 1 } = def;
-            const isShown = seconds !== undefined && called !== undefined && icon !== undefined;
+            const { name: called, maxStacks = 1 } = def;
+            const place = places.get(buff);
+            const stacks = actor.buffs[buff]?.stacks ?? 0;
             const filled = def.tile === 'meter' ? stacks / maxStacks : undefined;
             const isWaiting = isLocked(content, actor, buff);
-            return isShown ? [{ name: called, stacks, filled, isWaiting }] : [];
+            const count = describeStacks(content, buff, stacks);
+            return called !== undefined && place
+                ? [{ name: called, count, filled, isWaiting, place }]
+                : [];
         });
         const title = isFriend
             ? getName(content, actor)
@@ -278,11 +292,13 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
 
     interface Condition {
         name: string;
-        stacks: number;
+        /** The number on it, if it has one. */
+        count: string;
         /** From 0 to 1, if it is something that fills up. */
         filled: number | undefined;
         /** It neither grows nor fades, as what it leads to lasts. */
         isWaiting: boolean;
+        place: TilePlace;
     }
     const drawConditions = (conditions: readonly Condition[]) => {
         for (const [name, tile] of passingTiles) {
@@ -290,7 +306,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             tile.remove();
             passingTiles.delete(name);
         }
-        for (const { name, stacks, filled, isWaiting } of conditions) {
+        for (const { name, count, filled, isWaiting, place } of conditions) {
             let tile = passingTiles.get(name);
             if (!tile) {
                 const keyword = getKeyword(keywords, name);
@@ -304,9 +320,9 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             }
             tile.style.setProperty('--part', `${((filled ?? 0) * 100).toFixed(1)}%`);
             showLockBadge(tile, isWaiting);
-            const count = tile.querySelector('.stacks');
-            const isCounted = filled === undefined && stacks > 1 && stacks < 10;
-            if (count) count.textContent = isCounted ? `${stacks}` : '';
+            placeTile(tile, place);
+            const number = tile.querySelector('.stacks');
+            if (number && number.textContent !== count) number.textContent = count;
         }
         passing.hidden = passingTiles.size === 0;
     };

@@ -6,6 +6,7 @@ import type { Actor } from '../sim/world.ts';
 import { create, createIcon, css, markAsAbout } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { showLockBadge } from './lockBadge.ts';
+import { createTileColumns, describeStacks, placeTile } from './statusTiles.ts';
 import { makePinnable } from './tooltipPin.ts';
 
 /** A buff's tile, kept while it lasts, so that its tooltip stays open under the pointer. */
@@ -48,6 +49,7 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
     resources.id = 'buff-bar';
     const tiles = new Map<string, Tile>();
     const keywords = getKeywords(content);
+    const columns = createTileColumns(content);
     let shown = '';
     /** The cards in hand, in the order that they came. Only how many there are of each is known. */
     let hand: string[] = [];
@@ -106,16 +108,20 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                 [resources, []],
                 [others, []],
             ]);
+            const isInOrb = (name: string) =>
+                ['card', 'nextCard', 'gauge'].includes(getBuffDef(content, name).tile ?? '');
+            const places = columns.place(
+                visible.map(({ name }) => name).filter((name) => !isInOrb(name)),
+            );
             for (const { name, stacks, secondsLeft, isWaiting } of visible) {
                 const {
                     tile: kind,
                     maxStacks = 1,
-                    showsAmount = false,
                     stacksEndAlone = false,
                 } = getBuffDef(content, name);
                 const isCard = kind === 'card' || kind === 'nextCard';
                 const isGauge = kind === 'gauge' || kind === 'meter';
-                const row = isCard || kind === 'gauge' ? resources : others;
+                const row = isInOrb(name) ? resources : others;
                 for (let index = 0; index < (kind === 'card' ? stacks : 1); index++) {
                     const key = `${name}#${index}`;
                     unused.delete(key);
@@ -128,10 +134,9 @@ export function createBuffBar(host: HTMLElement, orb: HTMLElement, content: Cont
                     if (isGauge)
                         tile.element.style.setProperty('--part', `${(stacks / maxStacks) * 100}%`);
                     showLockBadge(tile.element, isWaiting);
-                    // Many stacks are an amount, which a number would only clutter, unless players go by it.
-                    const isCounted = showsAmount || (stacks > 1 && maxStacks < 10);
-                    const showsStacks = !isCard && !isGauge && isCounted;
-                    setText(tile.stacks, showsStacks ? `${stacks}` : '');
+                    const place = places.get(name);
+                    if (row === others && place) placeTile(tile.element, place);
+                    setText(tile.stacks, isCard ? '' : describeStacks(content, name, stacks));
                     // Stacks that end one by one have no one time, and their number says how it goes.
                     const hasTime = Number.isFinite(secondsLeft) && !stacksEndAlone && !isWaiting;
                     setText(tile.time, hasTime ? `${secondsLeft}` : '');

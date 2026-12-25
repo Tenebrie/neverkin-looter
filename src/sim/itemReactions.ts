@@ -3,7 +3,7 @@ import type { AffixContext } from './affixes.ts';
 import { changeAffixState } from './affixes.ts';
 import type { Attempt } from './attempt.ts';
 import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
-import { getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
+import { getHarmLeft, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -41,6 +41,8 @@ export interface ItemContext {
     canBeLockedDown(actor: Actor): boolean;
     isEvading(): boolean;
     stacksOf(actor: Actor, buff: BuffName): number;
+    /** The health that a buff would still take from someone, such as all of their burning. */
+    harmLeft(actor: Actor, buff: BuffName): number;
     /** Given by the wearer. */
     give(actor: Actor, buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
@@ -178,6 +180,7 @@ export function createItemReactions(
                 getTitle(content, actor) === undefined,
             isEvading: () => isEvading(content, wearer),
             stacksOf: (actor, buff) => actor.buffs[buff]?.stacks ?? 0,
+            harmLeft: (actor, buff) => getHarmLeft(actor.buffs[buff]),
             give: (actor, buff, stacks) =>
                 giveBuff(content, actor, buff, wearer.id, {
                     stacks,

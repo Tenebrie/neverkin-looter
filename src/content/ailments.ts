@@ -1,9 +1,10 @@
 import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 
-// What each type of damage leaves behind on whoever it hits. Lasting harm fades by a share every
-// second, so that it settles where it is fed rather than growing for as long as a fight goes on.
-// Buildups do something once they reach 100, and composure slows those that take away control. Life leaves
-// something good on allies instead. Players never freeze or die of poison.
+// What each type of damage leaves behind on whoever it hits. All harm builds up first: every hit fills some of a
+// buildup, and once that is full, it breaks out. What harms is as strong as the hits that filled it, each by its
+// part, whoever they came from, and always comes on top of what is already there. What takes away control waits
+// until it is over, and composure slows it. Life leaves something good on allies instead, at once. Players never
+// freeze or die of poison.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
@@ -12,11 +13,43 @@ const STATIC = { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 };
 const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
 /** Mint, away from the lime of nature and the amber of sap. */
 export const LIFE = { hot: 0xf4fff8, main: 0x9dffbe, deep: 0x1f7a4c };
+const share = (value: number) => `${Math.round(value * 100)}%`;
+
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
 /** How much a hit adds to a buildup, for each share of maximum health that it took, and by whoever dealt it. */
 const getBuildUp = (ctx: AilmentContext, amount: number, rate: number) =>
     (amount / ctx.maxHealth) * 100 * rate * ctx.buildUp;
+
+/** What a hit of only one type fills of a buildup that ends in harm, in percent. A guess, to be tuned in play. */
+const HIT_FILLS = 15;
+/** How much more that is on players, as monsters hit less often. */
+const PLAYERS_FILL = 2;
+/** Seconds that such a buildup stays after the last hit that added to it. */
+const HARM_BUILD_UP_SECONDS = 8;
+
+const defineHarmBuildUp = (
+    def: Pick<BuffDef, 'icon' | 'theme'> & { name: string; from: string; to: string },
+): BuffDef => {
+    const { name, from, to, ...look } = def;
+    return {
+        name,
+        // Words that texts also use for other things.
+        onlyWhereMarked: true,
+        description: `Fills with every ${from} hit, whoever deals it, and breaks out as ${to} once it is full: the harder the hits that filled it, the worse. It fades after ${HARM_BUILD_UP_SECONDS} s.`,
+        ...look,
+        vfx: { meter: true },
+        tile: 'meter',
+        seconds: HARM_BUILD_UP_SECONDS,
+        maxStacks: 100,
+    };
+};
+
+/** Adds a hit to a buildup that ends in harm. Returns the damage of the hits that filled it, once it is full. */
+const fillWithHit = (ctx: AilmentContext, buildUp: string, amount: number): number | undefined => {
+    const rate = ctx.isPlayer ? PLAYERS_FILL : 1;
+    return ctx.fill(buildUp, HIT_FILLS * ctx.share * ctx.buildUp * rate, amount);
+};
 
 /** Takes this share of a buff's stacks away every second. */
 const fade =
@@ -26,39 +59,37 @@ const fade =
         ctx.take(buff, Math.max(1, Math.round(stacks * share * ctx.step)));
     };
 
-// Physical: blades open wounds, and every blow after makes them worse.
+// Physical: blades cut, and enough cuts bleed.
 
-/** Stacks for every point of damage. */
-const WOUND = 5;
-/** The share of bleeding that stops every second. */
-const WOUND_FADE = 0.4;
+const BLOOD_ICON = 'M12 3 C12 3 5 11 5 15 A7 7 0 0 0 19 15 C19 11 12 3 12 3 Z';
+
+/** What bleeding takes in all, for the damage of the hits that caused it. */
+const BLEEDING = 1.3;
+const BLEEDING_SECONDS = 5;
+
+export const cuts = defineHarmBuildUp({
+    ...{ name: 'Cuts', from: 'physical', to: 'Bleeding' },
+    icon: 'M3 14 L14 2.5 L15.5 3.6 L5 16 Z M8 20 L20 6 L21.5 7.2 L10 21.6 Z',
+    theme: BLOOD,
+});
 
 export const wounded: BuffDef = {
     condition: true,
     name: 'Bleeding',
-    icon: 'M12 3 C12 3 5 11 5 15 A7 7 0 0 0 19 15 C19 11 12 3 12 3 Z',
-    description: 'Loses health over time. Every physical or kinetic hit makes it worse.',
+    icon: BLOOD_ICON,
+    description: `Loses ${share(BLEEDING)} of a hit's damage over ${BLEEDING_SECONDS} s, for every time that it broke out. Kinetic hits also cut whoever bleeds.`,
     theme: BLOOD,
-    vfx: { mark: 'drops', full: 400 },
-    seconds: 3,
-    maxStacks: 1e6,
-    wear: 0.02,
-    update: fade('wounded', WOUND_FADE),
+    vfx: { mark: 'drops', full: 4 },
+    seconds: BLEEDING_SECONDS,
+    maxStacks: 1000,
+    stacksEndAlone: true,
+    breaksOutOf: 'cuts',
 };
 
-/** How much bleeding is still to come from this many stacks, if nothing makes it worse. */
-export function getBleedingLeft(stacks: number): number {
-    const { wear = 0, seconds = 0 } = wounded;
-    // Fading by a share every second, summed up over what is left of it.
-    const fading = Math.log(1 / (1 - WOUND_FADE));
-    return (stacks * wear * (1 - (1 - WOUND_FADE) ** seconds)) / fading;
+export function openWounds(ctx: AilmentContext, amount: number): void {
+    const gathered = fillWithHit(ctx, 'cuts', amount);
+    if (gathered !== undefined) ctx.harm('wounded', gathered * BLEEDING);
 }
-
-/** How many stacks of it bleed for this much in all. */
-export const getWoundsFor = (damage: number): number => Math.round(damage / getBleedingLeft(1));
-
-export const openWounds = (ctx: AilmentContext, amount: number) =>
-    ctx.give('wounded', Math.round(amount * WOUND * ctx.buildUp));
 
 // Kinetic: heavy, fast hits knock the wind out of anyone, and they reel. They also tear open wounds.
 
@@ -92,25 +123,37 @@ export function stagger(ctx: AilmentContext, amount: number): void {
     ctx.buildUpTo('dazed', getBuildUp(ctx, amount, 3));
 }
 
-// Fire: burns, and melts armor and weapons, so that whoever burns takes more and deals less.
+// Fire: heats up until it burns, and melts armor and weapons, so that whoever burns takes more and deals less.
+
+/** What burning takes in all, for the damage of the hits that caused it. */
+const BURNING = 2;
+const BURNING_SECONDS = 4;
+
+export const heat = defineHarmBuildUp({
+    ...{ name: 'Heat', from: 'fire', to: 'Burning' },
+    icon: 'M6 21 C2 16 10 13 6 7 C5 5 6 3 7.5 2 C7 6 12 9 9 15 C8 17 8 19 9 21 Z M14 21 C10 16 18 13 14 7 C13 5 14 3 15.5 2 C15 6 20 9 17 15 C16 17 16 19 17 21 Z',
+    theme: FIRE,
+});
 
 export const burning: BuffDef = {
     condition: true,
     name: 'Burning',
     icon: 'M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 8.5 9 9 6 C10 8.5 11 9.5 12.5 10 C12.5 7 11 4.5 12 2 Z',
-    description: 'Losing health. Armor and weapons soften in the heat.',
+    description: `Loses ${share(BURNING)} of a hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
     theme: FIRE,
-    vfx: { mark: 'flames', glows: true, full: 40 },
-    seconds: 3,
-    maxStacks: 100,
-    wear: 0.25,
-    armorFactor: 0.99,
-    damageDealt: 0.996,
-    update: fade('burning', 0.5),
+    vfx: { mark: 'flames', glows: true, full: 4 },
+    seconds: BURNING_SECONDS,
+    maxStacks: 1000,
+    stacksEndAlone: true,
+    breaksOutOf: 'heat',
+    armorFactor: 0.9,
+    damageDealt: 0.96,
 };
 
-export const burn = (ctx: AilmentContext, amount: number) =>
-    ctx.give('burning', Math.max(1, Math.round(amount * 0.6 * ctx.buildUp)));
+export function burn(ctx: AilmentContext, amount: number): void {
+    const gathered = fillWithHit(ctx, 'heat', amount);
+    if (gathered !== undefined) ctx.harm('burning', gathered * BURNING);
+}
 
 // Cold: slows more and more, up to a freeze. Players only ever slow down.
 
@@ -154,8 +197,8 @@ export function chill(ctx: AilmentContext, amount: number): void {
 
 // Static: every hit builds it up, and the first time it fills, it shocks. While shocked, it fills
 // twice as fast, and every time it fills again, lightning strikes. Two halves: attack damage fills
-// it, and the spell power of whoever fills it makes the strike. Anyone's hits fill it, so one
-// player can prime it and another strike.
+// it, and spell power makes the strike: that of everyone who filled it, by their part. The lightning is
+// whoever's hit completes it.
 
 /** The numbers of static, so that tests can choose their own. */
 export interface StaticNumbers {
@@ -176,7 +219,7 @@ export interface StaticNumbers {
 
 /** First guesses, to be tuned in play. */
 export const STATIC_NUMBERS: StaticNumbers = {
-    charge: { base: 12, attack: 1.5 },
+    charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
     strike: { spell: 2, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
@@ -185,7 +228,6 @@ export const STATIC_NUMBERS: StaticNumbers = {
     shockSeconds: 4,
 };
 
-const share = (value: number) => `${Math.round(value * 100)}%`;
 const describeRate = (rate: number) =>
     rate === 2 ? 'twice as fast' : rate === 0.5 ? 'half as fast' : `${rate} times as fast`;
 
@@ -222,32 +264,26 @@ export function defineStatic(numbers: StaticNumbers) {
         icon: 'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z',
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell Power]] of whoever filled it, on the shocked and everyone near them: ` +
+            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked and everyone near them: ` +
             `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
         vfx: { mark: 'static', glows: true, full: 2 },
         seconds: shockSeconds,
+        breaksOutOf: 'staticBuildUp',
     };
 
-    /** Whoever fills it last strikes, with their own spell power. */
+    /** Whoever fills it last strikes, with the spell power of all who filled it. */
     const leaveStatic = (ctx: AilmentContext): void => {
         const isShocked = ctx.stacksOf('shocked') > 0;
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
         const added =
             (charge.base + charge.attack * ctx.power('attack')) * ctx.share * rate * ctx.buildUp;
-        const stacks = Math.max(1, Math.round(added));
-        const kept = ctx.keepOverflow(ctx.stacksOf('staticBuildUp') + stacks - 100);
-        ctx.give('staticBuildUp', stacks);
+        const power = ctx.fill('staticBuildUp', added, ctx.power('spell'));
         ctx.give('staticFresh');
-        if (ctx.stacksOf('staticBuildUp') < 100) return;
-        // Before the strike, which may kill.
-        ctx.take('staticBuildUp');
-        if (kept > 0) ctx.give('staticBuildUp', kept);
+        if (power === undefined) return;
         ctx.give('shocked');
-        if (!isShocked) return;
-        const power = ctx.power('spell');
-        if (power <= 0) return;
+        if (!isShocked || power <= 0) return;
         const radius = Math.min(strike.maxRadius, strike.radius + strike.radiusPerPower * power);
         ctx.strike(radius, strike.spell * power);
     };
@@ -259,10 +295,12 @@ const staticEffect = defineStatic(STATIC_NUMBERS);
 export const { charge } = staticEffect;
 export const { staticBuildUp, staticFresh, shocked } = staticEffect.buffs;
 
-// Nature: poison against the immune system. What counts is how much more comes than it clears.
+// Nature: toxin gathers until it poisons. Then it is poison against the immune system. What counts is how much more comes than it clears.
 
 /** Stacks for every point of poison. */
 const POISON = 10;
+/** How much poison breaks out, for the damage of the hits that caused it. */
+const OUTBREAK = 6.5;
 /** The share of maximum health in poison that anyone clears every second. */
 const IMMUNITY = 0.02;
 /** As far as a player is weakened, in percent of their health that is poison. */
@@ -282,16 +320,24 @@ export const weakened: BuffDef = {
     damageDealt: WEAKNESS.dealt,
 };
 
+export const toxin = defineHarmBuildUp({
+    ...{ name: 'Toxin', from: 'nature', to: 'Poisoned' },
+    icon: 'M9 2 L15 2 L15 4 L14 4 L14 9 L20 19 C21 21 20 22 18 22 L6 22 C4 22 3 21 4 19 L10 9 L10 4 L9 4 Z',
+    theme: NATURE,
+});
+
 export const poisoned: BuffDef = {
     condition: true,
     name: 'Poisoned',
     icon: 'M14 3 A5 5 0 1 1 13.99 3 Z M7 13 A3.5 3.5 0 1 1 6.99 13 Z M16 16 A2.5 2.5 0 1 1 15.99 16 Z',
     description:
-        `Loses health every second, ${share(POISON_WEAR)} of the poison. Nature damage adds as much poison as it deals, and it fades by ${share(IMMUNITY)} of maximum health per second.\n` +
+        `Loses health every second, ${share(POISON_WEAR)} of the poison. Every time that it breaks out adds ${share(OUTBREAK)} of a hit's damage to it, and it fades by ${share(IMMUNITY)} of maximum health per second.\n` +
         `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
         'Monsters with as much poison as health die.',
     theme: NATURE,
     vfx: { mark: 'wisps', claims: 1 / POISON },
+    breaksOutOf: 'toxin',
+    stacksPerPoint: POISON,
     maxStacks: 1e7,
     wear: POISON_WEAR / POISON,
     update(ctx) {
@@ -308,8 +354,11 @@ export const poisoned: BuffDef = {
     },
 };
 
-export const poison = (ctx: AilmentContext, amount: number) =>
-    ctx.give('poisoned', Math.round(amount * POISON * ctx.buildUp));
+export function poison(ctx: AilmentContext, amount: number): void {
+    const gathered = fillWithHit(ctx, 'toxin', amount);
+    if (gathered !== undefined)
+        ctx.give('poisoned', Math.max(1, Math.round(gathered * OUTBREAK * POISON)));
+}
 
 // Life: what it heals goes on for a while, and settles where it is fed, as wounds do.
 
@@ -331,6 +380,8 @@ export const regeneration: BuffDef = {
     description: `Gives [[Natural Health Recovery]], more with every heal of [[Life]], up to ${share(REGROWTH.most)} of maximum health every second. It fades soon after the last one.`,
     theme: LIFE,
     vfx: { mark: 'regrowth', full: 80 },
+    // Its number is the health that it gives back every second.
+    stacksPerPoint: 1 / REGROWTH.recovery,
     seconds: 4,
     maxStacks: 1e6,
     stats: { naturalHealthRecovery: REGROWTH.recovery },
@@ -346,9 +397,11 @@ export function regrow(ctx: AilmentContext, amount: number): void {
 
 /** Every buff that the damage types give. */
 export const ailmentBuffs = {
+    cuts,
     wounded,
     staggering,
     dazed,
+    heat,
     burning,
     chilled,
     frozen,
@@ -356,6 +409,7 @@ export const ailmentBuffs = {
     staticFresh,
     shocked,
     weakened,
+    toxin,
     poisoned,
     regeneration,
 };

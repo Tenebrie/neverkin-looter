@@ -137,11 +137,12 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /**
      * Gives someone a buff, or another stack of it. `healing` is given back over the time it lasts,
      * on top of what is still to come. `thorns` answer every hit of theirs while they have it.
+     * `harm` is health that it takes in all, on top of any others that they have.
      */
     give(
         target: Actor,
         buff: BuffName,
-        options?: { stacks?: number; healing?: number; thorns?: number },
+        options?: { stacks?: number; healing?: number; thorns?: number; harm?: number },
     ): void;
     takeFrom(target: Actor, buff: BuffName): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
@@ -610,11 +611,12 @@ export function createAbilities(
                 });
                 return wait(seconds);
             },
-            give(target, buff, { stacks, healing, thorns } = {}) {
+            give(target, buff, { stacks, healing, thorns, harm } = {}) {
                 if (!mayAct() || target.health <= 0) return;
                 giveBuff(content, target, buff, user.id, {
                     stacks,
                     thorns,
+                    harm,
                     kept: getKeptBuildUp(content, user),
                     ...(healing !== undefined && {
                         healing: countHealing(content, user, healing),

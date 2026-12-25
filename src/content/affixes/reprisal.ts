@@ -28,7 +28,6 @@ export const braced: BuffDef = {
     // A stack for each point, so that the affix's value decides how much.
     maxStacks: 1000,
     strongestStays: true,
-    showsAmount: true,
     nextHitDamage: { physical: 1 },
 };
 

@@ -91,7 +91,7 @@ it('keeps answering for a Nature Reserve whose owner died', async () => {
     const grunt = add('grunt', 7);
     await run(1 / 60, { [briar.id]: { skill: slotOf('natureReserve') } });
     await run(1, { [briar.id]: {} });
-    giveBuff(content, briar, 'wounded', grunt.id, { stacks: 1e6 });
+    giveBuff(content, briar, 'wounded', grunt.id, { harm: 1e6 });
     briar.health = 0.001;
     await run(0.5);
     expect(events.some((e) => e.type === 'death' && e.actor === briar.id)).toBe(true);

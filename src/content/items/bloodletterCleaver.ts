@@ -1,8 +1,7 @@
-import { getBleedingLeft } from '../ailments.ts';
 import { defineItem } from '../defineItem.ts';
 
-/** Fewer stacks aren't worth a blood-red number. */
-const LEAST = 20;
+/** Less bleeding isn't worth a blood-red number. */
+const LEAST = 1;
 /** How much more the bleeding deals, all at once. */
 const BURST = 2;
 
@@ -38,12 +37,12 @@ export const bloodletterCleaver = defineItem({
     react: {
         hit(ctx, { target, critical }) {
             if (!critical) return;
-            const stacks = ctx.stacksOf(target, 'wounded');
-            if (stacks < LEAST) return;
+            const bleeding = ctx.harmLeft(target, 'wounded');
+            if (bleeding < LEAST) return;
             ctx.take(target, 'wounded');
             ctx.show(target.position, 1.2, 'physical', 'burst');
             // Quiet, or the burst would open the wounds again that it just tore.
-            ctx.damage(target, getBleedingLeft(stacks) * BURST, { physical: 1 }, { quiet: true });
+            ctx.damage(target, bleeding * BURST, { physical: 1 }, { quiet: true });
         },
     },
 });

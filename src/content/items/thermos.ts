@@ -1,9 +1,9 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Less than this much of either, and nothing cracks. */
+/** Less chill than this, and nothing cracks. */
 const LEAST = 10;
-/** Kinetic damage for each stack of burning and chill together. */
-const PER_STACK = 0.5;
+/** Kinetic damage for each stack of chill, on top of all that would still have burned. */
+const PER_CHILL = 0.5;
 const RADIUS = 2.5;
 
 /** Hot tea on one side, ice on the other, and a crack down the middle that nobody mentions. */
@@ -31,17 +31,11 @@ export const thermos = defineItem({
     flavor: 'Left on the windowsill of a mountain hut in the winter of 2077. Nobody has managed to open it since.',
     react: {
         hit(ctx, { target }) {
-            const [heat, cold] = [ctx.stacksOf(target, 'burning'), ctx.stacksOf(target, 'chilled')];
-            if (heat < LEAST || cold < LEAST) return;
+            const [heat, cold] = [ctx.harmLeft(target, 'burning'), ctx.stacksOf(target, 'chilled')];
+            if (heat <= 0 || cold < LEAST) return;
             ctx.take(target, 'burning');
             ctx.take(target, 'chilled');
-            ctx.explode(
-                target.position,
-                RADIUS,
-                (heat + cold) * PER_STACK,
-                { kinetic: 1 },
-                'burst',
-            );
+            ctx.explode(target.position, RADIUS, heat + cold * PER_CHILL, { kinetic: 1 }, 'burst');
         },
     },
 });

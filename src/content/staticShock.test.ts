@@ -128,11 +128,11 @@ describe('static in a fight', () => {
         await sparkBy(primer, primer, primer, primer, primer);
         expect(stacksOf(target, 'shocked')).toBe(1);
         expect(stacksOf(target, 'staticBuildUp')).toBe(50);
-        // What the strike deals finishes it off.
-        target.health = 21;
+        // The strike finishes it off, half as strong as if the caster had filled all of it.
+        target.health = 11;
         await sparkBy(caster);
         expect(strikes()).toEqual([
-            expect.objectContaining({ source: caster.id, target: target.id, amount: 20 }),
+            expect.objectContaining({ source: caster.id, target: target.id, amount: 10 }),
         ]);
         expect(events).toContainEqual(expect.objectContaining({ type: 'death', actor: target.id }));
         expect(events).toContainEqual(

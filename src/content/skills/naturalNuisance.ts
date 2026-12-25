@@ -1,4 +1,3 @@
-import { getWoundsFor } from '../ailments.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { costsSap } from '../treeSap.ts';
@@ -37,6 +36,6 @@ export const naturalNuisance = definePlayerSkill({
         const spot = limitThrow(ctx, maxThrow);
         await ctx.telegraph(spot, radius, warning);
         for (const { target, landed } of await ctx.explode(spot, radius, damage))
-            if (landed) ctx.give(target, 'wounded', { stacks: getWoundsFor(bleed) });
+            if (landed) ctx.give(target, 'wounded', { harm: bleed });
     },
 });

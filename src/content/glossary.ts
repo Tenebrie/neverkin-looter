@@ -242,7 +242,7 @@ export const glossary = {
     buildUp: {
         name: 'Status Buildup',
         description:
-            'How much of its status a hit of a type leaves: Bleeding for physical, Dazed for kinetic, Burning for fire, Chilled for cold, Static Buildup for static, Poisoned for nature and Regeneration for life.',
+            'How much of its status a hit of a type builds up: [[Cuts]] to Bleeding for physical, Dazed for kinetic, [[Heat]] to Burning for fire, Chilled to Frozen for cold, Static Buildup to Shocked for static, [[Toxin]] to Poisoned for nature, and Regeneration for life. Everyone who hits fills the same buildup.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
@@ -328,7 +328,7 @@ export const glossary = {
     lightning: {
         name: 'Lightning',
         description:
-            'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of whoever filled it. It leaves no effects of its own.',
+            'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of those who filled it, each by their part. It leaves no effects of its own.',
     },
 } satisfies Record<string, GlossaryEntry>;
 

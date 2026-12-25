@@ -20,7 +20,13 @@ interface Options {
     /** Buffs that Briar has from the start. */
     has?: Record<string, number>;
 }
-type Foe = { at: [number, number]; buffs?: Record<string, number>; health?: number };
+type Foe = {
+    at: [number, number];
+    buffs?: Record<string, number>;
+    /** What a status still takes from them. */
+    harm?: Record<string, number>;
+    health?: number;
+};
 
 async function fight(
     curio: string,
@@ -40,11 +46,13 @@ async function fight(
         ...inventory!,
         worn: { ...inventory!.worn, [slotName]: { id: world.nextId++, kind: curio } },
     };
-    const enemies = foes.map(({ at: [x, y], buffs = {}, health = 1000 }) => {
+    const enemies = foes.map(({ at: [x, y], buffs = {}, harm = {}, health = 1000 }) => {
         const enemy = spawnActor(world, content, kind, { x, y });
         enemy.health = health;
         for (const [buff, stacks] of Object.entries(buffs))
             giveBuff(content, enemy, buff, player.id, { stacks });
+        for (const [buff, amount] of Object.entries(harm))
+            giveBuff(content, enemy, buff, player.id, { harm: amount });
         return enemy;
     });
     const still = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
@@ -106,12 +114,12 @@ describe('Kindling Pouch', () => {
     it('sets whoever is near on fire when someone dies burning', async () => {
         const { enemies } = await fight(
             'kindlingPouch',
-            [{ at: [1.2, 0], buffs: { burning: 60 }, health: 1 }, { at: BESIDE }],
+            [{ at: [1.2, 0], harm: { burning: 30 }, health: 1 }, { at: BESIDE }],
             thrust,
             { ticks: 20 },
         );
         expect(enemies[0]!.health).toBe(0);
-        expect(stacksOf(enemies[1]!, 'burning')).toBeGreaterThan(0);
+        expect(stacksOf(enemies[1]!, 'heat')).toBeGreaterThan(0);
     });
 });
 
@@ -149,7 +157,7 @@ describe('Bloodletter Cleaver', () => {
         const options = { content: certain, ticks: 20 };
         const bleeding = await fight(
             'bloodletterCleaver',
-            [{ at: [1.2, 0], buffs: { wounded: 400 } }],
+            [{ at: [1.2, 0], harm: { wounded: 60 } }],
             thrust,
             options,
         );
@@ -158,20 +166,20 @@ describe('Bloodletter Cleaver', () => {
         expect(plain.enemies[0]!.health - bleeding.enemies[0]!.health).toBeGreaterThan(10);
     });
 
-    it('lets a critical hit on someone who wasn’t bleeding only open wounds', async () => {
+    it('lets a critical hit on someone who wasn’t bleeding only cut them', async () => {
         const { enemies, events } = await fight('bloodletterCleaver', [{ at: [1.2, 0] }], thrust, {
             content: certain,
             ticks: 20,
         });
         expect(events.some((event) => event.type === 'hit' && event.cause === 'item')).toBe(false);
-        expect(stacksOf(enemies[0]!, 'wounded')).toBeGreaterThan(0);
+        expect(stacksOf(enemies[0]!, 'cuts')).toBeGreaterThan(0);
     });
 
     it('leaves no more bleeding than a plain hit would, once it tore the wounds open', async () => {
         const options = { content: certain, ticks: 20 };
         const torn = await fight(
             'bloodletterCleaver',
-            [{ at: [1.2, 0], buffs: { wounded: 400 } }],
+            [{ at: [1.2, 0], harm: { wounded: 60 } }],
             thrust,
             options,
         );
@@ -182,10 +190,10 @@ describe('Bloodletter Cleaver', () => {
 
 describe('Thermos', () => {
     it('cracks those who burn and are chilled at once, and blasts whoever is near', async () => {
-        const both = { burning: 40, chilled: 40 };
+        const both = { buffs: { chilled: 40 }, harm: { burning: 20 } };
         const cracked = await fight(
             'thermos',
-            [{ at: [1.2, 0], buffs: both }, { at: BESIDE }],
+            [{ at: [1.2, 0], ...both }, { at: BESIDE }],
             thrust,
             {
                 ticks: 20,
@@ -194,7 +202,7 @@ describe('Thermos', () => {
         const plain = await fight('thermos', [{ at: [1.2, 0] }, { at: BESIDE }], thrust, {
             ticks: 20,
         });
-        expect(stacksOf(cracked.enemies[0]!, 'burning')).toBeLessThan(10);
+        expect(stacksOf(cracked.enemies[0]!, 'burning')).toBe(0);
         expect(cracked.enemies[1]!.health).toBeLessThan(plain.enemies[1]!.health);
     });
 });
@@ -229,11 +237,14 @@ describe('Copper Antenna', () => {
     it('sets on fire whatever lightning strikes', async () => {
         const { enemies } = await fight(
             'copperAntenna',
-            [{ at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99 } }, { at: BESIDE }],
+            [
+                { at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99, staticFresh: 1 } },
+                { at: BESIDE },
+            ],
             thrust,
             { ticks: 20 },
         );
         expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBe(0);
-        expect(stacksOf(enemies[1]!, 'burning')).toBeGreaterThan(0);
+        expect(stacksOf(enemies[1]!, 'heat')).toBeGreaterThan(0);
     });
 });

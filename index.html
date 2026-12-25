@@ -451,6 +451,17 @@
                 gap: 6px;
                 margin-top: 5px;
             }
+            /* Each status with its buildup right under it, see `statusTiles.ts`. */
+            #target .passing:not([hidden]) {
+                display: grid;
+                grid-auto-columns: 30px;
+            }
+            #target .passing [data-row] {
+                grid-row: 1;
+            }
+            #target .passing [data-row='buildUp'] {
+                grid-row: 2;
+            }
             /*
              * What protects it, filled from the bottom as far as it does: steel for armor and
              * resistances, red for what it is weak to. The icon has the colour of its type.
@@ -1128,11 +1139,18 @@
                 gap: 8px;
                 font-size: 12px;
             }
+            /* As over a target, but from the bottom up, so that what has no buildup stays where it is. */
             #buffs {
-                display: flex;
-                flex-wrap: wrap-reverse;
+                display: grid;
+                grid-auto-columns: 30px;
+                justify-content: start;
                 gap: 6px;
-                align-items: flex-end;
+            }
+            #buffs [data-row] {
+                grid-row: 2;
+            }
+            #buffs [data-row='status'] {
+                grid-row: 1;
             }
             /*
              * What the class spends, as tiles over what is drawn in its orb, which only say what it is. Cards lie
@@ -1222,6 +1240,11 @@
                 right: 2px;
                 bottom: 0;
                 text-shadow: 0 1px 2px #000;
+            }
+            /* Away from the time, as some have both. */
+            .buff .stacks {
+                top: 0;
+                bottom: auto;
             }
             #menu:not([hidden]) {
                 position: fixed;

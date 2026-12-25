@@ -1,7 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
-import { buildUpTo, getKeptBuildUp, giveBuff, keepOverflow, takeBuff } from './buffs.ts';
+import { buildUpTo, fillBuildUp, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -39,8 +39,13 @@ export interface AilmentContext {
     power(power: Power): number;
     /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
     buildUpTo(buff: BuffName, amount: number): void;
-    /** How many of so many stacks beyond a full buildup stay for the next time, by whoever dealt the hit. */
-    keepOverflow(surplus: number): number;
+    /**
+     * Fills a buildup that everyone's hits share, and returns what they gathered once it is full. `value` is what
+     * this hit would bring if it filled all of it alone, see `fillBuildUp`.
+     */
+    fill(buff: BuffName, amount: number, value: number): number | undefined;
+    /** Gives one that takes this much health in all, on top of any others. */
+    harm(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
     /** Given by whoever dealt the hit, so that what it does counts as theirs. */
     give(buff: BuffName, stacks?: number): void;
@@ -142,7 +147,10 @@ export function createAilments(
                     power,
                     buildUpTo: (buff, amount) =>
                         buildUpTo(content, target, buff, source, { amount, kept }),
-                    keepOverflow: (surplus) => keepOverflow(surplus, kept),
+                    fill: (buff, amount, value) =>
+                        fillBuildUp(content, target, buff, source, { amount, value, kept }),
+                    harm: (buff, amount) =>
+                        giveBuff(content, target, buff, source, { harm: amount }),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                     give: (buff, stacks) =>
                         giveBuff(content, target, buff, source, { stacks, kept }),

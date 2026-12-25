@@ -11,7 +11,7 @@ const COLOURS = {
     common: { name: 'White', drawn: 'clean white' },
     magic: { name: 'Blue', drawn: 'bright sky blue' },
     rare: { name: 'Yellow', drawn: 'bright lemon yellow' },
-    legendary: { name: 'Orange', drawn: 'vivid orange' },
+    legendary: { name: 'Orange', drawn: 'bright, light tangerine orange' },
 } as const satisfies Record<Rarity, { name: string; drawn: string }>;
 
 /**
@@ -35,7 +35,7 @@ export const defineThread = ({
         {
             name: `${name} Thread`,
             icon: SPOOL_ICON,
-            effect: `Adds a random affix to a ${name.toLowerCase()} item.`,
+            effect: `Adds a random affix to a ${on} item.`,
             flavor,
             image: {
                 alt: `A wooden spool of ${drawn} sewing thread, standing upright and seen straight from the front. It is short and wide, with thick round pale wooden ends at the top and the bottom, wound full of ${drawn} thread, with one loose end curling out to the right.`,

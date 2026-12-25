@@ -4,7 +4,7 @@ title: 'Briar’s skills'
 status: Acceptance
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-24T17:26:00Z'
+updated_date: '2026-12-25T03:58:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -61,4 +61,17 @@ The user's answers, 2026-12-24:
 - Passive sap is 1 per second. A builder gives sap for at most 5 enemies per hit.
 - The lead developer chose the costs that the user didn't name: 15 sap for Natural Nuisance, 25 sap and a 12 s cooldown for Nature Reserve.
 - Nothing is balanced yet, and there is no choice of skills, so all of them are on the bar.
+
+### Added on the branch on 2026-12-25
+
+These wait for the same playtest.
+
+- Guardian's Fury costs 5 sap for every slash, and its light follows the blade.
+- With a melee and a ranged weapon, Aerial Slam and Aerial Volley take turns.
+- Might is back, with affixes against statuses, for low and full health, and four that stretch words such as "recently".
+- Brimming keeps a part of excess buildup, which shows with a lock while it waits.
+- Low health begins at 35% instead of 50%.
+- Shops have more goods, and pages for what was sold. New commands: `drop` and `restock`. The workshops are `itemworkshop` and `soundworkshop`.
+- `tune sound.room` tries a reverb, which is off by default.
+- Against poisoned enemies can't roll on weapons until one of them deals nature damage.
 <!-- SECTION:DESCRIPTION:END -->

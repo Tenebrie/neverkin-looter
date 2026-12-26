@@ -18,13 +18,11 @@ What each is for. Its options are in the comment at the top of its script, which
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
 - `itemworkshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
-  affixes, tags and keywords. It never changes source files. What the user sends becomes a folder in
-  `logs/workshop/`, whose `changes.json` is exact and `changes.md` readable. Apply them at the source.
-  F8 works there too, and its reports have the draft instead of a world.
-- `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing every sound in different
-  situations and adjusting it. It never changes source files. What the user sends becomes a folder in
-  `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply them in
-  `src/client/sound/cues.ts`.
+  affixes, tags and keywords. F8 works there too, and its reports have the draft instead of a world.
+- `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing and adjusting every sound.
+- Neither workshop changes source files. What the user sends becomes a folder in `logs/workshop/` or
+  `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply it at the source, which for
+  sounds is `src/client/sound/cues.ts`.
 - `numberworkshop` in the game's terminal, or `/numbers`: the number workshop, with graphs of what players deal, wear
   and survive at each level next to what they should, see `docs/balance.md`. It shows what `npm run numbers` measured
   last, and changes nothing.
@@ -101,28 +99,17 @@ Lint enforces these boundaries.
 - `src/sim`: game rules. Deterministic, and never knows about specific content.
 - `src/content`: definitions of entities, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
-- `src/content/skills`: one file per skill, with its rules, numbers, texts, icon, theme and vfx.
-- `src/content/classes`: one file per class that players can choose, with its skills and bodies.
-- `src/content/actors`: one file per monster or other character, also with its model.
-- `src/content/entities`: one file for everything else that can appear, disappear or be used, such as
-  the riftstone and portals.
-- `src/content/items`: one file per kind of item, with its rules, numbers, icon and worn model.
-- `src/content/bodies`: one file per body, which decides what its owner can wear, and how each class
-  and gender looks with it.
-- `src/content/forms`: one file per thing that players can turn into, with its slots, model and skills.
-- `src/content/allProps.ts`: static scenery.
-- `src/content/tilesets`: one file per place that rifts can be, with its walls, ground and props.
-- `src/content/allBuffs.ts`: lists every buff. Each is defined in the file of the skill that gives it, or in
-  a file that several skills share, such as `tarotCards.ts`.
+- `src/content/<folder>`: one file per skill, class, actor, item, body, form or tileset, with everything about
+  it: rules, numbers, texts, icon and model. `entities` has what else can appear, disappear or be used.
+- `src/content/allProps.ts`: static scenery. `allBuffs.ts` lists every buff, each defined with the skill that
+  gives it, or in a file that several skills share.
 - `src/terminal`: the debug terminal's language, and one file per command about the world. Those about
   the picture are in `src/client/terminal`.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.
-- `src/workshop`: the item workshop, a development tool with a page of its own. It may use content, the
-  simulation and the client's tooltip and pictures. The game never imports from it.
-- `src/soundLibrary`: the sound library's page, a development tool. The game never imports from it.
-- `src/numberWorkshop`: the number workshop's page, its goals and what measures the game. The game never imports from it.
+- `src/workshop`, `src/soundLibrary`, `src/numberWorkshop`: development tools with pages of their own, which the
+  game never imports from. The item workshop may use content, the simulation and the client's tooltip and pictures.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 

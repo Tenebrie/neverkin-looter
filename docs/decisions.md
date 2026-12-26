@@ -396,7 +396,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
   resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
   context, so systems never ask for a specific item. Hits that items deal set off no item directly.
-  Their static can still fill a shocked enemy's buildup, and the lightning that follows is the
+  Their static can still fill an enemy's buildup, and the lightning that follows is the
   wearer's strike, which items react to. Such chains end, because lightning leaves no effects of
   its own. Kills do count, because everyone dies only once. Hit reactions see the target as the hit
   found it: after its death, or before the hit's types leave their effects. Hits and explosions that

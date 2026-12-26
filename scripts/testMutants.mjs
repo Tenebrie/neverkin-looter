@@ -29,7 +29,9 @@ const config = {
     dryRunTimeoutMinutes: 6,
     tempDirName: `${FOLDER}/sandboxes`,
     // It copies the rest for each run. The board has a link to a folder, which it can't copy.
-    ignorePatterns: ['backlog', 'docs', 'logs', 'dist', '/sounds', 'saves', '/models'],
+    ignorePatterns: ['backlog', 'docs', 'logs', 'dist', 'sounds', 'saves', 'models'].map(
+        (folder) => `/${folder}`,
+    ),
     reporters: ['json', 'html'],
     jsonReporter: { fileName: report },
     htmlReporter: { fileName: `${FOLDER}/index.html` },

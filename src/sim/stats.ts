@@ -287,6 +287,33 @@ const mountedSums = new WeakMap<Stats, Map<string, Stats>>();
 /** Old versions of what affixes remember never come back, so only the latest few are kept. */
 const LIVE_SUMS_KEPT = 16;
 
+/** The same without any buffs, as those change all the time and most of them give no stats. */
+const bareCache = new WeakMap<Content, WeakMap<object, ByDef>>();
+
+/** What the class, the items it wears and their affixes that always hold add up to. */
+function getBareStats(
+    content: Content,
+    actor: Wearer,
+    worn: Inventory['worn'],
+    def: ActorDef,
+): Stats {
+    const byWorn = bareCache.get(content) ?? new WeakMap<object, ByDef>();
+    bareCache.set(content, byWorn);
+    const byDef = byWorn.get(worn) ?? new Map<ActorDef, Stats>();
+    byWorn.set(worn, byDef);
+    const known = byDef.get(def);
+    if (known) return known;
+
+    const sum: Record<string, number> = { ...ZERO };
+    addStats(sum, def.stats);
+    for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
+    for (const { def: affix, value } of getSteadyAffixes(listWornAffixes(content, actor)))
+        addStats(sum, affix.stats?.(value, {}));
+    const stats = sum as unknown as Stats;
+    byDef.set(def, stats);
+    return stats;
+}
+
 /** What the class, the items it wears, their affixes that always hold and its buffs add up to. */
 function getSteadyStats(content: Content, actor: Wearer): Stats {
     const byBuffs = cache.get(content) ?? new WeakMap<object, WeakMap<object, ByDef>>();
@@ -300,14 +327,14 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
     const known = byDef.get(def);
     if (known) return known;
 
-    const sum: Record<string, number> = { ...ZERO };
-    addStats(sum, def.stats);
-    for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
-    for (const { def: affix, value } of getSteadyAffixes(listWornAffixes(content, actor)))
-        addStats(sum, affix.stats?.(value, {}));
-    for (const [name, { stacks }] of Object.entries(actor.buffs))
-        addStats(sum, getBuffDef(content, name).stats, stacks);
-    const stats = sum as unknown as Stats;
+    const bare = getBareStats(content, actor, worn, def);
+    const adding = Object.entries(actor.buffs).flatMap(([name, { stacks }]) => {
+        const line = getBuffDef(content, name).stats;
+        return line ? [{ line, stacks }] : [];
+    });
+    const sum = adding.length > 0 && copyStats(bare);
+    if (sum) for (const { line, stacks } of adding) addStats(sum, line, stacks);
+    const stats = sum ? (sum as unknown as Stats) : bare;
     byDef.set(def, stats);
     return stats;
 }

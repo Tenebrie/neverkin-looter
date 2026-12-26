@@ -168,6 +168,14 @@ export const slackwaterProps = {
 
     /** Behind the market, for the choir of `frogChoir.ts`. */
     choirRaft: { model: kit('choirRaft') },
+    /** In the sea to the east of the raft, for whoever stays on it a while. */
+    listener: {
+        model: {
+            name: 'listener',
+            color: 0x2f5a60,
+            waitsFor: { at: { x: -7.6, y: 0.2 }, width: 11.2, depth: 5.4 },
+        },
+    },
 
     /** The rest of the city, across the canals, where nobody walks. Quays face the town. */
     cityNorthPlain: { model: { ...kit('cityNorthPlain'), light: cityLamp } },

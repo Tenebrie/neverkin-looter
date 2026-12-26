@@ -1,6 +1,7 @@
 import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
+import type { Fan } from './area.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
@@ -490,6 +491,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * using it.
      */
     reachBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
+    /** What it fires if that is more than one shot, by the same as `reachBy`. Its effect shows as many. */
+    fanBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): Fan;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
     followUp?: { skill: SkillName; buff: BuffName; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */

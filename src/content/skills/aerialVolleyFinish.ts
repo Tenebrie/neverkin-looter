@@ -24,7 +24,7 @@ export const aerialVolleyFinish = definePlayerSkill({
     area: { range: 9, arc: toRadians(6) },
     values: {
         ...{ damage: FINISH.damage, sap: FINISH.sap },
-        ...{ width: 0.3, radius: 2.2, push: 3, seconds: 0.35 },
+        ...{ width: 0.3, radius: 2.2, push: 1.5, seconds: 0.35 },
     },
     changeSelf: (self) => self.take('rhythm'),
     outlivesUser: true,

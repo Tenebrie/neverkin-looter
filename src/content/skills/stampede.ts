@@ -24,7 +24,8 @@ export const stampede = definePlayerSkill({
     ...forBriar('secondary'),
     vfx: {
         trail: 'hooves',
-        strike: { material: 'hoof' },
+        strike: { material: 'hoof', lands: 'slam' },
+        impact: 'blow',
         variants: { crash: { explosion: 'slam' }, halt: { explosion: 'slam' } },
     },
 

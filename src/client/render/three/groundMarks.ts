@@ -123,6 +123,41 @@ export function createRings(scene: THREE.Scene) {
     return createLayer(scene, strip, material, ['place', 'state', 'hot', 'main'], 256);
 }
 
+/**
+ * The ground under a blade that swings: all of its slice, brightest where it is strongest. `shape` is the angle, the
+ * part of the radius where that begins, and which way it goes: 1 or -1. `state` is progress, a seed and brightness.
+ */
+export const createSweptGround = (scene: THREE.Scene) =>
+    createGroundLayer(scene, 0.07, ['shape', 'state', 'hot', 'main'], 64, (point) => {
+        const [shape, state] = [four('shape'), four('state')];
+        const distance = point.length();
+        const angle = atan(point.y, point.x);
+        // From 0 where the blade begins to 1 where it ends.
+        const along = angle.mul(shape.z).div(max(shape.x, 0.01)).add(0.5);
+        const inside = ramp(0, 0.02, along)
+            .mul(ramp(1, 0.98, along))
+            .mul(ramp(1, 0.985, distance));
+        const head = state.x.mul(3).clamp(0, 1).oneMinus().max(0).pow(2).oneMinus().mul(1.1);
+        const swept = ramp(0, 0.08, head.sub(along));
+        const tip = ramp(0.14, 0, abs(head.sub(along).sub(0.04))).mul(distance);
+        const streaks = mx_noise_float(vec3(distance.mul(14), angle.mul(1.5), state.y));
+        const isEdge = ramp(shape.y.sub(0.015), shape.y.add(0.015), distance);
+        const lines = ramp(0.022, 0.006, abs(distance.sub(shape.y)))
+            .mul(0.7)
+            .add(ramp(0.95, 0.985, distance));
+        const fill = mix(0.3, 0.65, isEdge).mul(streaks.mul(0.7).add(0.9));
+        return {
+            color: mix(four('main').xyz, four('hot').xyz, lines.add(tip.mul(0.6)).clamp(0, 1)),
+            opacity: fill
+                .add(lines)
+                .add(tip.mul(0.6))
+                .mul(swept)
+                .mul(inside)
+                .mul(state.x.oneMinus().max(0).pow(1.3))
+                .mul(state.z),
+        };
+    });
+
 /** Magic circles. `state` is how far it is drawn, rotation and brightness. */
 export const createSigils = (scene: THREE.Scene) =>
     createGroundLayer(scene, 0.05, ['state', 'hot', 'main'], 128, (point) => {

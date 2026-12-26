@@ -37,13 +37,16 @@ export function createOneOffEffects(
     ) => {
         const at = actors.get(target)?.position;
         if (!at) return;
-        const isThere = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
+        const getDistance = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
             const flown = radius * getProgress(startedAt, ticks, time);
             const x = position.x + Math.cos(facing) * flown - at.x;
             const y = position.y + Math.sin(facing) * flown - at.y;
-            return Math.hypot(x, y) < LANDING_REACH;
+            return Math.hypot(x, y);
         };
-        const landed = playing.find((effect) => effect.landsFor === source && isThere(effect));
+        // The closest, as others of a fan fly on beside it.
+        const [landed] = playing
+            .filter((effect) => effect.landsFor === source && getDistance(effect) < LANDING_REACH)
+            .sort((a, b) => getDistance(a) - getDistance(b));
         playing = playing.filter((effect) => effect !== landed);
     };
 
@@ -63,10 +66,11 @@ export function createOneOffEffects(
             return playing.map((effect) => {
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
-                const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
+                const { facing = 0, arc = FULL_CIRCLE, origin, height, user, edge } = effect;
                 const from = {
                     ...(origin && { origin }),
                     ...(height && { height }),
+                    ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };

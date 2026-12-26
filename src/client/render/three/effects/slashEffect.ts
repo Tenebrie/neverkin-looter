@@ -4,13 +4,18 @@ import type { Effect } from '../effects.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { createBlades } from '../blades.ts';
+import { createSweptGround } from '../groundMarks.ts';
 
-/** A blade of light that swings the way its user does, with sparks along its edge. */
+/**
+ * A blade of light that swings the way its user does, with sparks along its edge. One with an `edge` also lights up
+ * all of the ground that it hits, however large that is, and most where it is strongest.
+ */
 export function createSlash(stage: Stage): Effect {
     const blades = stage.layer(createBlades(stage.scene));
+    const ground = stage.layer(createSweptGround(stage.scene));
 
     return (effect, { seed }) => {
-        const { position, facing, arc, radius, theme } = effect;
+        const { position, facing, arc, radius, theme, edge } = effect;
         const { x, y } = position;
         const turn = stage.getSweep(effect);
 
@@ -42,7 +47,13 @@ export function createSlash(stage: Stage): Effect {
         const [hot, main] = [rgb(theme.hot, 1.5), rgb(theme.main, 1.3)];
         return ({ progress }) => {
             const state = (brightness: number): Four => [progress, seed, brightness, turn];
-            blades.add([x, 1.55, y, facing], [radius, arc * 1.15, 0.5, 1], state(2.8), hot, main);
+            // Close to the ground if that is lit too, so that both end in the same place on screen.
+            const height = edge === undefined ? 1.55 : 0.6;
+            blades.add([x, height, y, facing], [radius, arc * 1.15, 0.5, 1], state(2.8), hot, main);
+            if (edge !== undefined) {
+                ground.add([x, y, radius, facing], [arc, edge, turn, 0], state(0.9), hot, main);
+                return;
+            }
             blades.add([x, 1.35, y, facing], [radius * 0.82, arc, -0.4, 1], state(0.8), main, main);
         };
     };

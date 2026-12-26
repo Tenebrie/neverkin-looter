@@ -1,22 +1,20 @@
 import * as THREE from 'three/webgpu';
-import { abs, cos, floor, fract, max, mix, mx_noise_float, sin, uv, vec2, vec3 } from 'three/tsl';
+import { abs, cos, floor, fract, max, mix, mx_noise_float, sin, vec2, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
-import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
-import { createRibbon } from '../ribbon.ts';
+import { createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream, easeOut } from '../stage.ts';
+import { paintStem, pick } from '../tendrils.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
-type Value = THREE.Node<'float'>;
 type Point = readonly [number, number, number];
 
 /** Grows: a bramble that sprouts thorns where the shot has been, and leaves that unfold, let go and flutter down. */
 export function createNatureLook(stage: Stage): Look {
     const layVine = createVineTrails(stage);
-    const tendrils = stage.layer(createTendrils(stage.scene));
     const blades = stage.layer(createBrambleBlades(stage.scene));
 
     /** A leaf that sinks as slowly as leaves do. */
@@ -48,7 +46,7 @@ export function createNatureLook(stage: Stage): Look {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, thick, shown } = flying;
-                tendrils.add(
+                stage.tendrils.add(
                     [...getPointAlong(flying, -length * 0.75), seed],
                     [...getPointAlong(flying, length * 0.35), 0.075],
                     [1, shown, thick * 0.5 + 0.035, 0],
@@ -163,7 +161,7 @@ export function createNatureLook(stage: Stage): Look {
             return ({ progress }) => {
                 for (const [i, { from, to, arch, begins }] of shoots.entries()) {
                     const own = Math.max(0, progress - begins);
-                    tendrils.add(
+                    stage.tendrils.add(
                         [...from, seed + i * 3],
                         [...to, 0.11],
                         [
@@ -201,7 +199,7 @@ export function createNatureLook(stage: Stage): Look {
                 const left = Math.min(1, (1 - progress) * 2.2);
                 for (const [i, { angle, reach, up, arch }] of shoots.entries()) {
                     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-                    tendrils.add(
+                    stage.tendrils.add(
                         [x + dx * 0.15, CHEST, y + dz * 0.15, seed + i * 3],
                         [x + dx * reach, CHEST + up, y + dz * reach, 0.085],
                         [grown, left, 0.02, arch],
@@ -214,37 +212,6 @@ export function createNatureLook(stage: Stage): Look {
                 );
             };
         },
-    };
-}
-
-/** Something random between 0 and 1 for a number. */
-const pick = (at: Value) => fract(sin(at.mul(127.1)).mul(4375.85));
-
-/**
- * A stem with thorns on both sides in turn, lit from above. `along` and `across` are in metres, `grown` is how far the
- * thorns are out, from 0 to 1, and `thick` half as thick as the stem is.
- */
-function paintStem(along: Value, across: Value, seed: Value, grown: Value, thick: Value) {
-    const cell = along.mul(8.5).add(across.mul(3));
-    const index = floor(cell);
-    const wild = pick(index.add(floor(seed.mul(9))));
-    // One side, then the other.
-    const side = fract(index.mul(0.5)).mul(4).sub(1);
-    const toTip = across.mul(side);
-    const height = wild.mul(0.03).add(0.032).mul(grown);
-    // Broad where they come out of the stem, and leaning along it.
-    const base = abs(fract(cell).sub(0.5)).mul(0.118);
-    const thorn = ramp(0.004, -0.004, base.sub(height.sub(toTip).mul(0.42)))
-        .mul(ramp(-0.004, 0.002, toTip))
-        .mul(ramp(0.02, 0.2, grown));
-    const stem = ramp(thick.add(0.004), thick.sub(0.003), abs(across));
-    const lit = ramp(thick.negate(), thick, across).mul(0.7).add(0.25);
-    const tip = ramp(0.45, 1, toTip.div(max(height, 0.001))).mul(thorn);
-    const [hot, main] = [four('hot').xyz, four('main').xyz];
-    const bark = main.mul(vec3(0.42, 0.5, 0.4));
-    return {
-        color: mix(bark.mul(lit), hot, tip.mul(0.85)).add(main.mul(ramp(0.4, 1, lit)).mul(0.22)),
-        cover: max(stem, thorn),
     };
 }
 
@@ -290,57 +257,6 @@ const createVineTrails = (stage: Stage) =>
             };
         },
     });
-
-/**
- * Tendrils that wind from one point to another. `from` is where one grows from and a seed, and `to` where it ends and
- * half as wide as it may be. `state` is how much of it has grown, how much is left of it, how far out it winds, and how
- * high it arches.
- */
-function createTendrils(scene: THREE.Scene) {
-    const [from, to, state] = [four('from'), four('to'), four('state')];
-    const material = createSheerMaterial();
-    const span = to.xyz.sub(from.xyz);
-    const length = span.length();
-    const sideways = vec3(span.z.negate(), 0, span.x).div(span.xz.length().max(0.001));
-    material.vertexNode = createRibbon(
-        (part) => {
-            const at = part.mul(state.x);
-            const wound = at.mul(length).mul(9).add(from.w);
-            return from.xyz
-                .add(span.mul(at))
-                .add(sideways.mul(cos(wound).mul(state.z)))
-                .add(vec3(0, sin(wound).mul(state.z), 0))
-                .add(vec3(0, at.mul(at.oneMinus()).mul(4).mul(state.w), 0));
-        },
-        () => to.w,
-    );
-    const at = uv().x.mul(state.x);
-    const across = uv().y.mul(2).sub(1).mul(to.w);
-    // Thinner towards its tip, where the thorns are still small.
-    const young = uv().x.oneMinus();
-    const { color, cover } = paintStem(
-        at.mul(length),
-        across,
-        from.w,
-        ramp(0, 0.3, young),
-        young.mul(0.011).add(0.003),
-    );
-    const dry = mx_noise_float(vec3(at.mul(length).mul(9), across.mul(24), from.w))
-        .mul(0.5)
-        .add(0.5);
-    const gone = state.y.oneMinus().mul(1.15).sub(0.05);
-    const shown = cover
-        .mul(ramp(gone.sub(0.02), gone.add(0.06), dry))
-        .mul(ramp(0, 0.06, state.y))
-        .mul(ramp(0, 0.05, uv().x));
-    material.colorNode = color.mul(1.25).mul(shown);
-    material.opacityNode = shown.mul(0.95);
-    const strip = new THREE.PlaneGeometry(1, 1, 28, 1);
-    const names = ['from', 'to', 'state', 'hot', 'main'];
-    const layer = createLayer(scene, strip, material, names, 384);
-    layer.mesh.renderOrder = 5;
-    return layer;
-}
 
 /** A hedge that springs up behind the edge: thorns along it, and leaves that open one after the other and let go. */
 const createBrambleBlades = (scene: THREE.Scene) =>

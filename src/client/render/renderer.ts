@@ -207,8 +207,8 @@ export const EFFECT_SECONDS = {
     slam: 2.1,
     /** Bags that fly to the edge of its radius, and lie there for a moment. */
     strewn: 1.5,
-    /** Thorny roots that shoot up out of the ground, and sink back. */
-    roots: 0.9,
+    /** Thorny roots that burst out of the ground, and wither. */
+    roots: 1.5,
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,

@@ -37,8 +37,9 @@ On the branch `ability-effects`, for the user to try:
 - **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
 - **Pinning Spear:** a spear of light, with a bramble growing where it flew.
 - **The ground slam:** chunks of stone and dirt, dust, and pieces of its element that burst out in curves with their own trails.
+- **Natural Nuisance and Nature Reserve:** thorny brambles that burst out or grow into a hedge, and wither into leaves.
 
-Next: roots and thorns, which are solid cones, and the circle that Sapflow leaves on the ground.
+Next: the circle that Sapflow leaves on the ground, the ring under every hit, and Briar's leap and hooves.
 
 **An idea for later:** the chunks of a slam match the floor, such as splinters on the docks and tiles in Wetfield. The user is fine with
 stone and dirt everywhere for now.

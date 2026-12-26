@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { createFlyingCards } from './flyingCards.ts';
 import { createBlurStreaks } from './blurStreaks.ts';
-import { createFlyingSpears, createThornShafts } from './flyingSpears.ts';
+import { createFlyingSpears } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
@@ -11,6 +11,7 @@ import { createFlashes } from './lights.ts';
 import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
 import type { Wave } from './postProcessing.ts';
+import { createTendrils } from './tendrils.ts';
 
 export const TAU = Math.PI * 2;
 /** The height of most things that happen to someone. */
@@ -161,7 +162,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         glows: layer(createGlows(scene)),
         cards: layer(createFlyingCards(scene)),
         spears: layer(createFlyingSpears(scene)),
-        thorns: layer(createThornShafts(scene)),
+        /** Brambles from one place to another. */
+        tendrils: layer(createTendrils(scene)),
         lights: layer(createLightBodies(scene)),
         blurs: layer(createBlurStreaks(scene)),
         /** Seconds, without jumps. */

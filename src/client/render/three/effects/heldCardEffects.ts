@@ -1,26 +1,28 @@
 import { rgb } from '../instances.ts';
-import type { Effect } from '../effects.ts';
+import type { Effect, FlyingEffect } from '../effects.ts';
+import { getBodyLeft, getLightLeft } from '../flightEnds.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, easeOut, TAU } from '../stage.ts';
 
 /** A card thrown flat from her hand, straight ahead to the end of its range. */
-export function createThrownCard(stage: Stage): Effect {
+export function createThrownCard(stage: Stage): FlyingEffect {
     return ({ theme }, { seed }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const sparks = createStream(60);
-        return ({ position, facing, radius, progress }, seconds) => {
-            const far = 0.4 + (radius - 0.4) * progress;
+        return ({ part, ended }, { position, facing, radius }, seconds) => {
+            const far = 0.4 + (radius - 0.4) * part;
             const x = position.x + Math.cos(facing) * far;
             const z = position.y + Math.sin(facing) * far;
-            // Shrinks at the very end, where it is out of breath.
-            const size = 0.75 * Math.min(1, (1 - progress) * 8);
-            stage.cards.add(
-                [x, 1.05, z, size],
-                [-1.35, 0, stage.clock * 26 + seed, 1.8],
-                hot,
-                main,
-            );
-            stage.glows.add([x, 1.05, z, size], rgb(theme.main, 0.45));
+            const size = 0.75 * getBodyLeft(ended);
+            if (size > 0)
+                stage.cards.add(
+                    [x, 1.05, z, size],
+                    [-1.35, 0, stage.clock * 26 + seed, 1.8],
+                    hot,
+                    main,
+                );
+            const light = getLightLeft(ended);
+            if (light > 0) stage.glows.add([x, 1.05, z, 0.75], rgb(theme.main, 0.45 * light));
             for (let i = sparks(seconds); i > 0; i--) {
                 stage.particles.emit('sparks', {
                     position: [x, 1.05, z],

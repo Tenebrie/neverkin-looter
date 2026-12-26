@@ -1,6 +1,15 @@
 import { createFlames, createFrost, createIce } from './effects/ailmentMarks.ts';
 import type * as THREE from 'three/webgpu';
-import type { AreaView, EffectStyle, EffectView, LockOnView, View } from '../renderer.ts';
+import type {
+    AreaView,
+    EffectStyle,
+    EffectView,
+    FlightView,
+    FlyingStyle,
+    LockOnView,
+    View,
+} from '../renderer.ts';
+import { isFlyingStyle } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
 import { createBloom, createMend } from './effects/bloomEffect.ts';
 import {
@@ -32,7 +41,7 @@ import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createBoop, createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
-import { createBlow, createImpact } from './effects/impactEffect.ts';
+import { createImpact } from './effects/impactEffect.ts';
 import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
@@ -49,7 +58,7 @@ import {
 import { createNova } from './effects/novaEffect.ts';
 import { createPop } from './effects/popEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
-import { createQuills, createQuillShot } from './effects/quillEffects.ts';
+import { createQuills } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import {
     createCardHome,
@@ -74,7 +83,8 @@ import {
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
-import { createSpearThrow, createThorn, createThrust, jab, lunge } from './effects/spearEffects.ts';
+import { createShot } from './effects/shotEffect.ts';
+import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
@@ -82,6 +92,8 @@ import { createWindfall } from './effects/windfallEffect.ts';
 import { createReveal } from './effects/revealEffect.ts';
 import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
+import { createLooks } from './looks/allLooks.ts';
+import { createLightBody } from './looks/elementLook.ts';
 import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
 import type { Hands } from './stage.ts';
@@ -91,13 +103,20 @@ import { createStage, easeOut } from './stage.ts';
 const LOCK_ON_SECONDS = 0.22;
 
 /** Draws one frame of an effect. `seconds` is how long the frame took. */
-type Draw = (effect: EffectView, seconds: number) => void;
+export type Draw = (effect: EffectView, seconds: number) => void;
 
 /**
  * One kind of effect. Called once when an effect begins, for anything that happens only then.
  * Returns how to draw every frame, if there is more to it.
  */
 export type Effect = (effect: EffectView, start: Start) => Draw | undefined;
+
+/**
+ * One kind of effect in which something flies. What it returns draws each of those in every frame, also for a while
+ * after that has ended, see `FlightView`. `seconds` is 0 by then, so that nothing new comes off it.
+ */
+export type FlyingEffect = (effect: EffectView, start: Start) => DrawFlight;
+type DrawFlight = (flight: FlightView, effect: EffectView, seconds: number) => void;
 
 interface Start {
     /** Something random, to make each one look different. */
@@ -111,15 +130,18 @@ interface Start {
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const stage = createStage(scene, camera);
+    const looks = createLooks(stage);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));
     const silk = {
         lines: stage.layer(createSilkLines(scene)),
         arcs: stage.layer(createSilkArcs(scene)),
     };
-    const styles: Record<EffectStyle, Effect> = {
+    const styles: {
+        [Style in EffectStyle]: Style extends FlyingStyle ? FlyingEffect : Effect;
+    } = {
         charge: createCharge(stage),
-        slash: createSlash(stage),
+        slash: createSlash(stage, looks),
         claw: createClaw(stage),
         throw: createThrow(stage),
         nova: createNova(stage),
@@ -161,14 +183,17 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),
         lightning: createLightning(stage),
-        thrust: createThrust(stage, jab),
-        lunge: createThrust(stage, lunge),
+        thrust: createThrust(stage, looks, jab),
+        lunge: createThrust(stage, looks, lunge),
         spear: createSpearThrow(stage),
-        thorn: createThorn(stage),
+        thorn: createShot(stage, looks, ({ bright }) => ({
+            body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
+        })),
+        shot: createShot(stage, looks),
         kick: createKick(stage),
         boop: createBoop(stage),
         quills: createQuills(stage),
-        quillShot: createQuillShot(stage),
+        quillShot: createQuills(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
         boxing: createBoxing(stage),
@@ -176,8 +201,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         bloom: createBloom(stage),
         mend: createMend(stage),
         leech: createLeech(stage),
-        impact: createImpact(stage),
-        blow: createBlow(stage),
+        impact: createImpact(stage, looks),
+        blow: createImpact(stage, looks, true),
         death: createDeath(stage),
         slam: createSlam(stage),
         warp: createWarp(stage),
@@ -201,6 +226,15 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         snip: createSnip(stage, silk),
     };
     let running = new Map<number, Draw | undefined>();
+
+    const begin = (style: EffectStyle, effect: EffectView, start: Start): Draw | undefined => {
+        if (!isFlyingStyle(style)) return styles[style](effect, start);
+        const drawFlight = styles[style](effect, start);
+        return (now, seconds) => {
+            for (const flight of now.flights ?? [])
+                drawFlight(flight, now, flight.ended ? 0 : seconds);
+        };
+    };
 
     const showArea = ({ position, facing, radius, arc, color, opacity }: AreaView) =>
         areaShapes.add([position.x, position.y, radius, facing], [arc, opacity, 0, 0], rgb(color));
@@ -236,7 +270,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
                 const share = 1 / Math.sqrt(starting.get(style) ?? 1);
                 const draw = running.has(id)
                     ? running.get(id)
-                    : styles[style](effect, {
+                    : begin(style, effect, {
                           seed: Math.random() * 20,
                           share,
                           scale: Math.sqrt(share),

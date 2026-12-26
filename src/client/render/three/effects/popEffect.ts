@@ -3,7 +3,7 @@ import { rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST } from '../stage.ts';
 
-/** A shot that bursts: a flash, and splinters out to a ring at the end of its reach. It doesn't shake anything. */
+/** A shot that bursts: a flash, and sparks out to a ring at the end of its reach. It doesn't shake anything. */
 export const createPop =
     (stage: Stage): Effect =>
     (effect, { seed, share }) => {
@@ -21,16 +21,6 @@ export const createPop =
             drag: 5,
             gravity: 10,
             stretch: 0.04,
-        });
-        stage.burst('shards', Math.ceil(8 * share), effect, {
-            speed: [radius * 2, radius * 5],
-            up: [1.5, 5],
-            color: () => rgb(theme.main, between(0.5, 1.2)),
-            life: [0.3, 0.6],
-            size: [0.05, 0.12],
-            height: CHEST,
-            drag: 2.5,
-            gravity: 14,
         });
         return ({ progress }) => {
             const left = (1 - progress) ** 2;

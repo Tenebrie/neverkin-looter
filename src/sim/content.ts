@@ -41,7 +41,7 @@ import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
-import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
+import type { ActorVfx, DamageTypeVfx, SkillVfx, VesselDef } from './vfx.ts';
 import type { WeaponKindDef } from './weapons.ts';
 import type { Actor, ActorIdentity, Gender, World } from './world.ts';
 
@@ -141,7 +141,7 @@ export interface DamageTypeDef {
     /** What tooltips say about it, before what it leaves. */
     description?: string;
     icon?: IconPath;
-    /** Taken by skills of another type that deal this one instead. */
+    /** Of its words, numbers and bars. Skills that deal it take it too, unless `vfx` has another. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
@@ -152,8 +152,8 @@ export interface DamageTypeDef {
      * its ailment fills up to. Its `ailment` always counts.
      */
     statuses?: readonly string[];
-    /** What it looks like when it explodes, see `AilmentContext.strike`. */
-    vfx?: Pick<SkillVfx, 'explosion'>;
+    /** Its look, and its explosion for when it sets one off by itself, see `AilmentContext.strike`. */
+    vfx?: DamageTypeVfx;
     /** Only those that heal instead of hurting do, see `HealingTypeDef`. */
     heals?: number;
 }

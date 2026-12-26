@@ -1,5 +1,15 @@
 import type { DamageTypeDef, HarmfulType, HealingType, HealingTypeDef } from '../sim/api.ts';
-import { burn, charge, chill, LIFE, openWounds, poison, regrow, stagger } from './ailments.ts';
+import {
+    BLOOD,
+    burn,
+    charge,
+    chill,
+    LIFE,
+    openWounds,
+    poison,
+    regrow,
+    stagger,
+} from './ailments.ts';
 
 /** The share of the damage that Life would have dealt which it heals. A guess, to be tuned in play. */
 const LIFE_HEALS = 0.1;
@@ -15,6 +25,8 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xffffff, main: 0xdfe4ee, deep: 0x6a7284 },
         onHit: openWounds,
         ailment: 'wounded',
+        // As dark as that, words and bars couldn't be read, and marks on the ground would look like danger.
+        vfx: { look: 'physical', theme: { ...BLOOD, warning: 0xdfe4ee } },
     },
     kinetic: {
         name: 'Kinetic',
@@ -32,6 +44,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 },
         onHit: burn,
         ailment: 'burning',
+        vfx: { look: 'fire' },
     },
     cold: {
         name: 'Cold',
@@ -41,6 +54,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         onHit: chill,
         ailment: 'chilled',
         statuses: ['frozen'],
+        vfx: { look: 'cold' },
     },
     static: {
         name: 'Static',
@@ -50,7 +64,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         onHit: charge,
         ailment: 'staticBuildUp',
         statuses: ['shocked'],
-        vfx: { explosion: 'lightning' },
+        vfx: { look: 'static', explosion: 'lightning' },
     },
     nature: {
         name: 'Nature',

@@ -48,8 +48,8 @@ const EXPLOSION_SOUNDS: Readonly<
     // Heard by their hits alone.
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
 };
-/** The cast that fires whatever weapon is in hand. */
-const FIRING: SkillVfx['cast'] = 'thorn';
+/** The casts that fire whatever weapon is in hand. */
+const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot'] as const);
 /** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
 const FIRED: ReadonlySet<StrikeMaterial | undefined> = new Set(['shot', 'magic'] as const);
 
@@ -184,7 +184,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         if (!user) return undefined;
         const { strike, cast } = getSkillVfx(content, skill, user.kind);
         if (strike && 'material' in strike) return strike.material;
-        if (cast !== FIRING && !usesWeapons(content, skill)) return undefined;
+        if (!FIRING.has(cast) && !usesWeapons(content, skill)) return undefined;
         const weapons = getWeaponsFor(content, user, skill) ?? [];
         const kind = weapons[getTurn(user) % Math.max(1, weapons.length)]?.weapon.kind;
         return content.weaponKinds?.[kind ?? '']?.strikes;
@@ -203,7 +203,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
     const getSwing = (skill: string, kind: string, user: Actor | undefined) => {
         const { cast, pose } = getSkillVfx(content, skill, kind);
-        const isFiring = cast === FIRING;
+        const isFiring = FIRING.has(cast);
         const isSwung = SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);

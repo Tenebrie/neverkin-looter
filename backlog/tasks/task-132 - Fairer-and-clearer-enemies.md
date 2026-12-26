@@ -1,10 +1,10 @@
 ---
 id: TASK-132
 title: 'Fairer and clearer enemies'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58132
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-26T17:48:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -29,4 +31,6 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - Rats and their green selection circle are hard to see. The circle could show whether the target is an enemy, and enemies should stand out more (16-36-55, 16-37-15).
 - Sleeping enemies could wander a little (16-39-47).
 - The playtester died to three stacked bleeds of quill rats each time.
+
+Decided by the user (2026-12-26): no rare in the first rift, a chance of one in the second, and then more up to today's three by rift 10. **Remind the user of their mechanic for ranged enemies** once the other feedback is done. They will explain it then.
 <!-- SECTION:DESCRIPTION:END -->

@@ -1,10 +1,10 @@
 ---
 id: TASK-135
 title: 'Attacks of the Sentinel that feel right'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58135
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-26T17:48:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -28,4 +30,8 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - It is hard to see whether Stampede hits. All 9 uses did, for 117 damage each on average and up to 300 on a pack, so it lacks feedback rather than damage. On the boss it was 16 to 24.
 - Guns push enemies too far at level 1 (16-12-42).
 - Hind Kick crit for 400 at level 2 (16-17-32). It deals 475%, and again to whoever is pinned or held.
+
+Decided by the user (2026-12-26): ranged basic attacks hit a small area. Guardian's Fury with any ranged weapon fires a fan that gets wider with each one in a row, with more projectiles so that it gets only slightly denser.
+
+The 400 of Hind Kick (16-17-32) isn't recorded, but adds up: 15 attack damage × (475% + 475% as they were pinned + 285% for each of 3 spears) × 150% for the critical hit is 406. Spears have no limit. Its first 475% alone is about 1.5 times the draft price of a skill with 4 s of cooldown. Left as it is until the user decides.
 <!-- SECTION:DESCRIPTION:END -->

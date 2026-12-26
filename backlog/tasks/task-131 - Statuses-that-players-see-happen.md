@@ -4,7 +4,7 @@ title: 'Statuses that players see happen'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:28:00Z'
+updated_date: '2026-12-26T17:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -51,4 +51,6 @@ Left:
 
 - Chill on bosses.
 - Whether statuses break out often enough on common enemies.
+
+What the playtest shows about freezing: it works, but only on the small ones. Chilled is its buildup, and fills by 2.5 times the share of maximum health that cold takes, so it takes 40% of their health in cold within a few seconds. 13 swarm rats and a quill rat were frozen, for 1.5 s, and nobody larger. Nothing in the game calls Chilled a buildup.
 <!-- SECTION:DESCRIPTION:END -->

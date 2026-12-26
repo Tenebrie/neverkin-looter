@@ -4,7 +4,7 @@ title: 'Prices and drops by what an item is worth'
 status: To Do
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -30,4 +30,6 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - Both prices and drops need one function that says what an item is worth.
 - Damage as a base stat on clothes may make all other clothes pointless (16-42-52).
 - "You are on full health while above 95%" does nothing alone (16-31-31). It was read on 5 items.
+
+Prices and the value that rares drop are one feature, for the user and the lead developer to design together (the user, 2026-12-26). Shops that have something for every slot or kind of weapon come before it, on their own.
 <!-- SECTION:DESCRIPTION:END -->

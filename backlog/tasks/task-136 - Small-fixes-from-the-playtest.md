@@ -1,10 +1,10 @@
 ---
 id: TASK-136
 title: 'Small fixes from the playtest'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58136
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-26T17:48:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -36,4 +38,6 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - Why Sapflow shines isn't clear: there is enough sap for it twice (16-18-02).
 - From the playtester: tooltips of the skills menu overlap, and one of the skill bar stays open.
 - `reset` in the terminal ends `analytics` without a word, which cost the data of rift 1.
+
+In work since 2026-12-26, apart from what needs a design: the mechanic's trade, what a winding key may turn conditions into, and how many keys lead to an affix.
 <!-- SECTION:DESCRIPTION:END -->

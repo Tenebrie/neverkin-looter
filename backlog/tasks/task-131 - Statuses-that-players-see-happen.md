@@ -29,7 +29,8 @@ Causes, from the code:
 - The first full bar only gives Shocked, for 4 s. The next has to fill before that ends, or it only shocks again and nothing strikes. This is what looked like static disappearing (16-55-48, 16-56-35).
 - The fill goes by attack damage, 8 + 60%, so a caster fills slowest, with the weapon made for it.
 - Most enemies die after 2 to 5 hits. Only 21 of 191 took 10 or more static hits.
-- Someone who stays with spell power fills it equally fast at every level, about 11% for a plain hit, as their attack damage stays at 5 or 6. With attack damage it gets faster with better gear.
+- The fill per hit grows with attack damage, weapon included, which doubles every 10 levels while the bar stays at 100. An attack build on the baseline, with all damage static and on one target without a break, gets 0.4 strikes per second at level 1, 0.6 at 10, 1.6 at 30 and almost 6 at 50. With a staff it stays near 14% for a plain hit.
+- At level 1 the first strike comes after 7 s, and a common enemy should fall in 2. On a boss nothing strikes until about level 6, as every bar takes longer than Shocked lasts.
 - Even if every full bar had struck, that would have been at most about a tenth more damage, as a strike deals 50% of spell power, about as much as one plain hit. So it doesn't explain all of the low damage on bosses.
 - Bosses fill it half as fast.
 - Chill fills by the share of maximum health that a hit takes, and fades after 3 s, so a boss hardly ever freezes (16-49-03).

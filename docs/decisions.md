@@ -170,6 +170,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Rooms never overlap, nor do passages.** In `roomSpacing.ts` columns and rows are as wide as their rooms need, and rooms move
   only within theirs, towards their neighbours. Passages bend in the gaps between, which grow where several bend beside
   each other.
+- **Then rooms are pulled together,** in `roomPulling.ts`, as those lanes leave long ways beside a room of several places. All
+  that is behind a long passage slides towards the rest as one, until the passage is of a usual length or something is in the way.
+  Shorter passages stay as they are, for their bends keep one from seeing through a row of rooms.
 - **Loops skip fights, but never the boss.** Up to two passages without lamps join rooms that are 2 to 4 apart, where
   there is a short way. They count as main path, so doors for side paths never become one.
 - **Layout, monsters and decoration have random numbers of their own.** Who lives in a rift is rolled before where, so

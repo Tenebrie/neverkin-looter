@@ -7,7 +7,8 @@ import { getNextFloat } from './rng.ts';
 import type { Cell, Door, Purpose, RoomPlan } from './roomPlan.ts';
 import { SIDES, sketchRoom } from './roomPlan.ts';
 import type { SpacedRoom } from './roomSpacing.ts';
-import { MARGIN, spaceRooms } from './roomSpacing.ts';
+import { pullRooms } from './roomPulling.ts';
+import { digWays, MARGIN, spaceRooms } from './roomSpacing.ts';
 import type { WalkOptions } from './roomWalk.ts';
 import { walkRooms } from './roomWalk.ts';
 import type { Vec2 } from './world.ts';
@@ -168,7 +169,8 @@ export function carveRoom(
 export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     const { cell, loops = 0 } = options;
     const walk = walkRooms(rng, options);
-    const { rooms: placed, passages: planned, size } = spaceRooms(walk.rooms, walk.links);
+    const spacing = pullRooms(walk.links, spaceRooms(walk.rooms, walk.links));
+    const { rooms: placed, passages: planned, size } = digWays(walk.links, spacing);
 
     const grid = Array.from({ length: size.rows }, () =>
         Array.from({ length: size.columns }, (): { value: string; use: Use } => ({

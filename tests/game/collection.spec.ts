@@ -78,11 +78,16 @@ test('things are handed in at the tailor, show in the collection, and move the b
     );
     await expect(row.locator(`[data-item="${last}"]`)).toHaveAttribute('data-state', 'missing');
 
+    // In the bag, what the collection lacks has a mark.
+    await expect(page.locator('#inventory .bag .missing-mark')).toHaveCount(3);
+    await page.screenshot({ path: testInfo.outputPath('marks.png') });
+
     // The last piece finishes the outfit, which has a moment.
     await handIn(page, last);
     await expect(row.locator(`[data-item="${last}"]`)).toHaveAttribute('data-state', 'collected');
     await expect(panel.locator('.finished')).toContainText('Courier’s outfit complete');
     await expect.poll(() => listBag(game)).toEqual(['quiltedVest', unique]);
+    await expect(page.locator('#inventory .bag .missing-mark')).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath('finished.png') });
 
     // A single piece is on another page, which comes up by itself.

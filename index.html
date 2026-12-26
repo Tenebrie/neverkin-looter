@@ -3084,17 +3084,24 @@
             #inventory .shop .tabs[data-many] .count {
                 display: none;
             }
-            /* What they would put on, in a corner of it. */
-            #inventory .item .liking {
+            /* What there is to say about an item, one below the other, see `itemMarks.ts`. */
+            #inventory .item .marks {
                 position: absolute;
                 top: 2px;
                 left: 2px;
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+                pointer-events: none;
+            }
+            #inventory .item .marks > * {
+                box-sizing: border-box;
                 width: calc(var(--cell) * 0.42);
                 height: calc(var(--cell) * 0.42);
-                padding: 1px;
+                margin: 0;
+                padding: 2px;
                 border-radius: 4px;
                 background: rgb(8 6 18 / 80%);
-                pointer-events: none;
             }
             .liking svg {
                 display: block;
@@ -3104,19 +3111,6 @@
             }
             .liking[data-liking='loves'] svg {
                 fill: #ff8fb8;
-            }
-            /* On the shelf, in the corner where the bag has those. */
-            #inventory .item .missing-mark {
-                position: absolute;
-                top: 2px;
-                left: 2px;
-                width: calc(var(--cell) * 0.38);
-                height: calc(var(--cell) * 0.38);
-                margin: 0;
-                padding: 1px;
-                border-radius: 50%;
-                background: rgb(8 6 18 / 80%);
-                pointer-events: none;
             }
             #inventory .shop .hint {
                 overflow: hidden;

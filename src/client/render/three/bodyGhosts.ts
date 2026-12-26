@@ -63,6 +63,24 @@ export function createBodyGhosts(scene: THREE.Scene) {
             );
     };
 
+    const [one, two, three] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    /** Turns the corners of every triangle between these two the way that it faces. */
+    const faceFlat = (
+        position: THREE.BufferAttribute,
+        normal: THREE.BufferAttribute,
+        from: number,
+        to: number,
+    ) => {
+        for (let at = from; at + 2 < to; at += 3) {
+            one.fromBufferAttribute(position, at);
+            two.fromBufferAttribute(position, at + 1).sub(one);
+            three.fromBufferAttribute(position, at + 2).sub(one);
+            two.cross(three).normalize();
+            for (let corner = at; corner < at + 3; corner++)
+                normal.setXYZ(corner, two.x, two.y, two.z);
+        }
+    };
+
     /** Writes the whole body, as it stands, into one shape. */
     const cast = (ghost: Ghost, body: THREE.Object3D) => {
         const parts: THREE.Mesh[] = [];
@@ -82,15 +100,19 @@ export function createBodyGhosts(scene: THREE.Scene) {
         for (const part of parts) {
             const { index } = part.geometry;
             const from = part.geometry.getAttribute('position');
-            const facing = part.geometry.getAttribute('normal');
+            // Missing on what always glows, such as the stars on a gown.
+            const facing = part.geometry.getAttribute('normal') as
+                THREE.BufferAttribute | undefined;
             normals.getNormalMatrix(part.matrixWorld);
             for (let corner = 0; corner < countOf(part); corner++, at++) {
                 const source = index ? index.getX(corner) : corner;
                 point.fromBufferAttribute(from, source).applyMatrix4(part.matrixWorld);
                 position.setXYZ(at, point.x, point.y, point.z);
+                if (!facing) continue;
                 point.fromBufferAttribute(facing, source).applyMatrix3(normals).normalize();
                 normal.setXYZ(at, point.x, point.y, point.z);
             }
+            if (!facing) faceFlat(position, normal, at - countOf(part), at);
         }
         geometry.setDrawRange(0, corners);
         position.needsUpdate = true;

@@ -142,9 +142,9 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
   about 1% of nature.
 - **Needles and tarot decks are within the range of other spell weapons** at level 10, since a deck takes both hands and a needle gives 2 spell power
-  instead of 5. Against the average weapon a needle adds 13 to 33%, a deck 10 to 35% for those who want spell power, and a staff up to 41%. For a Sentinel, a two-handed
-  spear adds the most, at 17 to 60%.
-- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds 2 to 14%. A whole Bartender's outfit gives 8 attack damage, and a Gala one
+  instead of 5. Against the average weapon a needle adds 13 to 35%, a deck 10 to 35% for those who want spell power, and a staff up to 37%. For a Sentinel, a two-handed
+  spear adds the most, at 17 to 65%.
+- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds 2 to 15%. A whole Bartender's outfit gives 8 attack damage, and a Gala one
   4 spell power, as a point of spell power is worth about twice as much. Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.

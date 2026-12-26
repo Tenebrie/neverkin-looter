@@ -62,6 +62,13 @@ their own with the same name.
 Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
 `damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.
 
+### Lightning: where it hits harder
+
+The user's idea, 2026-12-26. A suffix on static weapons, gloves and hats. It counts for whoever's hit completes the buildup.
+
+- **of the Lightning Rod:** 15–20%, from level 6 up to 30%, more damage to its main target.
+- **of the Extension Cord:** 30–40%, from level 6 up to 60%, more damage to others nearby, who take half of it.
+
 ### Swashbuckler: the guaranteed family on single-wielding weapons
 
 From the user's draft (2026-12-24). The first prefix of such a weapon is always one of these. They give

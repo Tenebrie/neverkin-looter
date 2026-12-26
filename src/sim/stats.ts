@@ -113,6 +113,9 @@ export type StatName =
     | StatusStat
     /** The share of a buildup beyond what it takes that stays for the next time, see `buildUpTo`. */
     | 'buildUpKept'
+    /** A share more that what a type's status strikes takes, and that everyone near it does, see `AilmentContext.strike`. */
+    | 'strikeOnTarget'
+    | 'strikeNearby'
     // These stretch what words stand for, see `Content.words`.
     /** Seconds longer that what happened counts as recent. */
     | 'recentlyLonger'
@@ -177,6 +180,8 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     dodgeRecovery: 0,
     stealth: 0,
     buildUpKept: 0,
+    strikeOnTarget: 0,
+    strikeNearby: 0,
     recentlyLonger: 0,
     stationaryLonger: 0,
     fullHealthMargin: 0,

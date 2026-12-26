@@ -103,7 +103,7 @@ more health for more players needs more poison by itself.
 **Static is shared, and against the big:** every static hit adds a base and a share of the
 hitter's attack damage to the target's buildup, so attack speed fills it faster, and anyone's hits
 add up. The first fill gives Shock, which deals nothing. While shocked, it fills twice as fast, and
-every fill strikes the target and its friends nearby, for the spell power of all who filled it, each by their part.
+every fill strikes the target for the spell power of all who filled it, each by their part, and its friends nearby for half of that (the user, 2026-12-26).
 Whoever completes it gets the credit. It reaches further with more spell power. The strike starts the buildup
 over and renews Shock. Bosses build up half as fast, and it fades a few seconds after the last static
 hit. Small monsters die before they are shocked; big ones are struck again and again. First numbers,

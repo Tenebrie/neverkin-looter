@@ -126,11 +126,10 @@ Measured before anything was changed for the curve. The workshop has the current
 - **With bases that carry the curve, everyone follows it up to level 50** against one enemy. Those who want only attack damage
   are at 0.5 to 1.4 times it as a Sentinel or Hexdealer, and 2 to 3 as a Dancer. All others are at 2 to 4, and just after a new
   base at up to 6. Of the Sidestep and second weapons are the first suspects for that.
-- **Against five enemies it is still too much:** up to 10 times the curve at level 10, and up to 34 later. Static Buildup fills by attack damage
+- **Against five enemies it is still too much:** up to 8 times the curve at level 10, and up to 20 later. Static Buildup fills by attack damage
   without a limit, so late in the game every hit would strike with lightning.
 - **Two groups of affixes stand out at level 10.** Of the Sidestep adds 12%, about four times as much as a middling Mighty or Hasty, and every
-  simulated player wears it. Whatever makes hits static adds much more against five enemies: Electrified up to 51%, Galvanised
-  up to 33% and Sparking up to 14%.
+  simulated player wears it. Whatever makes hits static adds much more against five enemies: Electrified up to 24%, Galvanised and Sparking up to 11%. That was twice to three times as much while lightning dealt all of its damage to everyone near the shocked, instead of half.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
 

@@ -16,7 +16,7 @@ const numbers: StaticNumbers = {
     charge: { base: 5, attack: 2 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 2, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+    strike: { spell: 2, nearby: 0.4, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -33,6 +33,9 @@ const content: Content = {
     room: { width: 60, height: 60 },
     actors: {
         // Only primes: no spell power to strike with.
+        // More on the one that is struck, and more on the others.
+        rod: { ...player, stats: { attackDamage: 10, spellPower: 10, strikeOnTarget: 0.5 } },
+        cord: { ...player, stats: { attackDamage: 10, spellPower: 10, strikeNearby: 0.5 } },
         primer: { ...player, stats: { attackDamage: 10 } },
         caster: { ...player, stats: { attackDamage: 10, spellPower: 10 } },
         dummy: monster,
@@ -189,6 +192,29 @@ describe('static in a fight', () => {
         expect(struck.sort()).toEqual([target.id, near.id].sort());
         expect(far.health).toBe(1000);
         expect(caster.health).toBe(1000);
+    });
+});
+
+describe('what lightning deals', () => {
+    it.each([
+        ['caster', 20, 8],
+        ['rod', 30, 8],
+        ['cord', 20, 12],
+    ])('is all of it to the struck and a share to others, for a %s', async (kind, main, other) => {
+        const { add, sparkBy, strikes } = setup();
+        const user = add(kind, 0);
+        const target = add('dummy', 1);
+        const near = add('dummy', 1, 3);
+        await sparkBy(user, user, user, user, user, user);
+        const taken = strikes().map((hit) =>
+            hit.type === 'hit' ? ([hit.target, hit.amount] as const) : ([0, 0] as const),
+        );
+        expect(new Map(taken)).toEqual(
+            new Map([
+                [target.id, main],
+                [near.id, other],
+            ]),
+        );
     });
 });
 

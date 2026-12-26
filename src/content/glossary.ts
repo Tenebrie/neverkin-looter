@@ -388,7 +388,7 @@ export const glossary = {
     lightning: {
         name: 'Lightning',
         description:
-            'Strikes whoever is shocked when their Static Buildup fills: static damage to them and everyone near them, for the spell power of those who filled it, each by their part. It leaves no effects of its own.',
+            'Strikes whoever is shocked when their Static Buildup fills: static damage to them for the spell power of those who filled it, each by their part, and less to everyone near them. It leaves no effects of its own.',
     },
 } satisfies Record<string, GlossaryEntry>;
 

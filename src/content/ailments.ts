@@ -229,8 +229,14 @@ export interface StaticNumbers {
     shockedRate: number;
     /** How much faster it fills for those with a title, such as bosses. */
     titledRate: number;
-    /** What the strike deals as a share of spell power, and how far it reaches from the shocked. */
-    strike: { spell: number; radius: number; radiusPerPower: number; maxRadius: number };
+    /** What the strike deals as a share of spell power, what share of that others nearby take, and how far it reaches from the shocked. */
+    strike: {
+        spell: number;
+        nearby: number;
+        radius: number;
+        radiusPerPower: number;
+        maxRadius: number;
+    };
     /** Seconds after the last static hit that it starts to fade. */
     fresh: number;
     /** What it loses every second once it fades. */
@@ -243,7 +249,7 @@ export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 1, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    strike: { spell: 1, nearby: 0.5, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -285,7 +291,7 @@ export function defineStatic(numbers: StaticNumbers) {
         icon: SHOCK_ICON,
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked and everyone near them: ` +
+            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked, and for ${share(strike.nearby)} of that on everyone near them: ` +
             `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
@@ -306,7 +312,7 @@ export function defineStatic(numbers: StaticNumbers) {
         ctx.give('shocked');
         if (!isShocked || power <= 0) return;
         const radius = Math.min(strike.maxRadius, strike.radius + strike.radiusPerPower * power);
-        ctx.strike(radius, strike.spell * power);
+        ctx.strike(radius, strike.spell * power, strike.nearby);
     };
 
     return { charge: leaveStatic, buffs: { staticBuildUp, staticFresh, shocked } };

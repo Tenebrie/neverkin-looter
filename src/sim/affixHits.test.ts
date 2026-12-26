@@ -179,7 +179,7 @@ const content: Content = {
             onHit(ctx, amount) {
                 builtUp.push(amount);
                 recordBuildUp('static', ctx.buildUp);
-                ctx.strike(0.5, 10);
+                ctx.strike(0.5, 10, 1);
             },
         },
         physical: {

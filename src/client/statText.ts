@@ -34,6 +34,8 @@ const NAMES: Partial<Record<StatName, string>> = {
     dodgeRecovery: 'Dodge Recovery',
     stealth: 'Stealth',
     buildUpKept: 'Buildup Kept',
+    strikeOnTarget: 'Lightning on the Struck',
+    strikeNearby: 'Lightning on Others Nearby',
     recentlyLonger: 'Recently',
     stationaryLonger: 'Stationary',
     fullHealthMargin: 'Full Health',
@@ -166,6 +168,10 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     const percent = `${Math.round(value * 100)}%`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
     if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
+    if (stat === 'strikeOnTarget')
+        return `Your [[Lightning]] deals ${percent} [[more]] damage to its main target`;
+    if (stat === 'strikeNearby')
+        return `Your [[Lightning]] deals ${percent} [[more]] damage to others nearby`;
     if (stat === 'castSlowReduced') return `Reduce move speed penalty of skills by ${percent}`;
     if (stat === 'recentlyLonger')
         return `Your actions count as [[recent|recently]] for ${round(value)} s longer`;

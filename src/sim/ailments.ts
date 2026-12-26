@@ -59,10 +59,11 @@ export interface AilmentContext {
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
     /**
-     * Strikes the target and its friends around it with this type, for whoever dealt the hit. Leaves
-     * no effects of its own, and everyone sees the type's explosion.
+     * Strikes the target with this type, for whoever dealt the hit, and its friends around it for a share of
+     * that. Both are more by the stats of the hitter. Leaves no effects of its own, and everyone sees the type's
+     * explosion.
      */
-    strike(radius: number, amount: number): void;
+    strike(radius: number, amount: number, nearby: number): void;
 }
 
 /** Lets the damage types do what they do to those they hit. */
@@ -78,7 +79,7 @@ export function createAilments(
         source: number,
         type: DamageType,
         radius: number,
-        amount: number,
+        amount: { target: number; nearby: number },
     ) => {
         const position = { ...target.position };
         const { team } = getActorDef(content, target);
@@ -106,7 +107,7 @@ export function createAilments(
             const attack = {
                 source,
                 target: friend,
-                amount,
+                amount: friend === target ? amount.target : amount.nearby,
                 types: { [type]: 1 },
                 quiet: true,
                 cause: 'strike' as const,
@@ -170,7 +171,11 @@ export function createAilments(
                     give: (buff, stacks) =>
                         giveBuff(content, target, buff, source, { stacks, kept }),
                     take: (buff, stacks) => takeBuff(target, buff, stacks),
-                    strike: (radius, all) => strike(target, source, type, radius, all),
+                    strike: (radius, all, nearby) =>
+                        strike(target, source, type, radius, {
+                            target: all * (1 + (stats?.strikeOnTarget ?? 0)),
+                            nearby: all * nearby * (1 + (stats?.strikeNearby ?? 0)),
+                        }),
                 };
                 attempt(() => typeDef.onHit?.(ctx, amount));
             }

@@ -195,7 +195,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   (`BuffDef.breaksOutOf`) as the sum of that, so how strong it is never depends on who comes last. Lightning's
   damage to its target and to others nearby, and how long control is lost, are gathered the same way. Harm
   always stacks: each burn or bleed is a part of its buff with its own health to take, time and source
-  (`BuffPart.harm`), and `harm` given directly, as by a skill, skips the buildup. Composure resists only what
+  (`BuffPart.harm`), while poison is one pool. `harm` given directly, as by a skill, skips the buildup. Composure resists only what
   takes control away, whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the

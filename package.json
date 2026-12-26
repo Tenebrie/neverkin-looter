@@ -28,6 +28,7 @@
     "playtest": "node scripts/playtest.mjs",
     "icons": "node scripts/iconSheet.mjs",
     "images": "node scripts/itemImages.mjs",
+    "concepts": "node scripts/sceneImages.mjs",
     "images:choose": "node scripts/pictureChoice.mjs",
     "moves:show": "node --no-warnings scripts/moveStage.mjs",
     "moves:sheet": "node --no-warnings scripts/moveSheet.mjs",

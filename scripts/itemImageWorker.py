@@ -1,4 +1,5 @@
-"""Generates the images of a run that scripts/itemImages.mjs planned, with the model loaded once.
+"""Generates the images of a run that scripts/itemImages.mjs or scripts/sceneImages.mjs planned, with
+the model loaded once. Only scripts/runImageModel.mjs starts it to draw, as that holds the lock.
 
     .venv/bin/python scripts/itemImageWorker.py logs/images/<run>/run.json [--sheet | --refinish]
 
@@ -6,6 +7,8 @@ For each job it writes the raw PNG, and a cut-out WebP: the background removed, 
 object with a little margin, and lifted when it is dark. Then sheet.png, with every cut-out on the
 bag's colours, labelled with its item and seed. With --sheet, it only draws the sheet again from
 the cut-outs that are there.
+
+A job without a `cutout`, as scenes are, only gets its raw PNG, and a run of them has no sheet.
 
 With --refinish, it loads no model: each job names a cut-out made before as its `source`, which it
 trims and lifts as new cut-outs are, into the job's `cutout`. Then sheet-before.png of the pictures
@@ -71,7 +74,7 @@ BLACK_SHARE = 0.95
 BLACK_VALUE = 16
 # How often a run that waits for memory looks again, in seconds.
 WATCH_WAIT = 2.0
-# The exit code of a run that ended early for memory, as scripts/itemImages.mjs reads it.
+# The exit code of a run that ended early for memory, as scripts/runImageModel.mjs reads it.
 STOPPED_FOR_MEMORY = 4
 
 # The sheet, in the colours of the bag in index.html, over the inventory's background.
@@ -364,7 +367,7 @@ def draw_sheet(run, out, title=None, wrap=None, to=None):
     pictures side by side, and none of the black ones. With one picture an item, the items go in a
     single row, so that sheets stack into one row per style, or in rows of `wrap`. Into `to`, or
     else sheet.png in `out`, titled with the run's model unless given a title."""
-    jobs = [job for job in run["jobs"] if not job.get("black")]
+    jobs = [job for job in run["jobs"] if not job.get("black") and "cutout" in job]
     if not jobs:
         print("No picture came out, so there is no sheet.")
         return
@@ -439,10 +442,12 @@ def main():
     parent = os.getppid()
     started = time.perf_counter()
     generate = load_model(run)
-    from rembg import new_session
+    session = None
+    if any("cutout" in job for job in run["jobs"]):
+        from rembg import new_session
 
-    session = new_session(CUTTER)
-    print(f"Loaded {run['model']} and {CUTTER} in {time.perf_counter() - started:.1f} s.", flush=True)
+        session = new_session(CUTTER)
+    print(f"Loaded {run['model']}{f' and {CUTTER}' if session else ''} in {time.perf_counter() - started:.1f} s.", flush=True)
 
     queue = list(run["jobs"])
     spares = list(run.get("spares", []))
@@ -473,6 +478,8 @@ def main():
                 again = f"so drawing it again with seed {spare['seed']}"
             cause = "the model warned of invalid values" if nan else "nearly all one dark value"
             print(f"{heading}: {took:.1f} s, came out black ({cause}), {again}", flush=True)
+        elif "cutout" not in job:
+            print(f"{heading}: {took:.1f} s", flush=True)
         else:
             cutting = time.perf_counter()
             cutout, job["finish"] = cut_out(generated.image, session)
@@ -486,7 +493,8 @@ def main():
         save_run(run_file, run, drawn, spares)
     # As mflux prints it.
     print(f"Peak MLX memory: {mx.get_peak_memory() / 10**9:.2f} GB")
-    draw_sheet({**run, "jobs": drawn}, out)
+    if session:
+        draw_sheet({**run, "jobs": drawn}, out)
     if stopped:
         sys.exit(STOPPED_FOR_MEMORY)
 

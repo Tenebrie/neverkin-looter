@@ -1,4 +1,5 @@
-// The styles that `npm run images` can draw items in, and the image models behind them. An item's
+// The styles that `npm run images` can draw items in, the one of `npm run concepts` for scenes, and the
+// image models behind them. An item's
 // `image.alt` says what the picture shows; a style says how it is drawn, and on what.
 //
 // Memory, which once ran out and rebooted the machine when two models loaded at once:
@@ -138,3 +139,13 @@ export const imageStyles = {
         suffix: ALONE,
     },
 } satisfies Record<string, ImageStyle>;
+
+/** Concept art of places and monsters, in the style of the items: a whole picture, with nothing cut out. */
+export const sceneStyle: ImageStyle = {
+    model: 'krea-2',
+    lora: imageStyles.facetedFantasy.lora,
+    prefix: 'rehvaro_style, a faceted fantasy illustration, cinematic concept art for a video game.',
+    suffix:
+        'Stylised low-poly shapes with crisp flat facets, muted base colours, strong dramatic ' +
+        'light with deep shadows, a clear composition that fills the whole wide frame.',
+};

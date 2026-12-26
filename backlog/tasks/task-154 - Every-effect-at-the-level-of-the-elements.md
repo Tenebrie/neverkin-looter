@@ -31,6 +31,8 @@ arcs of their own. Trails can follow any curve since then.
 
 On the branch `ability-effects`, for the user to try:
 - **All nine elements** (TASK-146), with smoother lightning and cold. `element force` in the terminal shows everything as one of them.
+- **Statuses:** embers, frost, veins or blood on the body itself, a block of ice that breaks, arcs, and new marks for dazed and stunned.
+  Open: some impaled spears hang in the air when a brute bends down, and a block of ice may be too large on a boss.
 - **The World, House of Cards and Leech Bomb:** lights that spiral into the middle and leave starlight.
 - **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
 - **Pinning Spear:** a spear of light, with a bramble growing where it flew.

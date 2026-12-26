@@ -4,7 +4,7 @@ import { dredgersOutfit } from './dredgersOutfit.ts';
 /** Those who go down on the sea side of the Dykewall, to patch what holds the city. */
 export const diversOutfit = defineOutfit({
     name: 'Diver’s',
-    look: 'Thick, plain sand-coloured canvas, black rubber and riveted copper, worn and dull.',
+    look: 'Black rubber, riveted copper and plain, sand-coloured canvas, worn and dull.',
     follows: dredgersOutfit,
     pieces: {
         diversHelmet: {
@@ -12,41 +12,47 @@ export const diversOutfit = defineOutfit({
             wornOn: 'head',
             alt: 'A round copper diving helmet with a big round window at the front behind a brass grille and a smaller one at each side, brass bolts around its collar.',
             wornModel: { name: 'divingHelmet', color: 0xa8643a, trim: 0x4f7f74 },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         diversSuit: {
             name: 'Suit',
             wornOn: 'torso',
             alt: 'A heavy, baggy canvas diving jacket that ends at the hips, with thick sleeves and a wide, bolted copper collar ring around the neck. No legs.',
             wornModel: { name: 'divingSuit', color: 0x9a8a68, trim: 0xa8643a },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         diversWeightBelt: {
             name: 'Weight Belt',
             wornOn: 'waist',
             alt: 'A wide black rubber belt closed into a ring and seen straight from the front, with a row of thick grey lead blocks strapped onto it and a brass buckle.',
             wornModel: { name: 'weightBelt', color: 0x2a2724, trim: 0x6d7278 },
+            picture: { style: 'facetedFantasy', seed: 7, size: 512 },
         },
         diversGauntlets: {
             name: 'Gauntlets',
             wornOn: 'hands',
             alt: 'A pair of thick black rubber gloves with five fingers each, and wide copper cuff rings with bolts.',
             wornModel: { name: 'divingGloves', color: 0x2f2b28, trim: 0xa8643a },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         diversLeggings: {
             name: 'Leggings',
             wornOn: 'legs',
             alt: 'A pair of heavy, baggy canvas diving trousers, both legs straight and full length, with black rubber patches at the knees and laces up the calves.',
             wornModel: { name: 'waders', color: 0x9a8a68, trim: 0x2f2b28 },
+            picture: { style: 'facetedFantasy', seed: 6, size: 512 },
         },
         diversAirTanks: {
             name: 'Air Tanks',
             wornOn: 'back',
             alt: 'A black rubber saddle pad that carries a long, round copper air tank along each side, with brass valves and a ribbed black hose that arches between them.',
             wornModel: { name: 'tankSaddle', color: 0x2f2b28, trim: 0xa8643a },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         diversLeadBoots: {
             name: 'Lead Boots',
             wornOn: 'feet',
-            alt: 'A pair of identical, very heavy black leather diving boots, both with a thick grey lead sole, a round copper toe cap and two brass buckles.',
+            alt: 'A pair of tall, heavy black leather boots, the left and the right one exactly alike, all black without laces, each with a round copper toe cap, a thick grey lead sole and two brass buckles across the shaft.',
             wornModel: { name: 'leadBoots', color: 0x2f2b28, trim: 0xa8643a },
         },
         diversLeadHoofShoes: {
@@ -54,6 +60,7 @@ export const diversOutfit = defineOutfit({
             wornOn: 'hooves',
             alt: 'Two short, thick black rubber boots made for a deer’s cloven hooves, each with a copper ring around the top and a heavy, wide, round grey lead plate for a sole.',
             wornModel: { name: 'hoofGuards', color: 0x2f2b28, trim: 0x54585e },
+            picture: { style: 'facetedFantasy', seed: 6, size: 512 },
         },
     },
 });

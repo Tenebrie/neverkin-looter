@@ -4,7 +4,7 @@ import { couriersOutfit } from './couriersOutfit.ts';
 /** People who drive towards what everyone else drives away from, and sell the weather report. */
 export const stormchasersOutfit = defineOutfit({
     name: 'Stormchaser’s',
-    look: 'Worn brown leather, cream sheepskin and brass, singed at the edges.',
+    look: 'Worn brown leather, khaki and brass.',
     follows: couriersOutfit,
     pieces: {
         stormchasersGoggles: {
@@ -38,7 +38,7 @@ export const stormchasersOutfit = defineOutfit({
         stormchasersJodhpurs: {
             name: 'Jodhpurs',
             wornOn: 'legs',
-            alt: 'Nothing but a pair of khaki riding trousers, wide at the thighs and tight from the knee down, with brown leather patches on the inner legs.',
+            alt: 'A pair of plain khaki riding trousers with a waistband and no belt, puffed out wide at the thighs and tight from the knee down, with brown leather patches on the inner legs. No coat, no fur.',
             wornModel: { name: 'jodhpurs', color: 0x8a7a5c, trim: 0x5d3c28 },
         },
         stormchasersWeatherSaddle: {
@@ -53,6 +53,7 @@ export const stormchasersOutfit = defineOutfit({
             wornOn: 'feet',
             alt: 'A pair of tall, plain brown leather boots with round toes and flat soles, laced up the front, with a narrow rim of cream sheepskin at the top.',
             wornModel: { name: 'lacedBoots', color: 0x4a3022, trim: 0xcdbfa2 },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         stormchasersHoofWraps: {
             name: 'Hoof Wraps',

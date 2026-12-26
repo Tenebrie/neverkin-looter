@@ -45,10 +45,12 @@ if (status !== 0) process.exit(status ?? 1);
 const MISSED = new Set(['Survived', 'NoCoverage']);
 const CAUGHT = new Set(['Killed', 'Timeout']);
 const shorten = (text) => text.replaceAll(/\s+/g, ' ').slice(0, 90);
-for (const [file, { source, mutants }] of Object.entries(
+for (const [file, { source, mutants: all }] of Object.entries(
     JSON.parse(readFileSync(report, 'utf8')).files,
 )) {
     const lines = source.split('\n');
+    // What runs as the file loads is over before it can be broken, so nothing could notice.
+    const mutants = all.filter((one) => !one.static);
     const caught = mutants.filter((one) => CAUGHT.has(one.status)).length;
     const missed = mutants.filter((one) => MISSED.has(one.status));
     const share = Math.round((100 * caught) / Math.max(1, caught + missed.length));

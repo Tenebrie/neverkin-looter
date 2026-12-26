@@ -177,6 +177,70 @@ it('wakes everyone, puts them to sleep again, and says so', async () => {
     expect(getState()).toEqual({ areAwake: false });
 });
 
+/** The middle of a cell of the hall, on the drawing area. */
+const inHall = (column: number, row: number) => ({
+    x: shown.at.column + column + 0.5,
+    y: shown.at.row + row + 0.5,
+});
+
+it('puts the player where the page says, and leaves everything else as it is', async () => {
+    const { page, getPlayer, listRats } = await open();
+    page.say({ type: 'wake' });
+    await wait(100);
+    const [rat] = listRats();
+    if (rat) rat.health = 3;
+    const health = (getPlayer().health = 7);
+    const from = { ...getPlayer().position };
+    const ids = listRats().map(({ id }) => id);
+    page.say({ type: 'teleport', position: inHall(3, 1) });
+    const first = { ...getPlayer().position };
+    page.say({ type: 'teleport', position: inHall(6, 2) });
+    const { position } = getPlayer();
+    expect(first).not.toEqual(from);
+    expect(position.x - first.x).toBeCloseTo(3 * CELL);
+    expect(position.y - first.y).toBeCloseTo(CELL);
+    await wait(100);
+    expect(getPlayer().health).toBe(health);
+    expect(listRats().map(({ id }) => id)).toEqual(ids);
+    expect(listRats()[0]?.health).toBe(3);
+    expect(listRats().some(({ asleep }) => asleep)).toBe(false);
+});
+
+it('puts nobody in a wall, on a pillar or beyond the room', async () => {
+    const pillar = hall.map((line, row) => (row === 2 ? '#..o.1...#' : line));
+    const plan = { turns: 'any', plan: pillar } as const;
+    const { page, getPlayer } = await open('page', { ...shown, plan });
+    page.say({ type: 'teleport', position: inHall(6, 1) });
+    const place = { ...getPlayer().position };
+    for (const nowhere of [inHall(6, 0), inHall(3, 2), { x: 0.5, y: 0.5 }, { x: -900, y: 9e9 }]) {
+        page.say({ type: 'teleport', position: nowhere });
+        expect(getPlayer().position).toEqual(place);
+    }
+    expect(page.isClosed).toBe(false);
+    page.say({ type: 'teleport', position: { x: 1 } } as unknown as RoomControl);
+    expect(page.isClosed).toBe(true);
+});
+
+it('goes by the room as it was just drawn', async () => {
+    const { page, getPlayer } = await open();
+    const wider = hall.map((line, row) => line.slice(0, -1) + (row % 4 === 0 ? '##' : '.#'));
+    const before = getPlayer().position.x;
+    page.say({ type: 'show', shown: { ...shown, plan: { turns: 'any', plan: wider } } });
+    page.say({ type: 'teleport', position: inHall(9, 1) });
+    expect(getPlayer().position.x).toBeGreaterThan(before + 6 * CELL);
+});
+
+it('brings the dead back where they are put, as walking from the entrance does', async () => {
+    const { page, getPlayer } = await open();
+    getPlayer().health = 0;
+    await wait(100);
+    page.say({ type: 'teleport', position: inHall(6, 1) });
+    const place = { ...getPlayer().position };
+    await wait(100);
+    expect(getPlayer().health).toBe(10);
+    expect(getPlayer().position).toEqual(place);
+});
+
 it('starts again after a death', async () => {
     const { page, getPlayer, listRats, getState } = await open();
     page.say({ type: 'wake' });

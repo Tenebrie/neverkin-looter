@@ -1,15 +1,16 @@
 import type { PlaceDef } from '../content/definePlace.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { getRoomTitle } from '../net/roomChanges.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { fill, make } from '../workshop/pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make, makeButton, makeChoices } from '../workshopKit/pageParts.ts';
 import type { Drawing, Thing } from './drawing.ts';
 import { canAdd, isFloor, MARK_KINDS } from './drawing.ts';
 import { fromPlan } from './drawingPlan.ts';
+import { PLAN_COLORS, THING_COLORS } from './planColors.ts';
 import type { PlanEditor, Tool } from './planEditor.ts';
 import type { Shape } from './strokes.ts';
 import type { TileLook } from './tileIcons.ts';
-import { makeIcon, MARK_LOOKS, PIECE_COLOR, PIECE_ICONS, SHAPE_LOOKS } from './tileIcons.ts';
+import { makeIcon, MARK_LOOKS, PIECE_ICONS, SHAPE_LOOKS } from './tileIcons.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
 /** Something to drag into the room. */
@@ -27,19 +28,19 @@ export function listOffers({ pieces }: Pick<PlaceDef, 'pieces'>): Offer[] {
             return { look: MARK_LOOKS[kind], thing: { kind, ...start, ...size } };
         }),
         ...pieces.map(({ name, piece, columns, rows }): Offer => ({
-            look: { name, icon: PIECE_ICONS[piece.fills], color: PIECE_COLOR },
+            look: { name, icon: PIECE_ICONS[piece.fills], color: THING_COLORS.piece },
             thing: { kind: 'piece', piece, ...start, columns, rows },
         })),
     ];
 }
 
-const TOOLS: readonly { tool: Tool; name: string; key: string }[] = [
-    { tool: 'draw', name: 'Draw', key: '1' },
-    { tool: 'place', name: 'Place', key: '2' },
-];
+const TOOLS: Readonly<Record<Tool, { name: string; key: string }>> = {
+    draw: { name: 'Draw', key: '1' },
+    place: { name: 'Place', key: '2' },
+};
 
 /** The side of a picture of a room, in pixels, which is drawn finer than it shows. */
-const PICTURE = 78;
+const PICTURE = 72;
 
 /** A small picture of a room, with only its floor. */
 function paintPicture(canvas: HTMLCanvasElement, drawing: Drawing): void {
@@ -47,7 +48,7 @@ function paintPicture(canvas: HTMLCanvasElement, drawing: Drawing): void {
     if (!pen) return;
     pen.clearRect(0, 0, PICTURE, PICTURE);
     const cell = PICTURE / drawing.floor.length;
-    pen.fillStyle = '#cfc6e6';
+    pen.fillStyle = PLAN_COLORS.tool;
     for (const [row, line] of drawing.floor.entries())
         for (const column of line.keys())
             if (isFloor(drawing, column, row)) pen.fillRect(column * cell, row * cell, cell, cell);
@@ -59,6 +60,18 @@ const makePicture = (plan: RoomPlan): HTMLCanvasElement => {
     return canvas;
 };
 
+/** A picture with a name below it, to choose or to drag. */
+const makeTile = (
+    picture: Element,
+    name: string,
+    props: Parameters<typeof makeButton>[2],
+    onclick: () => void = () => {},
+) => {
+    const tile = makeButton(picture, onclick, props);
+    tile.append(make('span', { className: 'name' }, name));
+    return tile;
+};
+
 const makeHeading = (text: string) => make('h2', {}, text);
 
 /** The tools, what can be dragged into the room, and the rooms to open. */
@@ -68,13 +81,13 @@ export function createPalette(
     /** Goes on until the pointer is let go, wherever it is. */
     onTake: (thing: Thing) => void,
 ): Part {
-    const tools = make('div', { className: 'modes' });
+    const tools = make('div');
     const shapes = make('div', { className: 'tiles' });
     const things = make('div', { className: 'tiles' });
     const list = make('div', { className: 'tiles rooms' });
     const element = make(
         'aside',
-        {},
+        { className: 'panel palette' },
         tools,
         makeHeading('Draw with'),
         shapes,
@@ -84,28 +97,30 @@ export function createPalette(
         list,
     );
 
-    for (const { tool, name, key } of TOOLS)
-        tools.append(
-            make(
-                'button',
-                { type: 'button', dataset: { tool }, onclick: () => editor.setTool(tool) },
-                `${name} `,
-                make('kbd', {}, key),
-            ),
-        );
     for (const [shape, look] of Object.entries(SHAPE_LOOKS) as [Shape, TileLook][])
         shapes.append(
-            make(
-                'button',
-                {
-                    type: 'button',
-                    dataset: { shape },
-                    onclick: () => editor.setTool('draw', shape),
-                },
-                makeIcon(look),
-                look.name,
+            makeTile(makeIcon(look), look.name, { dataset: { shape } }, () =>
+                editor.setTool('draw', shape),
             ),
         );
+
+    let shownRoom: string | undefined;
+    let shownTool: Tool | undefined;
+    const refreshTools = () => {
+        if (editor.tool === shownTool) return;
+        shownTool = editor.tool;
+        fill(
+            tools,
+            makeChoices(
+                'Tool',
+                Object.keys(TOOLS) as Tool[],
+                (tool) => tool === editor.tool,
+                (tool) => editor.setTool(tool),
+                (tool) =>
+                    make('span', {}, `${TOOLS[tool].name} `, make('kbd', {}, TOOLS[tool].key)),
+            ),
+        );
+    };
 
     /** What the lists were last made for, as they only change with it. */
     let madeFor: string | undefined;
@@ -113,19 +128,21 @@ export function createPalette(
         const names = rooms.listNames();
         const now = JSON.stringify([
             rooms.getPlaceName(),
-            names.map((name) => [name, rooms.getPlan(name), rooms.getWeight(name)]),
+            names.map((name) => [
+                name,
+                rooms.getPlan(name),
+                rooms.getWeight(name),
+                rooms.isChanged(name),
+            ]),
         ]);
         if (now === madeFor) return;
         madeFor = now;
         fill(
             things,
             ...listOffers(rooms.getPlace()).map(({ look, thing }) => {
-                const button = make(
-                    'button',
-                    { type: 'button', dataset: { thing: thing.kind } },
-                    makeIcon(look),
-                    look.name,
-                );
+                const button = makeTile(makeIcon(look), look.name, {
+                    dataset: { thing: thing.kind },
+                });
                 button.addEventListener('pointerdown', (event) => {
                     if (event.button !== 0 || button.disabled) return;
                     event.preventDefault();
@@ -140,26 +157,25 @@ export function createPalette(
         fill(
             list,
             // First, so that it stays where it is as rooms are added.
-            make(
-                'button',
-                { type: 'button', dataset: { room: '' }, onclick: () => rooms.addEmpty() },
+            makeTile(
                 make('canvas', { width: PICTURE, height: PICTURE }),
                 'Empty',
+                { dataset: { room: '' } },
+                () => rooms.addEmpty(),
             ),
             ...names.map((name) =>
-                make(
-                    'button',
+                makeTile(
+                    makePicture(rooms.getPlan(name)),
+                    getRoomTitle(name),
                     {
-                        type: 'button',
                         dataset: {
                             room: name,
                             key: name,
                             ...(rooms.getWeight(name) === null && { unused: '' }),
+                            ...(rooms.isChanged(name) && { edited: '' }),
                         },
-                        onclick: () => rooms.open(name),
                     },
-                    makePicture(rooms.getPlan(name)),
-                    getRoomTitle(name),
+                    () => rooms.open(name),
                 ),
             ),
         );
@@ -171,14 +187,19 @@ export function createPalette(
         element,
         refresh() {
             refreshLists();
-            for (const button of tools.querySelectorAll('button'))
-                press(button, button.dataset.tool === editor.tool);
+            refreshTools();
             for (const button of shapes.querySelectorAll('button'))
                 press(button, editor.tool === 'draw' && button.dataset.shape === editor.shape);
             for (const button of things.querySelectorAll('button'))
                 button.disabled = !canAdd(editor.drawing, button.dataset.thing as Thing['kind']);
-            for (const button of list.querySelectorAll('button'))
-                press(button, button.dataset.room === rooms.getOpen());
+            const open = rooms.getOpen();
+            for (const button of list.querySelectorAll('button')) {
+                const isOpen = button.dataset.room === open;
+                press(button, isOpen);
+                // Only then, as one may have scrolled elsewhere since.
+                if (isOpen && open !== shownRoom) button.scrollIntoView({ block: 'nearest' });
+            }
+            shownRoom = open;
         },
     };
 }

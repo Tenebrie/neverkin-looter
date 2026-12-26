@@ -1,5 +1,6 @@
 import { getServerAddress } from '../client/serverAddress.ts';
 import { ROOM_GAME_PARAM, ROOM_GAME_PATH } from '../net/roomChanges.ts';
+import { handPageKeysToPage } from './gameKeys.ts';
 
 // The page in the frame of the rift workshop: the game itself, which only joins another world than usual.
 
@@ -31,5 +32,6 @@ window.gameConfig = {
 const style = document.createElement('style');
 style.textContent = '#hint { display: none; }';
 document.head.append(style);
+handPageKeysToPage();
 // Only now, as it connects at once.
 await import('../client/main.ts');

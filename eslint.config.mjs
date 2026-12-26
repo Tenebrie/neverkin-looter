@@ -4,12 +4,17 @@ import tseslint from 'typescript-eslint';
 const simOnly = 'Game rules and content must stay deterministic and self-contained.';
 
 const noTools = {
-    regex: '/(workshop|soundLibrary|numberWorkshop|riftWorkshop)/',
+    regex: '/(workshopKit|workshop|soundLibrary|numberWorkshop|riftWorkshop)/',
     message:
         'The game never depends on the workshops for items, sounds, numbers and rifts, tools for making it.',
 };
 const restrictImports = (...patterns) => ({
     '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noTools, ...patterns] }],
+});
+
+/** For the workshops, which may use the game and the kit. */
+const restrictToolImports = (pattern) => ({
+    '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noThree, pattern] }],
 });
 
 const noThree = {
@@ -99,66 +104,46 @@ export default defineConfig(
             message: 'Clients only talk to the server through src/net.',
         }),
     },
+    // All workshops are made of the parts in the kit, which knows none of them.
     {
-        files: ['src/workshop/**/*.ts'],
-        rules: restrictImports(noThree, {
-            regex: '/(server|terminal)/',
-            message: 'The workshop only talks to the server through src/net.',
+        files: ['src/workshopKit/**/*.ts'],
+        rules: restrictToolImports({
+            regex: '/(server|terminal|content|workshop|soundLibrary|numberWorkshop|riftWorkshop)/',
+            message: 'The kit is for every workshop, so it knows nothing of what they are about.',
         }),
     },
     {
-        // It looks and drafts like the workshop, so it shares those parts.
+        files: ['src/workshop/**/*.ts'],
+        rules: restrictToolImports({
+            regex: '/(server|terminal|soundLibrary|numberWorkshop|riftWorkshop)/',
+            message:
+                'The item workshop only talks to the server through src/net, and shares parts with others in src/workshopKit.',
+        }),
+    },
+    {
         files: ['src/soundLibrary/**/*.ts'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        noThree,
-                        {
-                            regex: '/(server|terminal)/',
-                            message: 'The sound library only talks to the server through src/net.',
-                        },
-                    ],
-                },
-            ],
-        },
+        rules: restrictToolImports({
+            regex: '/(server|terminal|workshop|numberWorkshop|riftWorkshop)/',
+            message:
+                'The sound library only talks to the server through src/net, and shares parts with others in src/workshopKit.',
+        }),
     },
     {
-        // It shares the parts of the workshop's page as well, and runs the whole game in a frame.
+        // It runs the whole game in a frame.
         files: ['src/riftWorkshop/**/*.ts'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        noThree,
-                        {
-                            regex: '/(server|terminal)/',
-                            message: 'The rift workshop only talks to the server through src/net.',
-                        },
-                    ],
-                },
-            ],
-        },
+        rules: restrictToolImports({
+            regex: '/(server|terminal|workshop|soundLibrary|numberWorkshop)/',
+            message:
+                'The rift workshop only talks to the server through src/net, and shares parts with others in src/workshopKit.',
+        }),
     },
     {
-        // It shares the parts of the workshop's page too, and has nothing to say to a server.
+        // It names things as the item workshop's catalogue does, and has nothing to say to a server.
         files: ['src/numberWorkshop/**/*.ts'],
-        rules: {
-            '@typescript-eslint/no-restricted-imports': [
-                'error',
-                {
-                    patterns: [
-                        noThree,
-                        {
-                            regex: '/(server|terminal|net)/',
-                            message: 'The number workshop only shows what was measured.',
-                        },
-                    ],
-                },
-            ],
-        },
+        rules: restrictToolImports({
+            regex: '/(server|terminal|net|soundLibrary|riftWorkshop)/',
+            message: 'The number workshop only shows what was measured.',
+        }),
     },
     {
         files: ['src/net/**/*.ts'],

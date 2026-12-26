@@ -22,7 +22,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing and adjusting every sound.
 - `riftworkshop` in the game's terminal, or `/rifts`: the rift workshop, for drawing rooms, and walking and fighting in
   them beside the drawing. What the user sends becomes a folder in `logs/rooms/`. Apply it with
-  `npm run rooms:apply -- <folder>`, which refuses rooms that have problems.
+  `npm run rooms:apply -- <folder>`, which refuses rooms that have problems. The wheel button or scrolling moves the
+  drawing, and a tap of it or T puts the character where the pointer is.
 - No workshop changes source files. What the user sends becomes a folder in `logs/workshop/` or
   `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply it at the source, which for
   sounds is `src/client/sound/cues.ts`.
@@ -114,6 +115,8 @@ Lint enforces these boundaries.
 - `src/workshop`, `src/soundLibrary`, `src/numberWorkshop`, `src/riftWorkshop`: development tools with pages of their own, which the
   game never imports from. The item workshop may use content, the simulation and the client's tooltip and pictures, and the rift
   workshop content and the simulation.
+- `src/workshopKit`: what all workshops are made of: styles, top bar, keys, fields, boxes, drafts and sending. It knows
+  none of them. A new workshop starts from it, and is added to `src/client/workshopPages.ts`.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 

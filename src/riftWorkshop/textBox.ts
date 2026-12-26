@@ -1,24 +1,11 @@
-import { make } from '../workshop/pageParts.ts';
+import { createBox } from '../workshopKit/box.ts';
+import { make, makeButton } from '../workshopKit/pageParts.ts';
 
 /** The drawing as text, to copy it elsewhere. */
 export function createTextBox() {
     const text = make('pre', { tabIndex: 0 });
-    const copy = make('button', { type: 'button', className: 'main' }, 'Copy');
-    const answer = make('p', { className: 'answer', attributes: { role: 'status' } });
-    const box = make(
-        'dialog',
-        { className: 'text' },
-        make('h2', {}, 'As text'),
-        text,
-        make(
-            'div',
-            { className: 'buttons' },
-            answer,
-            make('button', { type: 'button', onclick: () => box.close() }, 'Close'),
-            copy,
-        ),
-    );
-    copy.addEventListener('click', () => {
+    const answer = make('p', { className: 'about', attributes: { role: 'status' } });
+    const copy = makeButton('Copy', () => {
         navigator.clipboard.writeText(text.textContent).then(
             () => (answer.textContent = 'Copied'),
             // It can still be copied by hand.
@@ -28,13 +15,13 @@ export function createTextBox() {
             },
         );
     });
+    const box = createBox('As text', text, make('div', { className: 'copying' }, copy, answer));
     return {
-        element: box,
+        element: box.element,
         open(lines: readonly string[]): void {
             answer.textContent = '';
             text.textContent = lines.join('\n');
-            box.showModal();
-            copy.focus();
+            box.open(copy);
         },
     };
 }

@@ -1,7 +1,8 @@
 import { getRoomTitle, toRoomName } from '../net/roomChanges.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { fill, make } from '../workshop/pageParts.ts';
+import { makeLabelled, makeOptions, makeSelect } from '../workshopKit/fields.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
 const TURNS: Readonly<Record<RoomPlan['turns'], string>> = {
@@ -27,11 +28,10 @@ export const listWeights = (now: number | null) =>
 /** What a room is called, how often it comes up, and how it may be turned. */
 export function createRoomSettings(rooms: WorkshopRooms): Part {
     const name = make('input', { type: 'text', maxLength: 40, spellcheck: false });
-    const weight = make('select');
-    const turns = make(
-        'select',
-        {},
-        ...Object.entries(TURNS).map(([value, text]) => make('option', { value }, text)),
+    const weight = makeSelect([], (value) => rooms.setWeight(value === '' ? null : Number(value)));
+    const turns = makeSelect(
+        Object.entries(TURNS).map(([value, text]) => ({ value, text })),
+        (value) => rooms.setTurns(value as RoomPlan['turns']),
     );
     name.addEventListener('change', () => {
         const wanted = toRoomName(name.value);
@@ -46,17 +46,13 @@ export function createRoomSettings(rooms: WorkshopRooms): Part {
     name.addEventListener('keydown', ({ key }) => {
         if (key === 'Enter') name.blur();
     });
-    weight.addEventListener('change', () =>
-        rooms.setWeight(weight.value === '' ? null : Number(weight.value)),
-    );
-    turns.addEventListener('change', () => rooms.setTurns(turns.value as RoomPlan['turns']));
     return {
         element: make(
             'div',
             { className: 'settings' },
-            make('label', {}, 'Name', name),
-            make('label', {}, 'How often?', weight),
-            make('label', {}, 'May it be turned?', turns),
+            makeLabelled('Name', name, 'above'),
+            makeLabelled('How often?', weight, 'above'),
+            makeLabelled('May it be turned?', turns, 'above'),
         ),
         refresh() {
             name.value = getRoomTitle(rooms.getOpen());
@@ -65,8 +61,11 @@ export function createRoomSettings(rooms: WorkshopRooms): Part {
             const now = rooms.getWeight();
             fill(
                 weight,
-                ...listWeights(now).map((one) =>
-                    make('option', { value: `${one.weight ?? ''}` }, one.text),
+                ...makeOptions(
+                    listWeights(now).map((one) => ({
+                        value: `${one.weight ?? ''}`,
+                        text: one.text,
+                    })),
                 ),
             );
             weight.value = `${now ?? ''}`;

@@ -2,7 +2,7 @@ import type { RoomChange } from '../net/roomChanges.ts';
 import { toRoomChange } from '../net/roomChanges.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import type { RoomChoice } from '../sim/dungeon.ts';
-import { createChangeDraft } from '../workshop/changeDraft.ts';
+import { createChangeDraft } from '../workshopKit/changeDraft.ts';
 
 /** Where the browser keeps the draft. */
 export const STORED_AS = 'entailorment-rooms';

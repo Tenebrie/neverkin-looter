@@ -1,4 +1,5 @@
 import type { Cell, RoomPiece, RoomPlan, Turns } from '../sim/roomPlan.ts';
+import type { Vec2 } from '../sim/world.ts';
 import {
     isCount,
     isName,
@@ -76,6 +77,8 @@ export type RoomControl =
     | { type: 'show'; shown: ShownRoom }
     /** Back to the entrance, with other monsters. */
     | { type: 'walk' }
+    /** Puts the player there, on the drawing area in cells, with fractions. Where nobody can stand, it does nothing. */
+    | { type: 'teleport'; position: Vec2 }
     | { type: 'wake' }
     | { type: 'sleep' };
 
@@ -230,6 +233,11 @@ export function parseRoomControl(data: unknown): RoomControl | undefined {
     if (!isRecord(value)) return undefined;
     const { type } = value;
     if (type === 'walk' || type === 'wake' || type === 'sleep') return { type };
+    if (type === 'teleport') {
+        if (!isRecord(value.position)) return undefined;
+        const { x, y } = value.position;
+        return isNumber(x) && isNumber(y) ? { type, position: { x, y } } : undefined;
+    }
     if (type !== 'show') return undefined;
     const shown = toShownRoom(value.shown);
     return shown && { type, shown };

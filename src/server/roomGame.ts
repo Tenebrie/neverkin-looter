@@ -5,7 +5,7 @@ import type { RiftRoom } from '../content/riftContent.ts';
 import { getMaxHealth, getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { isPlayer } from '../sim/content.ts';
-import { isInside } from '../sim/dungeon.ts';
+import { getCarvedPosition, isInside } from '../sim/dungeon.ts';
 import { removeEntities, spawnEntity } from '../sim/entities.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getExperienceAt } from '../sim/levels.ts';
@@ -14,7 +14,7 @@ import type { Rng } from '../sim/rng.ts';
 import { createRng } from '../sim/rng.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import type { Simulation } from '../sim/simulation.ts';
-import type { Actor, World } from '../sim/world.ts';
+import type { Actor, Vec2, World } from '../sim/world.ts';
 import type { Monitor } from './game.ts';
 import { createGame } from './game.ts';
 import { keepTicking } from './gameClock.ts';
@@ -30,6 +30,9 @@ export type GenerateRoom = (
     drawn: { plan: RoomPlan; at: ShownRoom['at']; space: number },
     level: number,
 ) => RiftRoom | undefined;
+
+/** How far someone may be pushed, in metres, by what they only touch. */
+const TOUCH = 0.001;
 
 /** The game's content without a town, where monsters sleep until they are woken or hurt. */
 const toRoomContent = (content: Content, level: number): Content => ({
@@ -107,6 +110,22 @@ export function createRoomGame(
         settled = { world, room: now };
     };
 
+    /** Puts whoever walks there at a place on the drawing area, unless that is no floor, or something stands on it. */
+    const teleport = (simulation: Simulation, now: RiftRoom, at: Vec2) => {
+        const { world, interventions } = simulation;
+        // It is about the room as it is drawn now.
+        if (settled?.world !== world || settled.room !== now) settle(simulation, now);
+        const to = getCarvedPosition(now.dungeon.cell, at);
+        const ground = groundFor(world);
+        const free = ground.findSpot(to, 0);
+        if (!ground.isOpen(to) || Math.hypot(free.x - to.x, free.y - to.y) > TOUCH) return;
+        for (const player of listPlayers(world)) {
+            interventions.send(player, to);
+            // As when walking from the entrance.
+            if (player.health <= 0) interventions.restore(player);
+        }
+    };
+
     /** Brings the world up to what the page asked for. Before every tick, as players come and go, and die. */
     const prepare = () => {
         const { world } = game;
@@ -181,6 +200,9 @@ export function createRoomGame(
                         if (player.health < getMaxHealth(content, player))
                             simulation.interventions.restore(player);
                 });
+            } else if (asked.type === 'teleport') {
+                const now = room;
+                if (now) game.change((simulation) => teleport(simulation, now, asked.position));
             } else if (asked.type === 'wake') {
                 game.change(({ world }) => {
                     for (const monster of listMonsters(world)) monster.asleep = false;

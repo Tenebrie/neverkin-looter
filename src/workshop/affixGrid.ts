@@ -14,8 +14,8 @@ import {
     listPlaces,
     toTitle,
 } from './catalogue.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 
 const COVERAGE = {

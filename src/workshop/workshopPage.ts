@@ -1,6 +1,9 @@
-import { REPORT } from '../client/bindings.ts';
 import { createKeywordStack } from '../client/keywordStack.ts';
 import { content } from '../content/gameContent.ts';
+import type { WorkshopAnswers, WorkshopRequest } from '../net/workshopChanges.ts';
+import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
+import { createPageConnection } from '../workshopKit/pageConnection.ts';
+import { watchPageKeys } from '../workshopKit/pageKeys.ts';
 import { createAffixGrid } from './affixGrid.ts';
 import { createBalanceView } from './balanceView.ts';
 import { createBrowserView } from './browserView.ts';
@@ -8,17 +11,18 @@ import { createChangesView, listUnsent } from './changesView.ts';
 import { createDraft, STORED_AS } from './draft.ts';
 import { countIssues, createIssuesView } from './issuesView.ts';
 import { createKeywordsView } from './keywordsView.ts';
-import type { Part } from './pageParts.ts';
-import { fill, isField, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, isField, make } from '../workshopKit/pageParts.ts';
 import { createDraftUpgrade } from './oldDrafts.ts';
 import { rollAgain } from './previewPane.ts';
-import { createProblemReport } from './problemReport.ts';
+import { createProblemReport } from '../workshopKit/problemReport.ts';
+import { createTopBar } from '../workshopKit/topBar.ts';
 import { createTagsView } from './tagsView.ts';
 import type { View } from './workshopAddress.ts';
 import { formatAddress, parseAddress, VIEWS } from './workshopAddress.ts';
-import { createWorkshopConnection } from './workshopConnection.ts';
 import type { Workshop } from './workshopState.ts';
 import { createWorkshop } from './workshopState.ts';
+import '../workshopKit/workshopKit.css';
 import './workshop.css';
 
 // The item workshop: a page of its own to browse, check and edit items, affixes, tags and keywords. It never changes the
@@ -51,7 +55,8 @@ const getDepth = () => (history.state as { depth?: number } | null)?.depth ?? 0;
 
 let address = parseAddress(location.hash);
 const draft = createDraft(localStorage, () => refresh(), createDraftUpgrade(content));
-const workshop = createWorkshop(content, draft, createWorkshopConnection(), {
+const ask = createPageConnection<WorkshopRequest, WorkshopAnswers>(WORKSHOP_PATH);
+const workshop = createWorkshop(content, draft, ask, {
     getAddress: () => address,
     go(to, replace) {
         address = to;
@@ -66,18 +71,15 @@ const workshop = createWorkshop(content, draft, createWorkshopConnection(), {
 createKeywordStack(document.body, () => workshop.drafted.content);
 const tabs = make('nav', { className: 'tabs' });
 const host = make('div', { className: 'view' });
-const said = make('p', { className: 'said', attributes: { 'aria-live': 'polite' } });
+const top = createTopBar({ workshop: 'items', parts: [tabs] });
 const problems = createProblemReport(
     {
         listDraft: () => draft.list(),
         send: (report) => workshop.ask({ type: 'report', ...report }),
     },
-    (text) => (said.textContent = text),
+    top.say,
 );
-document.body.append(
-    make('header', { className: 'top' }, make('strong', {}, 'Item workshop'), tabs, said),
-    host,
-);
+document.body.append(top.element, host);
 
 let shown: { view: View; part: Part } | undefined;
 
@@ -139,13 +141,9 @@ function goBack(target: EventTarget | null): void {
     } else if (getDepth() > 0) history.back();
 }
 
+watchPageKeys({ steps: draft, onReport: () => problems.start() });
 window.addEventListener('keydown', (event) => {
     const { key, target } = event;
-    if (event.code === REPORT.code) {
-        event.preventDefault();
-        if (!event.repeat) problems.start();
-        return;
-    }
     const isSearch = target instanceof HTMLInputElement && target.type === 'search';
     if (key === 'Escape') {
         event.preventDefault();
@@ -156,19 +154,8 @@ window.addEventListener('keydown', (event) => {
         event.preventDefault();
         return moveBy(step);
     }
-    if (isField(target)) return;
-    const isCommand = event.ctrlKey || event.metaKey;
-    if (key === 'z' && isCommand && !event.shiftKey) {
-        event.preventDefault();
-        draft.undo();
-    } else if (isCommand || event.altKey) return;
-    else if (key === '/') {
-        const search = host.querySelector<HTMLInputElement>('input[type=search]');
-        if (!search) return;
-        event.preventDefault();
-        search.focus();
-        search.select();
-    } else if (key === 'r' && host.querySelector('.preview')) rollAgain(workshop);
+    if (isField(target) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (key === 'r' && host.querySelector('.preview')) rollAgain(workshop);
 });
 
 // Our own links change what is shown without loading the page, as a step to go back from.

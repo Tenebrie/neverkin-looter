@@ -1,6 +1,6 @@
 import { content } from '../../content/gameContent.ts';
 import { getAffixDef } from '../../sim/affixes.ts';
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import type { BarRow } from '../charts/barCharts.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
 import { makeFigure } from '../charts/chartParts.ts';

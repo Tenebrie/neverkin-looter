@@ -1,8 +1,6 @@
+import { WORKSHOP_PAGES } from '../workshopPages.ts';
 import { openPage } from './openPage.ts';
 import { definePageCommand } from './pageCommand.ts';
-
-/** Where the rift workshop is, a page of its own, see `src/riftWorkshop`. */
-const RIFTS_ADDRESS = '/rifts';
 
 export const riftWorkshopCommand = definePageCommand({
     name: 'riftworkshop',
@@ -12,7 +10,7 @@ export const riftWorkshopCommand = definePageCommand({
     ],
     examples: ['riftworkshop'],
     run() {
-        openPage(RIFTS_ADDRESS);
+        openPage(WORKSHOP_PAGES.rifts.address);
         return 'Opened the rift workshop in a new tab';
     },
 });

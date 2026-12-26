@@ -1,14 +1,17 @@
-import { REPORT } from '../client/bindings.ts';
 import { places } from '../content/allPlaces.ts';
 import { rooms as gameRooms } from '../content/allRooms.ts';
 import { content } from '../content/gameContent.ts';
 import type { RoomAnswers, RoomRequest } from '../net/roomChanges.ts';
 import { getRoomTitle, RIFTS_PATH } from '../net/roomChanges.ts';
-import { isField, make } from '../workshop/pageParts.ts';
-import { createProblemReport } from '../workshop/problemReport.ts';
-import { createPageConnection } from '../workshop/workshopConnection.ts';
+import { makeLabelled, makeSelect } from '../workshopKit/fields.ts';
+import { isBoxOpen, watchPageKeys } from '../workshopKit/pageKeys.ts';
+import { isField, make } from '../workshopKit/pageParts.ts';
+import { createProblemReport } from '../workshopKit/problemReport.ts';
+import { createPageConnection } from '../workshopKit/pageConnection.ts';
+import { createTopBar } from '../workshopKit/topBar.ts';
 import { toPlan } from './drawingPlan.ts';
 import { createGamePane } from './gamePane.ts';
+import { isTeleportKey } from './gameKeys.ts';
 import { createPalette } from './palette.ts';
 import { createPlanPane } from './planPane.ts';
 import { createRoomDraft, forgetOldDraft, STORED_AS } from './roomDraft.ts';
@@ -16,6 +19,7 @@ import { createSendBox } from './sendBox.ts';
 import { createTextBox } from './textBox.ts';
 import type { RoomAddress } from './workshopRooms.ts';
 import { createWorkshopRooms } from './workshopRooms.ts';
+import '../workshopKit/workshopKit.css';
 import './riftWorkshop.css';
 
 // The rift workshop: a page of its own to draw rooms for rifts, and to walk in them in the game beside the drawing. It
@@ -37,87 +41,61 @@ const rooms = createWorkshopRooms({ places, rooms: gameRooms }, draft, {
     },
 });
 
-const said = make('span', { className: 'note said', attributes: { 'aria-live': 'polite' } });
-const say = (text: string) => (said.textContent = text);
+const place = makeSelect(
+    Object.keys(places).map((value) => ({ value, text: getRoomTitle(value) })),
+    rooms.openPlace,
+);
+const top = createTopBar({
+    workshop: 'rifts',
+    parts: [makeLabelled('Place', place)],
+    steps: rooms,
+    onSend: () => sendBox.open(),
+});
 const problems = createProblemReport(
     { listDraft: () => draft.list(), send: (report) => ask({ type: 'report', ...report }) },
-    say,
+    top.say,
 );
 
 const game = createGamePane(content, rooms);
 const plan = createPlanPane(rooms, {
     onLook: () => palette.refresh(),
+    onTeleport: (to) => game.teleport(to),
     onEdit: (drawing) => game.show(drawing, plan.editor.isDragging),
     onText: () => textBox.open(toPlan(plan.editor.drawing, rooms.getPlan().turns).plan.plan),
 });
 const palette = createPalette(rooms, plan.editor, plan.take);
 const textBox = createTextBox();
-const sendBox = createSendBox(rooms, async (note, changes) => {
-    const { name } = await ask({ type: 'send', note, changes });
-    if (name === null) throw new Error('The server couldn’t write the files');
-    return name;
-});
+const sendBox = createSendBox(rooms, (note, changes) => ask({ type: 'send', note, changes }));
 
-const place = make(
-    'select',
-    { onchange: () => rooms.openPlace(place.value) },
-    ...Object.keys(places).map((value) => make('option', { value }, getRoomTitle(value))),
-);
-const undo = make('button', { type: 'button', onclick: () => rooms.undo() }, 'Undo');
-const redo = make('button', { type: 'button', onclick: () => rooms.redo() }, 'Redo');
-const send = make(
-    'button',
-    { type: 'button', className: 'main', onclick: () => sendBox.open() },
-    'Send to Claude',
-);
 document.body.append(
+    top.element,
     make(
-        'header',
-        {},
-        make('h1', {}, 'Rift workshop'),
-        said,
-        make('span', { className: 'grow' }),
-        make('label', {}, 'Place', place),
-        undo,
-        redo,
-        send,
+        'div',
+        { className: 'view' },
+        make('main', { className: 'rift-workshop' }, palette.element, plan.element, game.element),
     ),
-    palette.element,
-    plan.element,
-    game.element,
     textBox.element,
     sendBox.element,
 );
 
 function refresh(): void {
     place.value = rooms.getPlaceName();
-    undo.disabled = !draft.canUndo;
-    redo.disabled = !draft.canRedo;
+    top.refresh();
     plan.refresh();
     palette.refresh();
     sendBox.refresh();
     document.title = `${getRoomTitle(rooms.getOpen())} · Rift workshop`;
 }
 
+watchPageKeys({ steps: rooms, onReport: () => problems.start() });
 window.addEventListener('keydown', (event) => {
     const { key, target } = event;
-    if (event.code === REPORT.code) {
-        event.preventDefault();
-        if (!event.repeat) problems.start();
-        return;
-    }
-    if (isField(target) || document.querySelector('dialog[open]')) return;
-    const isCommand = event.ctrlKey || event.metaKey;
-    const letter = key.toLowerCase();
-    if (isCommand && (letter === 'z' || letter === 'y')) {
-        event.preventDefault();
-        if (letter === 'y' || event.shiftKey) rooms.redo();
-        else rooms.undo();
-    } else if (isCommand || event.altKey) return;
-    else if (key === '1') plan.editor.setTool('draw');
+    if (isField(target) || isBoxOpen() || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (key === '1') plan.editor.setTool('draw');
     else if (key === '2') plan.editor.setTool('place');
     else if (key === 'Escape') plan.editor.drop();
     else if (key === 'Delete' || key === 'Backspace') plan.editor.removePicked();
+    else if (isTeleportKey(event) && !event.repeat) plan.teleport();
 });
 window.addEventListener('hashchange', refresh);
 // Another tab of this page has the same draft.
@@ -130,9 +108,9 @@ document.body.dataset.ready = 'true';
 ask({ type: 'hello' }).then(
     ({ game: played }) => {
         if (forgetOldDraft(draft, localStorage, played))
-            say('The game has changed since, so your draft is gone. Undo brings it back.');
+            top.say('The game has changed since, so your draft is gone. Undo brings it back.');
     },
-    (error: unknown) => say(`${(error as Error).message}.`),
+    (error: unknown) => top.say(`${(error as Error).message}.`),
 );
 // One that was being written when the page reloaded goes on, with a new picture.
 if (problems.hasDraft) problems.start();

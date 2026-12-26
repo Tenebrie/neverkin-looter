@@ -322,7 +322,12 @@ export function createSession(
             previousPose.position.y += y;
             offset.x -= x;
             offset.y -= y;
-            if (Math.hypot(offset.x, offset.y) > TELEPORT_DISTANCE) offset.x = offset.y = 0;
+            // Also a short way, if that was no walk.
+            const isTaken = snapshot.events.some(
+                ({ event }) => event.type === 'travel' && isOwn(event.actor),
+            );
+            if (isTaken || Math.hypot(offset.x, offset.y) > TELEPORT_DISTANCE)
+                offset.x = offset.y = 0;
         } else {
             previousPose = poseOf(own);
         }

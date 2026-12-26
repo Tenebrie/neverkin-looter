@@ -1,19 +1,12 @@
 import { DRAWING_SPACE } from '../net/roomChanges.ts';
 import type { Cell } from '../sim/roomPlan.ts';
-import type { TilesetDef } from '../sim/tileset.ts';
 import type { Area, Drawing, Thing } from './drawing.ts';
 import { canBeFloor, canResize, isFloor, listCells } from './drawing.ts';
-import { ICON_GRID, MARK_LOOKS, PIECE_COLOR } from './tileIcons.ts';
+import { PLAN_COLORS, THING_COLORS } from './planColors.ts';
+import type { PlanSpot } from './planView.ts';
+import { ICON_GRID, MARK_LOOKS } from './tileIcons.ts';
 
 // How the plan looks, from above.
-
-/** Where the drawing area is on the canvas, in pixels of the page. */
-export interface PlanSpot {
-    left: number;
-    top: number;
-    /** How large a cell is. */
-    cell: number;
-}
 
 /** What is being drawn or about to be. */
 export type Outline =
@@ -27,42 +20,14 @@ export interface PlanScene {
     /** By its place in `things`. */
     picked: number | undefined;
     outline: Outline | undefined;
-    colors: PlanColors;
+    /** Where the drawing area lies, see `placePlan`. */
+    spot: PlanSpot;
 }
 
-export interface PlanColors {
-    floor: readonly [string, string];
-    wall: string;
-}
-
-const [SIDE_ROOM, TOP_ROOM] = [24, 28];
-const [WHITE, ERASER, WRONG] = ['#fff', '#ff7a5877', '#ff7a5899'];
 /** How many metres a cell has. */
 const CELL_METRES = 2;
 /** The side of the handles at the corners of what can be resized, in pixels. */
 const HANDLE = 10;
-
-const toColor = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
-
-/** The colours of a place, from the ground and the walls that it has in the game. */
-export const getPlanColors = ({ ground, walls }: TilesetDef): PlanColors => ({
-    floor: [toColor(ground.slabs.colors[1]), toColor(ground.slabs.colors[0])],
-    wall: toColor(walls.shade),
-});
-
-/** The largest place for the drawing area on a canvas of this size, in whole pixels, so that all cells are alike. */
-export function fitPlan(width: number, height: number): PlanSpot {
-    const cell = Math.max(
-        4,
-        Math.floor(Math.min(width - SIDE_ROOM, height - TOP_ROOM) / DRAWING_SPACE),
-    );
-    const side = cell * DRAWING_SPACE;
-    return {
-        cell,
-        left: Math.floor((width - side) / 2),
-        top: Math.floor((height - side) / 2),
-    };
-}
 
 /** How large an area is in the game. */
 export const describeSize = ({ columns, rows }: Area): string =>
@@ -121,8 +86,7 @@ function paintThing(pen: CanvasRenderingContext2D, thing: Thing, cell: number): 
 export function paintPlan(canvas: HTMLCanvasElement, ratio: number, scene: PlanScene): void {
     const pen = canvas.getContext('2d');
     if (!pen) return;
-    const { drawing, marked, picked, outline, colors } = scene;
-    const spot = fitPlan(canvas.width / ratio, canvas.height / ratio);
+    const { drawing, marked, picked, outline, spot } = scene;
     const { cell } = spot;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     pen.clearRect(0, 0, canvas.width, canvas.height);
@@ -132,18 +96,18 @@ export function paintPlan(canvas: HTMLCanvasElement, ratio: number, scene: PlanS
         pen.fillRect(column * cell, row * cell, cell, cell);
     };
     const side = cell * DRAWING_SPACE;
-    pen.fillStyle = '#17132a';
+    pen.fillStyle = PLAN_COLORS.area;
     pen.fillRect(0, 0, side, side);
     const isNextToFloor = (column: number, row: number) =>
         [-1, 0, 1].some((x) => [-1, 0, 1].some((y) => isFloor(drawing, column + x, row + y)));
     for (let row = 0; row < DRAWING_SPACE; row++)
         for (let column = 0; column < DRAWING_SPACE; column++)
             if (isFloor(drawing, column, row))
-                fillCell({ column, row }, colors.floor[(column + row) % 2 === 0 ? 1 : 0]);
-            else if (isNextToFloor(column, row)) fillCell({ column, row }, colors.wall);
-    for (const one of marked) fillCell(one, WRONG);
+                fillCell({ column, row }, PLAN_COLORS.floor[(column + row) % 2 === 0 ? 1 : 0]);
+            else if (isNextToFloor(column, row)) fillCell({ column, row }, PLAN_COLORS.wall);
+    for (const one of marked) fillCell(one, PLAN_COLORS.wrong);
 
-    pen.strokeStyle = '#ffffff0f';
+    pen.strokeStyle = PLAN_COLORS.lines;
     pen.lineWidth = 1;
     pen.beginPath();
     for (let at = 0; at <= DRAWING_SPACE; at++) {
@@ -156,11 +120,11 @@ export function paintPlan(canvas: HTMLCanvasElement, ratio: number, scene: PlanS
 
     let groups = 0;
     for (const thing of drawing.things) {
-        pen.fillStyle = thing.kind === 'piece' ? PIECE_COLOR : MARK_LOOKS[thing.kind].color;
+        pen.fillStyle = THING_COLORS[thing.kind];
         paintThing(pen, thing, cell);
         if (thing.kind !== 'group') continue;
-        pen.fillStyle = '#2b0f16';
-        pen.font = `700 ${cell * 0.58}px system-ui, sans-serif`;
+        pen.fillStyle = PLAN_COLORS.number;
+        pen.font = `700 ${cell * 0.58}px 'Source Sans 3', system-ui, sans-serif`;
         pen.textAlign = 'center';
         pen.textBaseline = 'middle';
         pen.fillText(`${++groups}`, (thing.column + 0.5) * cell, (thing.row + 0.54) * cell);
@@ -169,28 +133,29 @@ export function paintPlan(canvas: HTMLCanvasElement, ratio: number, scene: PlanS
     const thing = picked === undefined ? undefined : drawing.things[picked];
     if (thing) {
         const { column, row, columns, rows } = thing;
-        pen.strokeStyle = WHITE;
+        pen.strokeStyle = PLAN_COLORS.picked;
         pen.lineWidth = 2;
         pen.setLineDash([5, 4]);
         pen.strokeRect(column * cell, row * cell, columns * cell, rows * cell);
         pen.setLineDash([]);
-        pen.fillStyle = WHITE;
+        pen.fillStyle = PLAN_COLORS.picked;
         if (canResize(thing))
             for (const { x, y } of listCorners(thing))
                 pen.fillRect(x * cell - HANDLE / 2, y * cell - HANDLE / 2, HANDLE, HANDLE);
     }
 
     if (outline?.type === 'area') {
-        for (const one of outline.cells) fillCell(one, outline.erases ? ERASER : '#ffffff55');
+        for (const one of outline.cells)
+            fillCell(one, outline.erases ? PLAN_COLORS.erasedCells : PLAN_COLORS.drawn);
         const { column, row } = outline.area;
-        pen.font = "600 14px 'Avenir Next', system-ui, sans-serif";
+        pen.font = "600 14px 'Source Sans 3', system-ui, sans-serif";
         pen.textAlign = 'left';
         pen.textBaseline = 'bottom';
-        pen.fillStyle = WHITE;
+        pen.fillStyle = PLAN_COLORS.picked;
         pen.fillText(describeSize(outline.area), column * cell, row * cell - 5);
     } else if (outline && canBeFloor(outline.cell)) {
         const { column, row } = outline.cell;
-        pen.strokeStyle = outline.erases ? '#ff9d7a' : WHITE;
+        pen.strokeStyle = outline.erases ? PLAN_COLORS.erased : PLAN_COLORS.picked;
         pen.lineWidth = 1.5;
         pen.strokeRect(column * cell, row * cell, cell, cell);
     }

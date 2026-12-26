@@ -485,6 +485,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The page asks over plain http whether the server is there, and only then opens its WebSocket.** Firefox holds back
   each WebSocket after a failed one for longer than the last, so a tab that waited for two minutes came back
   half a minute late.
+- **Every workshop is made of the same kit,** `src/workshopKit`, which knows none of them. `workshopKit.css` has all colours
+  and sizes as custom properties, plain elements and the shared parts, and a workshop's own styles only what no other has. A
+  mockup of a workshop settles what is where, and never how it looks. Something moves into the kit once a second workshop needs
+  it. The list of workshops is `src/client/workshopPages.ts`, outside the kit, as the terminal needs it too and the game uses
+  nothing of the workshops.
 - **The rift workshop keeps floor cell by cell,** and things apart from it, in `drawing.ts`. Shapes and the brush only say
   which cells to paint, so they need not be told apart later. Only `drawingPlan.ts` knows the characters of a
   `RoomPlan`. Turning goes through the game's `turnRoom`, and what is wrong comes from `parseRoom`, so the page and the
@@ -493,6 +498,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   private world, see `roomGame.ts`, with the content of the game but no town. It lasts as long as the page's connection
   to `/rifts/control`, and is never saved. The room lies in a square as large as the whole drawing area, so nothing
   in the world moves as the drawing grows, and whoever walks there stays where they are.
+- **One function says where the drawing lies,** `placePlan` in `planView.ts`, for the picture and the pointer alike, so moving the
+  view can't make them disagree.
+- **Keys go to the window that they are for,** whichever of the page and the game in its frame has the focus, see `gameKeys.ts`.
+  Each only hears of its own, so one passes them on to the other.
 - **Rooms go back into the code by a script,** `npm run rooms:apply`, which only touches what is about them, so comments in
   those files stay. It refuses all of what was sent if any of it has a problem, or the code has changed since.
   `allRooms.ts` gives each room its name, whether or not a place has it.

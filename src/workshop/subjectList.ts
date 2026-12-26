@@ -16,8 +16,8 @@ import {
 } from './catalogue.ts';
 import { isOwnFamily } from './affixFamilies.ts';
 import { listLinesOf } from './applyDraft.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { ListedType } from './subjectParts.ts';
 import { getMark, makeThumbnail, viewOf } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';

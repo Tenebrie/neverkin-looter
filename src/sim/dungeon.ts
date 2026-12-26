@@ -567,6 +567,10 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     };
 }
 
+/** Where a place on the drawing area is in the world that `carveRoom` makes of it. In cells, with fractions. */
+export const getCarvedPosition = (cell: number, { x, y }: Vec2): Vec2 =>
+    toWorld(cell, x + MARGIN, y + MARGIN);
+
 /** Whether a cell of `Dungeon.rows` is floor, whatever stands on it, rather than wall. */
 export const isGround = (value: string | undefined): boolean =>
     value === '.' || value === 'o' || value === 'x';

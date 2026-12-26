@@ -1,11 +1,14 @@
 import { ROOM_GAME_PARAM } from '../net/roomChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { getHighestLevel } from '../sim/levels.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { make } from '../workshop/pageParts.ts';
+import { makeLabelled, makeSelect } from '../workshopKit/fields.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { make, makeButton } from '../workshopKit/pageParts.ts';
 import type { Drawing } from './drawing.ts';
 import { toPlan } from './drawingPlan.ts';
 import { createGameControl } from './gameControl.ts';
+import { handMovesToGame } from './gameKeys.ts';
+import type { Point } from './planEditor.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
 /** Where the browser keeps who walks there. */
@@ -26,7 +29,11 @@ const listLevels = (highest: number) => Array.from({ length: highest }, (_, at) 
 export function createGamePane(
     content: Pick<Content, 'classes' | 'levels' | 'rift'>,
     rooms: WorkshopRooms,
-): Part & { show: (drawing: Drawing, isDrawing: boolean) => void } {
+): Part & {
+    show: (drawing: Drawing, isDrawing: boolean) => void;
+    /** Puts the character at a place on the drawing, which leaves the focus where it is. */
+    teleport: (to: Point) => void;
+} {
     const id = [...crypto.getRandomValues(new Uint32Array(2))].map((n) => n.toString(36)).join('-');
     const params = new URLSearchParams(location.search);
     params.set(ROOM_GAME_PARAM, id);
@@ -51,31 +58,20 @@ export function createGamePane(
         wake.setAttribute('aria-pressed', `${areAwake}`);
     });
     const enter = () => frame.contentWindow?.focus();
-    const walk = make(
-        'button',
-        {
-            ...{ type: 'button', className: 'main' },
-            onclick() {
-                control.tell({ type: 'walk' });
-                enter();
-            },
-        },
-        'Walk here',
-    );
-    const wake = make(
-        'button',
-        {
-            ...{ type: 'button', className: 'wake', ariaPressed: 'false' },
-            onclick() {
-                control.tell({ type: areAwake ? 'sleep' : 'wake' });
-                enter();
-            },
-        },
+    const walk = makeButton('Walk here', () => {
+        control.tell({ type: 'walk' });
+        enter();
+    });
+    const wake = makeButton(
         'Wake the monsters',
+        () => {
+            control.tell({ type: areAwake ? 'sleep' : 'wake' });
+            enter();
+        },
+        { className: 'wake', ariaPressed: 'false' },
     );
+    handMovesToGame(frame);
 
-    const makeSelect = (options: readonly { value: string; text: string }[]) =>
-        make('select', {}, ...options.map(({ value, text }) => make('option', { value }, text)));
     const makeLevels = (highest: number) =>
         makeSelect(listLevels(highest).map((value) => ({ value, text: value })));
     const kind = makeSelect(
@@ -120,21 +116,27 @@ export function createGamePane(
 
     return {
         element: make(
-            'section',
-            { className: 'play' },
+            'div',
+            { className: 'panel' },
             make(
                 'div',
                 { className: 'bar' },
                 walk,
                 wake,
-                make('span', { className: 'grow' }),
-                make('label', {}, 'Class', kind),
-                make('label', {}, 'Level', level),
-                make('label', {}, 'Rift level', riftLevel),
+                make(
+                    'div',
+                    { className: 'walker' },
+                    makeLabelled('Class', kind),
+                    makeLabelled('Level', level),
+                    makeLabelled('Rift level', riftLevel),
+                ),
             ),
             stage,
         ),
         show,
+        teleport({ x, y }) {
+            if (empty.hidden) control.tell({ type: 'teleport', position: { x, y } });
+        },
         refresh() {
             if (last) show(last, false);
         },

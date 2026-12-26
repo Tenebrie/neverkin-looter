@@ -1,4 +1,4 @@
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import type { Format } from '../charts/chartParts.ts';
 import type { Build } from '../expectedCurve.ts';
 import type { MeasuredPlayer, Measurements } from '../measurements.ts';

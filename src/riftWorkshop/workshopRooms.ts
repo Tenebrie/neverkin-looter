@@ -2,7 +2,7 @@ import type { RoomAnswers, RoomChange, RoomRequest } from '../net/roomChanges.ts
 import type { PlaceDef } from '../content/definePlace.ts';
 import type { RoomChoice } from '../sim/dungeon.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
-import type { AskServer } from '../workshop/workshopConnection.ts';
+import type { AskServer } from '../workshopKit/pageConnection.ts';
 import type { Drawing } from './drawing.ts';
 import { emptyDrawing, settle } from './drawing.ts';
 import { fromPlan, toPlan } from './drawingPlan.ts';
@@ -172,6 +172,12 @@ export function createWorkshopRooms(
         },
         undo: (): void => travel(() => draft.undo()),
         redo: (): void => travel(() => draft.redo()),
+        get canUndo() {
+            return draft.canUndo;
+        },
+        get canRedo() {
+            return draft.canRedo;
+        },
         /** What the place would choose from, with the draft applied. */
         listChoices(): RoomChoice[] {
             const rooms = getRooms();

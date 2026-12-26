@@ -1,6 +1,4 @@
 import { getServerAddress } from '../client/serverAddress.ts';
-import type { WorkshopAnswers, WorkshopRequest } from '../net/workshopChanges.ts';
-import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
 
 /** How long the server may take for an answer. */
 const PATIENCE_MS = 10_000;
@@ -12,11 +10,9 @@ export type AskServer<Request extends { type: string; id: number }, Answers> = <
     request: Omit<Extract<Request, { type: Type }>, 'id'> & { type: Type },
 ) => Promise<Answers[Type]>;
 
-export type Ask = AskServer<WorkshopRequest, WorkshopAnswers>;
-
 /**
- * The way of a page that is a tool to the game's server, at a path of its own. It is only connected while something is asked, as the server may
- * restart at any time while someone works on the game.
+ * The way of a page that is a tool to the game's server, at a path of its own. It is only connected while something is
+ * asked, as the server may restart at any time while someone works on the game.
  */
 export function createPageConnection<Request extends { type: string; id: number }, Answers>(
     path: string,
@@ -42,6 +38,3 @@ export function createPageConnection<Request extends { type: string; id: number 
             socket.addEventListener('close', fail);
         });
 }
-
-export const createWorkshopConnection = (): Ask =>
-    createPageConnection<WorkshopRequest, WorkshopAnswers>(WORKSHOP_PATH);

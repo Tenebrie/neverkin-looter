@@ -5,6 +5,8 @@ import type { ClassBodyDef, ClassDef, Content } from './content.ts';
 import { getActorDef, getActorDefOfKind } from './content.ts';
 import { canEverWear } from './monsterDrops.ts';
 import { createSimulation } from './simulation.ts';
+import { getSkillChoice } from './skillChoice.ts';
+import { isDodge } from './skills.ts';
 import { getStats } from './stats.ts';
 import { createWorld, spawnActor } from './world.ts';
 
@@ -62,6 +64,31 @@ describe('an actor of a class', () => {
         expect(getActorDef(content, large)).toMatchObject({ moveSpeed: 10, respawnTime: 1 });
         const tail = { name: 'Bow', icon: '', shape: ['#'], wornOn: 'tail' };
         expect([small, large].map((one) => canEverWear(content, one, tail))).toEqual([false, true]);
+    });
+
+    it('dodges as its body does, or as its class can, once its player chose that', () => {
+        const [roll, leap, vanish] = ['roll', 'leap', 'vanish'];
+        const { small, large } = content.bodies ?? {};
+        const { mage } = content.classes ?? {};
+        if (!small || !large || !mage) throw new Error('No bodies');
+        const dodging: Content = {
+            ...content,
+            bodies: { small: { ...small, dodge: roll }, large: { ...large, dodge: leap } },
+            classes: { mage: { ...mage, otherDodges: [vanish] } },
+        };
+        const kind = 'mage';
+        const getDodge = (body: string, chosen?: string) =>
+            getSkillChoice(dodging, {
+                ...{ kind, body, buffs: {} },
+                ...(chosen !== undefined && { chosenSkills: { dodge: chosen } }),
+            }).dodge;
+        expect(['small', 'large'].map((body) => getDodge(body))).toEqual([roll, leap]);
+        expect(['small', 'large'].map((body) => getDodge(body, vanish))).toEqual([vanish, vanish]);
+        // What another body can do is none of theirs, and nobody is left without a dodge.
+        expect(getDodge('small', leap)).toBe(roll);
+        const identity = { kind, body: 'small', buffs: {} };
+        const areDodges = [roll, vanish, leap].map((skill) => isDodge(dodging, identity, skill));
+        expect(areDodges).toEqual([true, true, false]);
     });
 
     it('is not taken for another of its class that shares its buffs and items', () => {

@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import { getDamageTaken, getMoveFactor } from '../sim/actorStats.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
+import { getSkillChoice, placeSkill } from '../sim/skillChoice.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -18,6 +19,7 @@ function ballroom(spots: readonly (readonly [number, number])[], kind = 'targetD
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const moire = spawnActor(world, content, 'dancer', STILL);
+    moire.chosenSkills = placeSkill(getSkillChoice(content, moire), 'glissade', 'dodge');
     moire.experience = getExperienceAt(content.levels, 3);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });

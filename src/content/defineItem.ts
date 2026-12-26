@@ -1,4 +1,5 @@
 import type { ClassBodyDef, FormDef, ItemDef, SlotDef } from '../sim/api.ts';
+import type { skills } from './allSkills.ts';
 import type { BaseStatLine } from './glossary.ts';
 import type { OwnTag } from './itemTags.ts';
 import type { FormName } from './allForms.ts';
@@ -26,9 +27,11 @@ export type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats' | 'weapon' | 'tags' |
 /** Defines a kind of item. */
 export const defineItem = (def: BaseItemDef) => def;
 
-/** Defines a body: what its owner can wear, and what it is like to be in. */
+/** Defines a body: what its owner can wear, how they dodge, and what it is like to be in. */
 export const defineBody = (
-    def: ClassBodyDef & { slots: readonly (SlotDef & { takes: Wearable })[] },
+    def: ClassBodyDef & { dodge: keyof typeof skills } & {
+        slots: readonly (SlotDef & { takes: Wearable })[];
+    },
 ) => def;
 
 /** Defines something that players can turn into. */

@@ -112,9 +112,11 @@ export function listVariationsInTurn(
 export const hasWeapon = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getWeaponsFor(content, actor, skill) !== undefined;
 
-/** Whether a skill is its user's dodge, in any variation. */
-export const isDodge = (content: Content, actor: Wielder, skill: SkillName): boolean =>
-    getListedOf(content, skill) === getActorDef(content, actor).dodge;
+/** Whether a skill is one of its user's dodges, in any variation. */
+export function isDodge(content: Content, actor: Wielder, skill: SkillName): boolean {
+    const { dodge, otherDodges = [] } = getActorDef(content, actor);
+    return [dodge, ...otherDodges].includes(getListedOf(content, skill));
+}
 
 /** How often a skill can be used before it cools down, and how long each time takes to come back. */
 export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>

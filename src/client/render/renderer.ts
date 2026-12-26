@@ -203,7 +203,7 @@ export const EFFECT_SECONDS = {
     /** As the Bloom leaves what it lived on. */
     spores: 1.2,
     /** A heavy blow on the ground, all around. */
-    slam: 0.7,
+    slam: 2.1,
     /** Bags that fly to the edge of its radius, and lie there for a moment. */
     strewn: 1.5,
     /** Thorny roots that shoot up out of the ground, and sink back. */

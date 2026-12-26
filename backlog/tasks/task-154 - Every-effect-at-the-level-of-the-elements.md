@@ -33,5 +33,6 @@ On the branch `ability-effects`, for the user to try:
 - **The World, House of Cards and Leech Bomb:** lights that spiral into the middle and leave starlight.
 - **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
 - **Pinning Spear:** a spear of light. It waits for the look of nature, which gives it its trail, and its two glows should be one.
+- **The ground slam:** chunks of stone and dirt, dust, and pieces of its element that burst out in curves with their own trails.
 
-Next: roots and thorns, which are solid cones, the ground slam, and the circle that Sapflow leaves on the ground.
+Next: roots and thorns, which are solid cones, and the circle that Sapflow leaves on the ground.

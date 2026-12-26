@@ -211,7 +211,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         impact: createImpact(stage, looks),
         blow: createImpact(stage, looks, true),
         death: createDeath(stage),
-        slam: createSlam(stage),
+        slam: createSlam(stage, looks),
         strewn: createStrewn(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),

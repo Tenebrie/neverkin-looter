@@ -2,6 +2,7 @@ import { createAbilities } from '../sim/abilities.ts';
 import { createCombat } from '../sim/combat.ts';
 import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
+import type { Ground } from '../sim/ground.ts';
 import type { Action } from '../sim/skills.ts';
 import type { Actor } from '../sim/world.ts';
 import { createWorld } from '../sim/world.ts';
@@ -10,7 +11,12 @@ import { createWorld } from '../sim/world.ts';
  * Plays out our own skills on a copy of what we see, so they look right at any lag. It only
  * produces events to show. Damage and healing come from the server.
  */
-export function createSkillPrediction(content: Content, show: (event: SimEvent) => void) {
+export function createSkillPrediction(
+    content: Content,
+    show: (event: SimEvent) => void,
+    /** Where walls are now, as the session knows them. */
+    getGround: () => Ground,
+) {
     const world = createWorld();
     /** Skill code holds on to actors while it waits, so each one must stay the same object. */
     const copies = new Map<number, Actor>();
@@ -19,7 +25,7 @@ export function createSkillPrediction(content: Content, show: (event: SimEvent) 
         if (event.type !== 'death' && !('unforeseen' in event)) show(event);
     };
     const ignore = () => {};
-    const combat = createCombat(content, world, { emit: showAllButDeaths });
+    const combat = createCombat(content, world, { emit: showAllButDeaths }, getGround);
     const abilities = createAbilities(
         content,
         world,

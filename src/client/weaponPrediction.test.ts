@@ -107,8 +107,12 @@ it.each([
             if (event.type === 'hit' && event.source === own.id)
                 amounts.push(Math.round(event.amount));
         };
-        const prediction = createSkillPrediction(content, (event) => note(event, predicted));
         const ground = createGroundSource(content)(world);
+        const prediction = createSkillPrediction(
+            content,
+            (event) => note(event, predicted),
+            () => ground,
+        );
         let player = receive(own, 0);
         const press = (slot: number) => [slot, ...Array.from({ length: 9 }, () => undefined)];
         // Something else in between, which must not take a turn.

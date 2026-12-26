@@ -47,7 +47,7 @@ export interface ItemContext {
     give(actor: Actor, buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
     take(actor: Actor, buff: BuffName, stacks?: number): void;
-    /** The wearer's opponents that touch a circle. */
+    /** The wearer's opponents that touch a circle and aren't behind a wall, as seen from its middle. */
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Those on the wearer's side that touch a circle, the wearer too. */
     friendsNear(point: Vec2, radius: number): Actor[];
@@ -70,7 +70,7 @@ export interface ItemContext {
         options?: { quiet?: boolean; defended?: boolean },
     ): void;
     /**
-     * Hits every opponent in a circle, and everyone sees an explosion there: in the item's theme or
+     * Hits every opponent that `opponentsNear` finds, and everyone sees an explosion there: in the item's theme or
      * else its main type's, and as the style says or else as its main type explodes.
      */
     explode(
@@ -152,7 +152,8 @@ export function createItemReactions(
                 const [x, y] = [actor.position.x - point.x, actor.position.y - point.y];
                 return Math.hypot(x, y) <= radius + getRadius(content, actor);
             });
-        const opponentsNear = (point: Vec2, radius: number) => near(point, radius, false);
+        const opponentsNear = (point: Vec2, radius: number) =>
+            near(point, radius, false).filter((actor) => combat().sees(point, actor));
         const damage = (
             target: Actor,
             amount: number,

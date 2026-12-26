@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildUpTo, giveBuff } from './buffs.ts';
 import type { CombatHost, Hit } from './combat.ts';
 import { createCombat } from './combat.ts';
+import { createGroundSource } from './ground.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -57,7 +58,12 @@ const content: Content = {
 function setUp(host: Partial<CombatHost> = {}) {
     const world = createWorld(1);
     const events: SimEvent[] = [];
-    const combat = createCombat(content, world, { emit: (event) => events.push(event), ...host });
+    const combat = createCombat(
+        content,
+        world,
+        { emit: (event) => events.push(event), ...host },
+        createGroundSource(content),
+    );
     const add = (kind: string, x = 0) => spawnActor(world, content, kind, { x, y: 0 });
     return { world, combat, events, add };
 }

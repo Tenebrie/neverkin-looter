@@ -1,6 +1,7 @@
 import type { Content } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
 import type { Tie } from '../../sim/ties.ts';
+import type { Ground } from '../../sim/ground.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { DamageNumber } from '../damageNumbers.ts';
@@ -22,14 +23,18 @@ import { createWarnings } from './warnings.ts';
  *
  * All times are in ticks, and may be between two ticks.
  */
-export function createViewBuilder(content: Content) {
+export function createViewBuilder(
+    content: Content,
+    /** Ends what flies at walls, see `Ground.findStop`. Leave it out where nobody shoots. */
+    findStop: Ground['findStop'] = (_, to) => to,
+) {
     let lastEffectId = 0;
     const createEffectId = () => ++lastEffectId;
 
     const hits = createRecentHits();
     const damage = createRecentDamage(content);
     const warnings = createWarnings(content, createEffectId);
-    const oneOffEffects = createOneOffEffects(content, hits, createEffectId);
+    const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const actorViews = createActorViews(content, hits);
 

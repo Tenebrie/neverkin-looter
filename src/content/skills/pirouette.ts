@@ -41,8 +41,8 @@ export const pirouette = definePlayerSkill({
         for (const tie of ctx.ties()) {
             const away = tie.ends.filter(({ actor }) => actor?.id !== user.id);
             for (const { position, actor } of away) {
-                if (actor && ctx.opponents(position, 0.1).includes(actor))
-                    pulled.set(actor.id, actor);
+                // The waltz is danced with an ally. All other ribbons hold on to enemies, also behind a wall.
+                if (actor && tie.kind !== 'waltz') pulled.set(actor.id, actor);
                 for (const target of findAlong(ctx, position, home, hits)) {
                     const before = cuts.get(target.id) ?? { target, amount: 0, next: cut };
                     cuts.set(target.id, {

@@ -11,7 +11,7 @@ import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
 import { createBuffEffects, decide } from './buffs.ts';
-import type { Disagreement } from './combat.ts';
+import type { CombatHost, Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
 import { getStats } from './stats.ts';
@@ -129,7 +129,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const attempt = createAttempt(host.onError);
     const hooks = createActorHooks(content, world, attempt);
     const credit = createKillCredit(world);
-    const combat = createCombat(content, world, {
+    const groundFor = createGroundSource(content);
+    const combatHost: CombatHost = {
         emit,
         onHit(actor, hit) {
             credit.note(actor.id, hit.source);
@@ -171,7 +172,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         onBreak: (id) => abilities.cancel(id),
         onPushed: (actor, by, seconds) => ties.drag(actor, by, seconds),
         onDisagreement: host.onDisagreement,
-    });
+    };
+    const combat = createCombat(content, world, combatHost, groundFor);
     const buffs = createBuffEffects(
         content,
         world,
@@ -204,7 +206,6 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         credit.forget(id);
         world.actors = world.actors.filter((actor) => actor.id !== id);
     };
-    const groundFor = createGroundSource(content);
     const vampirism = createVampirism(content, world, () => combat);
     const loot = createLoot(content, world, groundFor, emit);
     const drops = createMonsterDrops(content, world, loot);

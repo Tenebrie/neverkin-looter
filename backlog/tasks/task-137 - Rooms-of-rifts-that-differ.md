@@ -1,0 +1,45 @@
+---
+id: TASK-137
+title: 'Rooms of rifts that differ'
+status: Ideas
+assignee: []
+created_date: '2026-12-26T17:49:00Z'
+updated_date: '2026-12-26T17:49:00Z'
+labels: []
+milestone: m-1
+dependencies: []
+priority: medium
+type: feature
+ordinal: 58137
+workflow_history:
+  - at: '2026-12-26T17:49:00Z'
+    status: Ideas
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user finds the rooms of rifts pretty same-ey (2026-12-26). A proposal by a level designer agent, to be discussed with the user. Its numbers come from 400 seeds.
+
+Why they feel the same:
+
+- Half of all rooms on the way are round ones of 20 × 20 m or halls of 24 × 16 m, always of that size. The rest are boxes, most of them without pillars.
+- Everything is symmetrical, every passage is 4 m wide and leads to the middle of a room, and nothing forms a loop.
+- The path always holds the same fights in another order, at random spots, so a room never shapes its fight.
+
+Proposed first, in this order:
+
+1. Drawn room plans: an L, a cross, a ring around a block, a long quay, a room with bays. They are turned and mirrored, and mark where doors are and where groups of monsters stand. Passages have to end at the doors, rather than be dug to the middle, which is the real work.
+2. One landmark in every rift, such as a ship's bow through the wall.
+3. Loops between rooms a few steps apart, and one or two quiet rooms without a fight.
+
+Later: something to use in a fight, passages of different widths, and a set piece with waves.
+
+A place gives its plans, landmarks, quiet rooms and mix of passages as data, and the rest of the code never names it. `riftContent.ts` names the harbour today.
+
+To know:
+
+- By the camera's settings, players see about 13 m up the screen and 8 m down. Quills fly 9 m and spit 10 m, so those who shoot from below can't be seen.
+- Monsters don't begin a shot through a wall, but the agent found nothing that stops an attack at one. To be checked.
+- The user decides whether loops may let players skip fights, and whether walls stop attacks.
+<!-- SECTION:DESCRIPTION:END -->

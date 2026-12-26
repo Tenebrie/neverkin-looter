@@ -300,6 +300,8 @@ describe('poison', () => {
         monster.ailment.give('poisoned', 1e4);
         poisoned.update!(monster.buff());
         expect(monster.worn()).toBe(100);
+        // Whoever survives it all the same, as the target dummy, isn't killed again and again.
+        expect(monster.stacksOf('poisoned')).toBe(0);
         const player = createTarget({ isPlayer: true });
         player.ailment.give('poisoned', 1e4);
         poisoned.update!(player.buff());

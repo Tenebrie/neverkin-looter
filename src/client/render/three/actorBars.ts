@@ -43,8 +43,15 @@ export type BarView = Pick<
 };
 
 /** Whether there is anything to show: nobody wants to see a full bar over everyone. */
-export const hasBar = ({ health = 1, healthGhost = health, barrier = 1, meter }: BarView) =>
-    health > 0 && (Math.min(health, healthGhost) < 1 || barrier < 1 || meter !== undefined);
+export const hasBar = ({
+    health = 1,
+    healthGhost = health,
+    barrier = 1,
+    meter,
+    claimed = 0,
+}: BarView) =>
+    health > 0 &&
+    (Math.min(health, healthGhost) < 1 || barrier < 1 || meter !== undefined || claimed > 0);
 
 /**
  * The bars above everyone, all drawn at once, as each thing drawn on its own costs time in a crowd.

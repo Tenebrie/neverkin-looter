@@ -54,3 +54,10 @@ export function getClaimedHealth(content: Content, actor: Actor): number {
     );
     return Math.min(1, claimed / getMaxHealth(content, actor));
 }
+
+/** What makes someone special, such as an elite: the names of the buffs that stay, without what others did to them. */
+export const listModifiers = (content: Content, { buffs }: Pick<Actor, 'buffs'>): string[] =>
+    Object.keys(buffs)
+        .map((buff) => getBuffDef(content, buff))
+        .filter(({ seconds, breaksOutOf }) => seconds === undefined && !breaksOutOf)
+        .flatMap(({ name }) => name ?? []);

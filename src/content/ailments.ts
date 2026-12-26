@@ -4,7 +4,7 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 // buildup by the damage it deals, and once that is full, it breaks out. What harms is as strong as those who
 // filled it, each by their part, and always comes on top of what is already there. What takes away control waits
 // until it is over, and composure slows it. Life leaves something good on allies instead, at once. Players never
-// freeze or die of poison.
+// freeze, and poison wears them down but never takes all of their health at once.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
@@ -393,7 +393,11 @@ export const poisoned: BuffDef = {
         if (weakness < now) ctx.take('weakened', now - weakness);
         // Giving none still keeps it going.
         if (weakness > 0) ctx.give('weakened', Math.max(0, weakness - now));
-        if (share >= 100 && !ctx.isPlayer) ctx.wear(self.health, 'poisoned');
+        if (poison >= self.health && !ctx.isPlayer) {
+            ctx.wear(self.health, 'poisoned');
+            // It has done its work, also on whoever can't die of it.
+            ctx.take('poisoned');
+        }
     },
 };
 

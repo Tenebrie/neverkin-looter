@@ -1,7 +1,6 @@
 import { TICK_RATE } from '../sim/config.ts';
 import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
@@ -9,7 +8,7 @@ import { getOpenRiftLevel } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
-import { getClaimedHealth } from './buffMeters.ts';
+import { getClaimedHealth, listModifiers } from './buffMeters.ts';
 import { create } from './elements.ts';
 import { getDropName } from './dropLabels.ts';
 
@@ -177,12 +176,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showBoss(boss && getTitle(content, boss));
             if (boss) {
                 const health = boss.health / getMaxHealth(content, boss);
-                // Those that stay are what makes it special.
-                const names = Object.keys(boss.buffs)
-                    .map((name) => getBuffDef(content, name))
-                    .filter(({ seconds }) => seconds === undefined)
-                    .flatMap(({ name }) => name ?? []);
-                const line = names.join(' · ');
+                const line = listModifiers(content, boss).join(' · ');
                 if (modifiers.textContent !== line) modifiers.textContent = line;
                 const layers = layerBar(health, healthGhostOf(boss.id) ?? health);
                 setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);

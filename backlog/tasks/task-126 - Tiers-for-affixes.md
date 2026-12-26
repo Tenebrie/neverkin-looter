@@ -1,10 +1,10 @@
 ---
 id: TASK-126
 title: Tiers for affixes
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T04:35:00Z'
-updated_date: '2026-12-26T05:02:00Z'
+updated_date: '2026-12-26T06:41:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -17,6 +17,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T05:02:00Z'
     status: Acceptance
+  - at: '2026-12-26T06:41:00Z'
+    status: Done
 ---
 
 ## Description
@@ -34,10 +36,5 @@ Attack damage and spell power are never affixes: only bases of weapons give them
 
 Built, see `docs/itemDesign.md`: amounts have a new tier at every 5 item levels, each about 1.4 times the one below and half as likely. Holding Alt shows them in tooltips.
 
-Left to decide:
-
-- **How tiers are upgraded.**
-- **Tiers for percentages,** which have one or two today. The user goes over conditional affixes in their own pass.
-- **Whether bosses and elites drop better tiers.**
-- **Whether better tiers should be rarer or more common** than half as likely.
+What is left to decide is in TASK-127.
 <!-- SECTION:DESCRIPTION:END -->

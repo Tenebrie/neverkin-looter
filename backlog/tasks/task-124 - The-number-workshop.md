@@ -1,10 +1,10 @@
 ---
 id: TASK-124
 title: The number workshop
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T03:58:00Z'
-updated_date: '2026-12-26T03:58:00Z'
+updated_date: '2026-12-26T06:41:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,12 +14,14 @@ ordinal: 60600
 workflow_history:
   - at: '2026-12-26T03:58:00Z'
     status: Acceptance
+  - at: '2026-12-26T06:41:00Z'
+    status: Done
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Where the numbers get crunched: graphs of what players deal, wear and survive at each level, next to the curve that the user agreed on. `numberworkshop` in the terminal, or `/numbers`. Built on the branch `number-workshop`, which includes `hexdealer-kit`.
+Where the numbers get crunched: graphs of what players deal, wear and survive at each level, next to the curve that the user agreed on. `numberworkshop` in the terminal, or `/numbers`. 
 
 `npm run numbers` plays rifts and fights through and writes the file that the page shows. Three kinds of player for each class that is ready: one who wants attack damage, one who wants spell power, and one who wants both.
 

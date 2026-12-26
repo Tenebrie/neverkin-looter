@@ -1,10 +1,10 @@
 ---
 id: TASK-63
 title: Cards with their own mind, for the Hexdealer
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-23T01:13:38Z'
-updated_date: '2026-12-26T00:34:00Z'
+updated_date: '2026-12-26T06:41:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -15,6 +15,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-26T00:34:00Z'
     status: Acceptance
+  - at: '2026-12-26T06:41:00Z'
+    status: Done
 ---
 
 ## Description

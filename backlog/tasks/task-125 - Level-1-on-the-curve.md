@@ -1,10 +1,10 @@
 ---
 id: TASK-125
 title: Level 1 on the curve
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T04:35:00Z'
-updated_date: '2026-12-26T04:35:00Z'
+updated_date: '2026-12-26T06:41:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -15,12 +15,14 @@ ordinal: 60700
 workflow_history:
   - at: '2026-12-26T04:35:00Z'
     status: Acceptance
+  - at: '2026-12-26T06:41:00Z'
+    status: Done
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Classes, starting weapons and all builders and spenders deal at level 1 what the ideal numbers say. Built on the branch `level-one-numbers`. What came out is in `docs/balance.md`.
+Classes, starting weapons and all builders and spenders deal at level 1 what the ideal numbers say. What came out is in `docs/balance.md`.
 
 Players can also reach level 10 now, at the pace in `docs/progression.md`.
 

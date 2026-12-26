@@ -1,10 +1,10 @@
 ---
 id: TASK-123
 title: The Hexdealer’s kit
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T00:34:00Z'
-updated_date: '2026-12-26T02:18:00Z'
+updated_date: '2026-12-26T06:41:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -15,12 +15,14 @@ ordinal: 60500
 workflow_history:
   - at: '2026-12-26T00:34:00Z'
     status: Acceptance
+  - at: '2026-12-26T06:41:00Z'
+    status: Done
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-She deals the future, cheats a little, and walks away before it arrives. Approved by the user on 2026-12-26, and built on the branch `hexdealer-kit`. The user tried it ("feels quite good"), and the changes they asked for wait for their next playtest.
+She deals the future, cheats a little, and walks away before it arrives. Approved by the user on 2026-12-26. The user tried it ("feels quite good"), and the changes they asked for wait for their next playtest.
 
 Each card answers a question. The Tower hurts, Death feeds whoever hits those who are Withered, and The Moon keeps enemies away.
 

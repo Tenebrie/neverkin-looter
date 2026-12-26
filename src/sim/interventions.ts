@@ -11,6 +11,7 @@ import type { Item } from './items.ts';
 import type { Loot, NewItem } from './loot.ts';
 import { slide } from './movement.ts';
 import type { Rifts } from './rift.ts';
+import { getOpenRiftLevel } from './rift.ts';
 import { restockShops } from './shopStock.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -159,6 +160,16 @@ export function createInterventions(
 
         /** Gives every player new shelves, as when a boss dies. */
         restockShops: (): void => restockShops(content, world),
+
+        /**
+         * Opens rifts up to a level, or closes those above it, as if the boss of the level below was the last
+         * one killed. Returns the highest level that is open then.
+         */
+        unlockRifts(level: number): number {
+            world.openRiftLevel = level;
+            restockShops(content, world);
+            return getOpenRiftLevel(content, world);
+        },
 
         /** Gives a player scrap, or takes what they have of it. Returns how much they have then, if they can. */
         giveScrap(actor: Actor, amount: number): number | undefined {

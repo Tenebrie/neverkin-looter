@@ -24,6 +24,7 @@ import { scrapCommand } from './commands/scrapCommand.ts';
 import { skillCommand } from './commands/skillCommand.ts';
 import { spawnCommand } from './commands/spawnCommand.ts';
 import { teleportCommand } from './commands/teleportCommand.ts';
+import { unlockCommand } from './commands/unlockCommand.ts';
 import type { Command } from './defineCommand.ts';
 import type { WorldContext } from './worldContext.ts';
 
@@ -41,6 +42,7 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     levelCommand,
     experienceCommand,
     riftCommand,
+    unlockCommand,
     bossCommand,
     homeCommand,
     teleportCommand,

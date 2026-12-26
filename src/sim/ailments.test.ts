@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import type { AilmentContext, StrikeAmount } from './ailments.ts';
+import { createAilments } from './ailments.ts';
+import type { Attack } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -216,5 +219,95 @@ describe('damage types', () => {
         await run(TICK_RATE);
         expect(seen).toHaveLength(4);
         expect(seen[0]?.[1]).toBeCloseTo(0.25);
+    });
+});
+
+describe('what a damage type is told of a hit', () => {
+    /** Someone hits for 6 of one type. Returns what the type was told, and the engine that struck. */
+    function hit(hitterStats: ActorDef['stats'], targetKind: string, type: DamageType = 'cold') {
+        const contexts: AilmentContext[] = [];
+        const types = content.damageTypes!;
+        const listening: Content = {
+            ...content,
+            powerWorth: { spell: 0.5 },
+            actors: { ...content.actors, hitter: { ...hero, stats: hitterStats ?? {} } },
+            damageTypes: {
+                ...types,
+                [type]: { ...types[type], onHit: (ctx: AilmentContext) => contexts.push(ctx) },
+            },
+        };
+        const world = createWorld(1);
+        const hitter = spawnActor(world, listening, 'hitter', { x: 10, y: 10 });
+        const target = spawnActor(world, listening, targetKind, { x: 12, y: 10 });
+        const events: SimEvent[] = [];
+        const attacks: Attack[] = [];
+        const combat = { attack: (attack: Attack) => attacks.push(attack) };
+        const ailments = createAilments(
+            listening,
+            world,
+            () => combat as never,
+            (event) => events.push(event),
+            (action) => action(),
+        );
+        ailments.hit(target, hitter.id, { [type]: { amount: 6, share: 1 } });
+        const [ctx] = contexts;
+        if (!ctx) throw new Error('It was told nothing');
+        const add = (x: number, y: number) => spawnActor(world, listening, 'dummy', { x, y });
+        return { ctx, hitter, target, add, events, attacks };
+    }
+
+    it('says whether a player was hit, whom statuses spare', () => {
+        expect(hit({}, 'dummy').ctx.isPlayer).toBe(false);
+        expect(hit({}, 'hero').ctx.isPlayer).toBe(true);
+    });
+
+    it('makes a status stronger by the stat of its own type', () => {
+        const stats = { coldStatus: 0.5, fireStatus: 2 };
+        expect(hit(stats, 'dummy').ctx.statusPower).toBe(1.5);
+        expect(hit(stats, 'dummy', 'fire').ctx.statusPower).toBe(3);
+        expect(hit(stats, 'dummy', 'nature').ctx.statusPower).toBe(1);
+        expect(hit(stats, 'dummy', 'life').ctx.statusPower).toBe(1);
+    });
+
+    it('measures a hit by whichever power is worth more', () => {
+        // Each point of spell power is worth half.
+        expect(hit({ attackDamage: 3, spellPower: 8 }, 'dummy').ctx.strength).toBeCloseTo(6 / 4);
+        expect(hit({ attackDamage: 3, spellPower: 4 }, 'dummy').ctx.strength).toBeCloseTo(6 / 3);
+    });
+
+    const all: StrikeAmount = { target: 10, nearby: 20, jumps: 0.5 };
+    const listStruck = (attacks: readonly Attack[]) =>
+        attacks.map(({ target, amount }) => [target.id, amount]);
+
+    it('strikes the living around the target, whichever way they are, as far as its circle touches them', () => {
+        const { ctx, target, add, attacks } = hit({}, 'dummy');
+        // Their radius is 0.5.
+        const near = [add(12, 12.4), add(12, 7.6), add(14.4, 10), add(9.6, 10)];
+        add(12, 12.6);
+        add(12, 7.4);
+        add(12, 11).health = 0;
+        ctx.strike(2, all);
+        expect(listStruck(attacks)).toEqual([
+            [target.id, 5],
+            ...near.map(({ id }) => [id, (20 * 0.5) / 4]),
+        ]);
+    });
+
+    it('strikes only the target when nothing of it jumps', () => {
+        const { ctx, target, add, attacks } = hit({}, 'dummy');
+        add(12, 11);
+        ctx.strike(2, { ...all, jumps: 0 });
+        expect(listStruck(attacks)).toEqual([[target.id, 10]]);
+    });
+
+    it('shows a strike where it lands, and a smaller one on each that it jumps to', () => {
+        const { ctx, hitter, add, events } = hit({}, 'dummy');
+        add(12, 11);
+        ctx.strike(2, all);
+        const by = { type: 'explosion', source: hitter.id, kind: 'hitter', damageType: 'cold' };
+        expect(events).toEqual([
+            { ...by, position: { x: 12, y: 10 }, radius: 2 },
+            { ...by, position: { x: 12, y: 11 }, radius: 0.8 },
+        ]);
     });
 });

@@ -12,7 +12,7 @@ export const ofTemporalDilation = defineAffix({
     rollsOn: { head: 'any', waist: 'any', hands: 'any' },
     tiers: [
         { level: 1, min: 5, max: 5 },
-        { level: 6, min: 5, max: 10 },
+        { level: 6, min: 6, max: 10 },
     ],
     stats: (value) => ({ recentlyLonger: value / 10 }),
 });
@@ -24,7 +24,7 @@ export const ofTheLateHare = defineAffix({
     rollsOn: { feet: 'any', hooves: 'any' },
     tiers: [
         { level: 1, min: 10, max: 10 },
-        { level: 6, min: 10, max: 15 },
+        { level: 6, min: 11, max: 15 },
     ],
     stats: (value) => ({ stationaryLonger: value / 10 }),
 });

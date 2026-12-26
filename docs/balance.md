@@ -1,9 +1,184 @@
-# Balance: a budget for monsters
+# Balance
 
-How to find where a monster's health and damage should land, in ball-park numbers. Everything is
-measured against two numbers of the player, so that monsters follow when players grow.
+What the numbers of the game should come to, how that is measured, and what is still open. Agreed with the user
+on 2026-12-26: the goals come first, then everything is measured against them, and only then do skills and loot change.
+Only the basic skills, classes and starting weapons go by the curve yet, at level 1.
 
-## The two numbers
+## The ideal numbers
+
+Everything starts from one mob, whose health is fixed. Players are scaled to kill it in the time that feels right.
+
+| Level 1            | Ideal mob | Player                            |
+| ------------------ | --------- | --------------------------------- |
+| Health             | 50        | 100                               |
+| Damage per second  | 10        | 25: builder 17, spender 33        |
+| Attack damage      |           | 10                                |
+| Spell power        |           | 10                                |
+| Critical hits      |           | 5% chance, 50% more damage        |
+| Falls to the other | in 2 s    | in 10 s, without healing or armor |
+
+- **Half the time goes into building and half into spending,** about 6 s each. The user may lean towards more spending
+  later: 40 to 60 would make it 16 and 31.
+- **Against five enemies** a player deals three times as much as against one: 75 at level 1.
+- **Everything doubles every 10 levels,** along `getPowerFactor`. Percentages stay as they are.
+
+| Level | Attack damage and spell power, each | Player's damage per second | Player's health | Mob's health | Mob's damage |
+| ----- | ----------------------------------- | -------------------------- | --------------- | ------------ | ------------ |
+| 1     | 10                                  | 25                         | 100             | 50           | 10           |
+| 11    | 20                                  | 50                         | 200             | 100          | 20           |
+| 21    | 40                                  | 100                        | 400             | 200          | 40           |
+| 51    | 320                                 | 800                        | 3,200           | 1,600        | 320          |
+| 100   | 9,550                               | 23,900                     | 95,500          | 47,800       | 9,550        |
+
+**Where a player's 10 and 10 come from.** Half is the class's own and half the first weapon's, so that nobody is ever helpless.
+The class's half may grow a little with levels, so that a level 50 player can fight rats with their fists (the user). That isn't built: today it stays the same, and gear brings the rest. Once it grows, weapons have to grow less.
+
+**Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
+be worthless. So power goes up in leaps, at each level where new bases of weapons begin, and in between it falls behind the curve
+a little. New bases come every 5 levels: there are some for 1 and 6 today. As the class's half stays, weapons grow for both:
+1.8 times from the first base to the second, for a total of 1.4.
+
+**The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
+10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
+
+## What a skill costs
+
+For each second that it takes to use, without a cooldown:
+
+|         | One power only | Both powers |
+| ------- | -------------- | ----------- |
+| Builder | 100% of it     | 70% + 70%   |
+| Spender | 200% of it     | 140% + 140% |
+
+Anything between is fine too, such as 85% attack damage and 35% spell power. With 10 of each that makes 14 and 28, and critical hits
+and statuses such as bleeding turn those into 17 and 33. Someone with 20 of one power and nothing of the other gets 20 from a
+pure builder, and a hybrid 10, so gear and skills have to match.
+
+## A draft budget for each category of skill
+
+A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
+enemy who stands still, with the gear a class starts with. **A builder is 1×.**
+
+| Category                   | Budget                                                                                                    | Why                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Basic                      | 1×                                                                                                        | It also fills the resource, in about 6 s     |
+| Secondary                  | 2×                                                                                                        | A full resource lasts about 6 s              |
+| Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
+| Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
+| Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
+
+- **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
+  counts with five enemies, and 3 to 5 times its single damage is fine there.
+- **Risk:** what only works up close may deal about a tenth more than what works from afar.
+- **Resources that fill faster** pay for less. A hand of cards takes 4 s to draw, so all five together may deal about
+  3.5 s worth of a builder on top of what one deals meanwhile.
+- **What someone does with their hands** also grows with attack damage, such as a card that is thrown or swung. What goes
+  off by itself grows with spell power alone.
+- **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
+
+## How it is measured
+
+`npm run numbers` plays it through and writes `src/numberWorkshop/measured.json`, which the number workshop draws
+next to the curve. The goals above are code there, in `expectedCurve.ts` and `src/content/levelPace.ts`.
+
+- **Fights:** a player stands 2.6 m from one or five enemies that never fall, and uses only their builder and spender. They
+  spend once the resource is full, until it is empty. Bleeding and the like count.
+- **Gear:** simulated players clear real rifts of their own level, alone and completely, at the pace in
+  `progression.md`. They wear whatever is best for them. One kind wants only attack damage, one only spell power, and one
+  both.
+- **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
+  when something happens count for nothing. The file lists them.
+- **What gear is worth** (`npm run numbers -- --gear`, 88 s), at level 10, for `measuredGear.json`:
+  - An affix: the same player in the same fight with one of it and with none.
+  - A base: the same with it instead of what they wear there, without affixes, next to the average of all that they could wear there. One-handed weapons
+    are worn in both hands, unless they only work alone.
+  - A place, such as the torso: everything they wear there and nothing.
+  - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
+    far less exact.
+- **The Dancer is left out** until her skills are ready (the user), see `NOT_READY` in `expectedCurve.ts`.
+- **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
+
+## Where the game was on 2026-12-26
+
+Measured before anything was changed for the curve. The workshop has the current numbers.
+
+- **At level 1 everyone deals too much against one enemy,** but within the band: the Dancer 1.2×, the Sentinel 1.9× and the Hexdealer
+  2.4×. Against five enemies the first two stay in it, and the Hexdealer is at 9×.
+- **By level 10 most are above the band.** Against one enemy it is 2.5× to 7.6×. Against five it is up to 33× for a
+  Hexdealer who wants spell power.
+- **Two things that aren't on the curve cause most of the growth:** a second weapon, which makes attacks 30% faster, and "of
+  the Sidestep", which rolls on five slots and multiplies with itself. Counted for half that is 1.8×, and just after a dodge 3×.
+- **From about level 20 on everyone falls behind,** down to 0.2× to 0.5× at level 50. No affix gives attack damage or
+  spell power, so once someone has the best bases, neither grows any more. Affixes that count in points only keep up with levels.
+- **Attack damage and spell power aren't worth the same.** Outfits have 3 of one or 10 of the other. So spell power is the better
+  choice for the Sentinel and the Hexdealer.
+- **Staying alive starts out right,** at 10 to 14 s. It rises to 15 to 20 s with the first gear, and falls below 10 s between levels 16 and
+  25, as health grows far more slowly than it should.
+- **A rift gives about 30 items at every level,** of which a player wears 6 to 8 after the first, and about one from
+  level 10 on. Rares go from 1 to 15 of them.
+
+## Level 1 since then
+
+`npm run numbers -- --start` prints it in seconds, for every pair of a builder and a spender.
+
+- **Against one enemy every pair deals 0.85 to 1.2 times what it should.** Against five it is 0.9 to 1.6 times for the
+  Sentinel, 2.2 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
+- **All basic skills grow with both powers,** each leaning towards the one that suits it.
+- **Static's lightning deals 100% of spell power instead of 200%.** Each of those who are shocked strikes everyone near
+  them, so five enemies in a heap took it 25 times.
+- **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
+  1.7 times.
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
+- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+  - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
+- **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
+- **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
+  12% for of the Sidestep, and 51% for Electrified.
+- **What makes hits static adds almost nothing now** at level 10: about 2% for Sparking, and nothing measurable for Electrified, Galvanised and both
+  lightning suffixes.
+- **Types of damage are close to each other** at level 10. A third of all players each use static, fire and kinetic, and more than half physical. Those who use
+  static deal 8% more than others like them, fire 4% more, and nature 6% less.
+- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
+  about 1% of nature.
+- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 66% and 21% of players wear them. They go in both hands and each gives as much
+  spell power as a two-handed spear, on top of its damage.
+- **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.
+- **Unique weapons fall behind** at level 10, as their bases don't grow.
+- **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
+- **Monsters haven't changed,** so fights take about twice as long.
+
+## Open questions
+
+For the user to decide:
+
+- **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now. The draft budget above has a suggestion.
+- **How much do healing, barriers and thorns count?** The player's 10 s are without any of them. A full healer could heal about as much as
+  they would otherwise deal.
+- **Should a specialist deal more than a hybrid?** With the prices above, 20 of one power beat 10 and 10 by 40%.
+- **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
+- **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
+  fill, and her Stitch is about tying enemies together.
+- **What becomes of unique weapons?** They have one base for all levels, so the second bases already beat them.
+- **Should clothes get new bases too?** Health and armor on them stay the same today.
+- **How high may the best second and the best five go?** They are measured, but have no goal.
+
+Missing from the measurements:
+
+- **Resistances and their wearing down, natural recovery, vampirism and thorns.** None of them count towards staying alive.
+- **Moving, dodging and missing.** Everybody stands still and always hits, so these are upper limits.
+- **Distance.** Moiré's ribbon deals double with its tip, further away than 2.6 m.
+- **Mementos.** Nobody crafts, so real gear is better than this.
+- **Groups.** One player gets all the loot here.
+- **Uniques** count for their stats alone, and nobody turns into something else.
+- **How long a rift takes.** The pace counts rifts, not minutes.
+
+## A budget for monsters
+
+Older than the curve above, and the source of today's monsters. Everything is measured against two numbers of the player.
+Once monsters go by the curve, P is 25 and E is 100 at level 1.
+
+### The two numbers
 
 - **P, the player's damage per second** against one target, with their main attack and the gear they
   start with. On 2026-12-21, before levels and the changes to skills and weapons that followed, it was
@@ -12,21 +187,26 @@ measured against two numbers of the player, so that monsters follow when players
 - **E, the player's health,** with barrier and what armor takes from a typical hit. Briar has 140, the
   Hexdealer 100.
 
-## Health: how long it should take to kill
+### Health: how long it should take to kill
 
 Health = P × seconds × the share that gets through.
 
 | Role                               | Seconds, alone | Examples                  |
 | ---------------------------------- | -------------- | ------------------------- |
-| Fodder, dangerous only in numbers  | 0.7–1.2        | grunt, rimeling, spitters |
-| Support, a priority to kill        | 1–1.5          | mender                    |
-| Bruiser                            | about 3        | brute                     |
+| One of a swarm                     | about 0.6      | bloom rat                 |
+| Fodder, dangerous only in numbers  | 1.3–2          | grunt, rimeling, spitters |
+| Support, a priority to kill        | 2–2.5          | mender                    |
+| Bruiser                            | about 5        | brute                     |
 | Magic: ×2 health                   | 2–6            | any kind                  |
 | Rare: (health + 130) × 2.5, titled | 10–20          | any kind                  |
 | Boss                               | 40–60          | The Unhugged              |
 
 **A unit shares what being rare adds,** so a rare swarm is about as much to kill as a rare brute, see
 `progression.md`.
+
+**No monster dies to one ordinary hit** at the start, not even one of a swarm, which takes two. The user asked for this on
+2026-12-26, and health roughly doubled, while what they deal went down by a fifth to a third, so that a longer fight costs only a
+little more health.
 
 **A pack as a whole** should fall in about 3–5 seconds for a normal pack, 8–10 for a magic pack, and
 15–20 for a rare with its followers. Skills that hit several at once make packs faster than the sum of
@@ -37,7 +217,7 @@ so the health it is worth is `(armor + 5 × hit) / (5 × hit)` times the real he
 armor 12 against Briar's hits of about 9 is worth 1.27 of its health. Multipliers stack: a magic
 brute of ×3 health behind armor took about 15 seconds, which is why magic went down to ×2.
 
-## Damage: how long it takes to die
+### Damage: how long it takes to die
 
 - **One hit** of fodder takes 5–8% of E, a bruiser's telegraphed hit 15–25%, a boss's largest 30–40%.
   Nothing takes more than 40% at once, which a test checks.
@@ -47,30 +227,7 @@ brute of ×3 health behind armor took about 15 seconds, which is why magic went 
 - **Damage over time from effects** comes on top. Bleeding and burning each add about a fifth to a
   third of the damage of their type.
 
-## Trading health for damage
+### Trading health for damage
 
 Within a role, health × damage per second stays about the same. A monster that hits twice as hard has
 about half the health, so a glass cannon and a tank are equally worth fearing, in different ways.
-
-## Skills: a budget for each category
-
-A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
-enemy who stands still, with the gear a class starts with. **A builder is 1×.**
-
-| Category                   | Budget                                                                                                    | Why                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Basic                      | 1×                                                                                                        | It also fills the resource, in about 9 s     |
-| Secondary                  | about 1.75×                                                                                               | A full resource lasts 6 to 7 s               |
-| Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
-| Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
-| Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
-
-- **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
-  counts with five enemies, and 3 to 5 times its single damage is fine there.
-- **Risk:** what only works up close may deal about a tenth more than what works from afar.
-- **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
-
-## Next
-
-A script could print these numbers for every monster and class, and a test could keep each monster
-within its band, so that new monsters and classes are measured the same way.

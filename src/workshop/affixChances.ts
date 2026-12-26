@@ -1,5 +1,5 @@
 import type { Rarity } from '../sim/affixes.ts';
-import { getTier, listAffixesFor, openFor, rollItem } from '../sim/affixes.ts';
+import { getRollRange, listAffixesFor, openFor, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getItemTags } from '../sim/itemTags.ts';
@@ -24,11 +24,11 @@ export function countAffixChances(
 ): ReadonlyMap<string, number> {
     // Only what decides which affixes roll, so that other edits don't count anew.
     const def = getItemDef(content, kind);
-    const pool = listAffixesFor(content, def).filter(([, affix]) => getTier(affix, level));
+    const pool = listAffixesFor(content, def).filter(([, affix]) => getRollRange(affix, level));
     // What alters the item opens others to it, by what they ask for and what it is.
     const isAltered = pool.some(([, { alters }]) => alters);
     const all = isAltered
-        ? Object.entries(content.affixes ?? {}).filter(([, affix]) => getTier(affix, level))
+        ? Object.entries(content.affixes ?? {}).filter(([, affix]) => getRollRange(affix, level))
         : pool;
     const key = JSON.stringify([
         rarity,

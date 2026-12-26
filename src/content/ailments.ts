@@ -46,16 +46,20 @@ const defineHarmBuildUp = (
 };
 
 /**
- * Adds a hit to a buildup that ends in harm. Returns what a plain hit of those who filled it deals, each by their
- * part, once it is full. So all harm in the end goes by the damage dealt, in however many hits.
+ * Adds a hit to a buildup that ends in harm, which takes `share` of a plain hit's damage. Returns that harm once it
+ * is full. So all of it in the end goes by the damage dealt, in however many hits.
  */
-const fillWithHit = (ctx: AilmentContext, buildUp: string, amount: number): number | undefined => {
+const fillWithHit = (
+    ctx: AilmentContext,
+    buildUp: string,
+    amount: number,
+    share: number,
+): number | undefined => {
     const rate = ctx.isPlayer ? PLAYERS_FILL : 1;
-    return ctx.fill(
-        buildUp,
-        HIT_FILLS * ctx.strength * ctx.buildUp * rate,
-        (amount / ctx.strength) * ctx.statusPower,
-    );
+    const plainHit = amount / ctx.strength;
+    return ctx.fill(buildUp, HIT_FILLS * ctx.strength * ctx.buildUp * rate, {
+        harm: plainHit * share * ctx.statusPower,
+    })?.harm;
 };
 
 /** Takes this share of a buff's stacks away every second. */
@@ -94,8 +98,8 @@ export const wounded: BuffDef = {
 };
 
 export function openWounds(ctx: AilmentContext, amount: number): void {
-    const gathered = fillWithHit(ctx, 'cuts', amount);
-    if (gathered !== undefined) ctx.harm('wounded', gathered * BLEEDING);
+    const harm = fillWithHit(ctx, 'cuts', amount, BLEEDING);
+    if (harm !== undefined) ctx.harm('wounded', harm);
 }
 
 // Kinetic: heavy, fast hits knock the wind out of anyone, and they reel. They also tear open wounds.
@@ -169,8 +173,8 @@ export const burning: BuffDef = {
 };
 
 export function burn(ctx: AilmentContext, amount: number): void {
-    const gathered = fillWithHit(ctx, 'heat', amount);
-    if (gathered !== undefined) ctx.harm('burning', gathered * BURNING);
+    const harm = fillWithHit(ctx, 'heat', amount, BURNING);
+    if (harm !== undefined) ctx.harm('burning', harm);
 }
 
 // Cold: slows more and more, up to a freeze. Players only ever slow down.
@@ -229,8 +233,14 @@ export interface StaticNumbers {
     shockedRate: number;
     /** How much faster it fills for those with a title, such as bosses. */
     titledRate: number;
-    /** What the strike deals as a share of spell power, and how far it reaches from the shocked. */
-    strike: { spell: number; radius: number; radiusPerPower: number; maxRadius: number };
+    /** What the strike deals as a share of spell power, what share of that jumps to others nearby if there are any, and how far it reaches from the shocked. */
+    strike: {
+        spell: number;
+        jumps: number;
+        radius: number;
+        radiusPerPower: number;
+        maxRadius: number;
+    };
     /** Seconds after the last static hit that it starts to fade. */
     fresh: number;
     /** What it loses every second once it fades. */
@@ -243,7 +253,7 @@ export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 2, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    strike: { spell: 1, jumps: 1 / 3, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -285,7 +295,7 @@ export function defineStatic(numbers: StaticNumbers) {
         icon: SHOCK_ICON,
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked and everyone near them: ` +
+            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
             `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
@@ -294,19 +304,24 @@ export function defineStatic(numbers: StaticNumbers) {
         breaksOutOf: 'staticBuildUp',
     };
 
-    /** Whoever fills it last strikes, with the spell power of all who filled it. */
+    /** Whoever fills it last strikes, but as hard and as far as those who filled it would, each by their part. */
     const leaveStatic = (ctx: AilmentContext): void => {
         const isShocked = ctx.stacksOf('shocked') > 0;
         const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
         const added =
             (charge.base + charge.attack * ctx.power('attack')) * ctx.strength * rate * ctx.buildUp;
-        const power = ctx.fill('staticBuildUp', added, ctx.power('spell') * ctx.statusPower);
+        const power = ctx.power('spell') * ctx.statusPower;
+        const lightning = ctx.fill('staticBuildUp', added, {
+            target: strike.spell * power * ctx.strikePower.target,
+            nearby: strike.spell * power * ctx.strikePower.nearby,
+            power,
+        });
         ctx.give('staticFresh');
-        if (power === undefined) return;
+        if (lightning === undefined) return;
         ctx.give('shocked');
-        if (!isShocked || power <= 0) return;
-        const radius = Math.min(strike.maxRadius, strike.radius + strike.radiusPerPower * power);
-        ctx.strike(radius, strike.spell * power);
+        if (!isShocked || lightning.target <= 0) return;
+        const reach = strike.radius + strike.radiusPerPower * lightning.power;
+        ctx.strike(Math.min(strike.maxRadius, reach), { ...lightning, jumps: strike.jumps });
     };
 
     return { charge: leaveStatic, buffs: { staticBuildUp, staticFresh, shocked } };
@@ -379,9 +394,8 @@ export const poisoned: BuffDef = {
 };
 
 export function poison(ctx: AilmentContext, amount: number): void {
-    const gathered = fillWithHit(ctx, 'toxin', amount);
-    if (gathered !== undefined)
-        ctx.give('poisoned', Math.max(1, Math.round(gathered * OUTBREAK * POISON)));
+    const harm = fillWithHit(ctx, 'toxin', amount, OUTBREAK);
+    if (harm !== undefined) ctx.give('poisoned', Math.max(1, Math.round(harm * POISON)));
 }
 
 // Life: what it heals goes on for a while, and settles where it is fed, as wounds do.

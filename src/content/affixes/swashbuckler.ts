@@ -21,7 +21,7 @@ export const daring = defineAffix({
     name: 'Daring',
     tiers: [
         { level: 1, min: 50, max: 80 },
-        { level: 6, min: 70, max: 110 },
+        { level: 6, min: 81, max: 110 },
     ],
     power: [
         {
@@ -39,7 +39,7 @@ const showOff = (name: string, called: string, to: AffixPower['to'], details?: s
         name,
         tiers: [
             { level: 1, min: 80, max: 110 },
-            { level: 6, min: 100, max: 140 },
+            { level: 6, min: 111, max: 140 },
         ],
         power: [
             {

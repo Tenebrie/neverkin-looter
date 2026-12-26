@@ -103,8 +103,8 @@ export function createCraftPicker(
         affixes
             .filter((one) => !item.affixes?.some((old) => old === one))
             .flatMap((one) =>
-                'tier' in one
-                    ? describeRange(content, item, one.id, one.tier)
+                one.value === undefined
+                    ? describeRange(content, item, one.id)
                     : describeAffix(content, item, one).map(({ text }) => text),
             );
     /** What each outcome of using it on an affix would be. */

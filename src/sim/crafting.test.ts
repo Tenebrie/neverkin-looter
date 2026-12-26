@@ -69,7 +69,7 @@ const capWith = (level: number, ...ids: string[]): Item => ({
 });
 const turn = (kind: string, item: Item, id: string) =>
     listOutcomes(content, { kind }, item, id).flatMap(({ affixes }) =>
-        affixes.filter((one) => 'tier' in one).map((one) => one.id),
+        affixes.filter((one) => one.value === undefined).map((one) => one.id),
     );
 
 describe('the wheel of a family', () => {
@@ -125,18 +125,22 @@ describe('using a key', () => {
             ?.inventory;
 
     it('rolls what the new affix has at the level of the item, whatever the old one had', () => {
-        const value = use(carry(capWith(5, 'low')), 'low')?.bag[0]?.item.affixes?.[0]?.value;
-        expect(value).toBeGreaterThan(11);
+        const values = Array.from(
+            { length: 40 },
+            (_, seed) =>
+                use(carry(capWith(5, 'low')), 'low', seed)?.bag[0]?.item.affixes?.[0]?.value ?? 0,
+        );
+        expect(Math.max(...values)).toBeGreaterThan(4);
     });
 
-    it('rolls the new affix from the same tier, in the old place', () => {
-        const values = Array.from({ length: 40 }, (_, seed) => {
+    it('rolls the new affix from any of its tiers, in the old place', () => {
+        const values = Array.from({ length: 100 }, (_, seed) => {
             const after = use(carry(capWith(5, 'alone', 'fire', 'other')), 'fire', seed);
             const affixes = after?.bag[0]?.item.affixes ?? [];
             expect(affixes.map(({ id }) => id)).toEqual(['alone', 'cold', 'other']);
             return affixes[1]?.value ?? 0;
         });
-        expect([...new Set(values)].sort()).toEqual([11, 12, 13, 14]);
+        expect([...new Set(values)].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 11, 12, 13, 14]);
     });
 
     it('uses up one key of the stack, and the last one', () => {
@@ -185,7 +189,7 @@ describe('what else an item could have', () => {
     const own = { ...content, affixes };
     const listNew = (possible: ReturnType<typeof listAdditions>) =>
         possible.flatMap(({ affixes: all }) =>
-            all.filter((one) => 'tier' in one).map((one) => one.id),
+            all.filter((one) => one.value === undefined).map((one) => one.id),
         );
     const add = (...ids: string[]) => listNew(listAdditions(own, cap(...ids)));
 
@@ -284,8 +288,7 @@ it('knows how well an affix rolled, and what another would be if it had rolled s
     expect(rollAt(content, cap, roll('low', 1), 1)).toEqual(roll('low', 4));
     const same = roll('low', 4);
     expect(rollAt(content, cap, same, 1)).toBe(same);
-    // One that grows does so for both.
-    const grown = rollAt(content, cap, roll('static', 1), 1);
-    expect(grown.value).toBeGreaterThan(14);
-    expect(getRollShare(content, cap, grown)).toBe(1);
+    // Each stays in the tier that it has.
+    expect(getRollShare(content, cap, roll('fire', 4))).toBe(1);
+    expect(rollAt(content, cap, roll('fire', 2), 1)).toEqual(roll('fire', 4));
 });

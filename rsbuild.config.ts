@@ -28,6 +28,7 @@ export default defineConfig(({ command }) => ({
             index: './src/client/main.ts',
             workshop: './src/workshop/workshopPage.ts',
             sounds: './src/soundLibrary/soundPage.ts',
+            numbers: './src/numberWorkshop/numbersPage.ts',
         },
         // Known in advance, so that a game without sounds asks for none.
         define: { SOUND_FILES: JSON.stringify(listSounds()) },

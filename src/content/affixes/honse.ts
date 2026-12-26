@@ -7,7 +7,7 @@ const defineHonse = (kind: 'prefix' | 'suffix', family: string) =>
         name: kind === 'prefix' ? 'Honse' : 'of Honse',
         kind,
         family,
-        rollsOn: { head: ['honse'] },
+        rollsOn: {},
         tiers: [{ level: 1, min: 1, max: 1 }],
         describe: () => 'Honse',
     });

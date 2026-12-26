@@ -132,7 +132,9 @@ export const droppable = oneOf('slot, tag or item', (known) => {
 export const affix = oneOf('affix', ({ content, affixTexts }) =>
     Object.entries(content.affixes ?? {}).map(([value, { name, kind, rollsOn }]) => ({
         value,
-        note: affixTexts?.[value] ?? `${name}, ${kind} on ${describeRollsOn(rollsOn)}`,
+        note:
+            affixTexts?.[value] ??
+            `${name}, ${kind} on ${describeRollsOn(rollsOn) || 'only what always has it'}`,
     })),
 );
 

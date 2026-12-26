@@ -1,5 +1,5 @@
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
-import { getTier, isUnique, listAffixesFor } from '../sim/affixes.ts';
+import { getRollRange, isUnique, listAffixesFor } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getOutfitItems } from '../content/defineOutfit.ts';
 import { outfits } from '../content/allOutfits.ts';
@@ -116,7 +116,7 @@ export const countFamilies = (
 ): number =>
     new Set(
         listAffixesFor(content, def)
-            .filter(([, affix]) => affix.kind === kind && getTier(affix, level))
+            .filter(([, affix]) => affix.kind === kind && getRollRange(affix, level))
             .map(([, { family }]) => family),
     ).size;
 

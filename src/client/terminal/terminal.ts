@@ -22,6 +22,7 @@ import { poseCommand } from './poseCommand.ts';
 import type { ProfilerSwitch } from './profilerCommand.ts';
 import { createProfilerCommand } from './profilerCommand.ts';
 import { soundWorkshopCommand } from './soundWorkshopCommand.ts';
+import { numberWorkshopCommand } from './numberWorkshopCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
 import { tuneCommand } from './tuneCommand.ts';
@@ -87,6 +88,7 @@ export function createTerminal(
         createProfilerCommand(getProfiler),
         itemWorkshopCommand,
         soundWorkshopCommand,
+        numberWorkshopCommand,
         createHelpCommand(() => getAll()),
         clearCommand,
     ];

@@ -30,7 +30,6 @@ export const highHorse = defineItem({
     },
     wornModel: { name: 'ridingSaddle', color: 0x6a3820, trim: 0x2f5a44 },
     stats: { armor: 2 },
-    tags: ['saddle'],
     inherent: ['heavySaddle', 'ofTheHighSeat', 'ofTheCharge'],
     seat: { fits: ['human'], gives: 'riding' },
     effect: 'One of your humanoid allies may [[Ride]] on your back.',

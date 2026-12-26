@@ -5,19 +5,14 @@ import type { WeaponKind } from './weaponKinds.ts';
 export type WeaponTag =
     WeaponKind | 'melee' | 'ranged' | 'attack' | 'spell' | 'oneHanded' | 'twoHanded' | DamageType;
 
-/** Every tag that items can be given, in `ItemDef.tags`. None is called like one that weapons have anyway. */
+/**
+ * Every tag that items can be given, in `ItemDef.tags`, for what several items have in common. What only one
+ * unique has needs none, see `ItemDef.inherent`. None is called like one that weapons have anyway.
+ */
 export const itemTags = {
     singleWielding: {
         name: 'single-wielding',
         description: 'Wants the other hand empty.',
-    },
-    saddle: {
-        name: 'saddle',
-        description: 'For sitting on.',
-    },
-    honse: {
-        name: 'honse',
-        description: 'Honse.',
     },
     supporting: {
         name: 'supporting',

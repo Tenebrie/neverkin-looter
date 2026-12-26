@@ -84,6 +84,22 @@ function planLeap(
     if (Math.hypot(x, y) > 0.01) action.heading = toHeading(Math.atan2(y, x));
 }
 
+/** Leaves them no faster than they walk. */
+function slowToWalk(content: Content, actor: Actor, { moveSpeed }: ActorDef): void {
+    const { x, y } = actor.velocity;
+    const kept = Math.min(
+        1,
+        (moveSpeed * getMoveFactor(content, actor)) / Math.max(1e-6, Math.hypot(x, y)),
+    );
+    actor.velocity = { x: x * kept, y: y * kept };
+}
+
+/** Whether they dodge by dashing, which ends where it says, rather than sliding on as a charge does. */
+function isDodgeDash(content: Content, { skill }: Action): boolean {
+    const { carries, evades } = getSkillDef(content, skill);
+    return carries?.by === 'dash' && evades !== undefined;
+}
+
 /** Less than this in a turn isn't moving, in world units. */
 const MOVED = 1e-4;
 
@@ -119,6 +135,8 @@ function act(
     }
     const before = actor.action;
     updateAction(content, actor, input, onExecute);
+    if (before?.executed && actor.action !== before && isDodgeDash(content, before))
+        slowToWalk(content, actor, def);
     // Their mount takes them along, see `followMount`.
     if (actor.ridesOn !== undefined) return;
     if (actor.action && actor.action !== before)
@@ -154,10 +172,7 @@ function act(
         flyActor(actor, { x: (aim.x - x) * part, y: (aim.y - y) * part });
         if (after < 1) return;
         // On the ground again, they go on as fast as they walk.
-        const most = def.moveSpeed * getMoveFactor(content, actor);
-        const speed = Math.hypot(actor.velocity.x, actor.velocity.y);
-        const kept = Math.min(1, most / Math.max(1e-6, speed));
-        actor.velocity = { x: actor.velocity.x * kept, y: actor.velocity.y * kept };
+        slowToWalk(content, actor, def);
         ground.confine(actor, def.radius);
     } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.

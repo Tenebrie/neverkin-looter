@@ -29,6 +29,24 @@ const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
 ]);
 /** Swings of the body alone, whose skills show no cast. */
 const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);
+type Cast = NonNullable<SkillVfx['cast']>;
+/** What casts that aren't swung sound like. Others are silent, such as the quills of a rat. */
+const CAST_SOUNDS: Readonly<Partial<Record<Cast, CueName>>> = {
+    ...{ thrownCard: 'cardThrow', nova: 'conjure' },
+};
+/** What goes off sounds like this, unless it is a monster's, which is heard as it was warned of. */
+const EXPLOSION_SOUNDS: Readonly<
+    Record<NonNullable<SkillVfx['explosion']>, { cue: CueName; tone?: CueTone } | undefined>
+> = {
+    ...{ slam: { cue: 'slam' }, roots: { cue: 'slam', tone: { softer: 4 } } },
+    ...{ fire: { cue: 'blast' }, void: { cue: 'blast' }, burst: { cue: 'blast' } },
+    ...{ curtain: { cue: 'blast' } },
+    curse: { cue: 'blast', tone: { note: 4, softer: 5 } },
+    moonburst: { cue: 'blast', tone: { note: 6, softer: 5 } },
+    bloom: { cue: 'blast', tone: { note: 8, softer: 8 } },
+    // Heard by their hits alone.
+    ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
+};
 /** The cast that fires whatever weapon is in hand. */
 const FIRING: SkillVfx['cast'] = 'thorn';
 /** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
@@ -171,12 +189,25 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         return content.weaponKinds?.[kind ?? '']?.strikes;
     };
 
+    /** What is heard of a skill of players that is neither swung nor fired. */
+    const getCastSound = (skill: string, kind: string): CueName | undefined => {
+        if (isMonster(kind)) return undefined;
+        const { cast, flight } = getSkillVfx(content, skill, kind);
+        if (cast) return CAST_SOUNDS[cast];
+        if (flight === 'card') return 'cardThrow';
+        // Only what someone chose to use, rather than what a buff sets off.
+        return getSkillDef(content, skill).category === undefined ? undefined : 'conjure';
+    };
+
     /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
     const getSwing = (skill: string, kind: string, user: Actor | undefined) => {
         const { cast, pose } = getSkillVfx(content, skill, kind);
         const isFiring = cast === FIRING;
         const isSwung = SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
-        if (!isFiring && !isSwung) return undefined;
+        if (!isFiring && !isSwung) {
+            const cue = getCastSound(skill, kind);
+            return cue && { cue, isEarly: false };
+        }
         const strikes = getMaterial(skill, user);
         // A gun that is swung makes no bang.
         const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
@@ -221,11 +252,12 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         if (event.type === 'hit') hearHit(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
         else if (event.type === 'explosion') {
-            // Heavy enough to be heard also where nobody stands.
+            // Heard also where nobody stands.
             const { source, kind, skill, position } = event;
             const look = event.vfx ?? getSkillVfx(content, skill, kind).explosion;
-            if (look === 'slam' && !isMonster(kind))
-                onCue('slam', getImportance(source, kind, self), position);
+            const sound = look && EXPLOSION_SOUNDS[look];
+            if (sound && !isMonster(kind))
+                onCue(sound.cue, getImportance(source, kind, self), position, sound.tone);
         } else if (event.type === 'death') {
             const { model } = findActorDefOfKind(content, event.kind) ?? {};
             // Nobody knows whose it was, and in a small group it is worth hearing.

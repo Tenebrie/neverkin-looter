@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AilmentContext, BuffContext, Power } from '../sim/api.ts';
+import type { AilmentContext, BuffContext, BuildUpOutcome, Power } from '../sim/api.ts';
 import type { StaticNumbers } from './ailments.ts';
 import {
     ailmentBuffs,
@@ -16,12 +16,20 @@ import {
 function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = {}) {
     const stacks: Record<string, number> = {};
     const strikes: number[] = [];
-    const gathered: Record<string, number> = {};
+    const gathered: Record<string, Record<string, number>> = {};
     /** What every status that broke out takes in all. */
     const harms: Record<string, number[]> = {};
     const radii: number[] = [];
     /** Of whoever deals the next hit, and how strong it is. */
-    const hitter = { strength: 1, attack: 0, spell: 0, buildUp: 1, statusPower: 1 };
+    const hitter = {
+        strength: 1,
+        attack: 0,
+        spell: 0,
+        buildUp: 1,
+        statusPower: 1,
+        target: 1,
+        nearby: 1,
+    };
     let health = maxHealth;
     let worn = 0;
     const stacksOf = (buff: string) => stacks[buff] ?? 0;
@@ -45,16 +53,20 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         get statusPower() {
             return hitter.statusPower;
         },
+        get strikePower() {
+            return hitter;
+        },
         // As in `fillBuildUp`, which `sharedBuildUp.test.ts` tests.
-        fill(buff, amount, value) {
+        fill<Outcome extends BuildUpOutcome>(buff: string, amount: number, full: Outcome) {
             const part = Math.min(100 - stacksOf(buff), Math.max(1, Math.round(amount)));
-            gathered[buff] = (gathered[buff] ?? 0) + (value * part) / 100;
+            const all = (gathered[buff] ??= {});
+            for (const [name, whole] of Object.entries(full))
+                all[name] = (all[name] ?? 0) + (whole * part) / 100;
             give(buff, part);
             if (stacksOf(buff) < 100) return undefined;
-            const all = gathered[buff];
             take(buff);
-            gathered[buff] = 0;
-            return all;
+            delete gathered[buff];
+            return all as Outcome;
         },
         harm(buff, amount) {
             give(buff);
@@ -75,7 +87,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         take,
         strike(radius, amount) {
             radii.push(radius);
-            strikes.push(amount);
+            strikes.push(amount.target);
         },
     };
     const buff = (): BuffContext => ({
@@ -88,6 +100,7 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
         give,
         take,
         heal() {},
+        cast() {},
         wear(amount) {
             worn += amount;
             health -= amount;
@@ -181,7 +194,7 @@ describe('static', () => {
         charge: { base: 10, attack: 2 },
         shockedRate: 2,
         titledRate: 0.5,
-        strike: { spell: 3, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+        strike: { spell: 3, jumps: 0.5, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
         fresh: 3,
         drain: 40,
         shockSeconds: 4,

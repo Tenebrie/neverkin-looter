@@ -2,7 +2,7 @@ import { defineAffix } from '../defineAffix.ts';
 
 // What a real saddle always has, see `highHorse.ts`. They roll on nothing else.
 
-const rollsOn = { back: ['saddle'] } as const;
+const rollsOn = {};
 
 export const heavySaddle = defineAffix({
     name: 'Heavy',

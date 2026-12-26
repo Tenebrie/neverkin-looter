@@ -2,7 +2,7 @@ import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts'
 import { describeLevels, getAffixName, getTagName } from '../net/workshopChangeText.ts';
 import type { NoteSubject } from '../net/workshopChanges.ts';
 import type { AffixKind } from '../sim/affixes.ts';
-import { growValue, isUnique, RARITIES } from '../sim/affixes.ts';
+import { getRollRange, isUnique, RARITIES } from '../sim/affixes.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { listLinesOf } from './applyDraft.ts';
 import {
@@ -125,7 +125,13 @@ const unknownKeywords: IssueRule = {
             ),
             ...listAffixes(content).flatMap(([id, affix]) => {
                 const texts = affix.tiers.flatMap(({ level, max }) =>
-                    listLinesOf(content, id, growValue(affix, max, level), level, describeLines),
+                    listLinesOf(
+                        content,
+                        id,
+                        getRollRange(affix, level)?.max ?? max,
+                        level,
+                        describeLines,
+                    ),
                 );
                 return check(
                     { type: 'affix', id },

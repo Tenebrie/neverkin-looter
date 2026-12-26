@@ -3,6 +3,7 @@ import { practiceFriendBuffs } from './actors/practiceFriend.ts';
 import { rapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { overlocked } from './items/overlock.ts';
 import { lifeline } from './affixes/ofTheLifeline.ts';
+import { foolBuffs } from './actors/fools.ts';
 import { braced, steadfastArmor } from './affixes/reprisal.ts';
 import { sharedBarrier } from './affixes/ward.ts';
 import { ailmentBuffs } from './ailments.ts';
@@ -19,6 +20,7 @@ import { sparked } from './items/staticSneakers.ts';
 import { ribbonBuffs } from './ribbons.ts';
 import { riftborn } from './riftPower.ts';
 import { judged } from './skills/judgement.ts';
+import { provoked } from './skills/youFool.ts';
 import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
 import { fury } from './skills/guardiansFury.ts';
@@ -32,6 +34,7 @@ export const buffs = {
     ...tarotBuffs,
     ...ailmentBuffs,
     judged,
+    provoked,
     ...sapBuffs,
     sapflowing,
     rhythm,
@@ -59,4 +62,5 @@ export const buffs = {
     conga,
     dizzy,
     ...practiceFriendBuffs,
+    ...foolBuffs,
 } satisfies Record<string, BuffDef>;

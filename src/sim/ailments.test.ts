@@ -110,7 +110,7 @@ const content: Content = {
                 ctx.give('charged');
                 if (ctx.stacksOf('charged') < 2) return;
                 ctx.take('charged');
-                ctx.strike(2, 7);
+                ctx.strike(2, { target: 7, nearby: 7, jumps: 0.5 });
             },
         },
         nature: { name: 'Nature', theme: { hot: 0, main: 0, deep: 0 } },
@@ -196,8 +196,9 @@ describe('damage types', () => {
         // Both built up to a strike with the second spark, and each strike reached the other.
         expect(strikes).toHaveLength(4);
         expect(strikes[0]).toMatchObject({ source: player.id, damageType: 'static' });
-        expect(near.health).toBe(100 - 10 - 10 - 7 - 7);
-        expect(friend.health).toBe(100 - 10 - 10 - 7 - 7);
+        // Each took half of its own strike and half of the other's.
+        expect(near.health).toBe(100 - 10 - 10 - 7);
+        expect(friend.health).toBe(100 - 10 - 10 - 7);
         expect(far.health).toBe(100);
         expect(player.health).toBe(100);
     });

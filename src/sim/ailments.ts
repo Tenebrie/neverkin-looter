@@ -1,6 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
+import type { BuildUpOutcome } from './buffs.ts';
 import { buildUpTo, fillBuildUp, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
@@ -39,6 +40,8 @@ export interface AilmentContext {
      * see `StatusStat`. Harm multiplies by it, and what takes away control lasts by it.
      */
     readonly statusPower: number;
+    /** What multiplies the parts of a strike, for whoever dealt the hit: 1, and more by their stats. */
+    readonly strikePower: { readonly target: number; readonly nearby: number };
     /**
      * What one share of a power comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
@@ -47,10 +50,14 @@ export interface AilmentContext {
     /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
     buildUpTo(buff: BuffName, amount: number): void;
     /**
-     * Fills a buildup that everyone's hits share, and returns what they gathered once it is full. `value` is what
-     * a hit like this one would bring if it filled all of it alone, see `fillBuildUp`.
+     * Fills a buildup that everyone's hits share, and returns what comes of it once it is full. `full` is what
+     * would if hits like this one filled all of it, of which this adds its portion, see `fillBuildUp`.
      */
-    fill(buff: BuffName, amount: number, value: number): number | undefined;
+    fill<Outcome extends BuildUpOutcome>(
+        buff: BuffName,
+        amount: number,
+        full: Outcome,
+    ): Outcome | undefined;
     /** Gives one that takes this much health in all, on top of any others. */
     harm(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
@@ -59,10 +66,23 @@ export interface AilmentContext {
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
     /**
-     * Strikes the target and its friends around it with this type, for whoever dealt the hit. Leaves
-     * no effects of its own, and everyone sees the type's explosion.
+     * Strikes the target with this type, for whoever dealt the hit, and its friends around it, who share a part
+     * of it. Leaves no effects of its own, so it fills no buildup, and everyone sees the type's explosion.
      */
-    strike(radius: number, amount: number): void;
+    strike(radius: number, amount: StrikeAmount): void;
+}
+
+/**
+ * How hard a strike hits. It always deals all of its damage: `jumps` of it goes to the others that it reaches, split
+ * evenly, and if there are none, the target takes everything. So it deals no more to a crowd than to one.
+ */
+export interface StrikeAmount {
+    /** What all of it comes to on the target, for those who strike it. */
+    target: number;
+    /** What all of it comes to on the others, which is more or less by the stats of those who strike. */
+    nearby: number;
+    /** The share that goes to others, from 0 to 1. */
+    jumps: number;
 }
 
 /** Lets the damage types do what they do to those they hit. */
@@ -78,7 +98,7 @@ export function createAilments(
         source: number,
         type: DamageType,
         radius: number,
-        amount: number,
+        { target: onTarget, nearby, jumps }: StrikeAmount,
     ) => {
         const position = { ...target.position };
         const { team } = getActorDef(content, target);
@@ -89,6 +109,8 @@ export function createAilments(
             const [x, y] = [friend.position.x - position.x, friend.position.y - position.y];
             return Math.hypot(x, y) <= radius + getRadius(content, friend);
         });
+        const others = struck.filter((friend) => friend !== target).length;
+        const [kept, each] = others > 0 ? [1 - jumps, jumps / others] : [1, 0];
         for (const friend of struck) {
             // Everyone it reaches is struck too, and everyone can see that.
             if (friend !== target) {
@@ -106,7 +128,7 @@ export function createAilments(
             const attack = {
                 source,
                 target: friend,
-                amount,
+                amount: friend === target ? onTarget * kept : nearby * each,
                 types: { [type]: 1 },
                 quiet: true,
                 cause: 'strike' as const,
@@ -155,6 +177,10 @@ export function createAilments(
                     strength: plain > 0 ? amount / plain : share,
                     buildUp,
                     statusPower,
+                    strikePower: {
+                        target: 1 + (stats?.strikeOnTarget ?? 0),
+                        nearby: 1 + (stats?.strikeNearby ?? 0),
+                    },
                     power,
                     buildUpTo: (buff, amount) =>
                         buildUpTo(content, target, buff, source, {
@@ -162,8 +188,8 @@ export function createAilments(
                             kept,
                             power: statusPower,
                         }),
-                    fill: (buff, amount, value) =>
-                        fillBuildUp(content, target, buff, source, { amount, value, kept }),
+                    fill: (buff, amount, full) =>
+                        fillBuildUp(content, target, buff, source, { amount, full, kept }),
                     harm: (buff, amount) =>
                         giveBuff(content, target, buff, source, { harm: amount }),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,

@@ -18,7 +18,8 @@ export const silverNeedle = defineItem({
     wornModel: { name: 'silverNeedle', color: 0xc9ced6, trim: 0xd9d2c4 },
     weapon: {
         ...{ kind: 'needle', fights: 'mixed', power: 'attack' },
-        damage: { min: 3, max: 4 },
+        damage: { min: 3, max: 5 },
         speed: 1.15,
     },
+    stats: { spellPower: 5 },
 });

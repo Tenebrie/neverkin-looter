@@ -16,7 +16,6 @@ export const honseMask = defineItem({
         size: 512,
     },
     stats: { armor: 1 },
-    tags: ['honse'],
     inherent: ['honse1', 'honse2', 'honse3', 'honse4', 'honse5', 'honse6'],
     turnsInto: 'honse',
     effect: 'You is honse',

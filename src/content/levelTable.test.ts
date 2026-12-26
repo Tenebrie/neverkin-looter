@@ -4,12 +4,10 @@ import { getWorth } from '../sim/experience.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { createWorld, populateRoom, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
-import { levelTable } from './levelTable.ts';
+import { EXPERIENCE_PER_RIFT, levelTable } from './levelTable.ts';
 
-/** The part of a rift of their own level that a player clears to gain each level. The first is quick. */
-const CLEARED = [0.3, 0.8];
-/** How far from that the table may be. Rounder numbers are nicer. */
-const TOLERANCE = 0.06;
+/** How far from it a rift may be. A round number is nicer. */
+const TOLERANCE = 0.08;
 const RIFTS = 40;
 
 /** The experience in a whole rift of this level, boss included, on average. */
@@ -37,17 +35,14 @@ async function measureRift(level: number): Promise<number> {
     return sum / RIFTS;
 }
 
-it('takes a player up a level for the part of a rift that it should', async () => {
-    const needed: number[] = [];
-    for (const [index] of levelTable.thresholds.entries())
-        needed.push((await measureRift(index + 1)) * (CLEARED[index] ?? 1));
-    const totals = needed.map((_, index) =>
-        Math.round(needed.slice(0, index + 1).reduce((sum, value) => sum + value, 0)),
-    );
-    const advice = `Rifts have changed: set levelTable.thresholds to about [${totals.join(', ')}]`;
-    levelTable.thresholds.forEach((total, index) => {
-        const step = total - (levelTable.thresholds[index - 1] ?? 0);
-        const off = Math.abs(step / (needed[index] ?? 0) - 1);
-        expect(off, advice).toBeLessThan(TOLERANCE);
-    });
-});
+it.each(levelTable.thresholds.map((_, index) => index + 1))(
+    'gives as much experience in a rift of level %i as levels count on',
+    async (level) => {
+        const found = await measureRift(level);
+        const off = Math.abs(found / EXPERIENCE_PER_RIFT - 1);
+        expect(
+            off,
+            `A rift now gives ${Math.round(found)}: change what monsters are worth`,
+        ).toBeLessThan(TOLERANCE);
+    },
+);

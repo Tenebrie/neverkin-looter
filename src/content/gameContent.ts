@@ -17,6 +17,7 @@ import { props } from './allProps.ts';
 import { unitRanks } from './monsterPacks.ts';
 import { rareNames } from './rareNames.ts';
 import { ribbonTies } from './ribbons.ts';
+import { tarotTies } from './tarotCards.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
 import { tilesets } from './allTilesets.ts';
@@ -46,7 +47,7 @@ export const content = {
     rift,
     tilesets,
     unitRanks,
-    ties: ribbonTies,
+    ties: { ...ribbonTies, ...tarotTies },
     loot: dropTable,
     trade: tradeTable,
     levels: levelTable,

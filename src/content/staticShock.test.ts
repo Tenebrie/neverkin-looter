@@ -16,7 +16,7 @@ const numbers: StaticNumbers = {
     charge: { base: 5, attack: 2 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 2, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+    strike: { spell: 2, jumps: 0.4, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -33,6 +33,9 @@ const content: Content = {
     room: { width: 60, height: 60 },
     actors: {
         // Only primes: no spell power to strike with.
+        // More on the one that is struck, and more on the others.
+        rod: { ...player, stats: { attackDamage: 10, spellPower: 10, strikeOnTarget: 0.5 } },
+        cord: { ...player, stats: { attackDamage: 10, spellPower: 10, strikeNearby: 0.5 } },
         primer: { ...player, stats: { attackDamage: 10 } },
         caster: { ...player, stats: { attackDamage: 10, spellPower: 10 } },
         dummy: monster,
@@ -190,6 +193,50 @@ describe('static in a fight', () => {
         expect(far.health).toBe(1000);
         expect(caster.health).toBe(1000);
     });
+});
+
+describe('what lightning deals', () => {
+    // All of it is 200% of 10 spell power, of which 40% jumps.
+    it.each([
+        ['caster', 0, [20]],
+        ['caster', 1, [12, 8]],
+        ['caster', 4, [12, 2, 2, 2, 2]],
+        ['rod', 0, [30]],
+        ['rod', 1, [18, 8]],
+        ['cord', 0, [20]],
+        ['cord', 2, [12, 6, 6]],
+    ])(
+        'is as much to a crowd as to one, for a %s with %i others near',
+        async (kind, count, all) => {
+            const { add, sparkBy, strikes } = setup();
+            const user = add(kind, 0);
+            const target = add('dummy', 1);
+            // Out of reach of the sparks, but not of the lightning.
+            for (let at = 0; at < count; at++) add('dummy', 0.4 + at * 0.4, 3);
+            await sparkBy(user, user, user, user, user, user);
+            const amountTo = (isTarget: boolean) =>
+                strikes().flatMap((hit) =>
+                    hit.type === 'hit' && (hit.target === target.id) === isTarget
+                        ? [hit.amount]
+                        : [],
+                );
+            const taken = [...amountTo(true), ...amountTo(false)];
+            expect(taken).toHaveLength(all.length);
+            for (const [at, amount] of all.entries()) expect(taken[at]).toBeCloseTo(amount);
+        },
+    );
+});
+
+it('gives everyone their part of what their stats add to lightning, whoever comes last', async () => {
+    for (const isLast of [true, false]) {
+        const { add, sparkBy, strikes } = setup();
+        const [caster, rod] = [add('caster', 0), add('rod', 2)];
+        const target = add('dummy', 1);
+        await sparkBy(caster, caster, caster, caster);
+        // Each fills half: half of 20, and half of 30.
+        await sparkBy(...(isLast ? [caster, rod] : [rod, caster]));
+        expect(strikes()).toEqual([expect.objectContaining({ target: target.id, amount: 25 })]);
+    }
 });
 
 describe('static on players', () => {

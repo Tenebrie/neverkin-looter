@@ -13,7 +13,7 @@ export const spit = defineBasicAttack({
     cooldown: 2.2,
     moveFactor: 0.3,
     area: { range: 10, arc: toRadians(60) },
-    values: { damage: 7, radius: 1.5, flight: 0.5 },
+    values: { damage: 5, radius: 1.5, flight: 0.5 },
     async execute(ctx) {
         const { damage, radius, flight } = ctx.values;
         const [target] = ctx.targets();

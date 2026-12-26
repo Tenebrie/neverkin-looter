@@ -10,18 +10,17 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 `2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
 
 - **Monsters' health and damage** follow it by rift level.
-- **Gear follows it:** affixes that give flat amounts by item level, and the flat stats of bases by the
+- **Gear follows it:** tiers of affixes that give flat amounts by item level, and the flat stats of bases by the
   level at which the base begins, see `itemDesign.md`.
 - **Players don't scale.** Their growth in power comes from gear, and a level gives skills.
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
 
-**Weapons carry the attack damage.** A class has 2 of its own, for bare hands, so a better weapon is a
-better attack, and a quick one doesn't add a large flat amount more often. Weapons are balanced by
-damage times speed, with that 2 included.
+**Class and weapon share the first power.** A class has 5 attack damage and 5 spell power of its own, and the weapon it
+starts with about 5 of each on top, a little less for a quick one. Other weapons put about 10 into one of the two. Later gear carries nearly all of it, see `docs/balance.md`.
 
-**Before levels go much past 3,** health has to move from the classes into item bases in the same way,
-and perhaps spell power: gear that doubles by level 11 adds little while the class gives most of it.
+**Now that levels go to 10,** health has to move from the classes into item bases in the same way:
+gear that doubles by level 11 adds little while the class gives most of it.
 
 ## Units
 
@@ -55,14 +54,24 @@ numbers between are first guesses, all in `dropTable.ts`.
 - **Side rooms** each have a chest with three items at one step for every player in the rift.
 - **The boss** gives every player in the rift one item. It has a 30% chance to be a unique instead, with as many affixes.
 - **Mementos** are occasional in rift 1, where the boss has none, and drop as often as they used to from rift 7 on.
-- **Affixes grow with item level** along the curve above, from today's numbers at level 1.
+- **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
+
+## The pace of levels
+
+The user's, 2026-12-26. The first few levels are quick, and from then on each takes the same time.
+
+- **Level 2 comes half way through the first rift.** From level 10 on, each level takes 3 rifts of its own level.
+- **In between it grows evenly,** which is the lead developer's reading: 0.8 rifts for level 3, 1.6 for level 6. Level 10 comes
+  after 14.5 rifts, and every 10 levels after that take 30.
+- **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
+  measured.
 
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
-- **The first level is quick:** level 2 comes a few rooms into the first rift, after about 30% of it.
-  Level 3 takes about 80% of a rift more, so it comes early in the second. Players' own highest is 3 for now.
+- **Players' highest level is 10,** as for rifts (the user, 2026-12-26). The table follows from the pace above, as every
+  rift gives about 1,000 experience.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.

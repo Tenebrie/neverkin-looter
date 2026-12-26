@@ -31,8 +31,7 @@ pieces 2×2; back pieces 3×2.
 
 ## Affixes
 
-- **An affix starts at a random level** between a minimum and maximum set by the base, and can be
-  upgraded or rerolled. It never rolls far below what the item level supports.
+- **An affix starts at a random tier** of those that the item's level opens, and can be upgraded or rerolled.
 - **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as move speed
   on feet and hooves, an item's first prefix is always one of that family.
 - **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% move speed, or
@@ -74,9 +73,13 @@ Built (2026-12-22) with the first set of `affixes.md`:
   for everything worn, see `alignmentBar.ts`.
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
-- **Item level multiplies amounts,** along the curve of `progression.md`: affixes that say they give
-  an amount (`AffixDef.grows`), such as armor, health or points of precision. Percentages, durations,
-  distances and counts stay the same. An affix keeps the value it rolled. Amounts count in whole numbers.
+- **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the
+  best, and each is half as likely as the one below. The idea is less "this item is bad, roll again" and more "this is a good base, now upgrade it".
+- **Amounts have a tier for every 5 item levels** (`AffixDef.grows`), such as armor, health or points of precision. All follow
+  from the best one of level 1, along the curve of `progression.md`, with two weaker ones below it. So Might is 5, 4 or 2–3 at
+  level 1, and at level 10 those are T3 to T5, below 6–7 and 8–10.
+- **Percentages, durations, distances and counts** have the tiers that are written for them, which is one or two today.
+- **Tiers never overlap,** so an affix's tier follows from its value and is stored nowhere. Holding Alt shows it in tooltips.
 - **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
   their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
   from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
@@ -210,19 +213,19 @@ feeling that there is always something to do and a safe way to improve.
 - **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
   Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next
   rarity with its first, third and fifth affix, and can get to six. Mementos that belong together share a theme.
-- **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, at the tier of the item's level,
-  with its value rolled again. A family is a wheel in the order of the item workshop: the Winding Key goes to the
+- **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, whose tier
+  and value are rolled again as for a drop. A family is a wheel in the order of the item workshop: the Winding Key goes to the
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
   next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
   can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
-- **The Spirit Level** (by the lead developer) makes all other affixes as good a roll as the chosen one, for better or
-  worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. One perfect roll makes a perfect item, so it is meant to be rare.
+- **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
+  worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants
   crafting to be (2026-12-25). Keep it.
 - **Not there yet:** a choice between offered affixes, and rerolling only an affix's value.
-- **Raising the item level** rescales the affixes, up to the base's cap. Early outfit pieces stop
+- **Raising the item level** opens better tiers for its affixes, up to the base's cap. Early outfit pieces stop
   early, so that later outfits are worth moving to.
 - Later: moving affixes between items of the same slot, and extracting unique effects.
 
@@ -243,8 +246,8 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
   mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.
 - **Honse Mask** (the user, 2026-12-25) turns whoever wears it into a honse, see Forms. Its six affixes say "Honse"
   and do nothing.
-- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, roll nowhere else
-  by their tag, and no memento changes them.
+- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, and no memento
+  changes them. Those that belong to a single unique have an empty `rollsOn`, so they roll on nothing else and need no tag.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
   boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An

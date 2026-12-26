@@ -10,7 +10,7 @@ export const rimeling = defineActor({
     radius: 0.45,
     moveSpeed: 4.2,
     acceleration: 40,
-    maxHealth: 42,
+    maxHealth: 80,
     types: { cold: 1 },
     stats: { coldResistance: 50 },
     skills: ['claw'],

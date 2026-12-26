@@ -3,7 +3,7 @@ import type { FieldValue, Subject } from '../net/workshopChanges.ts';
 import { getAffixName, getFieldLabel } from '../net/workshopChangeText.ts';
 import { STATS_FIELD } from '../net/workshopChanges.ts';
 import type { AffixDef, AffixKind } from '../sim/affixes.ts';
-import { getTier, growValue, isUnique } from '../sim/affixes.ts';
+import { getRollRange, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { StatName } from '../sim/stats.ts';
@@ -43,6 +43,7 @@ import {
     getLevel,
     getName,
     setField,
+    getTopValue,
 } from './workshopState.ts';
 
 /** Stats that a base can have, which are those whose tooltip has an icon for them. */
@@ -105,12 +106,14 @@ function createStatFields(workshop: Workshop, about: Subject): Part {
 
 const KIND_TITLES: Readonly<Record<AffixKind, string>> = { prefix: 'Prefixes', suffix: 'Suffixes' };
 
-/** What an affix rolls at a level, such as `8–12`. */
+export const formatRange = ({ min, max }: { min: number; max: number }): string =>
+    min === max ? `${min}` : `${min}–${max}`;
+
+/** What an affix rolls at a level in all its tiers, such as `8–12`. */
 export function describeRange(affix: AffixDef, level: number): string {
-    const tier = getTier(affix, level);
-    if (!tier) return `from level ${Math.min(...affix.tiers.map((one) => one.level))}`;
-    const [least, most] = [tier.min, tier.max].map((rolled) => growValue(affix, rolled, level));
-    return least === most ? `${least}` : `${least}–${most}`;
+    const range = getRollRange(affix, level);
+    if (!range) return `from level ${Math.min(...affix.tiers.map((one) => one.level))}`;
+    return formatRange(range);
 }
 
 /** Every affix that the item can have, by family, and how often it does. */
@@ -124,8 +127,7 @@ function createPool(workshop: Workshop, about: Subject): Part {
     ) => {
         const { wanted, rarity } = workshop.address;
         const level = getLevel(workshop, about);
-        const tier = getTier(affix, level);
-        const value = growValue(affix, tier?.max ?? affix.tiers[0]?.max ?? 0, level);
+        const value = getTopValue(affix, level) ?? 0;
         const lines = listLinesOf(content, id, value, level, workshop.drafted.describeLines);
         const isWanted = wanted.includes(id);
         const name = getAffixName(affix);
@@ -133,7 +135,7 @@ function createPool(workshop: Workshop, about: Subject): Part {
         const show = make(
             'button',
             {
-                ...{ type: 'button', className: 'quiet', disabled: !tier },
+                ...{ type: 'button', className: 'quiet', disabled: !getRollRange(affix, level) },
                 ariaLabel: `Show ${name} on the item`,
                 attributes: { 'aria-pressed': `${isWanted}` },
                 dataset: { key: `show ${id}` },
@@ -155,7 +157,7 @@ function createPool(workshop: Workshop, about: Subject): Part {
         return make(
             'tr',
             {
-                dataset: { idle: `${!tier}` },
+                dataset: { idle: `${getRollRange(affix, level) === undefined}` },
                 ...(isRolled && {
                     className: 'rolled',
                     title: 'On the item to the right',

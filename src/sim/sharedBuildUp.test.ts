@@ -31,11 +31,11 @@ describe('a buildup that everyone fills', () => {
     it('gathers from each by the part that they filled', () => {
         const rat = spawn();
         const by = (source: number, amount: number, value: number) =>
-            fillBuildUp(content, rat, 'warmth', source, { amount, value });
+            fillBuildUp(content, rat, 'warmth', source, { amount, full: { harm: value } });
         expect(by(ANN, 50, 100)).toBeUndefined();
-        expect(rat.buffs['warmth']).toMatchObject({ stacks: 50, gathered: 50 });
+        expect(rat.buffs['warmth']).toMatchObject({ stacks: 50, gathered: { harm: 50 } });
         // Half of 100, and half of 300.
-        expect(by(BEN, 50, 300)).toBe(200);
+        expect(by(BEN, 50, 300)).toEqual({ harm: 200 });
         expect(rat.buffs).not.toHaveProperty('warmth');
     });
 
@@ -45,24 +45,28 @@ describe('a buildup that everyone fills', () => {
             [lost, 0],
             [half, 0.5],
         ] as const) {
-            fillBuildUp(content, rat, 'warmth', ANN, { amount: 80, value: 100 });
-            const all = fillBuildUp(content, rat, 'warmth', BEN, { amount: 60, value: 200, kept });
-            expect(all).toBeCloseTo(80 + 40);
+            fillBuildUp(content, rat, 'warmth', ANN, { amount: 80, full: { harm: 100 } });
+            const all = fillBuildUp(content, rat, 'warmth', BEN, {
+                amount: 60,
+                full: { harm: 200 },
+                kept,
+            });
+            expect(all?.harm).toBeCloseTo(80 + 40);
         }
         expect(lost.buffs).not.toHaveProperty('warmth');
-        expect(half.buffs['warmth']).toMatchObject({ stacks: 20, gathered: 40 });
+        expect(half.buffs['warmth']).toMatchObject({ stacks: 20, gathered: { harm: 40 } });
     });
 
     it('gives less once some of it faded, and goes on while it broke out before', () => {
         const rat = spawn();
-        fillBuildUp(content, rat, 'warmth', ANN, { amount: 80, value: 100 });
+        fillBuildUp(content, rat, 'warmth', ANN, { amount: 80, full: { harm: 100 } });
         takeBuff(rat, 'warmth', 40);
-        expect(rat.buffs['warmth']?.gathered).toBeCloseTo(40);
+        expect(rat.buffs['warmth']?.gathered?.['harm']).toBeCloseTo(40);
         giveBuff(content, rat, 'blaze', ANN, { harm: 10 });
         expect(isLocked(content, rat, 'warmth')).toBe(false);
-        expect(fillBuildUp(content, rat, 'warmth', ANN, { amount: 60, value: 100 })).toBeCloseTo(
-            100,
-        );
+        expect(
+            fillBuildUp(content, rat, 'warmth', ANN, { amount: 60, full: { harm: 100 } })?.harm,
+        ).toBeCloseTo(100);
     });
 });
 

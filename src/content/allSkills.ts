@@ -48,15 +48,29 @@ import { theSpread } from './skills/theSpread.ts';
 import { verdict } from './skills/verdict.ts';
 import { volatileBurst } from './skills/volatileBurst.ts';
 import { wardFriends } from './skills/wardFriends.ts';
-import { wither } from './skills/wither.ts';
+import { pickACard } from './skills/pickACard.ts';
+import { fiftyTwoPickup } from './skills/fiftyTwoPickup.ts';
+import { houseOfCards } from './skills/houseOfCards.ts';
+import { jumpingCard } from './skills/jumpingCard.ts';
+import { stackTheDeck } from './skills/stackTheDeck.ts';
+import { theWorld } from './skills/theWorld.ts';
+import { theFool } from './skills/theFool.ts';
+import { youFool } from './skills/youFool.ts';
 
 export const skills = {
+    youFool,
     strike,
     jumpingGrenade,
     leechBomb,
     fabulousDraw,
     theSpread,
-    wither,
+    pickACard,
+    fiftyTwoPickup,
+    houseOfCards,
+    jumpingCard,
+    stackTheDeck,
+    theWorld,
+    theFool,
     judgement,
     verdict,
     theDevil,

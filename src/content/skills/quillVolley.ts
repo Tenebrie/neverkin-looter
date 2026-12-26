@@ -3,7 +3,7 @@ import { BLOOM_THEME } from '../bloomTheme.ts';
 import { flySpine } from '../quillFlight.ts';
 
 /** How far its spines fly, and the angle that they spread over, in radians. */
-const values = { damage: 6, spines: 5, width: 0.2, range: 9, spread: toRadians(50) };
+const values = { damage: 5, spines: 5, width: 0.2, range: 9, spread: toRadians(50) };
 
 /**
  * Whips its back around and shakes its spines loose: a fan of them, with room to stand between from afar. Each stops in the first one it meets.

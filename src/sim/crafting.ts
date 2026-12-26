@@ -1,12 +1,14 @@
-import type { AffixDef, AffixTier } from './affixes.ts';
+import type { AffixDef } from './affixes.ts';
 import {
     findAffixDef,
+    findTier,
+    getAffixDef,
     getAlteredDef,
     getRarityFor,
-    getTier,
-    growValue,
+    getRollRange,
     listRollable,
     RARITIES,
+    rollValue,
     withRareName,
 } from './affixes.ts';
 import type { Content } from './content.ts';
@@ -26,10 +28,10 @@ const TINY = 1e-9;
 
 export type CraftAction = Extract<ItemAction, { type: 'craft' }>;
 
-/** An affix that has yet to roll its value. */
+/** An affix that has yet to roll its value, from any tier, as on an item that drops. */
 export interface UnrolledAffix {
     readonly id: string;
-    readonly tier: AffixTier;
+    readonly value?: never;
 }
 
 /** One thing that could come of a memento: all affixes of the item then. Those that stay are the same objects. */
@@ -84,10 +86,9 @@ function listWheel(content: Content, item: Item, rolled: RolledAffix): UnrolledA
     const altered = getAlteredDef(content, without(item, rolled));
     const able = new Set(listRollable(content, altered).map(([one]) => one));
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
-        const tier = getTier(affix, item.level ?? 1);
         const isMember = affix.family === current.family && affix.kind === current.kind;
-        if (!isMember || !tier) return [];
-        return one === id || able.has(one) ? [{ id: one, tier }] : [];
+        if (!isMember || !getRollRange(affix, item.level ?? 1)) return [];
+        return one === id || able.has(one) ? [{ id: one }] : [];
     });
 }
 
@@ -126,10 +127,10 @@ function listAllowed(
     const isSame = (a: AffixDef, b: AffixDef) => a.family === b.family && a.kind === b.kind;
     const free = listRollable(content, getAlteredDef(content, { kind, affixes })).flatMap(
         ([id, affix]) => {
-            const tier = getTier(affix, level);
             const hasRoom = own.filter((one) => one.kind === affix.kind).length < ofEach;
             const isNew = own.every((one) => one.family !== affix.family);
-            return tier && hasRoom && isNew ? [{ id, affix, tier }] : [];
+            const rolls = getRollRange(affix, level) !== undefined;
+            return rolls && hasRoom && isNew ? [{ id, affix }] : [];
         },
     );
     const { inherent = [] } = getItemDef(content, kind);
@@ -138,8 +139,8 @@ function listAllowed(
         ? []
         : free.filter(({ affix }) => affix.guaranteed);
     const allowed = [missing, guaranteed].find((some) => some.length > 0) ?? free;
-    return allowed.map(({ id, affix, tier }) => ({
-        ...{ id, tier },
+    return allowed.map(({ id, affix }) => ({
+        id,
         weight: 1 / allowed.filter((other) => isSame(other.affix, affix)).length,
     }));
 }
@@ -164,33 +165,26 @@ export function listReplacements(content: Content, item: Item, affix: RolledAffi
     );
 }
 
-/** What an affix rolls between on an item, as it comes to on its level. */
-function getLimits(content: Content, item: Item, { id }: RolledAffix) {
-    const { level = 1 } = item;
+/** What an affix rolls between on an item, in the tier that it has. */
+function getLimits(content: Content, { level = 1 }: Item, { id, value }: RolledAffix) {
     const affix = findAffixDef(content, id);
-    const tier = affix && getTier(affix, level);
-    if (!tier) return undefined;
-    return {
-        ...{ affix, tier, level },
-        low: growValue(affix, tier.min, level),
-        high: growValue(affix, tier.max, level),
-    };
+    return affix && findTier(affix, level, value)?.tier;
 }
 
-/** How well an affix rolled, from 0 to 1, or undefined for one that always rolls the same. */
+/** How well an affix rolled within its tier, from 0 to 1, or undefined for one that always rolls the same. */
 export function getRollShare(
     content: Content,
     item: Item,
     rolled: RolledAffix,
 ): number | undefined {
     const limits = getLimits(content, item, rolled);
-    if (!limits || limits.high === limits.low) return undefined;
-    const share = (rolled.value - limits.low) / (limits.high - limits.low);
+    if (!limits || limits.max === limits.min) return undefined;
+    const share = (rolled.value - limits.min) / (limits.max - limits.min);
     return Math.min(1, Math.max(0, share));
 }
 
 /**
- * An affix as it would be if it had rolled so well, or as close below that as its values allow. Never better, or
+ * An affix as it would be if it had rolled so well within its tier, or as close below that as its values allow. Never better, or
  * levelling back and forth between affixes with few values would climb to the top. The same object, if that
  * changes nothing.
  */
@@ -201,12 +195,9 @@ export function rollAt(
     share: number,
 ): RolledAffix {
     const limits = getLimits(content, item, rolled);
-    if (!limits || limits.high === limits.low) return rolled;
-    const { affix, tier, level, low, high } = limits;
-    const values = Array.from({ length: tier.max - tier.min + 1 }, (_, index) =>
-        growValue(affix, tier.max - index, level),
-    );
-    const value = values.find((one) => (one - low) / (high - low) <= share + TINY) ?? low;
+    if (!limits || limits.max === limits.min) return rolled;
+    const { min, max } = limits;
+    const value = min + Math.floor(share * (max - min) + TINY);
     return value === rolled.value ? rolled : { ...rolled, value };
 }
 
@@ -295,10 +286,9 @@ export function craft(
     const outcome = outcomes.find(({ chance }) => (roll -= chance) < 0) ?? outcomes.at(-1);
     if (!outcome) return undefined;
     const affixes = outcome.affixes.map((one): RolledAffix => {
-        if (!('tier' in one)) return one;
-        const { id, tier } = one;
-        const rolled = tier.min + Math.floor(getNextFloat(rng) * (tier.max - tier.min + 1));
-        return { id, value: growValue(findAffixDef(content, id) ?? {}, rolled, target.level ?? 1) };
+        if (one.value !== undefined) return one;
+        const { id } = one;
+        return { id, value: rollValue(getAffixDef(content, id), target.level ?? 1, rng) };
     });
     const made = withRareName(content, rng, withAffixes(target, affixes));
     const swap = (one: Item) => (one.id === target.id ? made : one);

@@ -1,13 +1,24 @@
-import type { StatName } from '../sim/api.ts';
+import type { ItemDef, StatLine, StatName } from '../sim/api.ts';
 import { FLAT_STATS, getPowerFactor } from '../sim/api.ts';
 import type { BaseItemDef } from './defineItem.ts';
 
 // A weapon has one base for each stretch of item levels. What a base gives is the same at every level it
 // drops at, so that players don't have to look for the same thing one level higher all the time.
 
+// They are the only steps up in attack damage and spell power, which no affix gives, as anything without
+// them would be worthless then. So a player's power goes up in leaps, at the level where a new base begins.
+
 /** The levels of the first base of a weapon. The second takes over after them. */
 export const FIRST_LEVELS = { from: 1, to: 5 } as const;
 const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
+
+/**
+ * How much more attack damage and spell power a base gives than the first one. Half of what a player starts
+ * with is their class's own and stays, so weapons grow for both, and all of it together follows
+ * `getPowerFactor`.
+ */
+const getWeaponFactor = (level: number): number => 2 * getPowerFactor(level) - 1;
+const POWERS: ReadonlySet<StatName> = new Set(['attackDamage', 'spellPower']);
 
 /** Whether a stat is an amount, which grows from one base to the next. Shares, resistances and seconds stay. */
 const isAmount = (name: StatName) => FLAT_STATS.has(name) && name !== 'barrierSooner';
@@ -21,14 +32,42 @@ export const getLowerBase = (def: object): object | undefined => lowerBases.get(
 type Look = Required<Pick<BaseItemDef, 'name' | 'image'>> &
     Partial<Pick<BaseItemDef, 'flavor' | 'icon' | 'wornModel' | 'types' | 'weakType'>>;
 
+/** What a base gives if it begins at a level, worked out from the first one: its amounts have grown. */
+export function growBase<Weapon extends NonNullable<ItemDef['weapon']>>(
+    { weapon, stats }: { weapon?: Weapon; stats?: StatLine },
+    level: number,
+) {
+    const power = getWeaponFactor(level);
+    const growStat = (name: StatName, value: number) => {
+        if (!isAmount(name)) return value;
+        return Math.round(value * (POWERS.has(name) ? power : getPowerFactor(level)));
+    };
+    return {
+        ...(weapon && {
+            weapon: {
+                ...weapon,
+                damage: {
+                    min: Math.round(weapon.damage.min * power),
+                    max: Math.round(weapon.damage.max * power),
+                },
+            },
+        }),
+        ...(stats && {
+            stats: Object.fromEntries(
+                (Object.entries(stats) as [StatName, number][]).map(([name, value]) => [
+                    name,
+                    growStat(name, value),
+                ]),
+            ),
+        }),
+    };
+}
+
 /**
  * The base that takes over from another at higher levels: the same in everything but its look, with its
- * amounts grown to where it begins, see `getPowerFactor`.
+ * amounts grown to where it begins.
  */
 export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: Look) {
-    const factor = getPowerFactor(HIGHER_LEVELS.from);
-    const grow = (value: number) => Math.round(value * factor);
-    const { weapon, stats } = lower as BaseItemDef;
     // A story is about one thing only, so the higher base has its own or none.
     const shared: BaseItemDef = { ...lower };
     delete shared.flavor;
@@ -36,20 +75,7 @@ export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: 
         ...(shared as Lower),
         ...look,
         dropLevels: HIGHER_LEVELS,
-        ...(weapon && {
-            weapon: {
-                ...weapon,
-                damage: { min: grow(weapon.damage.min), max: grow(weapon.damage.max) },
-            },
-        }),
-        ...(stats && {
-            stats: Object.fromEntries(
-                (Object.entries(stats) as [StatName, number][]).map(([name, value]) => [
-                    name,
-                    isAmount(name) ? grow(value) : value,
-                ]),
-            ),
-        }),
+        ...growBase(lower, HIGHER_LEVELS.from),
     };
     lowerBases.set(higher, lower);
     return higher;

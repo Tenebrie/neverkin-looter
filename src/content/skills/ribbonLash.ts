@@ -1,7 +1,14 @@
 import type { Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { SILK_THEME } from '../ribbons.ts';
-import { describeTip, isAtTip, LASH_ICON, LASH_RANGE, THIRD_DAMAGE } from '../ribbonTip.ts';
+import {
+    describeTip,
+    isAtTip,
+    LASH_ICON,
+    LASH_RANGE,
+    THIRD_ADDS,
+    THIRD_DAMAGE,
+} from '../ribbonTip.ts';
 
 /** One, two… */
 export const ribbonLash = definePlayerSkill({
@@ -19,11 +26,12 @@ export const ribbonLash = definePlayerSkill({
     category: 'basic',
 
     scales: { damage: 'attack', third: 'attack' },
+    adds: { damage: { spell: 0.3 }, third: THIRD_ADDS },
     windup: 0.3,
     recovery: 0.32,
     moveFactor: CAST_PACE,
     area: { range: LASH_RANGE, arc: toRadians(30) },
-    values: { damage: 1.8, tip: 2, third: THIRD_DAMAGE },
+    values: { damage: 0.6, tip: 2, third: THIRD_DAMAGE },
     followUp: { skill: 'thirdBeat', buff: 'beat', stacks: 2 },
     changeSelf: (self) => self.give('beat'),
     execute(ctx) {

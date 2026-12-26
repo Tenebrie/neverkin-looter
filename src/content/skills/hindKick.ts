@@ -27,7 +27,7 @@ export const hindKick = definePlayerSkill({
     cooldown: 4,
     moveFactor: 0.4,
     area: { range: RADIUS, arc: toRadians(110) },
-    values: { damage: 4, push: 7, seconds: 0.5, tear: 4, spear: 2.4 },
+    values: { damage: 4.75, push: 7, seconds: 0.5, tear: 4.75, spear: 2.85 },
     async execute(ctx) {
         const { damage, push, seconds, tear, spear } = ctx.values;
         const { position, facing } = ctx.user;

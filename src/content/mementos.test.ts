@@ -3,8 +3,7 @@ import {
     defineAffix,
     getAffixDef,
     getRarity,
-    getTier,
-    growValue,
+    getRollRange,
     listAffixesFor,
     RARITIES,
     rollItem,
@@ -161,7 +160,7 @@ it('keeps items within the rules of rarities, families and limits, whatever is u
                 crafted++;
                 const all = (next.affixes ?? []).map((one) => {
                     const affix = getAffixDef(content, one.id);
-                    return { ...one, affix, tier: getTier(affix, level) };
+                    return { ...one, affix, range: getRollRange(affix, level) };
                 });
                 const families = all.map(({ affix }) => affix.family);
                 expect(new Set(families).size, families.join()).toBe(families.length);
@@ -170,10 +169,10 @@ it('keeps items within the rules of rarities, families and limits, whatever is u
                     expect(
                         all.filter(({ affix }) => affix.kind === side).length,
                     ).toBeLessThanOrEqual(ofEach);
-                for (const { id, value, affix, tier } of all) {
-                    if (!tier) throw new Error(`${id} has no tier at ${level}`);
-                    expect(value, id).toBeGreaterThanOrEqual(growValue(affix, tier.min, level));
-                    expect(value, id).toBeLessThanOrEqual(growValue(affix, tier.max, level));
+                for (const { id, value, range } of all) {
+                    if (!range) throw new Error(`${id} has no tier at ${level}`);
+                    expect(value, id).toBeGreaterThanOrEqual(range.min);
+                    expect(value, id).toBeLessThanOrEqual(range.max);
                 }
                 item = next;
             }

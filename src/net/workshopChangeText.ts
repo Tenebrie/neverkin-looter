@@ -1,5 +1,5 @@
 import type { AffixDef } from '../sim/affixes.ts';
-import { describeRollsOn, growValue } from '../sim/affixes.ts';
+import { describeRollsOn } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { DamageType, StatName } from '../sim/stats.ts';
 import { FLAT_STATS, HARMFUL_TYPES, resistanceOf } from '../sim/stats.ts';
@@ -163,7 +163,7 @@ function getFirstTop(fields: Readonly<Record<string, FieldValue>>): {
 } {
     const [tier] = (fields.tiers ?? []) as readonly TierValue[];
     const { level = 1, max = 0 } = tier ?? {};
-    return { value: growValue({ grows: fields.grows === true }, max, level), level };
+    return { value: max, level };
 }
 
 /** What was, if the change replaces something, and what it asks for. */

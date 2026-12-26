@@ -62,6 +62,13 @@ their own with the same name.
 Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
 `damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.
 
+### Lightning: where it hits harder
+
+The user's idea, 2026-12-26. A suffix on static weapons, gloves and hats. It counts by the part of the buildup that its wearer filled, whoever completes it.
+
+- **of the Lightning Rod:** 15–20%, from level 6 up to 30%, more damage to its main target.
+- **of the Extension Cord:** 30–40%, from level 6 up to 60%, more damage to others nearby, who share a third of it. Does nothing against a lone enemy.
+
 ### Swashbuckler: the guaranteed family on single-wielding weapons
 
 From the user's draft (2026-12-24). The first prefix of such a weapon is always one of these. They give
@@ -126,16 +133,16 @@ They use the item reactions that the curios use, so most need nothing new in the
 
 ### Rhythm: what you do
 
-| Suffix                | Habit                                                                           |
-| --------------------- | ------------------------------------------------------------------------------- |
-| **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                   |
-| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons. |
-| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                   |
-| **of Follow-through** | Every third hit on the same enemy deals 20% more.                               |
-| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                   |
-| **of Close Quarters** | +15% damage against enemies within 2 m.                                         |
-| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                           |
-| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.    |
+| Suffix                | Habit                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **of the Sidestep**   | Gain 6–9 Might for 2 s after dodging. **of the Pirouette** gives 4–6 Precision, **of the Banana Peel** 12–18 Ferocity. |
+| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons.                                        |
+| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                                                          |
+| **of Follow-through** | Every third hit on the same enemy deals 20% more.                                                                      |
+| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                                                          |
+| **of Close Quarters** | +15% damage against enemies within 2 m.                                                                                |
+| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                                                                  |
+| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.                                           |
 
 The pairs are meant: Long Reach and Close Quarters are the same worth for opposite players, as are
 Planting and Sidestep.
@@ -200,7 +207,7 @@ a cap set by the item level. The tooltip shows how far along it is, like a progr
 | Suffix        | Grows with               | At full                                            |
 | ------------- | ------------------------ | -------------------------------------------------- |
 | **Broken-in** | distance walked in it    | +8% move speed (boots and hooves)                  |
-| **Blooded**   | kills with it            | +3 attack damage (weapons)                         |
+| **Blooded**   | kills with it            | +3 Might (weapons)                                 |
 | **Weathered** | damage of one type taken | +20 resistance to that type (the type it met most) |
 | **Familiar**  | time worn                | +5% to its other affixes' values                   |
 
@@ -267,7 +274,7 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 Shock's halves and the rest come with the systems they need.
 
-Built (2026-12-22), with the numbers above at level 1, from where flat ones grow with item level: the six of Alignment, Buildup
+Built (2026-12-22), with the numbers above at level 1, where flat ones also have weaker tiers, see `itemDesign.md`: the six of Alignment, Buildup
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic

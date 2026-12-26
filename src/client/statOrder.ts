@@ -38,6 +38,7 @@ const ORDER: readonly StatName[] = [
     ...MORE_DEFENCE,
     ...HARMFUL_TYPES.map(resistanceOf),
     // Not on the sheet, as they are sentences.
+    ...(['strikeOnTarget', 'strikeNearby'] as const),
     ...(['buildUpKept', 'castSlowReduced', 'recentlyLonger', 'stationaryLonger'] as const),
     ...(['fullHealthMargin', 'lowHealthMargin'] as const),
 ];

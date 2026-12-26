@@ -19,8 +19,9 @@ export const ashSpear = defineItem({
     wornModel: { name: 'spear', color: 0x6fca4f },
     weapon: {
         ...{ kind: 'spear', fights: 'melee', power: 'attack' },
-        damage: { min: 9, max: 12 },
+        damage: { min: 4, max: 7 },
         speed: 0.95,
     },
     weakType: 'physical',
+    stats: { spellPower: 5 },
 });

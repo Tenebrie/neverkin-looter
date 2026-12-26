@@ -5,7 +5,8 @@ import { listBets } from '../sim/gambling.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { getItemLevel } from '../sim/monsterDrops.ts';
 import { items } from './allItems.ts';
-import { getLowerBase } from './defineHigherBase.ts';
+import { getPowerFactor } from '../sim/powerCurve.ts';
+import { getLowerBase, growBase } from './defineHigherBase.ts';
 import { content } from './gameContent.ts';
 import { weaponKinds } from './weaponKinds.ts';
 
@@ -65,6 +66,24 @@ it('hits harder with the base of higher levels, at the same speed and in the sam
         expect(high.tags).toEqual(low.tags);
         expect(high.fills).toBe(low.fills);
     }
+});
+
+it('makes up for the half that a class has and that stays, so that all of it follows the curve', () => {
+    const own = 10;
+    const powerOf = ({ weapon, stats = {} }: ReturnType<typeof growBase>) =>
+        own +
+        ((weapon?.damage.min ?? 0) + (weapon?.damage.max ?? 0)) / 2 +
+        (stats.attackDamage ?? 0) +
+        (stats.spellPower ?? 0);
+    const damage = { min: 4, max: 6 };
+    const first = {
+        weapon: { kind: 'spear', fights: 'melee', power: 'attack', damage },
+        stats: { spellPower: 5 },
+    } as const;
+    expect(powerOf(first)).toBe(20);
+    expect(powerOf(growBase(first, 6)) / 20).toBeCloseTo(getPowerFactor(6), 1);
+    expect(powerOf(growBase(first, 11)) / 20).toBeCloseTo(getPowerFactor(11), 1);
+    expect(powerOf(growBase(first, 41)) / 20).toBeCloseTo(getPowerFactor(41), 1);
 });
 
 it('drops everything in some rift that players can open', () => {

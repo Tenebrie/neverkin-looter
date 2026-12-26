@@ -9,13 +9,13 @@ export const stripMarks = (text: string): string =>
 /** What each affix does, in the words and with the numbers of a level 1 item, and then what it is. */
 export function describeAffixes(content: Content): Record<string, string> {
     return Object.fromEntries(
-        Object.entries(content.affixes ?? {}).map(([id, { tiers, name, kind, rollsOn }]) => {
-            const [tier] = tiers;
-            const lines = tier
-                ? describeRange(content, { id: 0, kind: '', level: 1 }, id, tier)
-                : [];
+        Object.entries(content.affixes ?? {}).map(([id, { name, kind, rollsOn }]) => {
+            const lines = describeRange(content, { id: 0, kind: '', level: 1 }, id);
             const text = stripMarks(lines.join(', '));
-            return [id, `${text} · ${name}, ${kind} on ${describeRollsOn(rollsOn)}`];
+            return [
+                id,
+                `${text} · ${name}, ${kind} on ${describeRollsOn(rollsOn) || 'only what always has it'}`,
+            ];
         }),
     );
 }

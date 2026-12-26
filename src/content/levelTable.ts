@@ -1,14 +1,17 @@
 import type { LevelTable } from '../sim/api.ts';
 import type { LootRankName } from './dropTable.ts';
+import { getRiftsUntil } from './levelPace.ts';
 
-/**
- * How players level up, a first guess to tune in play, see `docs/progression.md`. The first
- * level comes a few rooms into the first rift, for about 30% of it, and the second early in the next,
- * for about 80% more. Those are parts of what a whole rift gives, boss included.
- * `levelTable.test.ts` measures that, and says what they should be when rifts have changed.
- */
+/** The highest level of players, as of rifts. */
+const HIGHEST = 10;
+/** What a whole rift gives, boss included, at any level. `levelTable.test.ts` measures that it still does. */
+export const EXPERIENCE_PER_RIFT = 1000;
+
+/** How players level up, at the pace of `levelPace.ts`. */
 export const levelTable = {
-    thresholds: [300, 1065],
+    thresholds: Array.from({ length: HIGHEST - 1 }, (_, index) =>
+        Math.round(getRiftsUntil(index + 2) * EXPERIENCE_PER_RIFT),
+    ),
     worth: {
         ordinary: 10,
         ranks: { elite: 30, titled: 60, boss: 150 } satisfies Partial<Record<LootRankName, number>>,

@@ -119,6 +119,19 @@ it('rolls every piece as legendary, gives feet and hooves movement first, and sa
     }
 });
 
+it('has tiers that open one after another and are each better than the last, or grow from one', () => {
+    for (const [id, { tiers, grows }] of Object.entries(affixes as Record<string, AffixDef>)) {
+        if (grows) expect(tiers, id).toHaveLength(1);
+        for (const [index, { level, min, max }] of tiers.entries()) {
+            const before = tiers[index - 1];
+            expect(max, id).toBeGreaterThanOrEqual(min);
+            if (!before) continue;
+            expect(min, id).toBeGreaterThan(before.max);
+            expect(level, id).toBeGreaterThan(before.level);
+        }
+    }
+});
+
 it('ends no line of an affix with a full stop', () => {
     const lines = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, def]) => [
         ...describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value: def.tiers[0]!.min }),
@@ -165,6 +178,7 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             ...['rhythmic', 'sturdy', 'humming', 'restless'],
             ...['ofExpressDelivery', 'ofTheOptimist', 'ofThePackMule'],
             ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
+            ...['ofTheSidestep', 'ofThePirouette', 'ofTheBananaPeel'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
@@ -201,7 +215,7 @@ describe('the Altered family', () => {
                 .map(([, { tiers }]) => tiers.at(-1)?.max);
         for (const [kind, def] of weapons) {
             const isLarge = def.fills === 2;
-            expect(mostOf(def, 'Supporting'), kind).toEqual([isLarge ? 30 : 15]);
+            expect(mostOf(def, 'Supporting'), kind).toEqual([isLarge ? 20 : 10]);
             const isForSpells = def.weapon?.power === 'spell';
             expect(mostOf(def, 'Worried'), kind).toEqual(isForSpells ? [isLarge ? 12 : 6] : []);
         }

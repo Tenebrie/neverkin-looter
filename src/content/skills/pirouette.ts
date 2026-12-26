@@ -24,7 +24,7 @@ export const pirouette = definePlayerSkill({
     moveFactor: CAST_PACE,
     area: { range: 2.8, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 1.6, cut: 1.5, seconds: 0.28 },
+    values: { damage: 1, cut: 0.9, seconds: 0.28 },
     // Most of them are out.
     shines: (self) => self.stacksOf('dressed') <= RIBBONS - 4,
     execute(ctx) {

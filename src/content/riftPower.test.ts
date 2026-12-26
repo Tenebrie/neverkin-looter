@@ -83,7 +83,7 @@ describe('what reaches a player', () => {
                 hits++;
                 most = Math.max(most, event.amount);
             }
-            buildUp = Math.max(buildUp, player.buffs.heat?.gathered ?? 0);
+            buildUp = Math.max(buildUp, player.buffs.heat?.gathered?.['harm'] ?? 0);
         }
         return { hits, most, buildUp };
     }

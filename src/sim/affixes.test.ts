@@ -9,6 +9,10 @@ import {
     getItemName,
     getRarity,
     canRollOn,
+    findTier,
+    listAffixesFor,
+    listTiers,
+    rollValue,
     describeRollsOn,
     isUnique,
     rollItem,
@@ -369,13 +373,13 @@ describe('rolling', () => {
         expect(new Set(firsts)).toEqual(new Set(['swift', 'hasty']));
     });
 
-    it('rolls values within the tier of the item level, and only affixes that level reaches', () => {
+    it('rolls values within the tiers that the item level has opened, and only affixes that level reaches', () => {
         const valuesOf = (level: number) =>
             rollMany('gloves', 'legendary', level).flatMap(({ affixes = [] }) =>
                 affixes.filter(({ id }) => id === 'sharp').map(({ value }) => value),
             );
         expect(new Set(valuesOf(1))).toEqual(new Set([2, 3, 4]));
-        expect(new Set(valuesOf(7))).toEqual(new Set([10, 11, 12]));
+        expect(new Set(valuesOf(7))).toEqual(new Set([2, 3, 4, 10, 11, 12]));
         const ids = (level: number) =>
             rollMany('gloves', 'legendary', level).flatMap(({ affixes = [] }) =>
                 affixes.map(({ id }) => id),
@@ -384,7 +388,7 @@ describe('rolling', () => {
         expect(ids(3)).toContain('deep');
     });
 
-    it('multiplies only what grows by the level, in whole numbers', () => {
+    it('rolls better what grows on items of higher levels, and nothing else', () => {
         const grown = {
             ...content,
             affixes: {
@@ -392,16 +396,17 @@ describe('rolling', () => {
                 sly: { ...affix('suffix'), family: 'sly' },
             },
         };
-        const valuesAt = (level: number) =>
-            Object.fromEntries(
-                (
-                    rollItem(grown, 'gloves', level, 'magic', createRng(3), { affixCount: 2 })
-                        .affixes ?? []
-                ).map(({ id, value }) => [id, value]),
+        const valuesAt = (level: number, wanted: string) => {
+            const values = Array.from({ length: 200 }, (_, seed) =>
+                rollItem(grown, 'gloves', level, 'magic', createRng(seed), { affixCount: 2 }),
+            ).flatMap(({ affixes = [] }) =>
+                affixes.filter(({ id }) => id === wanted).map(({ value }) => value),
             );
-        expect(valuesAt(1)).toEqual({ thick: 8, sly: 8 });
-        expect(valuesAt(2)).toEqual({ thick: 9, sly: 8 });
-        expect(valuesAt(11)).toEqual({ thick: 16, sly: 8 });
+            return [...new Set(values)].sort((a, b) => a - b);
+        };
+        expect(valuesAt(1, 'thick')).toEqual([4, 6, 8]);
+        expect(valuesAt(10, 'thick')).toEqual([4, 6, 8, 11, 16]);
+        expect(valuesAt(10, 'sly')).toEqual([8]);
     });
 
     it('rolls the same item from the same random numbers, and names rares', () => {
@@ -414,6 +419,75 @@ describe('rolling', () => {
             kind: 'gloves',
             level: 5,
         });
+    });
+});
+
+it('gives an item the affixes of its own, which roll on nothing else and need no tag', () => {
+    const own = { ...affix('suffix'), family: 'own', rollsOn: {} };
+    const crown = { ...item('head'), inherent: ['own'] };
+    const affixes = { own };
+    expect(listAffixesFor({ affixes }, crown).map(([id]) => id)).toEqual(['own']);
+    expect(listAffixesFor({ affixes }, item('head'))).toEqual([]);
+    const items = { crown, hat: item('head') };
+    const roll = (kind: string) =>
+        rollItem({ ...content, items, affixes }, kind, 1, 'magic', createRng(1)).affixes;
+    expect(roll('crown')?.map(({ id }) => id)).toEqual(['own']);
+    expect(roll('hat')).toBeUndefined();
+});
+
+describe('tiers', () => {
+    const might = { tiers: [{ level: 1, min: 3, max: 5 }], grows: true };
+    const read = (level: number) =>
+        listTiers(might, level).map(({ min, max }) => (min === max ? `${min}` : `${min}–${max}`));
+
+    it('get a better one every five levels, which moves the others down', () => {
+        expect(read(1)).toEqual(['5', '4', '2–3']);
+        expect(read(4)).toEqual(read(1));
+        expect(read(5)).toEqual(['6–7', '5', '4', '2–3']);
+        expect(read(10)).toEqual(['8–10', '6–7', '5', '4', '2–3']);
+    });
+
+    it('never go below the fifth', () => {
+        expect(read(15)).toEqual(['11–14', '8–10', '6–7', '5', '4']);
+        expect(read(50)).toHaveLength(5);
+        const written = Array.from({ length: 7 }, (_, index) => ({
+            ...{ level: 1, min: index, max: index },
+        }));
+        expect(listTiers({ tiers: written }, 1).map(({ max }) => max)).toEqual([6, 5, 4, 3, 2]);
+    });
+
+    it('never overlap, so that a value says which one it is of', () => {
+        for (const max of [1, 2, 3, 5, 10, 12, 40])
+            for (const min of [1, Math.ceil(max * 0.6), max])
+                for (const level of [1, 5, 10, 25, 50]) {
+                    const def = { tiers: [{ level: 1, min, max }], grows: true };
+                    const tiers = listTiers(def, level);
+                    for (const [index, tier] of tiers.entries()) {
+                        expect(tier.min).toBeLessThanOrEqual(tier.max);
+                        expect(tier.min).toBeGreaterThan(tiers[index + 1]?.max ?? 0);
+                        for (const value of [tier.min, tier.max])
+                            expect(findTier(def, level, value)?.rank).toBe(index + 1);
+                    }
+                }
+    });
+
+    it('take what is above or below all of them for the nearest', () => {
+        expect(findTier(might, 1, 99)?.rank).toBe(1);
+        expect(findTier(might, 1, 0)?.rank).toBe(3);
+        expect(findTier({ tiers: [{ level: 5, min: 1, max: 2 }] }, 1, 1)).toBeUndefined();
+    });
+
+    it('are rarer the better they are', () => {
+        const rng = createRng(1);
+        const counts = [0, 0, 0, 0, 0];
+        for (let roll = 0; roll < 3100; roll++) {
+            const { rank = 0 } = findTier(might, 10, rollValue(might, 10, rng)) ?? {};
+            counts[rank - 1] = (counts[rank - 1] ?? 0) + 1;
+        }
+        for (const [index, count] of counts.entries()) {
+            expect(count).toBeGreaterThan(0.7 * 100 * 2 ** index);
+            expect(count).toBeLessThan(1.3 * 100 * 2 ** index);
+        }
     });
 });
 

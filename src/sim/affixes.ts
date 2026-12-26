@@ -21,7 +21,7 @@ import type { Actor, World } from './world.ts';
  */
 export type AffixKind = 'prefix' | 'suffix';
 
-/** What an affix rolls between, from an item level on. */
+/** A step of what an affix can roll: whole numbers between its limits, on items from a level on. */
 export interface AffixTier {
     level: number;
     min: number;
@@ -146,7 +146,8 @@ export interface AffixDef<
     family: string;
     /**
      * What it rolls on, as in `ItemDef.wornOn`, and what it asks of an item there. Each slot stands for
-     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves.
+     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves. Empty for what
+     * only belongs to some item, such as a unique, which has it as `ItemDef.inherent`. That takes no tag.
      */
     rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
     /** On what it rolls on, the first prefix is always one of its family. */
@@ -164,13 +165,13 @@ export interface AffixDef<
      */
     alters?: Alteration<Tag>;
     /**
-     * What it rolls between, by item level: the last tier that the level reaches. Whole numbers, which
-     * the item's level then multiplies if it `grows`.
+     * What it can roll, from the worst to the best, each better than all of the one before. Items have those that
+     * their level has opened, see `listTiers`.
      */
     tiers: readonly AffixTier[];
     /**
-     * It gives an amount, such as armor or health, which grows with the item's level along
-     * `getPowerFactor`, in whole numbers. Without this, the level changes nothing, as for percentages, durations, distances and counts.
+     * It gives an amount, such as armor or health. Then `tiers` has only the best one of the first level, and
+     * the others follow from it along `getPowerFactor`. Percentages, durations, distances and counts don't grow.
      */
     grows?: boolean;
     /**
@@ -306,16 +307,80 @@ export interface RareNames {
 
 const wornOnOf = (def: Pick<ItemDef, 'wornOn'>): readonly string[] => [def.wornOn].flat();
 
-/** The tier that an item of this level rolls from, if it rolls at all. */
-export const getTier = (def: Pick<AffixDef, 'tiers'>, level: number): AffixTier | undefined =>
-    def.tiers.filter((tier) => tier.level <= level).at(-1);
+/** What an affix rolls by. */
+type Rolling = Pick<AffixDef, 'tiers' | 'grows'>;
 
-/** What an affix comes to on an item of this level, from what it rolled between its tier's limits. */
-export const growValue = (
-    { grows = false }: Pick<AffixDef, 'grows'>,
-    rolled: number,
+/** An item only has the best so many of the tiers that its level opens. */
+const MOST_TIERS = 5;
+/** Affixes that grow have a better tier at every so many item levels, and these many weaker ones from the start. */
+const [LEVELS_PER_TIER, WEAKER_TIERS] = [5, 2];
+/** How likely each tier is, next to the one below it. */
+const BETTER_TIER_ODDS = 0.5;
+
+/** The tiers of an affix that grows, up to an item level, from the best one that it starts with. */
+function growTiers(first: AffixTier, level: number): AffixTier[] {
+    if (level < first.level) return [];
+    const start = Math.floor(first.level / LEVELS_PER_TIER);
+    const better = Math.floor(level / LEVELS_PER_TIER) - start;
+    const tiers: AffixTier[] = [];
+    let below = 0;
+    for (let step = -WEAKER_TIERS; step <= better; step++) {
+        const factor = getPowerFactor(1 + step * LEVELS_PER_TIER);
+        const max = Math.max(1, Math.round(first.max * factor));
+        // The smallest amounts are the same in whole numbers.
+        if (max <= below) continue;
+        tiers.push({
+            level: step > 0 ? (start + step) * LEVELS_PER_TIER : first.level,
+            min: Math.min(max, Math.max(below + 1, Math.round(first.min * factor))),
+            max,
+        });
+        below = max;
+    }
+    return tiers;
+}
+
+/** The tiers that an affix can have on an item of this level, the best first: T1, T2 and so on. */
+export function listTiers({ tiers, grows = false }: Rolling, level: number): AffixTier[] {
+    const [first] = tiers;
+    const all = grows && first ? growTiers(first, level) : tiers;
+    return all
+        .filter((tier) => tier.level <= level)
+        .slice(-MOST_TIERS)
+        .toReversed();
+}
+
+/** The least and the most that an affix can roll on an item of this level, if it rolls at all. */
+export function getRollRange(
+    def: Rolling,
     level: number,
-): number => (grows ? Math.max(1, Math.round(rolled * getPowerFactor(level))) : rolled);
+): Pick<AffixTier, 'min' | 'max'> | undefined {
+    const tiers = listTiers(def, level);
+    const [best, worst] = [tiers[0], tiers.at(-1)];
+    return best && worst && { min: worst.min, max: best.max };
+}
+
+/** Which tier a value is of on an item of this level, 1 for the best. As they never overlap, no item stores it. */
+export function findTier(
+    def: Rolling,
+    level: number,
+    value: number,
+): { rank: number; tier: AffixTier; count: number } | undefined {
+    const tiers = listTiers(def, level);
+    const index = tiers.findIndex(({ min }) => value >= min);
+    const at = index < 0 ? tiers.length - 1 : index;
+    const tier = tiers[at];
+    return tier && { rank: at + 1, tier, count: tiers.length };
+}
+
+/** Rolls a tier, of which better ones are rarer, and then a value between its limits. */
+export function rollValue(def: Rolling, level: number, rng: Rng): number {
+    const tiers = listTiers(def, level);
+    const weights = tiers.map((_, index) => BETTER_TIER_ODDS ** (tiers.length - 1 - index));
+    let left = tiers.length > 1 ? getNextFloat(rng) * weights.reduce((a, b) => a + b, 0) : 0;
+    const tier = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);
+    if (!tier) throw new Error(`Nothing to roll at level ${level}`);
+    return tier.min + Math.floor(getNextFloat(rng) * (tier.max - tier.min + 1));
+}
 
 /** Whether an affix can be on a kind of item at all, whatever its level: in any slot that it is worn on. */
 export const canRollOn = (
@@ -327,6 +392,13 @@ export const canRollOn = (
             wornOnOf(def).includes(slot) &&
             (rule === 'any' || rule.some((tag) => hasTag(def, tag))),
     );
+
+/** Whether a kind of item can have an affix: one that rolls on it, or one of its own, see `ItemDef.inherent`. */
+export const canHave = (
+    def: Pick<ItemDef, 'wornOn' | 'weapon' | 'tags' | 'weakType' | 'fills' | 'inherent'>,
+    id: string,
+    affix: Pick<AffixDef, 'rollsOn'>,
+): boolean => def.inherent?.includes(id) === true || canRollOn(affix, def);
 
 /** What an affix rolls on in words, such as `weapon (sword or rapier), hands`. */
 export const describeRollsOn = (
@@ -353,7 +425,7 @@ export const listAffixesFor = (
     def: ItemDef,
 ): [id: string, affix: AffixDef][] =>
     Object.entries(affixes).filter(
-        ([, affix]) => !affix.shelved && canRollOn(affix, def) && !altersNothing(affix, def),
+        ([id, affix]) => !affix.shelved && canHave(def, id, affix) && !altersNothing(affix, def),
     );
 
 /** Those that can roll now. Those for one class only do in what `openFor` returns, so that none slips through. */
@@ -464,7 +536,8 @@ export function rollItem(
         });
     const listCandidates = (one: ItemDef) =>
         listRollable(content, one).filter(
-            ([id, affix]) => getTier(affix, level) !== undefined && sparesWanted(one, id, affix),
+            ([id, affix]) =>
+                getRollRange(affix, level) !== undefined && sparesWanted(one, id, affix),
         );
     let candidates = listCandidates(def);
     const familiesOf = (kind: AffixKind, only: (affix: AffixDef) => boolean = () => true) => [
@@ -501,9 +574,8 @@ export function rollItem(
     let rolls: Rolled[] = [];
     const used = new Set<string>();
     const countOf = (kind: AffixKind) => rolls.filter(({ affix }) => affix.kind === kind).length;
-    const add = (id: string, affix: AffixDef, tier: AffixTier) => {
-        const rolled = tier.min + random(tier.max - tier.min + 1);
-        rolls.push({ affix, rolled: { id, value: growValue(affix, rolled, level) } });
+    const add = (id: string, affix: AffixDef) => {
+        rolls.push({ affix, rolled: { id, value: rollValue(affix, level, rng) } });
     };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {
         const family = pick(families.filter((one) => !used.has(one)));
@@ -513,19 +585,17 @@ export function rollItem(
             ([, affix]) => affix.kind === kind && affix.family === family,
         );
         const [id, affix] = pick(members) ?? [];
-        const tier = affix && getTier(affix, level);
-        if (id !== undefined && tier) add(id, affix, tier);
+        if (id !== undefined && affix) add(id, affix);
     };
     /** Adds those of a kind that are wanted, up to so many, and returns how many. */
     const addWanted = (kind: AffixKind, most: number): number => {
         const before = rolls.length;
         for (const id of wanted) {
             const [, affix] = candidates.find(([other]) => other === id) ?? [];
-            const tier = affix && getTier(affix, level);
-            if (affix?.kind !== kind || !tier || used.has(affix.family)) continue;
+            if (affix?.kind !== kind || used.has(affix.family)) continue;
             if (rolls.length - before >= most) break;
             used.add(affix.family);
-            add(id, affix, tier);
+            add(id, affix);
         }
         return rolls.length - before;
     };

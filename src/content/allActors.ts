@@ -1,6 +1,7 @@
 import type { ActorDef } from '../sim/api.ts';
 import { brute } from './actors/brute.ts';
 import { emberSpitter } from './actors/emberSpitter.ts';
+import { fools } from './actors/fools.ts';
 import { grunt } from './actors/grunt.ts';
 import { mender } from './actors/mender.ts';
 import { player } from './actors/player.ts';
@@ -29,4 +30,5 @@ export const actors = {
     unhugged,
     targetDummy,
     practiceFriend,
+    ...fools,
 } satisfies Record<string, ActorDef>;

@@ -124,8 +124,10 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
 - **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
-- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, more than hitting all five explains. Lightning is not the cause, and the cause is still to be found. A third of a strike jumps to others and it
-  deals no more to a crowd than to one, which halved groups at level 50 for hybrids and changed next to nothing at level 10.
+- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+  - **The Dancer** is at 6.6 times. Without the tip of her ribbon, which deals double and never reaches the lone enemy at 2.6 m, it is 4.7. Without what Stitch shares it is 5.1, and without both 3.5.
+  - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
+- **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
   12% for of the Sidestep, and 51% for Electrified.
 - **What makes hits static adds almost nothing now** at level 10: about 2% for Sparking, and nothing measurable for Electrified, Galvanised and both

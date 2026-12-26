@@ -29,7 +29,7 @@
 // Only one run at a time on this machine, from whichever worktree: two models loading at once ran it
 // out of memory and rebooted it. A run starts whatever memory is free, and stops if hardly any is left.
 // Short of memory between images, it waits a while, and then ends early with what it drew.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
     copyFileSync,
     existsSync,
@@ -43,14 +43,7 @@ import { parseArgs } from 'node:util';
 import { ITEM_PICTURE_FOLDER } from '../src/client/itemPictures.ts';
 import { items } from '../src/content/allItems.ts';
 import { getCells, getSize } from '../src/sim/items.ts';
-import {
-    imageModels,
-    imageStyles,
-    MEMORY_FLOOR,
-    MEMORY_HEADROOM,
-    MEMORY_MARGIN,
-    MEMORY_WAIT,
-} from './imageStyles.ts';
+import { imageModels, imageStyles } from './imageStyles.ts';
 import {
     DEFAULT_IMAGE_SIZE,
     findKeptImage,
@@ -59,25 +52,10 @@ import {
     pickImageItems,
     planImageJobs,
     planSpareJobs,
-    summarizeImageRun,
 } from './itemImageJobs.ts';
-import { getMainCheckout } from './mainCheckout.ts';
-import { isProcessAlive, takeModelLock } from './modelGuards.ts';
+import { drawImages, PYTHON, requirePython, WORKER, workerEnv } from './runImageModel.mjs';
 
-// Other worktrees use the models of the main checkout, rather than download them again.
-const MODELS = join(getMainCheckout(), 'models');
-const PYTHON = join(getMainCheckout(), '.venv/bin/python');
-const env = {
-    HF_HOME: join(MODELS, 'huggingface'),
-    U2NET_HOME: join(MODELS, 'rembg'),
-    ...process.env,
-};
-const WORKER = resolve('scripts/itemImageWorker.py');
-/** In the main checkout, so that runs from every worktree know of each other. */
-const LOCK = join(MODELS, 'modelRun.lock');
 const RUNS = resolve('logs/images');
-/** How the worker says that it ended the run early for memory, with what it drew kept. */
-const STOPPED_FOR_MEMORY = 4;
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -114,10 +92,7 @@ if (!(isCount(seeds) && isCount(firstSeed) && isCount(steps) && isCount(size))) 
     console.error('--seeds, --first-seed, --steps and --size take whole numbers above 0.');
     process.exit(2);
 }
-if (!existsSync(PYTHON)) {
-    console.error('No .venv: the image model runs in a Python environment in the repo, see .venv.');
-    process.exit(2);
-}
+requirePython();
 
 const kinds = pickImageItems(items, positionals);
 if (kinds.length === 0) {
@@ -127,66 +102,20 @@ if (kinds.length === 0) {
 const jobs = planImageJobs(items, kinds, style, seeds, size, firstSeed);
 const spares = planSpareJobs(items, kinds, style, seeds, size, firstSeed);
 
-let releaseLock;
-try {
-    releaseLock = takeModelLock(LOCK, process.pid, isProcessAlive);
-} catch (error) {
-    console.error(error.message);
-    process.exit(2);
-}
-process.on('exit', releaseLock);
-
+console.log(`${jobs.length} images of ${kinds.length} items in ${values.style}, ${steps} steps.`);
 const out = resolve(RUNS, nameImageRun(new Date(), values.style));
-mkdirSync(out, { recursive: true });
-const run = {
-    style: values.style,
-    model: style.model,
-    weights: model.weights,
-    memory: {
-        limit: model.memory + MEMORY_MARGIN,
-        floor: MEMORY_FLOOR,
-        headroom: MEMORY_HEADROOM,
-        wait: MEMORY_WAIT,
-    },
-    size,
-    lora: style.lora
-        ? { path: join(MODELS, 'loras', style.lora.file), scale: style.lora.scale }
-        : null,
+const finished = await drawImages({
+    styleName: values.style,
+    style,
     steps,
+    size,
     out,
     jobs,
     spares,
-};
-const runFile = join(out, 'run.json');
-writeFileSync(runFile, `${JSON.stringify(run, null, 4)}\n`);
-
-const started = performance.now();
-console.log(`${jobs.length} images of ${kinds.length} items in ${values.style}, ${steps} steps.`);
-const worker = spawn(PYTHON, [WORKER, runFile], { stdio: 'inherit', env });
-// Stopped from outside: the worker goes too, and the lock is given back on exit.
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-    process.on(signal, () => {
-        worker.kill(signal);
-        process.exit(130);
-    });
-}
-const code = await new Promise((done) => worker.on('exit', done));
-const seconds = Math.round((performance.now() - started) / 1000);
-// The worker writes down each image as it is drawn, so this holds also when it stopped.
-const summary = summarizeImageRun(JSON.parse(readFileSync(runFile, 'utf8')).jobs);
-if (summary) console.log(summary);
-if (code === STOPPED_FOR_MEMORY) {
-    console.error(`Ended early after ${seconds} s, to keep memory free.`);
-    const sheet = join(out, 'sheet.png');
-    if (existsSync(sheet)) console.log(relative(process.cwd(), sheet));
-    process.exit(1);
-}
-if (code !== 0) {
-    console.error(`The image worker failed after ${seconds} s.`);
-    process.exit(1);
-}
-console.log(`Done in ${seconds} s, loading included.`);
-console.log(relative(process.cwd(), join(out, 'sheet.png')));
+});
+const sheet = join(out, 'sheet.png');
+if (existsSync(sheet)) console.log(relative(process.cwd(), sheet));
+process.exit(finished ? 0 : 1);
 
 /** Copies the cut-outs named as `<kind>-<seed>` from a run into the game. */
 function keepImages(runFolder, names) {
@@ -225,12 +154,7 @@ function keepImages(runFolder, names) {
  * cut-outs in logs/images where those are left. Returns the exit code.
  */
 function refinishImages(kinds) {
-    if (!existsSync(PYTHON)) {
-        console.error(
-            'No .venv: the image worker runs in a Python environment in the repo, see .venv.',
-        );
-        return 2;
-    }
+    requirePython();
     const folder = resolve('public', ITEM_PICTURE_FOLDER);
     const keptPath = (kind) => join(folder, `${kind}.webp`);
     const kept =
@@ -270,7 +194,10 @@ function refinishImages(kinds) {
     });
     const runFile = join(out, 'run.json');
     writeFileSync(runFile, `${JSON.stringify({ style: 'refinish', out, jobs }, null, 4)}\n`);
-    const worker = spawnSync(PYTHON, [WORKER, runFile, '--refinish'], { stdio: 'inherit', env });
+    const worker = spawnSync(PYTHON, [WORKER, runFile, '--refinish'], {
+        stdio: 'inherit',
+        env: workerEnv,
+    });
     if (worker.status !== 0) {
         console.error('The image worker failed, so the kept pictures are as they were.');
         return 1;

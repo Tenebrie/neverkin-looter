@@ -27,7 +27,10 @@ const name = basename(root);
 // It becomes part of a path in which files are deleted.
 if (!/^[a-z][\w-]*$/i.test(name)) throw new Error(`Can't copy a folder called ${name}`);
 
-const ssh = (...args) => spawnSync('ssh', ['-F', CONFIG, ...args], { stdio: 'inherit' }).status;
+// Only errors, as ssh otherwise says the address when it closes a connection.
+const quiet = ['-o', 'LogLevel=ERROR'];
+const ssh = (...args) =>
+    spawnSync('ssh', ['-F', CONFIG, ...quiet, ...args], { stdio: 'inherit' }).status;
 const checkout = `${FOLDER}/checkouts/${name}`;
 if (!existsSync(CONFIG) || ssh(HOST, `mkdir -p ${checkout}`) !== 0) {
     console.error('The other computer is not there. Run it here instead.');

@@ -8,7 +8,7 @@ import type { ImageStyle } from './imageStyles.ts';
 import { getImageView } from './itemImageViews.ts';
 
 /** Image models work in blocks of this many pixels, and round other sizes down. */
-const BLOCK = 16;
+export const BLOCK = 16;
 /**
  * The long side of an image in pixels, when `--size` isn't given. Items are shown a few cells large,
  * so more is lost anyway, and a megapixel took twice as long.
@@ -16,7 +16,7 @@ const BLOCK = 16;
 export const DEFAULT_IMAGE_SIZE = 768;
 
 /**
- * How often an item is drawn again when its image comes out black, each time with a new seed. The
+ * How often an item or scene is drawn again when its image comes out black, each time with a new seed. The
  * model sometimes returns an all-black image, of NaN pixels.
  */
 export const REDRAWS = 2;
@@ -35,26 +35,31 @@ export interface MemoryReading {
     swap: number;
 }
 
-/**
- * One image to generate, as the Python worker reads it. Paths are relative to the run's folder.
- * The worker adds `black` and `memory` once it has drawn it.
- */
-export interface ImageJob {
+/** One image to generate, as the Python worker reads it. Paths are relative to the run's folder. */
+export interface DrawJob {
     kind: string;
-    name: string;
     seed: number;
     prompt: string;
     width: number;
     height: number;
-    /** The box around the item's shape, in bag cells, as large as the sheet shows it. */
-    cells: { width: number; height: number };
     raw: string;
-    cutout: string;
-    /** Whether it came out black or broken, so that it has no cut-out and was drawn again. */
+}
+
+/** What the worker adds to a job once it has drawn it. */
+export interface DrawnJob {
+    /** Whether it came out black or broken, so that it was drawn again with another seed. */
     black?: boolean;
     /** Whether the model warned of invalid values, of NaN pixels, while drawing it. */
     nanWarning?: boolean;
     memory?: { before: MemoryReading; after: MemoryReading };
+}
+
+/** An image of an item, which the worker also cuts out, unless it came out black. */
+export interface ImageJob extends DrawJob, DrawnJob {
+    name: string;
+    /** The box around the item's shape, in bag cells, as large as the sheet shows it. */
+    cells: { width: number; height: number };
+    cutout: string;
     finish?: Finish;
 }
 
@@ -169,7 +174,9 @@ function planSeeds(
  * One line on how a run went: which images came out black, which items have no good picture, the
  * least free memory and the most swap seen. Nothing when no image has been drawn.
  */
-export function summarizeImageRun(jobs: readonly ImageJob[]): string | undefined {
+export function summarizeImageRun(
+    jobs: readonly (Pick<DrawJob, 'kind' | 'seed'> & DrawnJob)[],
+): string | undefined {
     const drawn = jobs.filter((job) => job.memory);
     if (drawn.length === 0) return undefined;
     const kinds = [...new Set(drawn.map(({ kind }) => kind))];

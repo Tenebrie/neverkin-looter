@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { cos, mix, sin, uv, vec3 } from 'three/tsl';
 import { ramp } from './colorRamp.ts';
-import { createLayer, four, tint } from './instances.ts';
+import { createLayer, createSheerMaterial, four, tint } from './instances.ts';
 import { createRibbon } from './ribbon.ts';
 
 const TURN = Math.PI * 2;
@@ -9,22 +9,6 @@ const TURN = Math.PI * 2;
 /** What thin silk shimmers with, besides the colour of its theme. */
 const ROSE = 0xff9ad0;
 const SKY = 0x86c8ff;
-
-/**
- * Lies between glowing and see-through: its light is added in full, and it hides half of what is
- * behind it. So it reads as cloth on bright ground, and as light on dark ground.
- */
-function createSilkMaterial() {
-    const material = new THREE.MeshBasicNodeMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.CustomBlending,
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-    });
-    return material;
-}
 
 /** How a ribbon turns around itself on its way, in radians, for its width and its shimmer. */
 const getTwist = (
@@ -81,7 +65,7 @@ function paintSilk(
  */
 export function createSilkLines(scene: THREE.Object3D) {
     const [from, to, piece, bend] = [four('from'), four('to'), four('piece'), four('bend')];
-    const material = createSilkMaterial();
+    const material = createSheerMaterial();
     const span = to.xyz.sub(from.xyz);
     const sideways = vec3(span.z.negate(), 0, span.x).div(span.xz.length().max(0.001));
     const twistAt = (part: THREE.Node<'float'>) => getTwist(part, from.w, to.w);
@@ -113,7 +97,7 @@ export function createSilkLines(scene: THREE.Object3D) {
  */
 export function createSilkArcs(scene: THREE.Object3D) {
     const [place, reach, state, wave] = [four('place'), four('reach'), four('state'), four('wave')];
-    const material = createSilkMaterial();
+    const material = createSheerMaterial();
     const twistAt = (part: THREE.Node<'float'>) => getTwist(part, place.w, state.x);
     material.vertexNode = createRibbon(
         (part) => {

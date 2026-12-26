@@ -13,7 +13,7 @@ export const aerialVolleyFinish = definePlayerSkill({
         `Shoot a thorn that bursts for ${damage} damage. Enemies hit are Knocked Back and Airborne. Hitting anyone gives ${sap} sap.`,
     icon: THORN_ICON,
     ...forBriar('basic'),
-    vfx: { cast: 'thorn', castLands: true, pose: 'powerShot', explosion: 'slam' },
+    vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'slam' },
 
     needs: 'ranged',
     scales: { damage: 'weapon' },

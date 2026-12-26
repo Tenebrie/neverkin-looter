@@ -25,6 +25,8 @@ import type { Four } from './instances.ts';
 import { createInstances, four } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
+export type ParticleKind = 'smoke' | 'sparks' | 'shards' | 'drops';
+
 export interface Particle {
     position: readonly [number, number, number];
     velocity: readonly [number, number, number];
@@ -152,6 +154,14 @@ export function createParticles(scene: THREE.Scene) {
     shardMaterial.colorNode = tint.xyz.mul(0.35);
     shardMaterial.emissiveNode = tint.xyz.mul(aged.mul(4).negate().exp()).mul(2);
 
+    // Beads of something thick, dark with a glint, and drawn out as they fall.
+    const dropMaterial = new THREE.MeshBasicNodeMaterial({ alphaTest: 0.5 });
+    dropMaterial.vertexNode = streak(tint.w.mul(ramp(1, 0.7, aged)));
+    const glint = ramp(0.42, 0.12, centre.sub(vec2(0.3, 0.3)).length());
+    const gloss = ramp(0.55, 0.95, centre.length()).mul(0.6).add(glint.mul(2.6)).add(0.4);
+    dropMaterial.colorNode = tint.xyz.mul(gloss);
+    dropMaterial.opacityNode = ramp(1, 0.96, centre.length());
+
     const names = ['start', 'motion', 'tint', 'traits'];
     const quad = new THREE.PlaneGeometry(1, 1);
     const pools = {
@@ -160,12 +170,13 @@ export function createParticles(scene: THREE.Scene) {
         shards: createPool(
             createInstances(scene, new THREE.TetrahedronGeometry(1), shardMaterial, names, 2048),
         ),
+        drops: createPool(createInstances(scene, quad, dropMaterial, names, 1024)),
     };
     pools.smoke.mesh.renderOrder = 4;
     pools.sparks.mesh.renderOrder = 6;
 
     return {
-        emit(kind: keyof typeof pools, particle: Particle): void {
+        emit(kind: ParticleKind, particle: Particle): void {
             pools[kind].emit(particle, clock.value);
         },
         advance(now: number): void {

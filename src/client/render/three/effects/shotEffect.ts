@@ -1,0 +1,66 @@
+import type { Effect } from '../effects.ts';
+import { rgb } from '../instances.ts';
+import type { Flying, Look } from '../looks/elementLook.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
+import type { Stage } from '../stage.ts';
+import { between } from '../stage.ts';
+
+/**
+ * Something shot from a weapon: a flash where it leaves, and what flies on, which looks like what it is made of but for
+ * the parts of its `own`. Those of a fan share one flash between them. One with an `edge` lights up there, and flies on
+ * brighter and thicker.
+ */
+export const createShot =
+    (stage: Stage, looks: Looks, own?: (look: Look) => Partial<Look>): Effect =>
+    (effect, { seed, share }) => {
+        const { position, facing, radius, theme, height = 1.8, edge = Infinity } = effect;
+        const usual = getLook(looks, effect.look);
+        const look = getLook(looks, effect.look, own?.(usual));
+        const start = { theme, seed, share };
+        const parts = [look.body(start), look.coating(start), look.trail(start)];
+        // One of so many, as `share` goes by the root of that.
+        const part = share ** 2;
+        const [x, z] = [Math.cos(facing), Math.sin(facing)];
+        // Where a weapon ends that is held out ahead.
+        const [ahead, high] = [height * 0.5, height * 0.7];
+        const muzzle = { x: position.x + x * ahead, y: position.y + z * ahead };
+        stage.flash({ theme, position: muzzle }, 14 * part, 0.1, 5);
+        stage.burst(
+            'sparks',
+            Math.ceil(9 * part),
+            { position: muzzle, facing },
+            {
+                speed: [3, 10],
+                up: [-0.6, 1.6],
+                color: () => rgb(theme.hot, between(1.2, 2.6)),
+                life: [0.08, 0.2],
+                size: [0.02, 0.045],
+                spread: 0.8,
+                height: high,
+                drag: 6,
+                stretch: 0.05,
+            },
+        );
+        return ({ progress }, seconds) => {
+            const out = Math.max(ahead, radius * progress);
+            const level = high + (Math.min(high, 1.2) - high) * progress;
+            // It flares up as it charges, and settles above what it was.
+            const flare = progress >= edge ? Math.max(0, 1 - (progress - edge) / 0.15) : undefined;
+            const flying: Flying = {
+                at: [position.x + x * out, level, position.y + z * out],
+                ...{ yaw: facing, pitch: 0, flown: out - ahead },
+                ...(flare === undefined
+                    ? { length: 0.9, thick: 0.09 }
+                    : { length: 1.3, thick: 0.15 + 0.1 * flare, flare }),
+            };
+            if (progress < 0.18) {
+                const left = 1 - progress / 0.18;
+                stage.glows.add(
+                    [muzzle.x, high, muzzle.y, 0.9 * left],
+                    rgb(theme.hot, left * part),
+                );
+            }
+            for (const draw of parts) draw(flying, seconds);
+        };
+    };

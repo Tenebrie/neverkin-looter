@@ -29,14 +29,14 @@ export function createOneOffEffects(
         effect.position = actors.get(effect.follow.actor)?.position ?? effect.position;
     };
 
-    /** Ends what flew into someone. Their attacker may have hit them with something else, elsewhere. */
+    /** Ends what flew into someone, and returns it. Their attacker may have hit them with something else, elsewhere. */
     const land = (
         { source, target }: EventOf<'hit'> | EventOf<'heal'>,
         actors: ActorsById,
         time: number,
-    ) => {
+    ): Playing | undefined => {
         const at = actors.get(target)?.position;
-        if (!at) return;
+        if (!at) return undefined;
         /**
          * How far they are from the way it flew. It may be past them by now: our own flies ahead of the server, and
          * news of what it hit takes a while. Undefined if it hasn't come to them yet.
@@ -56,14 +56,17 @@ export function createOneOffEffects(
             })
             .sort((a, b) => a.miss - b.miss);
         playing = playing.filter((effect) => effect !== landed?.effect);
+        return landed?.effect;
     };
 
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
             // Lightning and the like come from nothing that flew.
-            if ((event.type === 'hit' && !event.cause) || event.type === 'heal')
-                land(event, actors, time);
-            for (const effect of describeEventEffects(content, event, actors, hits)) {
+            const landed =
+                (event.type === 'hit' && !event.cause) || event.type === 'heal'
+                    ? land(event, actors, time)
+                    : undefined;
+            for (const effect of describeEventEffects(content, event, actors, hits, landed)) {
                 const ticks = toTicks(EFFECT_SECONDS[effect.style]);
                 playing.push({ ...effect, id: createEffectId(), startedAt: time, ticks });
             }
@@ -76,8 +79,9 @@ export function createOneOffEffects(
             return playing.map((effect) => {
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
-                const { facing = 0, arc = FULL_CIRCLE, origin, height, user, edge } = effect;
+                const { facing = 0, arc = FULL_CIRCLE, origin, height, user, edge, look } = effect;
                 const from = {
+                    ...(look && { look }),
                     ...(origin && { origin }),
                     ...(height && { height }),
                     ...(edge !== undefined && { edge }),

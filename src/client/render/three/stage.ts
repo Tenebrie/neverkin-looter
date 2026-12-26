@@ -7,7 +7,7 @@ import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
 import { createFlashes } from './lights.ts';
-import type { Particle } from './particles.ts';
+import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
 import type { Wave } from './postProcessing.ts';
 
@@ -78,7 +78,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
 
     /** Throws particles in all directions, or within `spread` around `facing`. */
     const burst = (
-        kind: 'sparks' | 'smoke' | 'shards',
+        kind: ParticleKind | ((particle: Particle) => void),
         count: number,
         effect: Pick<EffectView, 'position' | 'facing'>,
         options: {
@@ -94,12 +94,16 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
     ) => {
         const { speed, up, color, life, size, from = 0, height = 0.4, spread = TAU } = options;
         const { drag, gravity, stretch, swirl } = options;
+        const throwOne =
+            typeof kind === 'string'
+                ? (particle: Particle) => particles.emit(kind, particle)
+                : kind;
         for (let i = 0; i < count; i++) {
             const angle = effect.facing + (Math.random() - 0.5) * spread;
             const fast = between(...speed);
             const [x, z] = [Math.cos(angle), Math.sin(angle)];
             const out = from * Math.sqrt(Math.random());
-            particles.emit(kind, {
+            throwOne({
                 position: [effect.position.x + x * out, height, effect.position.y + z * out],
                 velocity: [x * fast, between(...up), z * fast],
                 life: between(...life),

@@ -95,6 +95,12 @@ export interface PoseByWeapon {
     otherwise: Pose;
 }
 
+/**
+ * Damage types that change how things look, not only their colours. Each is in a file of its own in
+ * `src/client/render/three/looks`, and a name without one doesn't compile.
+ */
+export type ElementLook = 'fire' | 'static' | 'cold' | 'physical';
+
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
 /** What using a skill causes on screen. Parts that are left out aren't shown. */
@@ -115,6 +121,8 @@ export interface SkillVfx {
         | 'lunge'
         | 'spear'
         | 'thorn'
+        /** The standard projectile of whichever damage type it is made of. */
+        | 'shot'
         | 'kick'
         | 'boop'
         | 'quills'
@@ -170,6 +178,14 @@ export interface SkillVfx {
     flight?: 'orb' | 'card' | 'brambles';
     /** Shown while a warning follows someone. */
     link?: 'leech';
+}
+
+/** What a damage type makes of the effects of players. */
+export interface DamageTypeVfx extends Pick<SkillVfx, 'explosion'> {
+    /** Without it, what is made of this type only takes its colours. */
+    look?: ElementLook;
+    /** In effects, for a type whose words, numbers and bars have colours that read better. */
+    theme?: Theme;
 }
 
 /** What a class keeps what it spends in, beside its skills. */

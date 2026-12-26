@@ -1,9 +1,11 @@
 import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
+import type { DamageMix, DamageType } from '../../sim/stats.ts';
 import { getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
-import type { BuffVfx, SkillVfx } from '../../sim/vfx.ts';
+import type { BuffVfx, ElementLook, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, ActorIdentity } from '../../sim/world.ts';
+import { shareOut } from './shareOut.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
 
@@ -24,28 +26,77 @@ export const getMarkStrength = ({ full = 1 }: BuffVfx, stacks: number): number =
 /** For skills that don't have their own. */
 const PLAIN_VFX: SkillVfx = { windup: 'area', cast: 'slash', explosion: 'fire' };
 
+/** The colours that a skill's effects have, and the look, if they have one. */
+export interface Dressed {
+    theme: Theme;
+    look?: ElementLook;
+}
+
+type User = ActorIdentity & Pick<Actor, 'buffs' | 'inventory'>;
+
+const isEnemy = (content: Content, kind: string): boolean =>
+    findActorDefOfKind(content, kind)?.team === 'monsters';
+
+/** What a damage type makes of an effect. What enemies do only takes its colours, so that it is told apart. */
+export function getTypeDress(
+    content: Content,
+    type: DamageType,
+    kind: string,
+): Dressed | undefined {
+    const def = content.damageTypes?.[type];
+    if (!def || isEnemy(content, kind)) return def && { theme: def.theme };
+    const { look, theme = def.theme } = def.vfx ?? {};
+    return { theme, ...(look && { look }) };
+}
+
+/** What a skill is made of, if it looks like that rather than like itself. */
+function findTakenMix(
+    content: Content,
+    skill: string | undefined,
+    kind: string,
+    user: User | undefined,
+): DamageMix | undefined {
+    const def = content.skills[skill ?? ''];
+    if (!skill || !def || def.damageType || !user) return undefined;
+    // Only skills that scale take a type, and the skills of monsters that have one.
+    const takesType = def.scales !== undefined || getNaturalTypes(content, user) !== undefined;
+    if (!takesType) return undefined;
+    const mix = getSkillMix(content, user, skill);
+    // Plain claws and teeth keep their own colours.
+    return isEnemy(content, kind) && getMainType(mix) === 'physical' ? undefined : mix;
+}
+
 /**
  * What a skill shows when used by this kind of actor. See `SkillVfx.variants` for the variant. A skill
- * that takes its type from what its user wears takes that type's theme, unless it is physical.
+ * that takes its type from what its user wears takes that type's theme and look.
  */
 export function getSkillVfx(
     content: Content,
     skill: string | undefined,
     kind: string,
     variant = '',
-    user?: ActorIdentity & Pick<Actor, 'buffs' | 'inventory'>,
-): SkillVfx & { theme: Theme } {
+    user?: User,
+): SkillVfx & Dressed {
     const def = content.skills[skill ?? ''];
     const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
     const changed = vfx.variants?.[variant];
     const own = { theme, ...vfx, ...changed };
-    // Parts with a theme of their own keep it. Only skills that scale take a type, and the skills
-    // of monsters that have one.
-    const takesType =
-        def?.scales !== undefined ||
-        getNaturalTypes(content, user ?? { kind, buffs: {} }) !== undefined;
-    if (!takesType || def?.damageType || changed?.theme || !user || !skill) return own;
-    const type = getMainType(getSkillMix(content, user, skill));
-    const taken = type === 'physical' ? undefined : content.damageTypes?.[type].theme;
-    return taken ? { ...own, theme: taken } : own;
+    // Parts with a theme of their own keep it.
+    const mix = changed?.theme ? undefined : findTakenMix(content, skill, kind, user);
+    return mix ? { ...own, ...getTypeDress(content, getMainType(mix), kind) } : own;
+}
+
+/**
+ * What each shot of a fan looks like, from left to right, if it takes that from its user's types. They share
+ * the shots between them.
+ */
+export function getFanDress(
+    content: Content,
+    skill: string,
+    kind: string,
+    user: User | undefined,
+    shots: number,
+): (Dressed | undefined)[] {
+    const mix = findTakenMix(content, skill, kind, user);
+    return mix ? shareOut(mix, shots).map((type) => getTypeDress(content, type, kind)) : [];
 }

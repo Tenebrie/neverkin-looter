@@ -32,7 +32,7 @@ import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createBoop, createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
-import { createBlow, createImpact } from './effects/impactEffect.ts';
+import { createImpact } from './effects/impactEffect.ts';
 import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
@@ -74,7 +74,8 @@ import {
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
-import { createSpearThrow, createThorn, createThrust, jab, lunge } from './effects/spearEffects.ts';
+import { createShot } from './effects/shotEffect.ts';
+import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
@@ -82,6 +83,8 @@ import { createWindfall } from './effects/windfallEffect.ts';
 import { createReveal } from './effects/revealEffect.ts';
 import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
+import { createLooks } from './looks/allLooks.ts';
+import { createThornBody } from './looks/elementLook.ts';
 import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
 import type { Hands } from './stage.ts';
@@ -91,7 +94,7 @@ import { createStage, easeOut } from './stage.ts';
 const LOCK_ON_SECONDS = 0.22;
 
 /** Draws one frame of an effect. `seconds` is how long the frame took. */
-type Draw = (effect: EffectView, seconds: number) => void;
+export type Draw = (effect: EffectView, seconds: number) => void;
 
 /**
  * One kind of effect. Called once when an effect begins, for anything that happens only then.
@@ -111,6 +114,7 @@ interface Start {
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const stage = createStage(scene, camera);
+    const looks = createLooks(stage);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));
     const silk = {
@@ -119,7 +123,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     };
     const styles: Record<EffectStyle, Effect> = {
         charge: createCharge(stage),
-        slash: createSlash(stage),
+        slash: createSlash(stage, looks),
         claw: createClaw(stage),
         throw: createThrow(stage),
         nova: createNova(stage),
@@ -161,10 +165,11 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),
         lightning: createLightning(stage),
-        thrust: createThrust(stage, jab),
-        lunge: createThrust(stage, lunge),
+        thrust: createThrust(stage, looks, jab),
+        lunge: createThrust(stage, looks, lunge),
         spear: createSpearThrow(stage),
-        thorn: createThorn(stage),
+        thorn: createShot(stage, looks, ({ tone }) => ({ body: createThornBody(stage, tone) })),
+        shot: createShot(stage, looks),
         kick: createKick(stage),
         boop: createBoop(stage),
         quills: createQuills(stage),
@@ -176,8 +181,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         bloom: createBloom(stage),
         mend: createMend(stage),
         leech: createLeech(stage),
-        impact: createImpact(stage),
-        blow: createBlow(stage),
+        impact: createImpact(stage, looks),
+        blow: createImpact(stage, looks, true),
         death: createDeath(stage),
         slam: createSlam(stage),
         warp: createWarp(stage),

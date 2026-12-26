@@ -17,10 +17,11 @@ import type {
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { Pose } from '../../sim/vfx.ts';
+import type { ElementLook, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 export type {
+    ElementLook,
     ActorModel,
     FileModel,
     ModelLight,
@@ -142,6 +143,8 @@ export const EFFECT_SECONDS = {
     spear: 0.44,
     /** From the muzzle or the tip of a weapon to the end of its range. */
     thorn: 0.35,
+    /** The same, as the standard projectile of what it is made of. */
+    shot: 0.35,
     kick: 0.4,
     /** A hoof on a nose. */
     boop: 0.3,
@@ -260,6 +263,8 @@ export interface EffectView {
     id: number;
     style: EffectStyle;
     theme: Theme;
+    /** Of the damage type it is made of. Without one, only the theme tells types apart. */
+    look?: ElementLook;
     position: Vec2;
     origin?: Vec2;
     facing: number;

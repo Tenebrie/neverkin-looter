@@ -8,22 +8,24 @@ import { hideTip } from './charts/chartParts.ts';
 import type { EnemyCount } from './expectedCurve.ts';
 import { BUILD_NAMES, BUILDS } from './expectedCurve.ts';
 import measured from './measured.json';
-import measuredAffixes from './measuredAffixes.json';
-import type { AffixMeasurements, Measurements } from './measurements.ts';
+import measuredGear from './measuredGear.json';
+import type { GearMeasurements, Measurements } from './measurements.ts';
 import type { NumbersAddress } from './numbersAddress.ts';
 import { parseNumbersAddress, writeNumbersAddress } from './numbersAddress.ts';
 import './numberWorkshop.css';
 import { makeAffixSection } from './sections/affixSection.ts';
 import { makeDamageSection } from './sections/damageSection.ts';
 import { makeGearSection } from './sections/gearSection.ts';
+import { makeItemSection } from './sections/itemSection.ts';
 import { makeRiftSection } from './sections/riftSection.ts';
 import type { NumbersView } from './sections/sectionParts.ts';
+import { makeTypeSection } from './sections/typeSection.ts';
 
 // The number workshop: a page of its own that shows what the game measures, next to the curve that it should
 // follow. It only shows what `npm run numbers` wrote, and never changes anything.
 
 const measurements = measured as unknown as Measurements;
-const affixMeasurements = measuredAffixes as unknown as AffixMeasurements;
+const gearMeasurements = measuredGear as unknown as GearMeasurements;
 const game: Content = content;
 const kinds = measurements.starts.map(({ kind }) => kind);
 const nameOf = (kind: string) => getActorDefOfKind(game, kind).name ?? toTitle(kind);
@@ -77,7 +79,9 @@ function refresh(): void {
     fill(
         page,
         makeDamageSection(view),
-        makeAffixSection(view, affixMeasurements),
+        makeTypeSection(view, gearMeasurements),
+        makeItemSection(view, gearMeasurements),
+        makeAffixSection(view, gearMeasurements),
         makeGearSection(view),
         makeRiftSection(view),
     );

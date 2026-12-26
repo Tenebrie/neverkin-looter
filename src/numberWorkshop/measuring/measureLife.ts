@@ -8,7 +8,8 @@ import type { Actor } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { Build, EnemyCount } from '../expectedCurve.ts';
 import { getLevelAfter } from '../../content/levelPace.ts';
-import type { FightDamage, GearStat } from '../measurements.ts';
+import type { GearStat } from '../measurements.ts';
+import type { FightResult } from './basicFight.ts';
 import { runBasicFight } from './basicFight.ts';
 import { getSecondsToDie, setLevel, takeNewBases, wearBest } from './gearedPlayer.ts';
 import type { RiftSurvey } from './riftHaul.ts';
@@ -39,7 +40,7 @@ export interface LifeAtLevel {
     perRift: GearStats;
     worn: number;
     secondsToDie: number;
-    damage?: Record<EnemyCount, FightDamage<number>>;
+    damage?: Record<EnemyCount, FightResult>;
 }
 
 /** Everything that isn't 0. */

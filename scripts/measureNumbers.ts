@@ -1,9 +1,9 @@
 // Measures what players deal, wear and survive at each level, for the number workshop to show.
-// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --affixes]
+// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --gear]
 //
 // `--start` only prints level 1, in seconds: every pair of a builder and a spender that a class has, with its
 // starting gear. For trying numbers out.
-// `--affixes` measures what each affix is worth instead, for `measuredAffixes.json`.
+// `--gear` measures what each affix, base and type of damage is worth at level 10 instead, for `measuredGear.json`.
 //
 // Writes `src/numberWorkshop/measured.json`, which the page at /numbers draws next to the curve that the
 // game should follow. The same code always measures the same, so what changes in the file has changed in the
@@ -17,21 +17,21 @@ import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { content as gameContent } from '../src/content/gameContent.ts';
 import type { EnemyCount } from '../src/numberWorkshop/expectedCurve.ts';
-import { BUILD_NAMES, getExpectedDamage } from '../src/numberWorkshop/expectedCurve.ts';
+import { BUILD_NAMES, getExpectedDamage, NOT_READY } from '../src/numberWorkshop/expectedCurve.ts';
 import type {
-    AffixMeasurements,
+    GearMeasurements,
     MeasuredAt,
     MeasuredMonster,
     MeasuredRift,
     MeasuredStart,
     Measurements,
 } from '../src/numberWorkshop/measurements.ts';
-import type { AffixLife, AffixLifeSetup } from '../src/numberWorkshop/measuring/measureAffixes.ts';
-import {
-    AFFIX_LEVEL,
-    measureAffixLife,
-    summariseAffixes,
-} from '../src/numberWorkshop/measuring/measureAffixes.ts';
+import type { GearedLife } from '../src/numberWorkshop/measuring/gearedLife.ts';
+import { TRIED_LEVEL } from '../src/numberWorkshop/measuring/gearedLife.ts';
+import { summariseAffixes } from '../src/numberWorkshop/measuring/measureAffixes.ts';
+import type { GearedLifeSetup } from '../src/numberWorkshop/measuring/measureGear.ts';
+import { measureGearedLife, summariseTypes } from '../src/numberWorkshop/measuring/measureGear.ts';
+import { summariseItems, summarisePlaces } from '../src/numberWorkshop/measuring/measureItems.ts';
 import type { LifeAtLevel, LifeSetup } from '../src/numberWorkshop/measuring/measureLife.ts';
 import { HIGHEST_LEVEL, measureLife } from '../src/numberWorkshop/measuring/measureLife.ts';
 import { measureStart } from '../src/numberWorkshop/measuring/measureStart.ts';
@@ -56,7 +56,7 @@ import { createWorld, spawnActor } from '../src/sim/world.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const FILE = join(ROOT, 'src/numberWorkshop/measured.json');
-const AFFIX_FILE = join(ROOT, 'src/numberWorkshop/measuredAffixes.json');
+const GEAR_FILE = join(ROOT, 'src/numberWorkshop/measuredGear.json');
 const RIFTS = 60;
 
 const host: Host = {
@@ -70,6 +70,8 @@ const host: Host = {
 };
 const content: Content = createPlainContent(gameContent, HIGHEST_LEVEL + 1);
 
+const CLASSES = Object.keys(gameContent.classes).filter((kind) => !NOT_READY.includes(kind));
+
 interface Basics {
     builder: SkillName;
     spender: SkillName;
@@ -77,14 +79,14 @@ interface Basics {
 
 type Job =
     | ({ type: 'life' } & LifeSetup)
-    | ({ type: 'affixLife' } & AffixLifeSetup)
+    | ({ type: 'gearedLife' } & GearedLifeSetup)
     | { type: 'start'; kind: string; basics?: Basics }
     | { type: 'monster'; kind: string };
 
 const runJob = (job: Job) => {
     if (job.type === 'life') return measureLife(content, job, workerData as RiftSurvey[][], host);
-    if (job.type === 'affixLife')
-        return measureAffixLife(content, job, workerData as RiftSurvey[][], host);
+    if (job.type === 'gearedLife')
+        return measureGearedLife(content, job, workerData as RiftSurvey[][], host);
     if (job.type === 'start')
         return measureStart(
             job.basics ? withBasics(job.kind, job.basics) : content,
@@ -163,7 +165,8 @@ function format(value: unknown, indent = ''): string {
     const isRow = (one: unknown) =>
         typeof one !== 'object' ||
         one === null ||
-        (('level' in one || 'gains' in one) && !('levels' in one || 'affixes' in one));
+        (('level' in one || 'gains' in one || 'usedBy' in one) &&
+            !('levels' in one || 'affixes' in one));
     if (Array.isArray(value) && value.every((one) => typeof one !== 'object'))
         return JSON.stringify(value);
     if (Array.isArray(value))
@@ -190,7 +193,9 @@ function withBasics(kind: string, { builder, spender }: Basics): Content {
 
 /** Prints what each pair of basic skills deals at level 1, next to what it should. */
 async function printStart() {
-    const jobs = Object.entries(content.classes ?? {}).flatMap(([kind, def]) => {
+    const jobs = CLASSES.flatMap((kind) => {
+        const def = content.classes?.[kind];
+        if (!def) return [];
         const all = [...new Set([...def.skills, ...(def.secondary ? [def.secondary] : [])])];
         const [builders, spenders] = ['basic', 'secondary'].map((category) =>
             all.filter(
@@ -231,34 +236,35 @@ const describeNow = (): MeasuredAt => ({
     changed: git('status', '--porcelain', 'src/sim', 'src/content') !== '',
 });
 
-const write = (file: string, measurements: Measurements | AffixMeasurements) =>
+const write = (file: string, measurements: Measurements | GearMeasurements) =>
     writeFileSync(file, `${format(JSON.parse(JSON.stringify(measurements, round)))}\n`);
 
-const PLAYERS = Object.keys(gameContent.classes).flatMap((kind) =>
-    BUILD_NAMES.map((build) => ({ kind, build })),
-);
-/** Of each kind of player, how many live, and how many of them try every affix. */
-const [AFFIX_LIVES, AFFIX_TRIALS] = [60, 3];
+const PLAYERS = CLASSES.flatMap((kind) => BUILD_NAMES.map((build) => ({ kind, build })));
+/** Of each kind of player, how many live, and how many of them try everything. */
+const [GEARED_LIVES, TRIALS] = [60, 3];
 
-async function writeAffixes() {
+async function writeGear() {
     const started = performance.now();
     const { surveys } = await measureRifts();
     const jobs = PLAYERS.flatMap((who) =>
-        Array.from({ length: AFFIX_LIVES }, (_, index) => ({
-            ...{ type: 'affixLife' as const, ...who, seed: index + 1 },
-            tries: index < AFFIX_TRIALS,
+        Array.from({ length: GEARED_LIVES }, (_, index) => ({
+            ...{ type: 'gearedLife' as const, ...who, seed: index + 1 },
+            tries: index < TRIALS,
         })),
     ).sort((a, b) => Number(b.tries) - Number(a.tries));
-    const lives = (await runAll(jobs, surveys)) as AffixLife[];
-    write(AFFIX_FILE, {
+    const lives = (await runAll(jobs, surveys)) as GearedLife[];
+    write(GEAR_FILE, {
         measured: describeNow(),
-        level: AFFIX_LEVEL,
+        level: TRIED_LEVEL,
         lives: lives.length,
-        trying: PLAYERS.length * AFFIX_TRIALS,
+        trying: PLAYERS.length * TRIALS,
         affixes: summariseAffixes(content, lives),
+        items: summariseItems(content, lives),
+        places: summarisePlaces(lives),
+        types: summariseTypes(lives),
     });
     console.log(
-        `Measured what affixes are worth in ${Math.round((performance.now() - started) / 1000)} s: ${AFFIX_FILE}`,
+        `Measured what gear is worth in ${Math.round((performance.now() - started) / 1000)} s: ${GEAR_FILE}`,
     );
 }
 
@@ -268,18 +274,17 @@ async function main() {
             lives: { type: 'string', default: '24' },
             fighting: { type: 'string', default: '8' },
             start: { type: 'boolean', default: false },
-            affixes: { type: 'boolean', default: false },
+            gear: { type: 'boolean', default: false },
         },
     });
     if (values.start) return printStart();
-    if (values.affixes) return writeAffixes();
+    if (values.gear) return writeGear();
     const [geared, fighting] = [Number(values.lives), Number(values.fighting)];
     if (!(geared >= 1 && fighting >= 1 && fighting <= geared))
         throw new Error('--lives has to be at least as many as --fighting, and both at least 1');
     const started = performance.now();
 
     const { surveys, rifts } = await measureRifts();
-    const kinds = Object.keys(gameContent.classes);
     const monsters = Object.entries(gameContent.actors).filter(
         ([, def]) => def.team === 'monsters' && def.skills.length > 0,
     );
@@ -291,7 +296,7 @@ async function main() {
     );
     // Those that take the longest first, so that no core is left with one at the end.
     const jobs: Job[] = [
-        ...kinds.map((kind) => ({ type: 'start' as const, kind })),
+        ...CLASSES.map((kind) => ({ type: 'start' as const, kind })),
         ...lives.toSorted((a, b) => Number(b.fights) - Number(a.fights)),
         ...monsters.map(([kind]) => ({ type: 'monster' as const, kind })),
     ];

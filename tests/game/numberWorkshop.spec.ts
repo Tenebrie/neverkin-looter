@@ -14,13 +14,14 @@ test('the number workshop opens from the terminal and shows what was measured', 
     await game.keyboard.press('Enter');
     const page = await opened;
 
-    // Every class with every preference.
-    await expect(page.locator('.heat tbody tr')).toHaveCount(9);
+    // Every class that is ready, with every preference.
+    await expect(page.locator('.heat tbody tr')).toHaveCount(6);
     const damage = page.getByRole('figure', { name: /^Damage per second/ });
     await expect(damage).toContainText('against one enemy');
     await page.getByRole('button', { name: 'Five enemies' }).click();
     await expect(damage).toContainText('against five enemies');
-    await expect(page.locator('#affixes tbody tr').first()).toContainText('%');
+    for (const section of ['#types', '#items', '#affixes'])
+        await expect(page.locator(`${section} .worth tbody`)).toContainText('%');
     // Pointing anywhere at the chart reads the nearest level, for every line at once.
     await damage.locator('svg').hover();
     await expect(page.locator('.tip')).toContainText('Level');

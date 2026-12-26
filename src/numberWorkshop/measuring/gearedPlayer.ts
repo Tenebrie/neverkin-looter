@@ -57,7 +57,7 @@ export function setLevel(content: Content, actor: Actor, level: number): void {
 }
 
 /** Whether they can still use both of their basic skills. */
-const canFight = (content: Content, actor: Actor): boolean =>
+export const canFight = (content: Content, actor: Actor): boolean =>
     ([0, 'secondary'] as const).every((slot) => {
         const skill = getSkillIn(content, actor, slot);
         return skill !== undefined && hasWeapon(content, actor, skill);

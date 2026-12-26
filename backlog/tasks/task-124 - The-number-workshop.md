@@ -21,7 +21,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 Where the numbers get crunched: graphs of what players deal, wear and survive at each level, next to the curve that the user agreed on. `numberworkshop` in the terminal, or `/numbers`. Built on the branch `number-workshop`, which includes `hexdealer-kit`.
 
-`npm run numbers` plays rifts and fights through and writes the file that the page shows. Three kinds of player per class: one who wants attack damage, one who wants spell power, and one who wants both.
+`npm run numbers` plays rifts and fights through and writes the file that the page shows. Three kinds of player for each class that is ready: one who wants attack damage, one who wants spell power, and one who wants both.
+
+`npm run numbers -- --gear` measures what each affix, base and type of damage is worth at level 10. The Dancer is left out until her skills are ready.
 
 It only measures. No number of the game has changed for the curve yet.
 

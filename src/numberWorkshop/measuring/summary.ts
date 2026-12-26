@@ -1,4 +1,5 @@
 import type { FightDamage, MeasuredPlayer, Spread } from '../measurements.ts';
+import { averageSources } from '../damageSources.ts';
 import type { EnemyCount } from '../expectedCurve.ts';
 import type { LifeAtLevel } from './measureLife.ts';
 import { averageStats } from './measureLife.ts';
@@ -38,11 +39,14 @@ export function summariseLives(
             bestFive: spread('bestFive'),
         };
     };
+    const sourcesOf = (all: readonly LifeAtLevel[], enemies: EnemyCount) =>
+        averageSources(all.flatMap(({ damage }) => damage?.[enemies].sources ?? []));
     return {
         ...who,
         levels: rows.map(({ level, all }) => ({
             level,
             damage: { 1: damageOf(all, 1), 5: damageOf(all, 5) },
+            sources: { 1: sourcesOf(all, 1), 5: sourcesOf(all, 5) },
             secondsToDie: spreadOut(all.map(({ secondsToDie }) => secondsToDie)),
         })),
         gear: rows.map(({ level, all }) => ({

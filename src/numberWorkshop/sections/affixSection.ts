@@ -3,28 +3,19 @@ import { getAffixDef } from '../../sim/affixes.ts';
 import { make } from '../../workshop/pageParts.ts';
 import type { BarRow } from '../charts/barCharts.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
-import type { Format } from '../charts/chartParts.ts';
 import { makeFigure } from '../charts/chartParts.ts';
 import { BUILDS } from '../expectedCurve.ts';
-import type { AffixGain, AffixMeasurements, MeasuredAffix } from '../measurements.ts';
+import type { Gain, GearMeasurements, MeasuredAffix } from '../measurements.ts';
 import type { NumbersView } from './sectionParts.ts';
-import { BUILD_COLORS } from './sectionParts.ts';
+import { BUILD_COLORS, formatGain, formatShare, makeGainCell } from './sectionParts.ts';
 
 /** How many of the best show as bars. The table has all. */
 const SHOWN = 20;
 
-const formatShare: Format = (value) => {
-    const percent = value * 100;
-    const text = Math.abs(percent) < 9.95 ? percent.toFixed(1) : percent.toFixed(0);
-    return `${Number(text) === 0 ? '0' : text.replace('-', '−')}%`;
-};
-const formatGain: Format = (value) =>
-    `${value > 0 && formatShare(value) !== '0%' ? '+' : ''}${formatShare(value)}`;
-
 /** What one of each affix is worth to the chosen players, the best first. */
 export function makeAffixSection(
     { address }: NumbersView,
-    { affixes, level, lives, trying }: AffixMeasurements,
+    { affixes, level, lives, trying }: GearMeasurements,
 ): HTMLElement {
     const { build, enemies } = address;
     const color = BUILD_COLORS[build];
@@ -39,9 +30,9 @@ export function makeAffixSection(
         const gain = affix.gains[build];
         return gain ? [{ affix, gain }] : [];
     });
-    const sortBy = (part: keyof AffixGain) =>
+    const sortBy = (part: keyof Gain) =>
         known.toSorted((one, other) => other.gain[part] - one.gain[part]);
-    const makeBars = (title: string, note: string, part: keyof AffixGain) =>
+    const makeBars = (title: string, note: string, part: keyof Gain) =>
         makeBarChart({
             ...{ title, note, format: formatShare },
             rows: sortBy(part)
@@ -55,19 +46,13 @@ export function makeAffixSection(
                     ],
                 })),
         });
-    const makeCell = (value: number | undefined, format: Format, isTinted = false) => {
-        const cell = make('td', { className: 'number' }, value === undefined ? '–' : format(value));
-        if (isTinted && value !== undefined && value > 0)
-            cell.style.background = `color-mix(in srgb, ${color} ${Math.min(80, value * 600)}%, transparent)`;
-        return cell;
-    };
     const head = [
         ...['Affix', 'Kind', 'Rolled', 'One enemy', 'Five enemies', 'Lasts longer'],
         ...['Worn by', 'Wearers deal, one', 'Wearers deal, five'],
     ];
     const table = make(
         'table',
-        { className: 'affix-worth' },
+        { className: 'worth' },
         make('thead', {}, make('tr', {}, ...head.map((one) => make('th', {}, one)))),
         make(
             'tbody',
@@ -78,13 +63,13 @@ export function makeAffixSection(
                     {},
                     make('th', {}, nameOf(affix)),
                     make('td', {}, getAffixDef(content, affix.id).kind),
-                    makeCell(affix.value, String),
-                    makeCell(gain[1], formatGain, true),
-                    makeCell(gain[5], formatGain, true),
-                    makeCell(gain.survival, formatGain, true),
-                    makeCell(affix.wornBy, formatShare),
-                    makeCell(affix.havingIt?.[1], formatGain),
-                    makeCell(affix.havingIt?.[5], formatGain),
+                    makeGainCell(affix.value, String),
+                    makeGainCell(gain[1], formatGain, color),
+                    makeGainCell(gain[5], formatGain, color),
+                    makeGainCell(gain.survival, formatGain, color),
+                    makeGainCell(affix.wornBy, formatShare),
+                    makeGainCell(affix.havingIt?.[1], formatGain),
+                    makeGainCell(affix.havingIt?.[5], formatGain),
                 ),
             ),
         ),

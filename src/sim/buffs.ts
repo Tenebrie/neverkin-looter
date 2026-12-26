@@ -284,6 +284,28 @@ function addShare(
     return sum;
 }
 
+/** The health that stacks of a buff take every second, by what `giver` has if it grows with that. */
+function getStackWear(
+    content: Content,
+    name: BuffName,
+    stacks: number,
+    giver: Actor | undefined,
+): number {
+    const { wear = 0, wearBy } = getBuffDef(content, name);
+    const grown = wearBy && giver ? wearBy.share * getPower(content, giver, wearBy.power) : 0;
+    return (wear + grown) * stacks;
+}
+
+/** The health that a buff takes every second right now, given by `giver`. */
+export const getWearPerSecond = (
+    content: Content,
+    name: BuffName,
+    { stacks, parts = [] }: Buff,
+    giver: Actor | undefined,
+): number =>
+    getStackWear(content, name, stacks, giver) +
+    parts.reduce((sum, { harm }) => sum + (harm?.perSecond ?? 0), 0);
+
 /** The health that a buff would still take, if nobody ended it. */
 export const getHarmLeft = (buff: Buff | undefined): number =>
     (buff?.parts ?? []).reduce(
@@ -714,11 +736,9 @@ export function createBuffEffects(
                     actor.buffs = { ...actor.buffs, [name]: { ...buff, healing: healing - now } };
                     combat().heal(actor, asItIs(now));
                 }
-                const { wear = 0, wearBy } = getBuffDef(content, name);
+                const { wearBy } = getBuffDef(content, name);
                 const giver = wearBy && findActor(source);
-                const grown =
-                    wearBy && giver ? wearBy.share * getPower(content, giver, wearBy.power) : 0;
-                const lost = ((wear + grown) * stacks * WEAR_TICKS) / TICK_RATE;
+                const lost = (getStackWear(content, name, stacks, giver) * WEAR_TICKS) / TICK_RATE;
                 if (lost > 0) combat().wear(actor, lost, source);
                 // Each for whoever caused it, so that the credit is theirs.
                 for (const { harm, ticksLeft: rest } of buff.parts ?? [])

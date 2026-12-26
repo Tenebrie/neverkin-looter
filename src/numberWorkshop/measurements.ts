@@ -1,5 +1,6 @@
 import type { Rarity } from '../sim/affixes.ts';
 import type { StatName } from '../sim/stats.ts';
+import type { DamageBySource, DamageGroup } from './damageSources.ts';
 import type { Build, EnemyCount } from './expectedCurve.ts';
 
 // What `npm run numbers` measures and writes to `measured.json`, for the number workshop to show.
@@ -26,6 +27,8 @@ export interface PlayerAtLevel {
     level: number;
     /** By how many enemies stand there. */
     damage: Readonly<Record<EnemyCount, FightDamage>>;
+    /** The same on average, by where it came from. */
+    sources: Readonly<Record<EnemyCount, DamageBySource>>;
     /** How long they stand in front of an ideal mob of this level, without healing. */
     secondsToDie: Spread;
 }
@@ -86,7 +89,7 @@ export interface MeasuredMonster {
 }
 
 /** How much more someone deals to one enemy and to five, and how much longer they last, as shares. */
-export type AffixGain = Readonly<Record<EnemyCount | 'survival', number>>;
+export type Gain = Readonly<Record<EnemyCount | 'survival', number>>;
 
 export interface MeasuredAffix {
     id: string;
@@ -94,7 +97,7 @@ export interface MeasuredAffix {
     /** A middling roll, which is what was tried. */
     value: number;
     /** What one of it adds to the same player in the same fight, by what they want. */
-    gains: Readonly<Partial<Record<Build, AffixGain>>>;
+    gains: Readonly<Partial<Record<Build, Gain>>>;
     /** The share of all players who wear it. */
     wornBy: number;
     /** How much more those who wear it deal than those who don't. Missing if everyone does, or nobody. */
@@ -108,14 +111,46 @@ export interface MeasuredAt {
     changed: boolean;
 }
 
-/** What `npm run numbers -- --affixes` measures and writes to `measuredAffixes.json`. */
-export interface AffixMeasurements {
+/** A base in what it is worn for, such as weapons or boots, next to the average of all that they could wear there. */
+export interface MeasuredItem {
+    kind: string;
+    /** What it is worn as, see `getItemPlace`. */
+    place: string;
+    /** By class and what they want. Those who can't wear it are missing. */
+    gains: Readonly<Partial<Record<string, Partial<Record<Build, Gain>>>>>;
+    /** The share of those who could wear it who do. */
+    wornBy: number;
+    havingIt?: Readonly<Record<EnemyCount, number>>;
+}
+
+/** What everything adds that players wear in one place, next to nothing there. */
+export interface MeasuredPlace {
+    place: string;
+    gains: Readonly<Partial<Record<Build, Gain>>>;
+}
+
+/** How much of all damage is of one type, with the status that it leaves. */
+export interface MeasuredType {
+    group: DamageGroup;
+    /** The mean of the share that it is of what each player deals, by how many enemies stand there. */
+    share: Readonly<Record<EnemyCount, number>>;
+    /** The share of players for whom it is at least a tenth of what they deal to one enemy. */
+    usedBy: number;
+    /** How much more those deal than others of their class who want the same. */
+    havingIt?: Readonly<Record<EnemyCount, number>>;
+}
+
+/** What `npm run numbers -- --gear` measures and writes to `measuredGear.json`. */
+export interface GearMeasurements {
     measured: MeasuredAt;
-    /** The level of the players, how many there were, and how many of them tried every affix. */
+    /** The level of the players, how many there were, and how many of them tried everything. */
     level: number;
     lives: number;
     trying: number;
     affixes: readonly MeasuredAffix[];
+    items: readonly MeasuredItem[];
+    places: readonly MeasuredPlace[];
+    types: readonly MeasuredType[];
 }
 
 export interface Measurements {

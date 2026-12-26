@@ -1,3 +1,5 @@
+import { make } from '../../workshop/pageParts.ts';
+import type { Format } from '../charts/chartParts.ts';
 import type { Build } from '../expectedCurve.ts';
 import type { MeasuredPlayer, Measurements } from '../measurements.ts';
 import type { NumbersAddress } from '../numbersAddress.ts';
@@ -36,3 +38,21 @@ export const findPlayer = (
     build: Build,
 ): MeasuredPlayer | undefined =>
     measurements.players.find((one) => one.kind === kind && one.build === build);
+
+export const formatShare: Format = (value) => {
+    const percent = value * 100;
+    const text = Math.abs(percent) < 9.95 ? percent.toFixed(1) : percent.toFixed(0);
+    return `${Number(text) === 0 ? '0' : text.replace('-', '−')}%`;
+};
+export const formatGain: Format = (value) =>
+    `${value > 0 && formatShare(value) !== '0%' ? '+' : ''}${formatShare(value)}`;
+
+/** A number in a table. With a colour, the more it is above zero the more it stands out, and below in red. */
+export function makeGainCell(value: number | undefined, format: Format, color?: string) {
+    const cell = make('td', { className: 'number' }, value === undefined ? '–' : format(value));
+    if (color !== undefined && value !== undefined && Math.abs(value) >= 0.005) {
+        const strength = Math.min(80, Math.abs(value) * (value > 0 ? 600 : 300));
+        cell.style.background = `color-mix(in srgb, ${value > 0 ? color : '#a04050'} ${strength}%, transparent)`;
+    }
+    return cell;
+}

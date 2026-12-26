@@ -9,10 +9,12 @@ import { getStats } from '../../sim/stats.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { runBasicFight } from './basicFight.ts';
 import { addAffix, removeAffix, summariseAffixes } from './measureAffixes.ts';
+import { getItemPlace, wearBase } from './measureItems.ts';
 import { takeNewBases, wearBest } from './gearedPlayer.ts';
 import { createPlainContent, flattenAffix } from './plainContent.ts';
 import { rollHaul, surveyRift } from './riftHaul.ts';
 import { createRng } from '../../sim/rng.ts';
+import { sumSources } from '../damageSources.ts';
 import { spreadOut } from './summary.ts';
 
 const content = createPlainContent(gameContent, 20);
@@ -157,8 +159,10 @@ it('puts an affix on one thing that can have it, and takes it off all of them', 
 
 it('compares those who wear an affix only with players who are like them', () => {
     const live = (kind: string, damage: number, wears: string[]) => ({
-        ...{ kind, build: 'hybrid' as const, wears, damage: { 1: damage, 5: damage } },
-        gains: { sturdy: { 1: 0.1, 5: 0.2, survival: 0 } },
+        ...{ kind, build: 'hybrid' as const, damage: { 1: damage, 5: damage } },
+        wears: { affixes: wears, items: [] },
+        sources: { 1: {}, 5: {} },
+        gains: { affixes: { sturdy: { 1: 0.1, 5: 0.2, survival: 0 } }, items: {}, places: {} },
     });
     const lives = [
         ...[live('dancer', 300, ['sturdy']), live('dancer', 100, [])],
@@ -168,4 +172,39 @@ it('compares those who wear an affix only with players who are like them', () =>
     expect(sturdy).toMatchObject({ id: 'sturdy', wornBy: 0.5 });
     expect(sturdy?.havingIt?.[1]).toBeCloseTo(2);
     expect(sturdy?.gains.hybrid?.[5]).toBeCloseTo(0.2);
+});
+
+it('tells where every bit of damage came from', async () => {
+    const fight = (kind: string, enemies: 1 | 5) =>
+        runBasicFight(
+            content,
+            { kind, level: 5, enemies, routine: 'both', seconds: 25, seed: 1 },
+            strictHost,
+        );
+    for (const kind of ['hexdealer', 'sentinel', 'dancer'])
+        for (const enemies of [1, 5] as const) {
+            const { average, sources } = await fight(kind, enemies);
+            expect(sumSources(sources)).toBeCloseTo(average, 3);
+        }
+    const { sources } = await fight('sentinel', 1);
+    expect(sources.physical).toBeGreaterThan(0);
+    expect(sources.wounded).toBeGreaterThan(0);
+    // Only what stitches share has no type of its own.
+    expect(sources.other ?? 0).toBeCloseTo(0);
+});
+
+it('wears a base in every slot of its place, and nothing else there', () => {
+    const actor = spawnActor(createWorld(1), content, 'hexdealer', { x: 0, y: 0 });
+    const { worn } = actor.inventory!;
+    const count = (kind: string) =>
+        Object.values(wearBase(content, actor, worn, kind) ?? {}).filter(
+            (item) => getItemPlace(content.items![item.kind]!) === 'weapon',
+        );
+    expect(count('harbourCutlass').map(({ kind }) => kind)).toEqual([
+        ...['harbourCutlass', 'harbourCutlass'],
+    ]);
+    // It only does something alone.
+    expect(count('overlock').map(({ kind }) => kind)).toEqual(['overlock']);
+    expect(new Set(count('lightningStaff').map(({ id }) => id)).size).toBe(1);
+    expect(actor.inventory?.worn).toBe(worn);
 });

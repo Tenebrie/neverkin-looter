@@ -9,8 +9,11 @@ import type { Host } from '../../sim/simulation.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
+import type { DamageBySource, DamageSource } from '../damageSources.ts';
+import { DAMAGE_SOURCE_NAMES } from '../damageSources.ts';
 import type { EnemyCount } from '../expectedCurve.ts';
 import type { FightDamage } from '../measurements.ts';
+import { listenToTypes, readWear, splitLoss } from './damageTally.ts';
 import { setLevel } from './gearedPlayer.ts';
 import { ENDLESS, POST } from './plainContent.ts';
 
@@ -33,6 +36,8 @@ export interface FightSetup {
 export interface FightResult extends FightDamage<number> {
     /** The share of the time that went into filling the resource. */
     building: number;
+    /** The average by where it came from. */
+    sources: DamageBySource;
 }
 
 /** How far away the first enemy stands. */
@@ -81,10 +86,11 @@ function findBest(ticks: readonly number[], length: number): number {
 const sumUp = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0);
 
 export async function runBasicFight(
-    content: Content,
+    game: Content,
     { kind, level, enemies, routine, seconds, seed, worn }: FightSetup,
     host: Host,
 ): Promise<FightResult> {
+    const content = listenToTypes(game);
     const world = createWorld(seed);
     const simulation = createSimulation(content, world, host);
     const me = spawnActor(world, content, kind, ORIGIN);
@@ -105,6 +111,7 @@ export async function runBasicFight(
     if (routine !== 'builder') fillResource(content, me);
     let isSpending = true;
     const ticks: number[] = [];
+    const splits: DamageBySource[] = [];
     const isBuilding: boolean[] = [];
     /** Where a round begins: the resource is empty and starts to fill. */
     const rounds: number[] = [];
@@ -136,7 +143,19 @@ export async function runBasicFight(
             aim: { x: DISTANCE, y: 0 },
             skill: isSpending ? ('secondary' as const) : 0,
         };
-        await simulation.step(new Map([[me.id, input]]));
+        const wearing = posts.map(({ actor }) => readWear(content, actor, me));
+        const events = await simulation.step(new Map([[me.id, input]]));
+        const split: Partial<Record<DamageSource, number>> = {};
+        posts.forEach(({ actor }, index) => {
+            const lost = ENDLESS - actor.health;
+            // What began in this very tick is only there after it.
+            const before = wearing[index] ?? [];
+            const wears = before.length > 0 ? before : readWear(content, actor, me);
+            const parts = splitLoss(actor, lost, events, wears);
+            for (const [source, amount] of Object.entries(parts) as [DamageSource, number][])
+                split[source] = (split[source] ?? 0) + amount;
+        });
+        splits.push(split);
         // Whatever they lost, also to what lasts, such as bleeding.
         ticks.push(sumUp(posts.map(({ actor }) => ENDLESS - actor.health)));
         isBuilding.push(!isSpending);
@@ -145,10 +164,16 @@ export async function runBasicFight(
     const [from = WARM_UP * TICK_RATE, to = ticks.length] =
         rounds.length > 1 ? [rounds[0]!, rounds.at(-1)!] : [];
     const counted = ticks.slice(from, to);
+    const sources: Partial<Record<DamageSource, number>> = {};
+    for (const source of DAMAGE_SOURCE_NAMES) {
+        const all = sumUp(splits.slice(from, to).map((split) => split[source] ?? 0));
+        if (all > 0) sources[source] = (all / counted.length) * TICK_RATE;
+    }
     return {
         average: (sumUp(counted) / counted.length) * TICK_RATE,
         bestSecond: findBest(ticks, TICK_RATE),
         bestFive: findBest(ticks, 5 * TICK_RATE) / 5,
+        sources,
         building: isBuilding.slice(from, to).filter(Boolean).length / counted.length,
     };
 }

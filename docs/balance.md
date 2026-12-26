@@ -88,8 +88,14 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   both.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
-- **What an affix is worth** (`npm run numbers -- --affixes`, 73 s): the same player in the same fight with one of it and with none, at level 10.
-  Next to it, how much more those who wear it deal than others like them, which is far less exact.
+- **What gear is worth** (`npm run numbers -- --gear`, 88 s), at level 10, for `measuredGear.json`:
+  - An affix: the same player in the same fight with one of it and with none.
+  - A base: the same with it instead of what they wear there, without affixes, next to the average of all that they could wear there. One-handed weapons
+    are worn in both hands, unless they only work alone.
+  - A place, such as the torso: everything they wear there and nothing.
+  - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
+    far less exact.
+- **The Dancer is left out** until her skills are ready (the user), see `NOT_READY` in `expectedCurve.ts`.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
 - **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
 
@@ -125,13 +131,20 @@ Measured before anything was changed for the curve. The workshop has the current
   1.7 times.
 - **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
 - **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
-  - **The Dancer** is at 6.6 times. Without the tip of her ribbon, which deals double and never reaches the lone enemy at 2.6 m, it is 4.7. Without what Stitch shares it is 5.1, and without both 3.5.
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
   12% for of the Sidestep, and 51% for Electrified.
 - **What makes hits static adds almost nothing now** at level 10: about 2% for Sparking, and nothing measurable for Electrified, Galvanised and both
-  lightning suffixes. Lightning on a single target may be too weak, which the crowd hid.
+  lightning suffixes.
+- **Types of damage are close to each other** at level 10. A third of all players each use static, fire and kinetic, and more than half physical. Those who use
+  static deal 8% more than others like them, fire 4% more, and nature 6% less.
+- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
+  about 1% of nature.
+- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 87% of players wear them. They go in both hands and each gives as much
+  spell power as a two-handed spear, on top of its damage.
+- **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.
+- **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
 

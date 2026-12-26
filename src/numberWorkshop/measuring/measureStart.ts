@@ -5,6 +5,7 @@ import type { Host } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { EnemyCount } from '../expectedCurve.ts';
+import { averageSources } from '../damageSources.ts';
 import type { MeasuredStart } from '../measurements.ts';
 import type { FightResult, Routine } from './basicFight.ts';
 import { runBasicFight } from './basicFight.ts';
@@ -32,19 +33,22 @@ export async function measureStart(
                     host,
                 ),
             );
-        const mean = (part: keyof FightResult) => average(all.map((one) => one[part]));
+        const mean = (part: Exclude<keyof FightResult, 'sources'>) =>
+            average(all.map((one) => one[part]));
         return {
             average: mean('average'),
             bestSecond: mean('bestSecond'),
             bestFive: mean('bestFive'),
             building: mean('building'),
+            sources: averageSources(all.map(({ sources }) => sources)),
         };
     };
     const actor = spawnActor(createWorld(1), content, kind, { x: 0, y: 0 });
     const nameOf = (slot: SkillSlot) =>
         getSkillDef(content, getSkillIn(content, actor, slot) ?? '').name ?? '';
     const measure = async (enemies: EnemyCount) => {
-        const { building, ...both } = await fight(enemies, 'both');
+        const { building, average, bestSecond, bestFive } = await fight(enemies, 'both');
+        const both = { average, bestSecond, bestFive };
         const [builder, spender] = [
             await fight(enemies, 'builder'),
             await fight(enemies, 'spender'),

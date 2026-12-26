@@ -203,23 +203,23 @@ h3 {
     color: var(--ink);
 }
 
-.affix-worth {
+.worth {
     border-spacing: 2px;
     border-collapse: separate;
 }
 
-.affix-worth :is(th, td) {
+.worth :is(th, td) {
     padding: 3px 12px 3px 6px;
     border-radius: 3px;
     text-align: left;
     white-space: nowrap;
 }
 
-.affix-worth thead th {
+.worth thead th {
     color: var(--quiet);
 }
 
-.affix-worth .number {
+.worth .number {
     text-align: right;
 }
 
@@ -339,4 +339,20 @@ h3 {
 
 .tip span {
     color: var(--quiet);
+}
+
+.worth [data-first='true'] > * {
+    padding-top: 14px;
+}
+
+.worth .part {
+    color: var(--quiet);
+}
+
+.worth .type {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 8px;
+    border-radius: 2px;
 }

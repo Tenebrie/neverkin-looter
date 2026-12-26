@@ -131,12 +131,14 @@ export function makeStackChart({
     columns,
     parts,
     columnName,
+    format = formatAmount,
 }: {
     title: string;
     note: string;
     columns: readonly string[];
     parts: readonly StackPart[];
     columnName: string;
+    format?: Format;
 }): HTMLElement {
     const [width, height] = [560, 280];
     const [left, bottom, top] = [40, height - 26, 18];
@@ -156,7 +158,7 @@ export function makeStackChart({
                 y1: y,
                 y2: y,
             }),
-            draw('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, formatAmount(tick)),
+            draw('text', { x: left - 8, y: y + 4, 'text-anchor': 'end' }, format(tick)),
         );
     }
     const step = (width - left) / columns.length;
@@ -189,15 +191,15 @@ export function makeStackChart({
             draw(
                 'text',
                 { class: 'end', x: x + 12, y: y - 6, 'text-anchor': 'middle' },
-                formatAmount(totals[index] ?? 0),
+                format(totals[index] ?? 0),
             ),
         );
         addTip(group, `${columnName} ${column}`, [
             ...parts.toReversed().map(({ name, color, values }) => ({
                 ...{ name, color },
-                value: formatAmount(values[index] ?? 0),
+                value: format(values[index] ?? 0),
             })),
-            { name: 'in all', value: formatAmount(totals[index] ?? 0) },
+            { name: 'in all', value: format(totals[index] ?? 0) },
         ]);
         svg.append(group);
     });
@@ -210,8 +212,8 @@ export function makeStackChart({
             head: [columnName, ...parts.map(({ name }) => name), 'In all'],
             rows: columns.map((column, index) => [
                 column,
-                ...parts.map(({ values }) => formatAmount(values[index] ?? 0)),
-                formatAmount(totals[index] ?? 0),
+                ...parts.map(({ values }) => format(values[index] ?? 0)),
+                format(totals[index] ?? 0),
             ]),
         }),
     );

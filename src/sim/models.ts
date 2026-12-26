@@ -141,8 +141,15 @@ export interface FrogModel extends StillModelBase {
     hears: readonly GroundRect[];
 }
 
+/** Lives in the sea, and comes up for whoever stays a while. Each player has it to themselves. */
+export interface ListenerModel extends StillModelBase {
+    name: 'listener';
+    /** Where somebody has to stay for it to come, from where it is. */
+    waitsFor: GroundRect;
+}
+
 /** Anything that stands still: props, and entities that aren't actors. */
-export type StillModel = DrawnModel | FileModel | TownspersonModel | FrogModel;
+export type StillModel = DrawnModel | FileModel | TownspersonModel | FrogModel | ListenerModel;
 
 /** Clothes that take the shape of whoever wears them. Several items may share one, in other colours. */
 export type GarmentName =

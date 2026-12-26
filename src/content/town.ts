@@ -163,6 +163,7 @@ const extra: Plan = {
     props: [
         ['choirRaft', 0, 0],
         ['barrelLantern', -3.8, 1.5],
+        ['listener', 5.9, -0.1],
     ],
 };
 

@@ -12,6 +12,7 @@ export const stargazersOutfit = defineOutfit({
             wornOn: 'head',
             alt: 'A crown made of three thin, wide brass rings, tilted against one another, open and empty in the middle, with four small round planets of coloured glass threaded on them like beads.',
             wornModel: { name: 'orrery', color: 0xb8924a, trim: 0x6fb7d6 },
+            picture: { style: 'facetedFantasy', seed: 7, size: 512 },
         },
         stargazersMantle: {
             name: 'Mantle',
@@ -23,7 +24,7 @@ export const stargazersOutfit = defineOutfit({
         stargazersAstrolabeBelt: {
             name: 'Astrolabe Belt',
             wornOn: 'waist',
-            alt: 'A wide midnight-blue velvet belt closed into a ring and seen straight from the front, with a large round brass dial with engraved rings and a pointer as its buckle.',
+            alt: 'A wide dark blue leather belt with gilded edges, closed into a ring, with a big round golden compass in place of a buckle, its face engraved with circles and stars.',
             wornModel: { name: 'emitterBelt', color: 0x1a2348, trim: 0xb8924a },
         },
         stargazersGloves: {
@@ -59,6 +60,7 @@ export const stargazersOutfit = defineOutfit({
             wornOn: 'hooves',
             alt: 'Two round brass bangles standing upright side by side, open and empty in the middle, each made of three thin rings tilted against one another, with one small blue glass planet on the outermost ring.',
             wornModel: { name: 'hoofRibbons', color: 0x8f713c, trim: 0x6fb7d6 },
+            picture: { style: 'facetedFantasy', seed: 7, size: 512 },
         },
     },
 });

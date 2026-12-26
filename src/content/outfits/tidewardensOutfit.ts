@@ -26,6 +26,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'waist',
             alt: 'Nothing but a wide dark leather belt, closed into a ring and seen straight from the front, with a square brass buckle and a small brass lantern hanging at one side, its glass glowing warm yellow.',
             wornModel: { name: 'lanternBelt', color: 0x3a2a20, trim: 0xb08d4c },
+            picture: { style: 'facetedFantasy', seed: 8, size: 512 },
         },
         tidewardensGloves: {
             name: 'Gloves',

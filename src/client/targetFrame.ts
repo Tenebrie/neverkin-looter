@@ -17,7 +17,7 @@ import {
 } from '../sim/stats.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { ScreenRect } from './render/renderer.ts';
-import { getBuffMeter } from './buffMeters.ts';
+import { getBuffMeter, getClaimedHealth, listModifiers } from './buffMeters.ts';
 import type { StatusTile } from './statusTiles.ts';
 import { createStatusTiles, showStatusTile } from './statusTiles.ts';
 import { create, css } from './elements.ts';
@@ -198,6 +198,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
     const name = create('name', frame);
     const bar = create('bar', frame);
     const fill = create('fill', bar);
+    const claim = create('claim', fill);
     // Also for the boss, under the boss bar.
     const meter = create('meter', frame);
     const meterFill = create('fill', meter);
@@ -241,11 +242,7 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
                 isWeak: value < 0,
             });
         }
-        // Those that stay are what makes it special.
-        const modifiers = Object.keys(actor.buffs)
-            .map((buff) => getBuffDef(content, buff))
-            .filter(({ seconds, breaksOutOf }) => seconds === undefined && !breaksOutOf)
-            .flatMap(({ name: modifier }) => modifier ?? []);
+        const modifiers = listModifiers(content, actor);
         // A buildup may stay once it is there, and what it leads to counts as passing too.
         const passingBuffs = Object.keys(actor.buffs).filter((buff) => {
             const { seconds, name: called, icon, breaksOutOf } = getBuffDef(content, buff);
@@ -339,6 +336,9 @@ export function createTargetFrame(host: HTMLElement, content: Content) {
             const part = Math.max(0, target.health / getMaxHealth(content, target));
             const width = `${(part * 100).toFixed(1)}%`;
             if (fill.style.width !== width) fill.style.width = width;
+            const claimed = part > 0 ? Math.min(1, getClaimedHealth(content, target) / part) : 0;
+            const poisoned = `${(claimed * 100).toFixed(1)}%`;
+            if (claim.style.width !== poisoned) claim.style.width = poisoned;
             if (meter.hidden !== !filling) meter.hidden = !filling;
             if (filling) {
                 const part = `${(filling.value * 100).toFixed(1)}%`;

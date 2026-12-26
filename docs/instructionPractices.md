@@ -31,7 +31,7 @@ The orchestrator and the agents are Claude 5 models. Sources: Anthropic's prompt
 - It reads requests literally. A filter like "only report serious issues" makes a reviewer report less: ask for everything and rank it.
 - It delegates readily. A brief should say what not to hand off.
 
-**Agents and briefs.** A subagent starts with `CLAUDE.md`, the memory index and some of the user's recent messages, but none of the orchestrator's replies, findings or decisions: the brief carries those, and need not repeat the rules. State the goal, the scope, what is already settled and what "done" looks like. Restrict tools to enforce a role (a reviewer that cannot edit). Ask for a short report, and for what it looked up, so over-exploration shows. A reviewer asked to find problems will always find something, so its findings are input, not rules.
+**Agents and briefs.** A subagent starts with `CLAUDE.md`, the memory index and some of the user's recent messages, but none of the orchestrator's replies, findings or decisions: the brief carries those, and need not repeat the rules. State the goal, the scope, what is already settled and what "done" looks like. With a mockup, say what it settles, usually the layout and behaviour, and that the look comes from what is already there: a mockup given without that is built as it is. Restrict tools to enforce a role (a reviewer that cannot edit). Ask for a short report, and for what it looked up, so over-exploration shows. A reviewer asked to find problems will always find something, so its findings are input, not rules.
 
 **Memory.** Store a fact only if it cannot be found in the repo and would be needed in every session. One fact per note; the index matches the files. Memory is context, not enforcement.
 

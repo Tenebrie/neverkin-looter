@@ -59,6 +59,7 @@ export function createColdLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, { bright: 1.15, wide: 0.6 }),
         bright: 1.05,
+        pull: 3.5,
 
         /** A breath of cold around the tip. */
         coating:
@@ -199,7 +200,9 @@ const createFrostTrails = (stage: Stage) =>
                 .mul(0.9)
                 .add(1);
             const sway = mx_noise_float(vec3(place.mul(1.6), seed, age.mul(1.5))).mul(age);
-            return vec3(sway.mul(0.2), age.mul(age).mul(pull).mul(-0.5), sway.mul(-0.2));
+            // It sinks as snow does: gently at first, and to a rest.
+            const sunk = ramp(0, 1.1, age).mul(0.32);
+            return vec3(sway.mul(0.2), sunk.mul(pull).negate(), sway.mul(-0.2));
         },
         paint({ place, age, aged, strength, charged, seed, side, across }) {
             const { needles, grain, glints } = layFrost(vec2(place, across), seed);

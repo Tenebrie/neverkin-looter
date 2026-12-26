@@ -38,6 +38,7 @@ export function createPhysicalLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, { bright: 1.35, wide: 0.7, sharp: 0.6 }),
         bright: 1.6,
+        pull: 5,
 
         /** A thread of silk, wound around it. */
         coating({ theme, seed }) {

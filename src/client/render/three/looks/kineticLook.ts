@@ -78,6 +78,7 @@ export function createKineticLook(stage: Stage): Look {
             };
         },
         bright: 0.5,
+        pull: 10,
 
         /** Air that can't get out of the way fast enough: a hard, short streak. */
         coating({ theme }) {

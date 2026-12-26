@@ -8,6 +8,7 @@ const nothing = () => undefined;
 const createFakeLook = (): Look => ({
     body: () => nothing,
     bright: 1,
+    pull: 0,
     coating: () => nothing,
     trail: () => nothing,
     edge: () => nothing,

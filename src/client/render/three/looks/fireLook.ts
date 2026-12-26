@@ -47,6 +47,7 @@ export function createFireLook(stage: Stage): Look {
         // Almost lost in the flames.
         body: createLightBody(stage, { bright: 0.9 }),
         bright: 0.8,
+        pull: -6,
 
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];

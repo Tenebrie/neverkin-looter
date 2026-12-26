@@ -64,6 +64,7 @@ export function createSpiritLook(stage: Stage): Look {
             };
         },
         bright: 0.7,
+        pull: -3.5,
 
         /** Two small lights that circle each other. */
         coating({ theme, seed }) {

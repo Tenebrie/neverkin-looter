@@ -62,6 +62,8 @@ export interface Look {
     body: Part;
     /** How bright the light is that something else is made of in its colours, such as a thorn. Usually 1. */
     bright: number;
+    /** How hard loose pieces of it are pulled down, in metres per second twice. Below 0 they rise, as flames do. */
+    pull: number;
     /** What is on the body. */
     coating: Part;
     /** What the body leaves behind, where it was. */

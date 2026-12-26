@@ -40,6 +40,7 @@ export function createNatureLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, { bright: 1.1, wide: 0.8, sharp: 1 }),
         bright: 0.6,
+        pull: 6,
 
         /** A tendril that is wound around it. */
         coating({ theme, seed }) {
@@ -218,7 +219,7 @@ export function createNatureLook(stage: Stage): Look {
 /** A bramble left in the air: it is there as a shoot, puts out thorns, hangs through and withers in pieces. */
 const createVineTrails = (stage: Stage) =>
     createTrailRibbons(stage, {
-        ...{ life: 1, uneven: 0.45, patches: 2.2, corners: 90, turns: true },
+        ...{ life: 0.78, uneven: 0.45, patches: 2.2, corners: 90, turns: true },
         half: ({ strength }) => strength.mul(0.075),
         drift({ place, age, seed }) {
             const out = age.mul(-14).exp().oneMinus();

@@ -175,7 +175,7 @@ export const EFFECT_SECONDS = {
     pop: 0.35,
     curse: 0.8,
     moonburst: 0.6,
-    lightning: 0.45,
+    lightning: 0.9,
     /** Heals rather than hurts. */
     bloom: 1.2,
     /** Around someone whom a hit healed instead. */
@@ -205,6 +205,8 @@ export const EFFECT_SECONDS = {
     spores: 1.2,
     /** A heavy blow on the ground, all around. */
     slam: 2.1,
+    /** Something that goes off in the air, all around. */
+    airburst: 2.1,
     /** Bags that fly to the edge of its radius, and lie there for a moment. */
     strewn: 1.5,
     /** Thorny roots that burst out of the ground, and wither. */
@@ -303,8 +305,8 @@ export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
     style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
 
 /**
- * Seconds that what shows a buff takes to go once the buff is gone, such as for flames to go out. All others are gone
- * at once.
+ * Seconds that what lasts as long as a buff or a skill takes to go once that is over, such as for flames to go out. All
+ * others are gone at once.
  */
 export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     flames: 0.7,
@@ -318,6 +320,7 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     spiral: 0.35,
     pin: 0.35,
     spears: 0.35,
+    boxing: 0.25,
 };
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */

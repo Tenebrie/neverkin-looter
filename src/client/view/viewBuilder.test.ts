@@ -45,7 +45,23 @@ describe('telegraphs', () => {
         builder.record([telegraph], 100);
         expect(areasAt(115).map(({ radius }) => radius)).toEqual([2, 0.5]);
         expect(areasAt(145).map(({ radius }) => radius)).toEqual([2, 1.5]);
-        expect(areasAt(160)).toEqual([]);
+        expect(areasAt(260)).toEqual([]);
+    });
+
+    it('fade once they are over if they are ours, while those of enemies are gone with the danger', () => {
+        const lastOf = (kind: string) => {
+            const { builder, areasAt } = setup();
+            builder.record([{ ...telegraph, kind }], 100);
+            const total = (time: number) =>
+                areasAt(time).reduce((sum, { opacity }) => sum + opacity, 0);
+            return [159, 165, 175, 190].map(total);
+        };
+        const [full = 0, fading = 0, faint = 0, gone] = lastOf('hero');
+        expect(full).toBeGreaterThan(fading);
+        expect(fading).toBeGreaterThan(faint);
+        expect(faint).toBeGreaterThan(0);
+        expect(gone).toBe(0);
+        expect(lastOf('dummy').slice(1)).toEqual([0, 0, 0]);
     });
 
     it('show no area for sudden attacks, but still what flies there', () => {

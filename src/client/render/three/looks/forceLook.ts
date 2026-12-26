@@ -27,6 +27,7 @@ export function createForceLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, { bright: 0.5, wide: 0.6, sharp: 1 }),
         bright: 0.8,
+        pull: 0,
 
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];

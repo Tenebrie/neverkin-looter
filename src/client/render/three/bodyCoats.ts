@@ -75,12 +75,30 @@ const coat = Fn(() => {
         // 0 at the feet, 1 at the top.
         const up = positionWorld.y.sub(stand.x).div(stand.y).clamp(0, 1).toVar();
         const rim = normalView.dot(positionViewDirection).abs().oneMinus().toVar();
-        const lay = (much: Value, color: THREE.Node<'vec3'>) => {
-            paint.assign(mix(paint, color, much));
-            cover.assign(cover.oneMinus().mul(much.oneMinus()).oneMinus());
-        };
+        /**
+         * Draws one coat, if there is any of it. The first and the last of it are faint, whatever `draw` does with them, so
+         * that none can begin or end all of a sudden.
+         */
+        const wear = (
+            amount: Value,
+            draw: (
+                lay: (much: Value, color: THREE.Node<'vec3'>) => void,
+                shine: (color: THREE.Node<'vec3'>) => void,
+            ) => void,
+        ) =>
+            If(amount.greaterThan(0.004), () => {
+                const there = ramp(0.004, 0.22, amount).toVar();
+                draw(
+                    (much, color) => {
+                        const covers = much.mul(there);
+                        paint.assign(mix(paint, color, covers));
+                        cover.assign(cover.oneMinus().mul(covers.oneMinus()).oneMinus());
+                    },
+                    (color) => light.addAssign(color.mul(there)),
+                );
+            });
 
-        If(coats.x.greaterThan(0.004), () => {
+        wear(coats.x, (lay, shine) => {
             const { hot, main } = themes.embers;
             const heat = coats.x;
             // Coals that glow up and dim again, slowly, in skin that has darkened around them.
@@ -96,9 +114,9 @@ const coat = Fn(() => {
                 .add(0.82);
             const glow = ramp(-0.12, 0.62, coal).mul(reach).mul(breath).toVar();
             lay(reach.mul(glow.oneMinus()).mul(0.42), vec3(0.04, 0.022, 0.016));
-            light.addAssign(mix(main, hot, glow.mul(glow).mul(0.5)).mul(glow.mul(glow)).mul(1.25));
+            shine(mix(main, hot, glow.mul(glow).mul(0.5)).mul(glow.mul(glow)).mul(1.25));
             // The light of the flames, from below and around.
-            light.addAssign(
+            shine(
                 main
                     .mul(
                         up
@@ -113,7 +131,7 @@ const coat = Fn(() => {
             );
         });
 
-        If(coats.w.greaterThan(0.004), () => {
+        wear(coats.w, (lay, shine) => {
             const { main } = themes.blood;
             // Runs down in a few thin streaks, slowly.
             const flat = vec3(at.x.mul(8), at.y.mul(0.9).add(time.mul(0.12)), at.z.mul(8));
@@ -126,10 +144,10 @@ const coat = Fn(() => {
                 streak.add(coats.w.mul(0.17)).sub(ramp(0.6, 0.95, up).mul(0.5)),
             ).toVar();
             lay(run.mul(0.88), main.mul(0.42));
-            light.addAssign(main.mul(run).mul(rim.mul(0.35).add(0.07)));
+            shine(main.mul(run).mul(rim.mul(0.35).add(0.07)));
         });
 
-        If(coats.z.greaterThan(0.004), () => {
+        wear(coats.z, (lay, shine) => {
             const { hot, main } = themes.veins;
             const bent = at.mul(2.3).add(mx_noise_float(at.mul(4)).mul(0.4));
             // Only in places, and thicker in some than in others, as they grow out from there.
@@ -146,14 +164,14 @@ const coat = Fn(() => {
                 .mul(0.3)
                 .add(0.7);
             lay(spread.mul(0.38), main.mul(0.16));
-            light.addAssign(
+            shine(
                 mix(main, hot, lines.mul(lines).mul(0.2)).mul(
                     lines.mul(flow).mul(0.55).add(rim.mul(rim).mul(spread).mul(0.2)),
                 ),
             );
         });
 
-        If(coats.y.greaterThan(0.004), () => {
+        wear(coats.y, (lay, shine) => {
             const { hot, main } = themes.frost;
             const grain = mx_fractal_noise_float(at.mul(5), 3).toVar();
             const fine = mx_noise_float(at.mul(26)).toVar();
@@ -169,7 +187,7 @@ const coat = Fn(() => {
             const frost = ramp(0, 0.8, grown).toVar();
             const thick = ramp(0.35, 1.1, grown.add(fine.mul(0.25)));
             lay(frost.mul(0.78), mix(main, hot, thick.mul(0.6).add(0.3)).mul(0.6));
-            light.addAssign(
+            shine(
                 mix(main, hot, thick.mul(0.6))
                     .mul(frost)
                     .mul(rim.mul(rim).mul(0.5).add(thick.mul(0.1)).add(0.05)),

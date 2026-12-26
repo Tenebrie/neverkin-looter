@@ -93,7 +93,7 @@ export const createBoop =
     };
 
 /** How many of the hits can be seen each second, and how long each. There are fewer than it looks like. */
-const PUNCHES = { perSecond: 190, seconds: 0.14 };
+const PUNCHES = { perSecond: 170, seconds: 0.22 };
 /** One in so many is only a wide, faint haze, which hides the hooves behind it now and then. */
 const HAZE = 0.3;
 
@@ -128,7 +128,7 @@ export const createBoxing =
         const { fleck } = getLook(looks, effect.look);
         const punches = createStream(PUNCHES.perSecond);
         let shown: Punch[] = [];
-        return ({ position, facing, radius, theme }, seconds) => {
+        return ({ position, facing, radius, theme, left }, seconds) => {
             const [x, z] = [Math.cos(facing), Math.sin(facing)];
             const place = ({ ahead, aside, up }: Punch['from']) =>
                 [
@@ -138,7 +138,8 @@ export const createBoxing =
                 ] as const;
             for (const punch of shown) punch.age += seconds / PUNCHES.seconds;
             shown = shown.filter(({ age }) => age < 1);
-            for (let i = punches(seconds); i > 0; i--) {
+            // Once she stops, those on their way still get there.
+            for (let i = left === undefined ? punches(seconds) : 0; i > 0; i--) {
                 const punch = createPunch(radius);
                 shown.push(punch);
                 if (Math.random() > 0.08) continue;

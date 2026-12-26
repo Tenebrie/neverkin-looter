@@ -83,6 +83,7 @@ import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
+import { createAirburst } from './effects/airburstEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
@@ -187,7 +188,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         ice: createIce(stage),
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),
-        lightning: createLightning(stage),
+        lightning: createLightning(stage, looks),
         thrust: createThrust(stage, looks, jab),
         lunge: createThrust(stage, looks, lunge),
         spear: createSpearThrow(stage, looks),
@@ -210,6 +211,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         blow: createImpact(stage, looks, true),
         death: createDeath(stage),
         slam: createSlam(stage, looks),
+        airburst: createAirburst(stage, looks),
         strewn: createStrewn(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),

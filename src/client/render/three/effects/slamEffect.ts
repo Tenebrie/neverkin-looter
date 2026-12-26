@@ -2,19 +2,15 @@ import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
-import type { Flying } from '../looks/elementLook.ts';
 import type { Stage } from '../stage.ts';
 import { between, TAU } from '../stage.ts';
+import { scatterPieces } from './scatteredPieces.ts';
 
 const STONE = [0x54506a, 0x6a6088, 0x7a7484] as const;
 const DIRT = [0x5a4632, 0x6e573e, 0x3f3226] as const;
 const DUST = 0x8a8098;
 /** Seconds that the wave takes to the edge. */
 const WAVE_SECONDS = 0.7;
-/** How hard what bursts out is pulled back down, in metres per second twice. */
-const PULL = 17;
-/** Seconds in which something that lands is gone. */
-const FADING = 0.12;
 
 const pick = <Value>(values: readonly [Value, ...Value[]]): Value =>
     values[Math.floor(Math.random() * values.length)] ?? values[0];
@@ -22,8 +18,8 @@ const pick = <Value>(values: readonly [Value, ...Value[]]): Value =>
 const getGround = () => rgb(pick(Math.random() < 0.55 ? STONE : DIRT), between(0.6, 1.25));
 
 /**
- * The floor jumps. Chunks of it fly up in a cloud of dust, and what the blow is made of bursts out in high curves, each
- * with its own trail. A blow to one side lands in the middle of its area instead.
+ * The floor jumps. Chunks of it fly up in a cloud of dust, and what the blow is made of bursts out and fizzles out in
+ * the air. A blow to one side lands in the middle of its area instead.
  */
 export const createSlam =
     (stage: Stage, looks: Looks): Effect =>
@@ -97,48 +93,19 @@ export const createSlam =
         stage.shake(effect, isAhead ? 0.3 : 0.5);
         stage.wave(effect, radius * 1.5);
 
-        const count = Math.max(2, Math.round((4 + radius * 1.4) * share));
-        const start = { theme, share: share * 0.6, edge: Infinity, range: 1e4 };
-        const flights = Array.from({ length: count }, (_, index) => {
-            const own = { ...start, seed: seed + index * 2.3 };
-            const parts = [look.body(own), look.coating(own)];
-            const up = between(6, 10);
-            const takes = (2 * up) / PULL;
-            const reach = radius * between(0.8, 1.4);
-            return {
-                yaw: seed + ((index + between(-0.35, 0.35)) / count) * TAU,
-                ...{ up, takes, fast: reach / takes, flown: 0, last: 0 },
-                drawTrail: look.trail(own),
-                parts,
-            };
+        const drawPieces = scatterPieces(look, effect, {
+            height: 0.3,
+            count: Math.max(4, Math.round((12 + radius * 5) * share)),
+            reach: [radius * 0.6, radius * 1.4],
+            pitch: [0.15, 1.25],
+            ...{ seed, share: share * 0.35 },
         });
 
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         let age = 0;
         return (_, seconds) => {
             age += seconds;
-            for (const flight of flights) {
-                const { yaw, up, takes, fast } = flight;
-                const time = Math.min(age, takes);
-                const rise = up - PULL * time;
-                flight.flown += Math.hypot(fast, rise) * (time - flight.last);
-                flight.last = time;
-                const away = 0.25 + fast * time;
-                const left = age < takes ? 1 : Math.max(0, 1 - (age - takes) / FADING);
-                const flying: Flying = {
-                    at: [
-                        x + Math.cos(yaw) * away,
-                        0.15 + up * time - (PULL * time * time) / 2,
-                        y + Math.sin(yaw) * away,
-                    ],
-                    ...{ yaw, pitch: Math.atan2(rise, fast), length: 0.8, thick: 0.12 },
-                    flown: flight.flown,
-                    shown: Math.min(1, time / 0.06) * left,
-                    isLaying: age < takes,
-                };
-                flight.drawTrail(flying, age < takes ? seconds : 0);
-                if (flying.shown > 0) for (const draw of flight.parts) draw(flying, seconds);
-            }
+            drawPieces(seconds);
             const progress = age / WAVE_SECONDS;
             if (progress >= 1) return;
             // Only a hint, so that it doesn't outshine what bursts out.

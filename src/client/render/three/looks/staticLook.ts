@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, float, floor, fract, max, mix, select, sin, uv, vec3 } from 'three/tsl';
+import { abs, float, floor, fract, max, mix, uv, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
@@ -7,6 +7,7 @@ import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
+import { paintBolt, random } from './boltPath.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
@@ -44,6 +45,7 @@ export function createStaticLook(stage: Stage): Look {
 
     return {
         bright: 0.8,
+        pull: 0,
 
         /** The light at the head of the bolt, which its path comes out of. */
         body: createLightBody(stage, { bright: 1.2, wide: 0.8 }),
@@ -164,9 +166,6 @@ export function createStaticLook(stage: Stage): Look {
     };
 }
 
-/** Something random between 0 and 1 for a number. Neighbours have nothing in common. */
-const random = (value: THREE.Node<'float'>) => fract(sin(value.mul(127.1)).mul(4375.85));
-
 /** The corners of a jagged line, from -1 to 1, with straight pieces between them. */
 export function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node<'float'>) {
     const at = part.mul(corners);
@@ -175,76 +174,16 @@ export function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node
     return mix(pick(corner), pick(corner.add(1)), fract(at));
 }
 
-/** Metres between two corners of a path: the large ones, and the small ones between them. */
-const [LARGE, SMALL] = [0.62, 0.17];
-
-/**
- * The path of a bolt: one zigzag from end to end, which never changes once it is there. Every spot of it cools by its own
- * age, from white over its colour to nothing. The corners are drawn on a straight band, so that they stay sharp.
- */
+/** The path of a bolt, see `paintBolt`. */
 const createBoltTrails = (stage: Stage) =>
     createTrailRibbons(stage, {
         ...{ life: 0.62, uneven: 0.3, patches: 0.9, corners: 1, turns: false },
         half: () => float(0.42),
         drift: () => vec3(0, 0, 0),
         paint({ place, age, aged, strength, charged, seed, side, across }) {
-            const corner = floor(seed.mul(31));
-            const jagged = (at: Value, offset: number) => {
-                const index = floor(at);
-                const pick = (one: Value) => random(one.add(corner).add(offset)).mul(2).sub(1);
-                const [here, next] = [pick(index), pick(index.add(1))];
-                return { at: mix(here, next, fract(at)), slope: next.sub(here) };
-            };
-            const large = jagged(place.div(LARGE), 0);
-            const small = jagged(place.div(SMALL), 71);
-            const [wide, fine] = [0.15, 0.045];
-            const path = large.at.mul(wide).add(small.at.mul(fine));
-            // As far as it is across, not as far as it is along the band, so that it is equally thick all the way.
-            const slope = large.slope.mul(wide / LARGE).add(small.slope.mul(fine / SMALL));
-            const lean = slope.mul(slope).add(1).sqrt();
-            const away = abs(across.sub(path)).div(lean);
-
-            // From some of the large corners, another way was tried, and given up.
-            const index = floor(place.div(LARGE));
-            const tried = fract(place.div(LARGE));
-            const chance = random(index.add(corner).add(133));
-            const to = select(chance.greaterThan(0.5), float(1), float(-1));
-            const off = across
-                .sub(path)
-                .sub(to.mul(tried).mul(0.24))
-                .sub(small.at.mul(tried).mul(0.03));
-            const isTried = ramp(0.45, 0.6, abs(chance.sub(0.5)).mul(2));
-            const fork = isTried.mul(ramp(1, 0.25, tried)).mul(ramp(0, 0.05, tried));
-
-            const heat = aged.oneMinus().max(0);
-            const thick = heat.mul(0.017).add(0.007).add(charged.mul(0.008));
-            const line = (far: Value, much: Value | number) => {
-                const near = far.div(thick.mul(much));
-                return near.mul(near).negate().exp();
-            };
-            const core = max(line(away, 1), line(abs(off).div(1.1), 0.6).mul(fork).mul(0.75));
-            // Wide at first, and drawn in to the line as it cools.
-            const glow = away
-                .mul(mix(26, 11, heat.mul(heat)))
-                .negate()
-                .exp();
-            const fresh = age.mul(-8).exp();
-            const [hot, main] = [four('hot').xyz, four('main').xyz];
-            const left = heat
-                .max(0)
-                .pow(1.4)
-                .mul(strength)
-                .mul(ramp(1, 0.6, abs(side)));
-            // White, then its colour, which deepens as it goes.
-            const white = ramp(0.5, 0.95, heat);
-            const yellow = main.mul(main).mul(1.25);
-            return {
-                color: mix(yellow, hot.mul(1.5), white)
-                    .mul(core.mul(fresh.mul(0.8).add(1)))
-                    .add(main.mul(glow.mul(fresh.mul(0.5).add(0.2))))
-                    .mul(left),
-                opacity: core.mul(0.35).mul(left),
-            };
+            const left = strength.mul(ramp(1, 0.6, abs(side)));
+            const { color, opacity } = paintBolt({ place, across, age, aged, seed, charged });
+            return { color: color.mul(left), opacity: opacity.mul(left) };
         },
     });
 

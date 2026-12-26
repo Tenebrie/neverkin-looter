@@ -45,6 +45,7 @@ export function createLifeLook(stage: Stage): Look {
             };
         },
         bright: 0.4,
+        pull: -2.5,
 
         /** Warmth. */
         coating:

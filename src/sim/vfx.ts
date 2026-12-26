@@ -186,6 +186,8 @@ export interface SkillVfx {
         | 'lightning'
         | 'shatter'
         | 'slam'
+        /** As heavy as a slam, but in the air. */
+        | 'airburst'
         | 'curtain'
         | 'unravel'
         | 'snip'

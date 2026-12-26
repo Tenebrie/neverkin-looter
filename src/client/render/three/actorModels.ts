@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { allowCoats } from './bodyCoats.ts';
 import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
@@ -221,6 +222,7 @@ export function createActorModel(
     const createMaterial = (color: number) => {
         const material = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
         material.emissiveNode = glow;
+        allowCoats(material);
         return material;
     };
     // Each kind is built from a model of its own kind.

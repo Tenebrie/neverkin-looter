@@ -227,6 +227,9 @@ export type BodyState =
     /** It has fallen over. */
     | 'toppled';
 
+/** What can lie on a body: glowing embers in charred skin, frost, veins that something spreads through, and blood. */
+export type BodyCoat = 'embers' | 'frost' | 'veins' | 'blood';
+
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
     /** Shown on actors for as long as they have it. */
@@ -258,6 +261,8 @@ export interface BuffVfx {
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
     glows?: boolean;
+    /** Covers the body with this, the more the more stacks it has, see `full`. */
+    coat?: BodyCoat;
     /**
      * Fills a thin line under the health bar of whoever has it, and in the target frame, full at its
      * `maxStacks`. The first such buff shows.

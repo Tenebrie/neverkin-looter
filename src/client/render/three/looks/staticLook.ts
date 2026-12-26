@@ -168,7 +168,7 @@ export function createStaticLook(stage: Stage): Look {
 const random = (value: THREE.Node<'float'>) => fract(sin(value.mul(127.1)).mul(4375.85));
 
 /** The corners of a jagged line, from -1 to 1, with straight pieces between them. */
-function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node<'float'>) {
+export function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node<'float'>) {
     const at = part.mul(corners);
     const corner = floor(at);
     const pick = (index: THREE.Node<'float'>) => random(index.add(seed)).mul(2).sub(1);

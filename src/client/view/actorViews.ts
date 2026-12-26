@@ -68,6 +68,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
         const glow = getGlow(content, actor);
+        const coats = getCoats(content, actor);
         const meter = getBuffMeter(content, actor);
         const claimed = getClaimedHealth(content, actor);
         const still = Object.keys(actor.buffs).some(
@@ -96,6 +97,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(size !== 1 && { size }),
             ...(tint !== undefined && { tint }),
             ...(glow && { glow }),
+            ...(coats && { coats }),
             ...(still && { still }),
             ...(ghost !== undefined && { ghost }),
             ...(worn.length > 0 && { worn }),
@@ -197,6 +199,19 @@ function getGlow(content: Content, { buffs }: Actor): ActorView['glow'] {
         if (!glow || strength > glow.strength) glow = { color: theme.main, strength };
     }
     return glow;
+}
+
+/** What buffs leave on a body, see `BuffVfx.coat`. Of several that leave the same, the strongest shows. */
+function getCoats(content: Content, { buffs }: Actor): ActorView['coats'] {
+    let coats: ActorView['coats'];
+    for (const [buff, { stacks }] of Object.entries(buffs)) {
+        const { vfx, theme } = getBuffDef(content, buff);
+        if (!vfx?.coat || !theme) continue;
+        const strength = getMarkStrength(vfx, stacks);
+        if (strength > (coats?.[vfx.coat]?.strength ?? 0))
+            coats = { ...coats, [vfx.coat]: { strength, theme } };
+    }
+    return coats;
 }
 
 /** How high everyone is. Buffs of others come without their time, so it is measured here. */

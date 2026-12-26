@@ -5,6 +5,7 @@ import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { Prop } from '../../../sim/entities.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { EntityView, StillModel, View } from '../renderer.ts';
+import { allowCoats, coatLight, coverSurface } from './bodyCoats.ts';
 import type { BuiltDungeon } from './floors.ts';
 import { createDungeonBuilder, distanceToWall } from './floors.ts';
 import { createMirrored, findShores } from './stillWater.ts';
@@ -143,11 +144,16 @@ export function createPlaces(
     const wind = createWind(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     // The diffuse colour is the material's, times the shape's own colours where it has them.
-    const glow = diffuseColor.rgb.mul(light.onSurface()).add(materialEmissive);
+    // Where a status has left something on a body, that is lit instead.
+    const glow = coverSurface(diffuseColor.rgb)
+        .mul(light.onSurface())
+        .add(materialEmissive)
+        .add(coatLight);
     /** For whoever is lit by the lamps around, wherever they go. */
     const createMaterial = (color: number) => {
         const lit = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.6 });
         lit.emissiveNode = glow;
+        allowCoats(lit);
         return lit;
     };
     const builders = new Map(

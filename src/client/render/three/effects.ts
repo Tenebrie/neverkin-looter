@@ -15,16 +15,15 @@ import { createBloom, createMend } from './effects/bloomEffect.ts';
 import {
     createDrops,
     createMoons,
-    createPin,
-    createStuckSpears,
     createRegrowth,
     createSprouts,
-    createSpiral,
-    createStars,
     createVerdict,
     createWisps,
 } from './effects/buffMarks.ts';
 import { createCard } from './effects/cardEffect.ts';
+import { createSpiral, createStars } from './effects/headMarks.ts';
+import { createStatic } from './effects/shockedMark.ts';
+import { createPin, createStuckSpears } from './effects/stuckSpearMarks.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
 import { createDeath } from './effects/deathEffect.ts';
@@ -51,7 +50,6 @@ import {
     createEmbers,
     createFumes,
     createHalo,
-    createStatic,
     createStones,
     createTwins,
 } from './effects/modifierMarks.ts';
@@ -173,7 +171,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         spears: createStuckSpears(stage),
         roots: createRoots(stage),
         brambles: createBrambles(stage),
-        drops: createDrops(looks),
+        drops: createDrops(stage, looks),
         sprouts: createSprouts(stage),
         regrowth: createRegrowth(stage),
         stars: createStars(stage),
@@ -185,7 +183,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         halo: createHalo(stage),
         stones: createStones(stage),
         bubble: createBubble(stage),
-        frost: createFrost(stage, looks),
+        frost: createFrost(stage),
         ice: createIce(stage),
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),

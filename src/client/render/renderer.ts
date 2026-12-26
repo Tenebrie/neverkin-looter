@@ -17,10 +17,11 @@ import type {
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
+import type { BodyCoat, BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 export type {
+    BodyCoat,
     ElementLook,
     ActorModel,
     FileModel,
@@ -301,6 +302,24 @@ export type FlyingStyle = {
 export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
     style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
 
+/**
+ * Seconds that what shows a buff takes to go once the buff is gone, such as for flames to go out. All others are gone
+ * at once.
+ */
+export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
+    flames: 0.7,
+    frost: 0.6,
+    ice: 0.9,
+    static: 0.5,
+    drops: 0.6,
+    wisps: 0.8,
+    regrowth: 0.7,
+    stars: 0.35,
+    spiral: 0.35,
+    pin: 0.35,
+    spears: 0.35,
+};
+
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
 export const END_SECONDS = 1.3;
 /** How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there. */
@@ -355,6 +374,14 @@ export interface EffectView {
     edge?: number;
     /** From 0 to 1. */
     progress: number;
+    /** How much is left of it once its cause is gone, from 1 to 0, see `LEAVE_SECONDS`. Undefined until then. */
+    left?: number;
+}
+
+/** What lies on a body, how much of it there is, from 0 to 1, and in which colours. */
+export interface CoatView {
+    strength: number;
+    theme: Theme;
 }
 
 /** An entity that isn't an actor. */
@@ -446,6 +473,8 @@ export interface ActorView {
     tint?: number;
     /** A colour that it glows with for now, such as when it burns, and how strongly, up to 1. */
     glow?: { color: number; strength: number };
+    /** What its buffs have left on its body, see `BuffVfx.coat`. */
+    coats?: Partial<Record<BodyCoat, CoatView>>;
     /** Holds its body as it is, such as when frozen. */
     still?: boolean;
     /** The colour of the ghosts of its body that it leaves behind, while it does. */

@@ -1,250 +1,236 @@
-import * as THREE from 'three/webgpu';
-import { abs, cos, normalView, positionGeometry, sin, vec3 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
-import type { Four } from '../instances.ts';
-import { createLayer, four, rgb } from '../instances.ts';
-import type { Looks } from '../looks/allLooks.ts';
+import { createIceBlocks } from '../iceBlocks.ts';
+import { rgb } from '../instances.ts';
+import { createFlameTongues } from '../looks/fireLook.ts';
+import { followPresence } from '../markPresence.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
 
-// What the effects of cold look like on whoever has them.
+// What comes off whoever burns or freezes. What lies on the body itself is in `bodyCoats.ts`. Up to 40 enemies have
+// these at once, for seconds, so each is calm and made of little.
 
-/** Rime that forms at the feet, and motes of frost that drift down around whoever is chilled. */
+/** Breath that sinks from whoever is cold, and lies about their feet. */
+const sinkMist = (
+    stage: Stage,
+    [x, y, z]: readonly [number, number, number],
+    size: number,
+    strength: number,
+) =>
+    stage.particles.emit('smoke', {
+        position: [x, y, z],
+        velocity: [between(-0.15, 0.15), between(-0.35, -0.15), between(-0.15, 0.15)],
+        life: between(1, 1.6),
+        size: size * between(0.8, 1.2),
+        color: [0.1 * strength, 0.16 * strength, 0.21 * strength, 0],
+        drag: 1,
+    });
+
+/** A breath of cold around whoever is chilled, and a glint now and then. */
 export const createFrost =
-    (stage: Stage, looks: Looks): Effect =>
+    (stage: Stage): Effect =>
     ({ theme }) => {
-        const motes = createStream(30);
-        const rime = createStream(14);
-        return ({ position: { x, y }, radius, height = 1, progress }, seconds) => {
-            const cold = 0.25 + 0.75 * progress;
-            // Rime on the ground, wider the colder.
-            stage.glows.add([x, 0.08, y, radius * (1.2 + cold)], rgb(theme.main, 0.35 * cold));
-            for (let i = motes(seconds * cold); i > 0; i--) {
+        const follow = followPresence(stage);
+        const breath = createStream(2.4);
+        const glints = createStream(5);
+        return (effect, seconds) => {
+            const { radius, height = 1 } = effect;
+            const { x, y } = effect.position;
+            const { much, shown } = follow(effect, seconds);
+            const cold = (0.25 + 0.75 * much) * shown;
+            const pick = (up: readonly [number, number]) => {
                 const angle = Math.random() * TAU;
-                const out = radius * between(0.4, 1.2);
+                const out = radius * between(0.75, 1.1);
+                return [
+                    x + Math.cos(angle) * out,
+                    height * between(...up),
+                    y + Math.sin(angle) * out,
+                ] as const;
+            };
+            for (let i = breath(seconds * cold); i > 0; i--)
+                sinkMist(stage, pick([0.15, 0.6]), 0.2 + radius * 0.35, cold);
+            for (let i = glints(seconds * cold); i > 0; i--)
                 stage.particles.emit('sparks', {
-                    position: [
-                        x + Math.cos(angle) * out,
-                        height * between(0.7, 1.2),
-                        y + Math.sin(angle) * out,
-                    ],
-                    velocity: [between(-0.2, 0.2), between(-0.7, -0.3), between(-0.2, 0.2)],
-                    life: between(0.8, 1.3),
-                    size: between(0.035, 0.06),
-                    color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.2, 2.4)),
-                    swirl: 0.3,
+                    position: pick([0.2, 1]),
+                    velocity: [0, between(-0.25, -0.05), 0],
+                    life: between(0.5, 1),
+                    size: between(0.012, 0.022),
+                    color: rgb(theme.hot, between(1.5, 3.5)),
                 });
-            }
-            for (let i = rime(seconds * cold); i > 0; i--) {
-                const angle = Math.random() * TAU;
-                const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-                looks.cold.fleck(theme, {
-                    position: [x + dx * radius, 0.05, y + dz * radius],
-                    velocity: [dx * 0.3, 0.15, dz * 0.3],
-                    life: between(0.4, 0.7),
-                    size: between(0.05, 0.08),
-                    color: rgb(theme.main, 0.9),
-                });
-            }
         };
     };
 
-/** How many crystals grow around whoever is frozen. */
-const CRYSTALS = 9;
 /** Seconds for the ice to close. */
-const FREEZE_SECONDS = 0.14;
+const FREEZE_SECONDS = 0.2;
 
-/** Ice that closes around whoever is frozen: crystals that lean out, and a shell inside them. */
+/** A block of clear ice around whoever is frozen, which breaks into pieces when it ends. */
 export function createIce(stage: Stage): Effect {
-    const crystals = stage.layer(createCrystals(stage.scene));
-    const shells = stage.layer(createShells(stage.scene));
-    return ({ theme }, { seed }) => {
-        const main = rgb(theme.main);
-        const hot = rgb(theme.hot, 1.4);
-        const start = stage.clock;
-        return ({ position: { x, y }, radius, height = 1 }) => {
-            const grown = Math.min(1, (stage.clock - start) / FREEZE_SECONDS);
-            // Overshoots a little, so that it snaps shut.
-            const snap = grown < 1 ? grown * (1.25 - 0.25 * grown) : 1;
-            for (let i = 0; i < CRYSTALS; i++) {
-                const angle = seed + (i * TAU) / CRYSTALS + Math.sin(i * 7.3) * 0.3;
-                const out = radius * (0.75 + 0.2 * Math.sin(i * 3.1));
-                const tall = height * (0.55 + 0.35 * ((i * 0.618) % 1)) * snap;
-                crystals.add(
-                    [x + Math.cos(angle) * out, 0, y + Math.sin(angle) * out, tall],
-                    [angle, -0.35 - 0.15 * Math.sin(i * 5.7), 0, 0],
-                    i % 3 === 0 ? hot : main,
-                );
-            }
-            const size = (Math.max(radius, height * 0.45) + 0.15) * snap;
-            shells.add([x, height * 0.45, y, size], [main[0], main[1], main[2], 0.9]);
-        };
-    };
-}
-
-/** Long, sharp crystals that stand on the ground. `place` is the foot and height. `turn` is the
- * way it leans and how far. */
-function createCrystals(scene: THREE.Scene) {
-    const place = four('place');
-    const turn = four('turn');
-    const material = new THREE.MeshStandardNodeMaterial({
-        roughness: 0.15,
-        metalness: 0.1,
-        flatShading: true,
-        transparent: true,
-        opacity: 0.85,
-    });
-    const shape = positionGeometry.mul(vec3(0.16, 0.5, 0.16)).add(vec3(0, 0.5, 0));
-    // Leans outward, then faces the way it stands.
-    const leaned = vec3(
-        shape.x.mul(cos(turn.y)).sub(shape.y.mul(sin(turn.y))),
-        shape.x.mul(sin(turn.y)).add(shape.y.mul(cos(turn.y))),
-        shape.z,
-    );
-    const faced = vec3(
-        leaned.x.mul(cos(turn.x)).sub(leaned.z.mul(sin(turn.x))),
-        leaned.y,
-        leaned.x.mul(sin(turn.x)).add(leaned.z.mul(cos(turn.x))),
-    );
-    // Leaning by a negative angle around z tips the top towards +x, which faces outward.
-    material.positionNode = faced.mul(vec3(place.w, place.w, place.w)).add(place.xyz);
-    material.colorNode = four('main').xyz;
-    material.emissiveNode = four('main').xyz.mul(0.55);
-    return createLayer(
-        scene,
-        new THREE.OctahedronGeometry(1),
-        material,
-        ['place', 'turn', 'main'],
-        256,
-    );
-}
-
-/** A pale shell that is brighter at its edges, like a block of clear ice. */
-function createShells(scene: THREE.Scene) {
-    const place = four('place');
-    const shine = four('shine');
-    const material = new THREE.MeshBasicNodeMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-    });
-    material.positionNode = positionGeometry.mul(place.w).add(place.xyz);
-    const edge = abs(normalView.z).oneMinus();
-    material.colorNode = shine.xyz.mul(edge.max(0).pow(1.5).mul(0.9).add(0.12)).mul(shine.w);
-    const layer = createLayer(
-        scene,
-        new THREE.IcosahedronGeometry(1, 1),
-        material,
-        ['place', 'shine'],
-        64,
-    );
-    layer.mesh.renderOrder = 5;
-    return layer;
-}
-
-/** How long a tongue of fire lasts, in seconds. */
-const TONGUE_SECONDS = 0.55;
-
-/**
- * Tongues of fire that lick up whoever burns, embers, and smoke above them. More, the hotter. The
- * tongues are soft lights that rise, shrink and cool from the hottest colour to the deepest.
- */
-export function createFlames(stage: Stage): Effect {
+    const blocks = stage.layer(createIceBlocks(stage.scene));
     return ({ theme }, { seed }) => {
         const [hot, main, deep] = [rgb(theme.hot), rgb(theme.main), rgb(theme.deep)];
-        const cooled = (age: number): Four => {
-            const [from, to, at]: [Four, Four, number] =
-                age < 0.4 ? [hot, main, age / 0.4] : [main, deep, (age - 0.4) / 0.6];
-            const bright = 4 * (1 - age) ** 1.2;
-            const blend = (c: 0 | 1 | 2) => (from[c] + (to[c] - from[c]) * at) * bright;
-            return [blend(0), blend(1), blend(2), 0];
-        };
-        const lit = createStream(24);
-        const embers = createStream(18);
-        const licks = createStream(45);
-        const smoke = createStream(5);
-        const burning: { born: number; angle: number; out: number; up: number; size: number }[] =
-            [];
-        return ({ position: { x, y }, radius, height = 1, progress }, seconds) => {
-            const heat = 0.35 + 0.65 * progress;
-            const now = stage.clock;
-            for (let i = lit(seconds * heat); i > 0; i--) {
-                burning.push({
-                    born: now,
-                    angle: Math.random() * TAU,
-                    out: radius * between(0.8, 1.05),
-                    up: height * between(0.05, 0.55),
-                    size: between(0.32, 0.5) * (0.6 + 0.5 * heat) * Math.max(1, radius * 1.5),
-                });
-            }
-            while (burning.length > 0 && now - burning[0]!.born > TONGUE_SECONDS) burning.shift();
-            for (const [i, tongue] of burning.entries()) {
-                const age = (now - tongue.born) / TONGUE_SECONDS;
-                const sway = Math.sin(now * 9 + i) * 0.05;
-                stage.glows.add(
+        const follow = followPresence(stage);
+        const start = stage.clock;
+        return (effect, seconds) => {
+            const { radius, height = 1, left = 1 } = effect;
+            const { x, y } = effect.position;
+            const { isGoing } = follow(effect, seconds);
+            const grown = Math.min(1, (stage.clock - start) / FREEZE_SECONDS);
+            const wide = radius * 1.3 + 0.12;
+            blocks.add(
+                [x, 0, y, wide],
+                [height * 0.94, seed, 1 - (1 - grown) ** 2, 1 - left],
+                ...[hot, main, deep],
+            );
+            if (!isGoing) return;
+            const middle = { position: effect.position, facing: 0 };
+            stage.burst('sparks', 14, middle, {
+                speed: [0.5, 2.6],
+                up: [0.2, 2],
+                color: () => rgb(theme.hot, between(1.5, 4)),
+                life: [0.4, 0.9],
+                size: [0.012, 0.026],
+                from: wide,
+                height: height * 0.5,
+                drag: 3,
+                gravity: 2,
+            });
+            for (let i = 0; i < 4; i++) {
+                const angle = seed + (i / 4) * TAU;
+                sinkMist(
+                    stage,
                     [
-                        x + Math.cos(tongue.angle) * tongue.out + sway,
-                        tongue.up + age * 0.9 * height,
-                        y + Math.sin(tongue.angle) * tongue.out,
-                        tongue.size * (1 - age * 0.5),
+                        x + Math.cos(angle) * radius,
+                        height * between(0.2, 0.7),
+                        y + Math.sin(angle) * radius,
                     ],
-                    cooled(age),
+                    0.3 + radius * 0.5,
+                    1.1,
                 );
             }
-            const flicker = 0.8 + 0.2 * Math.sin(now * 19 + seed) * Math.sin(now * 7);
+        };
+    };
+}
+
+interface Tongue {
+    born: number;
+    life: number;
+    /** Where its root is on the body. */
+    angle: number;
+    out: number;
+    up: number;
+    tall: number;
+    seed: number;
+}
+
+/** How many flames there are on whoever hardly burns, and on whoever burns as much as anyone can. */
+const TONGUES = { few: 4, many: 8 };
+const TONGUE_SECONDS = { low: 0.75, high: 1.2 };
+/** Seconds that the tips of flames are behind the body as it moves. */
+const LAG = 0.14;
+/** How fast the flames flicker, next to those of a projectile. */
+const PACE = 0.55;
+
+/** Flames that lick up around whoever burns, from the ground up, with a few embers. They go out in smoke. */
+export function createFlames(stage: Stage): Effect {
+    const flames = stage.layer(createFlameTongues(stage.scene));
+    return ({ theme, position: begins }, { seed }) => {
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
+        const follow = followPresence(stage);
+        const embers = createStream(5);
+        const smoke = createStream(1.4);
+        const kindle = createStream(
+            TONGUES.many / ((TONGUE_SECONDS.low + TONGUE_SECONDS.high) / 2),
+        );
+        const behind = { ...begins };
+        let tongues: Tongue[] = [];
+        const light = (radius: number, height: number, isBegun: boolean): Tongue => {
+            const life = between(TONGUE_SECONDS.low, TONGUE_SECONDS.high);
+            return {
+                born: stage.clock - (isBegun ? Math.random() * life * 0.5 : 0),
+                life,
+                angle: Math.random() * TAU,
+                out: radius * between(0.75, 1.05),
+                // Any lower, and the ground would cut them off in a straight line.
+                up: 0.14 + height * between(0, 0.45) ** 1.3,
+                tall: height ** 0.8 * between(0.42, 0.72),
+                seed: Math.random() * 50,
+            };
+        };
+        const puff = (x: number, up: number, z: number, size: number) =>
+            stage.particles.emit('smoke', {
+                position: [x, up, z],
+                velocity: [between(-0.15, 0.15), between(0.5, 0.9), between(-0.15, 0.15)],
+                life: between(0.9, 1.5),
+                size: size * between(0.8, 1.2),
+                color: [0.03, 0.025, 0.023, 0],
+                swirl: 0.25,
+            });
+        return (effect, seconds) => {
+            const { radius, height = 1, left } = effect;
+            const { x, y } = effect.position;
+            const { much, shown, isGoing } = follow(effect, seconds);
+            const now = stage.clock;
+            const follows = 1 - Math.exp(-seconds / LAG);
+            behind.x += (x - behind.x) * follows;
+            behind.y += (y - behind.y) * follows;
+            const heat = (TONGUES.few + (TONGUES.many - TONGUES.few) * much) / TONGUES.many;
+            if (left === undefined) {
+                if (tongues.length === 0)
+                    for (let i = 0; i < TONGUES.few; i++) tongues.push(light(radius, height, true));
+                for (let i = kindle(seconds * heat); i > 0; i--)
+                    tongues.push(light(radius, height, false));
+            }
+            tongues = tongues.filter(({ born, life }) => now - born < life);
+            const size = 0.75 + 0.35 * much;
+            for (const { born, life, angle, out, up, tall, seed: own } of tongues) {
+                const aged = (now - born) / life;
+                // It swells, stretches, and leaves its root behind in the end.
+                const full = Math.sin(aged ** 0.7 * Math.PI) ** 0.7 * shown;
+                const root = up + tall * 0.55 * aged ** 2;
+                const [rx, rz] = [x + Math.cos(angle) * out, y + Math.sin(angle) * out];
+                const reach = tall * size * (0.35 + 0.65 * Math.min(1, aged * 2));
+                flames.add(
+                    [rx, root, rz, own],
+                    [
+                        rx + (behind.x - x) * 1.4 - Math.cos(angle) * out * 0.35,
+                        root + reach,
+                        rz + (behind.y - y) * 1.4 - Math.sin(angle) * out * 0.35,
+                        (0.12 + radius * 0.17) * size * full,
+                    ],
+                    [now * PACE + seed, 0.85 * full, 0.45, 0],
+                    ...[hot, main],
+                );
+            }
             stage.glows.add(
-                [x, height * 0.5, y, radius * 2 * heat],
-                rgb(theme.main, 0.7 * flicker * heat),
+                [x, height * 0.35, y, radius * 1.5 + 0.4],
+                rgb(theme.main, 0.22 * heat * shown),
             );
-            // Licks of flame: long, bright streaks that leap up from the edge of the body.
-            for (let i = licks(seconds * heat); i > 0; i--) {
+            const around = (part: number) => {
                 const angle = Math.random() * TAU;
-                const out = radius * between(0.85, 1.05);
+                return [
+                    x + Math.cos(angle) * radius * part,
+                    y + Math.sin(angle) * radius * part,
+                ] as const;
+            };
+            for (let i = embers(seconds * heat * shown); i > 0; i--) {
+                const [ex, ez] = around(0.8);
                 stage.particles.emit('sparks', {
-                    position: [
-                        x + Math.cos(angle) * out,
-                        height * between(0.05, 0.7),
-                        y + Math.sin(angle) * out,
-                    ],
-                    velocity: [Math.cos(angle) * 0.3, between(2.5, 4.2), Math.sin(angle) * 0.3],
-                    life: between(0.2, 0.38),
-                    size: between(0.08, 0.13),
-                    color: rgb(Math.random() < 0.45 ? theme.hot : theme.main, between(3, 5)),
-                    drag: 2,
-                    stretch: 0.11,
-                    swirl: 1.2,
+                    position: [ex, height * between(0.3, 0.9), ez],
+                    velocity: [between(-0.25, 0.25), between(0.5, 1.2), between(-0.25, 0.25)],
+                    life: between(0.7, 1.3),
+                    size: between(0.016, 0.03),
+                    color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 3.2)),
+                    ...{ drag: 1, gravity: -0.5, swirl: 0.5 },
                 });
             }
-            for (let i = embers(seconds * heat); i > 0; i--) {
-                const angle = Math.random() * TAU;
-                stage.particles.emit('sparks', {
-                    position: [
-                        x + Math.cos(angle) * radius * 0.6,
-                        height * between(0.3, 0.9),
-                        y + Math.sin(angle) * radius * 0.6,
-                    ],
-                    velocity: [between(-0.5, 0.5), between(1.5, 3), between(-0.5, 0.5)],
-                    life: between(0.4, 0.9),
-                    size: between(0.03, 0.06),
-                    color: rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(2, 4)),
-                    drag: 1,
-                    swirl: 0.9,
-                });
+            for (let i = smoke(seconds * heat * shown); i > 0; i--) {
+                const [sx, sz] = around(0.4);
+                puff(sx, height * between(0.95, 1.15), sz, 0.16 + radius * 0.2);
             }
-            for (let i = smoke(seconds * heat); i > 0; i--) {
-                stage.particles.emit('smoke', {
-                    position: [
-                        x + between(-0.2, 0.2),
-                        height * between(1, 1.2),
-                        y + between(-0.2, 0.2),
-                    ],
-                    velocity: [between(-0.2, 0.2), between(0.8, 1.3), between(-0.2, 0.2)],
-                    life: between(0.7, 1.1),
-                    size: between(0.25, 0.4),
-                    color: rgb(theme.deep, 0.3),
-                    swirl: 0.3,
-                });
-            }
+            if (isGoing)
+                for (let i = 0; i < 5; i++) {
+                    const [sx, sz] = around(0.8);
+                    puff(sx, height * between(0.3, 1), sz, 0.24 + radius * 0.3);
+                }
         };
     };
 }

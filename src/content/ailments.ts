@@ -94,7 +94,7 @@ export const wounded: BuffDef = {
     icon: BLOOD_ICON,
     description: `Loses ${share(BLEEDING)} of a plain hit's damage over ${BLEEDING_SECONDS} s, for every time that it broke out. Kinetic hits also cut whoever bleeds.`,
     theme: BLOOD,
-    vfx: { mark: 'drops', full: 4 },
+    vfx: { mark: 'drops', coat: 'blood', full: 4 },
     seconds: BLEEDING_SECONDS,
     maxStacks: 1000,
     stacksEndAlone: true,
@@ -167,7 +167,7 @@ export const burning: BuffDef = {
     icon: FIRE_ICON,
     description: `Loses ${share(BURNING)} of a plain hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
     theme: FIRE,
-    vfx: { mark: 'flames', glows: true, full: 4 },
+    vfx: { mark: 'flames', coat: 'embers', full: 4 },
     seconds: BURNING_SECONDS,
     maxStacks: 1000,
     stacksEndAlone: true,
@@ -201,7 +201,7 @@ export const chilled: BuffDef = {
     icon: 'M12 2 L13.5 9 L20.7 7 L15 12 L20.7 17 L13.5 15 L12 22 L10.5 15 L3.3 17 L9 12 L3.3 7 L10.5 9 Z',
     description: 'Slower to move and to act, the more so the colder. Freezes when full.',
     theme: COLD,
-    vfx: { mark: 'frost', glows: true, full: 100 },
+    vfx: { mark: 'frost', coat: 'frost', full: 100 },
     tile: 'meter',
     seconds: 3,
     // Faster than others, as it slows for as long as there is any.
@@ -217,7 +217,7 @@ export const frozen: BuffDef = {
     icon: 'M12 2 L16 7 L16 17 L12 22 L8 17 L8 7 Z M5 9 L7 11 L7 18 L4 15 Z M19 9 L17 11 L17 18 L20 15 Z',
     description: 'Can do nothing until it thaws.',
     theme: COLD,
-    vfx: { mark: 'ice', glows: true, stills: true },
+    vfx: { mark: 'ice', coat: 'frost', stills: true },
     seconds: 1.5,
     stuns: true,
     builtUpBy: 'chilled',
@@ -310,8 +310,7 @@ export function defineStatic(numbers: StaticNumbers) {
             `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
             `${strike.radius} m around, and further with more spell power. Every static hit renews Shocked.`,
         theme: STATIC,
-        // Crackles, and glows at half strength, so that the body can still be told apart.
-        vfx: { mark: 'static', glows: true, full: 2 },
+        vfx: { mark: 'static' },
         seconds: shockSeconds,
         breaksOutOf: 'staticBuildUp',
     };
@@ -367,7 +366,8 @@ const WEAKNESS = { taken: 1.005, dealt: 0.995 };
 /** Kept up to date by the poison, and gone soon after it. */
 export const weakened: BuffDef = {
     theme: NATURE,
-    vfx: { glows: true, full: 100 },
+    // The closer they are to dying of it.
+    vfx: { coat: 'veins', full: 100 },
     seconds: 0.5,
     maxStacks: 100,
     damageTaken: WEAKNESS.taken,

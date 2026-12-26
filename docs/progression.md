@@ -45,8 +45,10 @@ level 10 on. In between the average grows evenly, by a third of a rare per level
 - **Each rift has the average, rounded up or down,** so rift 2 never has two, and rift 4 always has one.
 - **Where a rare is left out,** someone else takes its place: a magic pack a quarter of the time in rift 1, and more often with
   every level, or else an ordinary pack with one unit more.
-- **A rift still gives about 1,000 experience,** for which ordinary units and the boss are worth a little more than
-  before, and rares a little less.
+- **The first rift has about three magic packs** (the user, 2026-12-26), with those that are in the places for rares. There are
+  more with every level, up to about five at level 10.
+- **A rift still gives about 1,000 experience,** for which ordinary units and the boss are worth more than before, and
+  those with a rank less.
 
 ## Loot by rift level
 

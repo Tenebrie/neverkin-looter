@@ -167,9 +167,13 @@ describe('the rares of a rift', () => {
         expect(getAverageRares(14)).toBe(SPECIAL_PLACES);
     });
 
-    it('leave their places to others, more of them magic than where all are there', () => {
-        for (const level of [1, 4, 7])
-            expect(average(countAt(level, 'magic'))).toBeGreaterThan(average(countAt(10, 'magic')));
+    it('have few magic packs beside them at first, about three, and then more', () => {
+        // Most magic packs are two units, and a swarm is one.
+        const [first, middle, last] = [1, 5, 10].map((level) => average(countAt(level, 'magic')));
+        expect(first).toBeGreaterThan(5);
+        expect(first).toBeLessThan(7);
+        expect(middle).toBeGreaterThan(first ?? 0);
+        expect(last).toBeGreaterThan(middle ?? 0);
     });
 });
 

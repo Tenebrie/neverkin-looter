@@ -45,7 +45,7 @@ const content: Content = {
         guardiansFury: { ...guardiansFury, values: { damage: 1, edge: 0.5, growth: 10 } },
         guardiansFuryVolley: {
             ...guardiansFuryVolley,
-            values: { damage: 1, shots: 3, spread: 20, growth: 20, width: 0.35 },
+            values: { damage: 1, shots: 3, spread: 20, growth: 20, width: 0.35, edge: 0.5 },
         },
     },
 };
@@ -165,6 +165,19 @@ describe('Guardian’s Fury', () => {
         }
     });
 
+    it('deals more with thorns that have flown far, as they charge, for whoever has spell power', async () => {
+        const hit = async (weapon: string, x: number) => {
+            const { posts, give, use } = setUp(weapon, [[x, 0]]);
+            give('sap', 100);
+            return listHits(await use(FURY), posts[0]!)[0] ?? 0;
+        };
+        const near = await hit('lightningStaff', 3);
+        expect(await hit('lightningStaff', 4.5)).toBeCloseTo(near);
+        const far = await hit('lightningStaff', 6.5);
+        expect(far).toBeGreaterThan(near * 1.2);
+        expect(await hit('lightningStaff', 9)).toBeCloseTo(far);
+    });
+
     it('hits each enemy once with a fan, however close and however many thorns', async () => {
         const hit = async (x: number, streak: number) => {
             const { posts, give, use } = setUp('nailGun', [[x, 0]]);
@@ -172,8 +185,10 @@ describe('Guardian’s Fury', () => {
             if (streak > 0) give('fury', streak);
             return listHits(await use(FURY), posts[0]!);
         };
-        const [usual = 0] = await hit(5, 0);
+        const [usual = 0] = await hit(3, 0);
+        const [charged = 0] = await hit(8.5, 0);
         expect(usual).toBeGreaterThan(0);
+        expect(charged).toBeGreaterThanOrEqual(usual);
         for (const [x, streak] of [
             [1.1, 0],
             [1.1, 20],
@@ -182,7 +197,9 @@ describe('Guardian’s Fury', () => {
             [8.5, 2],
             [8.5, 9],
         ] as const)
-            expect(await hit(x, streak), `${x} m, ${streak} in a row`).toEqual([usual]);
+            expect(await hit(x, streak), `${x} m, ${streak} in a row`).toEqual([
+                x > 6 ? charged : usual,
+            ]);
     });
 
     it('flies past whoever has been hit, at those behind and beside them', async () => {
@@ -213,8 +230,9 @@ describe('Guardian’s Fury', () => {
         expect(await count(20)).toBe(5);
     });
 
-    it('deals with a thorn what a slash deals before its edge', () => {
+    it('deals with a thorn what a slash deals, and as much more once it is charged', () => {
         for (const part of ['values', 'adds'] as const)
             expect(guardiansFuryVolley[part]?.damage).toEqual(guardiansFury[part]?.damage);
+        expect(guardiansFuryVolley.values?.edge).toEqual(guardiansFury.values?.edge);
     });
 });

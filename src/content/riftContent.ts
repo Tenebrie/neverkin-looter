@@ -17,17 +17,11 @@ import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
 import { drownedHarbour } from './tilesets/drownedHarbour.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
-import {
-    createCrowd,
-    createEasyPack,
-    createMagicPack,
-    createMixedPack,
-    createStragglers,
-} from './monsterPacks.ts';
+import { createCrowd, createEasyPack, createMixedPack, createStragglers } from './monsterPacks.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast, Monster } from './riftCasts.ts';
 import { rollCast } from './riftCasts.ts';
-import { rollSpecialPacks } from './specialPacks.ts';
+import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
 
 type EntityKind = keyof typeof entities;
 type PropKind = keyof typeof props;
@@ -99,6 +93,10 @@ function settle(rng: Rng, plan: DungeonPlan, cast: Cast, level: number): PlacedU
     const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
     const branches = plan.rooms.filter(({ role }) => role === 'branch');
     const [special = [], otherSpecial = [], sideSpecial = []] = rollSpecialPacks(rng, cast, level);
+    // Three on the way, and one in every second side room.
+    const magicPlaces = 3 + Math.floor(branches.length / 2);
+    const magic = rollMagicPacks(rng, cast, level, magicPlaces);
+    const takeMagic = (): Pack => magic.pop() ?? [];
     const packs = new Map<DungeonRoom, Pack[]>();
     const add = (room: DungeonRoom | undefined, ...added: Pack[]) => {
         if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
@@ -111,7 +109,7 @@ function settle(rng: Rng, plan: DungeonPlan, cast: Cast, level: number): PlacedU
     const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
     for (const [index, room] of order.entries()) {
         if (index < 2) add(room, index === 0 ? special : otherSpecial, createEasyPack(rng, cast));
-        else if (index < 5) add(room, createMagicPack(rng, cast), createMixedPack(rng, cast));
+        else if (index < 5) add(room, takeMagic(), createMixedPack(rng, cast));
         else if (index === 5)
             add(room, createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast));
         else add(room, createMixedPack(rng, cast), createMixedPack(rng, cast));
@@ -122,7 +120,7 @@ function settle(rng: Rng, plan: DungeonPlan, cast: Cast, level: number): PlacedU
         else
             add(
                 room,
-                index % 2 === 1 ? createMagicPack(rng, cast) : createMixedPack(rng, cast),
+                index % 2 === 1 ? takeMagic() : createMixedPack(rng, cast),
                 createEasyPack(rng, cast),
             );
     }

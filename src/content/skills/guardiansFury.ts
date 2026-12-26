@@ -22,6 +22,8 @@ export const fury: BuffDef = {
 export const FURY = {
     damage: 0.6,
     adds: { spell: 0.2 },
+    /** What it deals on top where it is at its strongest. */
+    edge: 0.35,
     pace: { windup: 0.16, recovery: 0.2, moveFactor: CAST_PACE },
     cost: {
         ...costsSap(FURY_COST),
@@ -53,7 +55,7 @@ export const guardiansFury = definePlayerSkill({
     ...FURY.pace,
     area: { range: 3.6, arc: toRadians(110) },
     // The growth is in percent.
-    values: { damage: FURY.damage, edge: 0.35, growth: 8 },
+    values: { damage: FURY.damage, edge: FURY.edge, growth: 8 },
     reachBy: ({ growth }, { stacksOf }) => 1 + (growth / 100) * stacksOf('fury'),
     ...FURY.cost,
     execute(ctx) {

@@ -35,11 +35,19 @@ export async function flyToFirst(
  */
 export async function flyAsFan(
     ctx: SkillContext,
-    { damage, width, seconds }: { damage: number; width: number; seconds: number },
+    {
+        damageAt,
+        width,
+        seconds,
+    }: {
+        /** What one deals once it has flown this far. */
+        damageAt: (flown: number) => number;
+        width: number;
+        seconds: number;
+    },
 ): Promise<void> {
     const start = { ...ctx.user.position };
     const step = (ctx.range / seconds) * STEP;
-    const hits = { by: 'projectile', damage, pierces: false } as const;
     const placeOn = (heading: number, flown: number): Vec2 => {
         const way = toVector(heading, flown);
         return { x: start.x + way.x, y: start.y + way.y };
@@ -48,6 +56,8 @@ export async function flyAsFan(
     let flying = [...ctx.shots];
     // Nowhere before at first, so that they meet nobody behind their user.
     for (let flown = width, before = width; flown <= ctx.range; before = flown, flown += step) {
+        const damage = damageAt(flown);
+        const hits = { by: 'projectile', damage, pierces: false } as const;
         const touching = flying.flatMap((heading) => {
             const from = placeOn(heading, before);
             return ctx

@@ -117,12 +117,12 @@ export const createSpearThrow =
 
 /**
  * A thorn shot from a weapon: a flash where it leaves, and a thin streak that sheds a few leaves. Those of a fan share
- * one flash between them.
+ * one flash between them. One with an `edge` lights up there, and flies on brighter and thicker.
  */
 export const createThorn =
     (stage: Stage): Effect =>
     (effect, { share }) => {
-        const { position, facing, radius, theme, height = 1.8 } = effect;
+        const { position, facing, radius, theme, height = 1.8, edge = Infinity } = effect;
         // One of so many, as `share` goes by the root of that.
         const part = share ** 2;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -152,8 +152,15 @@ export const createThorn =
             const out = Math.max(ahead, radius * progress);
             const level = high + (Math.min(high, 1.2) - high) * progress;
             const at = [position.x + x * out, level, position.y + z * out] as const;
-            stage.spears.add([...at, 0.9], [facing, 0, 0.09, 1.7], hot, main);
-            stage.glows.add([...at, 0.45], rgb(theme.main, 0.9));
+            const isCharged = progress >= edge;
+            // It flares up as it charges, and settles above what it was.
+            const flare = isCharged ? Math.max(0, 1 - (progress - edge) / 0.15) : 0;
+            const [length, thick] = isCharged ? [1.3, 0.15 + 0.1 * flare] : [0.9, 0.09];
+            stage.spears.add([...at, length], [facing, 0, thick, 1.7], hot, isCharged ? hot : main);
+            stage.glows.add(
+                [...at, isCharged ? 0.8 + 0.7 * flare : 0.45],
+                rgb(isCharged ? theme.hot : theme.main, 0.9),
+            );
             if (progress < 0.18) {
                 const left = 1 - progress / 0.18;
                 stage.glows.add(

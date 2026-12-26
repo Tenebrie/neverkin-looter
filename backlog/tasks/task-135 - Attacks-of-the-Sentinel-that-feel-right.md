@@ -4,7 +4,7 @@ title: 'Attacks of the Sentinel that feel right'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:48:00Z'
+updated_date: '2026-12-26T18:24:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -34,4 +34,12 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 Decided by the user (2026-12-26): ranged basic attacks hit a small area. Guardian's Fury with any ranged weapon fires a fan that gets wider with each one in a row, with more projectiles so that it gets only slightly denser.
 
 The 400 of Hind Kick (16-17-32) isn't recorded, but adds up: 15 attack damage × (475% + 475% as they were pinned + 285% for each of 3 spears) × 150% for the critical hit is 406. Spears have no limit. Its first 475% alone is about 1.5 times the draft price of a skill with 4 s of cooldown. Left as it is until the user decides.
+
+Built on `dev`, for the user's next test:
+
+- Aerial Volley bursts where it hits.
+- Guardian's Fury with a ranged weapon fires a fan. From about 5 m on its thorns are charged, and deal the damage of the edge as well.
+- Guardian's Fury and Stampede show and sound their hits, and guns push less.
+
+Waiting for the user: Hind Kick's plain kick from 475% to about 300%, with what pinned enemies and spears add left as it is.
 <!-- SECTION:DESCRIPTION:END -->

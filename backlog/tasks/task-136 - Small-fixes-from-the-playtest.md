@@ -4,7 +4,7 @@ title: 'Small fixes from the playtest'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:48:00Z'
+updated_date: '2026-12-26T18:24:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -40,4 +40,8 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - `reset` in the terminal ends `analytics` without a word, which cost the data of rift 1.
 
 In work since 2026-12-26, apart from what needs a design: the mechanic's trade, what a winding key may turn conditions into, and how many keys lead to an affix.
+
+Everything else is built on `dev`, for the user's next test, apart from the alignment.
+
+Waiting for the user: whether weak alignment gives way only to other types. Of today's weapons it matters only for the Lightning Staff, which is half strong and half weak static. With gloves of 50% strong cold it would deal 33% cold instead of 50%, and 67% instead of 50% if its weak half is cold.
 <!-- SECTION:DESCRIPTION:END -->

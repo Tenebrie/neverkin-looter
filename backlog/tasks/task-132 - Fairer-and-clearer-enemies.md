@@ -4,7 +4,7 @@ title: 'Fairer and clearer enemies'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:48:00Z'
+updated_date: '2026-12-26T18:24:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -33,4 +33,11 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - The playtester died to three stacked bleeds of quill rats each time.
 
 Decided by the user (2026-12-26): no rare in the first rift, a chance of one in the second, and then more up to today's three by rift 10. **Remind the user of their mechanic for ranged enemies** once the other feedback is done. They will explain it then.
+
+Built on `dev`, for the user's next test:
+
+- Rares by rift level, and about three blue packs in the first rift.
+- The ring under a target is red for enemies and green for allies, and stands still.
+
+Left: ranged enemies in corners, the rats themselves, sleeping enemies that wander, the bleeds of quill rats, and the user's mechanic.
 <!-- SECTION:DESCRIPTION:END -->

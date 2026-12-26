@@ -72,7 +72,7 @@ The user's feedback, 2026-12-24, all of it built and waiting for the next playte
 - **Hoofboxing** is what Hoofboop was: a channel with many hits, during which she stands still and is slow.
 - **Hoofboop** is a single kick that stuns, with a cooldown. Its numbers are the lead developer's.
 - **Taps** go to whatever the pointer was on, wherever it goes afterwards. This holds for every class.
-- **The skill menu,** with K or from the pause menu: skills are dragged into 7 slots, with room for 9. The game goes on while it is open.
+- **The skill menu,** with K or from the pause menu: skills are dragged into 7 slots, with room for 9. The game pauses while it is open.
 
 ### Added on the branch on 2026-12-25
 

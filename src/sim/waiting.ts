@@ -22,9 +22,9 @@ interface Surroundings {
 /** Seconds that a whim lasts. Each has a length of its own, so that a crowd never changes its mind together. */
 const WHIM_SECONDS = [1.5, 2.4] as const;
 /** What those do in turns who fight up close. */
-const WHIMS = ['circle', 'stay', 'circle', 'circle', 'feint', 'circle'] as const;
+const WHIMS = ['circle', 'feint', 'circle', 'stay', 'feint', 'circle'] as const;
 /** How far away those circle who fight up close, beyond touching. */
-const RING = [2, 4] as const;
+const RING = [1.5, 3.2] as const;
 /** From further away than this, beyond touching, they come closer first. */
 export const RING_REACH = 6;
 /** The first part of each whim, spent beside the target, and how close to touching that is. */
@@ -34,7 +34,7 @@ const CLOSE = {
     feint: { until: 0.4, gap: 0.7 },
 } as const satisfies Record<(typeof WHIMS)[number], { until: number; gap: number }>;
 /** The part of a walk after which they stand. */
-const WALK_UNTIL = 0.7;
+const WALK_UNTIL = 0.85;
 /** How fast they circle, as a share of how fast they come at someone. */
 const CIRCLING_PACE = 0.8;
 /** The part of a whim in which it may still turn someone around who is walking the other way. */

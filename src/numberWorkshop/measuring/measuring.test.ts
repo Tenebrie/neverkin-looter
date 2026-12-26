@@ -187,8 +187,8 @@ it('tells where every bit of damage came from', async () => {
             expect(sumSources(sources)).toBeCloseTo(average, 3);
         }
     const { sources } = await fight('sentinel', 1);
-    expect(sources.physical).toBeGreaterThan(0);
-    expect(sources.wounded).toBeGreaterThan(0);
+    expect(sources.nature).toBeGreaterThan(0);
+    expect(sources.poisoned).toBeGreaterThan(0);
     // Only what stitches share has no type of its own.
     expect(sources.other ?? 0).toBeCloseTo(0);
 });

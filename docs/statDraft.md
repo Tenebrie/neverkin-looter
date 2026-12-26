@@ -71,7 +71,7 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
   fire. Items add theirs up, and some weapons have their own: a fire staff 100% fire, a flaming spear
   30%.
 - **Martial weapons are weakly aligned,** with physical or kinetic: it only fills what the rest leaves
-  of 100%. A spear with 30% Fire alignment deals 70% physical and 30% fire, and at 100% the physical is
+  of 100%. A sword with 30% Fire alignment deals 70% physical and 30% fire, and at 100% the physical is
   gone. It gives way only to other types (the user's, 2026-12-26): 50% Cold gloves add to a weakly cold weapon instead of
   replacing what is cold already. Above 100%, the types share it out. Few items or skills align with physical or kinetic
   outright.

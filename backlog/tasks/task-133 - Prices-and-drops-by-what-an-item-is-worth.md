@@ -1,0 +1,33 @@
+---
+id: TASK-133
+title: 'Prices and drops by what an item is worth'
+status: To Do
+assignee: []
+created_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:15:00Z'
+labels: []
+milestone: m-1
+dependencies: []
+priority: high
+type: feature
+ordinal: 58133
+workflow_history:
+  - at: '2026-12-26T17:15:00Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell power. Reports are in `logs/reports/`, by their time.
+
+
+- Everything of one rarity costs the same (16-24-04). The user's design: affix tiers count, and then the roll within the tier.
+- The user's design for drops (17-08-42): rares, chests and bosses have an amount of value to drop, by item level and difficulty, and items and mementos are chosen to fill it.
+- A rare enemy dropped a single white item (16-53-53). An orange thread dropped in rift 1 (16-13-23).
+- Good shop items are too expensive (16-27-48). The user earned about 800 scrap in rifts 2 and 3 and spent all of it. A rare weapon costs 160 at rift 1.
+- No shop reliably sells hats: only the Pointed Hat, Spore Crown, Copper Antenna and level 6 hats exist (17-01-11).
+- Both prices and drops need one function that says what an item is worth.
+- Damage as a base stat on clothes may make all other clothes pointless (16-42-52).
+- "You are on full health while above 95%" does nothing alone (16-31-31). It was read on 5 items.
+<!-- SECTION:DESCRIPTION:END -->

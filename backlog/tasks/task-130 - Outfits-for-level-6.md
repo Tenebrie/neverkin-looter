@@ -1,10 +1,10 @@
 ---
 id: TASK-130
 title: Outfits for level 6
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T06:20:00Z'
-updated_date: '2026-12-26T07:22:00Z'
+updated_date: '2026-12-26T15:14:00Z'
 labels:
   - loot
 milestone: m-1
@@ -17,12 +17,14 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T07:22:00Z'
     status: Acceptance
+  - at: '2026-12-26T15:14:00Z'
+    status: Done
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Clothes that drop from item level 6 on, designed by the lead developer at the user's request. On the branch `level-six-bases`. They take over from the first outfits and plain clothes, which drop up to level 5.
+Clothes that drop from item level 6 on, designed by the lead developer at the user's request. They take over from the first outfits and plain clothes, which drop up to level 5.
 
 - **Tidewarden's:** armor and attack damage.
 - **Stargazer's:** barrier and spell power.

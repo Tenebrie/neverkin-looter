@@ -230,6 +230,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 healthGhost = health,
                 barrier,
                 meter,
+                resource,
                 claimed,
                 flash = 0,
                 pose,
@@ -320,6 +321,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     healthGhost,
                     ...(barrier !== undefined && { barrier }),
                     ...(meter && { meter }),
+                    ...(resource && { resource }),
                     ...(claimed !== undefined && { claimed }),
                 });
             }

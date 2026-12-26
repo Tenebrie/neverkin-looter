@@ -215,7 +215,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
             for (const effect of view.effects) drawEffect(context, effect);
             context.globalAlpha = 1;
             if (view.lockOn) {
-                // A ring in our colour, which closes in when the lock begins, and shrinks and fades
+                // A ring, which closes in when the lock begins, and shrinks and fades
                 // when it ends.
                 const { position, radius, age, color, fade = 0 } = view.lockOn;
                 const closing = 1 - Math.min(1, age / 0.2);
@@ -244,6 +244,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 size: scale = 1,
                 tint,
                 meter,
+                resource,
             } of view.actors) {
                 const radius = baseRadius * scale;
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
@@ -276,12 +277,14 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     context.fillStyle = css(tint ?? model.color);
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
-                // A buff that fills up, as a thin line just below.
-                if (health > 0 && meter) {
+                // What it spends and a buff that fills up, as thin lines just below.
+                const lines = health > 0 && (solid < 1 || meter) ? [resource, meter] : [];
+                for (const [index, line] of lines.filter((one) => one !== undefined).entries()) {
+                    const at = top + 0.17 + index * 0.1;
                     context.fillStyle = '#101018';
-                    context.fillRect(position.x - 0.6, top + 0.17, 1.2, 0.08);
-                    context.fillStyle = css(meter.color);
-                    context.fillRect(position.x - 0.6, top + 0.17, 1.2 * meter.value, 0.08);
+                    context.fillRect(position.x - 0.6, at, 1.2, 0.08);
+                    context.fillStyle = css(line.color);
+                    context.fillRect(position.x - 0.6, at, 1.2 * line.value, 0.08);
                 }
             }
             frames.take();

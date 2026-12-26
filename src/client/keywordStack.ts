@@ -65,8 +65,9 @@ export function createKeywordStack(host: HTMLElement, getContent: () => Content)
     let origin: HTMLElement | undefined;
 
     /**
-     * A tooltip that they came from stays until a press elsewhere, or until the pointer has been on it
-     * again and leaves. The click that closed them was elsewhere, and would have closed it as well.
+     * A tooltip that they came from stays until a press elsewhere, until the next key, such as one that
+     * walks on or opens a panel, or until the pointer has been on it again and leaves. The click that
+     * closed them was elsewhere, and would have closed it as well.
      */
     const letGo = (tooltip: HTMLElement) => {
         const away = new AbortController();
@@ -84,6 +85,14 @@ export function createKeywordStack(host: HTMLElement, getContent: () => Content)
             'pointerdown',
             ({ target }) => {
                 if (!(target instanceof Node && tooltip.contains(target))) release();
+            },
+            { signal, capture: true },
+        );
+        window.addEventListener(
+            'keydown',
+            ({ key }) => {
+                // These only change what tooltips say, or pin them.
+                if (!['Alt', 'Control', 'Meta', 'Shift'].includes(key)) release();
             },
             { signal, capture: true },
         );

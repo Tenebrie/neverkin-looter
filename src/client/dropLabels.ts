@@ -5,7 +5,7 @@ import { getItemName } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { markAsAbout, ONLY_CLICKS, PANEL_SELECTOR } from './elements.ts';
+import { isGroundAt, markAsAbout, markAsGround, ONLY_CLICKS, PANEL_SELECTOR } from './elements.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
 
 export interface DropLabel {
@@ -113,6 +113,7 @@ export function createDropLabels(
     const elements = new Map<number, HTMLButtonElement>();
     const layer = document.createElement('div');
     layer.id = 'drop-labels';
+    markAsGround(layer);
     host.append(layer);
     let pointer: Vec2 = { x: -1, y: -1 };
     let pointedAt: number | undefined;
@@ -129,13 +130,17 @@ export function createDropLabels(
             const isBusy = options.isBusy === true || isFighting;
             const isOverPanel =
                 labels.length > 0 &&
-                [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].some(
-                    // Its own tooltip would hide what it is shown for.
-                    (panel) =>
-                        panel.id !== GROUND_TOOLTIP &&
-                        isInside(pointer, panel.getBoundingClientRect()) &&
-                        panel.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-                );
+                (!isGroundAt(pointer) ||
+                    [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].some(
+                        // Its own tooltip would hide what it is shown for.
+                        (panel) =>
+                            panel.id !== GROUND_TOOLTIP &&
+                            isInside(pointer, panel.getBoundingClientRect()) &&
+                            panel.checkVisibility({
+                                opacityProperty: true,
+                                visibilityProperty: true,
+                            }),
+                    ));
             const canPoint = !isBusy && !isOverPanel;
             lastWearer = wearer;
             layer.toggleAttribute('data-busy', isBusy);

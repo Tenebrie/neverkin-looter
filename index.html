@@ -1070,6 +1070,8 @@
                     border-color 0.15s,
                     box-shadow 0.15s;
                 pointer-events: none;
+                /* Over everything else in its panel, also what comes later there. */
+                z-index: var(--layer-item-tooltip);
             }
             /* Over the gap below, so that the pointer can move up to its keywords. */
             :is(.slot, .buff) .tooltip::after {
@@ -2465,6 +2467,18 @@
                     opacity: 0;
                     scale: 1.05;
                 }
+            }
+            /* It came into the bag, and nobody has pointed at it since. */
+            #inventory .item[data-new]::before {
+                content: '';
+                position: absolute;
+                top: 6px;
+                right: 6px;
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #a5f0c4;
+                box-shadow: 0 0 0 2px rgb(8 6 18 / 85%);
             }
             /* In hand, and still the shop's. */
             #inventory .item[data-lifted] {

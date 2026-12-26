@@ -119,9 +119,8 @@ export interface LockOnView {
     age: number;
     /** Once the lock has ended, how far the mark has shrunk and faded, from 0 to 1. */
     fade?: number;
-    /** Of whoever locks on: the colour of their body, and that of their light. */
+    /** Tells a friend from an enemy. */
     color: number;
-    hot: number;
 }
 
 /** How far the ring of a shatter reaches, in its radius. */
@@ -336,6 +335,11 @@ export interface ActorView {
     claimed?: number;
     /** A buff that fills up, such as static buildup, as a thin line under the health bar. */
     meter?: { value: number; color: number };
+    /**
+     * How much is left of what its class spends, such as sap, as another line there. It shows only along
+     * with the other bars.
+     */
+    resource?: { value: number; color: number };
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
     /**

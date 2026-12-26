@@ -1,7 +1,7 @@
-import { getMaxHealth } from '../sim/actorStats.ts';
+import { getMaxHealth, getVesselAmount, getVesselSize } from '../sim/actorStats.ts';
 import { isLocked } from '../sim/buffs.ts';
 import type { Content } from '../sim/content.ts';
-import { getBuffDef } from '../sim/content.ts';
+import { getActorDef, getBuffDef } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
 
 /** How full a buff that fills up is, such as static buildup, and its colour. */
@@ -40,6 +40,24 @@ export function getBuffMeter(
         } else if (value > (fullest?.value ?? 0)) fullest = { value, color };
     }
     return fullest ?? waiting;
+}
+
+/**
+ * How much someone has of what their class spends, such as sap, and its colour. Undefined for those who
+ * spend nothing.
+ */
+export function getResourceMeter(content: Content, actor: Actor): BuffMeter | undefined {
+    const { vessel, model } = getActorDef(content, actor);
+    const full = getVesselSize(content, actor);
+    if (!vessel || !full) return undefined;
+    const [only, ...others] = vessel.buffs;
+    const theme =
+        only !== undefined && others.length === 0 ? getBuffDef(content, only).theme : undefined;
+    return {
+        value: Math.min(1, getVesselAmount(vessel, actor) / full),
+        // A hand of cards has the colours of all of them, so it takes that of its owner.
+        color: theme?.main ?? model?.light?.color ?? 0xffffff,
+    };
 }
 
 /**

@@ -61,9 +61,10 @@ const labelOf = (wanted: OpenSlot) => SLOTS.find(({ slot }) => slot === wanted)?
 
 /**
  * Where players choose which skill is in which slot: the slots above, and every skill of their class below.
- * Skills are dragged, or clicked and carried, from the list or between slots. The game goes on meanwhile.
+ * Skills are dragged, or clicked and carried, from the list or between slots. `onToggle` hears of it opening
+ * and closing, as the game waits meanwhile.
  */
-export function createSkillMenu(host: HTMLElement, content: Content) {
+export function createSkillMenu(host: HTMLElement, content: Content, onToggle: () => void) {
     const overlay = create('', host);
     overlay.id = 'skill-menu';
     overlay.hidden = true;
@@ -284,8 +285,10 @@ export function createSkillMenu(host: HTMLElement, content: Content) {
     });
 
     const setOpen = (isOpen: boolean) => {
+        const isChange = overlay.hidden === isOpen;
         overlay.hidden = !isOpen;
         cancel();
+        if (isChange) onToggle();
     };
     window.addEventListener(
         'keydown',

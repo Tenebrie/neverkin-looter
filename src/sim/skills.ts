@@ -1,6 +1,7 @@
 import type { SkillName } from './names.ts';
 import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
+import { getMaxHealth } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
 import type { Content, SkillArea, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -229,7 +230,8 @@ export function getReadiness(content: Content, actor: Actor, skill: SkillName): 
 export function isWorthUsing(content: Content, actor: Actor, skill: SkillName): boolean {
     const def = getSkillDef(content, skill);
     if (!def.shines || !hasWeapon(content, actor, skill)) return false;
-    return def.shines(createSelfContext(content, actor));
+    const healthLeft = actor.health / getMaxHealth(content, actor);
+    return def.shines({ ...createSelfContext(content, actor), healthLeft });
 }
 
 /** Whether a skill whose time is up goes on, because its user holds on to it and can pay for it. */

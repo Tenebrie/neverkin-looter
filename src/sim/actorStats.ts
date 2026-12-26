@@ -3,6 +3,7 @@ import type { BuffDef } from './buffs.ts';
 import type { Content, StaminaDef } from './content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import { getPointShare } from './statPoints.ts';
+import type { VesselDef } from './vfx.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
@@ -71,6 +72,12 @@ export function getVesselSize(content: Content, actor: Actor): number | undefine
     const { vessel } = getActorDef(content, actor);
     return vessel && vessel.full + getStats(content, actor).resourceLimit;
 }
+
+/** How much of that it has. */
+export const getVesselAmount = (
+    { buffs: wanted }: VesselDef,
+    { buffs }: Pick<Actor, 'buffs'>,
+): number => wanted.reduce((sum, name) => sum + (buffs[name]?.stacks ?? 0), 0);
 
 /** How fast it walks while it uses a skill with this `SkillDef.moveFactor`, compared with its usual speed. */
 export function getCastPace(content: Content, actor: Actor, moveFactor: number): number {

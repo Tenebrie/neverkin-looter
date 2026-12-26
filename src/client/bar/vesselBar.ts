@@ -1,4 +1,4 @@
-import { getMaxHealth, getVesselSize } from '../../sim/actorStats.ts';
+import { getMaxHealth, getVesselAmount, getVesselSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef } from '../../sim/content.ts';
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
@@ -131,10 +131,7 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
             );
             const full = getVesselSize(content, player);
             if (vessel && resource && full !== undefined) {
-                const amount = vessel.buffs.reduce(
-                    (sum, name) => sum + (player.buffs[name]?.stacks ?? 0),
-                    0,
-                );
+                const amount = getVesselAmount(vessel, player);
                 const held: Held = {
                     units: inOrder.map((name) => vessel.buffs.indexOf(name)),
                     amount,

@@ -21,6 +21,7 @@ import type { ItemGrid } from './itemGrid.ts';
 import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
+import { createNewItems } from './newItems.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingIcon } from './likingIcon.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
@@ -59,6 +60,8 @@ export interface InventoryPanel {
     leaveBeside(): void;
     /** Makes something in the bag flash up, by its id, as a bet turns out to be of this rarity. */
     flash(id: number, rarity: string): void;
+    /** Forgets which items are new, as another character has others. */
+    startOver(): void;
     /**
      * `scrap` is how much they have, and `getAccount` says what else, where that is in reach. Cheap to call
      * every frame.
@@ -146,6 +149,8 @@ export function createInventoryPanel(
     const tooltip = createItemTooltip(host, content, 'item-tooltip');
     const crafting = createCraftPicker(host, content, act);
 
+    const newItems = createNewItems();
+
     let isOpen = false;
     let pointer: Vec2 = { x: 0, y: 0 };
     let player: Actor | undefined;
@@ -172,7 +177,7 @@ export function createInventoryPanel(
     let offeredId: number | undefined;
     /** What came under the pointer by itself, by its id, and when. */
     let surprise: { id: number; at: number } | undefined;
-    /** When what was beside the bag closed by itself. */
+    /** When what was beside the bag closed without a click. */
     let closedAt = -Infinity;
     /** Whether a bet was put down by hand, whose place only the server can clear. */
     let awaitsSwap = false;
@@ -365,6 +370,7 @@ export function createInventoryPanel(
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen || crafting.isChoosing ? undefined : getItemUnder();
         const liking = hovered && getLiking(hovered);
+        if (hovered) newItems.see(hovered.id);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
         tooltip.update(
@@ -649,8 +655,10 @@ export function createInventoryPanel(
         leaveBeside() {
             if (isOnlyForBeside) setOpen(false);
             else setBeside(undefined);
+            closedAt = performance.now();
         },
         flash: (id, rarity) => bag.flash(id, rarity),
+        startOver: () => newItems.startOver(),
         openBeside(what) {
             isOnlyForBeside = !isOpen || (isOnlyForBeside && besideNow !== undefined);
             setOpen(true);
@@ -667,6 +675,12 @@ export function createInventoryPanel(
                 setBeside(undefined);
                 closedAt = performance.now();
             }
+            const isShop = besideNow?.opens === 'shop';
+            const besideIt = isShop ? getShelf() : (account?.locker ?? []);
+            newItems.update(
+                inventory,
+                besideIt.map(({ item }) => item),
+            );
             const held = getInHand();
             // Bought, or gone from the shelf.
             if (!getOffered()) offeredId = undefined;
@@ -731,6 +745,7 @@ export function createInventoryPanel(
                 element.toggleAttribute('data-useless', isUseless === true);
             }
             drawHover();
+            bag.markNew(newItems.has);
         },
     };
 }

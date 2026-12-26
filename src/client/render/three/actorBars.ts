@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import {
     cameraProjectionMatrix,
     cameraViewMatrix,
+    float,
     max,
     mix,
     positionGeometry,
@@ -19,21 +20,23 @@ const WIDTH = 1.2;
 const THICKNESS = 0.14;
 /** The barrier's bar, just above the health bar. */
 const BARRIER = { at: 0.12, thickness: 0.08, color: 0xc4ecff };
-/** A buff that fills up, such as static buildup, just below it. */
-const METER = { at: -0.12, thickness: 0.07 };
+/** Below it: what someone spends, such as sap, if that shows, and then a buff that fills up, such as static buildup. */
+const LINE = { at: -0.12, thickness: 0.07 };
+/** How much lower the second of them is. */
+const NEXT_LINE = 0.085;
 /** What is poisoned of the health, from its empty end, and how much of the health's own colour is gone there. */
 const CLAIMED = { color: 0x7fc436, opacity: 0.85 };
 /** How much of a thin bar's height its fill takes. */
 const FILL = 0.6;
 const EMPTY = 0x101018;
-/** Enough for all three bars. */
-const HEIGHT = 0.34;
+/** Enough for all four bars. */
+const HEIGHT = 0.5;
 /** For a bar that isn't there. */
 const NONE = -1;
 
 export type BarView = Pick<
     ActorView,
-    'health' | 'healthGhost' | 'barrier' | 'meter' | 'claimed'
+    'health' | 'healthGhost' | 'barrier' | 'meter' | 'resource' | 'claimed'
 > & {
     x: number;
     height: number;
@@ -63,6 +66,7 @@ export function createActorBars(scene: THREE.Scene) {
     const fill = four('fill');
     const change = four('change');
     const extra = four('extra');
+    const spent = four('spent');
 
     const material = new THREE.MeshBasicNodeMaterial({
         transparent: true,
@@ -77,7 +81,8 @@ export function createActorBars(scene: THREE.Scene) {
     );
     /** From left to right, 0 to 1. */
     const along = positionGeometry.x.add(0.5);
-    const isWithin = (at: number, thickness: number) => step(spot.y.sub(at).abs(), thickness / 2);
+    const isWithin = (at: THREE.Node<'float'>, thickness: number) =>
+        step(spot.y.sub(at).abs(), thickness / 2);
     const isFilled = (part: THREE.Node<'float'>) => step(along, part).mul(step(0.0001, part));
     const empty = tint(EMPTY);
 
@@ -85,7 +90,8 @@ export function createActorBars(scene: THREE.Scene) {
     const solid = mix(fill.xyz, tint(CLAIMED.color), isClaimed);
     const health = mix(mix(empty, change.xyz, isFilled(parts.y)), solid, isFilled(parts.x));
     const thin = (
-        { at, thickness }: typeof METER,
+        at: THREE.Node<'float'>,
+        thickness: number,
         part: THREE.Node<'float'>,
         color: THREE.Node<'vec3'>,
     ) => {
@@ -93,18 +99,25 @@ export function createActorBars(scene: THREE.Scene) {
         const isThere = isWithin(at, thickness).mul(step(0, part));
         return { color: mix(empty, color, isFill), opacity: isThere.mul(mix(0.8, 1, isFill)) };
     };
-    const barrier = thin(BARRIER, parts.z, tint(BARRIER.color));
-    const meter = thin(METER, parts.w, extra.xyz);
-    const isHealth = isWithin(0, THICKNESS);
-    material.colorNode = mix(mix(meter.color, barrier.color, step(0, spot.y)), health, isHealth);
+    const barrier = thin(float(BARRIER.at), BARRIER.thickness, parts.z, tint(BARRIER.color));
+    const resource = thin(float(LINE.at), LINE.thickness, spent.w, spent.xyz);
+    // In the first line, unless that is taken.
+    const meterAt = float(LINE.at).sub(step(0, spent.w).mul(NEXT_LINE));
+    const meter = thin(meterAt, LINE.thickness, parts.w, extra.xyz);
+    const isHealth = isWithin(float(0), THICKNESS);
+    const below = mix(meter.color, resource.color, step(0.001, resource.opacity));
+    material.colorNode = mix(mix(below, barrier.color, step(0, spot.y)), health, isHealth);
     // Someone without bars is all zeros, and must stay invisible.
-    material.opacityNode = max(isHealth, max(barrier.opacity, meter.opacity)).mul(fill.w);
+    material.opacityNode = max(
+        max(isHealth, barrier.opacity),
+        max(resource.opacity, meter.opacity),
+    ).mul(fill.w);
 
     const layer = createLayer(
         scene,
         new THREE.PlaneGeometry(1, 1),
         material,
-        ['place', 'parts', 'fill', 'change', 'extra'],
+        ['place', 'parts', 'fill', 'change', 'extra', 'spent'],
         512,
     );
     // Over whatever glows.
@@ -114,7 +127,7 @@ export function createActorBars(scene: THREE.Scene) {
         /** For this frame. */
         add(view: BarView): void {
             if (!hasBar(view)) return;
-            const { x, height, z, scale, color, health: part = 1, meter: filling } = view;
+            const { x, height, z, scale, color, health: part = 1, meter: filling, resource } = view;
             const { solid, changing, color: changed } = layerBar(part, view.healthGhost ?? part);
             layer.add(
                 [x, height, z, scale],
@@ -122,6 +135,7 @@ export function createActorBars(scene: THREE.Scene) {
                 rgb(color, 1, 1),
                 rgb(changed),
                 rgb(filling?.color ?? 0, 1, view.claimed ?? 0),
+                rgb(resource?.color ?? 0, 1, resource?.value ?? NONE),
             );
         },
         flush: () => layer.flush(),

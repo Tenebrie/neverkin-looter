@@ -34,6 +34,11 @@ Everything starts from one mob, whose health is fixed. Players are scaled to kil
 The class's half grows a little with levels, so that a level 50 player can fight rats with their fists. Gear brings the rest. How
 much it grows depends on what is needed for each level.
 
+**Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
+be worthless. So power goes up in leaps, at each level where new bases of weapons begin, and in between it falls behind the curve
+a little. New bases come every 5 levels: there are some for 1 and 6 today. As the class's half stays, weapons grow for both:
+1.8 times from the first base to the second, for a total of 1.4.
+
 **The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
 10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
 
@@ -84,7 +89,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   both.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
-- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on.
+- **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
 
 ## Where the game was on 2026-12-26
 
@@ -116,8 +122,11 @@ Measured before anything was changed for the curve. The workshop has the current
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **Later levels followed.** Up to level 10 everyone is now between 0.9 and 2.7 times the curve against one enemy, where it was up
-  to 7.6. Against five the worst is 9 times, where it was 33. From about level 20 on everyone still falls behind.
+- **With bases that carry the curve, everyone follows it up to level 50** against one enemy. Those who want only attack damage
+  are at 0.7 to 1.5 times it as a Sentinel or Hexdealer, and 2 to 3 as a Dancer. All others are at about 3, and just after a new
+  base at 4 to 6. Of the Sidestep and second weapons are the first suspects for that.
+- **Against five enemies it is still too much:** about 10 times the curve at level 10, and up to 37 later. Static Buildup fills by attack damage
+  without a limit, so late in the game every hit would strike with lightning.
 - **Monsters haven't changed,** so fights take about twice as long.
 
 ## Open questions
@@ -131,6 +140,8 @@ For the user to decide:
 - **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
 - **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
   fill, and her Stitch is about tying enemies together.
+- **What becomes of unique weapons?** They have one base for all levels, so the second bases already beat them.
+- **Should clothes get new bases too?** Health and armor on them stay the same today.
 - **How high may the best second and the best five go?** They are measured, but have no goal.
 
 Missing from the measurements:

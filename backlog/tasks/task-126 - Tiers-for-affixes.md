@@ -28,6 +28,8 @@ The idea of the user and Nessa, 2026-12-26. It is less "this item is bad, roll a
 - Better tiers are rarer.
 - Tiers can be upgraded. How is open.
 
+Attack damage and spell power are never affixes: only bases of weapons give them, see `docs/balance.md`.
+
 Suggested by the lead developer, not decided:
 
 - **A ladder is worked out from one line,** the affix's first range, along the power curve. A new tier opens every 5 levels, and each is about 1.4 times the one below. T1 is then 4 times T5.

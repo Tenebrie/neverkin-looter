@@ -1,6 +1,8 @@
 import type { AffixDef } from '../../sim/affixes.ts';
 import type { ActorDef, Content } from '../../sim/content.ts';
 import type { StatLine, StatName } from '../../sim/stats.ts';
+import type { ItemDef } from '../../sim/items.ts';
+import { FIRST_LEVELS, getLowerBase, growBase } from '../../content/defineHigherBase.ts';
 import { getRiftsForLevel } from '../../content/levelPace.ts';
 
 // The game with what would make measuring it hard to follow taken out of it. All other rules stay.
@@ -42,6 +44,43 @@ export const countsForNothing = (affix: AffixDef): boolean =>
         (part) => affix[part] === undefined,
     );
 
+/** How many levels a base lasts before the next takes over, as from the first to the second. */
+const BASE_LEVELS = FIRST_LEVELS.to;
+/** The first base of the same weapon, for every base. */
+const firstBases = new WeakMap<object, object>();
+
+/**
+ * Items with more bases of each weapon, a new one every `BASE_LEVELS`. The game has two for the levels of
+ * its rifts, and is planned to go on like that.
+ */
+function addLaterBases(items: Readonly<Record<string, ItemDef>>, highest: number) {
+    const all: Record<string, ItemDef> = { ...items };
+    for (const [kind, higher] of Object.entries(items)) {
+        const first = getLowerBase(higher) as ItemDef | undefined;
+        if (!first) continue;
+        const add = (name: string, from: number, def: ItemDef) => {
+            all[name] = { ...def, dropLevels: { from, to: from + BASE_LEVELS - 1 } };
+            firstBases.set(all[name], first);
+        };
+        firstBases.set(first, first);
+        const { from } = higher.dropLevels ?? { from: 1 };
+        add(kind, from, higher);
+        for (let level = from + BASE_LEVELS; level <= highest; level += BASE_LEVELS)
+            add(`${kind}${level}`, level, { ...higher, ...growBase(first, level) });
+    }
+    return all;
+}
+
+/** The bases that begin to drop at a level, each with the first one of the same weapon. */
+export const listNewBases = ({ items = {} }: Content, level: number) =>
+    Object.entries(items).flatMap(([kind, def]) => {
+        const first = firstBases.get(def);
+        return first && level > 1 && def.dropLevels?.from === level ? [{ kind, first }] : [];
+    });
+
+export const getFirstBase = ({ items = {} }: Content, kind: string): object | undefined =>
+    firstBases.get(items[kind] ?? {});
+
 const STILL = { radius: 0.5, moveSpeed: 0, acceleration: 1, maxHealth: ENDLESS, skills: [] };
 
 /** The game to measure, in which levels go on up to `highest`, each after as many rifts as they should take. */
@@ -57,6 +96,7 @@ export function createPlainContent(content: Content, highest: number): Content {
     return {
         ...content,
         affixes,
+        items: addLaterBases(content.items ?? {}, highest),
         actors: { ...content.actors, [POST]: post, [VICTIM]: victim },
         ...(content.levels && { levels: { ...content.levels, thresholds } }),
     };

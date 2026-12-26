@@ -10,15 +10,15 @@ import type { Build, EnemyCount } from '../expectedCurve.ts';
 import { getLevelAfter } from '../../content/levelPace.ts';
 import type { FightDamage, GearStat } from '../measurements.ts';
 import { runBasicFight } from './basicFight.ts';
-import { getSecondsToDie, setLevel, wearBest } from './gearedPlayer.ts';
+import { getSecondsToDie, setLevel, takeNewBases, wearBest } from './gearedPlayer.ts';
 import type { RiftSurvey } from './riftHaul.ts';
 import { rollHaul } from './riftHaul.ts';
 
 // One player from their first rift on, who levels up as fast as they should, clears rifts of their own level
 // and wears the best of what drops there.
 
-/** The levels to measure at, closer together where the game is today. */
-export const LEVELS = [1, 2, 3, 4, 5, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50] as const;
+/** The levels to measure at: all at first, and then those just before and after new bases of weapons. */
+export const LEVELS = [1, 2, 3, 4, 5, 6, 8, 10, 11, 15, 16, 20, 21, 30, 31, 40, 41, 50] as const;
 export const HIGHEST_LEVEL = LEVELS.at(-1)!;
 
 const FIGHT_SECONDS = 40;
@@ -82,6 +82,7 @@ export async function measureLife(
     let rifts = 0;
     for (let level = 1; level <= HIGHEST_LEVEL; level++) {
         setLevel(content, actor, level);
+        takeNewBases(content, actor, level, build, () => world.nextId++);
         const stats = readStats(content, actor);
         const worn = actor.inventory?.worn ?? {};
         const secondsToDie = getSecondsToDie(content, actor, level);

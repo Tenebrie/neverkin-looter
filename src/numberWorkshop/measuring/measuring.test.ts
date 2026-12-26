@@ -8,7 +8,7 @@ import type { Item } from '../../sim/items.ts';
 import { getStats } from '../../sim/stats.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { runBasicFight } from './basicFight.ts';
-import { wearBest } from './gearedPlayer.ts';
+import { takeNewBases, wearBest } from './gearedPlayer.ts';
 import { createPlainContent, flattenAffix } from './plainContent.ts';
 import { rollHaul, surveyRift } from './riftHaul.ts';
 import { createRng } from '../../sim/rng.ts';
@@ -97,6 +97,31 @@ it('wears what is better for what someone wants, and leaves the rest', () => {
     };
     expect(dress('attack')).toMatchObject({ count: 1, worn: 'workGloves' });
     expect(dress('attack').stats.attackDamage).toBeGreaterThan(2);
+});
+
+it('takes the new base of a weapon with the affixes of the old one, as soon as there is one', () => {
+    const actor = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const spear = {
+        ...{ id: 900, kind: 'ashSpear', level: 1 },
+        affixes: [{ id: 'mighty', value: 5 }],
+    };
+    actor.inventory!.worn = { mainHand: spear, offHand: spear };
+    const items = Object.entries(content.items ?? {}).filter(
+        ([, { weapon }]) => !weapon || weapon.kind === 'spear',
+    );
+    const spears = { ...content, items: Object.fromEntries(items) };
+    let id = 1000;
+    const goUp = (level: number) => {
+        takeNewBases(spears, actor, level, 'hybrid', () => id++);
+        return actor.inventory!.worn.mainHand;
+    };
+    expect(goUp(5)).toEqual(spear);
+    expect(goUp(6)).toEqual({ ...spear, kind: 'boathookPike', level: 6 });
+    const { spellPower } = getStats(content, actor);
+    const later = goUp(11);
+    expect(later?.affixes).toEqual(spear.affixes);
+    expect(later?.level).toBe(11);
+    expect(getStats(content, actor).spellPower).toBeGreaterThan(spellPower);
 });
 
 it('finds everything in a rift that drops something', async () => {

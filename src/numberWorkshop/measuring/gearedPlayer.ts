@@ -12,6 +12,7 @@ import { getPower, getStats, getWeaponSpeed } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { Build } from '../expectedCurve.ts';
 import { getExpected, IDEAL_MOB } from '../expectedCurve.ts';
+import { getFirstBase, listNewBases } from './plainContent.ts';
 
 // A player who wears whatever is best for what they want, and never thinks about anything else.
 
@@ -111,4 +112,31 @@ export function wearBest(
     return new Set(
         Object.values(actor.inventory.worn).flatMap(({ id }) => (before.has(id) ? [] : [id])),
     ).size;
+}
+
+/**
+ * Has someone use the new bases of weapons from the level on at which they begin: theirs become the new
+ * ones and keep their affixes, and they take another one instead if that suits them better.
+ */
+export function takeNewBases(
+    content: Content,
+    actor: Actor,
+    level: number,
+    build: Build,
+    createId: () => number,
+): void {
+    const bases = listNewBases(content, level);
+    if (!actor.inventory || bases.length === 0) return;
+    const renew = (item: Item): Item => {
+        const first = getFirstBase(content, item.kind);
+        const base = first && bases.find((one) => one.first === first);
+        return base ? { ...item, kind: base.kind, level } : item;
+    };
+    const worn = Object.fromEntries(
+        Object.entries(actor.inventory.worn).map(([slot, item]) => [slot, renew(item)] as const),
+    );
+    actor.inventory = { ...actor.inventory, worn };
+    // Two of each, for both hands.
+    const plain = [...bases, ...bases].map(({ kind }) => ({ kind, level, id: createId() }));
+    wearBest(content, actor, plain, level, build);
 }

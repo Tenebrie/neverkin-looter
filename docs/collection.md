@@ -1,0 +1,52 @@
+# The collection
+
+A design that the user and the lead developer agreed on (2026-12-26). Not built yet. The idea is the user's, after the big
+logbook of Monster Train 2: a large goal to fill in over a long time.
+
+## How it works
+
+- **A list of all appearances,** split into outfits, single items, uniques and so on. What is missing is a silhouette. A
+  unique that is missing shows only "???" and a hint.
+- **Handing in an item at the tailor's barge unlocks its appearance,** and uses the item up. Any copy counts, whatever its
+  rarity and affixes. So each find is a small choice: wear it, sell it, or hand it in.
+- **All characters of a player share one collection,** as they share the storage.
+- **Drops that are still missing have a small mark.**
+- **Rewards are scrap and looks, never stats,** or else collecting would be a duty. Milestones may give special looks.
+- **Uniques are used up like anything else,** and have rewards of their own, a good one for each. A unique is outclassed
+  sooner or later, until the endgame, where duplicates are common.
+
+- **Outfits are those that the pictures were made in,** which the code knows (`src/content/allOutfits.ts`). There are ten: six
+  of six pieces in rifts 1 to 5, and four of eight from rift 6 on. An outfit is finished with all its pieces, for two legs
+  and for four: skirt and caparison, shoes and hoof pieces. What a character can't wear drops for them too, but
+  rarely, as it is rolled once more (`rollPlanned`). So a player with characters of both bodies finishes outfits sooner,
+  and choosing what drops will help everyone else.
+- **An outfit has two rewards:** a small one for all the pieces that one body wears, and the large one for all of it.
+
+## Opening rifts
+
+The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. Each shows how much of what drops there has
+been collected, as a bar. It opens the highest level of the tier that is unlocked, and a small slider with five steps goes
+lower. The rules and the scaling of rifts stay as they are.
+
+This fits what drops where: of the 107 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
+other 19 drop anywhere: all 12 uniques, which have a track of their own, and 7 plain ones.
+
+## The last few pieces
+
+The user's principle: the game has randomness, but the player can control it. Whoever opens a rift will choose which kind of
+item is more likely to drop in it. The user hasn't thought this through yet. Ideas of the lead developer:
+
+- One chooses a slot, such as hats, as the list is sorted by it anyway.
+- It could cost scrap, which the collection pays out, so that each feeds the other.
+
+## In this order
+
+1. The collection: handing in, the list, rewards, marks on drops, and the tiers at the riftstone.
+2. Choosing what is more likely to drop.
+3. Wearing the looks (TASK-95), which every body, skirt and form has to cope with.
+
+## To decide
+
+- Which tier the 7 plain pieces count for that drop anywhere. The lead developer suggests rifts 1 to 5.
+- What uniques and milestones give.
+- Whether one mannequin at the tailor's shows the latest finished outfit. One for each would be far too many.

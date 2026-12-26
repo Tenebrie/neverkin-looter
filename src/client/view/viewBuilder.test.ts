@@ -390,6 +390,21 @@ describe('hits and shots', () => {
         expect(left.map(({ facing }) => facing)).toEqual([-0.5, 0.5]);
     });
 
+    it('end a shot at whoever it hit, also if it is long past them once we hear of it', () => {
+        const countAfter = (cause?: 'strike') => {
+            const { hero, builder, look, hit } = createFight();
+            const { id: actor, kind, position } = hero;
+            const used = { actor, kind, skill: 'volley', position, facing: 0 } as const;
+            builder.record([{ type: 'skill', ...used }], 0);
+            const late = 15;
+            look(late);
+            builder.record([{ type: 'hit', ...hit, ...(cause && { cause }) }], late);
+            return look(late).filter(({ style }) => style === 'thorn').length;
+        };
+        expect(countAfter()).toBe(0);
+        expect(countAfter('strike')).toBe(1);
+    });
+
     it('show where a slash is at its strongest', () => {
         const { hero, builder, look } = createFight();
         const { id: actor, kind, position } = hero;

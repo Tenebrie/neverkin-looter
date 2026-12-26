@@ -37,22 +37,32 @@ export function createOneOffEffects(
     ) => {
         const at = actors.get(target)?.position;
         if (!at) return;
-        const getDistance = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
+        /**
+         * How far they are from the way it flew. It may be past them by now: our own flies ahead of the server, and
+         * news of what it hit takes a while. Undefined if it hasn't come to them yet.
+         */
+        const getMiss = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
+            const [x, y] = [at.x - position.x, at.y - position.y];
+            const along = x * Math.cos(facing) + y * Math.sin(facing);
             const flown = radius * getProgress(startedAt, ticks, time);
-            const x = position.x + Math.cos(facing) * flown - at.x;
-            const y = position.y + Math.sin(facing) * flown - at.y;
-            return Math.hypot(x, y);
+            if (along < -LANDING_REACH || along > flown + LANDING_REACH) return undefined;
+            return Math.abs(x * Math.sin(facing) - y * Math.cos(facing));
         };
-        // The closest, as others of a fan fly on beside it.
+        // The one that went straightest at them, as others of a fan fly on beside it, and of those the first.
         const [landed] = playing
-            .filter((effect) => effect.landsFor === source && getDistance(effect) < LANDING_REACH)
-            .sort((a, b) => getDistance(a) - getDistance(b));
-        playing = playing.filter((effect) => effect !== landed);
+            .flatMap((effect) => {
+                const miss = effect.landsFor === source ? getMiss(effect) : undefined;
+                return miss !== undefined && miss < LANDING_REACH ? [{ effect, miss }] : [];
+            })
+            .sort((a, b) => a.miss - b.miss);
+        playing = playing.filter((effect) => effect !== landed?.effect);
     };
 
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
-            if (event.type === 'hit' || event.type === 'heal') land(event, actors, time);
+            // Lightning and the like come from nothing that flew.
+            if ((event.type === 'hit' && !event.cause) || event.type === 'heal')
+                land(event, actors, time);
             for (const effect of describeEventEffects(content, event, actors, hits)) {
                 const ticks = toTicks(EFFECT_SECONDS[effect.style]);
                 playing.push({ ...effect, id: createEffectId(), startedAt: time, ticks });

@@ -18,6 +18,7 @@ import { createLineEditor } from './lineEditor.ts';
 import type { PageContext } from './pageCommand.ts';
 import type { DebugViews } from './debugCommand.ts';
 import { createDebugCommand } from './debugCommand.ts';
+import { elementCommand } from './elementCommand.ts';
 import { poseCommand } from './poseCommand.ts';
 import type { ProfilerSwitch } from './profilerCommand.ts';
 import { createProfilerCommand } from './profilerCommand.ts';
@@ -83,6 +84,7 @@ export function createTerminal(
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
         poseCommand,
+        elementCommand,
         createEditCommand(getEditMode),
         createVolumeCommand(getSound),
         createDebugCommand(getDebugViews),

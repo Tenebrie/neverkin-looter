@@ -97,9 +97,9 @@ import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks
 import { rgb } from './instances.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
-import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
 import type { Hands } from './stage.ts';
+import type { Stage } from './stage.ts';
 import { createStage, easeOut } from './stage.ts';
 
 /** How long the mark under whoever we lock on to takes to close in on them. */
@@ -204,7 +204,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         boxing: createBoxing(stage, looks),
         leap: createLeap(stage),
         bloom: createBloom(stage),
-        mend: createMend(stage),
+        mend: createMend(stage, looks),
         leech: createLeech(stage),
         impact: createImpact(stage, looks),
         blow: createImpact(stage, looks, true),
@@ -263,7 +263,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             now: number,
             { focus, areas, effects, lockOn }: Pick<View, 'focus' | 'areas' | 'effects' | 'lockOn'>,
             hands: Hands,
-        ): { shake: number; waves: Wave[] } {
+        ): ReturnType<Stage['endFrame']> {
             const seconds = stage.beginFrame(now, focus, hands);
 
             const starting = new Map<EffectStyle, number>();

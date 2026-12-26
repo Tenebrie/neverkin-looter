@@ -49,45 +49,47 @@ export function createExplosion(stage: Stage, looks: Looks, style: Style): Effec
         const { x, y } = position;
         const power = radius / 2;
         const many = (count: number) => Math.ceil(count * share * amount);
-        stage.burst('sparks', many(190 * power), effect, {
-            speed: [4 * power, 17 * power],
-            up: [2, 12 * power],
-            color: () => rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(2.5, 6)),
-            life: [0.35, 1.1],
-            size: [0.045, 0.11],
-            drag: 2.2,
-            gravity,
-            stretch: 0.035,
-            swirl,
-        });
-        // Embers that hang in the air.
-        stage.burst('sparks', many(80 * power), effect, {
-            speed: [0.5, 4 * power],
-            up: [0.5, 4],
-            color: () => rgb(theme.main, between(1.2, 3.5)),
-            life: [0.9, 2.4],
-            size: [0.03, 0.07],
-            from: radius * 0.6,
-            drag: 1.8,
-            gravity: -0.8,
-            swirl: 0.7,
-        });
-        stage.burst('smoke', many(20 * power), effect, {
-            speed: [0.8, 3.2 * power],
-            up: [0.6, 2.4],
-            color: () =>
-                Math.random() < 0.45
-                    ? rgb(theme.main, between(0.08, 0.3))
-                    : rgb(smoke ?? theme.deep, between(0.2, 0.6)),
-            life: [0.8, 1.9],
-            size: [0.5 * power * scale, 1.1 * power * scale],
-            from: radius * 0.4,
-            height: 0.6,
-            drag: 2.5,
-            gravity: -0.5,
-        });
+        const { fleck, blast } = getLook(looks, effect.look);
+        if (blast === 'ball') {
+            stage.burst('sparks', many(190 * power), effect, {
+                speed: [4 * power, 17 * power],
+                up: [2, 12 * power],
+                color: () => rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(2.5, 6)),
+                life: [0.35, 1.1],
+                size: [0.045, 0.11],
+                drag: 2.2,
+                gravity,
+                stretch: 0.035,
+                swirl,
+            });
+            // Embers that hang in the air.
+            stage.burst('sparks', many(80 * power), effect, {
+                speed: [0.5, 4 * power],
+                up: [0.5, 4],
+                color: () => rgb(theme.main, between(1.2, 3.5)),
+                life: [0.9, 2.4],
+                size: [0.03, 0.07],
+                from: radius * 0.6,
+                drag: 1.8,
+                gravity: -0.8,
+                swirl: 0.7,
+            });
+            stage.burst('smoke', many(20 * power), effect, {
+                speed: [0.8, 3.2 * power],
+                up: [0.6, 2.4],
+                color: () =>
+                    Math.random() < 0.45
+                        ? rgb(theme.main, between(0.08, 0.3))
+                        : rgb(smoke ?? theme.deep, between(0.2, 0.6)),
+                life: [0.8, 1.9],
+                size: [0.5 * power * scale, 1.1 * power * scale],
+                from: radius * 0.4,
+                height: 0.6,
+                drag: 2.5,
+                gravity: -0.5,
+            });
+        }
         // What it is made of, thrown about.
-        const { fleck } = getLook(looks, effect.look);
         stage.burst((one) => fleck(theme, one), many(12 * power), effect, {
             speed: [3, 9 * power],
             up: [4, 10 * power],
@@ -103,12 +105,23 @@ export function createExplosion(stage: Stage, looks: Looks, style: Style): Effec
 
         const [hot, main, deep] = [rgb(theme.hot), rgb(theme.main), rgb(theme.deep)];
         const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];
-        return ({ progress }) => {
-            balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
-            const ring: Four = [Math.min(1, progress * 1.5), seed, 1.8 * share, 0];
+        const drawOwn =
+            blast === 'ball' ? undefined : blast(effect, { seed, share: share * amount });
+        return (now, seconds) => {
+            const { progress } = now;
+            if (drawOwn) drawOwn(now, seconds);
+            else balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
+            const ring: Four = [
+                Math.min(1, progress * 1.5),
+                seed,
+                (drawOwn ? 0.8 : 1.8) * share,
+                0,
+            ];
             stage.rings.add([x, y, radius * 1.5 * scale, 0], ring, hot, main);
             const blink = Math.max(0, 1 - progress * 5);
-            const glow = rgb(theme.hot, 2.2 * share * blink ** 2, 1.5);
+            // The ball burns out of a glare. Anything else would only be hidden by one.
+            const glare = drawOwn ? 0.7 : 2.2;
+            const glow = rgb(theme.hot, glare * share * blink ** 2, drawOwn ? 0 : 1.5);
             if (blink > 0) stage.glows.add([x, 1, y, radius * 1.7 * scale], glow);
         };
     };

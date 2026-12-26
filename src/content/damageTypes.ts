@@ -36,6 +36,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xfff6e0, main: 0xffc874, deep: 0x8a5a20 },
         onHit: stagger,
         ailment: 'dazed',
+        vfx: { look: 'kinetic' },
     },
     fire: {
         name: 'Fire',
@@ -73,18 +74,21 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 },
         onHit: poison,
         ailment: 'poisoned',
+        vfx: { look: 'nature' },
     },
     force: {
         name: 'Force',
         // A pulse around its middle.
         icon: 'M12 1 A11 11 0 1 0 12.01 1 Z M12 3.6 A8.4 8.4 0 1 1 11.99 3.6 Z M12 7 A5 5 0 1 0 12.01 7 Z',
         theme: { hot: 0xffe0ff, main: 0xe25cff, deep: 0x5a0a78 },
+        vfx: { look: 'force' },
     },
     spirit: {
         name: 'Spirit',
         // A ghost.
         icon: 'M12 1.5 C17 1.5 20 5.2 20 10 L20 22 L16.8 19.4 L14.4 22.4 L12 19.4 L9.6 22.4 L7.2 19.4 L4 22 L4 10 C4 5.2 7 1.5 12 1.5 Z M9 8 A1.7 2.2 0 1 0 9.01 8 Z M15 8 A1.7 2.2 0 1 0 15.01 8 Z',
         theme: { hot: 0xf0fff8, main: 0x6affd0, deep: 0x0e6a5a },
+        vfx: { look: 'spirit' },
     },
     life: {
         name: 'Life',
@@ -95,5 +99,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         heals: LIFE_HEALS,
         onHit: regrow,
         ailment: 'regeneration',
+        // The light in it is warm, which tells it from the greens of nature and spirit.
+        vfx: { look: 'life', theme: { ...LIFE, hot: 0xffdf9a } },
     },
 };

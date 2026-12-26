@@ -346,7 +346,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lightPool.show(lights, focus);
             profiler.end();
 
-            const { shake, waves } = profiler.time('effects', () =>
+            const { shake, waves, air } = profiler.time('effects', () =>
                 effects.show(
                     clock,
                     { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
@@ -361,7 +361,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.position.z += sway(53) * shake * 0.35;
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
-            passTimer.time(() => post.render(waves, shake));
+            passTimer.time(() => post.render(waves, shake, air));
             frames.take();
             placeCamera(focus, askedCamera);
         },

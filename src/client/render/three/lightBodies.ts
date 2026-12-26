@@ -18,8 +18,11 @@ export function createLightBodies(scene: THREE.Scene) {
     );
     const u = uv().x;
     const v = abs(uv().y.mul(2).sub(1));
+    // Round in front, as any corner there would be the hardest line of all.
+    const nose = u.div(0.34).oneMinus().clamp(0, 1);
+    const round = nose.mul(nose).oneMinus().max(0).sqrt();
     const outline = mix(
-        ramp(-0.02, 0.1, u).mul(u.oneMinus().mul(0.7).add(0.3)),
+        round.mul(u.oneMinus().mul(0.7).add(0.3)),
         ramp(-0.02, 0.34, u).mul(0.75),
         state.y,
     ).add(0.02);
@@ -30,7 +33,7 @@ export function createLightBodies(scene: THREE.Scene) {
     material.colorNode = four('main')
         .xyz.mul(around.mul(left.max(0).pow(1.7)))
         .add(four('hot').xyz.mul(core.mul(left.max(0).pow(3.2)).mul(1.9)));
-    material.opacityNode = state.x.mul(ramp(1, 0.8, v)).mul(ramp(0, 0.03, u));
+    material.opacityNode = state.x.mul(ramp(1, 0.8, v)).mul(ramp(0, 0.1, u));
     const strip = new THREE.PlaneGeometry(1, 1, 6, 1);
     const layer = createLayer(scene, strip, material, ['tip', 'back', 'state', 'hot', 'main'], 512);
     layer.mesh.renderOrder = 6;

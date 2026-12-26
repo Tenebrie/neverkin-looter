@@ -3,8 +3,13 @@ import type { Stage } from '../stage.ts';
 import { createColdLook } from './coldLook.ts';
 import type { Look } from './elementLook.ts';
 import { createFireLook } from './fireLook.ts';
+import { createForceLook } from './forceLook.ts';
+import { createKineticLook } from './kineticLook.ts';
+import { createLifeLook } from './lifeLook.ts';
+import { createNatureLook } from './natureLook.ts';
 import { createPhysicalLook } from './physicalLook.ts';
 import { createPlainLook } from './plainLook.ts';
+import { createSpiritLook } from './spiritLook.ts';
 import { createStaticLook } from './staticLook.ts';
 
 export type Looks = Record<ElementLook | 'plain', Look>;
@@ -16,6 +21,11 @@ export const createLooks = (stage: Stage): Looks => ({
     static: createStaticLook(stage),
     cold: createColdLook(stage),
     physical: createPhysicalLook(stage),
+    nature: createNatureLook(stage),
+    force: createForceLook(stage),
+    spirit: createSpiritLook(stage),
+    kinetic: createKineticLook(stage),
+    life: createLifeLook(stage),
 });
 
 /** A look, but with the parts that something brings along itself. */

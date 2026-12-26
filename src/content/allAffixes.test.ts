@@ -67,11 +67,6 @@ const AHEAD = [
     ...['quickcharge', 'sharing', 'retorting'].flatMap((id) =>
         ['back', 'waist', 'legs'].map((slot) => `${id}: supporting on ${slot}`),
     ),
-    ...['festering', 'mightAgainstPoisoned', 'precisionAgainstPoisoned'].map(
-        (id) => `${id}: nature on weapon`,
-    ),
-    'ferocityAgainstPoisoned: nature on weapon',
-    'virulent: nature on weapon',
     ...['back', 'waist'].map((slot) => `ofTheLifeline: supporting on ${slot}`),
 ];
 

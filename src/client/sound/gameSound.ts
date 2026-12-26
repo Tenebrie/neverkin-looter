@@ -7,7 +7,7 @@ import type { CueName } from './cues.ts';
 import { CUES } from './cues.ts';
 import type { HeardSound } from './lastHeard.ts';
 import { createLastHeard } from './lastHeard.ts';
-import type { VolumeControl } from './pageMixer.ts';
+import type { Aside, VolumeControl } from './pageMixer.ts';
 import { createPageMixer } from './pageMixer.ts';
 import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
@@ -33,8 +33,8 @@ export interface GameSound extends VolumeControl {
     playAlone(cue: CueName, sound: string): void;
     /** Plays a cue of something that we did in a menu, right where we are. */
     playOwn(cue: CueName): void;
-    /** Fades out while the game rests, or something else has the player's ears, such as the card table. */
-    setAside(isAside: boolean): void;
+    /** Fades out what the player shouldn't hear now, such as all of it at the card table. */
+    setAside(aside: Aside): void;
     /** What was heard in the last `HEARD_WITHIN` seconds, the most frequent first. */
     listHeard(): HeardSound[];
     listCandidates(cue: CueName): CandidateStatus[];
@@ -123,7 +123,7 @@ export function createGameSound(
         playAlone: (cue, sound) => voices.playAlone(cue, sound, now()),
         getVolume: (part) => page.getVolume(part),
         setVolume: (part, percent) => page.setVolume(part, percent),
-        setAside: (isAside) => page.setAside(isAside),
+        setAside: (aside) => page.setAside(aside),
         listHeard: () => lastHeard.list(gameTime),
         listCandidates: (cue) =>
             CUES[cue].candidates.map((sound) => ({

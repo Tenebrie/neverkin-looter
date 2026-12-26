@@ -38,8 +38,9 @@ export const stormchasersOutfit = defineOutfit({
         stormchasersJodhpurs: {
             name: 'Jodhpurs',
             wornOn: 'legs',
-            alt: 'A pair of plain khaki riding trousers with a waistband and no belt, puffed out wide at the thighs and tight from the knee down, with brown leather patches on the inner legs. No coat, no fur.',
+            alt: 'A pair of khaki cloth jodhpurs, both legs full length, very wide and round at the thighs, narrow from the knees to the ankles, with a brown leather patch at each knee.',
             wornModel: { name: 'jodhpurs', color: 0x8a7a5c, trim: 0x5d3c28 },
+            picture: { style: 'facetedFantasy', seed: 33, size: 512 },
         },
         stormchasersWeatherSaddle: {
             name: 'Weather Saddle',

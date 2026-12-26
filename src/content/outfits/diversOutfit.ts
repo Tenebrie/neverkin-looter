@@ -4,7 +4,7 @@ import { dredgersOutfit } from './dredgersOutfit.ts';
 /** Those who go down on the sea side of the Dykewall, to patch what holds the city. */
 export const diversOutfit = defineOutfit({
     name: 'Diver’s',
-    look: 'Black rubber, riveted copper and plain, sand-coloured canvas, worn and dull.',
+    look: 'Black rubber, grey lead and riveted copper, worn and dull.',
     follows: dredgersOutfit,
     pieces: {
         diversHelmet: {
@@ -52,8 +52,9 @@ export const diversOutfit = defineOutfit({
         diversLeadBoots: {
             name: 'Lead Boots',
             wornOn: 'feet',
-            alt: 'A pair of tall, heavy black leather boots, the left and the right one exactly alike, all black without laces, each with a round copper toe cap, a thick grey lead sole and two brass buckles across the shaft.',
+            alt: 'A pair of tall, plain black rubber boots with round copper toe caps and very thick, flat grey soles.',
             wornModel: { name: 'leadBoots', color: 0x2f2b28, trim: 0xa8643a },
+            picture: { style: 'facetedFantasy', seed: 33, size: 512 },
         },
         diversLeadHoofShoes: {
             name: 'Lead Hoof Shoes',

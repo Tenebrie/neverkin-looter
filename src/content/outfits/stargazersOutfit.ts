@@ -26,6 +26,7 @@ export const stargazersOutfit = defineOutfit({
             wornOn: 'waist',
             alt: 'A wide dark blue leather belt with gilded edges, closed into a ring, with a big round golden compass in place of a buckle, its face engraved with circles and stars.',
             wornModel: { name: 'emitterBelt', color: 0x1a2348, trim: 0xb8924a },
+            picture: { style: 'facetedFantasy', seed: 22, size: 512 },
         },
         stargazersGloves: {
             name: 'Gloves',

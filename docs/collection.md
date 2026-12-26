@@ -17,8 +17,10 @@ logbook of Monster Train 2: a large goal to fill in over a long time.
 
 - **Outfits are those that the pictures were made in,** which the code knows (`src/content/allOutfits.ts`). There are ten: six
   of six pieces in rifts 1 to 5, and four of eight from rift 6 on. An outfit is finished with all its pieces, for two legs
-  and for four: skirt and caparison, shoes and hoof pieces. Everything drops for everyone, whoever can wear it, so one
-  character can finish all of them.
+  and for four: skirt and caparison, shoes and hoof pieces. What a character can't wear drops for them too, but
+  rarely, as it is rolled once more (`rollPlanned`). So a player with characters of both bodies finishes outfits sooner,
+  and choosing what drops will help everyone else.
+- **An outfit has two rewards:** a small one for all the pieces that one body wears, and the large one for all of it.
 
 ## Opening rifts
 

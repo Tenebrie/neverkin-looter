@@ -1,7 +1,9 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
+import { EMPTY_COLLECTION } from './collection.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAttempt } from './attempt.ts';
+import { createAuction } from './auction.ts';
 import { createAilments } from './ailments.ts';
 import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
@@ -10,7 +12,7 @@ import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects, decide } from './buffs.ts';
+import { createBuffEffects } from './buffs.ts';
 import type { CombatHost, Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -130,6 +132,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const hooks = createActorHooks(content, world, attempt);
     const credit = createKillCredit(world);
     const groundFor = createGroundSource(content);
+    const auction = createAuction(content, world);
     const combatHost: CombatHost = {
         emit,
         onHit(actor, hit) {
@@ -293,7 +296,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const runTick = async (inputs: Inputs) => {
         world.tick++;
         attempt(() => updateSpawner(world, content, groundFor(world)));
-        attempt(() => wakeMonsters(world, content, groundFor(world)));
+        const woken = attempt(() => wakeMonsters(world, content, groundFor(world))) ?? [];
+        attempt(() => auction.open(woken));
 
         for (const actor of [...world.actors]) {
             for (const { skillChoice } of [inputs.get(actor.id) ?? []].flat())
@@ -303,17 +307,19 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const input =
                 inputs.get(actor.id) ??
                 attempt(() =>
-                    isStunned(content, actor) ? undefined : decide(world, content, actor, ground),
+                    isStunned(content, actor) ? undefined : auction.decide(actor, ground),
                 );
             const turns = input === undefined || 'move' in input ? [input] : input;
             for (const turn of turns) {
                 if (actor.health <= 0) break;
                 if (turn?.saw !== undefined) combat.see(actor.id, turn.saw);
+                const { action: before } = actor;
                 attempt(() =>
                     controlActor(actor, turn, content, ground, (action, ticksLate) =>
                         abilities.start(actor, action, ticksLate),
                     ),
                 );
+                attempt(() => auction.settle(actor, before));
                 await abilities.finishTurn();
                 for (const verdict of turn?.verdicts ?? [])
                     attempt(() => combat.judge(actor, verdict));
@@ -322,6 +328,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
         }
 
+        attempt(() => auction.close());
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
         attempt(() => spreadActors(world, content, groundFor(world)));
@@ -414,7 +421,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             actor.health = getMaxHealth(content, actor);
             return unknown;
         },
-        addAccount({ locker, scrap, clothes: saved }) {
+        addAccount({ locker, scrap, clothes: saved, collection = EMPTY_COLLECTION }) {
             const account = world.nextId++;
             const { placed, waiting } = restoreLocker(content, locker, () => world.nextId++);
             const { clothes, waiting: waitingClothes } = restoreClothes(
@@ -423,7 +430,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 () => world.nextId++,
             );
             const shelves = rollShelves(content, world, clothes);
-            const has = { locker: placed, scrap, shelves, clothes, paid: {} };
+            const has = { locker: placed, scrap, shelves, clothes, paid: {}, collection };
             setAccount(world, { account }, has);
             return { account, waiting, waitingClothes };
         },

@@ -9,6 +9,7 @@ import type { PageReport } from '../net/pageReport.ts';
 import type { RoomDraftEntry } from '../net/roomChanges.ts';
 import type { WorkshopReport } from '../net/workshopChanges.ts';
 import type { Account } from '../sim/accounts.ts';
+import { EMPTY_COLLECTION } from '../sim/collection.ts';
 import type { World } from '../sim/world.ts';
 import type { IssueReport, Monitor } from './game.ts';
 
@@ -118,13 +119,13 @@ export function loadReportedWorld(path: string): World {
     // Reports from before this one's format don't say theirs. Converting values twice would be wrong.
     const converted = known.format === undefined ? to5StatPoints.migrate(renamed) : renamed;
     const world = converted.world as unknown as World;
-    // Shopkeepers kept no clothes in earlier versions.
+    // Shopkeepers kept no clothes in earlier versions, and there was no collection.
     if (world.accounts)
         world.accounts = Object.fromEntries(
-            Object.entries(world.accounts).map(([id, account]) => [
-                id,
-                { ...account, clothes: (account as Partial<Account>).clothes ?? {} },
-            ]),
+            Object.entries(world.accounts).map(([id, account]) => {
+                const { clothes = {}, collection = EMPTY_COLLECTION }: Partial<Account> = account;
+                return [id, { ...account, clothes, collection }];
+            }),
         );
     const reporter = world.actors.find(({ id }) => id === known.player?.id);
     if (reporter) world.actors = [reporter, ...world.actors.filter((actor) => actor !== reporter)];

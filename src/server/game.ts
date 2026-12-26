@@ -415,7 +415,10 @@ export function createGame(
             (!record || ![...accountIds.values()].includes(last));
         // What is saved always counts, or it would be lost.
         const isEmpty =
-            saved.locker.length === 0 && saved.scrap === 0 && saved.clothes.length === 0;
+            saved.locker.length === 0 &&
+            saved.scrap === 0 &&
+            saved.clothes.length === 0 &&
+            saved.collection === undefined;
         if (isFree && isEmpty) {
             if (owner !== undefined) keepAccount(owner, last);
             return last;

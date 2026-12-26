@@ -44,6 +44,7 @@
     "rooms:apply": "node --no-warnings scripts/roomsApply.ts",
     "numbers": "node --no-warnings scripts/measureNumbers.ts",
     "town:paths": "node scripts/townPaths.ts",
+    "collection:pace": "node --no-warnings scripts/collectionPace.ts",
     "board": "backlog browser --no-open --non-interactive -p 6420"
   },
   "dependencies": {

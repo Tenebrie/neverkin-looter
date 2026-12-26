@@ -17,12 +17,20 @@ function use(rift: Rift | null, choice?: number) {
     return { opened: openRift.mock.calls, closed: closeRift.mock.calls.length };
 }
 
-it('offers every level that is open, and none while there is a rift', () => {
+it('offers all levels in tiers, says which are open, and has none while there is a rift', () => {
     const levels = (rift: Rift | null, highest: number) =>
-        riftstone.choices?.(rift, highest).map(({ value }) => value);
-    expect(levels(null, 1)).toEqual([1]);
-    expect(levels(null, 3)).toEqual([1, 2, 3]);
+        riftstone
+            .tiers(rift, highest)
+            .map((tier) => tier.levels.filter(({ isOpen }) => isOpen).map(({ value }) => value));
+    expect(levels(null, 1)).toEqual([[1], []]);
+    expect(levels(null, 7)).toEqual([
+        [1, 2, 3, 4, 5],
+        [6, 7],
+    ]);
     expect(levels(open, 3)).toEqual([]);
+    const tiers = riftstone.tiers(null, 1);
+    expect(tiers.map(({ label }) => label)).toEqual(['Rifts 1–5', 'Rifts 6–10']);
+    expect(tiers[1]?.opensBy).toBe('Beat the boss of rift 5 to open these');
 });
 
 it('opens a rift at the chosen level, or at the usual one', () => {

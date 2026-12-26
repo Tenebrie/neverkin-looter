@@ -53,4 +53,6 @@ Decided by the user (2026-12-26):
 - Rifts take a place by chance. The first ones show every place once, three for now, and no place comes twice in a row.
 
 Walls are built and wait for the user to try them. Drawn rooms for the harbour are being built on the branch `rooms-in-rifts`.
+
+The user on doors (2026-12-26), after drawing a hub with two doors on one side: should doors be on a bigger grid, so that rooms with matching pairs of doors can meet, instead of two single rooms? Should a door say whether it is for any path, the main path only, or side paths only? Being discussed. Today each side of a room leads to one neighbour at most. Their hub "may even respawn mobs sometimes".
 <!-- SECTION:DESCRIPTION:END -->

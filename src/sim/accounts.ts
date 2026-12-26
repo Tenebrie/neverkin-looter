@@ -1,3 +1,4 @@
+import type { Collection } from './collection.ts';
 import type { Content } from './content.ts';
 import type { Screen } from './entities.ts';
 import { isOffered } from './entities.ts';
@@ -26,6 +27,8 @@ export interface Account {
      * one of their characters leaves town, see `endRefunds`.
      */
     readonly paid: Readonly<Record<number, number>>;
+    /** What they have handed in to the tailor. */
+    readonly collection: Collection;
 }
 
 /** What someone has, while they stand where this can be opened. */

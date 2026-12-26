@@ -11,6 +11,7 @@ import type { Actor, Vec2 } from '../../src/sim/world.ts';
 import { worldCommands } from '../../src/terminal/allWorldCommands.ts';
 import { CommandError } from '../../src/terminal/commandError.ts';
 import { complete } from '../../src/terminal/completion.ts';
+import { collectionContent } from '../support/collectionContent.ts';
 import { strictHost } from '../support/host.ts';
 
 const body: BodyDef = {
@@ -502,6 +503,18 @@ describe('the player', () => {
         expect(game.world.handling).toEqual({ braking: 60 });
     });
 
+    it('lets enemies attack all at once, until told otherwise', () => {
+        expect(client.run('game auction off')).toBe('The auction is off');
+        expect(game.world.auction).toBe('off');
+        expect(client.fail('game auction 3')).toContain('on or off');
+        expect(client.fail('game speed off')).toContain('from 0.02 to 3');
+        expect(client.run('game auction on')).toBe('The auction is on');
+        expect(game.world.auction).toBeUndefined();
+        client.run('game auction off');
+        client.run('game auction');
+        expect(game.world.auction).toBeUndefined();
+    });
+
     it('gets buffs, another class and ready skills', () => {
         client.run('buff bless 3');
         expect(client.getActor().buffs['blessed']?.stacks).toBe(3);
@@ -666,6 +679,24 @@ describe('branch', () => {
         game.announceRestart();
         expect(last()).toEqual({ type: 'restarting' });
     });
+});
+
+it('adds items to the collection and takes them out again', () => {
+    const { items, collection } = collectionContent;
+    const { client, game } = start({}, { ...content, items, collection });
+    const { account = -1 } = client.getActor();
+    const listKinds = () => game.world.accounts?.[account]?.collection.kinds;
+    expect(client.run('collection unlock coat')).toBe('Added 1');
+    expect(client.run('collection unlock coat')).toBe('Added 0');
+    expect(listKinds()).toEqual(['coat']);
+    client.run('collection unlock all');
+    expect(listKinds()).toEqual(['coat', 'boots', 'irons', 'helmet', 'cap', 'crown']);
+    expect(client.run('collection lock coat')).toBe('Took out 1');
+    expect(listKinds()).not.toContain('coat');
+    client.run('collection lock all');
+    const { collection: left } = game.world.accounts?.[account] ?? {};
+    expect(left).toEqual({ kinds: [], rewarded: [] });
+    client.fail('collection unlock heirloom');
 });
 
 it('gives scrap and takes it, but never more than there is', () => {

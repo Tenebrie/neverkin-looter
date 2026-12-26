@@ -1,3 +1,4 @@
+import { isMissing, lock, unlock } from './collection.ts';
 import { setAccount } from './accounts.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
@@ -178,6 +179,31 @@ export function createInterventions(
             const scrap = Math.min(Math.max(0, account.scrap + amount), Number.MAX_SAFE_INTEGER);
             setAccount(world, actor, { ...account, scrap });
             return scrap;
+        },
+
+        /**
+         * Adds these kinds to a player's collection as if they had handed them in, or takes them out. Returns
+         * how many that changed, if they can have any.
+         */
+        changeCollection(
+            actor: Actor,
+            to: 'unlock' | 'lock',
+            kinds: readonly string[],
+        ): number | undefined {
+            const account = world.accounts?.[actor.account ?? -1];
+            if (!account) return undefined;
+            const { collection } = account;
+            const changing = kinds.filter((kind) =>
+                to === 'unlock'
+                    ? isMissing(content, collection, kind)
+                    : collection.kinds.includes(kind),
+            );
+            const now =
+                to === 'unlock'
+                    ? changing.reduce((one, kind) => unlock(content, one, kind).account, account)
+                    : lock(content, account, (kind) => changing.includes(kind));
+            if (changing.length > 0) setAccount(world, actor, now);
+            return changing.length;
         },
 
         /** Opens a rift at a level, in place of any other, and takes someone in. */

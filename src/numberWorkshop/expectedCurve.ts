@@ -1,3 +1,4 @@
+import { TYPICAL_HEALTH } from '../content/auctionRules.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 
 // What the game should come to at each level, as agreed with the user on 2026-12-26, see `docs/balance.md`.
@@ -8,7 +9,7 @@ export const IDEAL_MOB = { health: 50, damagePerSecond: 10 } as const;
 
 /** The player who fights it, at level 1, with skills at the agreed prices. */
 export const IDEAL_PLAYER = {
-    health: 100,
+    health: TYPICAL_HEALTH,
     /** Attack damage and spell power together, however a player splits them, in points of attack damage. */
     power: 20,
     damagePerSecond: { builder: 17, spender: 33, both: 25 },

@@ -14,6 +14,14 @@ import type { EntityMenu } from './entityMenu.ts';
 import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { isInUse } from '../sim/skills.ts';
+import type { LevelRange } from '../sim/collection.ts';
+import {
+    EMPTY_COLLECTION,
+    getTierProgress,
+    isMissing,
+    isPrecious,
+    planHandIn,
+} from '../sim/collection.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
@@ -29,6 +37,8 @@ import { createProfilerPanel } from './profiler/profilerPanel.ts';
 import { createCharacterSheet } from './characterSheet.ts';
 import { createCardTable } from './cardTable.ts';
 import { createChoiceBox } from './choiceBox.ts';
+import { createCollectionPanel } from './collectionPanel.ts';
+import { createConfirmBox } from './confirmBox.ts';
 import { findLastCharacter, getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { createCharacterScreen } from './characterScreen.ts';
 import { createCharacterStage } from './characterStage.ts';
@@ -38,7 +48,7 @@ import { createDamageNumbers } from './damageNumbers.ts';
 import { createFight } from './fight.ts';
 import { getShownRarity } from './shownRarity.ts';
 import { createFrameRate } from './frameRate.ts';
-import { getItemName } from '../sim/affixes.ts';
+import { getItemName, isUnique } from '../sim/affixes.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import { createDropLabels, getDropName, GROUND_TOOLTIP } from './dropLabels.ts';
 import { createLevelBanner } from './levelBanner.ts';
@@ -91,7 +101,7 @@ import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import { createEditMode } from './editMode/editMode.ts';
-import { describeProblem } from './tradeText.ts';
+import { describeHandInProblem, describeProblem } from './tradeText.ts';
 import {
     createWalkToGoal,
     getDropDestination,
@@ -307,6 +317,7 @@ let asking: number | undefined;
 const screens: Record<Exclude<Screen['opens'], 'shop'>, (player: Actor) => void> = {
     cards: ({ name }) => cardTable.open(name ?? ''),
     locker: () => inventory.openBeside({ opens: 'locker' }),
+    collection: () => inventory.openBeside({ opens: 'collection' }),
 };
 const vesselBar = createVesselBar(document.body, content);
 const levelBanner = createLevelBanner(document.body, content);
@@ -319,6 +330,8 @@ const skillMenu = createSkillMenu(document.body, content, () => {
     updateMenu();
     input.forget();
 });
+// Before the inventory, which it covers and closes before.
+const confirmBox = createConfirmBox(document.body);
 /** What takes an item from where it is. */
 const LIFTS: ReadonlySet<ItemAction['type']> = new Set(['take', 'move', 'equip', 'unequip']);
 /** What to do with items, one per tick, in order. */
@@ -337,10 +350,48 @@ const inventory = createInventoryPanel(document.body, content, (wanted) => {
         if (text) hud.say(text);
         else sound.playOwn(action.type);
     }
+    if (action.type === 'handIn' && player) {
+        handInOnce(player, action);
+        return;
+    }
     if (LIFTS.has(action.type) && player && planItemAction(content, world, player, action))
         sound.playOwn('pickUp');
     itemActions.push(action);
 });
+// After the inventory, whose place on the left it takes.
+const collectionPanel = createCollectionPanel(document.body, content, () => {
+    if (session.player?.inventory?.held) hud.say('Put it in your bag first');
+});
+/** Hands something in, and asks first if one might come to miss it. */
+function handInOnce(player: Actor, action: Extract<ItemAction, { type: 'handIn' }>) {
+    const plan = planHandIn(content, session.world, player, action.item);
+    if (typeof plan === 'string') {
+        const text = describeHandInProblem(plan);
+        if (text !== undefined) hud.say(text);
+        return;
+    }
+    const item = player.inventory?.bag.find((one) => one.item.id === action.item)?.item;
+    if (!item) return;
+    const go = () => {
+        // Finishing an outfit has a sound of its own.
+        if (plan.outfit === undefined) sound.playOwn('sparkle');
+        itemActions.push(action);
+    };
+    if (!isPrecious(content, item)) {
+        go();
+        return;
+    }
+    const question = {
+        about: {
+            name: getItemName(content, item).name,
+            rarity: getShownRarity(content, item),
+            isUnique: isUnique(getItemDef(content, item.kind)),
+        },
+        text: 'It is used up, and you can’t get it back.',
+        ...{ yes: 'Hand it in', no: 'Keep it' },
+    };
+    confirmBox.ask(question, input.pointer(), go);
+}
 /** Opens the skills in place of the inventory, as there is no room for both. */
 function openSkills() {
     if (inventory.isOpen) inventory.toggle();
@@ -532,7 +583,9 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
     const openRiftLevel = getOpenRiftLevel(content, world);
     const account = world.accounts?.[player.account ?? -1];
     const isDressedUp = getClothesSold(content, def, account).length > 0;
-    return getEntityMenu(def, { rift: world.rift, openRiftLevel, isDressedUp });
+    const collection = account?.collection ?? EMPTY_COLLECTION;
+    const getProgress = (rifts: LevelRange) => getTierProgress(content, collection, rifts);
+    return getEntityMenu(def, { rift: world.rift, openRiftLevel, isDressedUp, getProgress });
 }
 /** Opens what an entity asks. Returns whether it asks anything. */
 function openMenu(id: number): boolean {
@@ -1025,6 +1078,8 @@ function runFrame(time: number) {
                 hud.say(`${name} is on their shelf now, for ${event.price} scrap`);
             } else if (event.type === 'levelUp' && event.actor === player.id)
                 levelBanner.announce(player, event.from, event.level);
+            else if (event.type === 'outfitFinished' && event.actor === player.id)
+                collectionPanel.celebrate(event.outfit);
         focus = shown.actors.find(({ id }) => id === player.id)?.position ?? focus;
         const drawStart = performance.now();
         const { plainEntities, drops, ties } = shown;
@@ -1156,6 +1211,8 @@ function runFrame(time: number) {
         const areNamed = areItemsNamed || isPeeking;
         const named = drops.filter((drop) => landed.has(drop.id) && isInSight(drop.position, 0));
         seenItems = areNamed ? named.map(({ item }) => item.id) : [];
+        const own = session.world.accounts?.[player.account ?? -1];
+        const { collection = EMPTY_COLLECTION } = own ?? {};
         dropLabels.show(
             drops.flatMap((drop) =>
                 landed.has(drop.id) && isInSight(drop.position, LABEL_MARGIN)
@@ -1166,6 +1223,10 @@ function runFrame(time: number) {
                               text: getDropName(content, drop),
                               rarity: getShownRarity(content, drop.item),
                               isUnique: isUniqueDrop(content, drop),
+                              // One that nobody has found, they have never handed in.
+                              isMissing:
+                                  drop.unidentified !== undefined ||
+                                  isMissing(content, collection, drop.item.kind),
                               ...(drop.unidentified && { unidentified: drop.unidentified }),
                               at: renderer.toScreen(drop.position, DROP_LABEL_HEIGHT),
                               bag: getBagSpot(drop.position),
@@ -1221,10 +1282,13 @@ function runFrame(time: number) {
         ]);
         profiler.end();
         profiler.begin('panels');
-        const scrap = session.world.accounts?.[player.account ?? -1]?.scrap ?? 0;
-        inventory.show(player, scrap, (screen) =>
+        inventory.show(player, own, (screen) =>
             getAccountInReach(content, session.world, player, screen),
         );
+        const isAtTailor = inventory.besideOpens === 'collection';
+        if (!isAtTailor) confirmBox.close();
+        collectionPanel.show(isAtTailor ? collection : undefined, time);
+        confirmBox.paint(time);
         // There is no room for it next to what else is open.
         const isAlone = !inventory.isBesideOpen && !choiceBox.isOpen;
         characterSheet.show(player, inventory.isOpen && isAlone);

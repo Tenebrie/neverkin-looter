@@ -76,6 +76,8 @@ export interface ItemDef {
     effect?: string;
     /** A line of its story, last in its tooltip. Base items of outfits have none: they are plain. */
     flavor?: string;
+    /** What a unique says of itself while someone's collection lacks it, without giving it away. */
+    hint?: string;
     /** The colours of what it sets off, if not those of the damage type. */
     theme?: Theme;
     /**

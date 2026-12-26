@@ -1,4 +1,6 @@
 import type { Account } from '../sim/accounts.ts';
+import type { Collection } from '../sim/collection.ts';
+import { EMPTY_COLLECTION, handIn, isMissing } from '../sim/collection.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { Screen } from '../sim/entities.ts';
@@ -22,13 +24,20 @@ import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createNewItems } from './newItems.ts';
+import { createMissingMark } from './missingMark.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingIcon } from './likingIcon.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
 import { getShownRarity } from './shownRarity.ts';
 import { createShelfTabs, listShelfTabs } from './shelfTabs.ts';
 import type { PriceText } from './tradeText.ts';
-import { describeOffer, describePrice, describeTag, getPriceKey } from './tradeText.ts';
+import {
+    describeHandIn,
+    describeOffer,
+    describePrice,
+    describeTag,
+    getPriceKey,
+} from './tradeText.ts';
 
 /** How far to scroll to turn what is held, in pixels, and how often it can turn. */
 const WHEEL_STEP = 40;
@@ -39,20 +48,20 @@ const SHOP_HINT = `Right click buys, ${SEND.label}+click sells`;
 /** Something that only just came under the pointer isn't what a click was meant for, in milliseconds. */
 const REACTION_MS = 400;
 
-/** What can be open beside the bag. */
-type Beside = { readonly opens: 'locker' } | Extract<Screen, { opens: 'shop' }>;
+/** What can be open beside the bag. The collection has a panel of its own there, see `collectionPanel.ts`. */
+type Beside = Exclude<Screen, { opens: 'cards' }>;
 
 export interface InventoryPanel {
     readonly isOpen: boolean;
-    /** Whether a locker or a shop is there too, which leaves no room for other panels. */
+    /** Whether a locker, a shop or the collection is there too, which leaves no room for other panels. */
     readonly isBesideOpen: boolean;
-    /** Which of the two it is. */
+    /** Which of them it is. */
     readonly besideOpens: Beside['opens'] | undefined;
     /** The item whose tooltip is open. */
     readonly readAbout: Item | undefined;
     toggle(): void;
     open(): void;
-    /** Opens it with the player's locker or a shop beside the bag, which stays until it is out of reach. */
+    /** Opens it with one of them beside the bag, which stays until it is out of reach. */
     openBeside(what: Beside): void;
     /** Closes what is beside the bag, and lets go of what was lifted off a shelf. */
     closeBeside(): void;
@@ -63,10 +72,14 @@ export interface InventoryPanel {
     /** Forgets which items are new, as another character has others. */
     startOver(): void;
     /**
-     * `scrap` is how much they have, and `getAccount` says what else, where that is in reach. Cheap to call
-     * every frame.
+     * `own` is what they can always see of what they have, and `getAccount` says what else, where that is in
+     * reach. Cheap to call every frame.
      */
-    show(player: Actor, scrap: number, getAccount: (what: Beside) => Account | undefined): void;
+    show(
+        player: Actor,
+        own: Pick<Account, 'scrap' | 'collection'> | undefined,
+        getAccount: (what: Beside) => Account | undefined,
+    ): void;
 }
 
 const turn = (turns: Turns, by: number) => ((turns + by) % 4) as Turns;
@@ -170,6 +183,7 @@ export function createInventoryPanel(
     let shelfPage = 0;
     const slotElements = new Map<string, HTMLElement>();
     let scrap = 0;
+    let collection: Collection = EMPTY_COLLECTION;
     /**
      * What is carried off a shelf, by its id. It is only bought once it is put down, so until then it is
      * the shop's, and letting go of it leaves it there.
@@ -189,8 +203,8 @@ export function createInventoryPanel(
     let stowAsked: number | undefined;
 
     const listGrids = (): ItemGrid[] => {
-        if (!besideNow) return [bag];
-        return [bag, besideNow.opens === 'shop' ? shelf : locker];
+        if (besideNow?.opens === 'shop') return [bag, shelf];
+        return besideNow?.opens === 'locker' ? [bag, locker] : [bag];
     };
 
     /** The shop that is open. */
@@ -219,14 +233,18 @@ export function createInventoryPanel(
     /** What is in hand: something of theirs, or something they have yet to pay for. */
     const getInHand = (): Item | undefined => inventory?.held ?? getOffered()?.item;
 
-    /** What the shop asks for something on its shelf, or pays for something in the bag. */
+    /** What the shop asks for something on its shelf, or pays for something in the bag, as the tailor does. */
     const getPrice = (item: Item): PriceText | undefined => {
+        if (besideNow?.opens === 'collection' && account && inventory)
+            return describeHandIn(handIn(content, { inventory, account }, item.id));
         if (besideNow?.opens !== 'shop') return undefined;
         const offered = getShelf().find((one) => one.item.id === item.id);
         if (offered) return describePrice(offered, scrap);
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
         return isInBag && account ? describeOffer(getOffer(content, account, item)) : undefined;
     };
+
+    const isLacking = ({ kind }: Item): boolean => isMissing(content, collection, kind);
 
     /** What the shopkeeper thinks of wearing something in the bag, if they would. */
     const getLiking = (item: Item): Liking | undefined => {
@@ -386,6 +404,7 @@ export function createInventoryPanel(
                     price: getPrice(hovered),
                     bet: getBetName(hovered),
                     liking,
+                    isMissing: isLacking(hovered) && !isBet(hovered),
                 },
             pointer,
             !grid && !slot,
@@ -417,8 +436,8 @@ export function createInventoryPanel(
 
     /**
      * `isQuick` is a right click, or a click with Shift for trackpads without one. `isToss` is one
-     * with Ctrl, which sends an item across: out of the bag to the shop or the locker that is open, or else
-     * to the ground, and from there into the bag.
+     * with Ctrl, which sends an item across: out of the bag to the shop, the locker or the tailor that is open, or
+     * else to the ground, and from there into the bag.
      */
     const click = (isQuick: boolean, isToss: boolean) => {
         if (!inventory || !body) return;
@@ -475,6 +494,7 @@ export function createInventoryPanel(
                 const given = getGridUnder()?.getItemAt(pointer)?.item.id;
                 if (given === undefined) return;
                 if (shop !== undefined) act({ type: 'sell', item: given, shop });
+                else if (besideNow.opens === 'collection') act({ type: 'handIn', item: given });
                 else act({ type: 'move', item: given });
                 return;
             }
@@ -576,7 +596,7 @@ export function createInventoryPanel(
     };
     const setBeside = (what: Beside | undefined) => {
         besideNow = what;
-        beside.hidden = !what;
+        beside.hidden = !what || what.opens === 'collection';
         lockerPanel.hidden = what?.opens !== 'locker';
         shopPanel.hidden = what?.opens !== 'shop';
         const shop = getShop();
@@ -603,7 +623,8 @@ export function createInventoryPanel(
             // The last page is gone once everything on it is bought back.
             shelfPage = Math.min(shelfPage, tabs.length - 1);
             shelfTabs.draw(tabs, shelfPage);
-            shelf.draw(tabs[shelfPage]?.items ?? [], body, (element, { price, from }) => {
+            shelf.draw(tabs[shelfPage]?.items ?? [], body, (element, { item, price, from }) => {
+                if (from !== 'bet' && isLacking(item)) element.append(createMissingMark());
                 const tag = create('div', 'price', element);
                 tag.textContent = describeTag(price);
                 tag.toggleAttribute('data-long', tag.textContent.length > 3);
@@ -664,11 +685,12 @@ export function createInventoryPanel(
             setOpen(true);
             setBeside(what);
         },
-        show(shown, scrapNow, getAccount) {
+        show(shown, own, getAccount) {
             player = shown;
             body = getActorDef(content, player).body;
             inventory = player.inventory;
-            scrap = scrapNow;
+            scrap = own?.scrap ?? 0;
+            collection = own?.collection ?? EMPTY_COLLECTION;
             // Whoever walks away from it still has their bag open.
             account = besideNow && getAccount(besideNow);
             if (besideNow && !account) {
@@ -738,7 +760,11 @@ export function createInventoryPanel(
                 // It may be about something that moved.
                 tooltip.markStale();
             }
-            bag.markUsable(crafting.usable);
+            const isHandingIn = besideNow?.opens === 'collection';
+            const wanted = isHandingIn
+                ? new Set(inventory?.bag.flatMap(({ item }) => (isLacking(item) ? [item.id] : [])))
+                : undefined;
+            bag.markUsable(crafting.usable ?? wanted);
             for (const [name, element] of slotElements) {
                 const worn = inventory?.worn[name];
                 const isUseless = worn && crafting.usable && !crafting.usable.has(worn.id);

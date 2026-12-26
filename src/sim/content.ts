@@ -5,6 +5,8 @@ import type { Fan } from './area.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
+import type { AuctionRole } from './ai.ts';
+import type { AuctionDef, Wish } from './auction.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
 import type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 import type {
@@ -19,6 +21,7 @@ import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { TradeTable } from './trading.ts';
+import type { CollectionDef } from './collection.ts';
 import { getFormName, transform } from './forms.ts';
 import type { BodyDef, ItemDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
@@ -40,7 +43,7 @@ import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
 import type { WeaponKindDef } from './weapons.ts';
-import type { Actor, ActorIdentity, ActorInput, Gender, World } from './world.ts';
+import type { Actor, ActorIdentity, Gender, World } from './world.ts';
 
 /**
  * The shapes of content the simulation needs. The values live in `src/content`. Definitions may
@@ -107,8 +110,12 @@ export interface Content {
     loot?: LootTable;
     /** What items are worth, and who deals in them. Nobody, if missing. */
     trade?: TradeTable;
+    /** What there is to collect, and what it gives. Nothing, if missing. */
+    collection?: CollectionDef;
     /** How players level up. They don't, if missing. */
     levels?: LevelTable;
+    /** How enemies take turns to attack a player. Everyone attacks when they like, if missing. */
+    auction?: AuctionDef;
 }
 
 /**
@@ -330,7 +337,9 @@ export type Think = (
     content: Content,
     actor: Actor,
     ground: Ground,
-) => ActorInput | undefined;
+    /** As if nobody had to wait, if missing. */
+    role?: AuctionRole,
+) => Wish | undefined;
 
 export interface StaminaDef {
     /** How far it has to be pushed in total, in world units, before it breaks. */
@@ -476,6 +485,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     interrupts?: boolean;
     /** Available to the code as `ctx.values`. */
     values?: Values;
+    /**
+     * What it deals in all to someone who stands where it goes, if that isn't just its `damage` once, such as for
+     * several shots. For what an attack of a monster costs, see `getAttackPrice`.
+     */
+    dealsInAll?(values: Values): number;
     /** Moving or being hit during the wind-up stops it. */
     interruptible?: boolean;
     /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */

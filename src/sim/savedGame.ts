@@ -53,6 +53,14 @@ export interface SavedAccount {
     locker: SavedItem[];
     scrap: number;
     clothes: SavedGarment[];
+    /** Missing for whoever has handed in nothing yet. */
+    collection?: SavedCollection;
+}
+
+/** What a player has handed in, see `Collection`. */
+export interface SavedCollection {
+    kinds: string[];
+    rewarded: string[];
 }
 
 export interface SavedCharacter {

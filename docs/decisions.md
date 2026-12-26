@@ -309,6 +309,21 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
+- **Enemies take turns to attack, through an auction,** see `auction.ts`. An experiment on `enemy-auction`. Each player has an
+  allowance of damage that enemies may offer per second. It grows with the crowd up to a limit, and starts empty. Those who could
+  attack within a second bid with how long they have waited and how well they stand, and one is drawn at random. An attack may
+  begin whenever something is left, and may take more than that, so expensive ones are never starved and are followed by a pause.
+- **An attack costs what it would deal,** as a share of a typical player's health, worked out from what the skill declares, see
+  `getAttackPrice`. A skill that deals more than its `damage` once says so in `dealsInAll`. A test uses every attack of every
+  monster and compares. A charge costs what its user's first skill does, and that bite is then paid for.
+- **All that monsters do by themselves goes through `auction.decide`,** so no `think` can get around it. It tells a `think` whether its owner
+  is called, waits or is free, and a `think` says whom it is `against` before it is in reach. Skills that buffs cast, such as
+  lightning around an elite, aren't a monster's own wish, so they neither wait nor pay.
+- **Bosses never wait, and pay.** Whoever is still on their way when one begins has to wait again. After the longest pause someone
+  gets a turn whatever the boss has used up. A boss is whoever has a `title` of their own kind.
+- **Those who wait move by whims,** see `waiting.ts`: each a clear move of a second or two and then a moment of standing, worked out
+  from their id and the tick, so nothing has to be remembered. They only start once someone has waited for a third of a second, so
+  a few enemies fight as they would without the auction. The terminal's `game auction off` shows the difference.
 - **Stats add up in one place, and are never kept as a running total.** `getStats` in `stats.ts` adds the
   class, every worn item once, their affixes and buffs, from what they are now. Conditional affixes are
   pure functions of facts about the wearer, asked every time, and what they come to is cached only by
@@ -543,6 +558,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   back at once, see `changeLocker` and `trade`, so that nothing is lost or there twice. It only works near
   someone who offers that screen, on the server too. A client only hears about its own. In the save, each
   part of an account is optional, so older versions keep it without knowing it.
+- **A collection is a part of an account,** see `collection.ts` and `docs/collection.md`: the kinds that were handed in,
+  and the goals that were rewarded. Rewards go by what is in that second list rather than by what is new, so each is given
+  once, also when outfits change. Handing in, and the terminal's `collection`, both go through `unlock`. Tiers, outfits and
+  rewards are content, in `collectionTable.ts`. A missing unique isn't on the page at all, only its hint, see
+  `collectionPages.ts`. Its texts are still in the client's code, as those of all items are.
+- **The riftstone always asks,** also when only one level is open, as the bars of the collection are there. Pressing the
+  key twice opens the highest level. An entity gives its levels as `tiers`, and the choice box draws them.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and

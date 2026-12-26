@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { getEntityMenu } from './entityMenu.ts';
 
-const now = { rift: null, openRiftLevel: 3 };
+const getProgress = ({ from }: { from: number }) => ({ have: from, all: 10 });
+const now = { rift: null, openRiftLevel: 3, getProgress };
 
 it('lets everyone who talks also say goodbye', () => {
     const interact = {
@@ -44,13 +45,27 @@ it('opens the shop that someone offers', () => {
     expect(menu?.entries[0]).toEqual({ label: 'Hats?', act });
 });
 
-it('asks which of several choices, the usual one last, and nothing about a single one', () => {
-    const choices = (_: unknown, count: number) =>
-        Array.from({ length: count }, (__, value) => ({ value, label: `Level ${value}` }));
+it('asks for a level by tier, and takes the highest that is open unless told otherwise', () => {
+    const tiers = (_: unknown, open: number) =>
+        [1, 3].map((from) => ({
+            label: `From ${from}`,
+            collects: { from, to: from + 1 },
+            levels: [from, from + 1].map((value) => ({
+                ...{ value, note: `Note ${value}`, isOpen: value <= open },
+            })),
+            opensBy: 'Win',
+        }));
     const interact = () => {};
-    const menu = getEntityMenu({ interact, choices }, now);
-    expect(menu?.entries[2]).toMatchObject({ label: 'Level 2', act: { type: 'use', choice: 2 } });
-    expect(menu?.usual).toBe(2);
-    expect(getEntityMenu({ interact, choices }, { ...now, openRiftLevel: 1 })).toBeUndefined();
+    const getMenu = (openRiftLevel: number) =>
+        getEntityMenu({ interact, tiers }, { ...now, openRiftLevel });
+    const all = getMenu(3);
+    expect(all?.usual).toBe(1);
+    expect(all?.entries[0]).toMatchObject({ start: { level: 1 }, progress: { have: 1, all: 10 } });
+    expect(all?.entries[1]).toMatchObject({ start: { level: 0 }, progress: { have: 3, all: 10 } });
+    // Also when there is only one, as the bars are worth seeing.
+    const first = getMenu(1);
+    expect(first?.usual).toBe(0);
+    expect(first?.entries).toMatchObject([{ start: { level: 0 } }, { start: { opensBy: 'Win' } }]);
+    expect(getEntityMenu({ interact, tiers: () => [] }, now)).toBeUndefined();
     expect(getEntityMenu({ interact }, now)).toBeUndefined();
 });

@@ -244,12 +244,12 @@ export interface BuffContext {
 }
 
 /** What someone without input does: what a buff makes them do, or else what they want to. */
-export const decide: Think = (world, content, actor, ground) => {
+export const decide: Think = (world, content, actor, ground, role) => {
     for (const buff in actor.buffs) {
-        const input = getBuffDef(content, buff).think?.(world, content, actor, ground);
+        const input = getBuffDef(content, buff).think?.(world, content, actor, ground, role);
         if (input) return input;
     }
-    return getActorDef(content, actor).think?.(world, content, actor, ground);
+    return getActorDef(content, actor).think?.(world, content, actor, ground, role);
 };
 
 /** Absorbs floating point error. */

@@ -300,6 +300,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
                 const note = getFrogNote(model, riftsClosed, find(event.actor)?.velocity);
                 onCue('frogNote', importance, event.position, { note });
             }
+        } else if (event.type === 'outfitFinished') {
+            onCue('legendary', event.actor === self ? 'own' : 'friend', event.position);
         } else if (event.type === 'levelUp') {
             const { actor, position } = event;
             onCue('levelUp', actor === self ? 'own' : 'friend', find(actor)?.position ?? position);

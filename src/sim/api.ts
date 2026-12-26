@@ -1,5 +1,6 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
 export type { ItemTagDef } from './itemTags.ts';
+export type { AuctionDef } from './auction.ts';
 export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
 export { carveDungeon, carveRoom, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
@@ -63,7 +64,7 @@ export type { Theme } from './theme.ts';
 export type { Dungeon, DungeonPlan, DungeonRoom, Passage, RoomChoice } from './dungeon.ts';
 export type { Cell, RoomPiece, RoomPlan } from './roomPlan.ts';
 export type {
-    EntityChoice,
+    EntityTier,
     EntityContext,
     EntityDef,
     Offer,
@@ -80,6 +81,7 @@ export type { TilesetDef } from './tileset.ts';
 export type { PlacedMonster, RiftDef, RiftPlan } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
+export type { CollectionDef, CollectionTier, Reward } from './collection.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
 export type { WeaponKindDef } from './weapons.ts';

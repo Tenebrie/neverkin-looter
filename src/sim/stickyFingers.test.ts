@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { content } from '../content/gameContent.ts';
 import { rollItem } from './affixes.ts';
+import { EMPTY_COLLECTION } from './collection.ts';
 import { createRng } from './rng.ts';
 import { createLoot } from './loot.ts';
 import { createGroundSource } from './ground.ts';
@@ -26,7 +27,16 @@ function dropAt(kind: string, seed: number, { away = 2.5, item = hat } = {}) {
     const hero = spawnActor(world, content, 'player', spot);
     hero.account = 1;
     hero.inventory = { bag: [], worn: {}, held: item };
-    world.accounts = { 1: { locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {} } };
+    world.accounts = {
+        1: {
+            locker: [],
+            scrap: 0,
+            shelves: {},
+            clothes: {},
+            paid: {},
+            collection: EMPTY_COLLECTION,
+        },
+    };
     const events: SimEvent[] = [];
     const emit = (event: SimEvent) => void events.push(event);
     const loot = createLoot(content, world, groundOf, emit);

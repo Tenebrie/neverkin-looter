@@ -210,6 +210,13 @@ export const readPosition = (page: Page) =>
         return player.position;
     });
 
+/** Opens the usual rift, at the riftstone: the key asks which, and takes the highest when pressed again. */
+export async function openRift(page: Page) {
+    await page.keyboard.press('KeyF');
+    await expect(page.locator('#choice')).toBeVisible();
+    await page.keyboard.press('KeyF');
+}
+
 /**
  * Opens a rift in the flat view, walks in, and kills one monster there that is brought next to
  * the player and that one hit kills. Resolves with the player, as the server has them, once the
@@ -220,7 +227,7 @@ export async function killInRift(page: Page, game: Game) {
     await page.keyboard.down('KeyW');
     await expect(page.getByText('Open a rift')).toBeVisible();
     await page.keyboard.up('KeyW');
-    await page.keyboard.press('KeyF');
+    await openRift(page);
     await expect(page.getByText('Abandon the rift')).toBeVisible();
 
     const player = game.world.actors.find(({ kind }) => kind === 'player');

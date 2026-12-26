@@ -15,6 +15,7 @@ import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from 
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingText } from './likingIcon.ts';
+import { createMissingText } from './missingMark.ts';
 import { getShownRarity } from './shownRarity.ts';
 import { createPriceText } from './scrapIcon.ts';
 import type { PriceText } from './tradeText.ts';
@@ -457,6 +458,8 @@ export interface ItemUnder {
     price?: PriceText | undefined;
     /** What the shopkeeper thinks of wearing it, if they would. */
     liking?: Liking | undefined;
+    /** Whether the player's collection lacks it. */
+    isMissing?: boolean;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
     /** Where its bottom right corner always is, rather than close to the pointer. */
@@ -693,14 +696,15 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             const live = !under
                 ? ''
                 : under.unidentified
-                  ? 'unidentified'
-                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.liking ?? ''}`;
+                  ? `unidentified:${under.isMissing ?? false}`
+                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.liking ?? ''}:${under.isMissing ?? false}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getShownRarity(content, under.item);
                     const { body, item, wearer, unidentified, price, bet, liking } = under;
+                    const { isMissing = false } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
                     if (unidentified) delete element.dataset.item;
@@ -712,6 +716,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                               ? describeBet(content, body, item, bet)
                               : describeItem(content, body, item, wearer),
                     );
+                    if (isMissing) create('missing', element).append(...createMissingText());
                     if (price) {
                         const about = create('price', element);
                         about.dataset.deal = `${price.isDeal}`;

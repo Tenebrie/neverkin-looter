@@ -34,4 +34,5 @@ export const highHorse = defineItem({
     seat: { fits: ['human'], gives: 'riding' },
     effect: 'One of your humanoid allies may [[Ride]] on your back.',
     flavor: 'Strictly speaking, a deer.',
+    hint: 'For someone with four legs and one good friend.',
 });

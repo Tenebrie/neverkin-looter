@@ -1,0 +1,38 @@
+import type { CollectionDef, Reward } from '../sim/api.ts';
+import { getPowerFactor } from '../sim/api.ts';
+import { outfits } from './allOutfits.ts';
+import { FIRST_LEVELS, HIGHER_LEVELS } from './defineHigherBase.ts';
+
+const scrap = (amount: number): Reward => ({ type: 'scrap', amount });
+
+/** A placeholder, the same for each so far. Nearly twice what a legendary one of level 10 sells for. */
+const UNIQUE = [scrap(400)];
+
+/**
+ * What there is to collect, and what handing it in gives, see `docs/collection.md`. All rewards are placeholders
+ * to change here.
+ */
+export const collectionTable: CollectionDef = {
+    tiers: [
+        { ...FIRST_LEVELS, body: [scrap(100)], outfit: [scrap(300)] },
+        // Up to the highest rift there is.
+        { ...HIGHER_LEVELS, to: 10, body: [scrap(250)], outfit: [scrap(750)] },
+    ],
+    outfits,
+    // One and a half times what a common one of the same level sells for, and less than a magic one.
+    piece: (level) => [scrap(Math.round(6 * getPowerFactor(level)))],
+    uniques: {
+        shatterglassGauntlets: UNIQUE,
+        kindlingPouch: UNIQUE,
+        staticSneakers: UNIQUE,
+        bloodletterCleaver: UNIQUE,
+        overlock: UNIQUE,
+        thermos: UNIQUE,
+        capacitorVest: UNIQUE,
+        shelfDefense: UNIQUE,
+        highHorse: UNIQUE,
+        honseMask: UNIQUE,
+        sporeCrown: UNIQUE,
+        copperAntenna: UNIQUE,
+    },
+};

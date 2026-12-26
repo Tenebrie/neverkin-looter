@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Account } from './accounts.ts';
+import { EMPTY_COLLECTION } from './collection.ts';
 import type { Content } from './content.ts';
 import { EMPTY_INVENTORY } from './inventory.ts';
 import type { Item, ItemDef } from './items.ts';
@@ -62,7 +63,8 @@ const put = (item: Item, from: ShelfItem['from'] = 'player', x = 0): ShelfItem =
     ...{ item, x, y: 0, turns: 0, price: 1, from },
 });
 const createAccount = (now: Partial<Account> = {}): Account => ({
-    ...{ locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {}, ...now },
+    ...{ locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {} },
+    ...{ collection: EMPTY_COLLECTION, ...now },
 });
 const listWorn = (account: Account, shop = 'tailor') =>
     getGarments(content, account, shop).map(({ item }) => item);

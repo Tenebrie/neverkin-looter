@@ -1,7 +1,7 @@
 import { content } from '../../src/content/gameContent.ts';
 import { getExperienceAt } from '../../src/sim/levels.ts';
 import { spawnActor } from '../../src/sim/world.ts';
-import { expect, runCommand, test } from './fixtures.ts';
+import { expect, openRift, runCommand, test } from './fixtures.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 test.use({ spawns: false });
@@ -22,7 +22,7 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     if (!briar) throw new Error('No Briar');
     briar.position = getSpotBesideRiftstone();
     await expect(page.getByText('Open a rift')).toBeVisible();
-    await page.keyboard.press('KeyF');
+    await openRift(page);
     await expect.poll(() => game.world.rift).not.toBeNull();
     const { rift } = game.world;
     if (!rift) throw new Error('No rift');
@@ -47,9 +47,12 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     await expect.poll(() => briar.cooldowns.hindKick ?? 0).toBeGreaterThan(0);
 });
 
-test('the riftstone asks for a level once there are several', async ({ page, game }, testInfo) => {
+test('the riftstone asks for rifts by tier, and for a level of them', async ({
+    page,
+    game,
+}, testInfo) => {
     await page.goto('/?renderer=flat');
-    game.world.openRiftLevel = 3;
+    game.world.openRiftLevel = 7;
     const player = game.world.actors.find(({ kind }) => kind === 'player');
     if (!player) throw new Error('No player');
     player.position = getSpotBesideRiftstone();
@@ -68,7 +71,7 @@ test('the riftstone asks for a level once there are several', async ({ page, gam
 
     // Escape closes only this, and walking away does too.
     await use();
-    await expect(box.locator('button')).toHaveCount(3);
+    await expect(box.locator('button')).toHaveCount(2);
     await page.screenshot({ path: testInfo.outputPath('choice.png') });
     await page.keyboard.press('Escape');
     await expect(box).toBeHidden();
@@ -78,22 +81,39 @@ test('the riftstone asks for a level once there are several', async ({ page, gam
     await expect(box).toBeHidden();
     player.position = getSpotBesideRiftstone();
 
+    // A tier opens its highest level, unless told otherwise.
     await use();
-    await page.keyboard.press('Digit2');
-    await expect.poll(level).toBe(2);
+    await page.keyboard.press('Digit1');
+    await expect.poll(level).toBe(5);
     await close();
     await use();
     await page.keyboard.press('ArrowUp');
-    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('KeyF');
-    await expect.poll(level).toBe(1);
+    await expect.poll(level).toBe(3);
     await close();
     // The highest is a matter of pressing the same key twice.
     await use();
     await page.keyboard.press('KeyF');
-    await expect.poll(level).toBe(3);
+    await expect.poll(level).toBe(7);
     await close();
+    // A click on a level chooses it. One that isn't open can't be chosen.
     await use();
-    await box.getByText('Level 1').click();
-    await expect.poll(level).toBe(1);
+    const [first, second] = [box.locator('.tier').nth(0), box.locator('.tier').nth(1)];
+    await second.getByText('9', { exact: true }).click();
+    await expect(second.locator('[data-state="chosen"]')).toHaveText('7');
+    await first.getByText('2', { exact: true }).click();
+    await expect(first.locator('[data-state="chosen"]')).toHaveText('2');
+    expect(level()).toBeUndefined();
+    await first.locator('.label').click();
+    await expect.poll(level).toBe(2);
+    await close();
+    // What isn't open yet says how to get there, and does nothing.
+    game.world.openRiftLevel = 1;
+    await use();
+    await expect(second).toContainText('Beat the boss of rift 5');
+    await second.locator('.label').click({ force: true });
+    await page.keyboard.press('Digit2');
+    await expect(box).toBeVisible();
 });

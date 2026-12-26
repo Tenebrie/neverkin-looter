@@ -3,6 +3,7 @@ import type { CraftAction } from './crafting.ts';
 import { craft, isCraftable } from './crafting.ts';
 import { getAccountInReach, setAccount } from './accounts.ts';
 import { getRarity, isUnique, openFor } from './affixes.ts';
+import { planHandIn } from './collection.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -117,6 +118,8 @@ export interface ItemPlan {
     shed?: Item[];
     /** What they have in the town then, if that changes. */
     account?: Account;
+    /** The outfit that they finished, by its name in `CollectionDef.outfits`. */
+    finished?: string;
     /** What they paid for that has yet to be made. */
     order?: PaidOrder;
     /** What they use on an item, of which only the server can tell what comes. */
@@ -171,6 +174,12 @@ function planChange(
     if (action.type === 'sell' || action.type === 'buy') {
         const traded = planTrade(content, world, actor, action);
         return typeof traded === 'string' ? undefined : traded;
+    }
+    if (action.type === 'handIn') {
+        const plan = planHandIn(content, world, actor, action.item);
+        if (typeof plan === 'string') return undefined;
+        const { inventory, account, outfit } = plan;
+        return { inventory, account, ...(outfit !== undefined && { finished: outfit }) };
     }
     if (action.type === 'craft')
         return isCraftable(openFor(content, actor.kind), inventory, action)
@@ -386,6 +395,11 @@ export function createLoot(
             if (!plan) return;
             carry(actor, plan);
             if (plan.account) setAccount(world, actor, plan.account);
+            if (plan.finished !== undefined)
+                emit({
+                    ...{ type: 'outfitFinished', actor: actor.id, outfit: plan.finished },
+                    position: { ...actor.position },
+                });
             const picked = world.drops.find(({ id }) => id === plan.pickedUp);
             if (picked) {
                 world.drops = world.drops.filter((drop) => drop !== picked);

@@ -35,6 +35,7 @@ What each is for. Its options are in the comment at the top of its script, which
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
 - `profiler` in the game's terminal: where the time of each frame goes, on the CPU and the GPU. In code,
   `profiler.time` gives something a line of its own.
+- `collection` in the game's terminal: adds items to your collection or takes them out, such as `collection unlock all`.
 - `analytics` in the game's terminal: collects how that player plays and what they look at, in `logs/analytics/`,
   one JSON object per line. The oldest go once they take 500 MB.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
@@ -64,6 +65,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run numbers`: plays thousands of rifts and fights through, and writes what they come to for the number workshop.
   Run it after changing skills, items, monsters or loot on purpose, also with `--gear`. What changed in its
   files has changed in the game.
+- `npm run collection:pace`: how many rifts it takes to fill the collection, and what some class never finds. Run it
+  after changing what drops.
 - `npm run format`: fixes the formatting.
 - `npm run rename -- <name> <new name>`: renames a symbol or a field, such as `SkillDef.windup`, wherever
   it is used, and lists the comments that name it. Use it rather than search and replace.

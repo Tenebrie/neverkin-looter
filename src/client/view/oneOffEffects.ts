@@ -4,7 +4,13 @@ import type { Content } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { Ground } from '../../sim/ground.ts';
 import type { EffectStyle, EffectView, Flight, FlightView } from '../render/renderer.ts';
-import { EFFECT_FLIGHTS, EFFECT_SECONDS, END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
+import {
+    COASTING,
+    EFFECT_FLIGHTS,
+    EFFECT_SECONDS,
+    END_SECONDS,
+    isFlyingStyle,
+} from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
@@ -22,8 +28,11 @@ const WALL_IMPACT = 0.5;
 
 /** An effect with what walls do to it, if it flies. */
 type StoppedEffect = NewEffect & {
-    /** How far each of those gets that fly side by side in it, from left to right, before a wall stops it. */
-    stops?: readonly number[];
+    /**
+     * How far each of those gets that fly side by side in it, from left to right, before a wall stops it, and how much
+     * room it has beyond its range. Without it, there is no wall.
+     */
+    ways?: readonly { stop: number; room: number }[];
     /** When it flies into walls, as a part of its time, and what that looks like. The first comes first. */
     crashes?: readonly { progress: number; effect: NewEffect }[];
 };
@@ -49,9 +58,13 @@ const getFlightTime = (style: EffectStyle): number => {
     return flight && flight !== 'atOnce' ? flight.takes : 1;
 };
 
+/** How far something flies on that was this fast, in metres. It slows down smoothly, and never takes more than its room. */
+const coast = (speed: number, room: number, seconds: number): number =>
+    room > 0 ? room * (1 - Math.exp((-seconds * speed) / room)) : 0;
+
 /** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
 function listFlights(effect: Playing, time: number): FlightView[] {
-    const { style, facing = 0, arc = 0, radius, stops, startedAt, ticks, landed } = effect;
+    const { style, facing = 0, arc = 0, radius, ways, startedAt, ticks, landed } = effect;
     const flight = findFlight(style);
     if (!flight || flight === 'atOnce') return [];
     const { takes, abreast = 1, starts = [0] } = flight;
@@ -61,16 +74,20 @@ function listFlights(effect: Playing, time: number): FlightView[] {
             const one = { index: wave * abreast + way, heading };
             const part = ((time - startedAt) / ticks - start) / takes;
             if (part < 0) return [];
-            const stop = (stops?.[way] ?? radius) / radius;
-            const end = landed ?? {
-                ...{ at: startedAt + (start + stop * takes) * ticks },
-                ...{ part: stop, shown: stop },
+            const { stop, room } = ways?.[way] ?? { stop: radius, room: COASTING };
+            const own = {
+                at: startedAt + (start + (stop / radius) * takes) * ticks,
+                how: stop < radius ? ('landed' as const) : ('spent' as const),
+                ...{ part: stop / radius, shown: stop / radius },
             };
+            const end = landed ? { ...landed, how: 'landed' as const } : own;
             const seconds = (time - end.at) / TICK_RATE;
             if (seconds < 0) return [{ ...one, part }];
             if (seconds >= END_SECONDS) return [];
-            const ended = { seconds, part: end.part };
-            return [{ ...one, part: end.shown, ended }];
+            const speed = radius / ((takes * ticks) / TICK_RATE);
+            const further = end.how === 'spent' ? coast(speed, room, seconds) / radius : 0;
+            const ended = { seconds, how: end.how, part: end.part };
+            return [{ ...one, part: end.shown + further, ended }];
         }),
     );
 }
@@ -96,18 +113,17 @@ export function createOneOffEffects(
         const { position, facing = 0, arc = 0, radius, theme, look } = effect;
         const { takes, abreast = 1, starts = [0] } = flight === 'atOnce' ? { takes: 0 } : flight;
         const ways = spreadFan(facing, { shots: abreast, arc }).map((heading) => {
+            const far = radius + (flight === 'atOnce' ? 0 : COASTING);
             const end = {
-                x: position.x + Math.cos(heading) * radius,
-                y: position.y + Math.sin(heading) * radius,
+                x: position.x + Math.cos(heading) * far,
+                y: position.y + Math.sin(heading) * far,
             };
             const at = findStop(position, end);
-            const isStopped = at !== end;
-            const stop = isStopped ? Math.hypot(at.x - position.x, at.y - position.y) : radius;
-            return { heading, at, isStopped, stop };
+            const free = at === end ? far : Math.hypot(at.x - position.x, at.y - position.y);
+            return { heading, at, stop: Math.min(radius, free), room: Math.max(0, free - radius) };
         });
-        if (!ways.some(({ isStopped }) => isStopped)) return effect;
         const crashes = ways
-            .filter(({ isStopped }) => isStopped)
+            .filter(({ stop }) => stop < radius)
             .flatMap(({ heading, at, stop }) =>
                 starts.map((start) => ({
                     progress: start + (stop / radius) * takes,
@@ -121,7 +137,7 @@ export function createOneOffEffects(
             )
             .sort((a, b) => a.progress - b.progress);
         if (flight === 'atOnce') return { ...effect, radius: ways[0]?.stop ?? radius, crashes };
-        return { ...effect, stops: ways.map(({ stop }) => stop), crashes };
+        return { ...effect, ways, crashes };
     };
 
     /** Shows what has flown into a wall since the last time. */

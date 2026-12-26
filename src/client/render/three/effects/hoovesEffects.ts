@@ -1,5 +1,7 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream } from '../stage.ts';
 
@@ -9,7 +11,7 @@ const SPACING = 0.9;
 
 /** Both hind legs at once. The ring shows what it hits: a circle that begins half its radius ahead. */
 export const createKick =
-    (stage: Stage): Effect =>
+    (stage: Stage, looks: Looks): Effect =>
     (effect, { seed }) => {
         const { theme, radius, position, facing } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -30,7 +32,8 @@ export const createKick =
             height: 0.5,
             drag: 4,
         });
-        stage.burst('shards', 22, effect, {
+        const { fleck } = getLook(looks, effect.look);
+        stage.burst((one) => fleck(theme, one), 22, effect, {
             speed: [6, 16],
             up: [2, 8],
             color: () => rgb(theme.main, between(0.4, 0.9)),
@@ -48,9 +51,9 @@ export const createKick =
         };
     };
 
-/** One front hoof, as high as a nose: a small ring that faces whoever got it, and a few leaves. */
+/** One front hoof, as high as a nose: a small ring that faces whoever got it, and a few flecks of light. */
 export const createBoop =
-    (stage: Stage): Effect =>
+    (stage: Stage, looks: Looks): Effect =>
     (effect, { seed }) => {
         const { theme, radius, position, facing } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -60,8 +63,9 @@ export const createBoop =
         };
         stage.flash({ theme, position: at }, 26, 0.12, 5);
         stage.shake(effect, 0.12);
+        const { fleck } = getLook(looks, effect.look);
         stage.burst(
-            'shards',
+            (one) => fleck(theme, one),
             9,
             { position: at, facing },
             {
@@ -118,9 +122,10 @@ const createPunch = (radius: number): Punch => {
 
 /** So many hits that nobody can count them: a blur from her legs to whoever is in front of her, with pops in it. */
 export const createBoxing =
-    (stage: Stage): Effect =>
+    (stage: Stage, looks: Looks): Effect =>
     (effect) => {
         const [hot, main] = [rgb(effect.theme.hot, 1.1), rgb(effect.theme.main, 0.8)];
+        const { fleck } = getLook(looks, effect.look);
         const punches = createStream(PUNCHES.perSecond);
         let shown: Punch[] = [];
         return ({ position, facing, radius, theme }, seconds) => {
@@ -139,7 +144,7 @@ export const createBoxing =
                 if (Math.random() > 0.08) continue;
                 const [atX, height, atZ] = place(punch.to);
                 stage.burst(
-                    'shards',
+                    (one) => fleck(theme, one),
                     1,
                     { position: { x: atX, y: atZ }, facing },
                     {

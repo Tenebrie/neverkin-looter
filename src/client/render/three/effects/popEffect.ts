@@ -1,11 +1,13 @@
 import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST } from '../stage.ts';
 
 /** A shot that bursts: a flash, and sparks out to a ring at the end of its reach. It doesn't shake anything. */
 export const createPop =
-    (stage: Stage): Effect =>
+    (stage: Stage, looks: Looks): Effect =>
     (effect, { seed, share }) => {
         const { theme, radius, position } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -21,6 +23,15 @@ export const createPop =
             drag: 5,
             gravity: 10,
             stretch: 0.04,
+        });
+        const { fleck } = getLook(looks, effect.look);
+        stage.burst((one) => fleck(theme, one), Math.ceil(7 * share), effect, {
+            speed: [radius * 1.5, radius * 4],
+            up: [1, 4],
+            color: () => rgb(theme.main),
+            life: [0.4, 0.8],
+            size: [0.05, 0.12],
+            height: CHEST,
         });
         return ({ progress }) => {
             const left = (1 - progress) ** 2;

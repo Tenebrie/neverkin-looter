@@ -297,8 +297,10 @@ export type FlyingStyle = {
 export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
     style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
 
-/** Seconds that what flew is still there once it has ended, so that what it left behind can run out. */
-export const END_SECONDS = 1;
+/** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
+export const END_SECONDS = 1.3;
+/** How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there. */
+export const COASTING = 1;
 
 /** One of those that fly in an effect. */
 export interface FlightView {
@@ -306,13 +308,21 @@ export interface FlightView {
     index: number;
     /** In radians. */
     heading: number;
-    /** How far it is along its way, from 0 to 1. It stays there once it has ended. */
+    /** How far it is along its way, from 0 to 1, and a little more where it slows down past the end of that. */
     part: number;
+    ended?: FlightEnd;
+}
+
+export interface FlightEnd {
+    /** For how long. */
+    seconds: number;
+    /** `spent` at the end of its range or if it was called off, and `landed` in whoever or whatever it hit. */
+    how: 'spent' | 'landed';
     /**
-     * Set once it has ended: for how long, and where, as a part of its way. That may be a little behind where it was
-     * last seen, as news of what it hit takes a while.
+     * Where, as a part of its way. That may be a little behind where it was last seen, as news of what it hit takes a
+     * while.
      */
-    ended?: { seconds: number; part: number };
+    part: number;
 }
 
 /** Something that happens over a moment. How it looks is up to the renderer. */

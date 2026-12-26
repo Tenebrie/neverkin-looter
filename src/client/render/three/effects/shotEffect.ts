@@ -1,8 +1,8 @@
 import type { FlyingEffect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Flying, Look } from '../looks/elementLook.ts';
-import { FADE_IN } from '../looks/elementLook.ts';
-import { getBodyLeft } from '../flightEnds.ts';
+import { FADE_IN, getPointAlong } from '../looks/elementLook.ts';
+import { getBodyLeft, getBurst, getEmission } from '../flightEnds.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
@@ -21,12 +21,16 @@ export const createShot =
         const look = getLook(looks, effect.look, own?.(usual));
         const start = { theme, seed, share };
         const bodyParts = [look.body(start), look.coating(start)];
-        const drawTrail = look.trail(start);
         // One of so many, as `share` goes by the root of that.
         const part = share ** 2;
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         // Where a weapon ends that is held out ahead.
         const [ahead, high] = [height * 0.5, height * 0.7];
+        const drawTrail = look.trail({
+            ...start,
+            range: radius - ahead,
+            edge: radius * edge - ahead,
+        });
         const muzzle = { x: position.x + x * ahead, y: position.y + z * ahead };
         stage.flash({ theme, position: muzzle }, 14 * part, 0.1, 5);
         stage.burst(
@@ -58,12 +62,7 @@ export const createShot =
                 ...(flare === undefined
                     ? { length: 0.9, thick: 0.09 }
                     : { length: 1.3, thick: 0.15 + 0.1 * flare, flare }),
-                ...(ended && {
-                    ended: {
-                        seconds: ended.seconds,
-                        flown: Math.max(0, radius * ended.part - ahead),
-                    },
-                }),
+                isLaying: getEmission(ended) > 0,
             };
             if (progress < 0.18 && !ended) {
                 const left = 1 - progress / 0.18;
@@ -74,5 +73,14 @@ export const createShot =
             }
             drawTrail(flying, seconds);
             if (flying.shown > 0) for (const draw of bodyParts) draw(flying, seconds);
+            const burst = getBurst(ended);
+            if (burst > 0 && ended) {
+                // Where it hit, even if it was seen further on, and on this side, so that the body it hit doesn’t hide it.
+                const back = Math.max(ahead, radius * ended.part) - out;
+                stage.glows.add(
+                    [...getPointAlong(flying, back - 0.3), 1.15 - 0.55 * burst],
+                    rgb(theme.hot, 2 * burst * share * look.bright),
+                );
+            }
         };
     };

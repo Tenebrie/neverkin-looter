@@ -1,8 +1,11 @@
 import * as THREE from 'three/webgpu';
 import {
+    abs,
     cameraProjectionMatrix,
     cameraViewMatrix,
     float,
+    floor,
+    fract,
     hash,
     instanceIndex,
     max,
@@ -22,10 +25,14 @@ import {
     vec4,
 } from 'three/tsl';
 import type { Four } from './instances.ts';
-import { createInstances, four } from './instances.ts';
+import { createGlowingMaterial, createInstances, createSheerMaterial, four } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
-export type ParticleKind = 'smoke' | 'sparks' | 'shards';
+/**
+ * `flames` are scraps of fire, `arcs` short bolts and `beads` dark drops, of which looks make what flies about. `shards`
+ * are pieces of something solid that broke, and never of light.
+ */
+export type ParticleKind = 'smoke' | 'sparks' | 'flames' | 'arcs' | 'beads' | 'shards';
 
 export interface Particle {
     position: readonly [number, number, number];
@@ -97,12 +104,13 @@ export function createParticles(scene: THREE.Scene) {
         return vec3(free.x, height, free.z).add(wander);
     };
 
-    /** A quad that faces the camera and covers the path of the last `stretch` seconds. */
-    const streak = (size: THREE.Node<'float'>) => {
+    /** A quad that faces the camera and covers the path of the last `stretch` seconds, turned by `lean`. */
+    const streak = (size: THREE.Node<'float'>, lean: THREE.Node<'float'> = float(0)) => {
         const head = cameraViewMatrix.mul(vec4(positionAt(age), 1)).xyz;
         const tail = cameraViewMatrix.mul(vec4(positionAt(max(age.sub(traits.z), 0)), 1)).xyz;
         const path = head.xy.sub(tail.xy);
-        const along = select(path.length().greaterThan(0.0001), normalize(path), vec2(1, 0));
+        const way = select(path.length().greaterThan(0.0001), normalize(path), vec2(1, 0));
+        const along = rotate(way, lean);
         const corner = positionGeometry.xy.mul(2);
         const place = mix(tail, head, corner.x.mul(0.5).add(0.5));
         const offset = along
@@ -145,26 +153,75 @@ export function createParticles(scene: THREE.Scene) {
         .mul(ramp(0, 0.08, aged))
         .mul(0.7);
 
-    const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.5, flatShading: true });
+    // Torn at the edges, darker as it cools, and eaten up from there.
+    const flameMaterial = createSheerMaterial();
+    flameMaterial.vertexNode = streak(tint.w.mul(ramp(0, 0.12, aged)).mul(aged.mul(0.5).add(0.8)));
+    const tears = mx_fractal_noise_float(
+        vec3(centre.mul(vec2(1.3, 1.9)).add(random.mul(60)), random.mul(20).add(age.mul(3.5))),
+        2,
+    );
+    const heat = centre.length().mul(-0.8).add(0.75).add(tears.mul(0.95)).sub(aged.mul(0.9));
+    const flame = ramp(0.02, 0.16, heat).mul(ramp(1, 0.8, centre.length()));
+    const cool = tint.xyz.mul(vec3(0.5, 0.14, 0.05));
+    flameMaterial.colorNode = mix(cool, tint.xyz, ramp(0.06, 0.5, heat)).mul(flame);
+    flameMaterial.opacityNode = flame.mul(0.5);
+
+    // Another shape several times a second, as it leaps.
+    const arcMaterial = createGlowingMaterial();
+    const leap = random.mul(90).add(floor(age.mul(24)).mul(7.3));
+    const corner = centre.x.mul(3);
+    const pick = (index: THREE.Node<'float'>) =>
+        fract(sin(floor(index).add(leap).mul(127.1)).mul(4375.85)).sub(0.5);
+    const lean = random.sub(0.5).mul(6.28);
+    arcMaterial.vertexNode = streak(tint.w, lean);
+    const away = abs(centre.y.sub(mix(pick(corner), pick(corner.add(1)), fract(corner))));
+    const bolt = ramp(0.09, 0.03, away).add(ramp(0.4, 0, away).max(0).pow(2).mul(0.3));
+    arcMaterial.colorNode = tint.xyz.mul(bolt);
+    arcMaterial.opacityNode = ramp(1, 0.7, abs(centre.x)).mul(aged.oneMinus());
+
+    // Dark, with a little light on one side.
+    const beadMaterial = createSheerMaterial();
+    beadMaterial.vertexNode = streak(tint.w.mul(ramp(1, 0.6, aged)));
+    const round = ramp(1, 0.45, centre.length());
+    const glint = ramp(0.5, 0, centre.sub(vec2(0.25, 0.3)).length());
+    const wet = round.mul(ramp(1, 0.7, aged));
+    beadMaterial.colorNode = tint.xyz.mul(glint.mul(1.6).add(0.3)).mul(wet);
+    beadMaterial.opacityNode = wet.mul(0.85);
+
+    const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, flatShading: true });
     const tumble = vec3(random.mul(6), random.mul(11), random.mul(17)).add(
         vec3(7, 5, 9).mul(aged.oneMinus().max(0).pow(2).oneMinus().mul(random.add(0.4))),
     );
-    const shardSize = select(alive, tint.w.mul(ramp(1, 0.75, aged)), 0);
-    shardMaterial.positionNode = rotate(positionLocal, tumble).mul(shardSize).add(positionAt(age));
-    shardMaterial.colorNode = tint.xyz.mul(0.35);
-    shardMaterial.emissiveNode = tint.xyz.mul(aged.mul(4).negate().exp()).mul(2);
+    // No two have the same shape, and they shrink to nothing in the end.
+    const other = fract(random.mul(17.3));
+    const place = positionLocal.x.mul(43.7).add(positionLocal.y.mul(71.3)).add(random.mul(97));
+    const jagged = fract(sin(place).mul(437.5)).mul(0.95).add(0.35);
+    const shape = vec3(
+        jagged.mul(random.mul(0.7).add(0.7)),
+        jagged.mul(other.mul(0.9).add(0.45)),
+        1,
+    );
+    const shardSize = select(alive, tint.w.mul(ramp(1, 0.65, aged)), 0);
+    shardMaterial.positionNode = rotate(positionLocal.mul(shape), tumble)
+        .mul(shardSize)
+        .add(positionAt(age));
+    shardMaterial.colorNode = tint.xyz.mul(fract(random.mul(31.7)).mul(0.45).add(0.3));
+    // Lit up a little by whatever broke it.
+    shardMaterial.emissiveNode = tint.xyz.mul(aged.mul(6).negate().exp()).mul(0.6);
 
     const names = ['start', 'motion', 'tint', 'traits'];
     const quad = new THREE.PlaneGeometry(1, 1);
     const pools = {
         smoke: createPool(createInstances(scene, quad, smokeMaterial, names, 1024)),
         sparks: createPool(createInstances(scene, quad, sparkMaterial, names, 16384)),
-        shards: createPool(
-            createInstances(scene, new THREE.TetrahedronGeometry(1), shardMaterial, names, 2048),
-        ),
+        shards: createPool(createInstances(scene, createChip(), shardMaterial, names, 1024)),
+        flames: createPool(createInstances(scene, quad, flameMaterial, names, 512)),
+        arcs: createPool(createInstances(scene, quad, arcMaterial, names, 256)),
+        beads: createPool(createInstances(scene, quad, beadMaterial, names, 512)),
     };
     pools.smoke.mesh.renderOrder = 4;
-    pools.sparks.mesh.renderOrder = 6;
+    for (const { mesh } of [pools.flames, pools.beads]) mesh.renderOrder = 5;
+    for (const { mesh } of [pools.sparks, pools.arcs]) mesh.renderOrder = 6;
 
     return {
         emit(kind: ParticleKind, particle: Particle): void {
@@ -175,6 +232,22 @@ export function createParticles(scene: THREE.Scene) {
             for (const pool of Object.values(pools)) pool.flush();
         },
     };
+}
+
+/** A flat, crooked chip, about 1 in radius. */
+function createChip(): THREE.BufferGeometry {
+    const outline = [
+        [-0.9, -0.35],
+        [-0.15, -0.8],
+        [0.85, -0.45],
+        [0.6, 0.4],
+        [-0.35, 0.75],
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    const chip = new THREE.ExtrudeGeometry(new THREE.Shape(outline), {
+        depth: 0.2,
+        bevelEnabled: false,
+    });
+    return chip.center();
 }
 
 /** Overwrites the oldest particles once it is full. */

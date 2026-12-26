@@ -1,14 +1,31 @@
+import { float, mix, mx_noise_float, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
+import { ramp } from '../colorRamp.ts';
 import type { Four } from '../instances.ts';
-import { rgb } from '../instances.ts';
+import { four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
+import { createTrailRibbons } from '../trailRibbons.ts';
 import { between, CHEST, createStream } from '../stage.ts';
 import type { Look } from './elementLook.ts';
-import { createLightBody, getPointAlong, getTrail } from './elementLook.ts';
+import { createLightBody, getLaid, getPointAlong } from './elementLook.ts';
 
 /** Light in the colours of a theme, for what has no look of its own. */
 export function createPlainLook(stage: Stage): Look {
     const blades = stage.layer(createBlades(stage.scene));
+    const layLight = createLightTrails(stage);
+    /** A soft light, which fades as it goes. */
+    const throwFleck: Look['fleck'] = (theme, { position, velocity, life, size, delay = 0 }) => {
+        const [x, y, z] = velocity;
+        stage.particles.emit('sparks', {
+            ...{ position, delay },
+            velocity: [x, y * 0.6, z],
+            life: life * between(0.5, 0.9),
+            size: size * between(0.6, 1),
+            color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(0.9, 2)),
+            ...{ drag: 2.8, gravity: 2, swirl: 0.7 },
+        });
+    };
+
     return {
         body: createLightBody(stage, {}),
         bright: 1,
@@ -16,26 +33,23 @@ export function createPlainLook(stage: Stage): Look {
         // In its own colour, as that says what it deals.
         coating:
             ({ theme }) =>
-            ({ at, flare, shown }) => {
+            (flying) => {
+                const { flare, shown } = flying;
                 const [size, bright] =
                     flare === undefined ? [0.45, 0.9] : [0.6 + 0.6 * flare, 1.5 + flare];
-                stage.glows.add([...at, size], rgb(theme.main, bright * shown));
+                stage.glows.add(
+                    [...getPointAlong(flying, flying.length * 0.2), size],
+                    rgb(theme.main, bright * shown),
+                );
             },
 
         /** Light that fades, and a few sparks. */
-        trail({ theme, share }) {
+        trail({ theme, share, ...way }) {
             const main = rgb(theme.main);
+            const drawLight = layLight({ hot: rgb(theme.hot), main, ...way });
             const sparks = createStream(45 * share);
             return (flying, seconds) => {
-                const trail = getTrail(flying, 1.8, 0.4);
-                if (!trail) return;
-                stage.lights.add(
-                    [...getPointAlong(flying, trail.head), 0],
-                    [...getPointAlong(flying, trail.tail), 0.07],
-                    [0.8 * trail.left, 0, 0, 0],
-                    main,
-                    main,
-                );
+                drawLight(getLaid(flying, 0));
                 for (let i = sparks(seconds); i > 0; i--)
                     stage.particles.emit('sparks', {
                         position: flying.at,
@@ -63,7 +77,9 @@ export function createPlainLook(stage: Stage): Look {
 
         spark: (_, usual) => stage.particles.emit('sparks', usual),
 
-        /** Sparks that fly on, and splinters with a blow. */
+        fleck: throwFleck,
+
+        /** Sparks that fly on, and larger ones with a blow. */
         hit(effect, { share, seed, isBlow }) {
             const { theme, position, facing } = effect;
             stage.burst('sparks', Math.ceil(13 * share), effect, {
@@ -79,7 +95,7 @@ export function createPlainLook(stage: Stage): Look {
                 stretch: 0.04,
             });
             if (isBlow)
-                stage.burst('shards', Math.ceil(5 * share), effect, {
+                stage.burst((one) => throwFleck(theme, one), Math.ceil(5 * share), effect, {
                     speed: [3, 8],
                     up: [1, 5],
                     color: () => rgb(theme.main, between(0.6, 1.2)),
@@ -110,3 +126,32 @@ export function createPlainLook(stage: Stage): Look {
         },
     };
 }
+
+/** Light that lingers, and breaks up as it fades. */
+const createLightTrails = (stage: Stage) =>
+    createTrailRibbons(stage, {
+        ...{ life: 0.4, uneven: 0.5, patches: 2.4, corners: 48, turns: false },
+        half: () => float(0.13),
+        drift: ({ place, age, seed }) =>
+            vec3(
+                0,
+                mx_noise_float(vec3(place.mul(1.8), seed, age.mul(2)))
+                    .mul(age)
+                    .mul(0.4),
+                0,
+            ),
+        paint({ aged, charged, side }) {
+            const left = aged.oneMinus().max(0);
+            const thin = left.mul(0.45).add(0.12).add(charged.mul(0.2));
+            const away = side.div(thin);
+            const glow = away
+                .mul(away)
+                .mul(-3)
+                .exp()
+                .mul(left.max(0).pow(1.6))
+                .mul(ramp(1, 0.7, side.abs()));
+            const core = away.mul(away).mul(-14).exp().mul(left.max(0).pow(4));
+            const color = mix(four('main').xyz, four('hot').xyz, core.mul(0.6)).mul(glow);
+            return { color, opacity: glow.mul(0.1) };
+        },
+    });

@@ -1,17 +1,19 @@
 import * as THREE from 'three/webgpu';
-import { abs, mix, mx_fractal_noise_float, mx_noise_float, uv, vec3 } from 'three/tsl';
+import { abs, float, mix, mx_fractal_noise_float, mx_noise_float, uv, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
+import { createTrailRibbons } from '../trailRibbons.ts';
 import { between, CHEST, createStream, easeOut } from '../stage.ts';
 import type { Look } from './elementLook.ts';
-import { createLightBody, getPointAlong, getPower, getTrail } from './elementLook.ts';
+import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
 /** Burns: tongues of flame that lick back from whatever is on fire, a ragged tail, embers and a little smoke. */
 export function createFireLook(stage: Stage): Look {
     const flames = stage.layer(createFlameTongues(stage.scene));
+    const layFlames = createFlameTrails(stage);
     const blades = stage.layer(createBurningBlades(stage.scene));
 
     /** Something that glows and rises, as hot air does. */
@@ -68,24 +70,13 @@ export function createFireLook(stage: Stage): Look {
             };
         },
 
-        trail({ theme, seed, share }) {
-            const [hot, main] = [rgb(theme.main), rgb(theme.main, 0.75)];
+        trail({ theme, share, ...way }) {
+            const [hot, main] = [rgb(theme.hot, 0.85), rgb(theme.main, 0.85)];
+            const drawFlames = layFlames({ hot, main, ...way });
             const lit = createStream(80 * share);
             const smoke = createStream(16 * share);
             return (flying, seconds) => {
-                const { length } = flying;
-                const trail = getTrail(flying, 1.5 + 0.5 * getPower(flying));
-                if (!trail) return;
-                const start = getPointAlong(flying, length * 0.1 + trail.head);
-                const end = getPointAlong(flying, length * 0.1 + trail.tail);
-                const wide = 0.125 * trail.left ** 0.5;
-                flames.add(
-                    [...start, seed + 7],
-                    [...end, wide],
-                    [stage.clock, 0.8 * trail.left ** 0.4, 1, 0],
-                    hot,
-                    main,
-                );
+                drawFlames(getLaid(flying, 0.05));
                 for (let i = lit(seconds); i > 0; i--)
                     throwEmber(
                         getPointAlong(flying, -between(0, 0.8)),
@@ -119,6 +110,24 @@ export function createFireLook(stage: Stage): Look {
                 gravity: -3,
                 swirl: 1.4,
             });
+        },
+
+        /** Scraps of flame that are torn off, rise and burn out, and embers. */
+        fleck(theme, { position, velocity, life, size, delay = 0 }) {
+            const [x, y, z] = velocity;
+            stage.particles.emit('flames', {
+                ...{ position, delay },
+                velocity: [x * 0.7, y * 0.45, z * 0.7],
+                life: life * between(0.4, 0.75),
+                size: size * between(1.8, 3),
+                color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1.1, 1.7)),
+                ...{ drag: 2.6, gravity: -3, stretch: 0.03, swirl: 0.5 },
+            });
+            throwEmber(
+                position,
+                rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 3.6)),
+                [x * 0.6, z * 0.6],
+            );
         },
 
         /** A small splash of flame: tongues that leap up and on, and embers. */
@@ -218,6 +227,46 @@ function createFlameTongues(scene: THREE.Scene) {
     layer.mesh.renderOrder = 5;
     return layer;
 }
+
+/** Flames left in the air, which rise, tear and burn out where they are. */
+const createFlameTrails = (stage: Stage) =>
+    createTrailRibbons(stage, {
+        ...{ life: 0.5, uneven: 0.6, patches: 2.1, corners: 40, turns: false },
+        half: () => float(0.34),
+        drift({ place, age, seed }) {
+            const lift = mx_noise_float(vec3(place.mul(1.7), seed, 5))
+                .mul(1.1)
+                .add(1);
+            const stray = (offset: number) =>
+                mx_noise_float(vec3(place.mul(2.2), seed.add(offset), age.mul(3))).mul(age);
+            return vec3(stray(0).mul(0.5), age.mul(lift).mul(0.75), stray(9).mul(0.5));
+        },
+        paint({ place, age, aged, charged, seed, side, across }) {
+            // Higher than wide, as they rise.
+            const licks = mx_fractal_noise_float(
+                vec3(place.mul(3.4), across.mul(9).sub(age.mul(7)), seed.add(age.mul(3))),
+                2,
+            );
+            const wide = age.mul(0.16).add(0.1).add(charged.mul(0.04));
+            // White-hot where it has just been, then dark red.
+            const heat = float(0.62)
+                .add(age.mul(-13).exp().mul(0.35))
+                .sub(abs(across).div(wide).mul(0.5))
+                .add(licks.mul(aged.mul(0.75).add(0.5)))
+                .sub(aged.mul(0.95))
+                // Nothing may reach the sides of the strip, or one would see them.
+                .sub(ramp(0.7, 1, abs(side)));
+            const flame = ramp(0.02, 0.24, heat);
+            const [hot, main] = [four('hot').xyz, four('main').xyz];
+            const cool = main.mul(vec3(0.5, 0.14, 0.05));
+            const color = mix(
+                mix(cool, main, ramp(0.08, 0.5, heat)),
+                hot,
+                ramp(0.6, 1.2, heat).mul(0.75),
+            );
+            return { color: color.mul(flame).mul(0.9), opacity: flame.mul(0.5) };
+        },
+    });
 
 /** Flames that lick in from the edge, and are torn off as it passes. */
 const createBurningBlades = (scene: THREE.Scene) =>

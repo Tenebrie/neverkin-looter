@@ -9,6 +9,7 @@ import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import {
     EFFECT_FLIGHTS,
     EFFECT_SECONDS,
+    COASTING,
     END_SECONDS,
     isFlyingStyle,
     QUILL_SPINES,
@@ -495,6 +496,14 @@ describe('what flies into a wall', () => {
         expect(quills?.flights?.[0]?.ended).toBeUndefined();
     });
 
+    it('is hit by what ends at it, and not reached by what is spent before', () => {
+        const getFlight = (facing: number, part: number) =>
+            shoot('volley', 'thorn', facing)(part).find(({ style }) => style === 'thorn')
+                ?.flights?.[0];
+        expect(getFlight(0, 0.6)).toMatchObject({ part: 0.4, ended: { how: 'landed' } });
+        expect(getFlight(Math.PI, 1.3)).toMatchObject({ ended: { how: 'spent', part: 1 } });
+    });
+
     it('gets shorter if it is all the way there at once', () => {
         const [spark, needle] = [...shoot('needle', 'needle')(0.1)].sort(
             (a, b) => a.radius - b.radius,
@@ -549,6 +558,32 @@ describe('the end of what flies', () => {
         expect(look(over + END_SECONDS * 60)).toEqual([]);
     });
 
+    it('slows down past its range without a jump, and stops at a wall there', () => {
+        const used = { skill: 'used', position: origin, facing: 0 };
+        const getParts = (wall: number) => {
+            const vfx: SkillVfx = { cast: 'shot' };
+            const builder = createViewBuilder(
+                { ...content, skills: { used: skill(vfx) } },
+                (_, to) => (to.x <= wall ? to : { x: wall, y: 0 }),
+            );
+            const hero = spawnActor(createWorld(), content, 'hero', origin);
+            builder.view([hero], origin, 0);
+            builder.record([{ type: 'skill', actor: hero.id, kind: hero.kind, ...used }], 0);
+            const over = EFFECT_SECONDS.shot * 60;
+            return [-1, 0, 1, 2, 10, 40].map(
+                (ticks) =>
+                    builder.view([hero], origin, over + ticks).effects[0]?.flights?.[0]?.part ?? 0,
+            );
+        };
+        const parts = getParts(Infinity);
+        const steps = parts.slice(1).map((part, index) => part - (parts[index] ?? 0));
+        expect(steps[1]).toBeLessThan(steps[0] ?? 0);
+        expect(steps[1]).toBeGreaterThan((steps[0] ?? 0) * 0.5);
+        expect(steps.every((step) => step > 0)).toBe(true);
+        expect(parts.at(-1)).toBeLessThanOrEqual(1 + COASTING / 10);
+        expect(getParts(10.5).at(-1)).toBeLessThanOrEqual(1.05);
+    });
+
     const shoot = () => {
         const world = createWorld();
         const [hero, near, far] = [0, 2, 4].map((x) =>
@@ -583,7 +618,7 @@ describe('the end of what flies', () => {
         expect(one?.flights).toEqual([
             {
                 ...{ index: 0, heading: 0, part: expect.closeTo(0.5) as number },
-                ended: { seconds: 0, part: expect.closeTo(0.2) as number },
+                ended: { seconds: 0, how: 'landed', part: expect.closeTo(0.2) as number },
             },
         ]);
     });

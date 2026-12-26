@@ -1,5 +1,6 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import type { Looks } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
 
@@ -112,13 +113,13 @@ export const createStuckSpears =
 
 /** Drops that fall from whoever bleeds. */
 export const createDrops =
-    (stage: Stage): Effect =>
+    (looks: Looks): Effect =>
     ({ theme }) => {
         const drops = createStream(24);
         return ({ position, radius, height = 1, progress }, seconds) => {
             for (let i = drops(seconds * (0.25 + 0.75 * progress)); i > 0; i--) {
                 const angle = Math.random() * TAU;
-                stage.particles.emit('shards', {
+                looks.physical.fleck(theme, {
                     position: [
                         position.x + Math.cos(angle) * radius,
                         between(0.4, 0.7) * height,
@@ -127,8 +128,7 @@ export const createDrops =
                     velocity: [Math.cos(angle) * 0.6, between(0.2, 1), Math.sin(angle) * 0.6],
                     life: between(0.4, 0.7),
                     size: between(0.05, 0.1),
-                    // Darker than any body, so that it shows on red ones too.
-                    color: rgb(Math.random() < 0.3 ? theme.hot : theme.deep, 1.2),
+                    color: rgb(theme.main),
                     gravity: 10,
                 });
             }

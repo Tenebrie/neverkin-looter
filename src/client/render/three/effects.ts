@@ -90,6 +90,7 @@ import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createWindfall } from './effects/windfallEffect.ts';
 import { createReveal } from './effects/revealEffect.ts';
+import { getEmission } from './flightEnds.ts';
 import { createAreas, createLockOnMarks } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import { createLooks } from './looks/allLooks.ts';
@@ -113,7 +114,8 @@ export type Effect = (effect: EffectView, start: Start) => Draw | undefined;
 
 /**
  * One kind of effect in which something flies. What it returns draws each of those in every frame, also for a while
- * after that has ended, see `FlightView`. `seconds` is 0 by then, so that nothing new comes off it.
+ * after that has ended, see `FlightView`. `seconds` gets less as it dies and is 0 once it has hit something, so that
+ * nothing new comes off it.
  */
 export type FlyingEffect = (effect: EffectView, start: Start) => DrawFlight;
 type DrawFlight = (flight: FlightView, effect: EffectView, seconds: number) => void;
@@ -145,12 +147,12 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         claw: createClaw(stage),
         throw: createThrow(stage),
         nova: createNova(stage),
-        fire: createExplosion(stage, fire),
-        void: createExplosion(stage, crystal),
-        burst: createExplosion(stage, burst),
-        pop: createPop(stage),
-        curse: createExplosion(stage, curse),
-        moonburst: createExplosion(stage, moonburst),
+        fire: createExplosion(stage, looks, fire),
+        void: createExplosion(stage, looks, crystal),
+        burst: createExplosion(stage, looks, burst),
+        pop: createPop(stage, looks),
+        curse: createExplosion(stage, looks, curse),
+        moonburst: createExplosion(stage, looks, moonburst),
         orb: createOrb(stage),
         card: createCard(stage),
         thrownCard: createThrownCard(stage),
@@ -166,7 +168,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         spears: createStuckSpears(stage),
         roots: createRoots(stage),
         brambles: createBrambles(stage),
-        drops: createDrops(stage),
+        drops: createDrops(looks),
         sprouts: createSprouts(stage),
         regrowth: createRegrowth(stage),
         stars: createStars(stage),
@@ -178,7 +180,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         halo: createHalo(stage),
         stones: createStones(stage),
         bubble: createBubble(stage),
-        frost: createFrost(stage),
+        frost: createFrost(stage, looks),
         ice: createIce(stage),
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),
@@ -190,13 +192,13 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
         })),
         shot: createShot(stage, looks),
-        kick: createKick(stage),
-        boop: createBoop(stage),
+        kick: createKick(stage, looks),
+        boop: createBoop(stage, looks),
         quills: createQuills(stage),
         quillShot: createQuills(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
-        boxing: createBoxing(stage),
+        boxing: createBoxing(stage, looks),
         leap: createLeap(stage),
         bloom: createBloom(stage),
         mend: createMend(stage),
@@ -232,7 +234,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const drawFlight = styles[style](effect, start);
         return (now, seconds) => {
             for (const flight of now.flights ?? [])
-                drawFlight(flight, now, flight.ended ? 0 : seconds);
+                drawFlight(flight, now, getEmission(flight.ended) * seconds);
         };
     };
 

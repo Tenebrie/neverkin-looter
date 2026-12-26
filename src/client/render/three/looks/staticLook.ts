@@ -11,8 +11,8 @@ import { getPointAlong, getPower } from './elementLook.ts';
 
 /** How often a second it jumps to another shape. In between it stands still. */
 const JUMPS = 24;
-/** Seconds that a piece of its way still glows. */
-const AFTERGLOW = 0.15;
+/** Seconds that a piece of its way still glows, some longer than others. */
+const AFTERGLOW = [0.14, 0.34] as const;
 
 type Point = readonly [number, number, number];
 
@@ -93,11 +93,18 @@ export function createStaticLook(stage: Stage): Look {
         /** The way it came, one piece for each jump, with a fork now and then. */
         trail({ theme, seed, share }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const pieces: { from: Point; to: Point; fork: Point | undefined; born: number }[] = [];
+            let pieces: {
+                from: Point;
+                to: Point;
+                fork: Point | undefined;
+                born: number;
+                life: number;
+                strength: number;
+            }[] = [];
             let [jump, end]: [number, Point | undefined] = [-1, undefined];
             return (flying) => {
                 const now = getJump(seed);
-                if (now !== jump && !flying.ended) {
+                if (now !== jump && flying.isLaying) {
                     const to = getPointAlong(flying, -flying.length * 0.4);
                     if (end) {
                         const [x, y, z] = to;
@@ -112,16 +119,16 @@ export function createStaticLook(stage: Stage): Look {
                             to,
                             fork: hasFork ? fork : undefined,
                             born: stage.clock,
+                            life: between(...AFTERGLOW),
+                            strength: flying.shown,
                         });
                         if (Math.random() < 1.4 * share) crackle(to, theme);
                     }
                     [jump, end] = [now, to];
                 }
-                // The last ones take longer to go out.
-                const glows = AFTERGLOW * (flying.ended ? 2 : 1);
-                while (pieces[0] && stage.clock - pieces[0].born > glows) pieces.shift();
-                for (const { from, to, fork, born } of pieces) {
-                    const left = 1 - (stage.clock - born) / glows;
+                pieces = pieces.filter(({ born, life }) => stage.clock - born < life);
+                for (const { from, to, fork, born, life, strength } of pieces) {
+                    const left = strength * (1 - (stage.clock - born) / life);
                     const shape = born * 31 + seed;
                     bolts.add(
                         [...from, shape],
@@ -165,6 +172,20 @@ export function createStaticLook(stage: Stage): Look {
                 stretch: 0.05,
                 delay,
             });
+        },
+
+        /** A short arc that leaps along, and a crackle. */
+        fleck(theme, { position, velocity, life, size, delay = 0 }) {
+            const [x, y, z] = velocity;
+            stage.particles.emit('arcs', {
+                ...{ position, delay },
+                velocity: [x * 0.8, y * 0.6, z * 0.8],
+                life: life * between(0.25, 0.5),
+                size: size * between(2, 3.4),
+                color: rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(1.6, 2.8)),
+                ...{ drag: 3, gravity: 0 },
+            });
+            if (Math.random() < 0.5) crackle(position, theme);
         },
 
         /** A few tiny forks that jump over whoever is hit. */

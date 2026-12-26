@@ -16,6 +16,8 @@ import type { Four } from '../instances.ts';
 import { createLayer, four, rgb } from '../instances.ts';
 import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 
@@ -27,20 +29,19 @@ interface Style {
     swirl: number;
     /** Defaults to the darkest colour of the theme. */
     smoke?: number;
-    shards: 'hot' | 'main';
     /** How much of everything there is. 1 if left out. */
     amount?: number;
 }
 
-export const fire: Style = { spikes: 0, gravity: 20, swirl: 0, smoke: 0x9a8884, shards: 'hot' };
-export const crystal: Style = { spikes: 0.75, gravity: 6, swirl: 1.6, shards: 'main' };
+export const fire: Style = { spikes: 0, gravity: 20, swirl: 0, smoke: 0x9a8884 };
+export const crystal: Style = { spikes: 0.75, gravity: 6, swirl: 1.6 };
 export const burst: Style = { ...fire, amount: 0.4 };
-export const curse: Style = { spikes: 0.2, gravity: -2, swirl: 2, shards: 'main', amount: 0.4 };
+export const curse: Style = { spikes: 0.2, gravity: -2, swirl: 2, amount: 0.4 };
 export const moonburst: Style = { ...crystal, spikes: 0.5, amount: 0.4 };
 
-/** A ball that bursts, with a shockwave, sparks, smoke and debris. Scales with its radius. */
-export function createExplosion(stage: Stage, style: Style): Effect {
-    const { spikes, gravity, swirl, smoke, shards, amount = 1 } = style;
+/** A ball that bursts, with a shockwave, sparks, smoke and pieces of what it is made of. Scales with its radius. */
+export function createExplosion(stage: Stage, looks: Looks, style: Style): Effect {
+    const { spikes, gravity, swirl, smoke, amount = 1 } = style;
     const balls = stage.layer(createFireballs(stage.scene));
 
     return (effect, { seed, share, scale }) => {
@@ -85,10 +86,12 @@ export function createExplosion(stage: Stage, style: Style): Effect {
             drag: 2.5,
             gravity: -0.5,
         });
-        stage.burst('shards', many(12 * power), effect, {
+        // What it is made of, thrown about.
+        const { fleck } = getLook(looks, effect.look);
+        stage.burst((one) => fleck(theme, one), many(12 * power), effect, {
             speed: [3, 9 * power],
             up: [4, 10 * power],
-            color: () => rgb(shards === 'hot' ? theme.hot : theme.main, between(0.4, 1.4)),
+            color: () => rgb(theme.main),
             life: [0.9, 1.7],
             size: [0.06, 0.17],
             drag: 0.6,

@@ -108,6 +108,7 @@ export const createThrust =
                 thick: thick * strength,
                 flown: out * left,
                 shown: 1,
+                isLaying: false,
             };
             coat?.(flying, seconds);
             stage.glows.add([startX, height, startZ, 0.45], rgb(theme.hot, strength * thick * 9));

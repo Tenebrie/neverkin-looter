@@ -99,7 +99,9 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         ];
         return left.map(({ view, seconds }): EffectView => {
             const part = view.progress;
-            return { ...view, flights: [{ index: 0, heading: 0, part, ended: { seconds, part } }] };
+            const how = part >= 1 ? 'landed' : 'spent';
+            const ended = { seconds, how, part } as const;
+            return { ...view, flights: [{ index: 0, heading: 0, part, ended }] };
         });
     };
 

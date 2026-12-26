@@ -25,7 +25,7 @@ export const createSlam =
         stage.burst('shards', 34, effect, {
             speed: [3, 9],
             up: [4, 11],
-            color: () => rgb(Math.random() < 0.3 ? theme.main : 0x6a6088, between(0.5, 1.2)),
+            color: () => rgb(Math.random() < 0.3 ? 0x54506a : 0x6a6088, between(0.5, 1.2)),
             life: [0.7, 1.4],
             size: [0.08, 0.22],
             from: radius * 0.8,

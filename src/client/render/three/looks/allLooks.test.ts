@@ -12,6 +12,7 @@ const createFakeLook = (): Look => ({
     trail: () => nothing,
     edge: () => nothing,
     spark: () => undefined,
+    fleck: () => undefined,
     hit: () => undefined,
 });
 const looks: Looks = {

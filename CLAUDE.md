@@ -52,6 +52,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run remote -- <command>`: runs a command with this code on the user's PC, such as all game tests while
   the checks run here. It ends with 3 when the PC isn't there.
 - `npm run check:times`: how long checks take, and which tests failed by chance.
+- `npm run test:coverage`: how much of the code the unit tests run, by folder. Game tests aren't counted.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
   whole game and drains the battery. The rules say when to run it.
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it

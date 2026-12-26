@@ -142,6 +142,45 @@ it('records those who want it, and nothing of those who don’t', async () => {
     expect(readLines()).toHaveLength(before);
 });
 
+it('goes on for the same player in a new world, and still not for others', async () => {
+    const monitor = {
+        ...{ record() {}, report() {} },
+        analytics: createAnalyticsLog(folder, 'abc'),
+    };
+    const game = createGame(content, undefined, Date.now, strictHost, monitor, undefined, {});
+    const [friend, me] = [connect(game, 'friend'), connect(game, 'me')];
+    const playOn = async (seconds: number) => {
+        for (let tick = 0; tick < seconds * TICK_RATE; tick++) {
+            me.play(0);
+            friend.play(0);
+            await game.tick();
+        }
+    };
+    const getAccount = (id: number | undefined) =>
+        game.world.actors.find((actor) => actor.id === id)?.account;
+    me.say('analytics');
+    await playOn(1.1);
+    const [before, account] = [readLines().length, getAccount(me.id())];
+
+    me.say('reset');
+    await playOn(2.1);
+    expect(getAccount(me.id())).not.toBe(account);
+    const added = readLines().slice(before);
+    expect(added).toContainEqual(
+        expect.objectContaining({ type: 'begin', account: getAccount(me.id()) }),
+    );
+    const ids = added.flatMap(({ type, id }) => (type === 'state' ? [id] : []));
+    expect(ids.length).toBeGreaterThan(1);
+    expect(new Set(ids)).toEqual(new Set([me.id()]));
+
+    // Once it is off, no new world brings it back.
+    me.say('analytics off');
+    me.say('reset');
+    const after = readLines().length;
+    await playOn(2.1);
+    expect(readLines()).toHaveLength(after);
+});
+
 it('deletes the oldest files once they take too much, and nothing else', () => {
     for (const day of ['01', '02', '03'])
         writeFileSync(join(folder, `2026-01-${day}T10-00-00.jsonl`), 'x'.repeat(40));

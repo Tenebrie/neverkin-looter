@@ -1,3 +1,4 @@
+import { raiseValue } from '../../sim/api.ts';
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
@@ -18,14 +19,15 @@ export const quick = defineAffix({
     stats: (value) => ({ movementSpeed: value / 100 }),
 });
 
-/** Half of what move speed alone gives. */
-const HALF = 0.05;
+/** Half of what move speed alone gives, in percent. */
+const HALF = 5;
 
 const mixed = {
     ...movement,
     tiers: [{ level: 1, min: 5, max: 5 }],
     grows: true,
-    stats: () => ({ movementSpeed: HALF }),
+    // The same in every tier, as percentages don't grow.
+    stats: (_value, _state, power) => ({ movementSpeed: raiseValue(HALF, power) / 100 }),
 } as const satisfies AffixFamily;
 const whileMoving = {
     text: '{stat} while moving',

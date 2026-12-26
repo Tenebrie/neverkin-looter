@@ -13,7 +13,7 @@ export const levelTable = {
         Math.round(getRiftsUntil(index + 2) * EXPERIENCE_PER_RIFT),
     ),
     worth: {
-        ordinary: 10,
-        ranks: { elite: 30, titled: 60, boss: 150 } satisfies Partial<Record<LootRankName, number>>,
+        ordinary: 11,
+        ranks: { elite: 30, titled: 50, boss: 185 } satisfies Partial<Record<LootRankName, number>>,
     },
 } satisfies LevelTable;

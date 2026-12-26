@@ -1392,9 +1392,10 @@ def build_curio_stall():
     piece.add(ball(0.17), 0xE8F0FF, at=moon, glow=1.4, sway=swing)
     for turn in (0.5, -0.9):
         piece.add(box(0.16, 0.04, 0.02, chamfer=0), 0xD8A080, at=moon + Vector((0.03, 0.09, 0.14)), turn=(0.2, -0.6, turn), sway=swing)
-    add_curio_table(piece, -0.5, 0.72)
+    # The dealer stands on the other side, where people come from.
+    add_curio_table(piece, 0.5, 0.72)
     piece.mark("light", (0, 1.8, 0))
-    piece.mark("person", (0.85, 0, 0.55))
+    piece.mark("person", (-0.85, 0, 0.55))
     return piece
 
 

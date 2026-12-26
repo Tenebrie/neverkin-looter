@@ -22,12 +22,12 @@ import {
     createEasyPack,
     createMagicPack,
     createMixedPack,
-    createRarePack,
     createStragglers,
 } from './monsterPacks.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast, Monster } from './riftCasts.ts';
 import { rollCast } from './riftCasts.ts';
+import { rollSpecialPacks } from './specialPacks.ts';
 
 type EntityKind = keyof typeof entities;
 type PropKind = keyof typeof props;
@@ -93,11 +93,12 @@ function populate(
 
 /**
  * Who of this cast lives in every room. A few of them hold something special, spread
- * over the whole way.
+ * over the whole way, and the more often a rare the deeper the rift.
  */
-function settle(rng: Rng, plan: DungeonPlan, cast: Cast): PlacedUnit[] {
+function settle(rng: Rng, plan: DungeonPlan, cast: Cast, level: number): PlacedUnit[] {
     const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
     const branches = plan.rooms.filter(({ role }) => role === 'branch');
+    const [special = [], otherSpecial = [], sideSpecial = []] = rollSpecialPacks(rng, cast, level);
     const packs = new Map<DungeonRoom, Pack[]>();
     const add = (room: DungeonRoom | undefined, ...added: Pack[]) => {
         if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
@@ -109,7 +110,7 @@ function settle(rng: Rng, plan: DungeonPlan, cast: Cast): PlacedUnit[] {
     const isArena = ({ shape }: DungeonRoom) => Number(shape === 'round');
     const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
     for (const [index, room] of order.entries()) {
-        if (index < 2) add(room, createRarePack(rng, cast), createEasyPack(rng, cast));
+        if (index < 2) add(room, index === 0 ? special : otherSpecial, createEasyPack(rng, cast));
         else if (index < 5) add(room, createMagicPack(rng, cast), createMixedPack(rng, cast));
         else if (index === 5)
             add(room, createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast));
@@ -117,7 +118,7 @@ function settle(rng: Rng, plan: DungeonPlan, cast: Cast): PlacedUnit[] {
     }
     // Side rooms are optional, so make them worth a fight.
     for (const [index, room] of shuffle(rng, branches).entries()) {
-        if (index === 0) add(room, createRarePack(rng, cast), createMixedPack(rng, cast));
+        if (index === 0) add(room, sideSpecial, createMixedPack(rng, cast));
         else
             add(
                 room,
@@ -254,7 +255,7 @@ export const rift = {
         const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
         const cast = rollCast(rng, level);
         const units: PlacedUnit[] = [
-            ...settle(rng, plan, cast),
+            ...settle(rng, plan, cast, level),
             ...passages
                 .filter(() => getNextFloat(rng) < STRAGGLING)
                 .map((passage) => straggle(rng, plan, createStragglers(rng, cast), passage)),

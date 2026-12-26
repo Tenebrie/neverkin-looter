@@ -1,5 +1,5 @@
 import type { AffixDef, AffixPower, WornState } from './affixes.ts';
-import { findAffixDef, isActive } from './affixes.ts';
+import { findAffixDef, isActive, raiseValue } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { Inventory } from './inventory.ts';
@@ -42,10 +42,6 @@ export interface WornAffix {
     /** The Affix Power it gets: 0.5 for half as much again as it rolled. */
     power: number;
 }
-
-/** What an affix comes to with this much Affix Power, in whole numbers, as they are easier to compare. */
-const raiseValue = (rolled: number, power: number): number =>
-    power === 0 ? rolled : Math.max(1, Math.round(rolled * (1 + power)));
 
 /** Works out every affix that does anything now, see `AffixDef.needs`. */
 function workOut(content: Content, actor: Wielder & { inventory: Inventory }): WornAffix[] {

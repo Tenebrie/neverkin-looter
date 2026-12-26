@@ -2,16 +2,61 @@ import { isUnique, rollItem } from './affixes.ts';
 import type { Rarity } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { BetTable } from './gambling.ts';
-import { listBets } from './gambling.ts';
+import { listBets, listSlots } from './gambling.ts';
+import type { ItemDef } from './items.ts';
 import { getDropWeight } from './items.ts';
 import { findRoom } from './inventory.ts';
 import { getItemLevel, pickByWeight } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
 import type { ShelfItem, Shelves, ShopDef, ShopStock } from './trading.ts';
 import { getBuyingPrice } from './trading.ts';
+import type { Rng } from './rng.ts';
 import type { World } from './world.ts';
 import type { Account } from './accounts.ts';
 import { blend, blendRarities, getStyle, keepClothes } from './merchantClothes.ts';
+
+/** What an item counts as when a shop varies its stock: the kind of weapon, or every place where it is worn. */
+const listGroups = (def: ItemDef): readonly string[] =>
+    def.weapon ? [def.weapon.kind] : listSlots(def);
+
+/** How many of one group a shop has at most, unless it has too few groups for that. */
+const MOST_OF_GROUP = 3;
+
+/**
+ * Rolls so many kinds of item by their weights. Every group comes up once before any does again, in any order,
+ * and none more than `MOST_OF_GROUP` times if the others can make up for it.
+ */
+function rollKinds(
+    rng: Rng,
+    goods: readonly { kind: string; weight: number; groups: readonly string[] }[],
+    count: number,
+): string[] {
+    const counts = new Map(goods.flatMap(({ groups }) => groups.map((group) => [group, 0])));
+    const most = Math.max(MOST_OF_GROUP, Math.ceil(count / counts.size));
+    const countOf = (group: string) => counts.get(group) ?? 0;
+    const kinds: string[] = [];
+    while (kinds.length < count) {
+        const missing = [...counts.keys()].filter((group) => countOf(group) === 0);
+        const next = pickByWeight(
+            rng,
+            missing.map((group) => [group, 1]),
+        );
+        const fitting = goods.filter(({ groups }) =>
+            next === undefined
+                ? groups.every((group) => countOf(group) < most)
+                : groups.includes(next),
+        );
+        const choices = fitting.length > 0 ? fitting : goods;
+        const picked = pickByWeight(
+            rng,
+            choices.map((one) => [one, one.weight]),
+        );
+        if (!picked) break;
+        kinds.push(picked.kind);
+        for (const group of picked.groups) counts.set(group, countOf(group) + 1);
+    }
+    return kinds;
+}
 
 /**
  * Rolls what a shop has. Something that there is no room for is left out. `style` is how well dressed the
@@ -22,9 +67,11 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     if (!trade) return [];
     const { rng } = world;
     const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
-    const kinds = Object.entries(items).flatMap(([kind, def]) =>
-        !isUnique(def) && stock.sells(def) ? [[kind, getDropWeight(def, level)] as const] : [],
-    );
+    const goods = Object.entries(items).flatMap(([kind, def]) => {
+        const weight = getDropWeight(def, level);
+        const isSold = !isUnique(def) && weight > 0 && stock.sells(def);
+        return isSold ? [{ kind, weight, groups: listGroups(def) }] : [];
+    });
     const { dressedUp = stock } = stock;
     const rarities = Object.entries(blendRarities(stock.rarities, dressedUp.rarities, style)) as [
         Rarity,
@@ -32,9 +79,9 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     ][];
     const count = Math.round(blend(stock.count, dressedUp.count, style));
     const shelf: ShelfItem[] = [];
-    for (let left = count; left > 0; left--) {
-        const [rarity, kind] = [pickByWeight(rng, rarities), pickByWeight(rng, kinds)];
-        if (rarity === undefined || kind === undefined) continue;
+    for (const kind of rollKinds(rng, goods, count)) {
+        const rarity = pickByWeight(rng, rarities);
+        if (rarity === undefined) continue;
         const item = { id: world.nextId++, ...rollItem(content, kind, level, rarity, rng) };
         const spot = findRoom(content, 'shelf', shelf, item);
         const price = getBuyingPrice(trade, stock, item);

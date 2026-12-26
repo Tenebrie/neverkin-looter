@@ -36,6 +36,18 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
   all, and the health that being rare adds is split by share.
 - Summoned monsters belong to no unit and give nothing.
 
+## Rares by rift level
+
+The user's, 2026-12-26: none in the first rift, now and then one in the second, and as many as there were before from
+level 10 on. In between the average grows evenly, by a third of a rare per level. All of it is in `specialPacks.ts`.
+
+- **A rift has three places for a rare:** two rooms on the way, arenas first, and a side room. Which of them has one is random.
+- **Each rift has the average, rounded up or down,** so rift 2 never has two, and rift 4 always has one.
+- **Where a rare is left out,** someone else takes its place: a magic pack a quarter of the time in rift 1, and more often with
+  every level, or else an ordinary pack with one unit more.
+- **A rift still gives about 1,000 experience,** for which ordinary units and the boss are worth a little more than
+  before, and rares a little less.
+
 ## Loot by rift level
 
 The user's design, 2026-12-25: it grows gradually up to level 10, where nothing common drops any more. The

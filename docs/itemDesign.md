@@ -163,6 +163,8 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Every player has their own shelves,** which change when a boss dies: weapons at the parts dealer, clothes
   at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys, apart from what is there for testing, see Crafting. Items are of
   the level of the highest open rift, and never uniques.
+- **Stock is varied** (the user, 2026-12-26): every kind of weapon and every place for clothes that a shop deals in comes up at least
+  once, and up to three times. The curio dealer has too few items for that, so theirs are all of different kinds.
 - **Buying by hand:** something carried off a shelf is paid for when it is put in the bag or worn, and goes
   back when it is let go of anywhere else.
 - **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and

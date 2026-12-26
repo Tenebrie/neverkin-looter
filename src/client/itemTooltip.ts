@@ -273,7 +273,7 @@ export function describeItem(
             if (affix.details !== undefined) group.dataset.details = affix.details;
             if (power > 0) group.dataset.raised = '';
             const read = (rolledValue: number) =>
-                describeLines(content, item, { ...rolled, value: rolledValue });
+                describeLines(content, item, { ...rolled, value: rolledValue }, power);
             const others = read(value * 2 + 1);
             for (const [index, { text, conditional }] of read(value).entries()) {
                 const element = line(`affix ${affix.kind}`, '', group);

@@ -312,8 +312,8 @@ function getBareStats(
     const sum: Record<string, number> = { ...ZERO };
     addStats(sum, def.stats);
     for (const item of getWorn(actor)) addStats(sum, getItemDef(content, item.kind).stats);
-    for (const { def: affix, value } of getSteadyAffixes(listWornAffixes(content, actor)))
-        addStats(sum, affix.stats?.(value, {}));
+    for (const { def: affix, value, power } of getSteadyAffixes(listWornAffixes(content, actor)))
+        addStats(sum, affix.stats?.(value, {}, power));
     const stats = sum as unknown as Stats;
     byDef.set(def, stats);
     return stats;
@@ -379,10 +379,10 @@ export function listSources(
     for (const item of getWorn(actor)) {
         const itemDef = getItemDef(content, item.kind);
         add(itemDef.name, itemDef.stats);
-        for (const { item: on, id, def: affix, value } of listWornAffixes(content, actor)) {
+        for (const { item: on, id, def: affix, value, power } of listWornAffixes(content, actor)) {
             if (on !== item) continue;
             const state = readAffixState(affix, item, id);
-            add(affix.name, affix.stats?.(value, state));
+            add(affix.name, affix.stats?.(value, state, power));
             if (affix.when && isHolding(content, actor, item, id))
                 add(affix.name, affix.when.stats(value, state));
         }
@@ -453,8 +453,8 @@ function getOwnStats(content: Content, actor: Wearer): Stats {
     const known = sums.get(key);
     if (known) return known;
     const sum = copyStats(steady);
-    live.forEach(({ item, id, def, value }, index) => {
-        if (def.state) addStats(sum, def.stats?.(value, readAffixState(def, item, id)));
+    live.forEach(({ item, id, def, value, power }, index) => {
+        if (def.state) addStats(sum, def.stats?.(value, readAffixState(def, item, id), power));
         const state = holding[index];
         if (state && def.when) addStats(sum, def.when.stats(value, state));
     });

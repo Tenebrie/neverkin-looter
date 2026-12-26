@@ -28,7 +28,7 @@ it('counts what only holds sometimes for half, on top of what always holds', () 
         against: { text: '', holds: () => false, stats: (value) => ({ might: value }) },
     });
     const flat = flattenAffix(affix);
-    expect(flat.stats?.(10, {})).toEqual({ armor: 15, haste: 5, might: 5 });
+    expect(flat.stats?.(10, {}, 0)).toEqual({ armor: 15, haste: 5, might: 5 });
     expect(flat.when).toBeUndefined();
     expect(flat.against).toBeUndefined();
 });

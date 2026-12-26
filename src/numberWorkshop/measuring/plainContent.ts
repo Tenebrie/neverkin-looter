@@ -23,8 +23,10 @@ export function flattenAffix(affix: AffixDef): AffixDef {
     if (!when && !afterDodge && !against) return affix;
     return {
         ...rest,
-        stats(value, state) {
-            const sum: Partial<Record<StatName, number>> = { ...affix.stats?.(value, state) };
+        stats(value, state, power) {
+            const sum: Partial<Record<StatName, number>> = {
+                ...affix.stats?.(value, state, power),
+            };
             const lines: (StatLine | undefined)[] = [
                 when?.stats(value, state),
                 afterDodge?.stats(value),

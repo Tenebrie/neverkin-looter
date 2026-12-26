@@ -63,6 +63,42 @@ it.each(RIFT_LEVELS)(
     },
 );
 
+/** What a shop varies: the kinds of weapon, and the places where clothes are worn. */
+const listGroups = ({ weapon, wornOn }: ItemDef): string[] =>
+    weapon ? [weapon.kind] : [wornOn].flat();
+
+it.each(
+    shops.flatMap(([name, shop]) =>
+        'stock' in shop && shop.stock ? [{ name, stock: shop.stock }] : [],
+    ),
+)(
+    'has something of everything that it sells at $name, and not too much of any',
+    ({ name, stock }) => {
+        for (const level of [1, 5, 6, 10]) {
+            const groups = new Set(
+                Object.values(content.items as Record<string, ItemDef>)
+                    .filter(
+                        (def) =>
+                            !isUnique(def) && getDropWeight(def, level) > 0 && stock.sells(def),
+                    )
+                    .flatMap(listGroups),
+            );
+            for (let seed = 0; seed < 15; seed++) {
+                const world = { ...createWorld(seed), openRiftLevel: level };
+                const shelf = rollShelves(content, world, {})[name] ?? [];
+                const found = shelf.map(({ item }) => listGroups(getItemDef(content, item.kind)));
+                // What fits deer and people counts for both.
+                const seen = new Set(found.flat());
+                expect(seen.size).toBeGreaterThanOrEqual(Math.min(groups.size, stock.count));
+                for (const group of groups)
+                    expect(found.filter((one) => one.includes(group)).length).toBeLessThanOrEqual(
+                        3,
+                    );
+            }
+        }
+    },
+);
+
 it('has room for all of it with the best dressed shopkeepers, who can love something for every place', () => {
     const world = createWorld(1);
     const clothes = Object.fromEntries(

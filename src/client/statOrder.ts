@@ -57,7 +57,7 @@ export const listStats = (line: StatLine): [StatName, number][] =>
 export function listStatLines(def: AffixDef, item: Item, { id, value }: RolledAffix): StatLine[] {
     const state = readAffixState(def, item, id);
     return [
-        def.stats?.(value, state),
+        def.stats?.(value, state, 0),
         def.when?.stats(value, state),
         def.afterDodge?.stats(value),
         def.against?.stats(value),

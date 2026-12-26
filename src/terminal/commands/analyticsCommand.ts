@@ -8,7 +8,7 @@ export const analyticsCommand = defineWorldCommand({
     details: [
         'It keeps what you press, use, hit, wear and find, what you read about and where your time goes, and nothing of others but what they do to you.',
         'The file stays on the computer that runs the game, in `logs/analytics`, where the oldest go once they take 500 MB.',
-        'It ends with `analytics off`, or when the game restarts.',
+        'It goes on in a new world, as after `reset`, and ends with `analytics off`, or when the game restarts.',
     ],
     examples: ['analytics', 'analytics off'],
     args: { wanted: optional(oneOf('on or off', () => [{ value: 'on' }, { value: 'off' }])) },

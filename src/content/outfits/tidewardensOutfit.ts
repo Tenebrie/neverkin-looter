@@ -18,6 +18,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'torso',
             alt: 'A double-breasted navy-blue wool coat with two rows of brass buttons, a high collar, cream piping, small fringed brass epaulettes and big flap pockets.',
             wornModel: { name: 'uniformCoat', color: 0x24344e, trim: 0xb08d4c },
+            picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         tidewardensLanternBelt: {
             name: 'Lantern Belt',
@@ -30,6 +31,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'hands',
             alt: 'A pair of cream leather gloves with five fingers each and wide, stiff navy-blue cuffs, each with one brass button.',
             wornModel: { name: 'longGloves', color: 0xc9bfa6, trim: 0x24344e },
+            picture: { style: 'facetedFantasy', seed: 2, size: 512 },
         },
         tidewardensBreeches: {
             name: 'Breeches',
@@ -42,6 +44,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'back',
             alt: 'A navy-blue saddle pad with cream piping and a brass-edged leather saddle, with a row of small colourful square signal flags hanging on a line along its side.',
             wornModel: { name: 'signalSaddle', color: 0x24344e, trim: 0xb08d4c },
+            picture: { style: 'facetedFantasy', seed: 1, size: 512 },
         },
         tidewardensBoots: {
             name: 'Boots',

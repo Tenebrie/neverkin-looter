@@ -97,7 +97,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   fit both feet and hooves, and a two-handed weapon fills both hands.
 - **Base items come from outfits.** `defineOutfit` in one file per outfit in `content/outfits` gives
   the name, the look for the pictures and the stats of the whole outfit, which it shares out by slot,
-  see `outfits.md`. Its pieces are ordinary items, and `allOutfits.ts` lists the outfits.
+  see `outfits.md`. Its pieces are ordinary items, and `allOutfits.ts` lists the outfits. An
+  outfit from level 6 on `follows` a first one: it takes that one's stats, grown to its level, so that
+  only the first is balanced by hand.
 - **Bags are grids, and items have any shape,** holes included, turned in quarter turns. One item in
   the way of putting something down swaps with it.
 - **Item actions travel with the input,** and the client predicts them like movement, so the

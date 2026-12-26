@@ -67,7 +67,11 @@ import { isProcessAlive, takeModelLock } from './modelGuards.ts';
 // Other worktrees use the models of the main checkout, rather than download them again.
 const MODELS = join(getMainCheckout(), 'models');
 const PYTHON = join(getMainCheckout(), '.venv/bin/python');
-const env = { HF_HOME: join(MODELS, 'huggingface'), ...process.env };
+const env = {
+    HF_HOME: join(MODELS, 'huggingface'),
+    U2NET_HOME: join(MODELS, 'rembg'),
+    ...process.env,
+};
 const WORKER = resolve('scripts/itemImageWorker.py');
 /** In the main checkout, so that runs from every worktree know of each other. */
 const LOCK = join(MODELS, 'modelRun.lock');

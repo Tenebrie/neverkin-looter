@@ -141,9 +141,12 @@ Measured before anything was changed for the curve. The workshop has the current
   static deal 8% more than others like them, fire 4% more, and nature 6% less.
 - **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
   about 1% of nature.
-- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 66% and 21% of players wear them. They go in both hands and each gives as much
-  spell power as a two-handed spear, on top of its damage.
-- **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.
+- **Needles and tarot decks are within the range of other spell weapons** at level 10, since a deck takes both hands and a needle gives 2 spell power
+  instead of 5. Against the average weapon a needle adds 13 to 33%, a deck 10 to 35% for those who want spell power, and a staff up to 41%. For a Sentinel, a two-handed
+  spear adds the most, at 17 to 60%.
+- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds 2 to 14%. A whole Bartender's outfit gives 8 attack damage, and a Gala one
+  4 spell power, as a point of spell power is worth about twice as much. Weapons for attacks bring damage of their own.
+- **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.

@@ -168,6 +168,8 @@ export const EFFECT_SECONDS = {
     void: 0.7,
     // Smaller ones, for when there are many.
     burst: 0.7,
+    /** Smaller still. */
+    pop: 0.35,
     curse: 0.8,
     moonburst: 0.6,
     lightning: 0.45,
@@ -191,6 +193,8 @@ export const EFFECT_SECONDS = {
     leech: 0,
     // Someone being hit, or dying. `facing` points away from the attacker.
     impact: 0.25,
+    /** The same with a flash. */
+    blow: 0.25,
     death: 0.6,
     /** As the Bloom leaves what it lived on. */
     spores: 1.2,
@@ -269,6 +273,8 @@ export interface EffectView {
     follows?: number;
     /** The full angle, in radians. */
     arc: number;
+    /** The part of its radius from which on it is at its strongest, if any is. */
+    edge?: number;
     /** From 0 to 1. */
     progress: number;
 }

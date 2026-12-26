@@ -1,6 +1,6 @@
 import type { SkillName } from './names.ts';
 import type { Rarity } from './affixes.ts';
-import type { Area } from './area.ts';
+import type { Area, Fan } from './area.ts';
 import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -20,6 +20,8 @@ export type SimEvent =
           facing: number;
           /** How much further than usual it went, if its weapon made a difference. */
           reach?: number;
+          /** What it fired, if that goes by more than its definition, see `SkillDef.fanBy`. */
+          fan?: Fan;
           /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */
           healsWith?: DamageType;
       }

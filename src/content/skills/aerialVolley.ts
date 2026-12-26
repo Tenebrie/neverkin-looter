@@ -13,11 +13,11 @@ export const THORN_ICON =
 /** What Aerial Slam is with a weapon that shoots. */
 export const aerialVolley = definePlayerSkill({
     name: 'Aerial Volley',
-    description: ({ damage, sap }) =>
-        `Shoot a thorn that deals ${damage} damage to the first enemy in its way. Every third one bursts for ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that, and throws everyone near it up and back: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the burst.`,
+    description: ({ damage, sap, beside }) =>
+        `Shoot a thorn that deals ${damage} damage to the first enemy in its way, and ${Math.round(beside * 100)}% of that to others right next to them. Every third one bursts for ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of its damage, and throws everyone near it up and back: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the burst.`,
     icon: THORN_ICON,
     ...forBriar('basic'),
-    vfx: { cast: 'thorn', castLands: true, pose: 'quickShot' },
+    vfx: { cast: 'thorn', castLands: true, pose: 'quickShot', explosion: 'pop' },
 
     needs: 'ranged',
     scales: { damage: 'weapon' },
@@ -26,16 +26,18 @@ export const aerialVolley = definePlayerSkill({
     recovery: 0.28,
     moveFactor: CAST_PACE,
     area: { range: 9, arc: toRadians(6) },
-    values: { damage: STRIKE.damage, sap: STRIKE.sap, width: 0.3 },
+    values: { damage: STRIKE.damage, sap: STRIKE.sap, width: 0.3, beside: 0.5, radius: 1.2 },
     followUp: everyThirdIs('aerialVolleyFinish'),
     changeSelf: (self) => self.give('rhythm'),
     // Once it is on its way, it flies on without her.
     outlivesUser: true,
     async execute(ctx) {
-        const { damage, sap, width } = ctx.values;
+        const { damage, sap, width, beside, radius } = ctx.values;
         const { target } = await flyToFirst(ctx, { damage, width, seconds: THORN_FLIGHT });
         if (!target) return;
         const { landed } = await ctx.damage(target, damage, { direct: true });
         gainSap(ctx, sap, [landed]);
+        // Whoever was aimed at has had theirs.
+        void ctx.explode(target, radius, damage * beside, { spares: target });
     },
 });

@@ -1,6 +1,6 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
-import { touches } from './area.ts';
+import { spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
@@ -20,6 +20,7 @@ import {
     getIncrease,
     getMainHealing,
     getNextHit,
+    getFanNow,
     getReachNow,
     getWidening,
     getSkillMix,
@@ -77,6 +78,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly aim: Readonly<Vec2>;
     /** How far the skill's area reaches, with its user's weapon. */
     readonly range: number;
+    /** Which way each of its shots flies, from left to right: only one, unless it has a `fanBy`. */
+    readonly shots: readonly number[];
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
      * only the result of `damage` is certain. Say what it `hits` them with, if it does.
@@ -98,12 +101,13 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Damages every opponent touching a circle, or a circle around an actor, and heals every ally there,
      * the user too, by what of their damage does that. Everyone sees it. Here
      * and in `telegraph`, `variant` picks one of `SkillVfx.variants`. `buildUp` is as in `damage`.
+     * `spares` is someone whom it leaves alone, such as whoever a shot that bursts has hit already.
      */
     explode(
         center: Vec2 | Actor,
         radius: number,
         amount: number,
-        options?: { variant?: string; buildUp?: number },
+        options?: { variant?: string; buildUp?: number; spares?: Actor },
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
     /** Adds an actor, who is awake right away. */
@@ -297,6 +301,7 @@ export function createAbilities(
     const createContext = (
         ability: Ability,
         skillArea: Area,
+        shots: readonly number[],
         aim: Vec2,
         buffs: Actor['buffs'],
         types: DamageMix,
@@ -491,6 +496,7 @@ export function createAbilities(
             ),
             aim,
             range: skillArea.range,
+            shots,
             targets(hits) {
                 if (!mayAct()) return [];
                 const { position } = skillArea;
@@ -560,7 +566,7 @@ export function createAbilities(
                     isUnforeseen,
                 );
             },
-            explode(center, usual, amount, { variant, buildUp } = {}) {
+            explode(center, usual, amount, { variant, buildUp, spares } = {}) {
                 if (!mayAct()) return never();
                 const radius = usual * widening;
                 const { id, kind } = user;
@@ -578,7 +584,7 @@ export function createAbilities(
                 });
                 const position = { ...(isActor ? combat.positionOf(center, id) : center) };
                 const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
-                const targets = combat.targetsIn(user, area);
+                const targets = combat.targetsIn(user, area).filter((one) => one !== spares);
                 if (mends)
                     for (const ally of findAllies(world, content, user))
                         if (touches(area, combat.positionOf(ally, id), getRadius(content, ally)))
@@ -719,7 +725,9 @@ export function createAbilities(
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
-        const reach = getReachNow(content, { ...user, buffs }, skill, turn);
+        const before = { ...user, buffs };
+        const reach = getReachNow(content, before, skill, turn);
+        const fan = getFanNow(content, before, skill, turn);
         const types = getSkillMix(content, user, skill);
         const isAimed = ally !== undefined && ally !== id && getHealingShare(types) > 0;
         const aimedAt = isAimed
@@ -730,6 +738,7 @@ export function createAbilities(
             // Seen where it goes.
             facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
+            ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
         });
 
@@ -752,7 +761,8 @@ export function createAbilities(
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const range = area.range * reach;
         const placed = { ...area, range, position: { ...position }, facing };
-        const ctx = createContext(ability, placed, { ...aim }, buffs, types, aimedAt);
+        const shots = fan ? spreadFan(facing, fan) : [facing];
+        const ctx = createContext(ability, placed, shots, { ...aim }, buffs, types, aimedAt);
         if (used) lastUses.set(user, ability);
         running.add(ability);
         active = ability;

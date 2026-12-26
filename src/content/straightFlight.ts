@@ -28,3 +28,44 @@ export async function flyToFirst(
     }
     return { at: from ?? start, target: undefined };
 }
+
+/**
+ * All of a skill's `shots` at once, each until it hits someone. Nobody is hit by more than one of them: whoever is
+ * so close that several touch them gets the one that goes straightest at them, and the others fly on past.
+ */
+export async function flyAsFan(
+    ctx: SkillContext,
+    { damage, width, seconds }: { damage: number; width: number; seconds: number },
+): Promise<void> {
+    const start = { ...ctx.user.position };
+    const step = (ctx.range / seconds) * STEP;
+    const hits = { by: 'projectile', damage, pierces: false } as const;
+    const placeOn = (heading: number, flown: number): Vec2 => {
+        const way = toVector(heading, flown);
+        return { x: start.x + way.x, y: start.y + way.y };
+    };
+    const met = new Set<number>();
+    let flying = [...ctx.shots];
+    // Nowhere before at first, so that they meet nobody behind their user.
+    for (let flown = width, before = width; flown <= ctx.range; before = flown, flown += step) {
+        const touching = flying.flatMap((heading) => {
+            const from = placeOn(heading, before);
+            return ctx
+                .opponents(placeOn(heading, flown), width, { from, hits })
+                .filter(({ id }) => !met.has(id))
+                .map((target) => {
+                    const [x, y] = [target.position.x - start.x, target.position.y - start.y];
+                    const aside = Math.abs(x * Math.sin(heading) - y * Math.cos(heading));
+                    return { heading, target, aside };
+                });
+        });
+        for (const { heading, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
+            if (met.has(target.id) || !flying.includes(heading)) continue;
+            met.add(target.id);
+            flying = flying.filter((other) => other !== heading);
+            void ctx.damage(target, damage, { direct: true });
+        }
+        if (flying.length === 0 || ctx.hasReachedAlly()) return;
+        await ctx.wait(STEP);
+    }
+}

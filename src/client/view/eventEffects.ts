@@ -1,4 +1,5 @@
 import { getRadius } from '../../sim/actorStats.ts';
+import { spreadFan } from '../../sim/area.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
@@ -27,6 +28,8 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     style: EffectStyle;
     facing?: number;
     arc?: number;
+    /** See `SkillVfx.castEdge`. */
+    edge?: number;
     /** An actor to move along with, and for how many ticks. */
     follow?: { actor: number; ticks: number };
     /** Who does it, by id. */
@@ -50,7 +53,7 @@ export function describeEventEffects(
         case 'skill':
             return describeSkill(content, event, actors);
         case 'hit':
-            return describeHit(event, actors, hits);
+            return describeHit(content, event, actors, hits);
         case 'heal': {
             const target = actors.get(event.target);
             const theme = content.damageTypes?.[event.damageType].theme;
@@ -142,7 +145,7 @@ export function describeEventEffects(
 
 function describeSkill(
     content: Content,
-    { actor, kind, skill, position, facing, reach = 1, healsWith }: EventOf<'skill'>,
+    { actor, kind, skill, position, facing, reach = 1, fan, healsWith }: EventOf<'skill'>,
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
@@ -160,19 +163,18 @@ function describeSkill(
         const follow = { actor, ticks: toTicks(recovery) };
         const user = actors.get(actor);
         const height = user && getActorDef(content, user).model?.height;
-        const fan = vfx.castFan ?? [theme];
-        const apart = fan.length > 1 ? area.arc / (fan.length - 1) : 0;
         const cast = {
             ...shared,
             style: vfx.cast,
             user: actor,
+            ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         };
-        for (const [index, colors] of fan.entries()) {
-            const aside = (index - (fan.length - 1) / 2) * apart;
-            effects.push({ ...cast, theme: colors, facing: facing + aside });
-        }
+        const { castFan = [theme] } = vfx;
+        const shots = spreadFan(facing, fan ?? { shots: castFan.length, arc: area.arc });
+        for (const [index, heading] of shots.entries())
+            effects.push({ ...cast, theme: castFan[index] ?? theme, facing: heading });
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {
@@ -183,7 +185,8 @@ function describeSkill(
 }
 
 function describeHit(
-    { target, critical }: EventOf<'hit'>,
+    content: Content,
+    { source, target, critical, cause }: EventOf<'hit'>,
     actors: ActorsById,
     hits: RecentHits,
 ): NewEffect[] {
@@ -191,6 +194,13 @@ function describeHit(
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
     const facing = hits.directionOf(target);
+    const hitter = actors.get(source);
+    // What strikes by itself doesn't look like what they are doing meanwhile.
+    const skill = cause === undefined ? hitter?.action?.skill : undefined;
+    if (hitter && skill !== undefined) {
+        const { impact, theme } = getSkillVfx(content, skill, hitter.kind, '', hitter);
+        if (impact) return [{ style: impact, theme, position, facing, radius }];
+    }
     return [{ style: 'impact', theme: HIT_THEME, position, facing, radius }];
 }
 

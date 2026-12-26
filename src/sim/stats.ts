@@ -1,5 +1,6 @@
 import type { BuffName, SkillName } from './names.ts';
 import type { TargetState } from './affixes.ts';
+import type { Fan } from './area.ts';
 import {
     describeHealth,
     findAffixDef,
@@ -716,15 +717,31 @@ const LINE = 0.35;
 export const getWidening = ({ areaOfEffect }: Pick<Stats, 'areaOfEffect'>): number =>
     Math.sqrt(Math.max(0, 1 + areaOfEffect));
 
+const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
+    stacksOf: (buff: string) => buffs[buff]?.stacks ?? 0,
+});
+
 /** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
 export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
     const def = getSkillDef(content, skill);
     const widening = def.area.arc > LINE ? getWidening(getStats(content, actor)) : 1;
     const byWeapon = getReach(content, actor, skill, turn) * widening;
     if (!def.reachBy) return byWeapon;
-    const stacksOf = (buff: string) => actor.buffs[buff]?.stacks ?? 0;
-    return byWeapon * def.reachBy(getSkillValues(content, actor, skill, 0.5, turn), { stacksOf });
+    const values = getSkillValues(content, actor, skill, 0.5, turn);
+    return byWeapon * def.reachBy(values, countStacks(actor));
 }
+
+/** What a skill fires right now, if that is more than one shot, see `SkillDef.fanBy`. */
+export const getFanNow = (
+    content: Content,
+    actor: Actor,
+    skill: SkillName,
+    turn = 0,
+): Fan | undefined =>
+    getSkillDef(content, skill).fanBy?.(
+        getSkillValues(content, actor, skill, 0.5, turn),
+        countStacks(actor),
+    );
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
 

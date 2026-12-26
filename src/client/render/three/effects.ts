@@ -32,7 +32,7 @@ import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
 import { createBoop, createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
-import { createImpact } from './effects/impactEffect.ts';
+import { createBlow, createImpact } from './effects/impactEffect.ts';
 import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
@@ -47,6 +47,7 @@ import {
     createTwins,
 } from './effects/modifierMarks.ts';
 import { createNova } from './effects/novaEffect.ts';
+import { createPop } from './effects/popEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
 import { createQuills, createQuillShot } from './effects/quillEffects.ts';
 import { createOrb } from './effects/orbEffect.ts';
@@ -125,6 +126,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         fire: createExplosion(stage, fire),
         void: createExplosion(stage, crystal),
         burst: createExplosion(stage, burst),
+        pop: createPop(stage),
         curse: createExplosion(stage, curse),
         moonburst: createExplosion(stage, moonburst),
         orb: createOrb(stage),
@@ -175,6 +177,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         mend: createMend(stage),
         leech: createLeech(stage),
         impact: createImpact(stage),
+        blow: createBlow(stage),
         death: createDeath(stage),
         slam: createSlam(stage),
         warp: createWarp(stage),

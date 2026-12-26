@@ -33,7 +33,7 @@ it('has variations that exist, need another weapon, and belong to one skill each
 /** A Sentinel with this in both hands, and what happens as she uses her skills. */
 function setup(kind: string, body = 'cervitaur', offHand = kind) {
     // Numbers of its own, so that balance changes don't matter here.
-    const values = { damage: 1, sap: 1, width: 0.3 };
+    const values = { damage: 1, sap: 1, width: 0.3, beside: 0.5, radius: 1.2 };
     const fixed = {
         ...content,
         skills: { ...content.skills, aerialVolley: { ...aerialVolley, values } },

@@ -334,3 +334,66 @@ describe('someone thrown into the air', () => {
         expect(watch(90, {})).toBeLessThan(0.1);
     });
 });
+
+describe('hits and shots', () => {
+    const skill = (vfx: SkillVfx): SkillDef => ({
+        ...{ vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 0.1 } },
+        execute() {},
+    });
+    const skills = {
+        poke: skill({ cast: 'thrust' }),
+        bash: skill({ cast: 'slash', castEdge: 0.7, impact: 'blow' }),
+        volley: skill({ cast: 'thorn', castLands: true }),
+    };
+    const createFight = () => {
+        const world = createWorld();
+        const [hero, dummy] = [
+            spawnActor(world, content, 'hero', origin),
+            spawnActor(world, content, 'dummy', { x: 2, y: 0 }),
+        ];
+        const builder = createViewBuilder({ ...content, skills });
+        const look = (time: number) => builder.view(world.actors, origin, time).effects;
+        look(0);
+        const hit = {
+            source: hero.id,
+            target: dummy.id,
+            amount: 1,
+            damageType: 'physical',
+        } as const;
+        return { hero, builder, look, hit };
+    };
+
+    it('flash on whoever is hit if the skill says so, but not for what strikes by itself', () => {
+        const styleOf = (name: keyof typeof skills, cause?: 'strike') => {
+            const { hero, builder, look, hit } = createFight();
+            hero.action = { skill: name, elapsed: 1, executed: true, aim: { x: 1, y: 0 } };
+            builder.record([{ type: 'hit', ...hit, ...(cause && { cause }) }], 0);
+            return look(1).map(({ style }) => style);
+        };
+        expect(styleOf('poke')).toEqual(['impact']);
+        expect(styleOf('bash')).toEqual(['blow']);
+        expect(styleOf('bash', 'strike')).toEqual(['impact']);
+    });
+
+    it('show each shot of a fan, and end only the one that hits', () => {
+        const { hero, builder, look, hit } = createFight();
+        const { id: actor, kind, position } = hero;
+        const fan = { shots: 3, arc: 1 };
+        builder.record(
+            [{ type: 'skill', actor, kind, skill: 'volley', position, facing: 0, fan }],
+            0,
+        );
+        expect(look(1).map(({ facing }) => facing)).toEqual([-0.5, 0, 0.5]);
+        // As far as the dummy, where all three are still close to it.
+        builder.record([{ type: 'hit', ...hit }], 4);
+        const left = look(4).filter(({ style }) => style === 'thorn');
+        expect(left.map(({ facing }) => facing)).toEqual([-0.5, 0.5]);
+    });
+
+    it('show where a slash is at its strongest', () => {
+        const { hero, builder, look } = createFight();
+        const { id: actor, kind, position } = hero;
+        builder.record([{ type: 'skill', actor, kind, skill: 'bash', position, facing: 0 }], 0);
+        expect(look(1)).toMatchObject([{ style: 'slash', edge: 0.7 }]);
+    });
+});

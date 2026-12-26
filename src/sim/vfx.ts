@@ -128,6 +128,8 @@ export interface SkillVfx {
         | 'thrownCard';
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
+    /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */
+    castEdge?: number;
     /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
     castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
@@ -138,6 +140,8 @@ export interface SkillVfx {
     beat?: number;
     /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
     strike?: SkillStrike;
+    /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
+    impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
     ghosts?: boolean;
     /** What the user's body does while it winds up and recovers. */
@@ -146,6 +150,8 @@ export interface SkillVfx {
         | 'fire'
         | 'void'
         | 'burst'
+        /** A small one, for what goes off all the time. */
+        | 'pop'
         | 'curse'
         | 'moonburst'
         | 'bloom'

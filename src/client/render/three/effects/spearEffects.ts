@@ -115,20 +115,25 @@ export const createSpearThrow =
         };
     };
 
-/** A thorn shot from a weapon: a flash where it leaves, and a thin streak that sheds a few leaves. */
+/**
+ * A thorn shot from a weapon: a flash where it leaves, and a thin streak that sheds a few leaves. Those of a fan share
+ * one flash between them.
+ */
 export const createThorn =
     (stage: Stage): Effect =>
-    (effect) => {
+    (effect, { share }) => {
         const { position, facing, radius, theme, height = 1.8 } = effect;
+        // One of so many, as `share` goes by the root of that.
+        const part = share ** 2;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         // Where a weapon ends that is held out ahead.
         const [ahead, high] = [height * 0.5, height * 0.7];
         const muzzle = { x: position.x + x * ahead, y: position.y + z * ahead };
-        stage.flash({ theme, position: muzzle }, 14, 0.1, 5);
+        stage.flash({ theme, position: muzzle }, 14 * part, 0.1, 5);
         stage.burst(
             'sparks',
-            9,
+            Math.ceil(9 * part),
             { position: muzzle, facing },
             {
                 speed: [3, 10],
@@ -151,7 +156,10 @@ export const createThorn =
             stage.glows.add([...at, 0.45], rgb(theme.main, 0.9));
             if (progress < 0.18) {
                 const left = 1 - progress / 0.18;
-                stage.glows.add([muzzle.x, high, muzzle.y, 0.9 * left], rgb(theme.hot, left));
+                stage.glows.add(
+                    [muzzle.x, high, muzzle.y, 0.9 * left],
+                    rgb(theme.hot, left * part),
+                );
             }
             for (let i = leaves(seconds); i > 0; i--)
                 stage.particles.emit('shards', {

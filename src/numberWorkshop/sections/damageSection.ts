@@ -23,8 +23,8 @@ const STRETCH_NAMES: Readonly<Record<Stretch, string>> = {
 };
 const BAND_NAME = `Fine: half to ${BAND.most}× of it`;
 
-const toPoint = (level: number, { low, typical, high }: Spread) => ({
-    ...{ level, value: typical },
+const toPoint = (level: number, { low, typical, high, most }: Spread) => ({
+    ...{ level, value: typical, luckiest: most },
     range: { low, high },
 });
 

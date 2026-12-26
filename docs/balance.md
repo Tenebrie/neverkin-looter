@@ -62,7 +62,22 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `le
 
 ## Where the game was on 2026-12-26
 
-FINDINGS
+Measured before anything was changed for the curve. The workshop has the current numbers.
+
+- **At level 1 everyone deals too much against one enemy,** but within the band: the Dancer 1.2×, the Sentinel 1.9× and the Hexdealer
+  2.4×. Against five enemies the first two stay in it, and the Hexdealer is at 9×.
+- **By level 10 most are above the band.** Against one enemy it is 2.5× to 7.6×. Against five it is up to 33× for a
+  Hexdealer who wants spell power.
+- **Two things that aren't on the curve cause most of the growth:** a second weapon, which makes attacks 30% faster, and "of
+  the Sidestep", which rolls on five slots and multiplies with itself. Counted for half that is 1.8×, and just after a dodge 3×.
+- **From about level 20 on everyone falls behind,** down to 0.2× to 0.5× at level 50. No affix gives attack damage or
+  spell power, so once someone has the best bases, neither grows any more. Affixes that count in points only keep up with levels.
+- **Attack damage and spell power aren't worth the same.** Outfits have 3 of one or 10 of the other. So spell power is the better
+  choice for the Sentinel and the Hexdealer.
+- **Staying alive starts out right,** at 10 to 14 s. It rises to 15 to 20 s with the first gear, and falls below 10 s between levels 16 and
+  25, as health grows far more slowly than it should.
+- **A rift gives about 30 items at every level,** of which a player wears 6 to 8 after the first, and about one from
+  level 10 on. Rares go from 1 to 15 of them.
 
 ## Open questions
 

@@ -1,2 +1,12 @@
+dist/
+test-results/
+playwright-report/
+package-lock.json
+logs/
+.venv/
+/public/models/
+
+# Written by Backlog.md.
+backlog/
 # Written by `npm run numbers`, one player or rift to a line.
 src/numberWorkshop/measured.json

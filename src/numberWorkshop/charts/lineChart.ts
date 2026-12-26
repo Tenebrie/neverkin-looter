@@ -17,6 +17,8 @@ export interface LinePoint {
     value: number;
     /** Where most of what was measured is, around it. */
     range?: { low: number; high: number };
+    /** The most that anyone had, which only the table says. */
+    luckiest?: number;
 }
 
 export interface ChartLine {
@@ -219,7 +221,13 @@ export function makeLineChart({
         head: ['Level', ...lines.map(({ name }) => name), ...(ideal ? [ideal.name] : [])],
         rows: levels.map((level, index) => [
             `${level}`,
-            ...lines.map(({ points }) => (points[index] ? describe(points[index]) : '')),
+            ...lines.map(({ points }) => {
+                const here = points[index];
+                if (!here) return '';
+                const { luckiest } = here;
+                const best = luckiest === undefined ? '' : `, luckiest ${format(luckiest)}`;
+                return describe(here) + best;
+            }),
             ...(ideal ? [format(ideal.at(level))] : []),
         ]),
     };

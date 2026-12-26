@@ -15,8 +15,11 @@ export interface EditMode {
     /** Whether a text or note is being written, so that every key goes there. */
     readonly isTyping: boolean;
     toggle(): void;
-    /** Shows the edits, once the server is known to be one for development. Can be called again. */
-    allow(): void;
+    /**
+     * Shows the edits, once the server is known to be one for development. Those made in another `game`, such as
+     * before the last reload of the server, are forgotten. Can be called again.
+     */
+    allow(game?: string): void;
     /** The edits as lines of text. */
     list(): string[];
     /** Takes the last change back, and says which that was. */
@@ -401,7 +404,8 @@ export function createEditMode(
             return typing !== undefined;
         },
         toggle,
-        allow() {
+        allow(game) {
+            if (game !== undefined) log.keepOnlyFor(game);
             if (isAllowed) return;
             isAllowed = true;
             refresh();

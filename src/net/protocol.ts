@@ -166,10 +166,12 @@ export type ServerMessage =
     | { type: 'reportSaved'; name: string | null }
     /**
      * The server takes commands from the terminal. `builds` are the branches that the game can be switched
-     * to, if it can, and `saves` those of saved games. Either comes when it is known or has changed.
+     * to, if it can, and `saves` those of saved games. Either comes when it is known or has changed. `game` comes
+     * first, and is another one whenever a different game is played, see `TerminalAccess`.
      */
     | {
           type: 'terminal';
+          game?: string;
           builds?: readonly { name: string; committedAt?: number }[];
           saves?: readonly string[];
       }

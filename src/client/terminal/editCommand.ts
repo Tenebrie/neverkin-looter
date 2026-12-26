@@ -13,7 +13,7 @@ export const createEditCommand = (getEditMode: () => EditCommands) =>
             'Click a text to rewrite it, and Shift+click anything to pin a note to it.',
             'Numbers and keys in a text come from the rules: they can be moved or deleted, not changed.',
             'Shift+Enter starts a new line. Emptying a text removes it, and --undo brings it back.',
-            'The edits stay in this browser, also after a reload, and go with every report.',
+            'The edits stay in this browser and go with every report, until the server reloads or another branch is played.',
             '--list prints them, --undo takes the last one back, --clear removes all.',
         ],
         examples: ['edit', 'edit --list', 'edit --undo', 'edit --clear'],

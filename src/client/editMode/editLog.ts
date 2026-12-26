@@ -39,6 +39,8 @@ export type Edit = TextEdit | NoteEdit;
 type Change = Edit | { type: Edit['type']; id: string; isRemoved: true };
 
 const STORED_AS = 'entailorment-edits';
+/** What was played when they were made. */
+const GAME_STORED_AS = 'entailorment-edits-game';
 
 /** How edits were stored at first: only the words around the values, all of which stayed. */
 interface OldTextEdit extends Omit<TextEdit, 'was' | 'now'> {
@@ -71,7 +73,7 @@ export function describeEdit(edit: Edit): string {
 }
 
 /**
- * The edits made in the game, kept in `storage` so that they survive a reload. It remembers every
+ * The edits made in the game, kept in `storage` so that they survive a reload of the page. It remembers every
  * change, so that they can be taken back one by one. `onChange` hears of each.
  */
 export function createEditLog(
@@ -91,6 +93,7 @@ export function createEditLog(
     };
     const keyOf = ({ type, id }: Pick<Change, 'type' | 'id'>) => `${type} ${id}`;
     let changes = load();
+    let game = storage.getItem(GAME_STORED_AS);
     let current = new Map<string, Edit>();
     const apply = () => {
         current = new Map();
@@ -138,6 +141,15 @@ export function createEditLog(
             return before ?? current.get(keyOf(last));
         },
         clear(): void {
+            changes = [];
+            save();
+        },
+        /** Forgets all edits that were made in another game than this one. */
+        keepOnlyFor(now: string): void {
+            if (now === game) return;
+            game = now;
+            storage.setItem(GAME_STORED_AS, now);
+            if (changes.length === 0) return;
             changes = [];
             save();
         },

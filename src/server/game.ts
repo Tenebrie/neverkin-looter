@@ -98,6 +98,8 @@ export interface Game {
 
 /** Lets players change the world with commands. For development only. */
 export interface TerminalAccess {
+    /** What is played. Edits to its texts are forgotten once it is another one. */
+    game?: string;
     /** Lets them switch to another commit. */
     builds?: BuildSwitch;
 }
@@ -645,7 +647,8 @@ export function createGame(
     /** Tells a client that it can use the terminal. */
     const offerTerminal = (player: Player) => {
         if (!terminal) return;
-        sendJson(player, { type: 'terminal' });
+        const { game } = terminal;
+        sendJson(player, { type: 'terminal', ...(game !== undefined && { game }) });
         offerSaves(player);
         listBuilds(player, terminal.builds).catch((error: unknown) =>
             console.warn('Could not list what to play:', error),

@@ -78,21 +78,27 @@ function getCommit(): string | undefined {
     }
 }
 
+const commit = getCommit();
 const stats = createStatsLog('logs/stats.jsonl');
-const reports = createReportLog('logs/reports', stats.note, undefined, getCommit());
+const reports = createReportLog('logs/reports', stats.note, undefined, commit);
 const soundVotes = createSoundVoteLog('logs/soundVotes.jsonl');
 const monitor = {
     ...stats,
     saveReport: reports.saveReport,
     ...soundVotes,
-    analytics: createAnalyticsLog('logs/analytics', getCommit()),
+    analytics: createAnalyticsLog('logs/analytics', commit),
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
 const takesCommands = process.argv.includes('--terminal');
 // `npm run play` can also switch to other commits when it is asked to.
 const canSwitch = takesCommands && process.argv.includes('--can-switch');
 const builds = canSwitch && createBuildSwitch(toChannel(), () => game.announceRestart());
-const terminal = takesCommands ? { ...(builds && { builds }) } : undefined;
+// Under `npm run dev` the server starts again with every change of the code, which is still the same game. A plus for
+// changed files comes and goes with that.
+const playing = canSwitch ? `${commit} ${Date.now()}` : commit?.replace('+', '');
+const terminal = takesCommands
+    ? { ...(builds && { builds }), ...(playing !== undefined && { game: playing }) }
+    : undefined;
 // Whoever plays a reported world takes over someone in it, rather than choosing a character.
 const playerKind = saved ? 'player' : undefined;
 const game: Game = createGame(played, playerKind, Date.now, {}, monitor, saved, terminal, save);

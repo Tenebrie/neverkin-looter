@@ -35,6 +35,26 @@ it('keeps edits over a reload', () => {
     expect(load().getNote(place.where)?.note).toBe('smaller');
 });
 
+it('forgets edits once another game is played, but not over a reload of the page', () => {
+    const log = load();
+    log.keepOnlyFor('first');
+    log.set(note);
+    const again = load();
+    again.keepOnlyFor('first');
+    expect(again.list()).toEqual([note]);
+    const next = load();
+    next.keepOnlyFor('second');
+    expect(next.list()).toEqual([]);
+    expect(load().list()).toEqual([]);
+});
+
+it('forgets edits from before it was known what they were made in', () => {
+    const log = load();
+    log.set(note);
+    log.keepOnlyFor('first');
+    expect(log.list()).toEqual([]);
+});
+
 it('has one edit for a text that is edited again, and takes changes back one by one', () => {
     const log = load();
     log.set(text('Hurts ', 0));

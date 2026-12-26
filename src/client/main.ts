@@ -903,7 +903,7 @@ function runFrame(time: number) {
         const isGiven = session.character === undefined && !session.isBack;
         if (isGiven && wanted !== undefined && wanted !== player.kind) session.chooseClass(wanted);
     }
-    if (session.terminal) editMode.allow();
+    if (session.terminal) editMode.allow(session.terminal.game);
     const gap = Math.max(0, time - lastTime) / 1000;
     // Don't make up for a stall. The server would have to work through all those late inputs.
     const elapsed = paused || gap > STALL_SECONDS ? 0 : gap * session.speed;

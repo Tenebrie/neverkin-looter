@@ -99,7 +99,7 @@ export interface Session {
     voteOnSound(sound: string, opinion: SoundOpinion): void;
     /** What the terminal can do here. Undefined if the server takes no commands. */
     readonly terminal:
-        Pick<Extract<ServerMessage, { type: 'terminal' }>, 'builds' | 'saves'> | undefined;
+        Pick<Extract<ServerMessage, { type: 'terminal' }>, 'game' | 'builds' | 'saves'> | undefined;
     /** Which of our browser's windows the server takes us for, once it is sure, see `identify`. */
     readonly window: number | undefined;
     /** Whether we go on with a character that was played before. */

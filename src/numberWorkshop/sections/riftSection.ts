@@ -6,7 +6,7 @@ import { makeBarChart, makeStackChart } from '../charts/barCharts.ts';
 import { formatAmount, formatTimes } from '../charts/chartParts.ts';
 import { makeLineChart } from '../charts/lineChart.ts';
 import { BUILD_NAMES, BUILDS, IDEAL_MOB } from '../expectedCurve.ts';
-import { getRiftsForLevel, getRiftsUntil } from '../levelPace.ts';
+import { getRiftsForLevel, getRiftsUntil } from '../../content/levelPace.ts';
 import type { NumbersView } from './sectionParts.ts';
 import { BUILD_COLORS, findPlayer, isShown, ONLY_COLOR } from './sectionParts.ts';
 

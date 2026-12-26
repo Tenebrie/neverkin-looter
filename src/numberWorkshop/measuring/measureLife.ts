@@ -7,7 +7,7 @@ import { getAttackDamage, getStats, getWeaponSpeed } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { Build, EnemyCount } from '../expectedCurve.ts';
-import { getLevelAfter } from '../levelPace.ts';
+import { getLevelAfter } from '../../content/levelPace.ts';
 import type { FightDamage, GearStat } from '../measurements.ts';
 import { runBasicFight } from './basicFight.ts';
 import { getSecondsToDie, setLevel, wearBest } from './gearedPlayer.ts';

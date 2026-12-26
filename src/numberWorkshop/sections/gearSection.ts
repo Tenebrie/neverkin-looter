@@ -8,7 +8,7 @@ import { makeFigure, makeLegend } from '../charts/chartParts.ts';
 import { makeLineChart } from '../charts/lineChart.ts';
 import type { Build } from '../expectedCurve.ts';
 import { BUILD_NAMES, BUILDS, getExpected, IDEAL_PLAYER } from '../expectedCurve.ts';
-import { getRiftsForLevel } from '../levelPace.ts';
+import { getRiftsForLevel } from '../../content/levelPace.ts';
 import type { GearAtLevel, GearStat } from '../measurements.ts';
 import type { NumbersView } from './sectionParts.ts';
 import { BUILD_COLORS, findPlayer, isShown } from './sectionParts.ts';

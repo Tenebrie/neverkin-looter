@@ -1,7 +1,7 @@
 import type { AffixDef } from '../../sim/affixes.ts';
 import type { ActorDef, Content } from '../../sim/content.ts';
 import type { StatLine, StatName } from '../../sim/stats.ts';
-import { getRiftsForLevel } from '../levelPace.ts';
+import { getRiftsForLevel } from '../../content/levelPace.ts';
 
 // The game with what would make measuring it hard to follow taken out of it. All other rules stay.
 

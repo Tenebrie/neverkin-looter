@@ -75,7 +75,7 @@ enemy who stands still, with the gear a class starts with. **A builder is 1×.**
 ## How it is measured
 
 `npm run numbers` plays it through and writes `src/numberWorkshop/measured.json`, which the number workshop draws
-next to the curve. The goals above are code there, in `expectedCurve.ts` and `levelPace.ts`.
+next to the curve. The goals above are code there, in `expectedCurve.ts` and `src/content/levelPace.ts`.
 
 - **Fights:** a player stands 2.6 m from one or five enemies that never fall, and uses only their builder and spender. They
   spend once the resource is full, until it is empty. Bleeding and the like count.
@@ -117,7 +117,6 @@ For the user to decide:
 - **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
   fill, and her Stitch is about tying enemies together.
 - **How high may the best second and the best five go?** They are measured, but have no goal.
-- **What is the highest level for players?** It is 3 today, and rifts go to 10.
 
 Missing from the measurements:
 

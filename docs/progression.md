@@ -69,13 +69,11 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
 - **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
   measured.
 
-The table of experience still has its first guess, below, and ends at level 3.
-
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
-- **The first level is quick:** level 2 comes a few rooms into the first rift, after about 30% of it.
-  Level 3 takes about 80% of a rift more, so it comes early in the second. Players' own highest is 3 for now.
+- **Players' highest level is 10,** as for rifts (the user, 2026-12-26). The table follows from the pace above, as every
+  rift gives about 1,000 experience.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** a class starts without its last two. The one on E comes at level 2, the one on R at 3.

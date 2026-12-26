@@ -36,3 +36,6 @@ On the branch `ability-effects`, for the user to try:
 - **The ground slam:** chunks of stone and dirt, dust, and pieces of its element that burst out in curves with their own trails.
 
 Next: roots and thorns, which are solid cones, and the circle that Sapflow leaves on the ground.
+
+**An idea for later:** the chunks of a slam match the floor, such as splinters on the docks and tiles in Wetfield. The user is fine with
+stone and dirt everywhere for now.

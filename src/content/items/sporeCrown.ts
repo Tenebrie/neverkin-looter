@@ -31,6 +31,7 @@ export const sporeCrown = defineItem({
     types: { nature: 0.3 },
     effect: 'Enemies that die poisoned burst into spores. Everyone near them catches half their poison.',
     flavor: 'A paper party crown, forgotten in a damp cellar for thirteen years. Something grew fond of it.',
+    hint: 'Something grew where a hat used to be.',
     react: {
         kill(ctx, { target, had }) {
             const poison = had['poisoned']?.stacks ?? 0;

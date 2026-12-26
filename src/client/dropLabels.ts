@@ -6,6 +6,7 @@ import type { Content } from '../sim/content.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { isGroundAt, markAsAbout, markAsGround, ONLY_CLICKS, PANEL_SELECTOR } from './elements.ts';
+import { createMissingMark } from './missingMark.ts';
 import type { ItemTooltip } from './itemTooltip.ts';
 
 export interface DropLabel {
@@ -16,6 +17,8 @@ export interface DropLabel {
     rarity: ShownRarity;
     /** Its name has a colour of its own, as uniques have. */
     isUnique: boolean;
+    /** Whether the player's collection lacks it. */
+    isMissing: boolean;
     /** It is a unique that nobody has discovered yet, see `ItemDrop.unidentified`. */
     unidentified?: ItemDrop['unidentified'];
     /** The window position of its bottom centre. */
@@ -169,12 +172,13 @@ export function createDropLabels(
                     layer.append(element);
                     elements.set(id, element);
                 }
-                const shown = owner === undefined ? text : `${text}\n${owner}`;
+                const shown = `${text}\n${owner ?? ''}\n${label.isMissing}`;
                 if (element.dataset.shown !== shown) {
                     element.dataset.shown = shown;
                     if (label.unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', label.item.kind);
                     element.textContent = text;
+                    if (label.isMissing) element.prepend(createMissingMark());
                     if (owner !== undefined) {
                         const whose = document.createElement('span');
                         whose.className = 'owner';
@@ -259,6 +263,7 @@ export function createDropLabels(
                     corner: getCorner(),
                     ...(wearer && { wearer }),
                     getWearer: () => lastWearer,
+                    isMissing: hovered.label.isMissing,
                     ...(hovered.label.unidentified && { unidentified: hovered.label.unidentified }),
                 };
             // What it was pinned for is gone, such as picked up.

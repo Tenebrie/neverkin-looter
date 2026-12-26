@@ -1,7 +1,8 @@
 # The collection
 
-A design that the user and the lead developer agreed on (2026-12-26). Not built yet. The idea is the user's, after the big
-logbook of Monster Train 2: a large goal to fill in over a long time.
+A design that the user and the lead developer agreed on (2026-12-26). Its first part is built: handing in, the list, rewards,
+marks on drops, and the tiers at the riftstone. The idea is the user's, after the big logbook of Monster Train 2: a large
+goal to fill in over a long time.
 
 ## How it works
 
@@ -12,6 +13,7 @@ logbook of Monster Train 2: a large goal to fill in over a long time.
 - **All characters of a player share one collection,** as they share the storage.
 - **Drops that are still missing have a small mark.**
 - **Rewards are scrap and looks, never stats,** or else collecting would be a duty. Milestones may give special looks.
+  So far all of them are scrap, as placeholders, in `src/content/collectionTable.ts`.
 - **Uniques are used up like anything else,** and have rewards of their own, a good one for each. A unique is outclassed
   sooner or later, until the endgame, where duplicates are common.
 
@@ -21,15 +23,32 @@ logbook of Monster Train 2: a large goal to fill in over a long time.
   rarely, as it is rolled once more (`rollPlanned`). So a player with characters of both bodies finishes outfits sooner,
   and choosing what drops will help everyone else.
 - **An outfit has two rewards:** a small one for all the pieces that one body wears, and the large one for all of it.
+- **Only what is in the bag can be handed in,** never what is worn. Anything rare or better, and any unique, is asked about
+  once more.
 
 ## Opening rifts
 
 The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. Each shows how much of what drops there has
-been collected, as a bar. It opens the highest level of the tier that is unlocked, and a small slider with five steps goes
+been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. It opens the highest level of the tier that is unlocked, and a small slider with five steps goes
 lower. The rules and the scaling of rifts stay as they are.
 
 This fits what drops where: of the 107 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
 other 19 drop anywhere: all 12 uniques, which have a track of their own, and 7 plain ones.
+
+## How long it takes
+
+Measured with `npm run collection:pace` (2026-12-26), for someone who plays alone with one character and hands in
+everything new. They open every level of a tier once, and then its highest. What shops and the gambler sell isn't counted.
+
+| One character         | Rifts | 50%     | 90%      | 100%     |
+| --------------------- | ----- | ------- | -------- | -------- |
+| Sentinel, a cervitaur | 1–5   | 2 rifts | 17 rifts | 58 rifts |
+|                       | 6–10  | 2 rifts | 13 rifts | 56 rifts |
+| Dancer, a human       | 1–5   | 2 rifts | 18 rifts | 57 rifts |
+|                       | 6–10  | 2 rifts | 15 rifts | 62 rifts |
+
+Half of a tier comes almost by itself, and the last few pieces take most of the time. A given unique drops about
+once in 40 rifts. High Horse never does for someone with two legs, as bosses only give uniques that the finder can wear.
 
 ## The last few pieces
 
@@ -47,6 +66,6 @@ item is more likely to drop in it. The user hasn't thought this through yet. Ide
 
 ## To decide
 
-- Which tier the 7 plain pieces count for that drop anywhere. The lead developer suggests rifts 1 to 5.
+- How those whose characters all have two legs get High Horse, other than from the gambler.
 - What uniques and milestones give.
 - Whether one mannequin at the tailor's shows the latest finished outfit. One for each would be far too many.

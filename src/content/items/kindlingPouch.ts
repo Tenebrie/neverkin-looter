@@ -28,6 +28,7 @@ export const kindlingPouch = defineItem({
     types: { fire: 0.3 },
     effect: 'Enemies that die burning go up in flames. The hotter they burned, the more fire damage around them, and the farther it reaches.',
     flavor: 'Whatever goes in comes out warmer. Its last owner learned this about their keys.',
+    hint: 'Some fires don’t end with whoever they started on.',
     react: {
         kill(ctx, { target, had }) {
             const burning = getHarmLeft(had['burning']);

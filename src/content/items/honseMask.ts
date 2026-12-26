@@ -20,4 +20,5 @@ export const honseMask = defineItem({
     turnsInto: 'honse',
     effect: 'You is honse',
     flavor: 'Honse is you',
+    hint: 'You is not ready.',
 });

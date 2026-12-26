@@ -27,6 +27,7 @@ import {
     readCharacter,
     readClass,
     readClothes,
+    readCollection,
     readLocker,
     readWorld,
 } from './saveFormat.ts';
@@ -47,6 +48,8 @@ interface Person {
     /** What shopkeepers wear for them, and the part of it that isn't in the game, as with the locker. */
     clothes: Json[];
     waitingClothes: Json[];
+    /** What they have handed in, if anything, with parts of it that this version doesn't know. */
+    collection?: JsonRecord;
     /** What else the file says about the player. */
     extra?: JsonRecord;
 }
@@ -109,18 +112,23 @@ export function createGameRecord(
                 locker: true,
                 scrap: true,
                 clothes: true,
+                collection: true,
             } as const;
             const extra = toJson(getExtra(player, parts));
-            const { locker = [], scrap = 0, clothes = [] } = player;
+            const { locker = [], scrap = 0, clothes = [], collection } = player;
+            const isCollection = readCollection(collection) !== undefined;
             if (!Array.isArray(locker)) leftOver.push({ key: player.key as string, locker });
             if (!isScrap(scrap)) leftOver.push({ key: player.key as string, scrap });
             if (!Array.isArray(clothes)) leftOver.push({ key: player.key as string, clothes });
+            if (collection !== undefined && !isCollection)
+                leftOver.push({ key: player.key as string, collection });
             identify(characters, createId);
             people.set(player.key as string, {
                 ...createPerson(characters),
                 ...(Array.isArray(locker) && { locker }),
                 ...(isScrap(scrap) && { scrap }),
                 ...(Array.isArray(clothes) && { clothes }),
+                ...(isCollection && { collection: collection as JsonRecord }),
                 extra,
             });
         }
@@ -219,7 +227,9 @@ export function createGameRecord(
             person.waiting = unread;
             const { read: clothes, unread: odd } = readClothes(person.clothes);
             person.waitingClothes = odd;
-            return { locker: read, scrap: person.scrap, clothes };
+            const collection = readCollection(person.collection);
+            const { scrap } = person;
+            return { locker: read, scrap, clothes, ...(collection && { collection }) };
         },
         /** Call with what `addAccount` returns for the account that was found. */
         keepWaiting(
@@ -232,11 +242,16 @@ export function createGameRecord(
             person?.waitingClothes.push(...waitingClothes.map(toJson));
         },
         recordAccount(key: string, account: Account): void {
-            const { locker, scrap } = account;
+            const { locker, scrap, collection } = account;
             const person = people.get(key) ?? createPerson();
             people.set(key, person);
             person.locker = [...recordPlaced(content, locker).map(toJson), ...person.waiting];
             person.scrap = scrap;
+            if (collection.kinds.length > 0 || person.collection)
+                person.collection = {
+                    ...person.collection,
+                    ...{ kinds: [...collection.kinds], rewarded: [...collection.rewarded] },
+                };
             person.clothes = [
                 ...recordClothes(content, account).map(toJson),
                 ...person.waitingClothes,
@@ -255,14 +270,17 @@ export function createGameRecord(
                     drops: [...[...drops, ...unknownDrops].map(toJson), ...unreadDrops],
                 },
                 players: [
-                    ...[...people].map(([key, { characters, locker, scrap, clothes, extra }]) => ({
-                        key,
-                        characters,
-                        ...(locker.length > 0 && { locker }),
-                        ...(scrap > 0 && { scrap }),
-                        ...(clothes.length > 0 && { clothes }),
-                        ...extra,
-                    })),
+                    ...[...people].map(
+                        ([key, { characters, locker, scrap, clothes, collection, extra }]) => ({
+                            key,
+                            characters,
+                            ...(locker.length > 0 && { locker }),
+                            ...(scrap > 0 && { scrap }),
+                            ...(clothes.length > 0 && { clothes }),
+                            ...(collection && { collection }),
+                            ...extra,
+                        }),
+                    ),
                     ...unreadPlayers,
                 ],
                 leftOver,

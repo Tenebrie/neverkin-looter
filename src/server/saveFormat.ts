@@ -1,6 +1,7 @@
 import type {
     SavedAffix,
     SavedCharacter,
+    SavedCollection,
     SavedDrop,
     SavedGarment,
     SavedItem,
@@ -191,6 +192,14 @@ export const readClothes = (values: readonly Json[]) =>
         const item = readItem(rest);
         return item && { shop, ...item };
     });
+
+/** What a player has handed in, or undefined if it can't be understood. */
+export function readCollection(value: unknown): SavedCollection | undefined {
+    if (!isRecord(value)) return undefined;
+    const { kinds, rewarded } = value;
+    if (!isList(kinds, isName) || !isList(rewarded, isName)) return undefined;
+    return { kinds: [...new Set(kinds)], rewarded: [...new Set(rewarded)] };
+}
 
 /** Whether this can be how much scrap a player has. */
 export const isScrap = (value: unknown): value is number =>

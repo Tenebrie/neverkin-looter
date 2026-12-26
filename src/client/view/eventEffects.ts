@@ -21,6 +21,8 @@ const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
 const BET_RADIUS = { common: 0.6, magic: 0.8, rare: 1.2, legendary: 1.8, unique: 2.4 };
 /** Whoever is this close to a card on the ground when it goes has picked it up. */
 const PICK_UP_REACH = 2;
+/** Of the marks on what is still missing. */
+const OUTFIT_THEME = { hot: 0xf4eeff, main: 0xb9a9d6, deep: 0x4a3a7a };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
@@ -102,6 +104,11 @@ export function describeEventEffects(
             const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };
             const at = actors.get(event.actor)?.position ?? event.position;
             return [{ style: 'levelUp', theme: LEVEL_THEME, position: at, radius: 2.4, follow }];
+        }
+        case 'outfitFinished': {
+            const follow = { actor: event.actor, ticks: toTicks(EFFECT_SECONDS.levelUp) };
+            const at = actors.get(event.actor)?.position ?? event.position;
+            return [{ style: 'levelUp', theme: OUTFIT_THEME, position: at, radius: 2, follow }];
         }
         case 'travel':
             return [event.from, event.to].map((position) => ({

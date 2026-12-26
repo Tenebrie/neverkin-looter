@@ -75,6 +75,8 @@ export type ItemAction =
      * the player puts it or wears it by hand.
      */
     | { type: 'buy'; item: number; shop: string; to: 'bag' | ByHand }
+    /** Hands in something from the bag for the collection, which uses it up. */
+    | { type: 'handIn'; item: number }
     /** Uses a memento from the bag up on another item, in the bag or worn, or on one of its affixes. */
     | { type: 'craft'; tool: number; item: number; affix: string | null };
 
@@ -326,7 +328,7 @@ export function wearIfFree(
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
  * Picking up and dropping also involve the ground, see `createLoot`, others the locker, see
- * `changeLocker`, buying and selling a shop, see `trade`, and crafting chance, see `craft`.
+ * `changeLocker`, buying and selling a shop, see `trade`, handing in the tailor, see `handIn`, and crafting chance, see `craft`.
  */
 export function changeInventory(
     content: Content,

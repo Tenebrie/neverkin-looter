@@ -2,6 +2,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Account } from '../sim/accounts.ts';
 import type { Content } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { IssueReport } from './game.ts';
@@ -183,6 +184,15 @@ describe('loading', () => {
         delete before.world.discovered;
         const old = loadReportedWorld(join(folder, log.saveReport(before) ?? ''));
         expect(old.discovered).toBeUndefined();
+    });
+
+    it('gives accounts from before there was a collection an empty one', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        const has = { locker: [], scrap: 7, shelves: {}, clothes: {}, paid: {} };
+        report.world.accounts = { 3: has as unknown as Account };
+        const world = loadReportedWorld(join(folder, log.saveReport(report) ?? ''));
+        expect(world.accounts?.[3]).toEqual({ ...has, collection: { kinds: [], rewarded: [] } });
     });
 
     it('turns items that are gone into what they became', () => {

@@ -1,3 +1,4 @@
+import type { HandInProblem, Unlocked } from '../sim/collection.ts';
 import type { Offer, ShelfItem, TradeProblem } from '../sim/trading.ts';
 
 /** What an item's tooltip says about its price while a shop is open. */
@@ -30,6 +31,25 @@ export const describeTag = (price: number): string =>
 export const describeOffer = ({ price, isRefund }: Offer): PriceText => ({
     ...{ action: isRefund ? 'Give back for' : 'Sells for', price, isDeal: true },
 });
+
+/** What handing something in gives, if it can be. */
+export function describeHandIn(plan: Unlocked | HandInProblem): PriceText | undefined {
+    if (typeof plan === 'string') return undefined;
+    const price = plan.rewards.reduce((sum, { amount }) => sum + amount, 0);
+    return { action: 'Hand in for', price, isDeal: true };
+}
+
+const HAND_IN_PROBLEMS: Readonly<Record<HandInProblem, string | undefined>> = {
+    known: 'It is in your collection already',
+    notWanted: 'The tailor has no use for it',
+    // It shows already.
+    gone: undefined,
+    outOfReach: undefined,
+};
+
+/** Why nothing was handed in, unless that shows anyway. */
+export const describeHandInProblem = (problem: HandInProblem): string | undefined =>
+    HAND_IN_PROBLEMS[problem];
 
 const PROBLEMS: Readonly<Record<TradeProblem, string | undefined>> = {
     tooExpensive: 'Not enough scrap for it',

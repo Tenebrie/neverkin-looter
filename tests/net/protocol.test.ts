@@ -86,6 +86,22 @@ describe('trades', () => {
     });
 });
 
+describe('handing in', () => {
+    const still = { x: 0, y: 0 };
+    const parse = (item: object) => {
+        const input = { move: still, aim: still, item };
+        const parsed = parseClientMessage(JSON.stringify({ type: 'input', seq: 1, input }));
+        return parsed?.type === 'input' ? parsed.input.item : undefined;
+    };
+
+    it('names one item, and nothing of what it gives', () => {
+        const action = { type: 'handIn', item: 7 };
+        expect(parse({ ...action, kind: 'crown', scrap: 1000 })).toEqual(action);
+        expect(parse({ type: 'handIn' })).toBeUndefined();
+        expect(parse({ type: 'handIn', item: 'crown' })).toBeUndefined();
+    });
+});
+
 describe('votes on sounds', () => {
     const vote = { type: 'soundVote', sound: 'hit-swordCut1', verdict: 'out', comment: '' };
 

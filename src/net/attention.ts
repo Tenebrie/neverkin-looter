@@ -5,7 +5,7 @@ export const ACTIVITIES = [
     ...(['fight', 'walk', 'stand'] as const),
     /** Standing without touching anything for a while. */
     'idle',
-    ...(['inventory', 'shop', 'locker', 'skills', 'talk', 'cards', 'menu'] as const),
+    ...(['inventory', 'shop', 'locker', 'collection', 'skills', 'talk', 'cards', 'menu'] as const),
     /** In another window. */
     'away',
 ] as const;

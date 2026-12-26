@@ -1,5 +1,6 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
+import { EMPTY_COLLECTION } from './collection.ts';
 import { createActorHooks } from './actorHooks.ts';
 import { createAttempt } from './attempt.ts';
 import { createAilments } from './ailments.ts';
@@ -413,7 +414,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             actor.health = getMaxHealth(content, actor);
             return unknown;
         },
-        addAccount({ locker, scrap, clothes: saved }) {
+        addAccount({ locker, scrap, clothes: saved, collection = EMPTY_COLLECTION }) {
             const account = world.nextId++;
             const { placed, waiting } = restoreLocker(content, locker, () => world.nextId++);
             const { clothes, waiting: waitingClothes } = restoreClothes(
@@ -422,7 +423,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 () => world.nextId++,
             );
             const shelves = rollShelves(content, world, clothes);
-            const has = { locker: placed, scrap, shelves, clothes, paid: {} };
+            const has = { locker: placed, scrap, shelves, clothes, paid: {}, collection };
             setAccount(world, { account }, has);
             return { account, waiting, waitingClothes };
         },

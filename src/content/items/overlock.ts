@@ -54,6 +54,7 @@ export const overlock = defineItem({
     weakType: 'physical',
     effect: `Swashbuckling: gain ${PER_SWING}% attack speed for each swing that hit [[recently]], up to ${PER_SWING * MOST}%`,
     flavor: '“SHAW!”',
+    hint: 'It only gets faster. Keep up.',
     needs: ({ isSingleWielding }) => isSingleWielding,
     ownBuffs: ['overlocked'],
     react: {

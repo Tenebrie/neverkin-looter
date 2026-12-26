@@ -212,7 +212,7 @@ export interface ActorInput {
     skill?: SkillSlot;
     /** Use the closest entity that can be used. */
     interact?: boolean;
-    /** Which of its `choices` the player wants from what they use, by its `value`. */
+    /** Which level of its `tiers` the player wants from what they use, by its `value`. */
     choice?: number;
     /** Whom the player wants to ride on, by id, or that they want to hop off. */
     ride?: number | 'off';

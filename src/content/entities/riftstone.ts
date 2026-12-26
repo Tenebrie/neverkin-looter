@@ -1,5 +1,6 @@
 import type { EntityDef } from '../../sim/api.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
+import { collectionTable } from '../collectionTable.ts';
 import { TOWN_SCALE } from '../townScale.ts';
 import { describeRiftPower } from '../riftPower.ts';
 
@@ -22,13 +23,18 @@ export const riftstone = {
         if (rift.closesAt !== undefined) return 'Keep the rift open';
         return rift.completedAt !== undefined ? 'Close the rift' : 'Abandon the rift';
     },
-    choices: (rift, openRiftLevel) =>
+    tiers: (rift, openRiftLevel) =>
         rift
             ? []
-            : Array.from({ length: openRiftLevel }, (_, index) => ({
-                  value: index + 1,
-                  label: `Level ${index + 1}`,
-                  note: describeRiftPower(index + 1),
+            : collectionTable.tiers.map(({ from, to }) => ({
+                  label: `Rifts ${from}–${to}`,
+                  collects: { from, to },
+                  levels: Array.from({ length: to - from + 1 }, (_, index) => ({
+                      value: from + index,
+                      note: describeRiftPower(from + index),
+                      isOpen: from + index <= openRiftLevel,
+                  })),
+                  opensBy: `Beat the boss of rift ${from - 1} to open these`,
               })),
     interact(ctx) {
         // Someone who chose a level never means to close a rift that a friend opened meanwhile.

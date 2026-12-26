@@ -1,5 +1,6 @@
 import type { Content } from './content.ts';
 import { findActorDefOfKind } from './content.ts';
+import type { LevelRange } from './collection.ts';
 import type { Item, ItemDef } from './items.ts';
 import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
@@ -51,7 +52,7 @@ export interface EntityContext {
     /** Whoever uses or touches it. */
     readonly user: Readonly<Actor>;
     readonly rift: Rift | null;
-    /** The `value` of the one of its `choices` that the player wants, if they were asked. */
+    /** The `value` of the one of the levels of its `tiers` that the player wants, if they were asked. */
     readonly choice: number | undefined;
     /**
      * Makes items, of these kinds as keys into `Content.items` or as rolled, and drops them around
@@ -74,13 +75,21 @@ export interface EntityContext {
     goHome(): void;
 }
 
-/** One of several ways to use an entity, for the player to choose. */
-export interface EntityChoice {
-    /** Tells them apart, see `EntityContext.choice`. */
-    value: number;
+/** Some of the levels that an entity can be used at, for the player to choose one. */
+export interface EntityTier {
     label: string;
-    /** What else to know about it. */
-    note?: string;
+    /** What of the collection is shown with it, as in `CollectionDef.tiers`. */
+    collects: LevelRange;
+    /** From the lowest. */
+    levels: readonly {
+        /** Tells them apart, see `EntityContext.choice`. */
+        value: number;
+        /** What else to know about it. */
+        note: string;
+        isOpen: boolean;
+    }[];
+    /** What opens the first of them. */
+    opensBy: string;
 }
 
 /**
@@ -90,6 +99,7 @@ export interface EntityChoice {
 export type Screen =
     | { readonly opens: 'cards' }
     | { readonly opens: 'locker' }
+    | { readonly opens: 'collection' }
     | { readonly opens: 'shop'; readonly shop: string };
 
 /** What someone does for the player who talks to them. */
@@ -131,10 +141,10 @@ export interface AnyEntityDef {
     /** What pressing the interaction key would do now. Undefined if nothing. */
     prompt?: (rift: Rift | null) => string | undefined;
     /**
-     * What the player can choose from when using it now, the usual one last. `openRiftLevel` is as in
-     * `World`. With more than one, the interface asks first.
+     * What the player can choose from when using it now, the usual one being the highest that is open.
+     * `openRiftLevel` is as in `World`. With any, the interface asks first.
      */
-    choices?: (rift: Rift | null, openRiftLevel: number) => readonly EntityChoice[];
+    tiers?: (rift: Rift | null, openRiftLevel: number) => readonly EntityTier[];
     /**
      * What pressing the interaction key next to it does: something in the world, or it talks to that player
      * alone, which the world never hears of. Those who talk can be clicked, and need no `prompt`.

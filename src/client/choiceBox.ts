@@ -2,6 +2,7 @@ import { INTERACT } from './bindings.ts';
 import { create, markAsPanel } from './elements.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
 import type { EntityMenu, MenuAct, MenuEntry } from './entityMenu.ts';
+import { createTierEntry } from './tierEntry.ts';
 import { isTyping } from './input.ts';
 
 /** Which choice a key goes to, from the one marked. Undefined if it is for something else. */
@@ -25,7 +26,8 @@ export function pickByDigit(code: string): number | undefined {
 /**
  * Shows what an entity asks, such as the level of a rift, or what someone in town says and offers. A
  * click or the number of an entry picks it at once. Small talk is above the others and has no numbers. The arrows mark another one, and the key that opened
- * it, or Enter, picks what is marked, so pressing that key twice takes the usual one. Escape or walking
+ * it, or Enter, picks what is marked, so pressing that key twice takes the usual one. An entry with levels has
+ * them side by side, for a click, or the arrows to the left and right. Escape or walking
  * away closes it. The player can still move meanwhile.
  */
 export function createChoiceBox(
@@ -43,7 +45,15 @@ export function createChoiceBox(
     const list = create('entries', panel);
     let menu: EntityMenu | undefined;
     /** From the top, with the small talk. */
-    let shownEntries: { entry: MenuEntry; button: HTMLElement }[] = [];
+    let shownEntries: {
+        button: HTMLElement;
+        /** What picking it does now, if it can be picked. */
+        getAct: () => MenuAct | undefined;
+        /** Goes to a higher or lower level, if it has any. */
+        slide?: (by: number) => void;
+    }[] = [];
+    /** Which level was chosen of an entry that has some, by its label, while the box is open. */
+    const levels = new Map<string, number>();
     let marked = 0;
     /** What was said last, in the world rather than here, so that the entries stay where they are. */
     let says: string | undefined;
@@ -55,9 +65,10 @@ export function createChoiceBox(
         shownEntries = [];
         says = undefined;
         shown = '';
+        levels.clear();
     };
     const pick = (index: number) => {
-        const act = shownEntries[index]?.entry.act;
+        const act = shownEntries[index]?.getAct();
         if (!act) return;
         if (act.type === 'answer') {
             says = act.text;
@@ -67,6 +78,8 @@ export function createChoiceBox(
         if (act.type !== 'leave') onChoose(act);
     };
     const mark = (index: number) => {
+        // The pointer may rest on what isn't open yet, and the key still takes the usual one.
+        if (!shownEntries[index]?.getAct()) return;
         marked = index;
         shownEntries.forEach(({ button }, at) => {
             button.dataset.current = `${at === marked}`;
@@ -79,13 +92,26 @@ export function createChoiceBox(
         says = speaker?.says;
         // Too many to have their notes under them.
         box.toggleAttribute('data-long', smallTalk.length + entries.length > MOST_SPACIOUS);
+        box.toggleAttribute(
+            'data-tiers',
+            entries.some((entry) => 'levels' in entry),
+        );
         name.hidden = speaker === undefined;
         name.textContent = speaker?.name ?? '';
         list.replaceChildren();
         shownEntries = [];
-        const add = (entry: MenuEntry, digit = '') => {
-            const { label, note } = entry;
+        const append = (
+            button: HTMLElement,
+            doing: Omit<(typeof shownEntries)[number], 'button'>,
+        ) => {
             const index = shownEntries.length;
+            button.addEventListener('pointerenter', () => mark(index));
+            button.addEventListener('click', () => pick(index));
+            list.append(button);
+            shownEntries.push({ button, ...doing });
+        };
+        const add = (entry: MenuEntry, digit = '') => {
+            const { label, note, act } = entry;
             const button = document.createElement('button');
             const key = document.createElement('kbd');
             key.textContent = digit;
@@ -95,14 +121,22 @@ export function createChoiceBox(
             swipe.append(key);
             create('label', swipe, label);
             if (note !== undefined) create('note', swipe, note);
-            button.addEventListener('pointerenter', () => mark(index));
-            button.addEventListener('click', () => pick(index));
-            list.append(button);
-            shownEntries.push({ entry, button });
+            append(button, { getAct: () => act });
         };
         for (const entry of smallTalk) add(entry);
         if (smallTalk.length > 0) create('divider', list);
-        entries.forEach((entry, index) => add(entry, DIGITS[index]));
+        entries.forEach((entry, index) => {
+            const digit = DIGITS[index] ?? '';
+            if (!('levels' in entry)) {
+                add(entry, digit);
+                return;
+            }
+            const { button, ...doing } = createTierEntry(entry, digit, {
+                chosen: levels.get(entry.label),
+                onSlide: (level) => levels.set(entry.label, level),
+            });
+            append(button, doing);
+        });
         mark(smallTalk.length + usual);
     };
 
@@ -125,6 +159,8 @@ export function createChoiceBox(
             const number = pickByDigit(code);
             if (code === 'Escape') close();
             else if (moved !== undefined) mark(moved);
+            else if (code === 'ArrowLeft') shownEntries[marked]?.slide?.(-1);
+            else if (code === 'ArrowRight') shownEntries[marked]?.slide?.(1);
             else if (number !== undefined) pick((menu?.smallTalk?.length ?? 0) + number);
             else if (code === INTERACT.code || code === 'Enter') pick(marked);
             else return;

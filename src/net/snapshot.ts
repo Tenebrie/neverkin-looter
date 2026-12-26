@@ -1,4 +1,5 @@
 import type { Account } from '../sim/accounts.ts';
+import { EMPTY_COLLECTION } from '../sim/collection.ts';
 import { getTurn } from '../sim/skills.ts';
 import { getShownState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
@@ -170,7 +171,7 @@ interface AccountChange extends Partial<Account> {
 function showAccount(
     content: Content,
     id: number,
-    { locker, scrap, shelves, clothes, paid }: Account,
+    { locker, scrap, shelves, clothes, paid, collection }: Account,
     known: Account | undefined,
 ): AccountChange {
     const changed = Object.entries(shelves).filter(([name, one]) => one !== known?.shelves[name]);
@@ -179,6 +180,7 @@ function showAccount(
         ...(locker !== known?.locker && { locker: showPlaced(content, locker) }),
         ...(scrap !== known?.scrap && { scrap }),
         ...(paid !== known?.paid && { paid }),
+        ...(collection !== known?.collection && { collection }),
         ...(clothes !== known?.clothes && {
             clothes: Object.fromEntries(
                 Object.entries(clothes).map(([shop, items]) => [
@@ -617,7 +619,10 @@ function changeAccount(
     const known =
         before?.id === id
             ? before.has
-            : { locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {} };
+            : {
+                  ...{ locker: [], scrap: 0, shelves: {}, clothes: {}, paid: {} },
+                  collection: EMPTY_COLLECTION,
+              };
     return { id, has: { ...known, ...change, shelves: { ...known.shelves, ...shelves } } };
 }
 

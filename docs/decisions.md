@@ -152,7 +152,23 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A rift rolls a small cast.** At most three kinds live in one, with someone who comes at you and
   someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool,
   except that the runts of level 1 grow up into swarms.
-  `riftCasts.ts` lists who comes when, and packs only draw from the cast.
+  The file of a place lists who comes when, and packs only draw from the cast.
+- **A place is one file,** in `src/content/places`: its look, rooms, monsters, boss and victory line. Nothing else
+  names a place. `Rift.tileset` keeps which one it is.
+- **Rooms are drawn as text,** one file each in `src/content/rooms`. `RoomPlan` in `src/sim/roomPlan.ts` says what each
+  character means. `parseRoom` there is the only way from a drawing to a room, and says what is wrong with one. What
+  can be derived is never written: the side of a door, or what a room is for. Rolled rooms are written as drawings too,
+  and turning one turns its text, so there is one kind of room. About a quarter are rolled, and they have doors on all sides.
+- **A rift is a walk first, and rooms second.** The walk over a coarse grid says which sides of each room need a door,
+  and only then is one picked that has them, turned if it may be. Columns and rows are as wide as their largest room, so
+  nothing overlaps. Rooms move within that, towards their neighbours, which keeps passages short. A place needs a room
+  with doors on all sides, or a rift might not work out, which `listMissingRooms` checks.
+- **Loops skip fights, but never the boss.** Up to two passages without lamps join rooms that are 2 to 4 apart, where
+  there is a short way.
+- **Layout, monsters and decoration have random numbers of their own.** Who lives in a rift is rolled before where, so
+  drawing a room anew changes nobody.
+- **Packs stand around the group spots of a room,** in reach of the middle in a straight line, so no corner splits one.
+  Whoever would live in a room without spots joins another, so quiet rooms take nothing away.
 - **Conditions belong to no skill.** Those such as Airborne and Slowed are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
@@ -578,9 +594,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
 - **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
-- **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the
-  Bloom: its walls and how likely each is, its ground, and which props stand around. Every client chooses
-  the walls itself, from the dungeon alone, and merges them area by area over several frames.
+- **How a rift looks is a tileset, which is data:** its walls and how likely each is, its ground, and which props
+  stand around. It is in the file of its place. Every client chooses the walls itself, from the dungeon alone, and
+  merges them area by area over several frames.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

@@ -99,7 +99,7 @@ Lint enforces these boundaries.
 - `src/sim`: game rules. Deterministic, and never knows about specific content.
 - `src/content`: definitions of entities, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
-- `src/content/<folder>`: one file per skill, class, actor, item, body, form or tileset, with everything about
+- `src/content/<folder>`: one file per skill, class, actor, item, body, form, place or room, with everything about
   it: rules, numbers, texts, icon and model. `entities` has what else can appear, disappear or be used.
 - `src/content/allProps.ts`: static scenery. `allBuffs.ts` lists every buff, each defined with the skill that
   gives it, or in a file that several skills share.

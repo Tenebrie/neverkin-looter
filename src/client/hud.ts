@@ -160,7 +160,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             openLevel = nowOpen;
             const isVictory =
                 completedAt !== undefined && tick - completedAt < VICTORY_SECONDS * TICK_RATE;
-            showVictory(isVictory ? (content.rift?.victory ?? 'Rift completed') : undefined);
+            const victory = content.rift?.getVictory?.(rift?.tileset) ?? 'Rift completed';
+            showVictory(isVictory ? victory : undefined);
             if (isVictory) {
                 const time = formatMinutes((completedAt - openedAt) / TICK_RATE);
                 const next = opened === undefined ? '' : ` · Level ${opened} is open`;

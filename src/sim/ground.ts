@@ -3,7 +3,7 @@ import { getActorDefOfKind } from './content.ts';
 import type { Deck, Decks } from './decks.ts';
 import { createDecks } from './decks.ts';
 import type { Dungeon } from './dungeon.ts';
-import { isInside, isOpen } from './dungeon.ts';
+import { isGround, isInside, isOpen } from './dungeon.ts';
 import type { EntityDef, Prop, PropDef } from './entities.ts';
 import { getScale, getTurn } from './entities.ts';
 import type { Outline } from './rectangles.ts';
@@ -421,8 +421,8 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     };
 
     return {
-        /** Whether this is in a wall, rather than on the floor or in a pillar. */
-        isWall: ({ x, y }: Vec2): boolean => !'.o'.includes(at(columnOf(x), rowOf(y))),
+        /** Whether this is in a wall, rather than on the floor or in something that stands there. */
+        isWall: ({ x, y }: Vec2): boolean => !isGround(at(columnOf(x), rowOf(y))),
 
         pushFromWalls(body: { position: Vec2; velocity: Vec2 }, radius: number): void {
             const { position } = body;

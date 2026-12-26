@@ -95,8 +95,8 @@ export interface RiftDef {
     arrival: Vec2;
     /** The kind of entity that appears where the boss lived, once it is dead. */
     exit: string;
-    /** What everyone is told once the boss is dead. */
-    victory?: string;
+    /** What everyone is told once the boss of a rift with this tileset is dead. */
+    getVictory?: (tileset: string | undefined) => string;
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
     /**

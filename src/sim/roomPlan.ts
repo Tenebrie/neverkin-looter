@@ -1,0 +1,342 @@
+// Rooms are drawn as a grid of characters. This is the only way from a drawing to a room, for the game, for
+// tests and for tools, so all of them agree on what a drawing means, and on what is wrong with it.
+
+/**
+ * How a room may be turned as it is used: in all eight ways, only mirrored left to right, or not at all. The camera
+ * always looks from the bottom of the plan.
+ */
+export type Turns = 'any' | 'mirrored' | 'fixed';
+
+/** What a capital letter stands for. */
+export interface RoomPiece<Kind extends string = string> {
+    /** Key into `Content.props`. */
+    prop: Kind;
+    /** Whether one stands in the middle of each block of that letter, which has to be a rectangle, or one on every cell. */
+    fills: 'block' | 'cell';
+    /** As for props, or `mixed` for a different quarter turn from one to the next. */
+    turn?: number | 'mixed';
+    /** As for props. */
+    scale?: number;
+}
+
+/**
+ * A room as it is drawn and saved. Each character is a cell, and the first line is the furthest from the camera:
+ *
+ * - `#` wall, `.` floor, `o` a pillar, `c` clutter in a corner.
+ * - `+` a door: two cells side by side on the outer edge, with floor behind them. One that isn't used becomes wall.
+ * - `1` to `9` where groups of monsters stand, the main one at 1. A room has none, or three and more.
+ * - `@` where players arrive, `*` the boss, `$` the chest that is there if it is a side room.
+ * - A capital letter is a cell of something large, which nobody can walk through. A block of the same letter is
+ *   one of it, or full of it.
+ */
+export interface RoomPlan<Kind extends string = string> {
+    plan: readonly string[];
+    turns: Turns;
+    /** What the capital letters are. */
+    pieces?: Readonly<Record<string, RoomPiece<Kind>>>;
+}
+
+/** Counted from 0, at the top left. */
+export interface Cell {
+    column: number;
+    row: number;
+}
+
+export type Side = 'top' | 'right' | 'bottom' | 'left';
+
+export const SIDES: Readonly<Record<Side, { x: number; y: number; opposite: Side }>> = {
+    top: { x: 0, y: -1, opposite: 'bottom' },
+    right: { x: 1, y: 0, opposite: 'left' },
+    bottom: { x: 0, y: 1, opposite: 'top' },
+    left: { x: -1, y: 0, opposite: 'right' },
+};
+
+/** Two cells wide. `column` and `row` are its first cell, from the top left. */
+export interface Door extends Cell {
+    side: Side;
+}
+
+export interface PlacedPiece extends Pick<RoomPiece, 'prop' | 'scale'>, Cell {
+    turn?: number;
+    /** How many cells it covers, from its first one on. */
+    columns: number;
+    rows: number;
+}
+
+/** What a room is for, other than a fight or a rest on the way. */
+export type Purpose = Cell & { is: 'arrival' | 'boss' | 'chest' };
+
+export interface Room {
+    /** Of all of it, with its outer walls. */
+    columns: number;
+    /** One line per row, as in `Dungeon.rows`, with all of its doors shut. */
+    rows: readonly string[];
+    doors: readonly Door[];
+    /** Where groups of monsters stand, the main one first. A quiet room has none. */
+    groups: readonly Cell[];
+    pillars: readonly Cell[];
+    clutter: readonly Cell[];
+    pieces: readonly PlacedPiece[];
+    purpose?: Purpose;
+}
+
+/** Something wrong with a drawing. `row` and `column` count from 1, as in an editor. */
+export interface RoomProblem {
+    row: number;
+    column: number;
+    text: string;
+}
+
+export type ParsedRoom =
+    { room: Room; problems: readonly [] } | { room?: undefined; problems: readonly RoomProblem[] };
+
+const PURPOSES = { '@': 'arrival', '*': 'boss', $: 'chest' } as const;
+const isPurpose = (value: string): value is keyof typeof PURPOSES => value in PURPOSES;
+const isLetter = (value: string) => /^[A-Z]$/.test(value);
+const isGroup = (value: string) => /^[1-9]$/.test(value);
+/** Whether one can stand there. */
+const isWalkable = (value: string) =>
+    value === '.' || value === 'c' || isGroup(value) || isPurpose(value);
+const DOOR_WIDTH = 2;
+/** The fewest places that a fight needs, as a room holds up to three packs. */
+const FEWEST_GROUPS = 3;
+
+/** What a character of a plan is in `Dungeon.rows`. */
+function toGround(value: string): string {
+    if (isWalkable(value)) return '.';
+    if (value === 'o') return 'o';
+    return isLetter(value) ? 'x' : '#';
+}
+
+/** Reads a drawing, or says everything that is wrong with it. */
+export function parseRoom({ plan, pieces = {} }: RoomPlan): ParsedRoom {
+    const problems: RoomProblem[] = [];
+    const report = ({ column, row }: Cell, text: string) =>
+        problems.push({ row: row + 1, column: column + 1, text });
+    const columns = plan[0]?.length ?? 0;
+    if (columns === 0) report({ column: 0, row: 0 }, 'The plan is empty');
+    for (const [row, line] of plan.entries())
+        if (line.length !== columns)
+            report(
+                { column: Math.min(line.length, columns), row },
+                `This row has ${line.length} cells, and the first has ${columns}`,
+            );
+    // Where anything is can't be told from rows that don't line up.
+    if (problems.length > 0) return { problems };
+
+    const at = (column: number, row: number) => plan[row]?.[column] ?? '#';
+    const cells = plan.flatMap((line, row) => [...line].map((_, column) => ({ column, row })));
+    const valueOf = ({ column, row }: Cell) => at(column, row);
+    const find = (matches: (value: string) => boolean) =>
+        cells.filter((cell) => matches(valueOf(cell)));
+    const sidesOf = ({ column, row }: Cell): Side[] => [
+        ...(row === 0 ? (['top'] as const) : []),
+        ...(column === columns - 1 ? (['right'] as const) : []),
+        ...(row === plan.length - 1 ? (['bottom'] as const) : []),
+        ...(column === 0 ? (['left'] as const) : []),
+    ];
+
+    for (const cell of cells) {
+        const value = valueOf(cell);
+        if (isLetter(value)) {
+            if (!Object.hasOwn(pieces, value)) report(cell, `Nothing says what ${value} is`);
+        } else if (!'#o+'.includes(value) && !isWalkable(value)) {
+            report(cell, `"${value}" means nothing`);
+        } else if (value !== '#' && value !== '+' && sidesOf(cell).length > 0) {
+            report(cell, 'The outer edge can only be wall, doors or something large');
+        }
+    }
+
+    const doors: Door[] = [];
+    for (const cell of find((value) => value === '+')) {
+        const [side, corner] = sidesOf(cell);
+        if (!side || corner) {
+            report(
+                cell,
+                side ? 'A door can not be in a corner' : 'A door has to be on the outer edge',
+            );
+            continue;
+        }
+        const [alongX, alongY] = SIDES[side].x === 0 ? [1, 0] : [0, 1];
+        const { column, row } = cell;
+        // The first cell of a door speaks for all of it.
+        if (at(column - alongX, row - alongY) === '+') continue;
+        let width = 1;
+        while (at(column + alongX * width, row + alongY * width) === '+') width++;
+        if (width !== DOOR_WIDTH) {
+            report(cell, `This door is ${width} wide, rather than ${DOOR_WIDTH}`);
+            continue;
+        }
+        const isFree = [0, 1].every((step) =>
+            isWalkable(
+                at(column + alongX * step - SIDES[side].x, row + alongY * step - SIDES[side].y),
+            ),
+        );
+        if (isFree) doors.push({ side, column, row });
+        else report(cell, 'There is no floor behind this door');
+    }
+    if (find((value) => value === '+').length === 0)
+        report({ column: 0, row: 0 }, 'The room has no door');
+
+    /** Everything in one piece with a cell, which counts as visited from then on. */
+    const fill = (from: Cell, visited: Set<number>, fits: (value: string) => boolean): Cell[] => {
+        const found: Cell[] = [];
+        const edge = [from];
+        for (let cell = edge.pop(); cell; cell = edge.pop()) {
+            const index = cell.row * columns + cell.column;
+            if (visited.has(index) || !fits(valueOf(cell))) continue;
+            visited.add(index);
+            found.push(cell);
+            for (const { x, y } of Object.values(SIDES))
+                edge.push({ column: cell.column + x, row: cell.row + y });
+        }
+        return found;
+    };
+
+    // All floor is in one piece, or else some of it can't be reached from some door.
+    const reached = new Set<number>();
+    const [firstDoor] = doors;
+    if (firstDoor) {
+        const { x, y } = SIDES[firstDoor.side];
+        const { column, row } = firstDoor;
+        fill({ column: column - x, row: row - y }, reached, isWalkable);
+        for (const cell of find(isWalkable))
+            if (fill(cell, reached, isWalkable).length > 0)
+                report(cell, 'This floor can not be reached from every door');
+    }
+
+    const placed: PlacedPiece[] = [];
+    const place = (
+        { prop, scale, turn }: RoomPiece,
+        area: Omit<PlacedPiece, 'prop' | 'scale' | 'turn'>,
+    ) => {
+        // Different from those on all four sides.
+        const quarters = (area.column + area.row * 2) % 4;
+        const angle = turn === 'mixed' ? quarters * (Math.PI / 2) : turn;
+        placed.push({
+            ...{ prop, ...area },
+            ...(scale !== undefined && { scale }),
+            ...(angle !== undefined && { turn: angle }),
+        });
+    };
+    const covered = new Set<number>();
+    for (const cell of find(isLetter)) {
+        const letter = valueOf(cell);
+        const block = fill(cell, covered, (value) => value === letter);
+        const piece = pieces[letter];
+        if (block.length === 0 || !piece) continue;
+        if (piece.fills === 'cell') {
+            for (const one of block) place(piece, { ...one, columns: 1, rows: 1 });
+            continue;
+        }
+        const left = Math.min(...block.map(({ column }) => column));
+        const top = Math.min(...block.map(({ row }) => row));
+        const size = {
+            columns: Math.max(...block.map(({ column }) => column)) - left + 1,
+            rows: Math.max(...block.map(({ row }) => row)) - top + 1,
+        };
+        if (size.columns * size.rows === block.length)
+            place(piece, { ...size, column: left, row: top });
+        else
+            report(
+                cell,
+                `This block of ${letter} is not a rectangle, so one of it can not fill it`,
+            );
+    }
+
+    const groups = find(isGroup).sort((a, b) => Number(valueOf(a)) - Number(valueOf(b)));
+    for (const [index, cell] of groups.entries()) {
+        const before = groups[index - 1];
+        const value = Number(valueOf(cell));
+        const last = before ? Number(valueOf(before)) : 0;
+        if (value === last) report(cell, `There are several groups ${value}`);
+        else if (value !== last + 1) report(cell, `There is a group ${value}, but no ${value - 1}`);
+    }
+    const [firstGroup] = groups;
+    if (firstGroup && groups.length < FEWEST_GROUPS)
+        report(
+            firstGroup,
+            `Monsters need no place at all or at least ${FEWEST_GROUPS}, and there are ${groups.length}`,
+        );
+
+    const [purpose, ...others] = find(isPurpose).map((cell): Purpose => {
+        const value = valueOf(cell);
+        return { ...cell, is: isPurpose(value) ? PURPOSES[value] : 'chest' };
+    });
+    for (const other of others) report(other, 'A room has only one of @, * and $, and only once');
+    if (firstGroup && purpose && purpose.is !== 'chest')
+        report(firstGroup, `Groups have no place in a room for the ${purpose.is}`);
+
+    if (problems.length > 0)
+        return { problems: problems.sort((a, b) => a.row - b.row || a.column - b.column) };
+    return {
+        problems: [],
+        room: {
+            columns,
+            rows: plan.map((line) => [...line].map(toGround).join('')),
+            doors,
+            groups,
+            pillars: find((value) => value === 'o'),
+            clutter: find((value) => value === 'c'),
+            pieces: placed,
+            ...(purpose && { purpose }),
+        },
+    };
+}
+
+/** The room of a drawing that has to be right, or an error that lists all that isn't. */
+export function getRoom(def: RoomPlan): Room {
+    const { room, problems } = parseRoom(def);
+    if (room) return room;
+    const list = problems.map(({ row, column, text }) => `row ${row}, column ${column}: ${text}`);
+    throw new Error(`This room is drawn wrong:\n${[...list, ...def.plan].join('\n')}`);
+}
+
+const mapPieces = (
+    { pieces }: RoomPlan,
+    turn: (turn: number) => number,
+): Pick<RoomPlan, 'pieces'> =>
+    pieces
+        ? {
+              pieces: Object.fromEntries(
+                  Object.entries(pieces).map(([letter, piece]) => [
+                      letter,
+                      piece.turn === 'mixed' ? piece : { ...piece, turn: turn(piece.turn ?? 0) },
+                  ]),
+              ),
+          }
+        : {};
+
+/** Left to right. Models can't be mirrored, so what stands there is turned to face the other way. */
+export const mirrorRoom = (def: RoomPlan): RoomPlan => ({
+    ...def,
+    plan: def.plan.map((line) => [...line].reverse().join('')),
+    // Subtracted, because -0 would arrive as 0 at the clients.
+    ...mapPieces(def, (turn) => 0 - turn),
+});
+
+/** By a quarter, counterclockwise as seen from above, as `Prop.turn` goes. */
+export const turnRoom = (def: RoomPlan): RoomPlan => {
+    const columns = def.plan[0]?.length ?? 0;
+    return {
+        ...def,
+        plan: Array.from({ length: columns }, (_, row) =>
+            def.plan.map((line) => line[columns - 1 - row] ?? '#').join(''),
+        ),
+        ...mapPieces(def, (turn) => turn + Math.PI / 2),
+    };
+};
+
+/** Every way in which this room may be used, as drawn first. */
+export function listTurnings(def: RoomPlan): Room[] {
+    if (def.turns === 'fixed') return [getRoom(def)];
+    const mirrored = [def, mirrorRoom(def)];
+    if (def.turns === 'mirrored') return mirrored.map(getRoom);
+    return mirrored
+        .flatMap((one) => {
+            const quarter = turnRoom(one);
+            const half = turnRoom(quarter);
+            return [one, quarter, half, turnRoom(half)];
+        })
+        .map(getRoom);
+}

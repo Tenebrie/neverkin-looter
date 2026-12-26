@@ -1,5 +1,6 @@
 import { TOWN_SCALE } from './townScale.ts';
 import type {
+    Dungeon,
     DungeonPlan,
     DungeonRoom,
     Passage,
@@ -7,28 +8,37 @@ import type {
     Placement,
     Prop,
     RiftDef,
+    RiftPlan,
     Rng,
+    TilesetDef,
 } from '../sim/api.ts';
-import { carveDungeon, isOpen, getNextFloat, getRandomInt } from '../sim/api.ts';
+import {
+    carveDungeon,
+    createRng,
+    getNextFloat,
+    getRandomInt,
+    hasStraightWay,
+    isOpen,
+} from '../sim/api.ts';
 import type { entities } from './allEntities.ts';
-import type { props } from './allProps.ts';
-import type { tilesets } from './allTilesets.ts';
+import type { PlaceName } from './allPlaces.ts';
+import { places } from './allPlaces.ts';
 import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
+import type { PlaceDef } from './definePlace.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
-import { drownedHarbour } from './tilesets/drownedHarbour.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
 import { createCrowd, createEasyPack, createMixedPack, createStragglers } from './monsterPacks.ts';
 import { pick, shuffle } from './randomPicks.ts';
-import type { Cast, Monster } from './riftCasts.ts';
+import type { Cast } from './riftCasts.ts';
 import { rollCast } from './riftCasts.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
 
 type EntityKind = keyof typeof entities;
-type PropKind = keyof typeof props;
+type SceneryDef = TilesetDef['props'];
 
-/** The memory that rifts are of, for now all of them. */
-const TILESET = 'drownedHarbour' satisfies keyof typeof tilesets;
-const memory = drownedHarbour.props;
+const placeNames = Object.keys(places) as [PlaceName, ...PlaceName[]];
+const isPlaceName = (name: string | undefined): name is PlaceName =>
+    name !== undefined && Object.hasOwn(places, name);
 
 const place = <Kind extends string>(kind: Kind, x: number, y: number): Placement => ({
     kind,
@@ -48,92 +58,132 @@ const AROUND_CHEST = 2;
 /** The members of a unit, where they stand. */
 type PlacedUnit = PlacedMonster[];
 
-/** Spreads packs all over a room, and around the chest in its middle if it has one. */
+/** How large the bodies are that need a straight way back to the middle of their pack. */
+const BODY = 0.5;
+/** How wide the place of a pack is at most, however many they are. */
+const WIDEST = 12;
+/** How many places are tried for each monster, before it stands in the middle of its pack. */
+const TRIES = 12;
+
+/** Puts a pack around a spot, where nothing is between it and that, so that no corner splits it. */
+function gather(
+    rng: Rng,
+    dungeon: Dungeon,
+    pack: Pack,
+    spot: Spot,
+    /** Something to stay away from. */
+    chest: Spot | undefined,
+): PlacedUnit[] {
+    const spread = Math.min(WIDEST, 1.5 + pack.flat().length);
+    const aside = () => (getNextFloat(rng) - 0.5) * spread;
+    const findPlace = (): Spot => {
+        for (let i = 0; i < TRIES; i++) {
+            const near = { x: spot.x + aside(), y: spot.y + aside() };
+            const isAway = !chest || distance(near, chest) >= AROUND_CHEST;
+            if (isAway && hasStraightWay(dungeon, spot, near, BODY)) return near;
+        }
+        return spot;
+    };
+    return pack.map((unit) => unit.map((monster) => ({ ...monster, position: findPlace() })));
+}
+
+/** The packs of a room, the most important one first. */
+type Fight = readonly Pack[];
+
+/** Where the packs of a room are. The first one has the main place, and the others any. */
 function populate(
     rng: Rng,
-    { dungeon }: DungeonPlan,
-    packs: readonly Pack[],
-    { role, center, width, height }: DungeonRoom,
+    dungeon: Dungeon,
+    fight: Fight,
+    { role, groups, purpose }: DungeonRoom,
 ): PlacedUnit[] {
-    const within = (middle: Spot, x: number, y: number): Spot => ({
-        x: middle.x + (getNextFloat(rng) - 0.5) * x,
-        y: middle.y + (getNextFloat(rng) - 0.5) * y,
-    });
-    const hasChest = role === 'branch';
-    const isFree = (spot: Spot) =>
-        isOpen(dungeon, spot) && !(hasChest && distance(spot, center) < AROUND_CHEST);
-    const taken: Spot[] = [];
-    return packs.flatMap((pack) => {
-        // Of a few random places, take the one furthest from the other packs.
-        let best = -1;
-        let chosen = hasChest ? { x: center.x, y: center.y + AROUND_CHEST } : center;
-        for (let i = 0; i < 6; i++) {
-            const spot = within(center, width - 3, height - 3);
-            const gap = Math.min(Infinity, ...taken.map((other) => distance(other, spot)));
-            if (!isFree(spot) || gap <= best) continue;
-            best = gap;
-            chosen = spot;
-        }
-        taken.push(chosen);
-        const spread = 1.5 + pack.flat().length;
-        return pack.map((unit) =>
-            unit.map((monster) => {
-                const near = within(chosen, spread, spread);
-                return { ...monster, position: isFree(near) ? near : chosen };
-            }),
-        );
-    });
+    const [main, ...others] = groups;
+    if (!main) return [];
+    const spots = [main, ...shuffle(rng, others)];
+    const chest = role === 'branch' ? purpose : undefined;
+    return fight.flatMap((pack, index) =>
+        gather(rng, dungeon, pack, spots[index % spots.length] ?? main, chest),
+    );
+}
+
+/** Who lives in a rift, before anyone has a place. */
+interface Dwellers {
+    /** Of the first room of the way, of the others in any order, and of the side rooms in any order. */
+    first: Fight;
+    path: Fight[];
+    branches: Fight[];
 }
 
 /**
- * Who of this cast lives in every room. A few of them hold something special, spread
+ * Who of this cast lives in this many rooms. A few of them hold something special, spread
  * over the whole way, and the more often a rare the deeper the rift.
  */
-function settle(rng: Rng, plan: DungeonPlan, cast: Cast, level: number): PlacedUnit[] {
-    const [first, ...path] = plan.rooms.filter(({ role }) => role === 'path');
-    const branches = plan.rooms.filter(({ role }) => role === 'branch');
+function rollDwellers(
+    rng: Rng,
+    cast: Cast,
+    level: number,
+    rooms: { path: number; branches: number },
+): Dwellers {
     const [special = [], otherSpecial = [], sideSpecial = []] = rollSpecialPacks(rng, cast, level);
     // Three on the way, and one in every second side room.
-    const magicPlaces = 3 + Math.floor(branches.length / 2);
+    const magicPlaces = 3 + Math.floor(rooms.branches / 2);
     const magic = rollMagicPacks(rng, cast, level, magicPlaces);
     const takeMagic = (): Pack => magic.pop() ?? [];
-    const packs = new Map<DungeonRoom, Pack[]>();
-    const add = (room: DungeonRoom | undefined, ...added: Pack[]) => {
-        if (room) packs.set(room, [...(packs.get(room) ?? []), ...added]);
-    };
     // Something easy to begin with.
-    add(first, createEasyPack(rng, cast), createEasyPack(rng, cast));
-
-    // Round rooms are arenas, so their owners come first.
-    const isArena = ({ shape }: DungeonRoom) => Number(shape === 'round');
-    const order = shuffle(rng, path).sort((a, b) => isArena(b) - isArena(a));
-    for (const [index, room] of order.entries()) {
-        if (index < 2) add(room, index === 0 ? special : otherSpecial, createEasyPack(rng, cast));
-        else if (index < 5) add(room, takeMagic(), createMixedPack(rng, cast));
-        else if (index === 5)
-            add(room, createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast));
-        else add(room, createMixedPack(rng, cast), createMixedPack(rng, cast));
-    }
+    const first = [createEasyPack(rng, cast), createEasyPack(rng, cast)];
+    const path = Array.from({ length: rooms.path - 1 }, (_, index): Fight => {
+        if (index < 2) return [index === 0 ? special : otherSpecial, createEasyPack(rng, cast)];
+        if (index < 5) return [takeMagic(), createMixedPack(rng, cast)];
+        if (index === 5)
+            return [createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast)];
+        return [createMixedPack(rng, cast), createMixedPack(rng, cast)];
+    });
     // Side rooms are optional, so make them worth a fight.
-    for (const [index, room] of shuffle(rng, branches).entries()) {
-        if (index === 0) add(room, sideSpecial, createMixedPack(rng, cast));
-        else
-            add(
-                room,
-                index % 2 === 1 ? takeMagic() : createMixedPack(rng, cast),
-                createEasyPack(rng, cast),
-            );
-    }
-    return [...packs].flatMap(([room, living]) => populate(rng, plan, living, room));
+    const branches = Array.from({ length: rooms.branches }, (_, index): Fight => {
+        if (index === 0) return [sideSpecial, createMixedPack(rng, cast)];
+        return [
+            index % 2 === 1 ? takeMagic() : createMixedPack(rng, cast),
+            createEasyPack(rng, cast),
+        ];
+    });
+    return { first, path, branches };
+}
+
+/** Gives everyone a place. Those who would live in a quiet room join others, so that nobody is missing. */
+function settle(rng: Rng, plan: DungeonPlan, dwellers: Dwellers): PlacedUnit[] {
+    const listRooms = (wanted: DungeonRoom['role']) =>
+        plan.rooms.filter(({ role, groups }) => role === wanted && groups.length > 0);
+    const [firstRoom, ...others] = listRooms('path');
+    const path = shuffle(rng, others.length > 0 || !firstRoom ? others : [firstRoom]);
+    const branches = shuffle(rng, listRooms('branch'));
+    const fights = new Map<DungeonRoom, Pack[]>();
+    const add = (room: DungeonRoom | undefined, fight: Fight) => {
+        if (room) fights.set(room, [...(fights.get(room) ?? []), ...fight]);
+    };
+    const share = (rooms: readonly DungeonRoom[], list: readonly Fight[]) => {
+        for (const [index, fight] of list.entries()) add(rooms[index % rooms.length], fight);
+    };
+    add(firstRoom, dwellers.first);
+    share(path, dwellers.path);
+    share(branches.length > 0 ? branches : path, dwellers.branches);
+    return [...fights].flatMap(([room, fight]) => populate(rng, plan.dungeon, fight, room));
 }
 
 /** How many of the passages have someone in them, from 0 to 1. */
 const STRAGGLING = 0.5;
 
-/** A unit that wandered off into a passage. */
-function straggle(rng: Rng, { dungeon }: DungeonPlan, unit: Unit, { points }: Passage): PlacedUnit {
-    const spots = points.filter((point) => distance(point, dungeon.entrance) > PEACE);
-    const spot = spots[getRandomInt(rng, 0, spots.length - 1)];
+/** A unit that wandered off into this passage, or the first one after it that is far enough from the entrance. */
+function straggle(
+    rng: Rng,
+    entrance: Spot,
+    unit: Unit,
+    passages: readonly Passage[],
+    index: number,
+): PlacedUnit {
+    const [spots] = [...passages.slice(index), ...passages.slice(0, index)]
+        .map(({ points }) => points.filter((point) => distance(point, entrance) > PEACE))
+        .filter(({ length }) => length > 0);
+    const spot = spots?.[getRandomInt(rng, 0, spots.length - 1)];
     if (!spot) return [];
     const aside = () => (getNextFloat(rng) - 0.5) * 2;
     return unit.map((monster) => ({
@@ -142,9 +192,10 @@ function straggle(rng: Rng, { dungeon }: DungeonPlan, unit: Unit, { points }: Pa
     }));
 }
 
-/** Two lamps just inside a passage, one on each side, facing whoever comes. */
-function signpost({ role, mouth, direction }: Passage): Prop[] {
-    const kind: PropKind = role === 'path' ? memory.wayLamp : memory.sideLamp;
+/** Two lamps just inside a passage, one on each side, facing whoever comes. A loop is for those who find it. */
+function signpost({ role, mouth, direction }: Passage, scenery: SceneryDef): Prop[] {
+    if (role === 'loop') return [];
+    const kind = role === 'path' ? scenery.wayLamp : scenery.sideLamp;
     // Subtracted, because -0 would arrive as 0 at the clients.
     return [-1.65, 1.65].map((side) => ({
         ...place(
@@ -157,22 +208,12 @@ function signpost({ role, mouth, direction }: Passage): Prop[] {
 }
 
 /** Every room has pillars of one kind, each turned another way. */
-const buildPillars = ({ rooms, pillars }: DungeonPlan): Prop[] =>
+const buildPillars = ({ rooms }: DungeonPlan, { pillars: kinds }: SceneryDef): Prop[] =>
     rooms
-        .map(({ center, width, height }) =>
-            pillars.filter(
-                ({ x, y }) =>
-                    Math.abs(x - center.x) < width / 2 && Math.abs(y - center.y) < height / 2,
-            ),
-        )
-        .filter((inside) => inside.length > 0)
-        .flatMap((inside, room) =>
-            inside.map(({ x, y }, index) => ({
-                ...place<PropKind>(
-                    memory.pillars[room % memory.pillars.length] ?? memory.pillars[0],
-                    x,
-                    y,
-                ),
+        .filter(({ pillars }) => pillars.length > 0)
+        .flatMap(({ pillars }, room) =>
+            pillars.map(({ x, y }, index) => ({
+                ...place(kinds[room % kinds.length] ?? kinds[0], x, y),
                 turn: (index % 4) * (Math.PI / 2),
             })),
         );
@@ -180,38 +221,21 @@ const buildPillars = ({ rooms, pillars }: DungeonPlan): Prop[] =>
 /** From where a roll says that a corner has something other than a growth. */
 const CLUTTERED = 0.65;
 
-/** Puts something in most corners, unless a pillar is already there. */
-function decorate(
+/** Puts something in most corners. */
+const decorate = (
     rng: Rng,
-    { dungeon, pillars }: DungeonPlan,
-    { shape, center, width, height }: DungeonRoom,
-): Prop[] {
-    const decorations: Prop[] = [];
-    const inset = shape === 'round' ? 5 : 2.6;
-    for (const [x, y] of [
-        [-1, -1],
-        [1, -1],
-        [-1, 1],
-        [1, 1],
-    ] as const) {
+    dungeon: Dungeon,
+    { clutter }: DungeonRoom,
+    { growth, corners }: SceneryDef,
+): Prop[] =>
+    clutter.flatMap(({ x, y }) => {
         const roll = getNextFloat(rng);
-        if (roll < 0.25) continue;
-        const { growth, corners } = memory;
+        if (roll < 0.25) return [];
         const pick = Math.floor(((roll - CLUTTERED) / (1 - CLUTTERED)) * corners.length);
-        const spot = {
-            ...place<PropKind>(
-                corners[pick] ?? growth,
-                center.x + x * (width / 2 - inset),
-                center.y + y * (height / 2 - inset),
-            ),
-            // Towards the camera, and a little into the room.
-            turn: -x * 0.4,
-        };
-        const isFree = pillars.every((pillar) => distance(pillar, spot.position) > 2.5);
-        if (isFree && isOpen(dungeon, spot.position)) decorations.push(spot);
-    }
-    return decorations;
-}
+        // Towards the camera, and a little into the room.
+        const turn = isOpen(dungeon, { x: x - dungeon.cell, y }) ? -0.4 : 0.4;
+        return [{ ...place(corners[pick] ?? growth, x, y), turn }];
+    });
 
 /** How many modifiers a boss has, besides its alignment. */
 const BOSS_MODIFIER_COUNT = 2;
@@ -229,6 +253,73 @@ const getCrowdBuffs = (players: number, level: number) => ({
     riftborn: level - 1,
 });
 
+/** A rift in this place. `players` and `level` are as in `RiftDef.generate`. */
+export function generateRift(
+    rng: Rng,
+    { tileset, rooms: choices, monsters: newcomers, boss }: PlaceDef,
+    players: number,
+    level: number,
+): RiftPlan {
+    // One each, so that redrawing a room changes neither who lives there nor what else there is.
+    const split = () => createRng(Math.floor(getNextFloat(rng) * 2 ** 32));
+    const [layout, monsters, decoration] = [split(), split(), split()];
+    const scenery = tileset.props;
+    const plan = carveDungeon(layout, {
+        cell: 2,
+        path: 10,
+        branches: getRandomInt(layout, 3, 6),
+        room: [6, 9],
+        end: 11,
+        rooms: choices,
+        loops: 2,
+    });
+    const { dungeon, rooms, passages } = plan;
+    const end = rooms.find(({ role }) => role === 'end')?.purpose ?? dungeon.entrance;
+    const count = (wanted: DungeonRoom['role']) =>
+        rooms.filter(({ role }) => role === wanted).length;
+
+    // First who there is, and only then where, as that takes as many rolls as the rooms need.
+    const cast = rollCast(monsters, newcomers, level);
+    const bossBuffs = rollBossBuffs(monsters);
+    const sizes = { path: count('path'), branches: count('branch') };
+    const dwellers = rollDwellers(monsters, cast, level, sizes);
+    const marked = passages.filter(({ role }) => role !== 'loop');
+    const stragglers = marked.flatMap((_, index) =>
+        getNextFloat(monsters) < STRAGGLING
+            ? [{ index, unit: createStragglers(monsters, cast) }]
+            : [],
+    );
+    const units: PlacedUnit[] = [
+        ...settle(monsters, plan, dwellers),
+        ...stragglers.map(({ index, unit }) =>
+            straggle(monsters, dungeon.entrance, unit, marked, index),
+        ),
+    ];
+    const crowd = getCrowdBuffs(players, level);
+    return {
+        dungeon,
+        props: [
+            ...buildPillars(plan, scenery),
+            ...rooms.flatMap(({ props }) => props),
+            ...passages.flatMap((passage) => signpost(passage, scenery)),
+            ...rooms.flatMap((room) => decorate(decoration, dungeon, room, scenery)),
+        ],
+        monsters: units.flatMap((unit, id) =>
+            unit.map((monster) => ({
+                ...monster,
+                buffs: { ...monster.buffs, ...crowd },
+                unit: { id, size: unit.length },
+            })),
+        ),
+        entities: rooms.flatMap(({ role, purpose }) =>
+            role === 'branch' && purpose
+                ? [place<EntityKind>('sideChest', purpose.x, purpose.y)]
+                : [],
+        ),
+        boss: { ...place(boss, end.x, end.y), buffs: { ...bossBuffs, ...crowd } },
+    };
+}
+
 export const rift = {
     // In the `riftGate` of the town.
     portal: place<EntityKind>('portal', 3.9 * TOWN_SCALE, -8 * TOWN_SCALE),
@@ -237,50 +328,12 @@ export const rift = {
     closeDelay: 10,
     // `npm run dev -- --rift-level 3` has them all open from the start.
     levels: { highest: 10 },
-    victory: 'The Unhugged has finally been hugged',
+    getVictory: (tileset) =>
+        (isPlaceName(tileset) ? places[tileset] : places[placeNames[0]]).victory,
     getCrowdBuffs,
 
     generate(rng, players, level = 1) {
-        const plan = carveDungeon(rng, {
-            cell: 2,
-            path: 10,
-            branches: getRandomInt(rng, 3, 6),
-            room: [6, 9],
-            end: 11,
-            shapes: ['box', 'box', 'round', 'hall'],
-        });
-        const { dungeon, rooms, passages } = plan;
-        const end = rooms.find(({ role }) => role === 'end') ?? { center: dungeon.entrance };
-        const cast = rollCast(rng, level);
-        const units: PlacedUnit[] = [
-            ...settle(rng, plan, cast, level),
-            ...passages
-                .filter(() => getNextFloat(rng) < STRAGGLING)
-                .map((passage) => straggle(rng, plan, createStragglers(rng, cast), passage)),
-        ];
-        const crowd = getCrowdBuffs(players, level);
-        return {
-            dungeon,
-            tileset: TILESET,
-            props: [
-                ...buildPillars(plan),
-                ...passages.flatMap(signpost),
-                ...rooms.flatMap((room) => decorate(rng, plan, room)),
-            ],
-            monsters: units.flatMap((unit, id) =>
-                unit.map((monster) => ({
-                    ...monster,
-                    buffs: { ...monster.buffs, ...crowd },
-                    unit: { id, size: unit.length },
-                })),
-            ),
-            entities: rooms
-                .filter(({ role }) => role === 'branch')
-                .map(({ center }) => place<EntityKind>('sideChest', center.x, center.y)),
-            boss: {
-                ...place<Monster>('unhugged', end.center.x, end.center.y),
-                buffs: { ...rollBossBuffs(rng), ...crowd },
-            },
-        };
+        const tileset = pick(rng, placeNames);
+        return { ...generateRift(rng, places[tileset], players, level), tileset };
     },
 } satisfies RiftDef;

@@ -1,6 +1,6 @@
 import type { ActorDef } from './content.ts';
-import { getRandomInt } from './dungeon.ts';
 import type { Rng } from './rng.ts';
+import { getRandomInt } from './rng.ts';
 import type { Actor, World } from './world.ts';
 
 // Monsters come in units, each worth about the same: one large one, or a swarm of small ones. What a

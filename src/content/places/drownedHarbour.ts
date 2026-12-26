@@ -1,4 +1,13 @@
 import type { PropDef, TilesetDef } from '../../sim/api.ts';
+import type { PlaceDef } from '../definePlace.ts';
+import { bentQuay } from '../rooms/bentQuay.ts';
+import { boatSheds } from '../rooms/boatSheds.ts';
+import { brokenWall } from '../rooms/brokenWall.ts';
+import { cargoYard } from '../rooms/cargoYard.ts';
+import { dryDock } from '../rooms/dryDock.ts';
+import { longQuay } from '../rooms/longQuay.ts';
+import { quayCrossing } from '../rooms/quayCrossing.ts';
+import { warehouseRing } from '../rooms/warehouseRing.ts';
 
 // The first memory of the Bloom, see docs/drownedHarbour.md: a harbour at night, decades under water.
 // Its pieces come from `npm run models:harbour`.
@@ -41,9 +50,11 @@ export const harbourProps = {
     cornerBuoys: corner('cornerBuoys'),
     cornerAnchor: corner('cornerAnchor'),
     cornerBoat: corner('cornerBoat'),
+    /** Fills a square of 4 m in a room. */
+    wreckedBoat: { model: { ...kit('cornerBoat'), scale: 1.8 } },
 } satisfies Record<string, PropDef>;
 
-export const drownedHarbour = {
+const tileset = {
     ambience: 'sunkenHarbour',
     walls: {
         pieces: [
@@ -78,3 +89,40 @@ export const drownedHarbour = {
         corners: ['cornerNets', 'cornerCrates', 'cornerBuoys', 'cornerAnchor', 'cornerBoat'],
     },
 } as const satisfies TilesetDef;
+
+export const drownedHarbour = {
+    tileset,
+    rooms: [
+        { drawn: bentQuay, weight: 1 },
+        { drawn: quayCrossing, weight: 1 },
+        { drawn: warehouseRing, weight: 1 },
+        { drawn: longQuay, weight: 1 },
+        { drawn: boatSheds, weight: 1 },
+        { drawn: brokenWall, weight: 1 },
+        { drawn: cargoYard, weight: 1 },
+        { drawn: dryDock, weight: 1 },
+        { rolled: 'box', weight: 0.4 },
+        { rolled: 'round', weight: 0.2 },
+        { rolled: 'hall', weight: 0.2 },
+    ],
+    monsters: [
+        [
+            { kind: 'runt', role: 'melee', until: 1 },
+            { kind: 'quillRat', role: 'ranged' },
+        ],
+        // The runts have grown up, which is not a new kind to learn.
+        [
+            { kind: 'swarmRat', role: 'melee' },
+            { kind: 'grunt', role: 'melee' },
+            { kind: 'rimeling', role: 'melee' },
+        ],
+        [
+            { kind: 'spitter', role: 'ranged' },
+            { kind: 'emberSpitter', role: 'ranged' },
+        ],
+        [{ kind: 'brute', role: 'melee' }],
+        [{ kind: 'mender', role: 'support' }],
+    ],
+    boss: 'unhugged',
+    victory: 'The Unhugged has finally been hugged',
+} as const satisfies PlaceDef;

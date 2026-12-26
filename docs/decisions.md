@@ -452,6 +452,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of them roll. New affixes and rewordings are the same in this.
 - **The workshop finds a family by how it reads,** whatever its capitals and spaces, in `affixFamilies.ts`,
   which the whole draft goes through. A new affix without a family is one of its own.
+- **The page asks over plain http whether the server is there, and only then opens its WebSocket.** Firefox holds back
+  each WebSocket after a failed one for longer than the last, so a tab that waited for two minutes came back
+  half a minute late.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.

@@ -17,7 +17,10 @@ import { strictHost } from './host.ts';
 export type FightGame = Pick<typeof gameContent, 'content'> &
     Pick<typeof simulation, 'createSimulation'> &
     Pick<typeof worlds, 'createWorld' | 'spawnActor'> &
-    Pick<typeof affixes, 'rollItem'>;
+    Pick<typeof affixes, 'rollItem'> & {
+        /** Monsters that stay away, by their kinds. */
+        without?: readonly string[];
+    };
 
 export interface FightTick {
     tick: number;
@@ -93,6 +96,7 @@ export async function* playFight(
     });
     const monsters = Object.keys(content.actors)
         .filter((kind) => content.actors[kind]?.team === 'monsters')
+        .filter((kind) => !game.without?.includes(kind))
         .sort();
     const buffs = Object.entries(content.buffs ?? {})
         .filter(([, def]) => def.casts || def.castsOnDeath || def.burstsInto || def.stats)

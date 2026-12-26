@@ -5,6 +5,7 @@ import type { Item, ItemDef } from './items.ts';
 import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
+import type { TreatDef } from './treats.ts';
 import type { EntityVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -161,7 +162,9 @@ export interface AnyEntityDef {
 export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
     /** What it sounds like to use it, if anything. */
-    sound?: 'chest';
+    sound?: 'chest' | 'tin';
+    /** Something that lies there for whoever comes into its `reach` first, see `treats.ts`. */
+    treat?: TreatDef;
     /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
 }

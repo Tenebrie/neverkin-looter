@@ -1,7 +1,7 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { spreadFan, touches } from './area.ts';
-import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed } from './actorStats.ts';
+import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
 import { giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
@@ -189,6 +189,23 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /** Everything the user has tied, the oldest first. Nothing on clients. */
     ties(): TieInUse[];
     untie(tie: TieInUse): void;
+    /**
+     * Puts an entity down that has a `treat`, for whoever gets there first. It takes the place of the last one of
+     * that kind which the user has laid.
+     */
+    lay(kind: string, position: Vec2): void;
+    /**
+     * Damages everyone the user has run into since the last time, or since the skill took effect, each of them once
+     * in all, in a lane as wide as this. For skills that carry their user, over and over on their way. With `picksUp`,
+     * the first one it lands on is taken along until the dash ends, or until they dodge.
+     */
+    runOver(width: number, amount: number, options?: { picksUp?: boolean }): void;
+    /** Whom the user has picked up, first, and whoever rides on them. */
+    passengers(): Actor[];
+    /** Lets go of a passenger, who lands this far away. */
+    putDown(passenger: Actor, by: Vec2): void;
+    /** Whether something has taken the dash out of the user's hands: they can do nothing, or were pushed. */
+    hasLostControl(): boolean;
     /** Whether the user is still in the middle of this use of the skill. */
     isInUse(): boolean;
     /**
@@ -256,6 +273,15 @@ interface Doors {
         tie(user: Actor, kind: TieName, from: TieEnd, to: TieEnd): void;
         untie(user: Actor, id: number): void;
     };
+    /** See `treats.ts`. */
+    lay: (user: Actor, kind: string, position: Vec2) => void;
+    /** See `carrying.ts`. */
+    carrying: {
+        canPickUp(user: Actor, target: Actor): boolean;
+        pickUp(user: Actor, target: Actor): void;
+        passengersOf(user: Actor): Actor[];
+        putDown(target: Actor, by: Vec2): void;
+    };
 }
 
 interface Waiting {
@@ -284,7 +310,7 @@ export function createAbilities(
     world: World,
     combat: Combat,
     emit: (event: SimEvent) => void,
-    { goHome, summon, ties }: Doors,
+    { goHome, summon, ties, lay, carrying }: Doors,
     onError: (error: unknown) => void,
     /**
      * Must resolve only after all code that can continue has done so. Leave it out to merely predict
@@ -405,6 +431,7 @@ export function createAbilities(
             area?: Area,
             buildUp?: number,
             isUnforeseen = false,
+            picksUp = false,
         ) =>
             new Promise<Hit>((resolve) => {
                 const dealt = getDamageDealt(content, user) * ability.share;
@@ -418,6 +445,7 @@ export function createAbilities(
                         ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
                         ...(ability.used && { swing: ability.swing }),
                         ...(area && { area }),
+                        ...(picksUp && { picksUp: true as const }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
@@ -497,6 +525,14 @@ export function createAbilities(
             !combat.isWalled(place) && combat.hasSight(getOrigin(), place, PLACE_REACH)
                 ? place
                 : getEnd(place);
+
+        /** Where `runOver` was last called. */
+        let ranTo: Vec2 = { ...skillArea.position };
+        /**
+         * What it knows about those it asked: from where on to ask again, or nothing while the answer is still on
+         * its way. Those it has hit aren't asked again.
+         */
+        const asked = new Map<number, Vec2 | 'waiting' | 'hit'>();
 
         const isInUse = () =>
             mayAct() && user.action?.executed === true && lastUses.get(user) === ability;
@@ -715,6 +751,46 @@ export function createAbilities(
             untie({ id }) {
                 if (mayAct()) ties.untie(user, id);
             },
+            lay(kind, position) {
+                if (mayAct()) lay(user, kind, position);
+            },
+            runOver(width, amount, { picksUp = false } = {}) {
+                if (!mayAct()) return;
+                const to = { ...user.position };
+                const from = ranTo;
+                ranTo = to;
+                const getLane = (start: Vec2): Area => ({
+                    ...{ position: start, facing: user.facing, width },
+                    // As far as its front has got.
+                    range: Math.hypot(to.x - start.x, to.y - start.y) + getRadius(content, user),
+                });
+                const near = new Set(combat.targetsIn(user, getLane(from)));
+                for (const target of world.actors) {
+                    const last = asked.get(target.id);
+                    if (last === 'waiting' || last === 'hit') continue;
+                    if (last) asked.set(target.id, to);
+                    // Whoever answered late is asked about all of the way since.
+                    if (!near.has(target)) continue;
+                    asked.set(target.id, 'waiting');
+                    const takes = picksUp && carrying.canPickUp(user, target);
+                    void attack(
+                        target,
+                        amount,
+                        getLane(last ?? from),
+                        undefined,
+                        false,
+                        takes,
+                    ).then(({ landed }) => {
+                        asked.set(target.id, landed ? 'hit' : to);
+                        if (landed && takes) carrying.pickUp(user, target);
+                    });
+                }
+            },
+            passengers: () => (mayAct() ? carrying.passengersOf(user) : []),
+            putDown(passenger, by) {
+                if (mayAct()) carrying.putDown(passenger, by);
+            },
+            hasLostControl: () => user.drag !== undefined || isStunned(content, user),
             isInUse,
             getImpact: () => (user.impact?.luck === ability.luck ? user.impact.share : 0),
             endUse() {

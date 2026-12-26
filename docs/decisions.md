@@ -319,6 +319,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
+- **An area is a slice of a circle or a lane,** see `area.ts`. A skill asks for a lane by giving its area a `width` rather than an
+  `arc`, and gets the warning, the hits and the verdicts of one. The warning ends at walls and tall things, but not at low ones, which
+  only stop whoever rolls.
+- **A dash can take someone along,** see `carrying.ts`. Who carries whom is only in `Actor.carriedBy`. It ends once the carrier no longer dashes,
+  which is worked out every tick, so nobody has to let go. Whoever is carried uses skills as ever, and any that moves its user gets
+  them out. Clients foresee both, and draw them where their carrier is shown. As they lag behind that carrier, a different place in
+  their verdicts is no disagreement.
+- **`ctx.runOver` asks each player once at a time whether a dash has hit them,** about all of the lane since they last answered. So a
+  fast one skips nobody, however late their answers are, and hits nobody twice.
+- **Treats lie there for whoever gets to them first,** see `treats.ts`. An entity with a `treat` draws the closest of those who want
+  it, before their own `think`. At the end of a tick one of those who touch it gets it, players before monsters.
+- **What stands in the way is a buff,** see `obstacles.ts`. Whoever is in the way and whoever runs into them know only that, not each other.
+- **A buff can put a body into another state,** `BuffVfx.body`, such as emptied or toppled. What that looks like is up to each model.
 - **Enemies take turns to attack, through an auction,** see `auction.ts`. An experiment on `enemy-auction`. Each player has an
   allowance of damage that enemies may offer per second. It grows with the crowd up to a limit, and starts empty. Those who could
   attack within a second bid with how long they have waited and how well they stand, and one is drawn at random. An attack may

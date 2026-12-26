@@ -12,7 +12,7 @@ import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects } from './buffs.ts';
+import { createBuffEffects, giveBuff } from './buffs.ts';
 import type { CombatHost, Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -37,6 +37,8 @@ import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
 import { updateNotices } from './stickyFingers.ts';
 import { createMonsterDrops } from './monsterDrops.ts';
+import { canPickUp, findPassengers, pickUp, putDown, updateCarried } from './carrying.ts';
+import { createTreats } from './treats.ts';
 import { ride, updateRiders } from './riding.ts';
 import { createRifts } from './rift.ts';
 import type {
@@ -194,6 +196,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         (user, skill, had) => abilities.cast(user, skill, had),
         (spot, radius) => groundFor(world).findSpot(spot, radius),
     );
+    const treats = createTreats(
+        content,
+        world,
+        combat,
+        (target, buff, source, stacks) => giveBuff(content, target, buff, source, { stacks }),
+        emit,
+        (spot, radius) => groundFor(world).findSpot(spot, radius),
+    );
     const items = createItemReactions(
         content,
         world,
@@ -238,6 +248,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
                 spawnActor(world, content, kind, spot, traits).summoned = true;
             },
             ties,
+            lay: (user, kind, position) => treats.lay(user, kind, position),
+            carrying: {
+                canPickUp: (user, target) => canPickUp(content, world.actors, user, target),
+                pickUp: (user, target) => pickUp(content, world, user, target),
+                passengersOf: (user) => findPassengers(world.actors, user),
+                putDown: (target, by) => putDown(content, target, by, groundFor(world)),
+            },
         },
         host.onError,
         host.settle,
@@ -287,8 +304,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         }
         if (interact) rifts.interact(actor, choice);
         if (wish !== undefined) ride(content, world, actor, wish);
-        // Riders go through with their mount.
-        if (actor.ridesOn === undefined) rifts.touch(actor);
+        // Riders go through with their mount. Whoever is carried isn't walking anywhere.
+        if (actor.ridesOn === undefined && actor.carriedBy === undefined) rifts.touch(actor);
     };
 
     // Hooks that only the server runs are attempted one by one where they are called. Everything else,
@@ -332,7 +349,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
         attempt(() => spreadActors(world, content, groundFor(world)));
+        attempt(() => updateCarried(content, world));
         attempt(() => updateRiders(content, world));
+        attempt(() => treats.update());
         attempt(() => rifts.update());
         attempt(() => updateNotices(content, world, emit));
         attempt(() => ties.update());

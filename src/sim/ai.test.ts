@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { chase, inBursts, surround } from './ai.ts';
+import { chase, flank, inBursts, surround, takeCareFirst } from './ai.ts';
 import { createGround } from './ground.ts';
 import type { ActorDef, Content } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -109,4 +109,32 @@ it('does nothing else between bursts, so that they are windows', () => {
     expect([going.length, resting.length]).toEqual([60, 30]);
     // Still looking where it was going.
     expect(resting.every((input) => input?.aim.x === 0)).toBe(true);
+});
+
+it('comes from the side of whoever looks at it, rather than from the front', async () => {
+    const world = createWorld(1);
+    world.auction = 'off';
+    const actors = { ...content.actors, sneak: { ...body, think: flank } };
+    const simulation = createSimulation({ ...content, actors }, world, strictHost);
+    const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+    const sneak = spawnActor(world, { ...content, actors }, 'sneak', { x: 10, y: 0.5 });
+    const looksAtIt = new Map([[hero.id, { move: still, aim: { x: 20, y: 0 } }]]);
+    for (let tick = 0; tick < 300 && !sneak.action; tick++) await simulation.step(looksAtIt);
+    expect(sneak.action).not.toBeNull();
+    const { x, y } = sneak.position;
+    expect(Math.abs(Math.atan2(y, x))).toBeGreaterThan(0.7);
+});
+
+it('takes care of others also while it waits for its turn to attack', () => {
+    const world = createWorld(1);
+    const skills = { ...content.skills, help: { ...content.skills['bite']!, cooldown: 5 } };
+    const think = takeCareFirst('help', chase);
+    const helper: ActorDef = { ...body, skills: ['bite', 'help'], think };
+    const known = { ...content, skills, actors: { ...content.actors, helper } };
+    spawnActor(world, known, 'hero', { x: 9, y: 0 });
+    const one = spawnActor(world, known, 'helper', { x: 0, y: 0 });
+    const decide = () => think(world, known, one, createGround(known, world), 'waiting');
+    expect(decide()?.skill).toBe(1);
+    one.cooldowns['help'] = 99;
+    expect(decide()?.skill).toBeUndefined();
 });

@@ -33,7 +33,7 @@ export function createViewBuilder(
 
     const hits = createRecentHits();
     const damage = createRecentDamage(content);
-    const warnings = createWarnings(content, createEffectId);
+    const warnings = createWarnings(content, createEffectId, findStop);
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const actorViews = createActorViews(content, hits);

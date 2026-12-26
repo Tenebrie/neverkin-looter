@@ -173,6 +173,8 @@ export interface Actor extends Entity {
      */
     ridesOn?: number;
     fromMount?: StatLine;
+    /** Who has picked it up and takes it along, by id, see `carrying.ts`. */
+    carriedBy?: number;
     /** The body that a player of a class has, as a key into `Content.bodies`. */
     body?: string;
     /** That of a player of a class. */

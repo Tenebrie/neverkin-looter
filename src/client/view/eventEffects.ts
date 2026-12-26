@@ -164,7 +164,9 @@ function describeSkill(
 
     // A shot at an ally looks like what it does to them, whatever else it is made of.
     const { theme } = (healsWith && content.damageTypes?.[healsWith]) ?? vfx;
-    const shared = { theme, position, facing, radius: area.range * reach, arc: area.arc };
+    // Whatever goes along a lane goes straight ahead.
+    const { arc = 0 } = area;
+    const shared = { theme, position, facing, radius: area.range * reach, arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
@@ -179,7 +181,7 @@ function describeSkill(
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         };
         const { castFan = [theme] } = vfx;
-        const shots = spreadFan(facing, fan ?? { shots: castFan.length, arc: area.arc });
+        const shots = spreadFan(facing, fan ?? { shots: castFan.length, arc });
         for (const [index, heading] of shots.entries())
             effects.push({ ...cast, theme: castFan[index] ?? theme, facing: heading });
     }

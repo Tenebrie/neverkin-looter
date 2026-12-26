@@ -1,6 +1,6 @@
 # The last sale
 
-A first design for the drowned shopping mall, for the user to react to. Nothing here is built. The look, three of the
+A first design for the drowned shopping mall, for the user to react to. Only the mobs of section 5 are built. The look, three of the
 mobs and the boss come from the pictures in `logs/concepts/2026-12-26`, `lastSale-*`, which the user has accepted
 as they are. Everything else is a proposal.
 
@@ -326,48 +326,55 @@ picture are left out, as they are too close to amber.
 
 ## 5. The mobs
 
+**Built,** on the branch `wetfield-residents`, but in no rift yet. The terminal's `spawn browser`, `spawn stray`, `spawn vendling`
+and `spawn floorModel` bring them. The numbers here are those of level 1, and the code has the final ones: a file for each in
+`src/content/actors`, and one for each skill in `src/content/skills`.
+
 Only these live here, and none of the harbour's. As today, at most three kinds share a rift.
 
-| Mob             | Role             | From level | Compare                 |
-| --------------- | ---------------- | ---------- | ----------------------- |
-| **Browser**     | in front, 1 to 3 | 1          | Grunt, a little tougher |
-| **Vendling**    | ranged, 1 to 2   | 1          | Spitter                 |
-| **Stray**       | charger, 1       | 2          | between Grunt and Brute |
-| **Floor Model** | heavy, 1         | 4          | Brute                   |
+| Mob             | Role             | From level | Health | Compare                 |
+| --------------- | ---------------- | ---------- | ------ | ----------------------- |
+| **Browser**     | in front, 1 to 3 | 1          | 90     | Grunt, a little tougher |
+| **Vendling**    | ranged, 1 to 2   | 1          | 65     | Spitter                 |
+| **Stray**       | charger, 1       | 2          | 130    | between Grunt and Brute |
+| **Floor Model** | heavy, 1         | 4          | 250    | Brute                   |
 
 ### Browser, the mannequin with too many bags
 
-- **Asleep,** it stands like a display. Awake, it leans forward and slides on its stand, bags dragging.
-- **Basic attack:** it swings its bags. No telegraph.
+- **Left alone,** it stands like a display. Awake, it leans forward and slides on its stand, bags dragging.
+- **Basic attack:** it swings its bags, for 6. No telegraph.
 - **Special, Everything Must Go:** once, at half health. It lifts both arms for 0.9 s with a circle of 3 m on the ground, spins once
-  and lets go of everything. Without its bags it is a third faster and hits less hard.
+  and lets go of everything, for 14. Without its bags it is a third faster, hits a third less hard, and reaches out with empty hands.
+  If it is stopped on the way it still has its bags, and tries again.
 - **What players do:** step out, or finish it before it gets there.
 
 ### Stray, the trolley on thin legs
 
-- It trots like a dog and prefers someone's side to their front.
-- **Basic attack:** a shove with the basket. No telegraph.
-- **Special, Checkout:** it folds its legs until it stands on its wheels, for 0.8 s, with a lane of 2 × 10 m on the ground
-  **[new]**. Then it rolls. The first player in the lane is scooped up, carried to the end and tipped out.
-- **What players do:** step aside. If it hits a wall, a railing or a rack, it falls over and lies there for 2 s with its wheels in the
-  air. A clever player stands in front of a railing.
+- It trots like a dog, comes from whichever side of someone is closer, and lies down when nothing happens.
+- **Basic attack:** a shove with the basket, for 8. No telegraph.
+- **Special, Checkout:** it folds its legs until it stands on its wheels, for 0.8 s, with a lane of 2 × 10 m on the ground, which
+  ends at walls. Then it rolls. Everyone in the lane is bumped for 5. The first one is scooped up, carried to the end and tipped out
+  there for 13. They can use skills meanwhile, and one that moves them gets them out. A mount is carried with its rider.
+- **What players do:** step aside, or dodge out of the basket. If it hits a wall, a railing or a rack, or is pushed, it falls over and
+  lies there for 2 s with its wheels in the air. Thrown into the air, it only lets go.
 
 ### Vendling, the vending machine with one eye
 
-- **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 5 to 7 m away, is slow, and is nearly helpless
+- **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 6 m away, is slow, and is nearly helpless
   when someone reaches it. Across water it is safe from swords, which is why every room with a ranged group behind water has a way around.
-- **Attack: open.** The user has a mechanic in mind.
-- **Special, Refreshments [new]:** it is not an attack. Its eye shuts for 1 s, something clunks, and a tin rolls out 2 m in front of it.
-  The closest hurt monster walks over and drinks it for a quarter of its health. A player who steps on the tin first gets the drink
-  instead. At most one tin per Vendling, every 8 s.
+- **Attack: open.** The user has a mechanic in mind. Until then it lobs a plain stand-in, `standInShot.ts`, for 5.
+- **Special, Refreshments:** it is not an attack, and only comes after someone near it was hurt. Its eye shuts for 1 s, something clunks,
+  and a tin rolls out 2 m in front of it. The closest monster that has lost a tenth of its health walks over and drinks it for a
+  quarter of its health. A player who steps on the tin first gets the drink instead. At most one tin per Vendling, every 8 s, and
+  each lies there for 9 s. Vendlings and bosses don't drink.
 
 ### Floor Model, the one addition
 
 The three have nobody heavy, whose blow is worth stepping away from. This is a sofa bed from the showroom: three seats
 wide, faded coral, on four short wooden legs, the plastic cover still on. Its outline from above is like nothing else here.
 
-- **Basic attack: none,** like the Brute. It walks up to someone and does its one thing.
-- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed. Then it needs
+- **Basic attack: none,** like the Brute. It waddles up to someone and does its one thing.
+- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed, for 20. Then it needs
   1.5 s to fold itself up again, which is the moment to hit it.
 
 ### Together
@@ -375,7 +382,7 @@ wide, faded coral, on four short wooden legs, the plastic cover still on. Its ou
 - **Browsers hold players in place, and Strays open a lane through them.** A pack has one Stray at most, so that two lanes
   rarely cross.
 - **The Vendling's tin gives a brawl a goal.** Everyone wants the same spot on the floor.
-- **The Floor Model takes space.** While it is unfolded, it is also something that Strays crash into.
+- **The Floor Model takes space.** While it is unfolded, Strays that roll into it fall over.
 
 ## 6. The diva
 
@@ -464,7 +471,7 @@ most 2 s later. Whoever is very strong skips to the last part they have reached.
    who lives in rifts.
 4. **A song that the server owns,** and attacks that start on its beats.
 5. **Boss phases,** with a boss that stands still first and walks later, and loudspeakers as targets of their own.
-6. **Smaller things:** a warning in the shape of a lane, a tin that monsters and players compete for, and monsters that arrive in waves.
+6. **Monsters that arrive in waves.** The other smaller things, the lane and the tin, are built.
 
 **Two things to watch:**
 

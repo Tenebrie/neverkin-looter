@@ -71,6 +71,8 @@ export interface Attack {
     buildUp?: number;
     /** The use of a skill that it belongs to, if whoever deals it used that themselves. */
     swing?: Swing;
+    /** Its source picks up whoever it lands on. The player it is about foresees that. */
+    picksUp?: true;
     /** What it came from, if not a skill. What items deal sets off no other item. */
     cause?: 'strike' | 'item' | 'tie';
     /** See `SimEvent`. */
@@ -377,7 +379,8 @@ export function createCombat(
                 const { moveSpeed } = getActorDef(content, target);
                 const reach =
                     moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
-                const wide = { ...area, range: area.range + reach, arc: Math.PI * 2 };
+                const { position, facing } = area;
+                const wide = { position, facing, range: area.range + reach, arc: Math.PI * 2 };
                 return touches(wide, target.position, radiusOf(target));
             });
         },
@@ -405,7 +408,10 @@ export function createCombat(
             const expiresAt = world.tick + toTicks(VERDICT_SECONDS);
             pending.push({ hitId, attack, area, expiresAt, onResult });
             const damageType = getMainType(attack.types ?? PHYSICAL);
-            emit({ type: 'incoming', hitId, source, target: target.id, amount, damageType, area });
+            emit({
+                ...{ type: 'incoming', hitId, source, target: target.id, amount, damageType, area },
+                ...(attack.picksUp && { picksUp: attack.picksUp }),
+            });
             return undefined;
         },
 
@@ -499,7 +505,9 @@ export function createCombat(
                 decide(asked, position);
                 return;
             }
-            onDisagreement?.({ tick: world.tick, actor: actor.id, distance });
+            // Whoever is taken along is a moment behind on their own screen, and claims nothing by that.
+            const isTaken = actor.carriedBy !== undefined || actor.ridesOn !== undefined;
+            if (!isTaken) onDisagreement?.({ tick: world.tick, actor: actor.id, distance });
             decide(asked, trust.spend(actor.id, distance) ? position : actor.position);
         },
 

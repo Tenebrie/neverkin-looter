@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
 import { getAttackPrice } from '../sim/auction.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -20,8 +21,17 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
     const actors: Record<string, ActorDef> = { ...game.actors };
     const def = actors[kind];
     if (!def) throw new Error(`Unknown monster: ${kind}`);
-    const content: Content = { ...game, actors: { ...actors, target } };
-    const { area, carries } = content.skills[skill] ?? { area: { range: 1 } };
+    // Only what it does matters here, not what its user needs for it.
+    const tried = { ...getSkillDef(game, skill) };
+    delete tried.canUse;
+    const { area, carries, values } = tried;
+    // Those that hurt by themselves are over then.
+    const isCharge = carries !== undefined && !('dealsInAll' in tried) && !values?.['damage'];
+    const content: Content = {
+        ...game,
+        actors: { ...actors, target },
+        skills: { ...game.skills, [skill]: tried },
+    };
     const world = createWorld(1);
     // Only what it costs matters here, not whose turn it is.
     world.auction = 'off';
@@ -42,7 +52,7 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
     let isDone = false;
     for (let tick = 0; tick < 6 * 60; tick++) {
         const aim = { ...hero.position };
-        const isBiting = carries !== undefined && !monster.action && tick > 0 && !isDone;
+        const isBiting = isCharge && !monster.action && tick > 0 && !isDone;
         const use = tick === 0 ? { skill: slot } : isBiting ? { skill: 0 } : {};
         if (isBiting) isDone = true;
         const still = { move: { x: 0, y: 0 }, aim };

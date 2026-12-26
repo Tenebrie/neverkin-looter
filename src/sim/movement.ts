@@ -176,6 +176,7 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             (actor) =>
                 actor.health > 0 &&
                 actor.ridesOn === undefined &&
+                actor.carriedBy === undefined &&
                 getActorDef(content, actor).spreads,
         )
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));

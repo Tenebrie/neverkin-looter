@@ -233,10 +233,10 @@ export interface StaticNumbers {
     shockedRate: number;
     /** How much faster it fills for those with a title, such as bosses. */
     titledRate: number;
-    /** What the strike deals as a share of spell power, what share of that others nearby take, and how far it reaches from the shocked. */
+    /** What the strike deals as a share of spell power, what share of that jumps to others nearby if there are any, and how far it reaches from the shocked. */
     strike: {
         spell: number;
-        nearby: number;
+        jumps: number;
         radius: number;
         radiusPerPower: number;
         maxRadius: number;
@@ -253,7 +253,7 @@ export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 1, nearby: 0.5, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    strike: { spell: 1, jumps: 1 / 3, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -295,7 +295,7 @@ export function defineStatic(numbers: StaticNumbers) {
         icon: SHOCK_ICON,
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part, on the shocked, and for ${share(strike.nearby)} of that on everyone near them: ` +
+            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
             `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
@@ -313,7 +313,7 @@ export function defineStatic(numbers: StaticNumbers) {
         const power = ctx.power('spell') * ctx.statusPower;
         const lightning = ctx.fill('staticBuildUp', added, {
             target: strike.spell * power * ctx.strikePower.target,
-            nearby: strike.spell * power * strike.nearby * ctx.strikePower.nearby,
+            nearby: strike.spell * power * ctx.strikePower.nearby,
             power,
         });
         ctx.give('staticFresh');
@@ -321,7 +321,7 @@ export function defineStatic(numbers: StaticNumbers) {
         ctx.give('shocked');
         if (!isShocked || lightning.target <= 0) return;
         const reach = strike.radius + strike.radiusPerPower * lightning.power;
-        ctx.strike(Math.min(strike.maxRadius, reach), lightning);
+        ctx.strike(Math.min(strike.maxRadius, reach), { ...lightning, jumps: strike.jumps });
     };
 
     return { charge: leaveStatic, buffs: { staticBuildUp, staticFresh, shocked } };

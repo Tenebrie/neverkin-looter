@@ -178,7 +178,7 @@ const content: Content = {
             onHit(ctx, amount) {
                 builtUp.push(amount);
                 recordBuildUp('static', ctx.buildUp);
-                ctx.strike(0.5, { target: 10, nearby: 10 });
+                ctx.strike(0.5, { target: 10, nearby: 10, jumps: 0 });
             },
         },
         physical: {

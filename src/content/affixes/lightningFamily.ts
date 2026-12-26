@@ -20,7 +20,7 @@ export const ofTheLightningRod = defineAffix({
     stats: (value) => ({ strikeOnTarget: value / 100 }),
 });
 
-/** Twice as much, as those around only take a share of it. */
+/** Twice as much, as only a third of it jumps to others. */
 export const ofTheExtensionCord = defineAffix({
     ...lightning,
     name: 'of the Extension Cord',

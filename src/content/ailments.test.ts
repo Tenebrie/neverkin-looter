@@ -194,7 +194,7 @@ describe('static', () => {
         charge: { base: 10, attack: 2 },
         shockedRate: 2,
         titledRate: 0.5,
-        strike: { spell: 3, nearby: 0.5, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+        strike: { spell: 3, jumps: 0.5, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
         fresh: 3,
         drain: 40,
         shockSeconds: 4,

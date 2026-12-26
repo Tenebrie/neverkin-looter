@@ -67,7 +67,7 @@ Life heals 10% of the damage it would have been, and leaves Regeneration. Both a
 The user's idea, 2026-12-26. A suffix on static weapons, gloves and hats. It counts by the part of the buildup that its wearer filled, whoever completes it.
 
 - **of the Lightning Rod:** 15–20%, from level 6 up to 30%, more damage to its main target.
-- **of the Extension Cord:** 30–40%, from level 6 up to 60%, more damage to others nearby, who take half of it.
+- **of the Extension Cord:** 30–40%, from level 6 up to 60%, more damage to others nearby, who share a third of it. Does nothing against a lone enemy.
 
 ### Swashbuckler: the guaranteed family on single-wielding weapons
 

@@ -66,10 +66,23 @@ export interface AilmentContext {
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
     /**
-     * Strikes the target with this type, for whoever dealt the hit, and its friends around it. Leaves no effects
-     * of its own, so it fills no buildup, and everyone sees the type's explosion.
+     * Strikes the target with this type, for whoever dealt the hit, and its friends around it, who share a part
+     * of it. Leaves no effects of its own, so it fills no buildup, and everyone sees the type's explosion.
      */
-    strike(radius: number, amount: { target: number; nearby: number }): void;
+    strike(radius: number, amount: StrikeAmount): void;
+}
+
+/**
+ * How hard a strike hits. It always deals all of its damage: `jumps` of it goes to the others that it reaches, split
+ * evenly, and if there are none, the target takes everything. So it deals no more to a crowd than to one.
+ */
+export interface StrikeAmount {
+    /** What all of it comes to on the target, for those who strike it. */
+    target: number;
+    /** What all of it comes to on the others, which is more or less by the stats of those who strike. */
+    nearby: number;
+    /** The share that goes to others, from 0 to 1. */
+    jumps: number;
 }
 
 /** Lets the damage types do what they do to those they hit. */
@@ -85,7 +98,7 @@ export function createAilments(
         source: number,
         type: DamageType,
         radius: number,
-        amount: { target: number; nearby: number },
+        { target: onTarget, nearby, jumps }: StrikeAmount,
     ) => {
         const position = { ...target.position };
         const { team } = getActorDef(content, target);
@@ -96,6 +109,8 @@ export function createAilments(
             const [x, y] = [friend.position.x - position.x, friend.position.y - position.y];
             return Math.hypot(x, y) <= radius + getRadius(content, friend);
         });
+        const others = struck.filter((friend) => friend !== target).length;
+        const [kept, each] = others > 0 ? [1 - jumps, jumps / others] : [1, 0];
         for (const friend of struck) {
             // Everyone it reaches is struck too, and everyone can see that.
             if (friend !== target) {
@@ -113,7 +128,7 @@ export function createAilments(
             const attack = {
                 source,
                 target: friend,
-                amount: friend === target ? amount.target : amount.nearby,
+                amount: friend === target ? onTarget * kept : nearby * each,
                 types: { [type]: 1 },
                 quiet: true,
                 cause: 'strike' as const,

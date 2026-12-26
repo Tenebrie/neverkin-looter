@@ -16,7 +16,7 @@ const numbers: StaticNumbers = {
     charge: { base: 5, attack: 2 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 2, nearby: 0.4, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+    strike: { spell: 2, jumps: 0.4, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -196,26 +196,35 @@ describe('static in a fight', () => {
 });
 
 describe('what lightning deals', () => {
+    // All of it is 200% of 10 spell power, of which 40% jumps.
     it.each([
-        ['caster', 20, 8],
-        ['rod', 30, 8],
-        ['cord', 20, 12],
-    ])('is all of it to the struck and a share to others, for a %s', async (kind, main, other) => {
-        const { add, sparkBy, strikes } = setup();
-        const user = add(kind, 0);
-        const target = add('dummy', 1);
-        const near = add('dummy', 1, 3);
-        await sparkBy(user, user, user, user, user, user);
-        const taken = strikes().map((hit) =>
-            hit.type === 'hit' ? ([hit.target, hit.amount] as const) : ([0, 0] as const),
-        );
-        expect(new Map(taken)).toEqual(
-            new Map([
-                [target.id, main],
-                [near.id, other],
-            ]),
-        );
-    });
+        ['caster', 0, [20]],
+        ['caster', 1, [12, 8]],
+        ['caster', 4, [12, 2, 2, 2, 2]],
+        ['rod', 0, [30]],
+        ['rod', 1, [18, 8]],
+        ['cord', 0, [20]],
+        ['cord', 2, [12, 6, 6]],
+    ])(
+        'is as much to a crowd as to one, for a %s with %i others near',
+        async (kind, count, all) => {
+            const { add, sparkBy, strikes } = setup();
+            const user = add(kind, 0);
+            const target = add('dummy', 1);
+            // Out of reach of the sparks, but not of the lightning.
+            for (let at = 0; at < count; at++) add('dummy', 0.4 + at * 0.4, 3);
+            await sparkBy(user, user, user, user, user, user);
+            const amountTo = (isTarget: boolean) =>
+                strikes().flatMap((hit) =>
+                    hit.type === 'hit' && (hit.target === target.id) === isTarget
+                        ? [hit.amount]
+                        : [],
+                );
+            const taken = [...amountTo(true), ...amountTo(false)];
+            expect(taken).toHaveLength(all.length);
+            for (const [at, amount] of all.entries()) expect(taken[at]).toBeCloseTo(amount);
+        },
+    );
 });
 
 it('gives everyone their part of what their stats add to lightning, whoever comes last', async () => {

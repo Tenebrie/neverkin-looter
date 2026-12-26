@@ -124,10 +124,13 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
 - **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
-- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 11 at level 50, for hybrids. Lightning dealt all of its
-  damage to everyone near the shocked before, and deals half now, which took off about a quarter.
-- **No affix stands out much at level 10 any more.** The most that one adds is about 5% against one enemy and 8% against five, by Flourishing and by
-  what makes hits static. It was 12% for of the Sidestep, and 51% for Electrified.
+- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. That is about 2.2 times as
+  much as against one, as at level 1 already, so it comes from skills that hit everyone, and no longer from lightning. A third of a strike jumps to others and it
+  deals no more to a crowd than to one, which halved groups at level 50 for hybrids and changed next to nothing at level 10.
+- **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
+  12% for of the Sidestep, and 51% for Electrified.
+- **What makes hits static adds almost nothing now** at level 10: about 2% for Sparking, and nothing measurable for Electrified, Galvanised and both
+  lightning suffixes. Lightning on a single target may be too weak, which the crowd hid.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
 

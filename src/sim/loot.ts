@@ -62,7 +62,7 @@ export type NewItem = string | Omit<Item, 'id'>;
 export type Owners = number | readonly (number | undefined)[];
 
 /** How far players reach to pick something up. */
-export const PICK_UP_REACH = 3.5;
+export const PICK_UP_REACH = 5;
 /** How long something that dropped for one player is theirs alone. */
 const RESERVED_SECONDS = 20;
 /** How far apart things that drop at once land. */

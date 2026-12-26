@@ -21,8 +21,9 @@ export interface Destination {
     stalledReach: number;
 }
 
+/** Only as close as needed to pick it up. */
 export const getDropDestination = ({ position }: ItemDrop): Destination => ({
-    ...{ position, arrival: 1, stalledReach: PICK_UP_REACH - 1 },
+    ...{ position, arrival: PICK_UP_REACH - 1, stalledReach: PICK_UP_REACH - 1 },
 });
 
 /** Close enough to talk, without standing on their toes. */

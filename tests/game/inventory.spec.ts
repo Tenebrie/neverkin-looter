@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { PICK_UP_REACH } from '../../src/sim/loot.ts';
 import { content } from '../../src/content/gameContent.ts';
 import { getActorDefOfKind } from '../../src/sim/content.ts';
 import { fitsSlot, getItemDef } from '../../src/sim/items.ts';
@@ -148,7 +149,7 @@ test('walks to an item that is clicked out of reach, and picks it up there, desp
         Math.hypot(position.x - start.x, position.y - start.y);
     const [nearest] = [...game.world.drops].sort((a, b) => distanceTo(a) - distanceTo(b));
     if (!nearest) throw new Error('No drops');
-    expect(distanceTo(nearest)).toBeGreaterThan(3.5);
+    expect(distanceTo(nearest)).toBeGreaterThan(PICK_UP_REACH);
     const { kind } = nearest.item;
     const label = page.locator('.drop-label', { hasText: getItemDef(content, kind).name });
     // Any item of that kind will do, as all of them are out of reach.

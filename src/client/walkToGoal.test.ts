@@ -66,7 +66,8 @@ describe('walking to an item', () => {
         });
         expect(steps[0]).toEqual({ type: 'walk', move: { x: 1, y: 0 } });
         expect(last).toEqual({ type: 'arrive', goal: 7 });
-        expect(player.position.x).toBe(5);
+        // Just close enough, with room to spare.
+        expect(player.position.x).toBe(6 - (PICK_UP_REACH - 1));
         expect(walker.step(player, town, 0.5)).toBeUndefined();
     });
 
@@ -159,6 +160,6 @@ describe('walking to an item', () => {
         expect(last).toEqual({ type: 'arrive', goal: 7 });
         const { x, y } = player.position;
         // With room to spare, for a correction from the server.
-        expect(Math.hypot(1007.5 - x, 1003 - y)).toBeLessThan(PICK_UP_REACH - 1);
+        expect(Math.hypot(1007.5 - x, 1003 - y)).toBeLessThanOrEqual(PICK_UP_REACH - 1);
     });
 });

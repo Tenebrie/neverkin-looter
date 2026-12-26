@@ -184,6 +184,15 @@ export function burn(ctx: AilmentContext, amount: number): void {
 
 /** As far as a player's chill goes. */
 const PLAYER_CHILL = 60;
+/**
+ * How much a hit chills monsters, whichever is more: for each share of maximum health that it takes, so that weak
+ * ones freeze before they die, or for a strength of 1, in percent, so that tough ones freeze as well. Players
+ * chill by their health alone. Guesses, to be tuned in play.
+ */
+const CHILLS = {
+    monsters: { byHealth: 4, byStrength: 35 },
+    players: { byHealth: 2.5, byStrength: 0 },
+};
 
 export const chilled: BuffDef = {
     condition: true,
@@ -215,8 +224,9 @@ export const frozen: BuffDef = {
 };
 
 export function chill(ctx: AilmentContext, amount: number): void {
-    const more = getBuildUp(ctx, amount, 2.5);
-    ctx.buildUpTo('frozen', more);
+    const { byHealth, byStrength } = ctx.isPlayer ? CHILLS.players : CHILLS.monsters;
+    const byHit = byStrength * ctx.strength * ctx.buildUp;
+    ctx.buildUpTo('frozen', Math.max(getBuildUp(ctx, amount, byHealth), byHit));
     if (!ctx.isPlayer) return;
     const surplus = ctx.stacksOf('chilled') - PLAYER_CHILL;
     if (surplus > 0) ctx.take('chilled', surplus);

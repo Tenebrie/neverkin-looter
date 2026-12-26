@@ -119,6 +119,19 @@ describe('cold', () => {
         expect(stacksOf('chilled')).toBe(0);
     });
 
+    it('freezes tough monsters by how hard the hits are, and weak ones by the health they take', () => {
+        const countHits = (maxHealth: number, amount: number) => {
+            const { ailment, stacksOf } = createTarget({ maxHealth });
+            let hits = 0;
+            for (; stacksOf('frozen') === 0 && hits < 1000; hits++) chill(ailment, amount);
+            return hits;
+        };
+        // Far more health than these hits could ever take.
+        expect(countHits(1e6, 10)).toBeLessThan(10);
+        // Before half of it is gone.
+        expect(countHits(1000, 100)).toBeLessThan(5);
+    });
+
     it('only slows players, however cold they get', () => {
         const { ailment, stacksOf } = createTarget({ isPlayer: true });
         for (let i = 0; i < 20; i++) chill(ailment, 30);

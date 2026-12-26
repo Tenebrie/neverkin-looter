@@ -76,56 +76,41 @@ const body: ActorDef = {
 const content: Content = {
     room: { width: 10, height: 10 },
     actors: {
-        glowing: {
-            ...body,
-            model: {
-                name: 'capsule',
-                color: 0x112233,
-                height: 1,
-                light: { color: 0x445566, intensity: 1, range: 1 },
-            },
-        },
-        unlit: { ...body, model: { name: 'capsule', color: 0x778899, height: 1 } },
         big: { ...body, team: 'monsters', radius: 1.5 },
     },
     skills: {},
     buffs: { grown: { size: 2 } },
 };
 
-it('marks whoever is locked on to by their size, in the colours of whoever locks on', () => {
+it('marks whoever is locked on to by their size, in the colour it is given', () => {
     const locked = { kind: 'big', buffs: {}, position: { x: 3, y: 4 } };
-    expect(describeLockOn(content, { kind: 'glowing' }, locked, 0.5)).toEqual({
+    expect(describeLockOn(content, locked, 0x112233, 0.5)).toEqual({
         position: { x: 3, y: 4 },
         radius: 1.5,
         age: 0.5,
         color: 0x112233,
-        hot: 0x445566,
     });
     const grown = { ...locked, buffs: { grown: { stacks: 1, ticksLeft: 10, source: 1 } } };
-    expect(describeLockOn(content, { kind: 'unlit' }, grown, 0)).toMatchObject({
-        radius: 3,
-        color: 0x778899,
-        hot: 0x778899,
-    });
+    expect(describeLockOn(content, grown, 0x112233, 0)).toMatchObject({ radius: 3 });
 });
 
 it('closes the mark in from when the lock begins, and shrinks it away where it ended', () => {
     const mark = createLockOnMark(content);
-    const self = { kind: 'glowing' };
+    const color = 0x112233;
     const locked = { id: 5, kind: 'big', buffs: {}, position: { x: 3, y: 4 } };
-    expect(mark.update(self, undefined, 1)).toBeUndefined();
-    expect(mark.update(self, locked, 2)?.age).toBe(0);
-    const held = mark.update(self, { ...locked, position: { x: 6, y: 4 } }, 2.5);
+    expect(mark.update(undefined, color, 1)).toBeUndefined();
+    expect(mark.update(locked, color, 2)?.age).toBe(0);
+    const held = mark.update({ ...locked, position: { x: 6, y: 4 } }, color, 2.5);
     expect(held).toMatchObject({ age: 0.5, position: { x: 6, y: 4 } });
     expect(held).not.toHaveProperty('fade');
     // Ended: it stays where they were, fading.
-    expect(mark.update(self, undefined, 3)).toMatchObject({ position: { x: 6, y: 4 }, fade: 0 });
-    const half = mark.update(self, undefined, 3 + LOCK_OFF_SECONDS / 2);
+    expect(mark.update(undefined, color, 3)).toMatchObject({ position: { x: 6, y: 4 }, fade: 0 });
+    const half = mark.update(undefined, color, 3 + LOCK_OFF_SECONDS / 2);
     expect(half?.fade).toBeCloseTo(0.5);
-    expect(mark.update(self, undefined, 3 + LOCK_OFF_SECONDS)).toBeUndefined();
-    expect(mark.update(self, undefined, 4)).toBeUndefined();
+    expect(mark.update(undefined, color, 3 + LOCK_OFF_SECONDS)).toBeUndefined();
+    expect(mark.update(undefined, color, 4)).toBeUndefined();
     // A new lock starts afresh.
-    expect(mark.update(self, locked, 5)?.age).toBe(0);
+    expect(mark.update(locked, color, 5)?.age).toBe(0);
 });
 
 it('turns the aim back to the pointer over a moment when the lock ends, around the player', () => {

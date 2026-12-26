@@ -37,6 +37,13 @@ test('skills are dragged into slots, between them and off the panel', async ({ p
         await page.mouse.up();
         await expect(menu.locator('.held-skill')).toHaveCount(0);
     };
+    /** What is in a slot as the screen shows it. The server hears of it only once the menu closes. */
+    const getChosen = (slot: string) =>
+        page.evaluate((wanted) => {
+            const { world, playerId } = window.game ?? {};
+            const chosen = world?.actors.find(({ id }) => id === playerId)?.chosenSkills;
+            return Object.entries(chosen ?? {}).find(([name]) => name === wanted)?.[1];
+        }, slot);
     // From the pause menu, and by its key.
     await page.keyboard.press('Escape');
     await page.locator('#menu button', { hasText: 'Skills' }).click();
@@ -51,23 +58,22 @@ test('skills are dragged into slots, between them and off the panel', async ({ p
     // Out of the list, in place of what was there.
     await drag(entry('hoofboxing'), place('1'));
     await expect(onBar('1')).toHaveAttribute('data-skill', 'hoofboxing');
-    await expect.poll(() => briar.chosenSkills?.[1]).toBe('hoofboxing');
-    expect(Object.values(briar.chosenSkills ?? {})).not.toContain('hindKick');
+    await expect.poll(() => getChosen('1')).toBe('hoofboxing');
+    await expect(page.locator('#skill-bar .slot[data-skill="hindKick"]')).toHaveCount(0);
     // Two slots swap.
     await drag(place('1'), place('dodge'));
-    await expect.poll(() => briar.chosenSkills?.dodge).toBe('hoofboxing');
-    expect(briar.chosenSkills?.[1]).toBe('leap');
+    await expect.poll(() => getChosen('dodge')).toBe('hoofboxing');
+    expect(await getChosen('1')).toBe('leap');
     // Away, beside the panel. That is no attack either.
     await drag(place('dodge'), { x: 5, y: 300 });
     await expect(onBar('dodge')).not.toHaveAttribute('data-skill');
-    await expect.poll(() => briar.chosenSkills?.dodge).toBeUndefined();
+    await expect.poll(() => getChosen('dodge')).toBeUndefined();
     // Clicked, it stays in hand until the next click, also on the bar.
     await entry('hoofboop').locator('.texts .name').click();
     await expect(menu.locator('.held-skill')).toBeVisible();
     const target = await middleOf(onBar('dodge'));
     await page.mouse.click(target.x, target.y);
-    await expect.poll(() => briar.chosenSkills?.dodge).toBe('hoofboop');
-    expect(briar.action).toBeNull();
+    await expect.poll(() => getChosen('dodge')).toBe('hoofboop');
 
     // Everything about it is at its icon, and only what it does beside that.
     await entry('hoofboop').locator('.tile').hover();
@@ -83,6 +89,9 @@ test('skills are dragged into slots, between them and off the panel', async ({ p
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(page.locator('#menu')).toBeHidden();
+    await expect.poll(() => briar.chosenSkills?.dodge).toBe('hoofboop');
+    // None of those clicks was an attack.
+    expect(briar.action).toBeNull();
     await page.keyboard.press('Space');
     await expect.poll(() => briar.cooldowns.hoofboop ?? 0).toBeGreaterThan(0);
 });

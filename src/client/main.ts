@@ -56,7 +56,13 @@ import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
 import type { ScreenRect } from './render/renderer.ts';
 import { DROP_SECONDS } from './render/renderer.ts';
-import { createAimEase, createLockOn, createLockOnMark, LOCK_ON_CODES } from './lockOn.ts';
+import {
+    createAimEase,
+    createLockOn,
+    createLockOnMark,
+    LOCK_ON_CODES,
+    OPPONENT_COLOR,
+} from './lockOn.ts';
 import { createMenu } from './menu.ts';
 import { collectPageErrors } from './pageErrors.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
@@ -97,6 +103,7 @@ import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 import { createSkillMenu } from './skillMenu.ts';
+import { getResourceMeter } from './buffMeters.ts';
 import { createPressAim } from './pressAim.ts';
 import { isSkillReady, mustWait, repeatsWhileHeld } from './skillReadiness.ts';
 
@@ -149,8 +156,6 @@ let focus = { x: 0, y: 0 };
 // From the start, for reports.
 const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
-/** Around the opponent that one aims at. */
-const OPPONENT_OUTLINE = 0xff5040;
 /** Around an ally to ride on, as around people to talk to. */
 const MOUNT_OUTLINE = 0xffe2a8;
 const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
@@ -178,6 +183,7 @@ function updateMenu() {
     if (!isConnected) return;
     session.setMenu(
         menu.isOpen ||
+            skillMenu.isOpen ||
             cardTable.isOpen ||
             reportBox.isOpen ||
             voteList.isOpen ||
@@ -309,7 +315,10 @@ const characterSheet = createCharacterSheet(document.body, content);
 const targetFrame = createTargetFrame(document.body, content);
 const friendBars = createFriendBars(document.body);
 // Before the inventory, which it covers.
-const skillMenu = createSkillMenu(document.body, content);
+const skillMenu = createSkillMenu(document.body, content, () => {
+    updateMenu();
+    input.forget();
+});
 /** What takes an item from where it is. */
 const LIFTS: ReadonlySet<ItemAction['type']> = new Set(['take', 'move', 'equip', 'unequip']);
 /** What to do with items, one per tick, in order. */
@@ -445,6 +454,7 @@ function connect() {
     isConnected = true;
     updateMenu();
     viewBuilder = createViewBuilder(content);
+    inventory.startOver();
     sound.startOver();
     if (import.meta.env.DEV)
         window.game = Object.assign(session, { run: terminal.run, sound, content });
@@ -643,6 +653,8 @@ function rememberAim(slot: SkillSlot, how: 'press' | 'point') {
     });
 }
 
+/** Whether we walked in the last tick. */
+let wasWalking = false;
 /** What was asked for in the last tick, and what was in use after it. */
 let asked: { slot: SkillSlot; during: string | undefined } | undefined;
 
@@ -688,6 +700,10 @@ const advance = createFixedStep(() => {
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
     const move = walk?.type === 'walk' ? walk.move : wanted;
+    // Whoever sets off is done at the shop or the locker. One who still walked as it opened isn't.
+    const isWalking = move.x !== 0 || move.y !== 0;
+    if (isWalking && !wasWalking && inventory.isBesideOpen) inventory.leaveBeside();
+    wasWalking = isWalking;
     // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
     // focus keeps that from making the player's facing jitter. Walking to an item, we look ahead.
     const seen = aimEase.update(
@@ -932,6 +948,12 @@ function runFrame(time: number) {
     // A report that was being written when the page reloaded goes on, with a new picture.
     else if (player && !resumedReport && reportBox.hasDraft) startReport();
     resumedReport ||= player !== undefined;
+    // The world waits meanwhile, but what is arranged there shows at once.
+    if (paused && skillMenu.isOpen) {
+        const skillChoice = skillMenu.takeChoice();
+        if (skillChoice && player)
+            session.tick({ move: { x: 0, y: 0 }, aim: { ...player.position }, skillChoice });
+    }
     const amount = profiler.time('game', () => advance(elapsed));
     const { rift: openRift } = session.world;
     const isFarAway = openRift !== null && !!player && isInside(openRift.dungeon, player.position);
@@ -974,7 +996,7 @@ function runFrame(time: number) {
     const pointer = input.pointer();
     // Whoever is pointed at can be read about while paused.
     const isReading = menu.isOpen && (pointer.x !== readAt.x || pointer.y !== readAt.y);
-    const isStill = paused && !terminal.isOpen && !editMode.isOn && !isReading;
+    const isStill = paused && !terminal.isOpen && !editMode.isOn && !skillMenu.isOpen && !isReading;
     if (player && (!isStill || time - lastDraw >= PAUSED_REDRAW_MS)) {
         lastDraw = time;
         readAt = { ...pointer };
@@ -1074,10 +1096,14 @@ function runFrame(time: number) {
         );
         const isHeld = isLooking && !menu.isOpen && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
         lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
-        const mark = lockOnMark.update(player, pointedAlly ? undefined : lockedOn, view.time);
+        const outline = pointedAlly ? getHealingColor(content, player) : OPPONENT_COLOR;
+        // An ally to heal goes first here too, and has a mark while a skill is held, as opponents have.
+        const marked = pointedAlly ? (isHeld ? pointedAlly : undefined) : lockedOn;
+        const mark = lockOnMark.update(marked, outline, view.time);
         const aimedAt = pointedAlly ?? lockedOn ?? pointedAt;
         profiler.end();
-        const outline = pointedAlly ? getHealingColor(content, player) : OPPONENT_OUTLINE;
+        // Only our own, as that of others is for them to look after.
+        const resource = getResourceMeter(content, player);
         renderer.render({
             ...view,
             actors: view.actors
@@ -1086,7 +1112,9 @@ function runFrame(time: number) {
                     actor.id === mount?.id ? { ...actor, outline: MOUNT_OUTLINE } : actor,
                 )
                 .map((actor) =>
-                    actor.id === player.id ? shownPose.apply(actor, view.time) : actor,
+                    actor.id === player.id
+                        ? { ...shownPose.apply(actor, view.time), ...(resource && { resource }) }
+                        : actor,
                 ),
             entities: describeEntities(content, plainEntities, {
                 pointedAt: person?.id,

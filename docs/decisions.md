@@ -35,8 +35,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   disagreements are also logged, because honest clients shouldn't have any.
 - **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects
   line up at any lag. Health only changes when the server says so.
-- **The game pauses only while every player is in a fullscreen menu,** such as options but not the
-  inventory. A hidden tab opens the menu.
+- **The game pauses only while every player is in a fullscreen menu,** such as options or the skills but
+  not the inventory. A hidden tab opens the menu.
 - **WebSockets first, behind a `Connection` interface.** Automated tests run with simulated lag;
   `?lag=100` adds it when playing. WebRTC and Electron come later.
 - **Snapshots are binary and contain only what changed.** The receiving player is exact, because

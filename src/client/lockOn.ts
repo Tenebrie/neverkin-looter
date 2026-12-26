@@ -1,6 +1,5 @@
 import { getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getActorDef } from '../sim/content.ts';
 import type { Actor, ActorIdentity, Vec2 } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import type { LockOnView } from './render/renderer.ts';
@@ -49,21 +48,21 @@ export function createLockOn(): LockOn {
     };
 }
 
-/** The mark under whoever `self` is locked on to, in `self`'s colours. `age` is in seconds. */
+/** Around an opponent that one aims at, and under them. Lamps in rifts are amber and blue instead. */
+export const OPPONENT_COLOR = 0xff5040;
+
+/** The mark under whoever is locked on to. `color` tells friend from enemy, and `age` is in seconds. */
 export function describeLockOn(
     content: Content,
-    self: ActorIdentity,
     locked: ActorIdentity & Pick<Actor, 'buffs' | 'position'>,
+    color: number,
     age: number,
 ): LockOnView {
-    const model = getActorDef(content, self).model;
-    const color = model?.color ?? 0xffffff;
     return {
         position: { ...locked.position },
         radius: getRadius(content, locked),
         age,
         color,
-        hot: model?.light?.color ?? color,
     };
 }
 
@@ -71,7 +70,7 @@ export function describeLockOn(
 export const LOCK_OFF_SECONDS = 0.18;
 
 /**
- * The mark under whoever `self` is locked on to, from one frame to the next. It closes in when the
+ * The mark under whoever we are locked on to, from one frame to the next. It closes in when the
  * lock begins, and shrinks and fades where they were when it ends. `time` is in seconds.
  */
 export function createLockOnMark(content: Content) {
@@ -80,13 +79,13 @@ export function createLockOnMark(content: Content) {
     let last: { view: LockOnView; endedAt?: number } | undefined;
     return {
         update(
-            self: ActorIdentity,
             locked: (ActorIdentity & Pick<Actor, 'id' | 'buffs' | 'position'>) | undefined,
+            color: number,
             time: number,
         ): LockOnView | undefined {
             if (locked) {
                 if (locked.id !== lockedId) [lockedId, since] = [locked.id, time];
-                last = { view: describeLockOn(content, self, locked, time - since) };
+                last = { view: describeLockOn(content, locked, color, time - since) };
                 return last.view;
             }
             lockedId = undefined;

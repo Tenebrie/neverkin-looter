@@ -117,7 +117,7 @@ export interface Session {
     command(line: string, aim: Vec2, onAnswer: (answer: CommandAnswer) => void): void;
     /** Tells the server where the player's attention went, for their analytics. */
     tellAttention(attention: Attention): void;
-    /** Acts for one tick. Call at the simulation rate, except while paused. */
+    /** Acts for one tick. Call at the simulation rate. While paused, it only takes a choice of skills. */
     tick(input: ActorInput): void;
     /** What to show now. `amount` is how far we are into the next tick. */
     frame(elapsedSeconds: number, amount: number): Frame;
@@ -307,6 +307,7 @@ export function createSession(
         unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
         followMount(content, world.actors, own);
         for (const { input } of unconfirmed) act(own, input, () => {});
+        applySkillChoice(content, own, unsentChoice);
 
         if (player && previousPose) {
             const x = own.position.x - player.position.x;
@@ -473,7 +474,12 @@ export function createSession(
 
         tick(wanted) {
             unsentChoice = wanted.skillChoice ?? unsentChoice;
-            if (!player || paused) return;
+            if (!player) return;
+            if (paused) {
+                // It shows at once, and the server hears of it when the game goes on.
+                applySkillChoice(content, player, wanted.skillChoice);
+                return;
+            }
             silence++;
             if (silence > MAX_SILENCE_TICKS) {
                 // Only by sending something do we find out that a connection is gone.

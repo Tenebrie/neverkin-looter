@@ -158,6 +158,10 @@ export function createItemGrid(panel: HTMLElement, content: Content, storage: St
             for (const [one, item] of elements)
                 item.toggleAttribute('data-useless', ids !== undefined && !ids.has(one));
         },
+        /** Marks what is new here, by whether something with this id is. */
+        markNew(isNew: (id: number) => boolean): void {
+            for (const [one, item] of elements) item.toggleAttribute('data-new', isNew(one));
+        },
         /** Makes an item flash up, as it turns out to be of a rarity. Nothing if it isn't here. */
         flash(id: number, rarity: string): void {
             const item = elements.get(id);

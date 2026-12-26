@@ -22,6 +22,8 @@ describe('bars above actors', () => {
         expect(hasBar(view({ barrier: 0.4 }))).toBe(true);
         expect(hasBar(view({ meter: { value: 0.2, color: 0 } }))).toBe(true);
         expect(hasBar(view({ claimed: 0 }))).toBe(false);
+        // What someone spends only comes along with the others.
+        expect(hasBar(view({ resource: { value: 0.5, color: 0 } }))).toBe(false);
         expect(hasBar(view({ claimed: 0.5 }))).toBe(true);
     });
 

@@ -162,29 +162,44 @@ export const createSigils = (scene: THREE.Scene) =>
 
 /**
  * The mark under whoever our aim is locked on to: a ring broken in four places, with a point facing
- * in through each gap. The ring is at 0.8 of the radius. `state` is brightness.
+ * in through each gap. The ring is at 0.8 of the radius. It is painted over the ground with a dark edge,
+ * rather than added to its light, so that it keeps its colour under every lamp. `tint` is its colour and
+ * how much of it shows.
  */
 export const createLockOnMarks = (scene: THREE.Scene) =>
-    createGroundLayer(scene, 0.04, ['state', 'hot', 'main'], 4, (point) => {
-        const distance = point.length();
-        const quarter = TAU / 4;
-        // 0 in the middle of a gap, and a quarter of a turn between gaps.
-        const fromGap = abs(
-            atan(point.y, point.x)
-                .add(TAU)
-                .mod(quarter)
-                .sub(quarter / 2),
-        );
-        const ring = ramp(0.055, 0.025, abs(distance.sub(0.8))).mul(ramp(0.26, 0.34, fromGap));
-        const points = ramp(0, 0.03, distance.sub(0.66).mul(0.9).sub(fromGap)).mul(
-            ramp(1, 0.96, distance),
-        );
-        const lines = ring.add(points).clamp(0, 1);
-        const haze = ramp(0.2, 0.7, distance)
-            .mul(ramp(0.9, 0.7, distance))
-            .mul(0.18);
-        return {
-            color: mix(four('main').xyz, four('hot').xyz, lines.mul(0.7)),
-            opacity: lines.add(haze).mul(four('state').x),
-        };
-    });
+    createGroundLayer(
+        scene,
+        0.04,
+        ['tint'],
+        4,
+        (point) => {
+            const tint = four('tint');
+            const distance = point.length();
+            const quarter = TAU / 4;
+            // 0 in the middle of a gap, and a quarter of a turn between gaps.
+            const fromGap = abs(
+                atan(point.y, point.x)
+                    .add(TAU)
+                    .mod(quarter)
+                    .sub(quarter / 2),
+            );
+            /** The same shape, wider by this much all around. */
+            const draw = (more: number) => {
+                const ring = ramp(0.06 + more, 0.04 + more, abs(distance.sub(0.8))).mul(
+                    ramp(0.28 - more, 0.32 - more, fromGap),
+                );
+                const points = ramp(
+                    -more,
+                    0.02 - more,
+                    distance.sub(0.66).mul(0.9).sub(fromGap),
+                ).mul(ramp(0.94 + more, 0.92 + more, distance));
+                return max(ring, points);
+            };
+            const lines = draw(0);
+            return {
+                color: mix(vec3(0.004, 0.003, 0.01), tint.xyz, lines),
+                opacity: max(lines, draw(0.05).mul(0.65)).mul(tint.w),
+            };
+        },
+        THREE.NormalBlending,
+    );

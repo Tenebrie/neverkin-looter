@@ -5,6 +5,8 @@ import { costsSap } from '../treeSap.ts';
 import { forBriar, FOREST_THEMES } from '../forestLook.ts';
 
 const COST = 40;
+/** A share of the maximum health of whoever is healed. */
+const HEALING = 0.3;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const SECONDS = 6;
 const ICON =
@@ -36,12 +38,11 @@ export const sapflow = definePlayerSkill({
     cooldown: 1,
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
-    // A share of the maximum health of whoever is healed.
-    values: { healing: 0.3, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
+    values: { healing: HEALING, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
     outlivesUser: true,
     ...costsSap(COST),
-    // Twice in a row.
-    shines: (self) => self.stacksOf('sap') >= 2 * COST,
+    // Once she is hurt enough that none of it is wasted, and has the sap for it.
+    shines: (self) => self.stacksOf('sap') >= COST && self.healthLeft <= 1 - HEALING,
     async execute(ctx) {
         const { healing, now, radius, maxThrow, flight } = ctx.values;
         const { user } = ctx;

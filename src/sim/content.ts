@@ -5,7 +5,7 @@ import type { AffixDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { ActorContext, TakenHit } from './actorHooks.ts';
-import type { BuffDef, SelfContext } from './buffs.ts';
+import type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
 import type {
     AnyEntityDef,
     EntityContext,
@@ -482,7 +482,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** How close the user is to having what it takes, from 0 to 1, which its button shows. */
     getReadiness?(self: Pick<SelfContext, 'stacksOf'>): number;
     /** Whether now is a good moment for it, which lights up its button. */
-    shines?(self: Pick<SelfContext, 'stacksOf'>): boolean;
+    shines?(self: Pick<SelfContext, 'stacksOf'> & Pick<BuffContext, 'healthLeft'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
     /**

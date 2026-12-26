@@ -202,21 +202,15 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     const showArea = ({ position, facing, radius, arc, color, opacity }: AreaView) =>
         areaShapes.add([position.x, position.y, radius, facing], [arc, opacity, 0, 0], rgb(color));
 
-    /**
-     * Closes in on them, bright and turning, when the lock begins, then glows gently. When it ends,
-     * it shrinks and fades.
-     */
-    const showLockOn = ({ position, radius, age, color, hot, fade = 0 }: LockOnView) => {
+    /** Closes in on them, turning, when the lock begins, then stays still. When it ends, it shrinks and fades. */
+    const showLockOn = ({ position, radius, age, color, fade = 0 }: LockOnView) => {
         const closing = 1 - easeOut(Math.min(1, age / LOCK_ON_SECONDS));
         const leaving = easeOut(fade);
         const reach = ((radius + 0.35) / 0.8) * (1 + closing * 0.7) * (1 - leaving * 0.45);
-        const brightness =
-            (1.1 + closing * 1.2 + Math.cos(age * 5) * 0.2) * (1 - closing ** 4) * (1 - leaving);
+        const opacity = (1 - closing ** 4) * (1 - leaving);
         lockOnMarks.add(
-            [position.x, position.y, reach, age * 0.5 - closing * 1.5],
-            [brightness, 0, 0, 0],
-            rgb(hot),
-            rgb(color),
+            [position.x, position.y, reach, -closing * 1.5],
+            rgb(color, 1 + closing, opacity),
         );
     };
 

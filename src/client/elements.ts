@@ -23,12 +23,27 @@ export const isPanelLike = (target: EventTarget | null): boolean =>
     target instanceof Element &&
     target.closest(`[data-ui]:not([data-ui='${ONLY_CLICKS}'])`) !== null;
 
+/** What `markAsGround` marks. */
+const GROUND_SELECTOR = '[data-ground]';
+
+/** Marks what belongs to the world though it is on the page, such as the names of items on the ground. */
+export function markAsGround(element: HTMLElement): void {
+    element.dataset.ground = '';
+}
+
+/** Whether nothing of the interface takes the pointer here, so that it is on the world. */
+export const isGroundAt = ({ x, y }: { x: number; y: number }): boolean => {
+    const under = document.elementFromPoint(x, y);
+    return !under || under.matches('html, body, body > canvas') || !!under.closest(GROUND_SELECTOR);
+};
+
 /** What `markAsPanel` marks. */
 export const PANEL_SELECTOR = '[data-panel]';
 
 /**
  * Marks a panel or tooltip of the interface, under which nothing on the ground can be pointed at
- * while it can be seen.
+ * while it can be seen, even where it lets the pointer through. Whatever takes the pointer needs no mark
+ * for that, see `isGroundAt`.
  */
 export function markAsPanel(element: HTMLElement): void {
     element.dataset.panel = '';

@@ -192,7 +192,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         lightning: createLightning(stage),
         thrust: createThrust(stage, looks, jab),
         lunge: createThrust(stage, looks, lunge),
-        spear: createSpearThrow(stage),
+        spear: createSpearThrow(stage, looks),
         thorn: createShot(stage, looks, ({ bright }) => ({
             body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
         })),

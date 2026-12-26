@@ -1015,7 +1015,9 @@ function runFrame(time: number) {
         (actor) => actor.id === player?.id || !isPlayer(content, actor),
     );
     const isPaused = paused || (menu.isOpen && isAlone);
-    sound.setAside((isPaused && !menu.isAtSettings) || !player || cardTable.isOpen);
+    // Nothing in the world makes a sound while it is paused, but the player may ask for one, such as to vote on it.
+    const isPlaceQuiet = isPaused && !menu.isAtSettings;
+    sound.setAside(!player || cardTable.isOpen ? 'all' : isPlaceQuiet ? 'place' : 'nothing');
     profiler.begin('panels');
     menu.show({
         connected: player !== undefined && !session.isWaiting && !session.isReplaced,

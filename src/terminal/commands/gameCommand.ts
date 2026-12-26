@@ -2,10 +2,21 @@ import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
 import type { Handling } from '../../sim/world.ts';
+import type { Argument } from '../defineCommand.ts';
 import type { WorldContext } from '../worldContext.ts';
 
 /** Something about the game itself, for everyone in it. */
-interface GameRule {
+type GameRule = NumberRule | SwitchRule;
+
+/** Something that is on or off. It is on as usual. */
+interface SwitchRule {
+    by: 'switch';
+    help: string;
+    set: (context: WorldContext, isOn: boolean) => void;
+}
+
+interface NumberRule {
+    by: 'number';
     help: string;
     /** Undefined if everyone has their own. */
     usual: number | undefined;
@@ -16,6 +27,7 @@ interface GameRule {
 }
 
 const handle = (part: keyof Handling, help: string): GameRule => ({
+    by: 'number',
     help: `${help}, in units per second squared, where a run is 7 units per second`,
     ...{ usual: undefined, least: 5, most: 500 },
     set({ world }, value) {
@@ -32,33 +44,63 @@ const handle = (part: keyof Handling, help: string): GameRule => ({
 
 const RULES = {
     speed: {
+        by: 'number',
         help: 'how many times as fast as usual time passes',
         ...{ usual: 1, least: 0.02, most: 3 },
         set: ({ setSpeed }, value = 1) => setSpeed(value),
     },
     acceleration: handle('acceleration', 'how quickly players get going'),
     braking: handle('braking', 'how quickly players stop and turn'),
+    auction: {
+        by: 'switch',
+        help: 'whether enemies take turns to attack a player, rather than all at once',
+        set({ world }, isOn) {
+            if (isOn) delete world.auction;
+            else world.auction = 'off';
+        },
+    },
 } satisfies Record<string, GameRule>;
 
 type RuleName = keyof typeof RULES;
+
+const SWITCHES = ['on', 'off'] as const;
+type Switch = (typeof SWITCHES)[number];
+const amount = number();
+const isSwitchRule = (name = '') => name in RULES && RULES[name as RuleName].by === 'switch';
+
+/** Which of them a rule takes is up to the rule. */
+const setting: Argument<number | Switch> = {
+    label: 'value',
+    read: (word, known) => SWITCHES.find((one) => one === word) ?? amount.read(word, known),
+    suggest: (_, before) =>
+        isSwitchRule(before.at(-1)) ? SWITCHES.map((value) => ({ value })) : [],
+};
 
 export const gameCommand = defineWorldCommand({
     name: 'game',
     help: 'Changes how the game itself works, for everyone',
     details: [
-        ...Object.entries(RULES).map(
-            ([name, { help, least, most }]) => `${name}: ${help}, from ${least} to ${most}.`,
+        ...Object.entries<GameRule>(RULES).map(([name, rule]) =>
+            rule.by === 'switch'
+                ? `${name}: ${rule.help}, on or off.`
+                : `${name}: ${rule.help}, from ${rule.least} to ${rule.most}.`,
         ),
-        'Without a number, it is as usual again.',
+        'Without a value, it is as usual again.',
     ],
-    examples: ['game speed 0.2', 'game acceleration 30', 'game acceleration'],
+    examples: ['game speed 0.2', 'game acceleration 30', 'game acceleration', 'game auction off'],
     args: {
         rule: oneOf<RuleName>('rule', () => Object.keys(RULES).map((value) => ({ value }))),
-        value: optional(number({ label: 'value' })),
+        value: optional(setting),
     },
     run(context, { rule, value }) {
-        const { usual, least, most, set }: GameRule = RULES[rule];
-        if (value !== undefined && (value < least || value > most))
+        const wanted: GameRule = RULES[rule];
+        if (wanted.by === 'switch') {
+            if (typeof value === 'number') throw new CommandError(`The ${rule} is on or off`);
+            wanted.set(context, value !== 'off');
+            return `The ${rule} is ${value ?? 'on'}`;
+        }
+        const { usual, least, most, set } = wanted;
+        if (typeof value === 'string' || (value !== undefined && (value < least || value > most)))
             throw new CommandError(`The ${rule} goes from ${least} to ${most}`);
         set(context, value);
         if (value === undefined || value === usual) return `The ${rule} is as usual`;

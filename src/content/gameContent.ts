@@ -1,6 +1,7 @@
 import type { Content } from '../sim/api.ts';
 import { actors } from './allActors.ts';
 import { bodies } from './allBodies.ts';
+import { auction } from './auctionRules.ts';
 import { classes } from './allClasses.ts';
 import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
@@ -53,4 +54,5 @@ export const content = {
     loot: dropTable,
     trade: tradeTable,
     levels: levelTable,
+    auction,
 } satisfies Content;

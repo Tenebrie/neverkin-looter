@@ -1,3 +1,4 @@
+import type { Wish } from './auction.ts';
 import type { SkillName } from './names.ts';
 import { getMaxHealth, getMoveFactor, getRadius } from './actorStats.ts';
 import { toTicks } from './config.ts';
@@ -7,7 +8,14 @@ import type { Ground, Route } from './ground.ts';
 import { hashToFloat } from './rng.ts';
 import { isReady, findOpponents } from './skills.ts';
 import { getStats } from './stats.ts';
+import { changeSpot, prowl, RING_REACH } from './waiting.ts';
 import type { Actor, ActorInput, World } from './world.ts';
+
+/**
+ * Where someone is in the auction, see `auction.ts`: it is their turn to attack, or they wait for it. Or they are
+ * free to do as they like, as there is no auction, or nobody has to wait.
+ */
+export type AuctionRole = 'called' | 'waiting' | 'free';
 
 /** Start attacking a little inside full range, so a target stepping back is still hit. */
 const COMFORTABLE_RANGE = 0.8;
@@ -60,21 +68,74 @@ const findSkill = (content: Content, actor: Actor, target: Actor, distance: numb
 
 const STILL = { x: 0, y: 0 };
 
+/** Whoever can be there in this many seconds gets a turn to attack someone before they set off. */
+const COMES_WITHIN = 1;
+
+/** How fast someone moves away from an actor, in units per second, or towards it if negative. */
+function getAwaySpeed({ position }: Actor, target: Actor): number {
+    const [x, y] = [target.position.x - position.x, target.position.y - position.y];
+    return (target.velocity.x * x + target.velocity.y * y) / Math.max(0.01, Math.hypot(x, y));
+}
+
+/** Whom it would attack if it was its turn: someone in reach of a skill, or soon in reach of its first. */
+function listRival(
+    content: Content,
+    actor: Actor,
+    target: Actor,
+    distance: number,
+    skill: number,
+): Pick<Wish, 'against'> {
+    const { skills, moveSpeed } = getActorDef(content, actor);
+    const [first] = skills;
+    const nearing = moveSpeed * getMoveFactor(content, actor) - getAwaySpeed(actor, target);
+    const comes =
+        first !== undefined &&
+        isReady(content, actor, first) &&
+        distance - reachOf(content, actor, target) <= Math.max(0, nearing) * COMES_WITHIN;
+    return skill >= 0 || comes ? { against: target.id } : {};
+}
+
+/** Whoever gets away faster than this share of how fast one runs is followed, rather than circled. */
+const FLEEING = 0.3;
+
+/** What someone does up close who waits for their turn, or undefined if they have to come closer first, or stay close. */
+function waitClose(
+    { tick }: World,
+    content: Content,
+    actor: Actor,
+    ground: Ground,
+    { target, route }: { target: Actor; route: Route },
+): Wish | undefined {
+    const radius = getRadius(content, actor);
+    const touching = radius + getRadius(content, target);
+    const isFleeing = getAwaySpeed(actor, target) > getActorDef(content, actor).moveSpeed * FLEEING;
+    if (isFleeing || route.distance > touching + RING_REACH) return undefined;
+    const skill = findSkill(content, actor, target, route.distance);
+    return {
+        move: prowl({ actor, target, route, ground, tick, radius, touching }),
+        aim: { ...target.position },
+        ...listRival(content, actor, target, route.distance, skill),
+    };
+}
+
 /** Goes up to the nearest opponent and attacks. */
-export const chase: Think = (world, content, actor, ground) => {
+export const chase: Think = (world, content, actor, ground, role) => {
     const way = findWay(world, content, actor, ground);
     if (!way) return undefined;
     const { target, route } = way;
     if (!route.direct) return follow(actor, route);
+    const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
+    if (waiting) return waiting;
     const aim = { ...target.position };
     const skill = findSkill(content, actor, target, route.distance);
+    const rival = listRival(content, actor, target, route.distance, skill);
     if (skill < 0) {
         const touching = getRadius(content, actor) + getRadius(content, target);
-        return { move: route.distance <= touching ? STILL : route.direction, aim };
+        return { move: route.distance <= touching ? STILL : route.direction, aim, ...rival };
     }
     // Skills that let their user move are used on the way.
     const isClose = route.distance <= reachOf(content, actor, target);
-    return { move: isClose ? STILL : route.direction, aim, skill };
+    return { move: isClose ? STILL : route.direction, aim, skill, ...rival };
 };
 
 /**
@@ -93,11 +154,13 @@ const FACING_REACH = 2;
  */
 export const surround =
     (widest: number): Think =>
-    (world, content, actor, ground) => {
+    (world, content, actor, ground, role) => {
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
         if (!route.direct) return follow(actor, route);
+        const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
+        if (waiting) return waiting;
         const { position } = actor;
         const side = actor.id % 2 === 0 ? 1 : -1;
         const turn = side * widest * (0.25 + 0.75 * hashToFloat(actor.id, 1));
@@ -117,14 +180,15 @@ export const surround =
             isNear || skill >= 0 || actor.action
                 ? { ...target.position }
                 : { x: position.x + direction.x * 5, y: position.y + direction.y * 5 };
-        if (skill < 0) return { move: direction, aim };
-        return { move: route.distance <= reach ? STILL : direction, aim, skill };
+        const rival = listRival(content, actor, target, route.distance, skill);
+        if (skill < 0) return { move: direction, aim, ...rival };
+        return { move: route.distance <= reach ? STILL : direction, aim, skill, ...rival };
     };
 
 /**
  * Does what `think` says in bursts, and stands still between them, doing nothing else: which gives
  * its opponents a window. Each monster has a rhythm of its own, with bursts of `go` seconds and
- * pauses of `rest`, both somewhere in the ranges given.
+ * pauses of `rest`, both somewhere in the ranges given. Whoever has a turn to attack, or waits for one, doesn't pause.
  */
 export const inBursts =
     (
@@ -132,9 +196,9 @@ export const inBursts =
         go: readonly [least: number, most: number],
         rest: readonly [least: number, most: number],
     ): Think =>
-    (world, content, actor, ground) => {
-        const input = think(world, content, actor, ground);
-        if (!input) return undefined;
+    (world, content, actor, ground, role = 'free') => {
+        const input = think(world, content, actor, ground, role);
+        if (!input || role !== 'free') return input;
         const within = ([least, most]: readonly [number, number], salt: number) =>
             toTicks(least + (most - least) * hashToFloat(actor.id, salt));
         const [going, resting] = [within(go, 2), within(rest, 3)];
@@ -146,17 +210,27 @@ export const inBursts =
 /** Attacks from afar, and backs off from anyone closer than this. */
 export const keepDistance =
     (least: number): Think =>
-    (world, content, actor, ground) => {
+    (world, content, actor, ground, role) => {
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
         if (!route.direct) return follow(actor, route);
         const { distance, direction } = route;
+        const skill = findSkill(content, actor, target, distance);
+        const aim = { ...target.position };
+        const rival = skill >= 0 ? { against: target.id } : {};
+        if (role === 'waiting') {
+            const { tick } = world;
+            const radius = getRadius(content, actor);
+            const touching = radius + getRadius(content, target);
+            const around = { actor, target, route, ground, tick, radius, touching };
+            const most = reachOf(content, actor, target);
+            return { move: changeSpot(around, { least, most }), aim, ...rival };
+        }
         const isFar = distance > reachOf(content, actor, target);
         const away = { x: -direction.x, y: -direction.y };
         const move = distance < least ? away : isFar ? direction : STILL;
-        const skill = findSkill(content, actor, target, distance);
-        return { move, aim: { ...target.position }, ...(skill >= 0 && { skill }) };
+        return { move, aim, ...(skill >= 0 && { skill }), ...rival };
     };
 
 /** How far away a friend may be to hide behind. */
@@ -205,10 +279,10 @@ export const hideBehindFriends = (gap: number): Think => {
     };
 };
 
-/** Wakes monsters that were hurt or have a player nearby, along with the rest of their pack. */
-export function wakeMonsters(world: World, content: Content, ground: Ground): void {
+/** Wakes monsters that were hurt or have a player nearby, along with the rest of their pack. Returns them all. */
+export function wakeMonsters(world: World, content: Content, ground: Ground): Actor[] {
     const sleeping = world.actors.filter(({ asleep }) => asleep);
-    if (sleeping.length === 0) return;
+    if (sleeping.length === 0) return [];
     const woken = sleeping.filter((actor) => {
         const { wakeDistance = WAKE_DISTANCE } = getActorDef(content, actor);
         const radius = getRadius(content, actor);
@@ -227,4 +301,5 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): vo
             if (between(actor, other) <= PACK_DISTANCE) other.asleep = false;
         }
     }
+    return sleeping.filter(({ asleep }) => !asleep);
 }

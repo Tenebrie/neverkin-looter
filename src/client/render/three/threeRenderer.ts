@@ -20,7 +20,7 @@ import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { profiler } from '../../profiler/profiler.ts';
 import { tunable } from '../../tuning.ts';
-import type { BuiltWorn } from './wornModels.ts';
+import type { BuiltWorn } from './builtWorn.ts';
 import { dressActor, getWornKey } from './wornModels.ts';
 
 const cameraDistance = tunable('camera.distance', 23.854, {
@@ -230,6 +230,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 healthGhost = health,
                 barrier,
                 meter,
+                claimed,
                 flash = 0,
                 pose,
                 lift: rises = 0,
@@ -319,6 +320,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     healthGhost,
                     ...(barrier !== undefined && { barrier }),
                     ...(meter && { meter }),
+                    ...(claimed !== undefined && { claimed }),
                 });
             }
             for (const id of unused) {

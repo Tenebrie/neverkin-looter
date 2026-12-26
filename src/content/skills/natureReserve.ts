@@ -30,7 +30,7 @@ export const natureReserve = definePlayerSkill({
     ...forBriar('support'),
     vfx: { pose: 'raise', flight: 'brambles' },
 
-    adds: { radius: { spell: 0.03 }, thorns: { thorns: 1 } },
+    adds: { radius: { spell: 0.015 }, thorns: { thorns: 1 } },
     windup: 0.26,
     recovery: 0.4,
     cooldown: 12,

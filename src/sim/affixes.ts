@@ -349,12 +349,14 @@ export function listTiers({ tiers, grows = false }: Rolling, level: number): Aff
         .toReversed();
 }
 
-/** The least and the most that an affix can roll on an item of this level, if it rolls at all. */
+/** The least and the most that an affix can roll on an item of this level, in any tier or in one, if it rolls at all. */
 export function getRollRange(
     def: Rolling,
     level: number,
+    rank?: number,
 ): Pick<AffixTier, 'min' | 'max'> | undefined {
-    const tiers = listTiers(def, level);
+    const all = listTiers(def, level);
+    const tiers = rank === undefined ? all : all.slice(rank - 1, rank);
     const [best, worst] = [tiers[0], tiers.at(-1)];
     return best && worst && { min: worst.min, max: best.max };
 }
@@ -372,9 +374,10 @@ export function findTier(
     return tier && { rank: at + 1, tier, count: tiers.length };
 }
 
-/** Rolls a tier, of which better ones are rarer, and then a value between its limits. */
-export function rollValue(def: Rolling, level: number, rng: Rng): number {
-    const tiers = listTiers(def, level);
+/** Rolls a value within a tier, which is rolled first unless it is given, better ones being rarer. */
+export function rollValue(def: Rolling, level: number, rng: Rng, rank?: number): number {
+    const all = listTiers(def, level);
+    const tiers = rank === undefined ? all : all.slice(rank - 1, rank);
     const weights = tiers.map((_, index) => BETTER_TIER_ODDS ** (tiers.length - 1 - index));
     let left = tiers.length > 1 ? getNextFloat(rng) * weights.reduce((a, b) => a + b, 0) : 0;
     const tier = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);

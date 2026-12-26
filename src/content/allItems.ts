@@ -48,6 +48,7 @@ import { whiteThread } from './items/whiteThread.ts';
 import { yellowThread } from './items/yellowThread.ts';
 import { snowGlobe } from './items/snowGlobe.ts';
 import { blueThread } from './items/blueThread.ts';
+import { elevatorButton } from './items/elevatorButton.ts';
 import { spiritLevel } from './items/spiritLevel.ts';
 
 /** Every kind of item. */
@@ -62,6 +63,7 @@ export const items = {
     chaoticWindingKey,
     snowGlobe,
     spiritLevel,
+    elevatorButton,
     pointedHat,
     quiltedVest,
     firefightersCoat,

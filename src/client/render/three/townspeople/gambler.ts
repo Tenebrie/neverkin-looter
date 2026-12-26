@@ -70,8 +70,8 @@ export const gambler: Townsperson = {
                 createHairCap(COPPER_HAIR, { low: -0.1 }),
                 createBun(COPPER_HAIR, [-0.18, 0.05, 0], 0.07),
                 ...createMoustache(COPPER_HAIR, 0.09, 0.012),
-                ...createVisor(),
             ],
+            crest: [...createVisor()],
         },
         clothes: [
             getGarment('waistcoat', 0x6a2f58, 0xd0a040),

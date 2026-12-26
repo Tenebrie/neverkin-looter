@@ -78,11 +78,12 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Amounts have a tier for every 5 item levels** (`AffixDef.grows`), such as armor, health or points of precision. All follow
   from the best one of level 1, along the curve of `progression.md`, with two weaker ones below it. So Might is 5, 4 or 2–3 at
   level 1, and at level 10 those are T3 to T5, below 6–7 and 8–10.
-- **Percentages, durations, distances and counts** have the tiers that are written for them, which is one or two today.
+- **Percentages, durations, distances and counts** have the tiers that are written for them, which is one or two today. Simple
+  prefixes have a second one from level 6 on. Conditional suffixes wait for the user's pass over them.
 - **Tiers never overlap,** so an affix's tier follows from its value and is stored nowhere. Holding Alt shows it in tooltips.
 - **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
-  their gear at every level. The next base is the upgrade: weapons have one for levels 1 to 5 and one
-  from 6 on, see `defineHigherBase`. Only the one for the level drops, is sold or comes out of a bet
+  their gear at every level. The next base is the upgrade: weapons and clothes have those for levels 1 to 5 and
+  others from 6 on, see `defineHigherBase` and `docs/outfits.md`. Only the one for the level drops, is sold or comes out of a bet
   (`ItemDef.dropLevels`), and those that players own stay as they are.
 - **An affix asks for tags in each slot by itself** (`AffixDef.rollsOn`): any item there, or one with at
   least one of the tags in a list. An item worn on several slots needs only one that allows the affix.
@@ -221,6 +222,8 @@ feeling that there is always something to do and a safe way to improve.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.
+- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level, and rolls its value
+  there. Tiers don't overlap, so it is always better than before. It does nothing for an affix with one tier.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants
   crafting to be (2026-12-25). Keep it.

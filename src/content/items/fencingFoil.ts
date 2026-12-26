@@ -20,7 +20,8 @@ export const fencingFoil = defineItem({
     wornModel: { name: 'rapier', color: 0xc8ccd2, trim: 0xb0443c },
     weapon: {
         ...{ kind: 'rapier', fights: 'melee', power: 'attack' },
-        damage: { min: 7, max: 9 },
+        // More than the others, as it does the work of two alone.
+        damage: { min: 11, max: 13 },
         speed: 1.2,
     },
     tags: ['singleWielding'],

@@ -17,9 +17,9 @@ export function mergeLines(low: string, high: string): string {
     });
 }
 
-/** The lines an affix could have on an item, from its worst tier to its best, see `describeAffix`. */
-export function describeRange(content: Content, item: Item, id: string): string[] {
-    const range = getRollRange(getAffixDef(content, id), item.level ?? 1);
+/** The lines an affix could have on an item, in one tier or in any, see `describeAffix`. */
+export function describeRange(content: Content, item: Item, id: string, tier?: number): string[] {
+    const range = getRollRange(getAffixDef(content, id), item.level ?? 1, tier);
     if (!range) return [];
     const read = (value: number) => describeAffix(content, item, { id, value });
     const high = read(range.max);

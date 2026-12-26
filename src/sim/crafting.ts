@@ -28,9 +28,11 @@ const TINY = 1e-9;
 
 export type CraftAction = Extract<ItemAction, { type: 'craft' }>;
 
-/** An affix that has yet to roll its value, from any tier, as on an item that drops. */
+/** An affix that has yet to roll its value. */
 export interface UnrolledAffix {
     readonly id: string;
+    /** The tier it rolls in, 1 for the best. Without one it rolls that too, as on an item that drops. */
+    readonly tier?: number;
     readonly value?: never;
 }
 
@@ -109,6 +111,14 @@ export function listTurns(
         const weight = steps === 0 ? 0 : weigh(steps, wheel.length);
         return weight > 0 ? [{ weight, affixes: swapAffix(item, affix, one) }] : [];
     });
+}
+
+/** What raises an affix by one tier, with a new value there. Nothing for one that is in its best tier already. */
+export function listRaises(content: Content, item: Item, affix: RolledAffix): Possibility[] {
+    const def = findAffixDef(content, affix.id);
+    const { rank = 1 } = (def && findTier(def, item.level ?? 1, affix.value)) ?? {};
+    if (rank === 1) return [];
+    return [{ weight: 1, affixes: swapAffix(item, affix, { id: affix.id, tier: rank - 1 }) }];
 }
 
 /**
@@ -287,8 +297,8 @@ export function craft(
     if (!outcome) return undefined;
     const affixes = outcome.affixes.map((one): RolledAffix => {
         if (one.value !== undefined) return one;
-        const { id } = one;
-        return { id, value: rollValue(getAffixDef(content, id), target.level ?? 1, rng) };
+        const { id, tier } = one;
+        return { id, value: rollValue(getAffixDef(content, id), target.level ?? 1, rng, tier) };
     });
     const made = withRareName(content, rng, withAffixes(target, affixes));
     const swap = (one: Item) => (one.id === target.id ? made : one);

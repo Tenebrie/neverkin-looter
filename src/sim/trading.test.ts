@@ -406,6 +406,15 @@ describe('the stock', () => {
         await simulation.step(new Map());
         expect(getAccount(world, hero)).toBe(now);
     });
+
+    it('matches the highest open rift when that is set from outside, up or down', () => {
+        const { world, simulation, hero } = visit();
+        const levels = () => getAccount(world, hero).shelves[shop]?.map(({ item }) => item.level);
+        for (const level of [3, 1]) {
+            expect(simulation.interventions.unlockRifts(level)).toBe(level);
+            expect(levels()).toEqual(Array(6).fill(level));
+        }
+    });
 });
 
 describe('what a shop never runs out of', () => {

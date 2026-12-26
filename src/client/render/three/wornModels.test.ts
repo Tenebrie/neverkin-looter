@@ -1,8 +1,10 @@
 import { vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
+import type { HatName } from '../renderer.ts';
 import { createActorModel } from './actorModels.ts';
 import { GARMENT_NAMES } from './garments/allGarments.ts';
+import { hatModels } from './hatModels.ts';
 import { dressActor } from './wornModels.ts';
 
 it('has a hat whose brim shows from above all the way around', () => {
@@ -41,4 +43,58 @@ it.each(['dryad', 'witch'] as const)('casts and takes shadows in whatever a %s w
         });
         expect(unlit, garment).toEqual([]);
     }
+});
+
+const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
+const createDressed = (name: 'dancer' | 'dryad' | 'witch') => ({
+    ...createActorModel({ name, color: 0xffffff, height: 2 }, 0.5, vec3(0)),
+    worn: [],
+    lit: [],
+});
+/** How many shapes can be seen of someone, without what they wear. */
+const countSeen = ({ body, worn }: ReturnType<typeof createDressed>): number => {
+    const hung = new Set<THREE.Object3D>();
+    for (const { object } of worn as { object: THREE.Object3D }[])
+        object.traverse((child) => hung.add(child));
+    let count = 0;
+    body.traverseVisible((child) => {
+        if (child instanceof THREE.Mesh && !hung.has(child)) count++;
+    });
+    return count;
+};
+
+it.each(['dancer', 'dryad', 'witch'] as const)(
+    'hides the head of a %s in a closed hat, and shows it again without',
+    (name) => {
+        const model = createDressed(name);
+        const before = countSeen(model);
+        dressActor(
+            model,
+            [{ name: 'divingHelmet', color: 0xffffff, slot: 'head' }],
+            createMaterial,
+        );
+        expect(model.headParts?.all.visible).toBe(false);
+        expect(countSeen(model)).toBeLessThan(before);
+        dressActor(model, [], createMaterial);
+        expect(countSeen(model)).toBe(before);
+    },
+);
+
+it('hides a knot of hair under a cap, and leaves the face', () => {
+    const model = createDressed('dancer');
+    const { all, crest } = model.headParts ?? {};
+    dressActor(model, [{ name: 'peakedCap', color: 0xffffff, slot: 'head' }], createMaterial);
+    expect([all?.visible, crest?.visible]).toEqual([true, false]);
+    dressActor(model, [{ name: 'orrery', color: 0xffffff, slot: 'head' }], createMaterial);
+    expect([all?.visible, crest?.visible]).toEqual([true, true]);
+});
+
+it.each(Object.entries(hatModels))('builds %s without gaps in its numbers', (name, { build }) => {
+    const { object } = build({ name: name as HatName, color: 0x808080 }, createMaterial);
+    object.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const { attributes } = child.geometry as THREE.BufferGeometry;
+        for (const attribute of ['position', 'normal', 'color'])
+            expect(attributes[attribute]?.array.every(Number.isFinite), attribute).toBe(true);
+    });
 });

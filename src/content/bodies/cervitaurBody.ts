@@ -67,7 +67,7 @@ export const cervitaurBody = defineBody({
             label: 'Off Hand',
             itemNames: WEAPON_NAMES,
             takes: 'weapon',
-            silhouette: 'tarotDeck',
+            silhouette: 'silverNeedle',
             at: { x: 5.5, y: 0.5 },
             size: { width: 2, height: 4 },
         },

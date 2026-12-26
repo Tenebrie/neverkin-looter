@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import type { ClothRow } from '../cloth.ts';
+import type { ClothRow, ClothStar } from '../cloth.ts';
 import type { Paint } from '../loftShapes.ts';
 import { createLoft, createUpright, paintShape, placeShape, ramp } from '../loftShapes.ts';
 
@@ -108,3 +108,30 @@ export function createSkirtRows(length: number, flare: number, looser = 0): Clot
     const hem = 1 - 0.035 / length;
     return [0, 0.2, 0.42, 0.65, 0.85, hem, 1].map(row);
 }
+
+/** What a star chart is drawn with. */
+const STARLIGHT = [0xeaf0ff, 0xbcd4ff, 0xffdf9e].map(color);
+/** From 0 to 1, always the same for the same number. */
+const scatter = (seed: number) => {
+    const hash = Math.sin(seed * 127.1) * 43758.5453;
+    return hash - Math.floor(hash);
+};
+
+/** Stars all over cloth, few at the top and many above its hem. */
+export const scatterStars = (columns: number, rows: number): ClothStar[] =>
+    // Up to one in the middle of either half of a piece, away from its folds.
+    Array.from({ length: rows * columns * 2 }, (_, seed): ClothStar[] => {
+        const [piece, isUpper] = [Math.floor(seed / 2), seed % 2 === 0];
+        const row = Math.floor(piece / columns);
+        const share = (row + 1) / rows;
+        if (scatter(seed + 1) > 0.06 + 0.74 * share ** 2) return [];
+        const [near, far] = [0.24 + 0.14 * scatter(seed + 500), 0.62 + 0.14 * scatter(seed + 700)];
+        return [
+            {
+                ...{ column: piece % columns, row },
+                ...(isUpper ? { across: far, down: near } : { across: near, down: far }),
+                size: 0.02 + 0.022 * scatter(seed + 900) ** 2,
+                color: STARLIGHT[piece % STARLIGHT.length] ?? color(0xffffff),
+            },
+        ];
+    }).flat();

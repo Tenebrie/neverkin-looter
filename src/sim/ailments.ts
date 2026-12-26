@@ -8,7 +8,7 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { DamageType, Power } from './stats.ts';
-import { getIncrease, getPower, getStats } from './stats.ts';
+import { getIncrease, getPower, getPowerWorth, getStats } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
 /**
@@ -163,7 +163,10 @@ export function createAilments(
                     const dealt = getDamageDealt(content, hitter);
                     return getPower(content, hitter, kind) * increase * dealt;
                 };
-                const plain = Math.max(power('attack'), power('spell'));
+                const plain = Math.max(
+                    power('attack'),
+                    power('spell') * getPowerWorth(content, 'spell'),
+                );
                 const stats = hitter && getStats(content, hitter);
                 const own = stats?.[`${type}BuildUp`] ?? 0;
                 const statusPower = 1 + (type === 'life' ? 0 : (stats?.[`${type}Status`] ?? 0));

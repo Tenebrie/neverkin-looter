@@ -13,7 +13,7 @@ Everything starts from one mob, whose health is fixed. Players are scaled to kil
 | Health             | 50        | 100                               |
 | Damage per second  | 10        | 25: builder 17, spender 33        |
 | Attack damage      |           | 10                                |
-| Spell power        |           | 10                                |
+| Spell power        |           | 20                                |
 | Critical hits      |           | 5% chance, 50% more damage        |
 | Falls to the other | in 2 s    | in 10 s, without healing or armor |
 
@@ -22,15 +22,18 @@ Everything starts from one mob, whose health is fixed. Players are scaled to kil
 - **Against five enemies** a player deals three times as much as against one: 75 at level 1.
 - **Everything doubles every 10 levels,** along `getPowerFactor`. Percentages stay as they are.
 
-| Level | Attack damage and spell power, each | Player's damage per second | Player's health | Mob's health | Mob's damage |
-| ----- | ----------------------------------- | -------------------------- | --------------- | ------------ | ------------ |
-| 1     | 10                                  | 25                         | 100             | 50           | 10           |
-| 11    | 20                                  | 50                         | 200             | 100          | 20           |
-| 21    | 40                                  | 100                        | 400             | 200          | 40           |
-| 51    | 320                                 | 800                        | 3,200           | 1,600        | 320          |
-| 100   | 9,550                               | 23,900                     | 95,500          | 47,800       | 9,550        |
+| Level | Attack damage; spell power is twice that | Player's damage per second | Player's health | Mob's health | Mob's damage |
+| ----- | ---------------------------------------- | -------------------------- | --------------- | ------------ | ------------ |
+| 1     | 10                                       | 25                         | 100             | 50           | 10           |
+| 11    | 20                                       | 50                         | 200             | 100          | 20           |
+| 21    | 40                                       | 100                        | 400             | 200          | 40           |
+| 51    | 320                                      | 800                        | 3,200           | 1,600        | 320          |
+| 100   | 9,550                                    | 23,900                     | 95,500          | 47,800       | 9,550        |
 
-**Where a player's 10 and 10 come from.** Half is the class's own and half the first weapon's, so that nobody is ever helpless.
+**Spell power comes in twice as many points as attack damage** (the user, 2026-12-26), so that small amounts of it on an item don't look like
+nothing. A point is worth half as much, and skills take half as large a share: `powerWorth.ts` is the one place that says so. Damage stayed the same.
+
+**Where a player's 10 and 20 come from.** Half is the class's own and half the first weapon's, so that nobody is ever helpless.
 The class's half may grow a little with levels, so that a level 50 player can fight rats with their fists (the user). That isn't built: today it stays the same, and gear brings the rest. Once it grows, weapons have to grow less.
 
 **Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
@@ -45,13 +48,13 @@ a little. New bases come every 5 levels: there are some for 1 and 6 today. As th
 
 For each second that it takes to use, without a cooldown:
 
-|         | One power only | Both powers |
-| ------- | -------------- | ----------- |
-| Builder | 100% of it     | 70% + 70%   |
-| Spender | 200% of it     | 140% + 140% |
+|         | One power only                                | Both powers |
+| ------- | --------------------------------------------- | ----------- |
+| Builder | 100% of attack damage, or 50% of spell power  | 70% + 35%   |
+| Spender | 200% of attack damage, or 100% of spell power | 140% + 70%  |
 
-Anything between is fine too, such as 85% attack damage and 35% spell power. With 10 of each that makes 14 and 28, and critical hits
-and statuses such as bleeding turn those into 17 and 33. Someone with 20 of one power and nothing of the other gets 20 from a
+Anything between is fine too, such as 85% attack damage and 18% spell power. With 10 and 20 of them that makes 14 and 28, and critical hits
+and statuses such as bleeding turn those into 17 and 33. Someone with 20 attack damage, or 40 spell power, and nothing of the other gets 20 from a
 pure builder, and a hybrid 10, so gear and skills have to match.
 
 ## A draft budget for each category of skill
@@ -86,6 +89,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
 - **Gear:** simulated players clear real rifts of their own level, alone and completely, at the pace in
   `progression.md`. They wear whatever is best for them. One kind wants only attack damage, one only spell power, and one
   both.
+- **Skills that suit them:** those who want attack damage, or both powers, use Guardian's Fury or 52 Pickup instead of the spender that
+  their class starts with, see `ATTACK_BASICS` in `measureNumbers.ts`. Until 2026-12-26 everyone used the latter, which made attack damage look far too weak.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
 - **What gear is worth** (`npm run numbers -- --gear`, 88 s), at level 10, for `measuredGear.json`:
@@ -125,12 +130,12 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Against one enemy every pair deals 0.85 to 1.2 times what it should.** Against five it is 0.9 to 1.6 times for the
   Sentinel, 2.2 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
 - **All basic skills grow with both powers,** each leaning towards the one that suits it.
-- **Static's lightning deals 100% of spell power instead of 200%.** Each of those who are shocked strikes everyone near
+- **Static's lightning deals half as much as before,** which is 50% of spell power now. Each of those who are shocked strikes everyone near
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
-- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Sentinel is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Sentinel with attack damage goes a little above the band, at 3.3 where the second bases begin.
+- **Against five enemies it is up to 4 times the curve at level 10,** for a Sentinel with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
@@ -139,11 +144,19 @@ Measured before anything was changed for the curve. The workshop has the current
   lightning suffixes.
 - **Types of damage are close to each other** at level 10. A third of all players each use static, fire and kinetic, and more than half physical. Those who use
   static deal 8% more than others like them, fire 4% more, and nature 6% less.
-- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
-  about 1% of nature.
-- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 66% and 21% of players wear them. They go in both hands and each gives as much
-  spell power as a two-handed spear, on top of its damage.
-- **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.
+- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison takes
+  less, at 8% of nature, as it also weakens and kills early, which fights without an end can't show.
+- **Poison finishes someone about as fast as burning does:** alone with a spear, 8 s for 150 health where fire takes 9 s and plain hits 10, and 85 s for
+  1500 health, where fire takes 81 s and plain hits 103 (2026-12-26).
+- **Needles and tarot decks are within the range of other spell weapons** at level 10, since a deck takes both hands and a needle gives 2 spell power,
+  a fifth of what it did. Two needles count both of their stats on every hit, while two swords take turns with their damage. Against the average weapon a needle adds up to 11%, a deck up to 34% for those who want spell power, and a staff up to 35%.
+- **What someone can do with attack damage depends on their spender.** Pinning Spear grows with it only while they hold a spear, and The Spread
+  never does. Guardian's Fury and 52 Pickup do. A Sentinel with two swords deals 0.8 times the curve with the first and 2 times with
+  the third, in plain clothes for attack damage at level 10. `npm run numbers -- --builds` prints every pair.
+- **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base.
+- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds up to 14% to its own build. A whole Bartender's outfit gives 8 attack damage, and a Gala one
+  8 spell power. Weapons for attacks bring damage of their own.
+- **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
@@ -155,7 +168,7 @@ For the user to decide:
 - **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now. The draft budget above has a suggestion.
 - **How much do healing, barriers and thorns count?** The player's 10 s are without any of them. A full healer could heal about as much as
   they would otherwise deal.
-- **Should a specialist deal more than a hybrid?** With the prices above, 20 of one power beat 10 and 10 by 40%.
+- **Should a specialist deal more than a hybrid?** With the prices above, 20 attack damage beat 10 and 20 spell power by 40%.
 - **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
 - **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
   fill, and her Stitch is about tying enemies together.

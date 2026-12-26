@@ -21,6 +21,8 @@ describe('bars above actors', () => {
         expect(hasBar(view({ healthGhost: 0.9 }))).toBe(true);
         expect(hasBar(view({ barrier: 0.4 }))).toBe(true);
         expect(hasBar(view({ meter: { value: 0.2, color: 0 } }))).toBe(true);
+        expect(hasBar(view({ claimed: 0 }))).toBe(false);
+        expect(hasBar(view({ claimed: 0.5 }))).toBe(true);
     });
 
     it('go with the dead', () => {

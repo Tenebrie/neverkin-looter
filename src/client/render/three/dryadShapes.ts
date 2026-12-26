@@ -60,6 +60,8 @@ export interface DryadShapes<Leg extends Spot = Spot> {
     waist: THREE.BufferGeometry;
     chest: THREE.BufferGeometry;
     head: THREE.BufferGeometry;
+    /** From the middle of the head, as the head is. An animal has none. */
+    antlers: THREE.BufferGeometry | undefined;
     hair: THREE.BufferGeometry;
     spear: THREE.BufferGeometry;
     /** Along y, centred, from the shoulder or the elbow at -y. */
@@ -356,6 +358,7 @@ function createDryadShapes<Leg extends Spot>(
               ...look.crown(foliage),
           ]);
 
+    const antlers = look.beast ? undefined : mergeShapes(look.antlers(foliage));
     const hair = mergeShapes(look.hair(foliage));
 
     // A shaft of wood bound with leaves under a leaf-shaped point.
@@ -465,6 +468,7 @@ function createDryadShapes<Leg extends Spot>(
         waist: reshapePart('hips', waistShape, look.build),
         chest: reshapePart('chest', chest, look.build),
         head,
+        antlers,
         hair,
         spear,
         upperArm,

@@ -135,9 +135,9 @@ export const cook: Townsperson = {
             head: [
                 createHairCap(color(0x4a4448), { low: -0.08 }),
                 createBlock([0.15, 0.062, 0], [0.03, 0.026, 0.19], darken(SKIN, 0.7)),
-                createToque(),
                 ...[-1, 1].flatMap((side) => [createTusk(side), createEar(side)]),
             ],
+            crest: [createToque()],
         },
         clothes: [
             wideApron,

@@ -20,7 +20,7 @@ export const hoofboxing = definePlayerSkill({
     vfx: { trail: 'boxing', beat: BEAT, strike: { material: 'hoof' }, pose: 'hoofDrum' },
 
     scales: { damage: 'attack', deeper: 'attack' },
-    adds: { damage: { spell: 0.06 }, sap: { spell: 0.004 } },
+    adds: { damage: { spell: 0.03 }, sap: { spell: 0.002 } },
     windup: 0.22,
     // The shortest she can box.
     recovery: 0.36,

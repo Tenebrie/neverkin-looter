@@ -2,10 +2,10 @@ import type { Actor, SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill } from '../defineSkill.ts';
 
 const values = {
-    drained: 0.8,
+    drained: 0.4,
     /** The part of the drained health that heals the user. */
     healing: 0.5,
-    damage: 1.4,
+    damage: 0.7,
     radius: 2,
     /** Seconds until those drained explode. */
     delay: 1,

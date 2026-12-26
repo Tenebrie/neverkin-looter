@@ -139,7 +139,7 @@ function createPadding(main: THREE.Color): THREE.BufferGeometry {
     );
 }
 
-const coverChest =
+export const coverChest =
     (one: THREE.Color): Cover =>
     (_corner, _normal, middle) =>
         // Up to where the neck starts, because broad shoulders come through a little.
@@ -200,14 +200,14 @@ export function createWiredVest({ main, trim }: Dyes): Garment {
 }
 
 /** The arms under sleeves, whose shoulders and elbows show where the sleeves end. */
-const coverArms = (main: THREE.Color) => ({
+export const coverArms = (main: THREE.Color) => ({
     upperArm: paintPlain(main),
     lowerArm: (...[corner, normal, middle]: Parameters<Cover>) =>
         middle.y < 0.08 ? paintPlain(main)(corner, normal, middle) : undefined,
 });
 
 /** Long and straight, with a band around the cuff. */
-const createSleeves = (main: THREE.Color, band: THREE.Color) => ({
+export const createSleeves = (main: THREE.Color, band: THREE.Color) => ({
     upperArm: [
         createTube(
             [

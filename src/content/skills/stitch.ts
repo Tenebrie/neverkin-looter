@@ -13,7 +13,7 @@ export const stitch = definePlayerSkill({
     category: 'secondary',
 
     scales: { damage: 'attack' },
-    adds: { damage: { spell: 0.2 } },
+    adds: { damage: { spell: 0.1 } },
     windup: 0.1,
     recovery: 0.24,
     cooldown: 1,

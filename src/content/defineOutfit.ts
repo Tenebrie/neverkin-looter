@@ -1,10 +1,13 @@
 import type { ItemDef, StatLine, StatName, WornModel } from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
+import { FIRST_LEVELS, growBase, HIGHER_LEVELS, setLowerBase } from './defineHigherBase.ts';
 import { FEET_SPEED } from './feetSpeed.ts';
 import type { BaseStatLine } from './glossary.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
+import { pointedHat } from './items/pointedHat.ts';
 import { quiltedVest } from './items/quiltedVest.ts';
+import { ropeBelt } from './items/ropeBelt.ts';
 import { saddlebags } from './items/saddlebags.ts';
 import { softBoots } from './items/softBoots.ts';
 import { workGloves } from './items/workGloves.ts';
@@ -12,7 +15,7 @@ import { workGloves } from './items/workGloves.ts';
 // Base items come in outfits, see `docs/outfits.md`: pieces with one name, one look and one leaning
 // of stats. Wearing several gives nothing extra.
 
-type PieceSlot = 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves';
+type PieceSlot = 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves' | 'head' | 'waist';
 
 /** One piece of an outfit. */
 interface PieceDef {
@@ -29,17 +32,26 @@ interface PieceDef {
     picture?: { style: string; seed: number; size?: number };
 }
 
-interface OutfitDef<Kind extends string> {
+interface OutfitLook<Kind extends string> {
     /** Before the name of every piece, such as `Bartender’s`. */
     name: string;
     /** What the whole outfit looks like, so that its pictures match. */
     look: string;
-    /** What all of its pieces for one body add up to, but for feet and hooves: a main stat and another at most. */
-    stats: BaseStatLine;
     pieces: Readonly<Record<Kind, PieceDef>>;
 }
 
-export interface Outfit<Kind extends string> extends OutfitDef<Kind> {
+interface WithStats {
+    /**
+     * What its torso, hands and legs or back add up to: a main stat and another at most. A hat and a belt come
+     * on top, see `OUTFIT_SHARES`, and feet and hooves have their own.
+     */
+    stats: BaseStatLine;
+}
+
+/** An outfit of the first levels, or one that takes over from another and gives what that does, grown. */
+type OutfitDef<Kind extends string> = OutfitLook<Kind> & (WithStats | { follows: Outfit<string> });
+
+export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats {
     items: Readonly<Record<Kind, ItemDef & { wornOn: Wearable }>>;
     /** Its pieces, in the order they are defined. */
     kinds: readonly Kind[];
@@ -47,9 +59,19 @@ export interface Outfit<Kind extends string> extends OutfitDef<Kind> {
 
 /**
  * The share of an outfit's stats that each slot gives. The back of those with four legs, such as
- * cervitaurs, gives as much as the legs of those with two.
+ * cervitaurs, gives as much as the legs of those with two. Hats and belts are more than the whole, as the first
+ * outfits have none.
  */
-export const OUTFIT_SHARES = { torso: 0.45, legs: 0.35, hands: 0.2 } as const;
+export const OUTFIT_SHARES = {
+    torso: 0.45,
+    legs: 0.35,
+    hands: 0.2,
+    head: 0.2,
+    waist: 0.15,
+} as const;
+type SharingSlot = keyof typeof OUTFIT_SHARES;
+/** Those that add up to the whole outfit. */
+const WHOLE = ['torso', 'legs', 'hands'] as const satisfies SharingSlot[];
 
 const SHAPES: Record<PieceSlot, readonly string[]> = {
     torso: ['##', '##', '##'],
@@ -58,6 +80,8 @@ const SHAPES: Record<PieceSlot, readonly string[]> = {
     back: ['###', '###'],
     feet: ['##', '##'],
     hooves: ['##', '##'],
+    head: ['##', '##'],
+    waist: ['###'],
 };
 
 // Until they have their own.
@@ -68,6 +92,8 @@ const ICONS: Record<PieceSlot, string> = {
     back: saddlebags.icon,
     feet: softBoots.icon,
     hooves: softBoots.icon,
+    head: pointedHat.icon,
+    waist: ropeBelt.icon,
 };
 
 /** How many of a stat make one step: whole points, tenths of health recovery, hundredths of shares. */
@@ -80,12 +106,11 @@ const getStepsPerOne = (stat: StatName): number => {
  * Shares a stat line out between torso, legs and hands in whole steps, so that the three add up to
  * it exactly. Steps left over go to the largest remainders, the earlier slot first in a tie.
  */
-function shareStats(stats: StatLine): Record<keyof typeof OUTFIT_SHARES, Record<string, number>> {
-    const slots = Object.keys(OUTFIT_SHARES) as (keyof typeof OUTFIT_SHARES)[];
-    const shared = { torso: {}, legs: {}, hands: {} } as Record<
-        keyof typeof OUTFIT_SHARES,
-        Record<string, number>
-    >;
+function shareStats(stats: StatLine): Record<SharingSlot, Record<string, number>> {
+    const slots = WHOLE;
+    const shared: Record<SharingSlot, Record<string, number>> = {
+        ...{ torso: {}, legs: {}, hands: {}, head: {}, waist: {} },
+    };
     for (const [stat, value] of Object.entries(stats) as [StatName, number][]) {
         const perOne = getStepsPerOne(stat);
         const steps = Math.round(value * perOne);
@@ -100,6 +125,10 @@ function shareStats(stats: StatLine): Record<keyof typeof OUTFIT_SHARES, Record<
         slots.forEach((slot, index) => {
             if (given[index] !== 0) shared[slot][stat] = given[index]! / perOne;
         });
+        for (const slot of ['head', 'waist'] as const) {
+            const extra = Math.round(steps * OUTFIT_SHARES[slot]);
+            if (extra !== 0) shared[slot][stat] = extra / perOne;
+        }
     }
     return shared;
 }
@@ -110,11 +139,19 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     const slots = kinds.map((kind) => def.pieces[kind].wornOn);
     const twice = slots.find((slot, index) => slots.indexOf(slot) !== index);
     if (twice) throw new Error(`${def.name} has two pieces for ${twice}`);
-    const shared = shareStats(def.stats);
-    const statsOf = (slot: PieceSlot): StatLine => {
-        if (slot === 'feet' || slot === 'hooves') return { movementSpeed: FEET_SPEED };
-        return shared[slot === 'back' ? 'legs' : slot];
+    const follows = 'follows' in def ? def.follows : undefined;
+    const first = 'follows' in def ? def.follows.stats : def.stats;
+    const stats: BaseStatLine = follows
+        ? (growBase({ stats: first }, HIGHER_LEVELS.from).stats ?? {})
+        : first;
+    const shareOut = (whole: BaseStatLine) => {
+        const shared = shareStats(whole);
+        return (slot: PieceSlot): StatLine => {
+            if (slot === 'feet' || slot === 'hooves') return { movementSpeed: FEET_SPEED };
+            return shared[slot === 'back' ? 'legs' : slot];
+        };
     };
+    const [statsOf, firstStatsOf] = [shareOut(stats), shareOut(first)];
     const items = Object.fromEntries(
         kinds.map((kind) => {
             const {
@@ -133,12 +170,18 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 image: { alt, look: def.look, ...picture },
                 stats: statsOf(wornOn),
                 drop: 1,
+                dropLevels: follows ? HIGHER_LEVELS : FIRST_LEVELS,
                 ...(wornModel && { wornModel }),
             };
+            if (follows) {
+                const lower = Object.values(follows.items).find((one) => one.wornOn === wornOn);
+                setLowerBase(item, lower ?? { ...item, stats: firstStatsOf(wornOn) });
+            }
             return [kind, item];
         }),
     ) as Record<Kind, ItemDef & { wornOn: Wearable }>;
-    return { ...def, items, kinds };
+    const { name, look, pieces } = def;
+    return { name, look, pieces, stats, items, kinds };
 }
 
 type KindOf<Outfits> = {

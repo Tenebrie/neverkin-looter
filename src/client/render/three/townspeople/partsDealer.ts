@@ -117,12 +117,8 @@ export const partsDealer: Townsperson = {
             lowerArm: (_corner, _normal, { y }) => (y < 0 ? sleeve() : undefined),
         },
         hair: {
-            head: [
-                createHairCap(HAIR, { low: -0.08 }),
-                ...createPlait(-1),
-                ...createPlait(1),
-                ...createHelmet(),
-            ],
+            head: [createHairCap(HAIR, { low: -0.08 }), ...createPlait(-1), ...createPlait(1)],
+            crest: [...createHelmet()],
             chest: [createSling()],
         },
         clothes: [

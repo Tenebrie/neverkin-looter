@@ -17,7 +17,7 @@ export const naturalNuisance = definePlayerSkill({
     vfx: { pose: 'castOnSelf', explosion: 'roots' },
 
     scales: { damage: 'thorns' },
-    adds: { damage: { spell: 0.6 }, bleed: { attack: 0.5 }, radius: { spell: 0.025 } },
+    adds: { damage: { spell: 0.3 }, bleed: { attack: 0.5 }, radius: { spell: 0.0125 } },
     windup: 0.26,
     recovery: 0.32,
     moveFactor: CAST_PACE,

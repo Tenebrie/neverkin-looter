@@ -31,7 +31,11 @@ const strengthen = (name: string, type: Exclude<DamageType, 'life'>, min: number
         ...family,
         name,
         rollsOn: { weapon: [type] },
-        tiers: [{ level: 1, min, max }],
+        tiers: [
+            { level: 1, min, max },
+            // As wide as the first, right above it.
+            { level: 6, min: max + 1, max: 2 * max - min },
+        ],
         stats: (value) => ({ [`${type}Status` satisfies StatusStat]: value / 100 }),
     });
 

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
-import { createLoft, paintShape, ramp } from './loftShapes.ts';
+import { createLoft, mirrorShape, paintShape, ramp } from './loftShapes.ts';
 
 /** A box-like tube along x, two units long, closed flat at one end and pointed at the other. */
 function createTube() {
@@ -85,4 +85,29 @@ describe('ramp', () => {
         expect(ramp(0, 1, 0)).toBe(1);
         expect(ramp(0.9, 1, 0)).toBeLessThan(0.1);
     });
+});
+
+it('mirrors a shape from right to left, with its faces still looking outwards', () => {
+    const at = (z: number) => ({ at: [0, 0, z] as const, size: [0.1, 0.2] as const });
+    const right = createLoft([at(0.5), at(0.8)], { sides: 5, start: 0, end: 0 });
+    const colors = Array.from(right.getAttribute('position').array, (_, index) => index);
+    right.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    const left = mirrorShape(right.clone());
+    left.computeBoundingBox();
+    expect(left.boundingBox?.min.z).toBeCloseTo(-0.8);
+    expect(left.boundingBox?.max.z).toBeCloseTo(-0.5);
+    const given = left.getAttribute('normal').clone();
+    // Worked out anew from the way around that each face goes.
+    left.computeVertexNormals();
+    const worked = left.getAttribute('normal');
+    for (let index = 0; index < given.count; index++)
+        expect(given.getZ(index)).toBeCloseTo(worked.getZ(index), 4);
+    // Every corner keeps its own colour.
+    const corner = (shape: THREE.BufferGeometry, index: number) =>
+        [0, 1, 2].map((axis) => shape.getAttribute('position').getComponent(index, axis));
+    for (let index = 0; index < given.count; index++) {
+        const from = left.getAttribute('color').getX(index) / 3;
+        const [x = 0, y = 0, z = 0] = corner(right, from);
+        expect(corner(left, index)).toEqual([x, y, -z]);
+    }
 });

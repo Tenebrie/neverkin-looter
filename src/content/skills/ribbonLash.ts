@@ -26,7 +26,7 @@ export const ribbonLash = definePlayerSkill({
     category: 'basic',
 
     scales: { damage: 'attack', third: 'attack' },
-    adds: { damage: { spell: 0.3 }, third: THIRD_ADDS },
+    adds: { damage: { spell: 0.15 }, third: THIRD_ADDS },
     windup: 0.3,
     recovery: 0.32,
     moveFactor: CAST_PACE,

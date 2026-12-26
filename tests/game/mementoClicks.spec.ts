@@ -77,3 +77,33 @@ test('a click that sends an item across does not use a memento on it', async ({ 
     const kept = getPlayer(game).inventory.bag.find(({ item }) => item.id === 9000);
     expect(kept?.item.count).toBe(5);
 });
+
+test('two quick clicks on an affix use one memento, until the first is answered', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const lift: BagItem = {
+        ...{ x: 0, y: 0, turns: 0 },
+        item: { id: 9000, kind: 'elevatorButton', count: 5 },
+    };
+    const coat: BagItem = {
+        ...{ x: 3, y: 0, turns: 0 },
+        item: {
+            ...{ id: 9001, kind: 'tidewardensCoat', level: 10 },
+            affixes: [{ id: 'healthy', value: 5 }],
+        },
+    };
+    setBag(game, [lift, coat]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(2);
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await page.mouse.click(...(await findCell(page, 3, 0)));
+    const row = page.locator('#craft-picker [data-affix=healthy]');
+    await expect(row).toBeEnabled();
+    await page.waitForTimeout(300);
+    await row.dblclick();
+    await page.waitForTimeout(2500);
+    const left = getPlayer(game).inventory.bag.find(({ item }) => item.id === 9000);
+    expect(left?.item.count).toBe(4);
+});

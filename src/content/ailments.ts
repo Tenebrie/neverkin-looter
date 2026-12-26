@@ -4,7 +4,7 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 // buildup by the damage it deals, and once that is full, it breaks out. What harms is as strong as those who
 // filled it, each by their part, and always comes on top of what is already there. What takes away control waits
 // until it is over, and composure slows it. Life leaves something good on allies instead, at once. Players never
-// freeze or die of poison.
+// freeze, and poison wears them down but never takes all of their health at once.
 
 const BLOOD = { hot: 0xff8a7a, main: 0xb01424, deep: 0x3a0408 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
@@ -253,7 +253,7 @@ export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 1, jumps: 1 / 3, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    strike: { spell: 0.5, jumps: 1 / 3, radius: 2, radiusPerPower: 0.025, maxRadius: 5 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,
@@ -331,18 +331,20 @@ const staticEffect = defineStatic(STATIC_NUMBERS);
 export const { charge } = staticEffect;
 export const { staticBuildUp, staticFresh, shocked } = staticEffect.buffs;
 
-// Nature: toxin gathers until it poisons. Then it is poison against the immune system. What counts is how much more comes than it clears.
+// Nature: toxin gathers until it poisons. All poison is one pool, which never deals much but stays for long, and which
+// the immune system clears the faster the more there is. So it settles at what comes in, and once health falls to
+// meet it, a monster dies. Whoever keeps it coming finishes anyone early, a boss as well as a rat.
 
 /** Stacks for every point of poison. */
 const POISON = 10;
 /** How much poison breaks out, for the damage of the hits that caused it. */
-const OUTBREAK = 6.5;
-/** The share of maximum health in poison that anyone clears every second. */
-const IMMUNITY = 0.02;
+const OUTBREAK = 2.5;
+/** The share of the poison that anyone clears every second. */
+const IMMUNITY = 0.1;
 /** As far as a player is weakened, in percent of their health that is poison. */
 const PLAYER_WEAKNESS = 75;
 /** Health lost every second, as a share of the poison. */
-const POISON_WEAR = 0.1;
+const POISON_WEAR = 0.04;
 /** Damage taken and dealt, for every percent of the health left that is poison. */
 const WEAKNESS = { taken: 1.005, dealt: 0.995 };
 
@@ -365,12 +367,14 @@ export const toxin = defineHarmBuildUp({
     theme: NATURE,
 });
 
+const clearPoison = fade('poisoned', IMMUNITY);
+
 export const poisoned: BuffDef = {
     condition: true,
     name: 'Poisoned',
     icon: POISON_ICON,
     description:
-        `Loses health every second, ${share(POISON_WEAR)} of the poison. Every time that it breaks out adds ${share(OUTBREAK)} of a hit's damage to it, and it fades by ${share(IMMUNITY)} of maximum health per second.\n` +
+        `Every time that it breaks out adds ${share(OUTBREAK)} of a plain hit's damage to the poison. Each second, that takes ${share(POISON_WEAR)} of itself in health, and ${share(IMMUNITY)} of it is cleared.\n` +
         `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
         'Monsters with as much poison as health die.',
     theme: NATURE,
@@ -380,8 +384,8 @@ export const poisoned: BuffDef = {
     maxStacks: 1e7,
     wear: POISON_WEAR / POISON,
     update(ctx) {
-        const { self, maxHealth, step } = ctx;
-        ctx.take('poisoned', Math.max(1, Math.round(maxHealth * IMMUNITY * POISON * step)));
+        const { self } = ctx;
+        clearPoison(ctx);
         const poison = ctx.stacksOf('poisoned') / POISON;
         const share = Math.round((poison / Math.max(1, self.health)) * 100);
         const weakness = Math.min(ctx.isPlayer ? PLAYER_WEAKNESS : 100, share);
@@ -389,7 +393,11 @@ export const poisoned: BuffDef = {
         if (weakness < now) ctx.take('weakened', now - weakness);
         // Giving none still keeps it going.
         if (weakness > 0) ctx.give('weakened', Math.max(0, weakness - now));
-        if (share >= 100 && !ctx.isPlayer) ctx.wear(self.health, 'poisoned');
+        if (poison >= self.health && !ctx.isPlayer) {
+            ctx.wear(self.health, 'poisoned');
+            // It has done its work, also on whoever can't die of it.
+            ctx.take('poisoned');
+        }
     },
 };
 

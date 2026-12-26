@@ -13,6 +13,7 @@ import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
 import { itemTags } from './itemTags.ts';
 import { levelTable } from './levelTable.ts';
+import { powerWorth } from './powerWorth.ts';
 import { props } from './allProps.ts';
 import { unitRanks } from './monsterPacks.ts';
 import { rareNames } from './rareNames.ts';
@@ -43,6 +44,7 @@ export const content = {
     rareNames,
     weaponKinds,
     damageTypes,
+    powerWorth,
     glossary,
     rift,
     tilesets,

@@ -8,8 +8,10 @@ import type {
     RatModel,
     StillModel,
     GarmentName,
+    HatName,
     TownspersonModel,
     FrogModel,
+    ListenerModel,
     TownspersonName,
     WeaponName,
     WornModel,
@@ -28,8 +30,10 @@ export type {
     StillModel,
     Theme,
     GarmentName,
+    HatName,
     TownspersonModel,
     FrogModel,
+    ListenerModel,
     TownspersonName,
     WeaponName,
     WornModel,
@@ -322,6 +326,8 @@ export interface ActorView {
     healthGhost?: number;
     /** What is left of its barrier, from 0 to 1, for those that have one. */
     barrier?: number;
+    /** The part of a full health bar that is poisoned, and so kills a monster once its health is no more than that. */
+    claimed?: number;
     /** A buff that fills up, such as static buildup, as a thin line under the health bar. */
     meter?: { value: number; color: number };
     /** How strongly it is lit up by a hit, from 0 to 1. */

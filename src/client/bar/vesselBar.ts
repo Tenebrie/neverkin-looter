@@ -1,9 +1,10 @@
 import { getMaxHealth, getVesselSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDef, getBuffDef } from '../../sim/content.ts';
+import { getActorDef } from '../../sim/content.ts';
 import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
 import type { Actor, SkillSlot } from '../../sim/world.ts';
 import { createBuffBar } from '../buffBar.ts';
+import { getClaimedHealth } from '../buffMeters.ts';
 import { create } from '../elements.ts';
 import { createExperienceBar } from '../experienceBar.ts';
 import { createResistanceGauges } from '../resistanceGauges.ts';
@@ -32,14 +33,10 @@ export function describeHealth(content: Content, player: Actor): Health {
     const most = getMaxHealth(content, player);
     const mostBarrier = getMaxBarrier(content, player);
     const isAlive = player.health > 0;
-    const claimed = Object.entries(player.buffs).reduce(
-        (sum, [name, { stacks }]) => sum + stacks * (getBuffDef(content, name).vfx?.claims ?? 0),
-        0,
-    );
     return {
         health: { now: player.health, most },
         barrier: { now: isAlive ? getBarrier(content, player) : 0, most: mostBarrier },
-        poison: isAlive ? claimed / most : 0,
+        poison: getClaimedHealth(content, player),
     };
 }
 

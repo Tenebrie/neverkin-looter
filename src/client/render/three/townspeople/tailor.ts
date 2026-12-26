@@ -37,8 +37,8 @@ export const tailor: Townsperson = {
         // The shoulders, above the sleeves.
         under: { upperArm: (_corner, _normal, { y }) => (y < -0.08 ? POPPY : undefined) },
         hair: {
-            head: [
-                createHairCap(CREAM, { low: -0.08 }),
+            head: [createHairCap(CREAM, { low: -0.08 })],
+            crest: [
                 ...createSpoolHair(CREAM, [PERIWINKLE, MARIGOLD]),
                 ...createFinery(color(0xa02c34)),
             ],

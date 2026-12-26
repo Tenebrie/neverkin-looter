@@ -22,8 +22,8 @@ export const clerk: Townsperson = {
                 createHairCap(SILVER, { low: -0.1 }),
                 createBun(SILVER, [-0.17, -0.02, 0], 0.062),
                 ...createGlasses(color(0xa8874a), color(0xa9c4c8)),
-                ...createPeakedCap(color(0x2f4660), color(0xa8874a)),
             ],
+            crest: [...createPeakedCap(color(0x2f4660), color(0xa8874a))],
         },
         clothes: [
             getGarment('waistcoat', 0x2f4660, 0xa8874a),

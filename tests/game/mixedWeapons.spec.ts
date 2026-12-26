@@ -29,7 +29,7 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     await page.goto('/?renderer=flat');
     await runCommand(page, 'class sentinel');
     await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
-    const own = arm(game, 'flarePistol', 'tarotDeck');
+    const own = arm(game, 'flarePistol', 'silverNeedle');
     const slot = page.locator('.slot[data-skill="aerialVolley"]');
     await expect(slot).toBeVisible();
     const amounts = [0, 1].map((turn) => {
@@ -81,7 +81,7 @@ test.describe('under lag', () => {
         await page.mouse.move(900, 350);
         await page.mouse.down();
         const pairs = [
-            ['flarePistol', 'tarotDeck'],
+            ['flarePistol', 'silverNeedle'],
             ['harbourCutlass', 'flarePistol'],
             ['silverNeedle', undefined],
             ['harbourCutlass', 'fencingFoil'],

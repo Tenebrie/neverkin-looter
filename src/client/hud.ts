@@ -1,7 +1,6 @@
 import { TICK_RATE } from '../sim/config.ts';
 import { getMaxHealth, getStamina, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
-import { getBuffDef } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
@@ -9,6 +8,8 @@ import { getOpenRiftLevel } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
+import { getClaimedHealth, listModifiers } from './buffMeters.ts';
+import { create } from './elements.ts';
 import { getDropName } from './dropLabels.ts';
 
 /** How close someone important must be for their health to show. */
@@ -112,8 +113,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     let discovery: { text: string; until: number } | undefined;
     const bar = document.createElement('div');
     bar.className = 'bar';
-    const [change, fill] = [document.createElement('div'), document.createElement('div')];
-    bar.append(change, fill);
+    const [change, fill, claim] = [create('', bar), create('fill', bar), create('claim', bar)];
     const stamina = document.createElement('div');
     stamina.className = 'stamina';
     const staminaFill = document.createElement('div');
@@ -176,16 +176,13 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showBoss(boss && getTitle(content, boss));
             if (boss) {
                 const health = boss.health / getMaxHealth(content, boss);
-                // Those that stay are what makes it special.
-                const names = Object.keys(boss.buffs)
-                    .map((name) => getBuffDef(content, name))
-                    .filter(({ seconds }) => seconds === undefined)
-                    .flatMap(({ name }) => name ?? []);
-                const line = names.join(' · ');
+                const line = listModifiers(content, boss).join(' · ');
                 if (modifiers.textContent !== line) modifiers.textContent = line;
                 const layers = layerBar(health, healthGhostOf(boss.id) ?? health);
                 setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);
                 setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
+                const claimed = Math.min(layers.solid, getClaimedHealth(content, boss));
+                setStyle(claim, 'transform', `scaleX(${claimed.toFixed(4)})`);
                 const color = `#${layers.color.toString(16).padStart(6, '0')}`;
                 setStyle(change, 'backgroundColor', color);
                 const def = getStamina(content, boss);

@@ -8,6 +8,7 @@ import {
     getRollShare,
     listAdditions,
     listOutcomes,
+    listRaises,
     listReplacements,
     listTurns,
     rollAt,
@@ -43,6 +44,7 @@ const content = {
         next: key((steps) => (steps === 1 ? 1 : 0)),
         previous: key((steps, size) => (steps === size - 1 ? 1 : 0)),
         adder: memento({ ...each, picks: 'item', plan: listAdditions }),
+        raiser: memento({ ...each, picks: 'affix', plan: listRaises }),
         shaker: memento({ ...each, picks: 'affix', plan: listReplacements }),
     },
     affixes: {
@@ -291,4 +293,23 @@ it('knows how well an affix rolled, and what another would be if it had rolled s
     // Each stays in the tier that it has.
     expect(getRollShare(content, cap, roll('fire', 4))).toBe(1);
     expect(rollAt(content, cap, roll('fire', 2), 1)).toEqual(roll('fire', 4));
+});
+
+it('raises an affix by one tier at a time, and rolls it anew there', () => {
+    const raise = (level: number, id: string, value: number, seed: number) => {
+        const item = { ...capWith(level), affixes: [{ id, value }] };
+        const bag = [
+            { x: 0, y: 0, turns: 0 as const, item: { id: 9, kind: 'raiser' } },
+            { x: 1, y: 0, turns: 0 as const, item },
+        ];
+        const action = { type: 'craft', tool: 9, item: item.id, affix: id } as const;
+        const made = craft(content, createRng(seed), { bag, worn: {} }, action);
+        return made?.inventory.bag[0]?.item.affixes?.[0]?.value;
+    };
+    const raised = new Set(Array.from({ length: 60 }, (_, seed) => raise(5, 'fire', 4, seed)));
+    expect([...raised].sort()).toEqual([11, 12, 13, 14]);
+    // Already the best there, as its better tier opens at level 5, or as it has only one.
+    expect(raise(5, 'fire', 11, 1)).toBeUndefined();
+    expect(raise(4, 'fire', 1, 1)).toBeUndefined();
+    expect(raise(5, 'low', 1, 1)).toBeUndefined();
 });

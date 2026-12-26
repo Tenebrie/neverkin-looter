@@ -1,8 +1,10 @@
 // Measures what players deal, wear and survive at each level, for the number workshop to show.
-// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --gear]
+// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --builds | --gear]
 //
 // `--start` only prints level 1, in seconds: every pair of a builder and a spender that a class has, with its
 // starting gear. For trying numbers out.
+// `--builds` only prints levels 5 and 10, in seconds: every weapon with every such pair, in a whole outfit for
+// attack damage and in one for spell power, without affixes.
 // `--gear` measures what each affix, base and type of damage is worth at level 10 instead, for `measuredGear.json`.
 //
 // Writes `src/numberWorkshop/measured.json`, which the page at /numbers draws next to the curve that the
@@ -15,6 +17,7 @@ import { join, resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { outfits } from '../src/content/allOutfits.ts';
 import { content as gameContent } from '../src/content/gameContent.ts';
 import type { EnemyCount } from '../src/numberWorkshop/expectedCurve.ts';
 import { BUILD_NAMES, getExpectedDamage, NOT_READY } from '../src/numberWorkshop/expectedCurve.ts';
@@ -28,6 +31,8 @@ import type {
 } from '../src/numberWorkshop/measurements.ts';
 import type { GearedLife } from '../src/numberWorkshop/measuring/gearedLife.ts';
 import { TRIED_LEVEL } from '../src/numberWorkshop/measuring/gearedLife.ts';
+import type { BuildSetup } from '../src/numberWorkshop/measuring/measureBuild.ts';
+import { measureBuild } from '../src/numberWorkshop/measuring/measureBuild.ts';
 import { summariseAffixes } from '../src/numberWorkshop/measuring/measureAffixes.ts';
 import type { GearedLifeSetup } from '../src/numberWorkshop/measuring/measureGear.ts';
 import { measureGearedLife, summariseTypes } from '../src/numberWorkshop/measuring/measureGear.ts';
@@ -46,7 +51,8 @@ import { summariseLives } from '../src/numberWorkshop/measuring/summary.ts';
 import type { Rarity } from '../src/sim/affixes.ts';
 import { getRarity, isUnique, RARITIES } from '../src/sim/affixes.ts';
 import type { Content } from '../src/sim/content.ts';
-import { getItemDef } from '../src/sim/items.ts';
+import type { ItemDef } from '../src/sim/items.ts';
+import { getDropWeight, getItemDef } from '../src/sim/items.ts';
 import { getHighestLevel, getOpeningLevel } from '../src/sim/levels.ts';
 import { HIGHEST_ITEM_LEVEL } from '../src/sim/monsterDrops.ts';
 import type { SkillName } from '../src/sim/names.ts';
@@ -81,18 +87,36 @@ type Job =
     | ({ type: 'life' } & LifeSetup)
     | ({ type: 'gearedLife' } & GearedLifeSetup)
     | { type: 'start'; kind: string; basics?: Basics }
+    | ({ type: 'build'; basics: Basics } & BuildSetup)
     | { type: 'monster'; kind: string };
 
+/**
+ * The basic skills of those who want attack damage, or both powers. Those that a class starts with lean towards
+ * spell power, and nobody would keep them with two swords. `--builds` shows what every pair comes to.
+ */
+const ATTACK_BASICS: Readonly<Record<string, Basics>> = {
+    sentinel: { builder: 'aerialSlam', spender: 'guardiansFury' },
+    hexdealer: { builder: 'fabulousDraw', spender: 'fiftyTwoPickup' },
+};
+
+/** The game with the class starting with the basic skills that suit what someone wants. */
+function withFittingBasics({ kind, build }: Pick<LifeSetup, 'kind' | 'build'>): Content {
+    const basics = build === 'spell' ? undefined : ATTACK_BASICS[kind];
+    return basics ? withBasics(kind, basics) : content;
+}
+
 const runJob = (job: Job) => {
-    if (job.type === 'life') return measureLife(content, job, workerData as RiftSurvey[][], host);
+    const surveys = workerData as RiftSurvey[][];
+    if (job.type === 'life') return measureLife(withFittingBasics(job), job, surveys, host);
     if (job.type === 'gearedLife')
-        return measureGearedLife(content, job, workerData as RiftSurvey[][], host);
+        return measureGearedLife(withFittingBasics(job), job, surveys, host);
     if (job.type === 'start')
         return measureStart(
             job.basics ? withBasics(job.kind, job.basics) : content,
             job.kind,
             host,
         );
+    if (job.type === 'build') return measureBuild(withBasics(job.kind, job.basics), job, host);
     return measureMonster(content, job.kind, 1, host);
 };
 
@@ -191,26 +215,86 @@ function withBasics(kind: string, { builder, spender }: Basics): Content {
     return { ...content, classes: { ...content.classes, [kind]: changed } };
 }
 
+/** Every pair of a builder and a spender that a class has from the start. */
+function listPairs(kind: string): Basics[] {
+    const def = content.classes?.[kind];
+    if (!def) return [];
+    const all = [...new Set([...def.skills, ...(def.secondary ? [def.secondary] : [])])];
+    const [builders, spenders] = ['basic', 'secondary'].map((category) =>
+        all.filter(
+            (skill) =>
+                content.skills[skill]?.category === category && getOpeningLevel(def, skill) === 1,
+        ),
+    );
+    return (builders ?? []).flatMap((builder) =>
+        (spenders ?? []).map((spender) => ({ builder, spender })),
+    );
+}
+
+/** Whole outfits, one for each power, by the level where they begin. */
+const OUTFITS = [
+    { level: 5, attack: outfits.bartendersOutfit, spell: outfits.galaOutfit },
+    { level: 10, attack: outfits.tidewardensOutfit, spell: outfits.stargazersOutfit },
+] as const;
+
+/** Prints what each weapon comes to with each pair of basic skills, next to what it should. */
+async function printBuilds() {
+    const jobs = OUTFITS.flatMap(({ level, ...worn }) =>
+        CLASSES.flatMap((kind) =>
+            Object.entries(gameContent.items).flatMap(([weapon, def]: [string, ItemDef]) =>
+                def.weapon && getDropWeight(def, level) > 0
+                    ? listPairs(kind).flatMap((basics) =>
+                          (['attack', 'spell'] as const).map((power) => ({
+                              ...{ type: 'build' as const, kind, level, weapon, basics, power },
+                              clothes: worn[power].kinds,
+                          })),
+                      )
+                    : [],
+            ),
+        ),
+    );
+    const results = (await runAll(jobs, [])) as Awaited<ReturnType<typeof measureBuild>>[];
+    const all = jobs.flatMap((job, index) => {
+        const damage = results[index];
+        return damage ? [{ ...job, damage }] : [];
+    });
+    const groups = Map.groupBy(all, ({ level, kind }) => `${kind} at level ${level}`);
+    for (const [title, group] of groups) {
+        const pairs = [
+            ...Map.groupBy(group, ({ basics }) => `${basics.builder} ${basics.spender}`).keys(),
+        ];
+        console.log(`\n${title}: ${pairs.map((pair, index) => `${index + 1} ${pair}`).join(', ')}`);
+        for (const [weapon, own] of Map.groupBy(group, (one) => one.weapon)) {
+            const cells = pairs.map((pair) =>
+                (['attack', 'spell'] as const)
+                    .map((power) => {
+                        const one = own.find(
+                            ({ basics, power: its }) =>
+                                its === power && `${basics.builder} ${basics.spender}` === pair,
+                        );
+                        if (!one) return '    -        ';
+                        const [alone, crowd] = ([1, 5] as const).map((enemies) =>
+                            (one.damage[enemies] / getExpectedDamage(enemies, one.level)).toFixed(
+                                2,
+                            ),
+                        );
+                        return ` ${alone}/${crowd}`;
+                    })
+                    .join(' '),
+            );
+            console.log(`${weapon.padEnd(20)}${cells.join('  |')}`);
+        }
+    }
+    console.log(
+        '\nTimes the curve, to one enemy/to five. First in clothes for attack damage, then for spell power.',
+    );
+}
+
 /** Prints what each pair of basic skills deals at level 1, next to what it should. */
 async function printStart() {
-    const jobs = CLASSES.flatMap((kind) => {
-        const def = content.classes?.[kind];
-        if (!def) return [];
-        const all = [...new Set([...def.skills, ...(def.secondary ? [def.secondary] : [])])];
-        const [builders, spenders] = ['basic', 'secondary'].map((category) =>
-            all.filter(
-                (skill) =>
-                    content.skills[skill]?.category === category &&
-                    getOpeningLevel(def, skill) === 1,
-            ),
-        );
-        return (builders ?? []).flatMap((builder) =>
-            (spenders ?? []).map((spender) => ({
-                ...{ type: 'start' as const, kind },
-                basics: { builder, spender },
-            })),
-        );
-    });
+    const jobs = CLASSES.flatMap((kind) =>
+        listPairs(kind).map((basics) => ({ type: 'start' as const, kind, basics })),
+    );
     const results = (await runAll(jobs, [])) as MeasuredStart[];
     results.forEach(({ damage, building, secondsToDie }, index) => {
         const { kind, basics } = jobs[index]!;
@@ -274,10 +358,12 @@ async function main() {
             lives: { type: 'string', default: '24' },
             fighting: { type: 'string', default: '8' },
             start: { type: 'boolean', default: false },
+            builds: { type: 'boolean', default: false },
             gear: { type: 'boolean', default: false },
         },
     });
     if (values.start) return printStart();
+    if (values.builds) return printBuilds();
     if (values.gear) return writeGear();
     const [geared, fighting] = [Number(values.lives), Number(values.fighting)];
     if (!(geared >= 1 && fighting >= 1 && fighting <= geared))

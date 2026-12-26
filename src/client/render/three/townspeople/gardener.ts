@@ -140,8 +140,8 @@ export const gardener: Townsperson = {
                 createHairCap(WHITE, { low: -0.12 }),
                 createLongBeard(),
                 ...createMoustache(WHITE, 0.085, 0.035),
-                createStrawHat(),
             ],
+            crest: [createStrawHat()],
         },
         clothes: [
             getGarment('smock', ROSE, 0xcdb894),

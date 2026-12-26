@@ -8,7 +8,7 @@ import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
 import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
-import { ramp } from './loftShapes.ts';
+import { mirrorShape, ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
 import { createArmMover } from './arms.ts';
@@ -103,7 +103,12 @@ export function createPerson(
     const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
     const EMPTY = new THREE.BufferGeometry();
     EMPTY.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
-    const meshes: { part: PersonPart; mesh: THREE.Mesh; shine: THREE.Mesh }[] = [];
+    const meshes: {
+        part: PersonPart;
+        mesh: THREE.Mesh;
+        shine: THREE.Mesh;
+        isMirrored: boolean;
+    }[] = [];
     const body = new THREE.Group();
     const figure = new THREE.Group();
     figure.scale.setScalar(build.size);
@@ -114,13 +119,13 @@ export function createPerson(
         parent.add(made);
         return made;
     };
-    const add = (parent: THREE.Object3D, part: PersonPart) => {
+    const add = (parent: THREE.Object3D, part: PersonPart, isMirrored = false) => {
         const mesh = new THREE.Mesh(EMPTY, material);
         const shine = new THREE.Mesh(EMPTY, bright);
         shine.userData['castsShadow'] = false;
         mesh.add(shine);
         parent.add(mesh);
-        meshes.push({ part, mesh, shine });
+        meshes.push({ part, mesh, shine, isMirrored });
         return mesh;
     };
 
@@ -131,10 +136,10 @@ export function createPerson(
     const legs = [-1, 1].map((side) => {
         const thigh = group(pelvis, 0, 0, side * 0.085 * build.hips);
         const shin = group(thigh, 0, -JOINTS.leg);
-        add(thigh, 'thigh');
-        add(shin, 'shin');
+        add(thigh, 'thigh', side < 0);
+        add(shin, 'shin', side < 0);
         const ankle = group(shin, 0, -JOINTS.leg);
-        add(group(ankle, 0, JOINTS.leg), 'foot');
+        add(group(ankle, 0, JOINTS.leg), 'foot', side < 0);
         const leg: Leg = { thigh, shin, upper: JOINTS.leg, lower: JOINTS.leg };
         return { ...leg, ankle, side, phase: side < 0 ? 0 : 0.5 };
     });
@@ -144,21 +149,19 @@ export function createPerson(
 
     const wear = (garments: readonly Garment[]) => {
         const { parts, shine, cloth } = dressPerson(look, garments);
-        for (const { part, mesh, shine: shining } of meshes) {
+        for (const { part, mesh, shine: shining, isMirrored } of meshes) {
             for (const [one, shape] of [
                 [mesh, parts[part]],
                 [shining, shine[part]],
             ] as const) {
                 if (one.geometry !== EMPTY) one.geometry.dispose();
-                // Both arms and both legs are alike, and each lets go of its own.
-                one.geometry = shape?.clone() ?? EMPTY;
+                // Both arms are alike, the left leg mirrors the right one, and each lets go of its own.
+                const own = shape?.clone();
+                one.geometry = (isMirrored && own ? mirrorShape(own) : own) ?? EMPTY;
                 one.visible = shape !== undefined || one === mesh;
             }
         }
-        for (const { mesh } of cloths) {
-            mesh.removeFromParent();
-            mesh.geometry.dispose();
-        }
+        for (const cloth of cloths) cloth.remove();
         cloths = cloth.map((spec) => createCloth(spec, material));
         for (const { mesh } of cloths) pelvis.add(mesh);
     };
@@ -169,8 +172,11 @@ export function createPerson(
     const chest = group(midBack, 0, -JOINTS.midBack);
     add(chest, 'chest');
     const head = group(chest, 0, JOINTS.head);
-    add(head, 'head');
-    const hair = group(head, ...HAIR_ROOT);
+    const face = group(head);
+    add(face, 'head');
+    const crest = group(face);
+    add(crest, 'crest');
+    const hair = group(face, ...HAIR_ROOT);
     add(hair, 'hair');
     const hat = group(head, ...HAT.at);
     hat.rotation.z = HAT.turn;
@@ -541,6 +547,7 @@ export function createPerson(
         legs,
         stance,
         chest,
+        headParts: { all: face, crest },
         sway,
         sit,
         wear,

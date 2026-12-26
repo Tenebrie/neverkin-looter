@@ -4,14 +4,7 @@ import { createDress, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
 import { getGarment } from './garments/allGarments.ts';
 import { createBand, createTube } from './garments/garmentShapes.ts';
 import type { Paint } from './loftShapes.ts';
-import {
-    createKnob,
-    createLoft,
-    createUpright,
-    mergeShapes,
-    paintShape,
-    ramp,
-} from './loftShapes.ts';
+import { createKnob, createLoft, createUpright, paintShape, ramp } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
 import type { AtRest, Doing } from './personModel.ts';
 import { createPerson, HAIR_ROOT } from './personModel.ts';
@@ -135,18 +128,16 @@ function createHerHair(): Hair {
         18,
         { start: 0.01, end: 0.02 },
     );
-    const knot = mergeShapes([
-        createUpright(
-            [
-                [0.17, -0.09, 0.05, 0.05, 0.05],
-                [0.205, -0.1, 0.082, 0.082, 0.085],
-                [0.26, -0.105, 0.09, 0.09, 0.092],
-                [0.31, -0.105, 0.06, 0.06, 0.062],
-            ],
-            9,
-            { start: 0, end: 0.02 },
-        ),
-    ]);
+    const knot = createUpright(
+        [
+            [0.17, -0.09, 0.05, 0.05, 0.05],
+            [0.205, -0.1, 0.082, 0.082, 0.085],
+            [0.26, -0.105, 0.09, 0.09, 0.092],
+            [0.31, -0.105, 0.06, 0.06, 0.062],
+        ],
+        9,
+        { start: 0, end: 0.02 },
+    );
     // It falls from the knot, all in one.
     const tail = createLoft(
         [
@@ -168,7 +159,7 @@ function createHerHair(): Hair {
             { up: [0.4, 0, side], sides: 4, start: 0.01, end: 0.05 },
         ),
     );
-    return { head: paintAll([cap, knot, ...strands]), hair: paintAll([tail]) };
+    return { head: paintAll([cap, ...strands]), crest: paintAll([knot]), hair: paintAll([tail]) };
 }
 
 /** In waves away from the forehead, and tied low with a bow, as for a ball long ago. */
@@ -412,11 +403,11 @@ const createDancerOf =
             inHand.visible = mainHand.visible && !hands.held.main;
         };
         const person = createPerson(getLook(), painted, { idle: waltz, after, own: NEEDLE });
-        const { body, hips, legs, stance, chest, anchors } = person;
+        const { body, hips, legs, stance, chest, headParts, anchors } = person;
         chest.add(inHand);
         const crescent = new THREE.Mesh(createCrescent(), bright);
         crescent.userData['castsShadow'] = false;
-        anchors.head.parent?.add(crescent);
+        headParts.all.add(crescent);
 
         const along = legs.map(({ thigh, shin }) => [
             { part: thigh, down: 0, at: new THREE.Vector3() },
@@ -429,6 +420,7 @@ const createDancerOf =
             body,
             materials: [painted, silk],
             anchors,
+            headParts,
             sit: person.sit,
             getSweep: person.getSweep,
             getFeetDown: person.getFeetDown,

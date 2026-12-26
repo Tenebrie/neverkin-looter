@@ -10,6 +10,8 @@ export const tarotDeck = defineItem({
         size: 512,
     },
     wornOn: 'weapon',
+    // One hand holds it, and the other one deals.
+    fills: 2,
     shape: ['#', '#'],
     drop: 1,
     dropLevels: FIRST_LEVELS,
@@ -24,5 +26,5 @@ export const tarotDeck = defineItem({
     },
     // There is still something left in the glass.
     weakType: 'static',
-    stats: { spellPower: 5 },
+    stats: { spellPower: 10 },
 });

@@ -2,7 +2,15 @@ import * as THREE from 'three/webgpu';
 import { createBlade, createUpright, paintShape } from '../loftShapes.ts';
 import type { Cover, Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
-import { color, createBand, createTube, darken, IRON } from './garmentShapes.ts';
+import {
+    BRASS,
+    color,
+    createBand,
+    createBlock,
+    createTube,
+    darken,
+    IRON,
+} from './garmentShapes.ts';
 
 const paint = new THREE.Color();
 /** Where the wrist is on a lower arm, whose hand reaches on to 0.25. */
@@ -118,6 +126,44 @@ export function createGauntlets({ main, trim }: Dyes): Garment {
             ],
         },
         shine: { lowerArm: [createBand(0.075, 0.008, [0.061, 0.061, 0.057], color(0x9fdcf0), 6)] },
+    };
+}
+
+/** Thick rubber, clamped onto the sleeves of a diving suit with a wide ring and its bolts. */
+export function createDivingGloves({ main, trim }: Dyes): Garment {
+    const bolts = Array.from({ length: 6 }, (_, index) => {
+        const around = ((index + 0.5) / 6) * Math.PI * 2;
+        return createBlock(
+            [Math.cos(around) * 0.079, 0.055, Math.sin(around) * 0.075],
+            [0.016, 0.018, 0.018],
+            BRASS,
+            [0, -around, 0],
+        );
+    });
+    return {
+        slot: 'hands',
+        cover: { lowerArm: coverHand(main) },
+        add: {
+            lowerArm: [
+                createThickHand(main, main, 1.3),
+                createTube(
+                    [
+                        [0.03, 0, 0.074, 0.074, 0.07],
+                        [0.04, 0, 0.08, 0.08, 0.076],
+                        [0.07, 0, 0.08, 0.08, 0.076],
+                        [0.08, 0, 0.066, 0.066, 0.062],
+                        [WRIST + 0.01, 0, 0.05, 0.05, 0.046],
+                    ],
+                    9,
+                    (_corner, normal, middle) =>
+                        paint
+                            .copy(middle.y < 0.082 ? trim : main)
+                            .multiplyScalar(0.9 + 0.2 * normal.y),
+                    { start: 0 },
+                ),
+                ...bolts,
+            ],
+        },
     };
 }
 

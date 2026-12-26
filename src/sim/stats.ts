@@ -637,6 +637,10 @@ export function getAttackDamage(
     return min + (max - min) * roll + getStats(content, actor).attackDamage;
 }
 
+/** What a point of a power is worth next to a point of attack damage. */
+export const getPowerWorth = ({ powerWorth = {} }: Content, power: Power): number =>
+    powerWorth[power] ?? 1;
+
 /** What a value of a skill comes to for each 1 of its share. The rest is as in `getAttackDamage`. */
 export function getPower(
     content: Content,
@@ -676,10 +680,13 @@ export function getGrowth(
     skill: SkillName,
     turn = 0,
 ): Readonly<Record<string, readonly Growth[]>> {
-    const { values = {}, adds = {} } = content.skills[skill] ?? {};
+    const { values = {}, adds = {}, scales = {} } = content.skills[skill] ?? {};
     const growth: Record<string, Growth[]> = {};
-    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn)))
-        growth[name] = [{ power, share: values[name] ?? 0 }];
+    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn))) {
+        // One share stands for whichever power the weapon has, so it can't know how many points that comes in.
+        const worth = scales[name] === 'weapon' ? getPowerWorth(content, power) : 1;
+        growth[name] = [{ power, share: (values[name] ?? 0) * worth }];
+    }
     for (const [name, shares] of Object.entries(adds))
         for (const [power, share] of Object.entries(shares ?? {}) as [Power, number][])
             (growth[name] ??= []).push({ power, share });

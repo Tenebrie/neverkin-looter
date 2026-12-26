@@ -21,6 +21,9 @@ import {
 
 type Worn = Inventory['worn'];
 
+/** Above those of everything that they found. */
+const FIRST_ID = 900_000;
+
 /** Where something is worn, in one word. What goes on feet and hooves is the same to those who have either. */
 export function getItemPlace({ wornOn }: Pick<ItemDef, 'wornOn'>): string {
     const [first = ''] = [wornOn].flat();
@@ -51,6 +54,7 @@ export function wearBase(
     actor: Actor,
     worn: Worn,
     kind: string,
+    level: number = TRIED_LEVEL,
 ): Worn | undefined {
     const { body } = getActorDef(content, actor);
     const { inventory } = actor;
@@ -60,7 +64,9 @@ export function wearBase(
     let count = 0;
     for (const { name } of body.slots) {
         if (name in changed || (count > 0 && def.tags?.includes('singleWielding'))) continue;
-        const item = { id: 900_000 + count, kind, level: TRIED_LEVEL };
+        // What has the id of something else that they wear would count as the same thing.
+        const id = Math.max(FIRST_ID, ...Object.values(changed).map((one) => one.id + 1));
+        const item = { id, kind, level };
         const slots = getSlotsFor(content, body, { ...inventory, worn: changed }, item, name);
         if (!slots || slots.some((slot) => slot.name in changed)) continue;
         changed = {

@@ -2,11 +2,11 @@ import type { ItemDef, TradeTable } from '../sim/api.ts';
 import { isUnique } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 
-/** Whether something is a piece of an outfit, or one of these besides, as outfits have no hats or belts. */
+/** Whether something is a piece of these outfits, or one of these besides, as the first outfits have no hats or belts. */
 const belongsTo =
-    ({ kinds }: { kinds: readonly string[] }, ...others: readonly string[]) =>
+    (worn: readonly { kinds: readonly string[] }[], ...others: readonly string[]) =>
     (_def: ItemDef, kind: string): boolean =>
-        kinds.includes(kind) || others.includes(kind);
+        worn.some(({ kinds }) => kinds.includes(kind)) || others.includes(kind);
 
 const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGloves', 'softBoots'];
 
@@ -21,7 +21,10 @@ export const tradeTable = {
         partsDealer: {
             name: 'Salvaged parts',
             wish: 'You can never have too many pockets. Or an aerial.',
-            loves: belongsTo(outfits.lineworkersOutfit, 'copperAntenna', 'emitterBelt'),
+            loves: belongsTo(
+                [outfits.lineworkersOutfit, outfits.tidewardensOutfit],
+                ...['copperAntenna', 'emitterBelt'],
+            ),
             stock: {
                 sells: ({ weapon }) => weapon !== undefined,
                 count: 18,
@@ -36,7 +39,11 @@ export const tradeTable = {
         gardener: {
             name: 'Homegrown clothes',
             wish: 'I’ve never been to a ball. The tomatoes keep asking.',
-            loves: belongsTo(outfits.galaOutfit, 'sporeCrown', 'ropeBelt'),
+            loves: belongsTo(
+                [outfits.galaOutfit, outfits.stargazersOutfit],
+                'sporeCrown',
+                'ropeBelt',
+            ),
             stock: {
                 sells: ({ weapon }) => weapon === undefined,
                 count: 16,
@@ -67,7 +74,11 @@ export const tradeTable = {
         gambler: {
             name: 'Place your bets',
             wish: 'I dress for a quick exit. No reason.',
-            loves: belongsTo(outfits.couriersOutfit, 'pointedHat', 'kindlingPouch'),
+            loves: belongsTo(
+                [outfits.couriersOutfit, outfits.stormchasersOutfit],
+                'pointedHat',
+                'kindlingPouch',
+            ),
             bets: {
                 rarities: { common: 0, magic: 75, rare: 21, legendary: 4 },
                 unique: 1 / 300,
@@ -86,13 +97,18 @@ export const tradeTable = {
         bartender: {
             name: 'Behind the bar',
             wish: 'One day I’ll go to sea. I’d need the boots for it.',
-            loves: belongsTo(outfits.dredgersOutfit, 'pointedHat', 'thermos'),
+            loves: belongsTo(
+                [outfits.dredgersOutfit, outfits.diversOutfit],
+                'pointedHat',
+                'thermos',
+            ),
             stock: null,
-            // For trying them out. They won't stay there.
+            // For trying them out. They won't stay there. What a rift drops sells for a few hundred early on, and for
+            // about a thousand at level 10.
             supplies: {
-                ...{ whiteThread: 10, blueThread: 10, yellowThread: 10, orangeThread: 10 },
-                ...{ windingKey: 10, mirroredWindingKey: 10, chaoticWindingKey: 10 },
-                ...{ snowGlobe: 10, spiritLevel: 10 },
+                ...{ windingKey: 40, mirroredWindingKey: 40, chaoticWindingKey: 60 },
+                ...{ whiteThread: 80, blueThread: 100, yellowThread: 150, orangeThread: 250 },
+                ...{ elevatorButton: 200, snowGlobe: 400, spiritLevel: 1000 },
             },
         },
     },

@@ -10,7 +10,7 @@ const COST = 10;
 /** Between two looks at what the spear touches. */
 const STEP = 0.05;
 
-const values = { damage: 1.1, speed: 32, width: 0.6, carry: 4, seconds: 0.25 };
+const values = { damage: 0.55, speed: 32, width: 0.6, carry: 4, seconds: 0.25 };
 
 async function impale(ctx: SkillContext<typeof values>, target: Actor, by: Vec2) {
     const { landed } = await ctx.damage(target, ctx.values.damage, { direct: true });

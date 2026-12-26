@@ -98,12 +98,8 @@ export const technician: Townsperson = {
         // Shows at the shoulders of the jacket.
         under: { upperArm: () => PINK },
         hair: {
-            head: [
-                createHairCap(PLUM, { low: -0.06 }),
-                createPuff(-1),
-                createPuff(1),
-                ...createHeadphones(),
-            ],
+            head: [createHairCap(PLUM, { low: -0.06 })],
+            crest: [createPuff(-1), createPuff(1), ...createHeadphones()],
         },
         clothes: [
             getGarment('jacket', 0xe2789a, 0xf0dcb0),

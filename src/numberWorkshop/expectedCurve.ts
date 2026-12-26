@@ -9,7 +9,7 @@ export const IDEAL_MOB = { health: 50, damagePerSecond: 10 } as const;
 /** The player who fights it, at level 1, with skills at the agreed prices. */
 export const IDEAL_PLAYER = {
     health: 100,
-    /** Attack damage and spell power together, however a player splits them. */
+    /** Attack damage and spell power together, however a player splits them, in points of attack damage. */
     power: 20,
     damagePerSecond: { builder: 17, spender: 33, both: 25 },
 } as const;

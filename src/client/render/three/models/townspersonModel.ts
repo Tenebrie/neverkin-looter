@@ -61,9 +61,9 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
     };
 
     const person = createPerson(look, painted, { idle: work });
-    const { body, chest, sway, wear, anchors } = person;
+    const { body, chest, sway, wear, anchors, headParts } = person;
     const dressed: Dressed = {
-        ...{ body, wear, anchors: { head: anchors.head }, materials: [painted] },
+        ...{ body, wear, headParts, anchors: { head: anchors.head }, materials: [painted] },
         ...{ worn: [], lit: [] },
     };
     chest.add(hands.left, hands.right);

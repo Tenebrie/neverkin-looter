@@ -37,7 +37,7 @@ export const fiftyTwoPickup = definePlayerSkill({
     recovery: 0.2,
     moveFactor: CAST_PACE,
     area: { range: 10, arc: toRadians(6) },
-    values: { tower: 0.7, other: 0.45, width: 0.35, reach: 1 },
+    values: { tower: 0.35, other: 0.225, width: 0.35, reach: 1 },
     outlivesUser: true,
     canUse: (self) => countCards(self) > 0,
     changeSelf(self) {

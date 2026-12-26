@@ -113,6 +113,11 @@ function paintThing(pen: CanvasRenderingContext2D, thing: Thing, cell: number): 
             });
         return;
     }
+    // All of its cells, as it lies between the others without a gap.
+    if (kind === 'water') {
+        pen.fillRect(column * cell, row * cell, columns * cell, rows * cell);
+        return;
+    }
     if (kind === 'group' || kind === 'pillar') {
         pen.beginPath();
         pen.arc((column + 0.5) * cell, (row + 0.5) * cell, cell * 0.42, 0, 2 * Math.PI);

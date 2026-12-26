@@ -342,6 +342,15 @@ test('a shopkeeper puts on what they were sold, until it is bought back', async 
     // They say what they would think of wearing it.
     const likings = page.locator('#inventory .bag .liking');
     await expect(likings).toHaveCount(2);
+    // Below the mark of what the collection lacks, rather than over it.
+    const [first, second] = await page
+        .locator('#inventory .bag .item')
+        .first()
+        .locator('.marks > *')
+        .evaluateAll((marks) =>
+            marks.map((mark) => mark.getBoundingClientRect().toJSON() as DOMRect),
+        );
+    expect(second?.top).toBeGreaterThanOrEqual(first?.bottom ?? Infinity);
     await page.mouse.move(...(await findCell(page, 'bag', 3, 0)));
     await expect(page.locator('.item-tooltip .wish')).toHaveText('They’d love to wear this');
     await page.screenshot({ path: testInfo.outputPath('likings.png') });

@@ -179,7 +179,9 @@ function describeSkill(
         (changed?.theme && { theme: changed.theme });
     const { theme, look } = own ?? usual;
     const dress: Dressed = { theme, ...(look && { look }) };
-    const shape = { position, facing, radius: area.range * reach, arc: area.arc };
+    // Whatever goes along a lane goes straight ahead.
+    const { arc = 0 } = area;
+    const shape = { position, facing, radius: area.range * reach, arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
@@ -193,7 +195,7 @@ function describeSkill(
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         };
         const { castFan } = vfx;
-        const shots = spreadFan(facing, fan ?? { shots: castFan?.length ?? 1, arc: area.arc });
+        const shots = spreadFan(facing, fan ?? { shots: castFan?.length ?? 1, arc });
         const dresses =
             castFan?.map((one): Dressed => ({ theme: one })) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length));

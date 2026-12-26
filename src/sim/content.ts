@@ -1,7 +1,7 @@
 import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
-import type { Fan } from './area.ts';
+import type { AreaShape, Fan } from './area.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
@@ -236,8 +236,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     // Skills with a place of their own, also as keys into `Content.skills`.
     /** The big one that goes with the first. */
     secondary?: SkillName;
-    /** Gets out of trouble. */
+    /** Gets out of trouble. Players have their body's. */
     dodge?: SkillName;
+    /** Other ways to do that, which its player can choose instead. */
+    otherDodges?: readonly SkillName[];
     /** Returns to the town. */
     recall?: SkillName;
     /** How close a player must come to wake it, if it starts out asleep. */
@@ -299,7 +301,7 @@ type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'braking' | 'maxHealth
  */
 export interface ClassDef<Memory extends object = object> extends Omit<
     ActorDef<Memory>,
-    BodyPart | 'body' | 'model'
+    BodyPart | 'body' | 'model' | 'dodge'
 > {
     /** Keys into `Content.bodies`: those whose animations can carry its skills, the usual one first. */
     bodies: readonly [usual: string, ...others: string[]];
@@ -308,7 +310,7 @@ export interface ClassDef<Memory extends object = object> extends Omit<
 }
 
 /** A body that classes can have: what it can wear, and what it is like to be in. */
-export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart> {
+export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart | 'dodge'> {
     /** What players see when they choose one. */
     name: string;
     description?: string;
@@ -515,12 +517,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     outlivesUser?: boolean;
 }
 
-/** A slice of a circle in front of the user. */
-export interface SkillArea {
-    range: number;
-    /** The full angle of the slice, in radians. */
-    arc: number;
-}
+/** In front of the user: a slice of a circle, or a lane, which shows as one while it is warned of. */
+export type SkillArea = AreaShape;
 
 /** Keeps adding one kind of actor along the room's edges. */
 export interface SpawnerDef {
@@ -546,12 +544,13 @@ function composeActorDef(
     const known = composed.get(classDef)?.get(body)?.[gender];
     if (known) return known;
     const { look = { color: 0xffffff } } = classDef;
-    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models } = body;
+    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models, dodge } = body;
     const model = models?.[kind]?.[gender] ?? models?.[kind]?.female;
     const def: ActorDef = {
         ...classDef,
         ...{ body, radius, moveSpeed, acceleration, maxHealth },
         ...(braking !== undefined && { braking }),
+        ...(dodge !== undefined && { dodge }),
         ...(model !== undefined && { model: { ...look, name: model, height } }),
     };
     const byBody = composed.get(classDef) ?? new WeakMap<ClassBodyDef, ByGender>();

@@ -53,7 +53,8 @@ it('is one of the attacks without a warning, which only monsters that never hurt
     expect(sudden.length).toBeGreaterThan(5);
     for (const { title, skill } of sudden) {
         expect(title).toBeUndefined();
-        expect(skill.values?.damage).toBeLessThanOrEqual(10);
+        // What hurts nobody needs no warning at all.
+        expect(skill.values?.damage ?? 0).toBeLessThanOrEqual(10);
     }
     // Nobody can walk out of a sudden attack, so nothing else may look like one.
     for (const { skill } of attacks)

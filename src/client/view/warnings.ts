@@ -1,11 +1,13 @@
 import type { Actor } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDefOfKind } from '../../sim/content.ts';
+import { getActorDefOfKind, getSkillDef } from '../../sim/content.ts';
+import { getRadius } from '../../sim/actorStats.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import { getArea, getWindupProgress } from '../../sim/skills.ts';
+import type { Ground } from '../../sim/ground.ts';
 import type { Vec2 } from '../../sim/world.ts';
-import type { AreaView, EffectView } from '../render/renderer.ts';
+import type { AreaOutline, AreaView, EffectView } from '../render/renderer.ts';
 import { END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
@@ -21,11 +23,18 @@ type Telegraph = EventOf<'telegraph'> & {
     sourcePosition?: Vec2;
 };
 
+/** Where something of this radius ends that rolls from one place to another. */
+export type FindRollEnd = (from: Vec2, to: Vec2, radius: number) => Vec2;
+
 /**
  * Areas on the ground where something is about to happen, and whatever is on its way there. They come
  * from skills that wind up, and from telegraphs, which a skill places anywhere it likes.
  */
-export function createWarnings(content: Content, createEffectId: () => number) {
+export function createWarnings(
+    content: Content,
+    createEffectId: () => number,
+    { findStop, findRollEnd }: { findStop: Ground['findStop']; findRollEnd: FindRollEnd },
+) {
     let telegraphs: Telegraph[] = [];
     /** What flew in the last frame, and since when it no longer does. */
     let flown: { view: EffectView; endedAt?: number }[] = [];
@@ -33,7 +42,7 @@ export function createWarnings(content: Content, createEffectId: () => number) {
     /** The whole area, and on top of it a part that grows until it happens. */
     const describeArea = (
         { kind, skill, variant }: { kind: string; skill?: string; variant?: string },
-        area: Pick<AreaView, 'position' | 'facing' | 'radius' | 'arc'>,
+        area: Pick<AreaView, 'position' | 'facing' | 'radius'> & AreaOutline,
         progress: number,
         user: Actor | undefined,
     ): AreaView[] => {
@@ -108,6 +117,23 @@ export function createWarnings(content: Content, createEffectId: () => number) {
     const progressOf = ({ startedAt, seconds }: Telegraph, time: number) =>
         getProgress(startedAt, seconds * TICK_RATE, time);
 
+    /**
+     * Whatever comes down a lane ends at a wall, and so does its warning. Someone who comes themselves also ends at
+     * water, and at anything that they can't walk through.
+     */
+    const getLaneLength = (actor: Actor, skill: string, range: number): number => {
+        const { position, facing } = actor;
+        const end = {
+            x: position.x + Math.cos(facing) * range,
+            y: position.y + Math.sin(facing) * range,
+        };
+        const isDash = getSkillDef(content, skill).carries?.by === 'dash';
+        const radius = isDash ? getRadius(content, actor) : 0;
+        const stop = isDash ? findRollEnd(position, end, radius) : findStop(position, end);
+        // Up to its front.
+        return Math.min(range, Math.hypot(stop.x - position.x, stop.y - position.y) + radius);
+    };
+
     const describeWindups = (actors: ActorsById): AreaView[] =>
         [...actors.values()].flatMap((actor) => {
             const { action, kind, position, facing } = actor;
@@ -116,9 +142,16 @@ export function createWarnings(content: Content, createEffectId: () => number) {
             const { skill } = action;
             const { windup, isSudden } = getSkillVfx(content, skill, kind);
             if (!windup || isSudden) return [];
-            const { range: radius, arc } = getArea(content, actor, skill);
-            const area = { position, facing, radius, arc };
-            return describeArea({ kind, skill }, area, progress, actor);
+            const { range, ...shape } = getArea(content, actor, skill);
+            const outline: AreaOutline =
+                shape.width === undefined ? { arc: shape.arc } : { width: shape.width };
+            const radius = shape.width === undefined ? range : getLaneLength(actor, skill, range);
+            return describeArea(
+                { kind, skill },
+                { position, facing, radius, ...outline },
+                progress,
+                actor,
+            );
         });
 
     return {

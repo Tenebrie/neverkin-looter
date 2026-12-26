@@ -82,6 +82,41 @@ export function bendHeading(heading: number, move: Vec2 | undefined, steering: n
 export const toHeading = (angle: number): number =>
     ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
 
+/** How much of its speed something has lost that went this way, as a share from 0 to 1. */
+const getLostShare = ({ x, y }: Vec2, ahead: Vec2, speed: number): number =>
+    Math.min(1, Math.max(0, 1 - (x * ahead.x + y * ahead.y) / speed));
+
+/**
+ * Losing this share of its speed to something solid, whatever rolls has run into it, rather than along it. That is
+ * anything it meets at an angle of 45 degrees or more.
+ */
+export const ROLL_STOPS_AT = 0.5;
+
+/**
+ * Where something of this radius ends that rolls along the ground from one place to another: there, or where it runs
+ * into something solid or comes to water. It slides along whatever it only grazes, as a dash does.
+ */
+export function findRollEnd(
+    ground: Pick<Ground, 'confine'>,
+    from: Vec2,
+    to: Vec2,
+    radius: number,
+): Vec2 {
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length <= 0) return { ...from };
+    const ahead = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+    const body = { position: { ...from }, velocity: { ...ahead } };
+    const steps = Math.min(MAX_STEPS, Math.ceil(length / (radius * STEP_PER_RADIUS)));
+    for (let step = 0; step < steps; step++) {
+        body.velocity = { ...ahead };
+        body.position.x += (ahead.x * length) / steps;
+        body.position.y += (ahead.y * length) / steps;
+        ground.confine(body, radius);
+        if (getLostShare(body.velocity, ahead, 1) >= ROLL_STOPS_AT) break;
+    }
+    return body.position;
+}
+
 /**
  * Moves one actor by one tick at exactly this speed, whichever way it faces. Walking goes on from
  * there. Notes what it runs into, see `Actor.impact`.
@@ -97,8 +132,7 @@ export function dashActor(
     actor.velocity = { x: ahead.x * speed, y: ahead.y * speed };
     advance(actor, def, ground);
     // Whatever is solid takes away the speed towards it.
-    const kept = actor.velocity.x * ahead.x + actor.velocity.y * ahead.y;
-    const lost = speed > 0 ? Math.min(1, Math.max(0, 1 - kept / speed)) : 0;
+    const lost = speed > 0 ? getLostShare(actor.velocity, ahead, speed) : 0;
     const before = actor.impact?.luck === actor.luck ? actor.impact.share : 0;
     actor.impact = { luck: actor.luck, share: Math.max(before, lost) };
 }
@@ -176,6 +210,7 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             (actor) =>
                 actor.health > 0 &&
                 actor.ridesOn === undefined &&
+                actor.carriedBy === undefined &&
                 getActorDef(content, actor).spreads,
         )
         .map((actor) => ({ actor, radius: getRadius(content, actor) }));

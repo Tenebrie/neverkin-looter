@@ -4,6 +4,7 @@
 // Plays the same random fights in both, half of them in rifts, and compares the whole world and all
 // events of every tick. Where they part, it says at which tick and what differs first. It takes the
 // files as they are here, and neither draws, predicts nor sends anything, which the game tests do.
+// Monsters that only one of them has stay away from all fights, as others would come in their place.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -26,6 +27,8 @@ const { values, positionals } = parseArgs({
         // For the processes that this starts: where the game is, and which fights to play.
         play: { type: 'string' },
         seeds: { type: 'string', default: '' },
+        // Monsters that stay away.
+        without: { type: 'string', default: '' },
         // Prints the whole of this tick instead of a hash of each.
         show: { type: 'string' },
     },
@@ -40,7 +43,8 @@ async function loadGame(root: string): Promise<FightGame> {
             load('sim/world.ts'),
             load('sim/affixes.ts'),
         ]);
-    return { content, createSimulation, createWorld, spawnActor, rollItem };
+    const without = values.without.split(',');
+    return { content, createSimulation, createWorld, spawnActor, rollItem, without };
 }
 
 async function play(root: string, seeds: readonly number[], shown: number | undefined) {
@@ -59,13 +63,39 @@ async function play(root: string, seeds: readonly number[], shown: number | unde
         }
 }
 
+/** One of the two games, and which monsters stay away from its fights. */
+interface Side {
+    root: string;
+    without: readonly string[];
+}
+
+/** The monsters that only one of two games has. */
+async function findNewMonsters(roots: readonly [string, string]): Promise<string[]> {
+    const [old = [], own = []] = await Promise.all(
+        roots.map(async (root) => Object.keys((await loadGame(root)).content.actors)),
+    );
+    return [
+        ...old.filter((kind) => !own.includes(kind)),
+        ...own.filter((kind) => !old.includes(kind)),
+    ];
+}
+
 /** Plays in a process of its own, so that several can play at once. */
-const run = (root: string, seeds: readonly number[], shown?: number): Promise<string> =>
+const run = ({ root, without }: Side, seeds: readonly number[], shown?: number): Promise<string> =>
     new Promise((done, fail) => {
         const show = shown === undefined ? [] : ['--show', `${shown}`];
         const child = spawn(
             process.execPath,
-            [import.meta.filename, '--play', root, '--seeds', seeds.join(), ...show],
+            [
+                import.meta.filename,
+                '--play',
+                root,
+                '--seeds',
+                seeds.join(),
+                '--without',
+                without.join(),
+                ...show,
+            ],
             { stdio: ['ignore', 'pipe', 'inherit'] },
         );
         const parts: Buffer[] = [];
@@ -83,12 +113,12 @@ function hasChanged(commit: string): boolean {
 }
 
 /** Plays all fights of one game, divided over a few processes, and returns a line for every tick. */
-async function runAll(root: string, seeds: readonly number[]): Promise<string[]> {
+async function runAll(side: Side, seeds: readonly number[]): Promise<string[]> {
     const size = Math.ceil(seeds.length / PROCESSES);
     const parts = Array.from({ length: PROCESSES }, (_, index) =>
         seeds.slice(index * size, (index + 1) * size),
     ).filter((part) => part.length > 0);
-    const outs = await Promise.all(parts.map((part) => run(root, part)));
+    const outs = await Promise.all(parts.map((part) => run(side, part)));
     return outs.flatMap((out) => out.trim().split('\n'));
 }
 
@@ -102,7 +132,14 @@ async function compare(commit: string, fights: number): Promise<boolean> {
         execFileSync('tar', ['-x', '-C', place], { input: files });
         writeFileSync(join(place, 'package.json'), '{ "type": "module" }');
         const seeds = Array.from({ length: fights }, (_, index) => index + 1);
-        const [before, after] = await Promise.all([runAll(place, seeds), runAll(HERE, seeds)]);
+        const without = await findNewMonsters([place, HERE]);
+        if (without.length > 0)
+            console.log(`Without ${without.join(', ')}, as only one of them has these`);
+        const [then, now] = [
+            { root: place, without },
+            { root: HERE, without },
+        ];
+        const [before, after] = await Promise.all([runAll(then, seeds), runAll(now, seeds)]);
         const parting = after.findIndex((line, index) => line !== before[index]);
         if (parting < 0 && before.length === after.length) {
             console.log(
@@ -113,7 +150,7 @@ async function compare(commit: string, fights: number): Promise<boolean> {
         const [seed = 0, tick = 0] = (after[parting] ?? '').split(' ').map(Number);
         console.log(`Not the same as ${commit}: fight ${seed} parts at tick ${tick}, where`);
         const [old, own] = (
-            await Promise.all([run(place, [seed], tick), run(HERE, [seed], tick)])
+            await Promise.all([run(then, [seed], tick), run(now, [seed], tick)])
         ).map((out) => JSON.parse(out) as unknown);
         const { path, was, is } = findDifference(old, own) ?? { path: '?', was: '?', is: '?' };
         console.log(

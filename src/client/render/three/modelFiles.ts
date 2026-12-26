@@ -6,6 +6,8 @@ import type { Content } from '../../../sim/content.ts';
 export interface ModelFile {
     /** Not indexed, with the attributes of painted parts, as `mergeParts` describes. */
     shape: THREE.BufferGeometry;
+    /** Its panes of glass, if it has any, with the same attributes. They aren't in `shape`. */
+    glass?: THREE.BufferGeometry;
     /**
      * Places the file marks by name: where its `light` shines from, where a `flame` burns, and where a
      * `person` belonging to it stands, which is only for whoever places people in `town.ts`.
@@ -23,7 +25,7 @@ export function listModelFiles({ props = {}, entities = {}, tilesets = {} }: Nam
         model?.name === 'file' ? [model.file] : [],
     );
     const walls = Object.values(tilesets).flatMap((tileset) =>
-        tileset.walls.pieces.map(({ file }) => file),
+        [...tileset.walls.pieces, ...(tileset.water?.edge.pieces ?? [])].map(({ file }) => file),
     );
     return [...new Set([...models, ...walls])];
 }
@@ -51,21 +53,36 @@ export async function loadModelFiles(content: NamesFiles): Promise<ModelFiles> {
 /** One mesh and the empties around it, as they come out of a GLB. */
 export function readModelFile(scene: THREE.Object3D): ModelFile {
     scene.updateMatrixWorld(true);
-    const shapes: THREE.BufferGeometry[] = [];
+    const shapes: ReturnType<typeof splitGlass>[] = [];
     const marks = new Map<string, THREE.Vector3>();
     scene.traverse((child) => {
         if (child instanceof THREE.Mesh) {
             const found = child.geometry as THREE.BufferGeometry;
             const shape = found.index ? found.toNonIndexed() : found.clone();
             shape.applyMatrix4(child.matrixWorld);
-            shapes.push(toPainted(shape));
+            shapes.push(splitGlass(shape));
         } else if (child !== scene && child.children.length === 0) {
             marks.set(child.name, child.getWorldPosition(new THREE.Vector3()));
         }
     });
-    const [shape] = shapes;
-    if (!shape || shapes.length > 1) throw new Error('A model file needs exactly one mesh');
-    return { shape, marks };
+    const [parts] = shapes;
+    if (!parts || shapes.length > 1) throw new Error('A model file needs exactly one mesh');
+    return { ...parts, marks };
+}
+
+/** The faces that `_glass` marks, apart from the others. */
+function splitGlass(found: THREE.BufferGeometry): Pick<ModelFile, 'shape' | 'glass'> {
+    const panes = found.getAttribute('_glass') as THREE.BufferAttribute | undefined;
+    if (!panes) return { shape: toPainted(found) };
+    const take = (isGlass: boolean) => {
+        const corners = Array.from({ length: panes.count }, (_, corner) => corner).filter(
+            (corner) => panes.getX(corner) > 0.5 === isGlass,
+        );
+        const some = found.clone();
+        some.setIndex(corners);
+        return toPainted(some.toNonIndexed());
+    };
+    return { shape: take(false), glass: take(true) };
 }
 
 /** Only where it is and how it is painted, the way merged parts have it. */

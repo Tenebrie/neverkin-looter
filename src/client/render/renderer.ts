@@ -17,7 +17,7 @@ import type {
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { ElementLook, Pose } from '../../sim/vfx.ts';
+import type { BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 export type {
@@ -181,6 +181,8 @@ export const EFFECT_SECONDS = {
     mend: 0.7,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
+    /** The same along the ground: it drops out, bounces and rolls. */
+    tin: 0,
     /** The same, but it lands early and waits there. */
     card: 0,
     /** One card from her hand to the end of its range, which has to last as long as those skills say. */
@@ -202,6 +204,8 @@ export const EFFECT_SECONDS = {
     spores: 1.2,
     /** A heavy blow on the ground, all around. */
     slam: 0.7,
+    /** Bags that fly to the edge of its radius, and lie there for a moment. */
+    strewn: 1.5,
     /** Thorny roots that shoot up out of the ground, and sink back. */
     roots: 0.9,
     /** Someone vanishing, or appearing out of nowhere. */
@@ -393,6 +397,8 @@ export const DROP_SECONDS = 0.55;
 export interface ActorView {
     /** How much of its dress it still wears, from 0 to 1, if parts of that can go. */
     dress?: number;
+    /** What has become of its body, if anything has. */
+    state?: BodyState;
     id: number;
     kind: string;
     model: ActorModel;
@@ -455,13 +461,15 @@ export interface WornView extends WornModel {
     slot: string;
 }
 
-/** A glowing slice of a circle on the ground. */
-export interface AreaView {
+/** Ground that glows, in the shapes that areas have. */
+export type AreaView = {
     position: Vec2;
     facing: number;
+    /** How far it reaches. */
     radius: number;
-    /** The full angle, in radians. */
-    arc: number;
     color: number;
     opacity: number;
-}
+} & AreaOutline;
+
+/** The full angle of a slice of a circle, in radians, or how wide a lane is. */
+export type AreaOutline = { arc: number; width?: undefined } | { width: number; arc?: undefined };

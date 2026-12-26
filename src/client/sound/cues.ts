@@ -270,6 +270,39 @@ const OTHER_CUES = defineCues({
         candidates: ['chest-glistenOpen'],
         ...{ loudness: -1, pitch: 2, variation: 1, voices: 1 },
     },
+    // Stand-ins from what we have, for the monsters of Wetfield.
+    /** Bags and all that was in them come down everywhere. */
+    strewn: {
+        candidates: ['loot-leatherDrop1', 'loot-leatherDrop2'],
+        ...{ loudness: 2, pitch: 4, variation: 2, voices: 3 },
+        layers: [{ cue: 'scrap', loudness: -2 }],
+    },
+    /** A trolley of loose wire, rolling. */
+    rattle: {
+        candidates: ['mementoShake-marbles5'],
+        ...{ loudness: 2, pitch: 4, variation: 2, voices: 2 },
+    },
+    /** A tin drops inside a machine, and rolls out. */
+    clunk: {
+        candidates: ['dice-hardSurface'],
+        ...{ loudness: 0, pitch: 4, variation: 2, voices: 2 },
+        layers: [{ cue: 'thump', loudness: -10 }],
+    },
+    /** Something of metal falls over. */
+    crash: {
+        candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'],
+        ...{ loudness: 3, pitch: 4, variation: 2, voices: 3 },
+        layers: [
+            { cue: 'rattle', loudness: -2 },
+            { cue: 'thump', loudness: -4 },
+        ],
+    },
+    /** Somebody opens a tin and drinks it. */
+    tin: {
+        candidates: ['loot-coinSingle'],
+        ...{ loudness: 0, pitch: 4, variation: 1.5, voices: 2 },
+        layers: [{ cue: 'pickUp', loudness: 0 }],
+    },
     /** A memento lands, unlike any gear. */
     memento: {
         candidates: ['rare-crystalUse'],

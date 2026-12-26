@@ -32,6 +32,23 @@ const everyone = ({ melee, ranged }: Cast): readonly [Monster, ...Monster[]] => 
 /** One unit of anyone. */
 export const createEasyPack = (rng: Rng, cast: Cast): Pack => group(rng, pick(rng, everyone(cast)));
 
+const isAlone = ({ alone = [] }: Cast, kind: Monster): boolean => alone.includes(kind);
+
+/** Joined by one unit more, of anyone of whom the pack may have another. */
+export function addEasyPack(rng: Rng, cast: Cast, pack: Pack): Pack {
+    const isTaken = (kind: Monster) =>
+        isAlone(cast, kind) && pack.some((unit) => unit.some((one) => one.kind === kind));
+    const [first = cast.ranged[0], ...others] = everyone(cast).filter((kind) => !isTaken(kind));
+    return [...pack, ...group(rng, pick(rng, [first, ...others]))];
+}
+
+/** Two kinds for a pack of two units: the same twice, or someone else for the second where only one may be there. */
+function pairUp(rng: Rng, cast: Cast, kind: Monster, from: readonly Monster[]): [Monster, Monster] {
+    if (!isAlone(cast, kind)) return [kind, kind];
+    const [first = cast.ranged[0], ...others] = from.filter((one) => !isAlone(cast, one));
+    return [kind, pick(rng, [first, ...others])];
+}
+
 /** How many of the packs that can have someone to help them do, from 0 to 1. */
 const HELPED = 0.5;
 
@@ -49,21 +66,21 @@ export const createMixedPack = (rng: Rng, cast: Cast): Pack => [
 ];
 
 /** Far too many of the smallest, or else a crowd of whoever comes at you. */
-export function createCrowd(rng: Rng, { melee }: Cast): Pack {
+export function createCrowd(rng: Rng, cast: Cast): Pack {
+    const { melee } = cast;
     if (melee.includes('swarmRat')) return group(rng, 'swarmRat');
     const kind = pick(rng, melee);
-    return group(rng, kind, kind);
+    return group(rng, ...pairUp(rng, cast, kind, melee));
 }
 
 /** One swarm, or two units of something larger, all with the same modifier. */
 export function createMagicPack(rng: Rng, cast: Cast): Pack {
     const kind = pick(rng, everyone(cast));
-    const sizes = Array.from({ length: kind === 'swarmRat' ? 1 : 2 }, () =>
-        rollUnitSize(rng, actors[kind]),
-    );
-    const fitting = getFitting(PACK_MODIFIERS, Math.max(...sizes));
+    const kinds = kind === 'swarmRat' ? [kind] : pairUp(rng, cast, kind, everyone(cast));
+    const units = kinds.map((one) => ({ kind: one, size: rollUnitSize(rng, actors[one]) }));
+    const fitting = getFitting(PACK_MODIFIERS, Math.max(...units.map(({ size }) => size)));
     const [modifier = 'volatile'] = shuffle(rng, fitting);
-    return sizes.map((size) => unit(rng, kind, { magic: 1, [modifier]: 1 }, size));
+    return units.map((one) => unit(rng, one.kind, { magic: 1, [modifier]: 1 }, one.size));
 }
 
 /** Something to meet in a passage, where a swarm would be too much. */

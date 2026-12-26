@@ -85,7 +85,10 @@ export function createPlanPane(
         checked = drawing;
         const placed = toPlan(drawing, rooms.getPlan().turns);
         problems = listDrawingProblems(drawing, placed);
-        const place = problems.length > 0 ? [] : listPlaceProblems(rooms.listChoices());
+        const place =
+            problems.length > 0
+                ? []
+                : listPlaceProblems(rooms.listChoices(), rooms.getPathLength());
         const lines = [...problems.map(({ text }) => text), ...place];
         fill(
             said,

@@ -9,7 +9,7 @@ import type { SkillName } from './names.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
-import { findOpponents, getNextSkill } from './skills.ts';
+import { findOpponents, getMainSkill, getNextSkill } from './skills.ts';
 import { getIncrease, getSkillMix, getSkillValues, getStats } from './stats.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
@@ -314,7 +314,7 @@ export function createAuction(content: Content, world: World) {
             bidder.target = target && isPlayer(content, target) ? target : undefined;
             if (!target || !bidder.target || isBoss(actor)) return wish;
             if (getTurn(bidder)?.of === target) return wish;
-            const skill = name ?? getActorDef(content, actor).skills[0];
+            const skill = name ?? getMainSkill(content, actor);
             if (skill !== undefined && !actor.action) {
                 const { range } = getSkillDef(content, skill).area;
                 const reach = range + getRadius(content, target);

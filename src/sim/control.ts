@@ -2,6 +2,7 @@ import { updatePace } from './affixes.ts';
 import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
+import { letGo } from './carrying.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
@@ -33,9 +34,9 @@ export function controlActor(
 ): void {
     const { x, y } = actor.position;
     const { facing } = actor;
-    // Riders go nowhere by themselves. Sitting still, they are stationary.
-    const isRiding = actor.ridesOn !== undefined;
-    const input = wanted && isRiding ? { ...wanted, move: { x: 0, y: 0 } } : wanted;
+    // Riders go nowhere by themselves, nor does whoever is carried. Sitting still, they are stationary.
+    const isTaken = actor.ridesOn !== undefined || actor.carriedBy !== undefined;
+    const input = wanted && isTaken ? { ...wanted, move: { x: 0, y: 0 } } : wanted;
     act(actor, input, content, ground, onExecute);
     updateSpin(content, actor, facing);
     if (actor.inventory)
@@ -139,6 +140,9 @@ function act(
         slowToWalk(content, actor, def);
     // Their mount takes them along, see `followMount`.
     if (actor.ridesOn !== undefined) return;
+    // Whatever takes its user somewhere gets them out. Until then they go where they are carried.
+    if (actor.action?.executed && getSkillDef(content, actor.action.skill).carries) letGo(actor);
+    if (actor.carriedBy !== undefined) return;
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 

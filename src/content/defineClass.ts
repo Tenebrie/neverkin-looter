@@ -11,7 +11,7 @@ type GameClassDef<Memory extends object> = Omit<ClassDef<Memory>, 'team'> &
         skills: readonly Skill[];
         opensAt?: Readonly<Partial<Record<Skill, number>>>;
         secondary?: Skill;
-        dodge?: Skill;
+        otherDodges?: readonly Skill[];
         recall?: Skill;
     };
 

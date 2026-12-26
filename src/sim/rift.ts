@@ -14,6 +14,7 @@ import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './e
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
+import { letGo } from './carrying.ts';
 import { dismount, findRiders } from './riding.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
@@ -30,6 +31,8 @@ export interface Rift extends RiftStatus {
     readonly tileset?: string;
     /** Its boss by id, and where that lives. Filled in for worlds saved before it was kept. */
     readonly boss?: { readonly id: number; readonly home: Readonly<Vec2> };
+    /** Where the way home is in one without a boss. */
+    readonly exit?: Readonly<Vec2>;
     /** The id of the portal to it in the town. Filled in like `boss`. */
     readonly portal?: number;
 }
@@ -41,6 +44,7 @@ export const getRiftBase = ({
     level,
     tileset,
     boss,
+    exit,
     portal,
 }: Rift): Omit<Rift, keyof RiftStatus> => ({
     dungeon,
@@ -48,6 +52,7 @@ export const getRiftBase = ({
     ...(level !== undefined && { level }),
     ...(tileset !== undefined && { tileset }),
     ...(boss && { boss }),
+    ...(exit && { exit }),
     ...(portal !== undefined && { portal }),
 });
 
@@ -69,17 +74,27 @@ export const getRiftStatus = ({ openedAt, completedAt, closesAt }: Rift): RiftSt
 
 export type PlacedMonster = Placement & Traits;
 
+/** Where a boss is to be beaten, before the way home opens, or only the way home, which is open from the start. */
+export type RiftEnd = { boss: PlacedMonster; exit?: undefined } | { boss?: undefined; exit: Vec2 };
+
 /** A freshly generated rift. */
-export interface RiftPlan {
+export type RiftPlan = RiftEnd & {
     dungeon: Dungeon;
     props: Prop[];
     /** Members of a unit share the id of `unit`, which only has to be unique in this plan. */
     monsters: PlacedMonster[];
-    boss: PlacedMonster;
     /** What else is there, such as chests. */
     entities?: Placement[];
     /** See `Rift.tileset`. */
     tileset?: string;
+};
+
+/** Which place a rift is going to be in. */
+export interface PlaceWish {
+    /** Those that rifts were in, each once and the latest last, see `World.riftPlaces`. */
+    seen: readonly string[];
+    /** The one that somebody asked for, if they did. */
+    asked?: string | undefined;
 }
 
 export interface RiftDef {
@@ -88,7 +103,7 @@ export interface RiftDef {
      * how hard it was opened at, which decides who lives there and how strong they are. 1 if
      * missing.
      */
-    generate: (rng: Rng, players: number, level?: number) => RiftPlan;
+    generate: (rng: Rng, players: number, level?: number, wish?: PlaceWish) => RiftPlan;
     /** An entity that stands in the town while the rift is open. */
     portal: Placement;
     /** Where players arrive in the town. */
@@ -195,6 +210,7 @@ export function createRifts(
         // Whatever was about to hit them is far away now.
         combat.forget(actor.id);
         stopCarrying(actor);
+        letGo(actor);
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);
@@ -205,19 +221,27 @@ export function createRifts(
     const open = (
         level = getOpenRiftLevel(content, world),
         highest = getOpenRiftLevel(content, world),
+        asked?: string,
     ) => {
         if (world.rift || !content.rift) return;
         if (!Number.isInteger(level) || level < 1 || level > highest) return;
         const { generate, portal } = content.rift;
-        const plan = generate(world.rng, listPlayers().length, level);
+        const seen = world.riftPlaces ?? [];
+        const plan = generate(world.rng, listPlayers().length, level, { seen, asked });
+        const { tileset } = plan;
+        if (tileset !== undefined)
+            world.riftPlaces = [...seen.filter((name) => name !== tileset), tileset];
         const place = createMonsterPlacer(world, content);
         plan.monsters.forEach(place);
-        const boss = { id: place(plan.boss).id, home: { ...plan.boss.position } };
+        const end = plan.boss
+            ? { boss: { id: place(plan.boss).id, home: { ...plan.boss.position } } }
+            : { exit: { ...plan.exit } };
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);
+        if (end.exit) spawnEntity(world, { kind: content.rift.exit, position: { ...end.exit } });
         world.rift = {
             ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
-            ...{ boss, portal: spawnEntity(world, portal).id },
-            ...(plan.tileset !== undefined && { tileset: plan.tileset }),
+            ...{ ...end, portal: spawnEntity(world, portal).id },
+            ...(tileset !== undefined && { tileset }),
         };
         listPlayers().forEach(getUsedTo);
         // Large ones, or those next to a wall, may not quite fit where they were put.
@@ -316,15 +340,15 @@ export function createRifts(
 
         /**
          * Opens a rift at any level there is, whether or not it has been earned, in place of the one
-         * that is open. Whoever is in that one goes home.
+         * that is open. Whoever is in that one goes home. It is in the place that is asked for, or in any.
          */
-        replace(level: number): void {
+        replace(level: number, asked?: string): void {
             collapse();
-            open(level, content.rift?.levels?.highest);
+            open(level, content.rift?.levels?.highest, asked);
         },
 
-        /** Where the boss of the open rift lives, or lived. */
-        getBossHome: (): Vec2 | undefined => world.rift?.boss?.home,
+        /** Where the boss of the open rift lives, or lived, or where the way home is without one. */
+        getEnd: (): Vec2 | undefined => world.rift?.boss?.home ?? world.rift?.exit,
 
         /** Uses the closest entity in reach, in the way the player chose if there are several. */
         interact(actor: Actor, choice?: number): void {

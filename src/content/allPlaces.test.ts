@@ -42,7 +42,7 @@ describe.each(Object.entries<PlaceDef>(places))('the place %s', (name, place) =>
     });
 
     it('has a room for wherever a rift may go', () => {
-        expect(listMissingRooms(place.rooms)).toEqual([]);
+        expect(listMissingRooms(place.rooms, { path: place.layout.path })).toEqual([]);
     });
 });
 
@@ -81,8 +81,8 @@ describe('who lives in a rift', () => {
     it('stay the same when a room is drawn anew, or has no fight', () => {
         const everyone = (place: PlaceDef, seed: number) => {
             const { monsters, boss } = generateRift(createRng(seed), place, 1, 6);
-            const list = [...monsters, boss].map(({ kind, buffs, label, unit }) =>
-                JSON.stringify([kind, buffs, label, unit?.size]),
+            const list = [...monsters, ...(boss ? [boss] : [])].map(
+                ({ kind, buffs, label, unit }) => JSON.stringify([kind, buffs, label, unit?.size]),
             );
             return list.sort();
         };

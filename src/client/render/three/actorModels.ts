@@ -5,11 +5,15 @@ import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../rend
 import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
+import { createBrowser } from './monsters/browserModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
 import { createDockworker } from './monsters/dockworkerModel.ts';
 import { createMender } from './monsters/menderModel.ts';
 import { createRimeling } from './monsters/rimelingModel.ts';
 import { createSpitter } from './monsters/spitterModel.ts';
+import { createFloorModel } from './monsters/floorModelModel.ts';
+import { createVendling } from './monsters/vendlingModel.ts';
+import { createStray } from './monsters/strayModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
@@ -47,7 +51,8 @@ export interface BuiltActor {
     hold?: (weapons: HeldWeapons) => void;
     /**
      * Moves parts of the body, if they can. `step` is the time since the last call, and `health` what
-     * is left of it, from 0 to 1. `dress` is `ActorView.dress`.
+     * is left of it, from 0 to 1. `dress` and `state` are those of
+     * `ActorView`.
      */
     sway?: (
         clock: number,
@@ -56,6 +61,7 @@ export interface BuiltActor {
         pose: ActorView['pose'],
         health?: number,
         dress?: number,
+        state?: ActorView['state'],
     ) => void;
     height: number;
     color: number;
@@ -192,6 +198,10 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     dryadEnby: createDryadEnby,
     honse: createHonse,
     spitter: createSpitter,
+    browser: createBrowser,
+    stray: createStray,
+    floorModel: createFloorModel,
+    vendling: createVendling,
     brute: createBrute,
     mender: createMender,
     dockworker: createDockworker,

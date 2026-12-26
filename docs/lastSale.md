@@ -1,11 +1,13 @@
 # The last sale
 
-A first design for the drowned shopping mall, for the user to react to. Nothing here is built. The look, three of the
-mobs and the boss come from the pictures in `logs/concepts/2026-12-26`, `lastSale-*`, which the user has accepted
-as they are. Everything else is a proposal.
+The design of the drowned shopping mall. Its place is built, with the rooms of section 3, the kit of section 4 and black water,
+and the mobs of section 5 live there. Its boss and all that belongs to the boss are not. The look, three of the mobs and the boss
+come from the pictures in `logs/concepts/2026-12-26`, `lastSale-*`, which the user has accepted as they are. Everything else was a proposal.
 
-**[plan]** marks what needs rooms drawn as plans, as TASK-137 proposes. **[new]** marks what needs other new code.
-Section 7 lists both.
+**To see it:** `rift --in wetfield` in the game's terminal, or Wetfield in the rift workshop. It isn't among the places that come
+up by chance until it has a boss, which `src/content/places/wetfield.ts` leaves out.
+
+**[new]** marks what needed new code when this was written. Section 7 says what of it is there.
 
 ## 1. The place
 
@@ -42,8 +44,21 @@ fell off.
 
 ## 3. The rooms
 
-All of them are **[plan]**. The format is a draft, not confirmed yet. One character is a cell of 2 × 2 m, so rooms look
-taller here than they are. The camera looks from the bottom of the plan. Sizes are those of the inside.
+One character is a cell of 2 × 2 m, so rooms look taller here than they are. The camera looks from the bottom of the plan. Sizes are
+those of the inside. **These are the plans as they were designed.** Those in `src/content/rooms` count, and differ in this:
+
+- **Doors** start a multiple of 4 cells apart on each side, as `roomPlan.ts` asks for. So the promenade has its doors on the right where the
+  planters were to stand.
+- **Water is `~`,** as `W` is a letter for pieces like any other. Something that stands in water says `ground: 'water'`.
+- **Mannequins stand in the plans,** as pieces that fill only a spot: one can walk around them within their cell.
+- **The food court is 36 × 26 m,** with twelve islands of long tables in three rows, and lanes between them. The four round ones looked
+  like a café.
+- **More mannequins stand near the groups,** for Browsers to hide among, and there may be several chests in one boutique, as Wetfield has
+  fewer side rooms than the harbour and as many chests.
+- **The trolley bay has two pillars** in its middle lane and the food court four at its edges. Without the light of their tubes, both were
+  too dark away from the walls.
+- **The landing has its three groups from the start.** They become waves later, and its stairs stay dark until then.
+- **The fountain court has water in the place of the fountain,** and the way home in front of it.
 
 - `#` wall, `.` floor, `o` pillar, `c` clutter, `+` door. Doors that aren't used become wall.
 - `1` to `9` where groups of monsters stand, 1 for the main one. `$` chest, `@` arrival, `*` boss.
@@ -240,7 +255,7 @@ A dead end with one lit window.
 `G`: the shop window. `B`: a bench in front of it. The window has to stay at the top, so this may only be mirrored left to right.
 
 **No fight and no chest.** Behind the glass, three mannequins sit at tea, and one has a lampshade for a head. There is one
-more cup on the table for each player in the rift. Nobody says so. The lampshade glows pale cream, as amber is taken.
+more cup on the table for each player in the rift. Nobody says so. The lampshade glows pale cream, paler than the yellow of the way.
 
 ### Fountain Court, 36 × 22 m, the arena
 
@@ -284,8 +299,19 @@ Entrance - A - B - Atrium - C - Landing - Fountain Court
 - **Two to four side rooms:** always the tea window, and one to three boutiques off any of A, B and C.
 - **Loops are inside the rooms,** around water, tables and trolleys. So this place needs none between rooms, and nobody can skip
   one.
+- **Side rooms hang where there is space,** also off the atrium or the landing, rather than at the rooms named above.
 
 ## 4. The kit
+
+**Built,** apart from the second set. `npm run models:wetfield` makes it, from `scripts/wetfieldWalls.py` and `wetfieldProps.py`. What changed:
+
+- **All colours are paler than in the pictures' brightest parts.** The light in a rift makes them stronger, and the first try looked like an
+  arcade. For the same reason a tileset may colour the light around everyone, `air`, which is warmer here than in the harbour.
+- **The slabs lie straight, and large shards of light and dark go over many of them.** The shards are what makes the floor look like the pictures'.
+- **The steps of the atrium's stairs glow only under water,** in the colour of the design. Above it they are dark, as green belongs to the Bloom.
+- **The columns have short tubes** at two sides, so that one of them always faces the camera.
+- **The parked trolleys stand two abreast,** as one row was too thin to be a wall.
+- **The tea window has no ceiling,** or the camera wouldn't see who sits there. It has no wall in front of it either, so its neon hangs behind.
 
 **First set: four walls, twelve props and a ground.** It is enough for the promenade, the boutique, the trolley bay, the food
 court and most of the atrium and the landing. Sizes and limits are those of `drownedHarbour.md`: walls 2.3 m high and up to 250 triangles per 2 m.
@@ -302,12 +328,12 @@ court and most of the atrium and the landing. Sizes and limits are those of `dro
 1. **Glass railing,** 2 m, with the edge of the pool below it. Everything depends on it.
 2. **Column** with a neon tube along it. The usual pillar.
 3. **Planter** with a dead palm.
-4. **Way lamp and side lamp:** a mall's signpost with a glowing globe, amber or blue.
+4. **Way lamp and side lamp:** neon on a post. Two yellow arrows above each other lead on, and a violet ring marks a side room.
 5. **Escalator,** 4 × 6 m, going down into the water. The one in the atrium is the same, cut to 2 × 4 m.
 6. **Mannequin** with empty hands, in three poses.
 7. **Clothes rack,** 4 × 2 m, half empty.
 8. **Parked trolleys,** a row of 4 m that can be put end to end.
-9. **Table island,** 4 × 4 m: a round table with fixed stools. One stool faces away.
+9. **Table island,** 4 × 4 m: two long tables with fixed benches, for two dozen people.
 10. **Counter,** 2 m, with trays.
 11. **Low glass front,** 2 m, for the boutique.
 12. **Fallen bags,** for corners. One of them has a smaller bag in it, which has a smaller bag in it.
@@ -321,53 +347,65 @@ along the edges, as in the harbour, whose glowing growth is used again.
 **Can wait:** the sign, the tea window and its bench, the escalator into the air, the upside-down palm, the moonlight, a wall with a lift
 that only has a button for down, and a photo booth with somebody's feet under the curtain.
 
-**Colours of light:** the neon is pink and a greenish mint, never a turquoise as blue as a side lamp. The peach tubes in the mood
-picture are left out, as they are too close to amber.
+**Colours of light:** the neon that is only decoration is pink and a greenish mint, and weak. Yellow and violet are for the signs, which also
+differ in brightness, height and shape, for people who don't see colours well. White and light blue were tried too: the white looked like any
+other lamp, and the blue like the mint. The peach tubes in the mood picture are left out, as they are too close to both yellow and danger.
+
+**Brightness:** the mall is as bright as its concept pictures, and about twice as bright as the harbour, by `air` in its tileset. Shadows and
+black water are what is dark. The floor is a grey lilac with little rose in it, so that red warnings stand out.
 
 ## 5. The mobs
 
+**Built,** and they live in Wetfield, from the levels below. The terminal's `spawn browser`, `spawn stray`, `spawn vendling`
+and `spawn floorModel` bring them. The numbers here are those of level 1, and the code has the final ones: a file for each in
+`src/content/actors`, and one for each skill in `src/content/skills`.
+
 Only these live here, and none of the harbour's. As today, at most three kinds share a rift.
 
-| Mob             | Role             | From level | Compare                 |
-| --------------- | ---------------- | ---------- | ----------------------- |
-| **Browser**     | in front, 1 to 3 | 1          | Grunt, a little tougher |
-| **Vendling**    | ranged, 1 to 2   | 1          | Spitter                 |
-| **Stray**       | charger, 1       | 2          | between Grunt and Brute |
-| **Floor Model** | heavy, 1         | 4          | Brute                   |
+| Mob             | Role             | From level | Health | Compare                 |
+| --------------- | ---------------- | ---------- | ------ | ----------------------- |
+| **Browser**     | in front, 1 to 3 | 1          | 90     | Grunt, a little tougher |
+| **Vendling**    | ranged, 1 to 2   | 1          | 65     | Spitter                 |
+| **Stray**       | charger, 1       | 2          | 130    | between Grunt and Brute |
+| **Floor Model** | heavy, 1         | 4          | 250    | Brute                   |
 
 ### Browser, the mannequin with too many bags
 
-- **Asleep,** it stands like a display. Awake, it leans forward and slides on its stand, bags dragging.
-- **Basic attack:** it swings its bags. No telegraph.
+- **Left alone,** it stands like a display, beside the mannequins of its room if there are any, and looks where they look. It wakes when
+  someone is 7 m away, later than others do. Awake, it leans forward and slides on its stand, bags dragging.
+- **Basic attack:** it swings its bags, for 6. No telegraph.
 - **Special, Everything Must Go:** once, at half health. It lifts both arms for 0.9 s with a circle of 3 m on the ground, spins once
-  and lets go of everything. Without its bags it is a third faster and hits less hard.
+  and lets go of everything, for 14. Without its bags it is a third faster, hits a third less hard, and reaches out with empty hands.
+  If it is stopped on the way it still has its bags, and tries again.
 - **What players do:** step out, or finish it before it gets there.
 
 ### Stray, the trolley on thin legs
 
-- It trots like a dog and prefers someone's side to their front.
-- **Basic attack:** a shove with the basket. No telegraph.
-- **Special, Checkout:** it folds its legs until it stands on its wheels, for 0.8 s, with a lane of 2 × 10 m on the ground
-  **[new]**. Then it rolls. The first player in the lane is scooped up, carried to the end and tipped out.
-- **What players do:** step aside. If it hits a wall, a railing or a rack, it falls over and lies there for 2 s with its wheels in the
-  air. A clever player stands in front of a railing.
+- It trots like a dog, comes from whichever side of someone is closer, and lies down when nothing happens.
+- **Basic attack:** a shove with the basket, for 8. No telegraph.
+- **Special, Checkout:** it folds its legs until it stands on its wheels, for 0.8 s, with a lane of 2 × 10 m on the ground, which
+  ends at whatever would stop it: walls, railings, trolleys, tables. Then it rolls. Everyone in the lane is bumped for 5. The first one is scooped up, carried to the end and tipped out
+  there for 13. They can use skills meanwhile, and one that moves them gets them out. A mount is carried with its rider.
+- **What players do:** step aside, or dodge out of the basket. If it hits a wall, a railing or a rack, or is pushed, it falls over and
+  lies there for 2 s with its wheels in the air. Thrown into the air, it only lets go.
 
 ### Vendling, the vending machine with one eye
 
-- **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 5 to 7 m away, is slow, and is nearly helpless
+- **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 6 m away, is slow, and is nearly helpless
   when someone reaches it. Across water it is safe from swords, which is why every room with a ranged group behind water has a way around.
-- **Attack: open.** The user has a mechanic in mind.
-- **Special, Refreshments [new]:** it is not an attack. Its eye shuts for 1 s, something clunks, and a tin rolls out 2 m in front of it.
-  The closest hurt monster walks over and drinks it for a quarter of its health. A player who steps on the tin first gets the drink
-  instead. At most one tin per Vendling, every 8 s.
+- **Attack: open.** The user has a mechanic in mind. Until then it lobs a plain stand-in, `standInShot.ts`, for 5.
+- **Special, Refreshments:** it is not an attack, and only comes after someone near it was hurt. Its eye shuts for 1 s, something clunks,
+  and a tin rolls out 2 m in front of it, or to the first railing. The closest monster that has lost a tenth of its health walks over and drinks it for a
+  quarter of its health. A player who steps on the tin first gets the drink instead. At most one tin per Vendling, every 8 s, and
+  each lies there for 9 s. Vendlings and bosses don't drink.
 
 ### Floor Model, the one addition
 
 The three have nobody heavy, whose blow is worth stepping away from. This is a sofa bed from the showroom: three seats
 wide, faded coral, on four short wooden legs, the plastic cover still on. Its outline from above is like nothing else here.
 
-- **Basic attack: none,** like the Brute. It walks up to someone and does its one thing.
-- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed. Then it needs
+- **Basic attack: none,** like the Brute. It waddles up to someone and does its one thing.
+- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed, for 20. Then it needs
   1.5 s to fold itself up again, which is the moment to hit it.
 
 ### Together
@@ -375,7 +413,7 @@ wide, faded coral, on four short wooden legs, the plastic cover still on. Its ou
 - **Browsers hold players in place, and Strays open a lane through them.** A pack has one Stray at most, so that two lanes
   rarely cross.
 - **The Vendling's tin gives a brawl a goal.** Everyone wants the same spot on the floor.
-- **The Floor Model takes space.** While it is unfolded, it is also something that Strays crash into.
+- **The Floor Model takes space.** While it is unfolded, Strays that roll into it fall over.
 
 ## 6. The diva
 
@@ -457,14 +495,12 @@ most 2 s later. Whoever is very strong skips to the last part they have reached.
 
 ### New code, the most important first
 
-1. **Rooms drawn as plans,** with doors, groups and landmarks (TASK-137). All rooms depend on it.
-2. **Water in a rift.** A cell that is neither floor nor wall. Today everything that isn't floor is drawn as a wall. Monsters attack
-   only where they could also walk straight, so seeing has to be told apart from walking.
-3. **More than one memory.** `riftContent.ts` names the harbour and the Unhugged directly, and there is one list of
-   who lives in rifts.
+1. **Rooms drawn as plans.** Done (TASK-137).
+2. **Water in a rift.** Done, see `docs/decisions.md`.
+3. **More than one memory.** Done: places by chance, each once at first and never the same twice in a row.
 4. **A song that the server owns,** and attacks that start on its beats.
 5. **Boss phases,** with a boss that stands still first and walks later, and loudspeakers as targets of their own.
-6. **Smaller things:** a warning in the shape of a lane, a tin that monsters and players compete for, and monsters that arrive in waves.
+6. **Monsters that arrive in waves.** The other smaller things, the lane and the tin, are built.
 
 **Two things to watch:**
 
@@ -472,8 +508,9 @@ most 2 s later. Whoever is very strong skips to the last part they have reached.
   beat. She needs a list of her own.
 - **She hides players behind her** in the encore, as the Unhugged does (TASK-80). A fix there helps here.
 
-**A cheap first step:** the walls, the ground and a few props on today's carved rooms, with Browsers and the Floor Model. It
-needs only number 3, and a stand-in for whoever is ranged. It shows whether the place feels right.
+**Sounds that are missing:** neon that hums and sometimes ticks, a distant escalator that tries to start, a shutter that rattles in its
+frame, water in a large room, footsteps on wet tiles, and music from a loudspeaker two halls away. Until then its ambience is drops, a low
+rumble and water, from the harbour's sounds.
 
 ### Questions for the user
 

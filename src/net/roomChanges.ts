@@ -1,4 +1,5 @@
 import type { Cell, RoomPiece, RoomPlan, Turns } from '../sim/roomPlan.ts';
+import { TURNS } from '../sim/roomPlan.ts';
 import type { Vec2 } from '../sim/world.ts';
 import {
     isCount,
@@ -96,7 +97,8 @@ export interface ShownCharacter extends Vec2 {
 }
 
 const MAX_CHANGES = 1000;
-const TURNS: readonly Turns[] = ['any', 'mirrored', 'fixed'];
+/** How many props a piece has for players at most, see `RoomPiece.perPlayer`. */
+const MOST_ADDED = 8;
 
 /** What code can't name something by itself, or what `allRooms.ts` calls something else. */
 const TAKEN_NAMES = new Set(
@@ -135,15 +137,26 @@ export function getRoomTitle(room: string): string {
 
 const toPiece = (value: unknown): RoomPiece | undefined => {
     if (!isRecord(value) || !isName(value.prop)) return undefined;
-    const { prop, fills, turn, scale } = value;
-    if (fills !== 'block' && fills !== 'cell') return undefined;
-    if (turn !== undefined && turn !== 'mixed' && !isNumber(turn)) return undefined;
+    const { prop, fills, turn, scale, ground, perPlayer } = value;
+    if (fills !== 'block' && fills !== 'cell' && fills !== 'spot') return undefined;
+    if (turn !== undefined && turn !== 'mixed' && turn !== 'end' && !isNumber(turn))
+        return undefined;
     if (scale !== undefined && !(isNumber(scale) && scale > 0)) return undefined;
-    return {
-        ...{ prop, fills },
+    if (ground !== undefined && (ground !== 'water' || fills === 'spot')) return undefined;
+    const added =
+        perPlayer === undefined
+            ? undefined
+            : toAll(perPlayer, MOST_ADDED, (one) => (isName(one) ? one : undefined));
+    if (perPlayer !== undefined && !added) return undefined;
+    const rest: Pick<RoomPiece, 'prop' | 'turn' | 'scale' | 'perPlayer'> = {
+        prop,
         ...(turn !== undefined && { turn }),
         ...(scale !== undefined && { scale }),
+        ...(added && { perPlayer: added }),
     };
+    return fills === 'spot'
+        ? { ...rest, fills }
+        : { ...rest, fills, ...(ground !== undefined && { ground }) };
 };
 
 /** A copy with nothing but what belongs in it, or undefined for anything malformed. It may still be drawn wrong. */
@@ -253,6 +266,7 @@ export function parseRoomControl(data: unknown): RoomControl | undefined {
 
 const TURN_TEXTS: Readonly<Record<Turns, string>> = {
     any: 'may be turned',
+    half: 'may be mirrored and turned upside down',
     mirrored: 'may only be mirrored',
     fixed: 'may not be turned',
 };

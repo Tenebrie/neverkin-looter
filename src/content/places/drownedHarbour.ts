@@ -105,6 +105,7 @@ export const drownedHarbour = {
         { rolled: 'round', weight: 0.2 },
         { rolled: 'hall', weight: 0.2 },
     ],
+    layout: { path: 10, branches: [3, 6], loops: 2, fights: 8, room: [6, 9], end: 11 },
     pieces: [
         { name: 'Boat', columns: 2, rows: 2, piece: { prop: 'wreckedBoat', fills: 'block' } },
         crates('Crates', 'cornerCrates'),
@@ -132,4 +133,5 @@ export const drownedHarbour = {
     ],
     boss: 'unhugged',
     victory: 'The Unhugged has finally been hugged',
+    opens: 'byChance',
 } as const satisfies PlaceDef;

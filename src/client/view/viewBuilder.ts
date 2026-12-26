@@ -12,6 +12,7 @@ import { createLastingEffects } from './lastingEffects.ts';
 import { createOneOffEffects } from './oneOffEffects.ts';
 import { createRecentDamage } from './recentDamage.ts';
 import { createRecentHits } from './recentHits.ts';
+import type { FindRollEnd } from './warnings.ts';
 import { createWarnings } from './warnings.ts';
 
 /**
@@ -27,13 +28,15 @@ export function createViewBuilder(
     content: Content,
     /** Ends what flies at walls, see `Ground.findStop`. Leave it out where nobody shoots. */
     findStop: Ground['findStop'] = (_, to) => to,
+    /** The same for what rolls, see `findRollEnd` in `movement.ts`. */
+    findRollEnd: FindRollEnd = (_, to) => to,
 ) {
     let lastEffectId = 0;
     const createEffectId = () => ++lastEffectId;
 
     const hits = createRecentHits();
     const damage = createRecentDamage(content);
-    const warnings = createWarnings(content, createEffectId);
+    const warnings = createWarnings(content, createEffectId, { findStop, findRollEnd });
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const actorViews = createActorViews(content, hits);

@@ -2,22 +2,39 @@
 // tests and for tools, so all of them agree on what a drawing means, and on what is wrong with it.
 
 /**
- * How a room may be turned as it is used: in all eight ways, only mirrored left to right, or not at all. The camera
- * always looks from the bottom of the plan.
+ * How a room may be turned as it is used: in all eight ways, mirrored left to right and by half a turn, so that what lies
+ * across the picture always does, only mirrored left to right, or not at all. The camera always looks from the bottom
+ * of the plan.
  */
-export type Turns = 'any' | 'mirrored' | 'fixed';
+export const TURNS = ['any', 'half', 'mirrored', 'fixed'] as const;
+export type Turns = (typeof TURNS)[number];
 
 /** What a capital letter stands for. */
-export interface RoomPiece<Kind extends string = string> {
+export type RoomPiece<Kind extends string = string> = {
     /** Key into `Content.props`. */
     prop: Kind;
-    /** Whether one stands in the middle of each block of that letter, which has to be a rectangle, or one on every cell. */
-    fills: 'block' | 'cell';
-    /** As for props, or `mixed` for a different quarter turn from one to the next. */
-    turn?: number | 'mixed';
+    /**
+     * As for props, or `mixed` for a different quarter turn from one to the next, or towards the end of the dungeon,
+     * where the boss is, from wherever it stands.
+     */
+    turn?: number | 'mixed' | 'end';
     /** As for props. */
     scale?: number;
-}
+    /** More props in the same place, of which the first is there with one player, the first two with two, and so on. */
+    perPlayer?: readonly Kind[];
+} & (
+    | {
+          /** Whether one stands in the middle of each block of that letter, which has to be a rectangle, or one on every cell. */
+          fills: 'block' | 'cell';
+          /** What it stands in, which is floor unless told. Around it, water has no railing. */
+          ground?: 'water';
+      }
+    | {
+          /** One on every cell, small enough to walk around it there. */
+          fills: 'spot';
+          ground?: undefined;
+      }
+);
 
 /**
  * A room as it is drawn and saved. Each character is a cell, and the first line is the furthest from the camera:
@@ -28,9 +45,10 @@ export interface RoomPiece<Kind extends string = string> {
  * - `=` a door that only the main path uses, which leads from the entrance to the boss, or a shortcut of it.
  * - `-` a door that only leads between the main path and a side room.
  * - `1` to `9` where groups of monsters stand, the main one at 1. A room has none, or three and more.
+ * - `~` water, which nobody can walk or leap over, though everyone sees and shoots over it.
  * - `@` where players arrive, `*` the boss, `$` the chest that is there if it is a side room.
  * - A capital letter is a cell of something large, which nobody can walk through. A block of the same letter is
- *   one of it, or full of it.
+ *   one of it, or full of it. Something small that fills only a spot leaves its cell free to walk.
  */
 export interface RoomPlan<Kind extends string = string> {
     plan: readonly string[];
@@ -76,8 +94,8 @@ export interface Door extends Cell {
     mark: DoorMark;
 }
 
-export interface PlacedPiece extends Pick<RoomPiece, 'prop' | 'scale'>, Cell {
-    turn?: number;
+export interface PlacedPiece extends Pick<RoomPiece, 'prop' | 'scale' | 'perPlayer'>, Cell {
+    turn?: number | 'end';
     /** How many cells it covers, from its first one on. */
     columns: number;
     rows: number;
@@ -114,9 +132,17 @@ const PURPOSES = { '@': 'arrival', '*': 'boss', $: 'chest' } as const;
 const isPurpose = (value: string): value is keyof typeof PURPOSES => value in PURPOSES;
 const isLetter = (value: string) => /^[A-Z]$/.test(value);
 const isGroup = (value: string) => /^[1-9]$/.test(value);
+const WATER = '~';
+type Pieces = NonNullable<RoomPlan['pieces']>;
+const findPiece = (pieces: Pieces, value: string): RoomPiece | undefined =>
+    Object.hasOwn(pieces, value) ? pieces[value] : undefined;
 /** Whether one can stand there. */
-const isWalkable = (value: string) =>
-    value === '.' || value === 'c' || isGroup(value) || isPurpose(value);
+const isWalkableIn = (pieces: Pieces, value: string): boolean =>
+    value === '.' ||
+    value === 'c' ||
+    isGroup(value) ||
+    isPurpose(value) ||
+    findPiece(pieces, value)?.fills === 'spot';
 const DOOR_WIDTH = 2;
 /** Doors on the same side of a room begin a multiple of this many cells apart. Turning a room keeps that. */
 export const DOOR_STEP = 4;
@@ -124,10 +150,11 @@ export const DOOR_STEP = 4;
 const FEWEST_GROUPS = 3;
 
 /** What a character of a plan is in `Dungeon.rows`. */
-function toGround(value: string): string {
-    if (isWalkable(value)) return '.';
-    if (value === 'o') return 'o';
-    return isLetter(value) ? 'x' : '#';
+function toGround(pieces: Pieces, value: string): string {
+    if (isWalkableIn(pieces, value)) return '.';
+    if (value === 'o' || value === WATER) return value;
+    if (!isLetter(value)) return '#';
+    return findPiece(pieces, value)?.ground === 'water' ? ',' : 'x';
 }
 
 /** A drawing with everything that is wrong with it, and the room as far as it makes sense. */
@@ -139,6 +166,7 @@ interface RoomReading {
 
 function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
     const problems: RoomProblem[] = [];
+    const isWalkable = (value: string) => isWalkableIn(pieces, value);
     const report = ({ column, row }: Cell, text: string) =>
         problems.push({ row: row + 1, column: column + 1, text });
     const columns = plan[0]?.length ?? 0;
@@ -167,8 +195,11 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
     for (const cell of cells) {
         const value = valueOf(cell);
         if (isLetter(value)) {
-            if (!Object.hasOwn(pieces, value)) report(cell, `Nothing says what ${value} is`);
-        } else if (!'#o'.includes(value) && !getDoorMark(value) && !isWalkable(value)) {
+            const piece = findPiece(pieces, value);
+            if (!piece) report(cell, `Nothing says what ${value} is`);
+            else if (sidesOf(cell).length > 0 && (piece.fills === 'spot' || piece.ground))
+                report(cell, 'The outer edge can only be wall, doors or something large');
+        } else if (!`#o${WATER}`.includes(value) && !getDoorMark(value) && !isWalkable(value)) {
             report(cell, `"${value}" means nothing`);
         } else if (value !== '#' && !getDoorMark(value) && sidesOf(cell).length > 0) {
             report(cell, 'The outer edge can only be wall, doors or something large');
@@ -248,7 +279,7 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
 
     const placed: PlacedPiece[] = [];
     const place = (
-        { prop, scale, turn }: RoomPiece,
+        { prop, scale, turn, perPlayer }: RoomPiece,
         area: Omit<PlacedPiece, 'prop' | 'scale' | 'turn'>,
     ) => {
         // Different from those on all four sides.
@@ -257,6 +288,7 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
         placed.push({
             ...{ prop, ...area },
             ...(scale !== undefined && { scale }),
+            ...(perPlayer && { perPlayer }),
             ...(angle !== undefined && { turn: angle }),
         });
     };
@@ -266,7 +298,7 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
         const block = fill(cell, covered, (value) => value === letter);
         const piece = pieces[letter];
         if (block.length === 0 || !piece) continue;
-        if (piece.fills === 'cell') {
+        if (piece.fills !== 'block') {
             for (const one of block) place(piece, { ...one, columns: 1, rows: 1 });
             continue;
         }
@@ -312,7 +344,7 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
         problems: problems.sort((a, b) => a.row - b.row || a.column - b.column),
         sketch: {
             columns,
-            rows: plan.map((line) => [...line].map(toGround).join('')),
+            rows: plan.map((line) => [...line].map((value) => toGround(pieces, value)).join('')),
             doors,
             groups,
             pillars: find((value) => value === 'o'),
@@ -352,7 +384,9 @@ const mapPieces = (
               pieces: Object.fromEntries(
                   Object.entries(pieces).map(([letter, piece]) => [
                       letter,
-                      piece.turn === 'mixed' ? piece : { ...piece, turn: turn(piece.turn ?? 0) },
+                      typeof piece.turn === 'string'
+                          ? piece
+                          : { ...piece, turn: turn(piece.turn ?? 0) },
                   ]),
               ),
           }
@@ -383,6 +417,8 @@ export function listTurnings(def: RoomPlan): Room[] {
     if (def.turns === 'fixed') return [getRoom(def)];
     const mirrored = [def, mirrorRoom(def)];
     if (def.turns === 'mirrored') return mirrored.map(getRoom);
+    if (def.turns === 'half')
+        return mirrored.flatMap((one) => [one, turnRoom(turnRoom(one))]).map(getRoom);
     return mirrored
         .flatMap((one) => {
             const quarter = turnRoom(one);

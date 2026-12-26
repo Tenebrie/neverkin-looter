@@ -43,7 +43,7 @@ another. **[new]**
 
 **Lamps stay the only guide.** The pictures are full of golden light, which would look like the amber of the way. So
 chandeliers are pale, like candle wax, and dim, and never near a door. Wall lamps are brass without a flame. The ovals are a
-greenish teal and lie flat. Only way lamps are amber, and only side lamps are blue.
+greenish teal and lie flat. Here too only way lamps are amber and only side lamps are blue, though a place may choose others.
 
 **Enemies stand out by value first,** and by colour second.
 

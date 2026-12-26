@@ -7,6 +7,9 @@ import type { Vec2 } from '../../../sim/world.ts';
 import type { EntityView, StillModel, View } from '../renderer.ts';
 import type { BuiltDungeon } from './floors.ts';
 import { createDungeonBuilder, distanceToWall } from './floors.ts';
+import { createMirrored, findShores } from './stillWater.ts';
+import { isFloor } from './wallPieces.ts';
+import { createGlassMaterial, GLASS_ORDER } from './glass.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { PlacedLight } from './lightPool.ts';
@@ -76,8 +79,9 @@ const LIT_SEA = 8;
 /** What stands within squares of this size is drawn at once, or not at all when it is out of view. */
 const CHUNK = 16;
 
-/** The smallest dungeon that has a floor and every kind of wall. */
+/** The smallest dungeon that has a floor, every kind of wall, and water where there is any. */
 const SAMPLE = { cell: 2, rows: ['###', '#.#', '###'], entrance: { x: 3, y: 3 } };
+const WET_SAMPLE = { ...SAMPLE, rows: ['####', '#.~#', '####'] };
 
 interface PlacedModel {
     model: StillModel;
@@ -135,6 +139,7 @@ export function createPlaces(
     });
     const light = createLightMap(townLight);
     const { material, setTime } = createPartsMaterial(light, look);
+    const glassMaterial = createGlassMaterial(light);
     const wind = createWind(scene);
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     // The diffuse colour is the material's, times the shape's own colours where it has them.
@@ -151,9 +156,17 @@ export function createPlaces(
         ),
     );
 
-    const build = (placed: readonly PlacedModel[]): Group => {
+    /** What stands at a place where `isAtShore` says so is also mirrored in the water there. */
+    const build = (
+        placed: readonly PlacedModel[],
+        isAtShore: (position: Readonly<Vec2>) => boolean = () => false,
+    ): Group => {
         const group = new THREE.Group();
-        const chunks = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
+        const chunks = new Map<
+            string,
+            { part: Part; place: THREE.Matrix4; isMirrored: boolean }[]
+        >();
+        const panes = new Map<string, { part: Part; place: THREE.Matrix4 }[]>();
         const pieces: Piece[] = [];
         const moving: Group['moving'] = [];
         const lights: Group['lights'] = [];
@@ -167,7 +180,10 @@ export function createPlaces(
             const key = `${Math.floor(position.x / CHUNK)},${Math.floor(position.y / CHUNK)}`;
             const chunk = chunks.get(key) ?? [];
             chunks.set(key, chunk);
-            for (const part of built.parts ?? []) chunk.push({ part, place });
+            const isMirrored = isAtShore(position);
+            for (const part of built.parts ?? []) chunk.push({ part, place, isMirrored });
+            for (const part of built.glass ?? [])
+                panes.set(key, [...(panes.get(key) ?? []), { part, place }]);
             if (built.moving) {
                 const holder = new THREE.Group();
                 holder.applyMatrix4(place);
@@ -196,7 +212,19 @@ export function createPlaces(
             mesh.receiveShadow = true;
             group.add(mesh);
             pieces.push({ object: mesh, extent: new THREE.Box3().setFromObject(mesh) });
+            const mirrored = parts.filter(({ isMirrored }) => isMirrored);
+            if (mirrored.length > 0) {
+                const image = createMirrored(mergeParts(mirrored), material);
+                group.add(image);
+                pieces.push({ object: image, extent: new THREE.Box3().setFromObject(image) });
+            }
             for (const { part } of parts) part.shape.dispose();
+        }
+        for (const parts of panes.values()) {
+            const mesh = new THREE.Mesh(mergeParts(parts), glassMaterial);
+            mesh.renderOrder = GLASS_ORDER;
+            group.add(mesh);
+            pieces.push({ object: mesh, extent: new THREE.Box3().setFromObject(mesh) });
         }
         scene.add(group);
         return {
@@ -223,8 +251,10 @@ export function createPlaces(
         outlines.set(name, outline);
         return outline;
     };
-    const buildProps = (placed: readonly Prop[], toWall?: (x: number, z: number) => number) =>
-        build(
+    const buildProps = (placed: readonly Prop[], dungeon?: Dungeon) => {
+        const toWall = dungeon && distanceToWall(dungeon, isFloor);
+        const isAtShore = dungeon && findShores(dungeon);
+        return build(
             placed.flatMap(({ kind, position, turn = 0, scale }) => {
                 const { model, avoidsWalls = false } = props[kind] ?? {};
                 if (!model) return [];
@@ -235,7 +265,9 @@ export function createPlaces(
                     : position;
                 return [{ model, position: spot, turn, scale }];
             }),
+            isAtShore && (({ x, y }) => isAtShore(x - dungeon.origin.x, y - dungeon.origin.y)),
         );
+    };
 
     const town = buildProps(room.props ?? []);
     const sea = createSea(light, room);
@@ -272,7 +304,10 @@ export function createPlaces(
             ({ lights }) => lights,
         );
     /** Whatever stands still lights up the whole place, which is worked out once. */
-    const relight = [() => townLight.light(getLights()), () => dungeon?.lit.light(getLights())];
+    const relight = [
+        () => townLight.light(getLights()),
+        () => dungeon?.lit.light([...getLights(), ...dungeon.built.lights]),
+    ];
 
     const showDungeon = (rift: View['rift']) => {
         // Compared by content, because a new connection brings a new object.
@@ -350,9 +385,7 @@ export function createPlaces(
             pending = [
                 () => {
                     riftProps?.dispose();
-                    riftProps = next
-                        ? buildProps(next.props, distanceToWall(next.dungeon))
-                        : undefined;
+                    riftProps = next ? buildProps(next.props, next.dungeon) : undefined;
                 },
                 () => showDungeon(next),
                 showWalls,
@@ -371,8 +404,9 @@ export function createPlaces(
         ),
     );
     samples.add(everything.object);
-    for (const { build: buildSample } of builders.values()) {
-        const sample = buildSample({ ...SAMPLE, origin: { x: 0, y: 0 } });
+    for (const [name, { build: buildSample }] of builders) {
+        const shape = tilesets[name]?.water ? WET_SAMPLE : SAMPLE;
+        const sample = buildSample({ ...shape, origin: { x: 0, y: 0 } });
         while (sample.buildMore());
         samples.add(sample.object);
     }
@@ -409,16 +443,18 @@ export function createPlaces(
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
-                main.color.set(riftColor.value);
-                main.intensity = riftMain.value;
-                ambient.intensity = riftAmbient.value;
+                const { air } = tilesets[next?.tileset ?? ''] ?? {};
+                main.color.set(air?.lamp.color ?? riftColor.value);
+                main.intensity = riftMain.value * (air?.lamp.strength ?? 1);
+                ambient.intensity = riftAmbient.value * (air?.ambient.strength ?? 1);
+                ambient.color.set(air?.ambient.color ?? ambientColor.value);
             } else {
                 aim(MOON.from, MOON.to, MOON.angle);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;
                 ambient.intensity = townAmbient.value;
+                ambient.color.set(ambientColor.value);
             }
-            ambient.color.set(ambientColor.value);
             const getGroups = () => [town, ...(riftProps ? [riftProps] : []), ...entities.values()];
             // Before anything new is built, which is then drawn once wherever it is, to prepare for it.
             sight.look(camera, main.position);

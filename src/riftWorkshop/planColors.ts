@@ -35,6 +35,7 @@ export const THING_COLORS: Readonly<Record<Thing['kind'], string>> = {
     group: '#f58d62',
     pillar: '#a3aecb',
     clutter: '#8cc79a',
+    water: '#2f6f83',
     chest: '#ffbf3d',
     arrival: '#6fc6ff',
     boss: '#c99bff',

@@ -11,7 +11,7 @@ goal to fill in over a long time.
 - **Handing in an item at the tailor's barge unlocks its appearance,** and uses the item up. Any copy counts, whatever its
   rarity and affixes. So each find is a small choice: wear it, sell it, or hand it in.
 - **All characters of a player share one collection,** as they share the storage.
-- **Drops that are still missing have a small mark.**
+- **What is still missing has a small mark,** a button to sew on: on the ground, in the bag, in the locker and in shops.
 - **Rewards are scrap and looks, never stats,** or else collecting would be a duty. Milestones may give special looks.
   So far all of them are scrap, as placeholders, in `src/content/collectionTable.ts`.
 - **Uniques are used up like anything else,** and have rewards of their own, a good one for each. A unique is outclassed

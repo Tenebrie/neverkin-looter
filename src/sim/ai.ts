@@ -6,7 +6,7 @@ import type { Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
 import { hashToFloat } from './rng.ts';
-import { isReady, findOpponents } from './skills.ts';
+import { findOpponents, getMainSkill, hasNeeds, isReady } from './skills.ts';
 import { getStats } from './stats.ts';
 import { changeSpot, prowl, RING_REACH } from './waiting.ts';
 import type { Actor, ActorInput, World } from './world.ts';
@@ -45,24 +45,41 @@ const follow = ({ position: { x, y } }: Actor, { direction }: Route): ActorInput
     aim: { x: x + direction.x * 5, y: y + direction.y * 5 },
 });
 
-/** How far away its first skill, or the one given, should be used from. */
+/**
+ * The straight line to someone, if attacks get there: the way itself, or the one across water. Seeing someone is
+ * not being able to walk there, so whoever comes closer has to go by the route all the same.
+ */
+const getLine = ({ direct, direction, distance, overWater }: Route) =>
+    direct ? { direction, distance } : overWater;
+
+/** How far away its main skill, or the one given, should be used from. */
 const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillName): number => {
-    const name = skill ?? getActorDef(content, actor).skills[0] ?? '';
+    const name = skill ?? getMainSkill(content, actor) ?? '';
     return (getSkillDef(content, name).area.range + getRadius(content, target)) * COMFORTABLE_RANGE;
 };
 
 /** Slowed further than this, nobody charges at anyone. */
 const FIT_TO_CHARGE = 0.6;
 
-/** The first of its skills that is ready and in range, or -1. So list short ones before long ones. */
-const findSkill = (content: Content, actor: Actor, target: Actor, distance: number): number =>
+/**
+ * The first of its skills that is ready and in range, or -1. So list short ones before long ones. `isApart` leaves
+ * out those that take it there, as nothing gets anyone over water.
+ */
+const findSkill = (
+    content: Content,
+    actor: Actor,
+    target: Actor,
+    distance: number,
+    isApart = false,
+): number =>
     getActorDef(content, actor).skills.findIndex((name) => {
         const { leastDistance = 0, carries } = getSkillDef(content, name);
         return (
             isReady(content, actor, name) &&
+            hasNeeds(content, actor, name) &&
             distance >= leastDistance &&
             distance <= reachOf(content, actor, target, name) &&
-            (!carries || getMoveFactor(content, actor) >= FIT_TO_CHARGE)
+            (!carries || (!isApart && getMoveFactor(content, actor) >= FIT_TO_CHARGE))
         );
     });
 
@@ -85,8 +102,8 @@ function listRival(
     distance: number,
     skill: number,
 ): Pick<Wish, 'against'> {
-    const { skills, moveSpeed } = getActorDef(content, actor);
-    const [first] = skills;
+    const { moveSpeed } = getActorDef(content, actor);
+    const first = getMainSkill(content, actor);
     const nearing = moveSpeed * getMoveFactor(content, actor) - getAwaySpeed(actor, target);
     const comes =
         first !== undefined &&
@@ -118,12 +135,24 @@ function waitClose(
     };
 }
 
+/** Walks around whatever is in between, and attacks on the way whoever is in reach across water. */
+function goAround(
+    content: Content,
+    actor: Actor,
+    { target, route }: { target: Actor; route: Route },
+): Wish {
+    const { overWater } = route;
+    const skill = overWater ? findSkill(content, actor, target, overWater.distance, true) : -1;
+    if (skill < 0) return follow(actor, route);
+    return { move: STILL, aim: { ...target.position }, skill, against: target.id };
+}
+
 /** Goes up to the nearest opponent and attacks. */
 export const chase: Think = (world, content, actor, ground, role) => {
     const way = findWay(world, content, actor, ground);
     if (!way) return undefined;
     const { target, route } = way;
-    if (!route.direct) return follow(actor, route);
+    if (!route.direct) return goAround(content, actor, way);
     const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
     if (waiting) return waiting;
     const aim = { ...target.position };
@@ -147,25 +176,22 @@ const BESIDE = 0.7;
 const FACING_REACH = 2;
 
 /**
- * Goes up to the nearest opponent and attacks, as `chase` does, but from a side of its own: it heads
- * for a point beside the target, turned from the straight way by up to `widest` radians, and closer
- * to the target the closer it gets. Every other one takes the other side. A pack that does this
- * spreads out and comes from several sides, rather than in a line.
+ * Goes up to the nearest opponent and attacks, as `chase` does, but from a side: it heads for a point beside the
+ * target, and closer to the target the closer it gets. `getSide` says where around the target that is, as an angle,
+ * from the one at which it is now.
  */
-export const surround =
-    (widest: number): Think =>
+const approach =
+    (getSide: (actor: Actor, target: Actor, straight: number) => number): Think =>
     (world, content, actor, ground, role) => {
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
-        if (!route.direct) return follow(actor, route);
+        if (!route.direct) return goAround(content, actor, way);
         const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
         if (waiting) return waiting;
         const { position } = actor;
-        const side = actor.id % 2 === 0 ? 1 : -1;
-        const turn = side * widest * (0.25 + 0.75 * hashToFloat(actor.id, 1));
-        const around =
-            Math.atan2(position.y - target.position.y, position.x - target.position.x) + turn;
+        const straight = Math.atan2(position.y - target.position.y, position.x - target.position.x);
+        const around = getSide(actor, target, straight);
         const beside = route.distance * BESIDE;
         const goal = {
             x: target.position.x + Math.cos(around) * beside,
@@ -184,6 +210,26 @@ export const surround =
         if (skill < 0) return { move: direction, aim, ...rival };
         return { move: route.distance <= reach ? STILL : direction, aim, skill, ...rival };
     };
+
+/**
+ * Each from a side of its own, turned from the straight way by up to `widest` radians. Every other one takes the
+ * other side. A pack that does this spreads out and comes from several sides, rather than in a line.
+ */
+export const surround = (widest: number): Think =>
+    approach(({ id }, _target, straight) => {
+        const side = id % 2 === 0 ? 1 : -1;
+        return straight + side * widest * (0.25 + 0.75 * hashToFloat(id, 1));
+    });
+
+/** Turned further than this from the straight way, in radians, it would circle its target rather than get there. */
+const WIDEST_FLANK = 1.2;
+
+/** From whichever side of its opponent is closer, rather than from where they look. */
+export const flank: Think = approach((_actor, { facing }, straight) => {
+    const offFront = Math.atan2(Math.sin(straight - facing), Math.cos(straight - facing));
+    const toSide = Math.sign(offFront || 1) * (Math.PI / 2) - offFront;
+    return straight + Math.max(-WIDEST_FLANK, Math.min(WIDEST_FLANK, toSide));
+});
 
 /**
  * Does what `think` says in bursts, and stands still between them, doing nothing else: which gives
@@ -207,16 +253,17 @@ export const inBursts =
         return at < going ? input : { move: STILL, aim: input.aim };
     };
 
-/** Attacks from afar, and backs off from anyone closer than this. */
+/** Attacks from afar, also across water, and backs off from anyone closer than this. */
 export const keepDistance =
     (least: number): Think =>
     (world, content, actor, ground, role) => {
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
-        if (!route.direct) return follow(actor, route);
-        const { distance, direction } = route;
-        const skill = findSkill(content, actor, target, distance);
+        const line = getLine(route);
+        if (!line) return follow(actor, route);
+        const { distance, direction } = line;
+        const skill = findSkill(content, actor, target, distance, !route.direct);
         const aim = { ...target.position };
         const rival = skill >= 0 ? { against: target.id } : {};
         if (role === 'waiting') {
@@ -225,12 +272,32 @@ export const keepDistance =
             const touching = radius + getRadius(content, target);
             const around = { actor, target, route, ground, tick, radius, touching };
             const most = reachOf(content, actor, target);
-            return { move: changeSpot(around, { least, most }), aim, ...rival };
+            // From the other side, there is nobody to circle.
+            const move = route.direct
+                ? changeSpot(around, { least, most })
+                : distance > most
+                  ? route.direction
+                  : STILL;
+            return { move, aim, ...rival };
         }
         const isFar = distance > reachOf(content, actor, target);
         const away = { x: -direction.x, y: -direction.y };
-        const move = distance < least ? away : isFar ? direction : STILL;
+        const move = distance < least ? away : isFar ? route.direction : STILL;
         return { move, aim, ...(skill >= 0 && { skill }), ...rival };
+    };
+
+/**
+ * Uses a skill that isn't an attack as soon as it can, whoever's turn it is, facing its nearest opponent. Otherwise
+ * it does what `think` says.
+ */
+export const takeCareFirst =
+    (skill: SkillName, think: Think): Think =>
+    (world, content, actor, ground, role) => {
+        const isDue = isReady(content, actor, skill) && hasNeeds(content, actor, skill);
+        const way = isDue ? findWay(world, content, actor, ground) : undefined;
+        if (!way) return think(world, content, actor, ground, role);
+        const index = getActorDef(content, actor).skills.indexOf(skill);
+        return { move: STILL, aim: { ...way.target.position }, skill: index };
     };
 
 /** How far away a friend may be to hide behind. */
@@ -257,7 +324,7 @@ export const hideBehindFriends = (gap: number): Think => {
         }
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
-        if (!way.route.direct) return follow(actor, way.route);
+        if (!getLine(way.route)) return follow(actor, way.route);
 
         const { position } = friend;
         const threat = way.target.position;
@@ -291,9 +358,10 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): Ac
             if (between(actor, other) > wakeDistance) return false;
             const noticed = wakeDistance * Math.max(0, 1 - getStats(content, other).stealth);
             if (between(actor, other) > noticed) return false;
-            // Not through walls.
+            // Not through walls, but across water.
             const route = ground.route(actor.position, other.position, radius);
-            return route !== undefined && route.distance <= noticed;
+            const line = route && (route.overWater ?? route);
+            return line !== undefined && line.distance <= noticed;
         });
     });
     for (const actor of woken) {

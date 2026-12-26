@@ -13,11 +13,15 @@ export interface Newcomer {
     role: Role;
     /** The rift level it was last seen at, if something took over from it. */
     until?: number;
+    /** Never more than one unit of it in a pack, as two of them get in each other's way, or in everybody else's. */
+    isAlone?: true;
+    /** Props that it is easily taken for. As long as it sleeps, it stands beside those in its room, as they do. */
+    standsAmong?: readonly string[];
 }
 
 /**
  * Who first shows up at each rift level: something new, and a variant of something known. They stay from then on.
- * Nobody new comes above the last of these.
+ * Nobody new comes above the last of these, or where a level has none.
  */
 type Newcomers = readonly (readonly Newcomer[])[];
 
@@ -31,6 +35,8 @@ export interface Cast {
     ranged: readonly [Monster, ...Monster[]];
     /** Those that only help the others. */
     support: readonly Monster[];
+    /** Those of them of whom a pack has one unit at most, if there are any. */
+    alone?: readonly Monster[];
 }
 
 const isFilled = <T>(list: readonly T[]): list is readonly [T, ...T[]] => list.length > 0;
@@ -45,7 +51,7 @@ function choose<T>(list: readonly T[], count: number): T[][] {
 
 /** Whether someone shows up at this level who isn't in any rift below. */
 export const isAnyoneNew = (newcomers: Newcomers, level: number): boolean =>
-    level <= newcomers.length;
+    (newcomers[level - 1]?.length ?? 0) > 0;
 
 /** Every cast that a rift of this level can have. Where someone is new, they are always among them. */
 export function getCasts(newcomers: Newcomers, level: number): Cast[] {
@@ -59,11 +65,13 @@ export function getCasts(newcomers: Newcomers, level: number): Cast[] {
             chosen.filter(({ role }) => role === wanted).map(({ kind }) => kind);
         const [melee, ranged, support] = [kindsOf('melee'), kindsOf('ranged'), kindsOf('support')];
         const hasNews =
-            !latest || chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
+            !latest?.length ||
+            chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
         // Alone in front, the swarm would be in nearly every pack.
         const hasFighter = melee.some((kind) => kind !== 'swarmRat');
+        const alone = chosen.filter(({ isAlone }) => isAlone).map(({ kind }) => kind);
         return hasNews && hasFighter && isFilled(melee) && isFilled(ranged)
-            ? [{ melee, ranged, support }]
+            ? [{ melee, ranged, support, ...(alone.length > 0 && { alone }) }]
             : [];
     });
 }

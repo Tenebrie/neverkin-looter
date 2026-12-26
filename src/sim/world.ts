@@ -69,6 +69,11 @@ export interface World {
     /** How many rifts have closed since the server started. None yet, if missing. */
     riftsClosed?: number;
     /**
+     * The places that rifts were in since the server started, as keys into `Content.tilesets`, each once and the latest
+     * last. Replaced, never changed. None yet, if missing.
+     */
+    riftPlaces?: readonly string[];
+    /**
      * What each player has in the town, see `Actor.account`. Replaced, never changed. Clients only hear
      * about their own. None yet, if missing.
      */
@@ -173,6 +178,8 @@ export interface Actor extends Entity {
      */
     ridesOn?: number;
     fromMount?: StatLine;
+    /** Who has picked it up and takes it along, by id, see `carrying.ts`. */
+    carriedBy?: number;
     /** The body that a player of a class has, as a key into `Content.bodies`. */
     body?: string;
     /** That of a player of a class. */
@@ -257,6 +264,8 @@ export interface Traits {
     id?: number;
     /** See `Actor.unit`. */
     unit?: { id: number; size: number };
+    /** Which way it looks at first, as `Actor.facing`. Towards the camera, if missing. */
+    facing?: number;
     name?: string | undefined;
     /** Those of a player of a class. The usual body and female, if missing. */
     body?: string | undefined;
@@ -293,7 +302,7 @@ export function spawnActor(
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label, unit, id, name, dressedAs, ...traits }: Traits = {},
+    { buffs = {}, label, unit, facing = Math.PI / 2, id, name, dressedAs, ...traits }: Traits = {},
 ): Actor {
     const identity = createIdentity(content, kind, traits);
     const { stats, body, wears = [] } = getActorDef(content, identity);
@@ -302,7 +311,7 @@ export function spawnActor(
         id: id ?? world.nextId++,
         ...identity,
         position: { ...position },
-        facing: Math.PI / 2,
+        facing,
         health: 0,
         ...createFreshFields(),
         // Only those who can land critical hits need luck.

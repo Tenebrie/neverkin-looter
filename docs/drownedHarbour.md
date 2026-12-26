@@ -31,7 +31,7 @@ more of it the further from the entrance.
 | Lamps on the way to the boss   | amber                                                              |
 | Lamps on the way to side rooms | blue                                                               |
 
-Players read the way from these two lamp colours, so nothing else shines amber or blue.
+Players read the way from these two lamp colours, so nothing else here shines amber or blue. Other places have colours of their own.
 
 **A fight is always readable.** The ground stays calm: low contrast, no clutter in the middle of a room.
 Detail belongs on walls, in corners and along edges.

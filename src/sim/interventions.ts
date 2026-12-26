@@ -206,16 +206,16 @@ export function createInterventions(
             return changing.length;
         },
 
-        /** Opens a rift at a level, in place of any other, and takes someone in. */
-        openRift(actor: Actor, level: number): void {
-            rifts.replace(level);
+        /** Opens a rift at a level, in place of any other, and takes someone in. It is in this place, or in any. */
+        openRift(actor: Actor, level: number, place?: string): void {
+            rifts.replace(level, place);
             rifts.enter(actor);
         },
 
-        /** Takes someone to the boss of the open rift. Returns false if there is none. */
+        /** Takes someone to the boss of the open rift, or to its end if it has none. Returns false without a rift. */
         sendToBoss(actor: Actor): boolean {
             const { rift } = world;
-            const home = rifts.getBossHome();
+            const home = rifts.getEnd();
             if (!rift || !home) return false;
             const radius = getRadius(content, actor);
             // Towards the entrance as one walks, so into the room rather than behind the boss.

@@ -39,6 +39,13 @@ export function createSkillPrediction(
                 tie: ignore,
                 untie: ignore,
             },
+            lay: ignore,
+            carrying: {
+                canPickUp: () => false,
+                pickUp: ignore,
+                passengersOf: () => [],
+                putDown: ignore,
+            },
         },
         (error) => console.error('A skill failed:', error),
     );

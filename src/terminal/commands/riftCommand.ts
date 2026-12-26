@@ -1,5 +1,5 @@
 import { getOpenRiftLevel } from '../../sim/rift.ts';
-import { number } from '../argumentTypes.ts';
+import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
 
@@ -9,8 +9,9 @@ export const riftCommand = defineWorldCommand({
     details: [
         'The level is the highest that is open, if left out. Others can be opened all the same.',
         'Whoever was in the old rift goes home.',
+        'With --in, it is in that place, also in one that is unfinished. Otherwise it is in any other than the last.',
     ],
-    examples: ['rift 3'],
+    examples: ['rift 3', 'rift --in drownedHarbour'],
     args: {
         level: optional(
             number({
@@ -20,10 +21,16 @@ export const riftCommand = defineWorldCommand({
             }),
         ),
     },
-    run({ content, world, player, simulation: { interventions } }, { level }) {
+    flags: {
+        in: oneOf('place', ({ content }) =>
+            Object.keys(content.tilesets ?? {}).map((value) => ({ value })),
+        ),
+    },
+    run({ content, world, player, simulation: { interventions } }, { level, in: place }) {
         if (!content.rift) throw new CommandError('This game has no rifts');
         const opened = level ?? getOpenRiftLevel(content, world);
-        interventions.openRift(player, opened);
-        return `You are in a new rift of level ${opened}`;
+        interventions.openRift(player, opened, place);
+        const where = place === undefined ? '' : ` in ${place}`;
+        return `You are in a new rift of level ${opened}${where}`;
     },
 });

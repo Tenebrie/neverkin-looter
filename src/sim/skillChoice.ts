@@ -21,20 +21,27 @@ export const isOpenSlot = (slot: SkillSlot): slot is OpenSlot =>
 
 /** Every skill that someone can put in a slot, each once, whichever variation they would get. */
 export function listChoosableSkills(content: Content, actor: Wielder): SkillName[] {
-    const { skills, secondary, dodge } = getActorDef(content, actor);
-    return [...new Set([...skills, secondary, dodge])].filter((skill) => skill !== undefined);
+    const { skills, secondary, dodge, otherDodges = [] } = getActorDef(content, actor);
+    const all = [...skills, secondary, dodge, ...otherDodges];
+    return [...new Set(all)].filter((skill) => skill !== undefined);
 }
 
-/** What is left of a choice once everything is gone that its owner can't have, such as twice the same. */
+/**
+ * What is left of a choice once everything is gone that its owner can't have, such as twice the same. In place of a
+ * dodge that they don't have, they get their body's, so that nobody is left without one.
+ */
 export function fitSkillChoice(
     content: Content,
     actor: Wielder,
     choice: Readonly<Record<string, SkillName>>,
 ): SkillChoice {
     const left = new Set(listChoosableSkills(content, actor));
+    const { dodge } = getActorDef(content, actor);
+    const isLost = choice.dodge !== undefined && !left.has(choice.dodge);
+    const fitting = isLost && dodge !== undefined ? { ...choice, dodge } : choice;
     return Object.fromEntries(
         OPEN_SLOTS.flatMap((slot) => {
-            const skill = Object.hasOwn(choice, slot) ? choice[slot] : undefined;
+            const skill = Object.hasOwn(fitting, slot) ? fitting[slot] : undefined;
             return skill !== undefined && left.delete(skill) ? [[slot, skill]] : [];
         }),
     );
@@ -50,9 +57,10 @@ export function applySkillChoice(
     choice: SkillChoice | undefined,
 ): void {
     if (!choice || getFormName(content, actor) !== undefined) return;
-    const fitting = fitSkillChoice(content, actor, choice);
-    if (Object.keys(choice).length > 0 && Object.keys(fitting).length === 0) return;
-    actor.chosenSkills = fitting;
+    const has = listChoosableSkills(content, actor);
+    const chosen = Object.values(choice);
+    if (chosen.length > 0 && !chosen.some((skill) => has.includes(skill))) return;
+    actor.chosenSkills = fitSkillChoice(content, actor, choice);
 }
 
 /** What someone has in their slots now. */

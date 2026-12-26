@@ -20,6 +20,7 @@ import { setAccount } from '../sim/accounts.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { getFormName } from '../sim/forms.ts';
+import { findCarrier, followCarrier } from '../sim/carrying.ts';
 import { findMount, followMount } from '../sim/riding.ts';
 import { isEvading } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
@@ -209,6 +210,11 @@ export function createSession(
     let incoming: Incoming[] = [];
     /** Hits on us that we already showed, because we judged them ourselves. */
     const shownHits = new Set<number>();
+    /**
+     * Who picked us up, by what we have seen and the server may not know yet, and the input that tells it. From
+     * then on the server says whether we are carried.
+     */
+    let picked: { by: number; seq: number } | undefined;
     /** How far from our player we draw it, to hide corrections. */
     const offset: Vec2 = { x: 0, y: 0 };
     /** Reports the server hasn't answered yet, in the order they were sent. */
@@ -238,6 +244,7 @@ export function createSession(
     const act = (actor: Actor, input: ActorInput, onExecute: OnExecute) => {
         applySkillChoice(content, actor, input.skillChoice);
         if (actor.health <= 0) return;
+        followCarrier(world.actors, actor);
         followMount(content, world.actors, actor);
         controlActor(actor, input, content, groundFor(world), onExecute);
         // As on the server, after moving.
@@ -256,12 +263,17 @@ export function createSession(
         const judged = incoming;
         incoming = [];
         if (actor.health <= 0) return [];
-        return judged.map(({ hitId, source, target, amount, damageType, area }) => {
+        return judged.map(({ hitId, source, target, amount, damageType, area, picksUp }) => {
             const { radius } = getActorDef(content, actor);
             const ground = groundFor(world);
             if (!isEvading(content, actor) && isWithin(ground, area, actor.position, radius)) {
                 shownHits.add(hitId);
                 ownEvents.push({ type: 'hit', source, target, amount, damageType, hitId });
+                if (picksUp && actor.ridesOn === undefined && actor.carriedBy === undefined) {
+                    actor.carriedBy = source;
+                    // With the next input goes what we judge now.
+                    picked = { by: source, seq: seq + 1 };
+                }
             }
             return { hitId, position: { ...actor.position } };
         });
@@ -310,6 +322,9 @@ export function createSession(
             if (event.type === 'hit' && isOwn(event.source)) measure('hitsConfirmed', 1);
         }
         unconfirmed = unconfirmed.filter((sent) => sent.seq > snapshot.ack);
+        if (picked && snapshot.ack >= picked.seq) picked = undefined;
+        if (picked) own.carriedBy ??= picked.by;
+        followCarrier(world.actors, own);
         followMount(content, world.actors, own);
         for (const { input } of unconfirmed) act(own, input, () => {});
         applySkillChoice(content, own, unsentChoice);
@@ -555,16 +570,18 @@ export function createSession(
                     actors.push({ ...own, position, action });
                 }
             }
-            // On screen, riders are where their mount is, which for ours or on ours is another moment.
-            for (const [index, actor] of actors.entries()) {
-                const mount = findMount(actors, actor);
-                if (!mount) continue;
-                actors[index] = { ...actor, position: { ...mount.position } };
-                if (!player || actor.id !== playerId) continue;
-                // From there on, once they hop off.
-                offset.x = mount.position.x - player.position.x;
-                offset.y = mount.position.y - player.position.y;
-            }
+            // On screen, those who are carried are where their carrier is, and then riders where their mount is, which
+            // for ours or on ours is another moment.
+            for (const findBearer of [findCarrier, findMount])
+                for (const [index, actor] of actors.entries()) {
+                    const bearer = findBearer(actors, actor);
+                    if (!bearer) continue;
+                    actors[index] = { ...actor, position: { ...bearer.position } };
+                    if (!player || actor.id !== playerId) continue;
+                    // From there on, once they are on their own feet.
+                    offset.x = bearer.position.x - player.position.x;
+                    offset.y = bearer.position.y - player.position.y;
+                }
             const { plainEntities, drops, ties } = timeline.scene;
             // What we have just picked up is gone at once.
             const left = new Set(world.drops.map(({ id }) => id));

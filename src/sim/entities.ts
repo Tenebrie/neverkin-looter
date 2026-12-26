@@ -5,6 +5,7 @@ import type { Item, ItemDef } from './items.ts';
 import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
 import type { Rift } from './rift.ts';
+import type { TreatDef } from './treats.ts';
 import type { EntityVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
@@ -161,9 +162,13 @@ export interface AnyEntityDef {
 export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
     /** What it sounds like to use it, if anything. */
-    sound?: 'chest';
+    sound?: 'chest' | 'tin';
+    /** Something that lies there for whoever comes into its `reach` first, see `treats.ts`. */
+    treat?: TreatDef;
     /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
+    /** See `PropDef.isTall`. */
+    isTall?: boolean;
 }
 
 /** Everything about a kind of prop. */
@@ -174,7 +179,10 @@ export interface PropDef {
      * along x and y as the model was made. It follows the turn of the model and of the prop.
      */
     solid?: number | Readonly<{ width: number; depth: number }>;
-    /** Nobody can leap over its solid part, and it stops attacks, such as a wall. */
+    /**
+     * Nobody can leap over its solid part, and it stops attacks, such as a wall. For whatever is taller than a person,
+     * which a test checks. Everything else can be leapt over.
+     */
     isTall?: boolean;
     /**
      * Drawn a little beside its place where its model would reach into the walls of a dungeon. Only

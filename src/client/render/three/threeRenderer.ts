@@ -243,6 +243,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 ghost,
                 worn = [],
                 dress,
+                state,
                 outline: outlineColor,
                 ridesOn,
             } of inOrder) {
@@ -297,7 +298,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     outlined = { body: model.body, color: outlineColor };
                 model.sit?.(seat);
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose, health, dress);
+                if (!still) model.sway?.(clock, step, flash, pose, health, dress, state);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

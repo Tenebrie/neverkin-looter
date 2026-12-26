@@ -1,7 +1,7 @@
 import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
-import type { Fan } from './area.ts';
+import type { AreaShape, Fan } from './area.ts';
 import type { AffixDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
@@ -517,12 +517,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     outlivesUser?: boolean;
 }
 
-/** A slice of a circle in front of the user. */
-export interface SkillArea {
-    range: number;
-    /** The full angle of the slice, in radians. */
-    arc: number;
-}
+/** In front of the user: a slice of a circle, or a lane, which shows as one while it is warned of. */
+export type SkillArea = AreaShape;
 
 /** Keeps adding one kind of actor along the room's edges. */
 export interface SpawnerDef {

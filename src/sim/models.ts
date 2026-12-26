@@ -35,6 +35,10 @@ export interface PlainActorModel extends ActorModelBase {
         | 'dryadMan'
         | 'dryadEnby'
         | 'honse'
+        | 'browser'
+        | 'stray'
+        | 'floorModel'
+        | 'vendling'
         | 'brute'
         | 'mender'
         | 'dockworker'
@@ -79,7 +83,7 @@ interface StillModelBase extends Model {
 
 /** Built by the renderer from simple shapes. */
 export interface DrawnModel extends StillModelBase {
-    name: 'portal' | 'statue';
+    name: 'portal' | 'statue' | 'tin';
 }
 
 /**

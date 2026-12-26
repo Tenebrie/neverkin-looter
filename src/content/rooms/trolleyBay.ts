@@ -9,7 +9,7 @@ export const trolleyBay = defineRoom({
     plan: [
         '########++########',
         '#c..............c#',
-        '+.......1........+',
+        '+....W..1........+',
         '+................+',
         '#.TTTTTU..TTTTTU.#',
         '#................#',
@@ -18,12 +18,14 @@ export const trolleyBay = defineRoom({
         '#................#',
         '#.TTTTTU..TTTTTU.#',
         '+................+',
-        '+.......4........+',
+        '+.......4..L.....+',
         '#c..............c#',
         '########++########',
     ],
     pieces: {
+        L: { prop: 'mannequinLonging', fills: 'spot', turn: 'end' },
         T: { prop: 'parkedTrolleys', fills: 'cell' },
         U: { prop: 'parkedTrolleysEnd', fills: 'cell' },
+        W: { prop: 'mannequinWaiting', fills: 'spot', turn: 'end' },
     },
 });

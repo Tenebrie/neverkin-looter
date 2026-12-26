@@ -71,7 +71,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   migration.
 - **A leap knows where it lands before it sets off.** `carries: { by: 'leap' }` asks `landing.ts` for the closest
   spot with room, passes over what is solid on the way there, and keeps the spot free, as monsters step out
-  of it. Nothing can be leapt over that is wide or has `isTall`, so mark houses, stalls and walls with it. Water isn't leapt over either.
+  of it. Whatever is low can be leapt over, however wide: whoever would come down on it lands before or behind it. Only `isTall` stops a
+  leap, and walls and water. It is for what is taller than a person, 2 m, and `lowThings.test.ts` measures the models of all props to
+  check that. As it stops attacks as well, something tall needs its `solid`, also where a room's plan keeps people out already.
 - **Speeding up and braking are two numbers,** as turning should stay crisp while setting off is soft. Bodies
   have their own, and `game acceleration` and `game braking` try others. They belong to the world rather than to
   `tune`, because the server and the prediction of every client have to move players the same way.
@@ -157,12 +159,16 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   names a place. `Rift.tileset` keeps which one it is.
 - **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
   that were seen. It isn't saved, so after a restart the first rifts show every place again. A place without
-  monsters comes up only when someone asks for it, as with `rift --in wetfield`.
+  a boss comes up only when someone asks for it, as with `rift --in wetfield`.
 - **A rift has a boss or a way home,** as one union, `RiftEnd`. Without a boss the way home is open from the start, and the rift never counts
   as completed.
 - **Rooms may have rules, which are data of their place:** `'once'` on the way, `{ at: 3 }` as the fourth, `'beside'` only as a side room, or
   `'alwaysBeside'` once in every rift. The walk still never tries anything again: it keeps what it has promised in
   mind, and takes no other room once only those fit. `listMissingRooms` says if a place has promised too much for its length.
+- **Every place is worth as much,** in experience and chests. One with fewer rooms says for how many it has fights and chests (`fights` and `sides`
+  of its `layout`), and they share them. `wetfieldResidents.test.ts` compares it with the harbour.
+- **What rolls ends at whatever stops a body,** see `findRollEnd` in `movement.ts`, while what flies ends at walls only. The warning of a dash
+  along a lane goes by it too, so it never promises more than what comes.
 - **Water is a kind of cell,** `~`, or `,` where something stands in it. Nobody walks or leaps over it, and everything flies and sees
   over it. So whoever thinks has two questions, a way and a line: monsters shoot across, and walk around for anything closer.
 - **Props of a room can look to the end of the rift,** `turn: 'end'`, or come once more for every player, `perPlayer`. Rooms know nothing
@@ -331,6 +337,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
+- **An area is a slice of a circle or a lane,** see `area.ts`. A skill asks for a lane by giving its area a `width` rather than an
+  `arc`, and gets the warning, the hits and the verdicts of one. The warning ends at walls and tall things, but not at low ones, which
+  only stop whoever rolls.
+- **A dash can take someone along,** see `carrying.ts`. Who carries whom is only in `Actor.carriedBy`. It ends once the carrier no longer dashes,
+  which is worked out every tick, so nobody has to let go. Whoever is carried uses skills as ever, and any that moves its user gets
+  them out. Clients foresee both, and draw them where their carrier is shown. As they lag behind that carrier, a different place in
+  their verdicts is no disagreement.
+- **`ctx.runOver` asks each player once at a time whether a dash has hit them,** about all of the lane since they last answered. So a
+  fast one skips nobody, however late their answers are, and hits nobody twice.
+- **Treats lie there for whoever gets to them first,** see `treats.ts`. An entity with a `treat` draws the closest of those who want
+  it, before their own `think`. At the end of a tick one of those who touch it gets it, players before monsters.
+- **What stands in the way is a buff,** see `obstacles.ts`. Whoever is in the way and whoever runs into them know only that, not each other.
+- **A buff can put a body into another state,** `BuffVfx.body`, such as emptied or toppled. What that looks like is up to each model.
 - **Enemies take turns to attack, through an auction,** see `auction.ts`. An experiment on `enemy-auction`. Each player has an
   allowance of damage that enemies may offer per second. It grows with the crowd up to a limit, and starts empty. Those who could
   attack within a second bid with how long they have waited and how well they stand, and one is drawn at random. An attack may
@@ -671,8 +690,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **What nobody can see isn't drawn, nor does it move.** `sight.ts` tells whether the camera sees something that
   stands still, or its shadow. The shadow map takes in the whole town, so without this everyone in it would be
   drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
-- **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
-  side rooms. Other lights in a rift must not look like either.
+- **Lamps show the way, for now,** in colours that each place chooses: one for where the way to the boss goes on, and one for side rooms.
+  They differ in brightness or shape too. Other lights of that place must look like neither, and none like danger or the Bloom.
 - **How a rift looks is a tileset, which is data:** its walls and how likely each is, its ground, and which props
   stand around. It is in the file of its place. Every client chooses the walls itself, from the dungeon alone, and
   merges them area by area over several frames.

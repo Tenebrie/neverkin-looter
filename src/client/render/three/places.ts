@@ -444,10 +444,10 @@ export function createPlaces(
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
                 const { air } = tilesets[next?.tileset ?? ''] ?? {};
-                main.color.set(air?.lamp ?? riftColor.value);
-                main.intensity = riftMain.value;
-                ambient.intensity = riftAmbient.value;
-                ambient.color.set(air?.ambient ?? ambientColor.value);
+                main.color.set(air?.lamp.color ?? riftColor.value);
+                main.intensity = riftMain.value * (air?.lamp.strength ?? 1);
+                ambient.intensity = riftAmbient.value * (air?.ambient.strength ?? 1);
+                ambient.color.set(air?.ambient.color ?? ambientColor.value);
             } else {
                 aim(MOON.from, MOON.to, MOON.angle);
                 main.color.set(townColor.value);

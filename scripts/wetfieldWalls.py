@@ -34,6 +34,10 @@ MINT, MINT_CORE = 0x4FF0B8, 0xC8FFE8
 
 # How much lighter than their colours above the pieces are painted, because the rift is a dark place.
 LIFT = 1.2
+# How far the light of a tube reaches on the wall behind it, and in how many steps to each side it is made.
+HALO, HALO_STEPS = 0.34, 3
+# How dark the wall is there, as its slabs are shaded where they meet and a strip in front of them isn't.
+SHADED = 0.9
 
 
 def paint(piece, part, at, normal, color, middle):
@@ -149,27 +153,45 @@ def add_body(piece, width, coping, back=SEAM, joints=(), front=True, below=ROSE)
     piece.add(panel(-half, BELOW, half, 0, 0.0), below[2], vary=0)
 
 
-def add_tube(piece, points, color, core, z=0.0, radius=0.032, glow=2.6, halo=True):
-    """A bent neon tube through points in front of a wall, with sockets at its ends and its light on the wall behind."""
+def add_tube(piece, points, color, core, z=0.0, radius=0.032, glow=2.6, halo=None):
+    """A bent neon tube through points in front of a wall, with sockets at its ends and its light on
+    the wall behind, whose colour is `halo`."""
     path = [(x, y, z + 0.09) for x, y in points]
     piece.add(line(path, radius, 5), core, glow=glow, info={"clean": True})
     for x, y in (points[0], points[-1]):
         piece.add(box(0.1, 0.1, 0.12, chamfer=0), STEEL, at=(x, y, z + 0.06), vary=0)
-    if not halo:
+    if halo is None:
         return
-    for reach, value in ((0.2, 0.5), (0.1, 1.0)):
-        rows = []
-        flat = [Vector((x, y, 0)) for x, y in points]
-        bm = bmesh.new()
-        for i, point in enumerate(flat):
-            along = (flat[min(i + 1, len(flat) - 1)] - flat[max(i - 1, 0)]).normalized()
-            across = Vector((-along.y, along.x, 0)) * reach
-            out = along * (reach * 0.6) * (1 if i == len(flat) - 1 else -1 if i == 0 else 0)
-            lift = Vector((0, 0, z + 0.004 + (0.004 if reach < 0.15 else 0)))
-            rows.append((bm.verts.new(point + out - across + lift), bm.verts.new(point + out + across + lift)))
-        for (a, b), (c, d) in zip(rows, rows[1:]):
+    # A strip along the tube, brightest in its middle and gone at its edges, over what is behind it.
+    flat = [Vector((x, y, 0)) for x, y in points]
+    ways = [(b - a).normalized() for a, b in zip(flat, flat[1:])]
+    flat = [flat[0] - ways[0] * HALO, *flat, flat[-1] + ways[-1] * HALO]
+    ways = [ways[0], ways[0], *ways, ways[-1], ways[-1]]
+    bm = bmesh.new()
+    left, rows = {}, []
+    for i, point in enumerate(flat):
+        before, after = ways[i], ways[i + 1]
+        along = (before + after).normalized()
+        # Wider in a bend, so that it is as wide on both sides of it.
+        wide = HALO / max(0.6, along.dot(after))
+        across = Vector((-along.y, along.x, 0)) * wide
+        row = []
+        for j in range(-HALO_STEPS, HALO_STEPS + 1):
+            aside = j / HALO_STEPS
+            at = point + across * aside + Vector((0, 0, z + 0.006))
+            row.append(bm.verts.new(at))
+            left[tuple(round(c, 3) for c in at)] = 0 if i in (0, len(flat) - 1) else (1 - abs(aside)) ** 2
+        rows.append(row)
+    for low, high in zip(rows, rows[1:]):
+        for (a, b), (c, d) in zip(zip(low, low[1:]), zip(high, high[1:])):
             bm.faces.new((a, c, d, b))
-        piece.add(bm, color, glow=value * 0.42, info={"clean": True})
+
+    def fade(at):
+        # Pieces that are moved keep their depth and nothing else, so only that is left out.
+        near = min(left, key=lambda one: (one[0] - at.x) ** 2 + (one[1] - at.y) ** 2)
+        return left[near], tuple(c * SHADED for c in halo)
+
+    piece.add(bm, color, glow=0.5, info={"fade": fade})
 
 
 # The walls.
@@ -286,7 +308,7 @@ def build_neon(name, colors, points, color, core, light_at):
         (i, 1 - j): value for (i, j), value in cuts.items()
     })
     # Before the slabs, not between them.
-    add_tube(piece, points, color, core, 0.012)
+    add_tube(piece, points, color, core, 0.012, halo=colors[0])
     piece.mark("light", light_at)
     add_ragged(piece, -2, 2, 0.0, 0.24, 0.03, 0.35)
     add_drips(piece, ((-1.63, 0.7, 0.24), (-1.38, 0.4, 0.16), (1.75, 0.45, 0.2)), COPING, 0.027)
@@ -347,7 +369,7 @@ def build_pool_edge_grown():
 def build_edge_neon(name, colors, color, core):
     piece = new_piece(name)
     add_edge(piece, 4, ((0.1, 0.0, 0.3, 1.0), (0.45, 1.0, 0.7, 0.0), (0.8, 0.0, 1.0, 0.8)), colors)
-    add_tube(piece, [(-1.75, -0.4), (1.75, -0.4)], color, core)
+    add_tube(piece, [(-1.75, -0.4), (1.75, -0.4)], color, core, halo=colors[0])
     piece.mark("light", (0, 0.4, 0.9))
     add_ragged(piece, -2, 2, BELOW, 0.34, 0.012, 0.35)
     return piece

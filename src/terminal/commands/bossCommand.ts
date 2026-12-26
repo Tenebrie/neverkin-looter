@@ -9,6 +9,6 @@ export const bossCommand = defineWorldCommand({
             throw new CommandError('No rift is open. Try: rift 1');
         return world.rift?.boss
             ? 'The boss is ahead'
-            : 'Nobody lives here, but the way home is ahead';
+            : 'There is no boss here, but the way home is ahead';
     },
 });

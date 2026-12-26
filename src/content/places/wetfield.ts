@@ -12,15 +12,15 @@ const kit = (file: string) => ({
 });
 
 /** Paler than the tubes themselves, so that rose and grey-green stay what they are in it. */
-const PINK = 0xffb4d4;
-const MINT = 0xb0f0da;
+const PINK = 0xffc6de;
+const MINT = 0xc2f0e0;
 
 /** What a tube shines on everything around it. */
 const neon = (color: number, intensity: number, range = 9) => ({ color, intensity, range });
 
 const LAMP_RANGE = 13;
-const lamp = (color: number, intensity: number) => ({
-    ...kit('signpost'),
+const lamp = (file: string, color: number, intensity: number) => ({
+    ...kit(file),
     color,
     tintsGlow: true,
     light: { color, intensity, range: LAMP_RANGE },
@@ -38,36 +38,49 @@ export const wetfieldProps = {
     columnPink: {
         isTall: true,
         solid: PILLAR,
-        model: { ...kit('columnPink'), light: neon(PINK, 17, 10) },
+        model: { ...kit('columnPink'), light: neon(PINK, 11, 10) },
     },
     columnMint: {
         isTall: true,
         solid: PILLAR,
-        model: { ...kit('columnMint'), light: neon(MINT, 14, 10) },
+        model: { ...kit('columnMint'), light: neon(MINT, 9, 10) },
     },
-    /** Stand where the way to the boss goes on, and where a side room is, in the colours of every place. */
-    signpostAmber: { model: lamp(0xffc930, 55) },
-    signpostBlue: { model: lamp(0x2f86ff, 70) },
+    /** Stand where the way to the boss goes on. */
+    signpostWay: { model: lamp('signpostWay', 0xffe45a, 55) },
+    /** Stand where a side room is. Darker, lower and of another shape, for whoever doesn't see their colours. */
+    signpostSide: { model: lamp('signpostSide', 0x8a5cff, 48) },
     fallenBags: corner('fallenBags'),
     fallenPalm: corner('fallenPalm'),
     mannequinWaiting: mannequin('mannequinWaiting'),
     mannequinListening: mannequin('mannequinListening'),
     mannequinLonging: mannequin('mannequinLonging'),
-    planter: { model: kit('planter') },
+    planter: { isTall: true, solid: 0.95, model: kit('planter') },
     clothesRack: { model: kit('clothesRack') },
     parkedTrolleys: { model: kit('parkedTrolleys') },
     parkedTrolleysEnd: { model: kit('parkedTrolleysEnd') },
     tableIsland: { model: kit('tableIsland') },
     counter: { model: kit('counter') },
     glassFront: { model: kit('glassFront') },
-    mallSign: { model: { ...kit('mallSign'), light: neon(PINK, 34, 11) } },
+    mallSign: {
+        isTall: true,
+        solid: { width: 7.9, depth: 1.9 },
+        model: { ...kit('mallSign'), light: neon(PINK, 34, 11) },
+    },
     escalator: { model: kit('escalator') },
     escalatorNarrow: { model: kit('escalatorNarrow') },
-    escalatorToNowhere: { model: kit('escalatorToNowhere') },
+    escalatorToNowhere: {
+        isTall: true,
+        solid: { width: 3.6, depth: 3.9 },
+        model: kit('escalatorToNowhere'),
+    },
     upsideDownPalm: { model: kit('upsideDownPalm') },
     moonlight: { model: { ...kit('moonlight'), color: 0xd6e0f4, light: neon(0xd6e0f4, 42, 10) } },
     /** Pale cream, as amber says where to go. */
-    teaWindow: { model: { ...kit('teaWindow'), light: neon(0xffe6c8, 46, 11) } },
+    teaWindow: {
+        isTall: true,
+        solid: { width: 7.9, depth: 1.9 },
+        model: { ...kit('teaWindow'), light: neon(0xffe6c8, 46, 11) },
+    },
     teaCupFirst: { model: kit('teaCupFirst') },
     teaCupSecond: { model: kit('teaCupSecond') },
     teaCupThird: { model: kit('teaCupThird') },
@@ -77,7 +90,10 @@ export const wetfieldProps = {
 
 const tileset = {
     ambience: 'drownedMall',
-    air: { ambient: 0xb0a9b2, lamp: 0xe2d6d8 },
+    air: {
+        ambient: { color: 0xc9c2cc, strength: 2.6 },
+        lamp: { color: 0xe6dedf, strength: 1.35 },
+    },
     walls: {
         pieces: [
             { file: 'wetfield/wallRose', weight: 10 },
@@ -87,11 +103,11 @@ const tileset = {
             { file: 'wetfield/wallShop', weight: 16, cells: 2, apart: 7, facesCamera: true },
             {
                 ...{ file: 'wetfield/wallNeonPink', weight: 9, cells: 2, apart: 30 },
-                ...{ facesCamera: true, light: neon(PINK, 24, 10) },
+                ...{ facesCamera: true, light: neon(PINK, 16, 10) },
             },
             {
                 ...{ file: 'wetfield/wallNeonMint', weight: 9, cells: 2, apart: 30 },
-                ...{ facesCamera: true, light: neon(MINT, 19, 10) },
+                ...{ facesCamera: true, light: neon(MINT, 12, 10) },
             },
         ],
         repeat: 0.35,
@@ -100,7 +116,7 @@ const tileset = {
     },
     ground: {
         surface: 'stone',
-        slabs: { width: 2, depth: 2, colors: [0x7d6b6b, 0x65746e], stagger: 0 },
+        slabs: { width: 2, depth: 2, colors: [0x7b7072, 0x6b706e], stagger: 0 },
         cuts: { share: 0.22, contrast: 0.22 },
         shards: { width: 5.5, contrast: 0.42 },
         border: { color: 0x534e50, width: 1 },
@@ -116,11 +132,11 @@ const tileset = {
                 { file: 'wetfield/poolEdgeGrown', weight: 5, inRow: 1 },
                 {
                     ...{ file: 'wetfield/poolNeonPink', weight: 10, cells: 2, apart: 13 },
-                    light: neon(PINK, 15, 9),
+                    light: neon(PINK, 10, 9),
                 },
                 {
                     ...{ file: 'wetfield/poolNeonMint', weight: 10, cells: 2, apart: 13 },
-                    light: neon(MINT, 12, 9),
+                    light: neon(MINT, 8, 9),
                 },
             ],
             repeat: 0.2,
@@ -129,8 +145,8 @@ const tileset = {
     },
     props: {
         pillars: ['columnPink', 'columnMint'],
-        wayLamp: 'signpostAmber',
-        sideLamp: 'signpostBlue',
+        wayLamp: 'signpostWay',
+        sideLamp: 'signpostSide',
         growth: 'bloomGrowth',
         corners: ['fallenBags', 'fallenPalm'],
     },
@@ -149,7 +165,15 @@ export const wetfield = {
         { drawn: rooms.boutique, weight: 1, rule: 'beside' },
         { drawn: rooms.teaWindow, weight: 1, rule: 'alwaysBeside' },
     ],
-    layout: { path: 7, branches: [2, 4], loops: 0, fights: 8, room: [6, 9], end: 11 },
+    layout: {
+        path: 7,
+        branches: [3, 5],
+        loops: 0,
+        fights: 9,
+        sides: [3, 6],
+        room: [6, 9],
+        end: 11,
+    },
     pieces: [
         ...(['Waiting', 'Listening', 'Longing'] as const).map(
             (pose) =>
@@ -209,5 +233,18 @@ export const wetfield = {
         },
         { name: 'Tea window', columns: 4, rows: 1, piece: { prop: 'teaWindow', fills: 'block' } },
     ],
-    monsters: 'none',
+    // It has no boss yet, so one only gets here by asking.
+    monsters: [
+        [
+            {
+                ...{ kind: 'browser', role: 'melee' },
+                standsAmong: ['mannequinWaiting', 'mannequinListening', 'mannequinLonging'],
+            },
+            { kind: 'vendling', role: 'ranged' },
+        ],
+        // Two lanes should rarely cross.
+        [{ kind: 'stray', role: 'melee', isAlone: true }],
+        [],
+        [{ kind: 'floorModel', role: 'melee' }],
+    ],
 } as const satisfies PlaceDef;

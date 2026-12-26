@@ -128,6 +128,7 @@ const cases = Object.keys(all.skills).flatMap((skill) =>
 const HARMLESS: readonly string[] = [
     ...['charge', 'dodgeRoll', 'glideBack', 'glissade', 'houseOfCards', 'leap', 'recall', 'relief'],
     ...[
+        'refreshments',
         'sapflow',
         'shieldFriends',
         'splitApart',

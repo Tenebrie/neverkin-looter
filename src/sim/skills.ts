@@ -220,6 +220,12 @@ export function hasNeeds(content: Content, actor: Actor, skill: SkillName): bool
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
 }
 
+/** What someone without input goes by: the first of their skills that they have what it takes for, ready or not. */
+export function getMainSkill(content: Content, actor: Actor): SkillName | undefined {
+    const { skills } = getActorDef(content, actor);
+    return skills.find((name) => hasNeeds(content, actor, name)) ?? skills[0];
+}
+
 /** How close a skill's user is to having what it takes, from 0 to 1. */
 export function getReadiness(content: Content, actor: Actor, skill: SkillName): number {
     const def = getSkillDef(content, skill);

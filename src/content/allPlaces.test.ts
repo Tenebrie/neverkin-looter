@@ -27,7 +27,7 @@ describe.each(Object.entries<PlaceDef>(places))('the place %s', (name, place) =>
             const drawn = { plan, at: { column: 0, row: 0 }, space: 26 };
             const { groups } = getRoom(plan);
             const { monsters = [], dungeon } = generateRoomIn(createRng(3), name, drawn, 4) ?? {};
-            expect(monsters.length > 0).toBe(groups.length > 0 && place.monsters !== 'none');
+            expect(monsters.length > 0).toBe(groups.length > 0);
             for (const { position } of monsters)
                 expect(dungeon && isOpen(dungeon, position)).toBe(true);
         }

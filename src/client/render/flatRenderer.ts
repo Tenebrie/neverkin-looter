@@ -51,7 +51,7 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
     if (effect.flights?.every(({ ended }) => ended)) return;
     context.fillStyle = context.strokeStyle = css(theme.main);
     context.beginPath();
-    if ((style === 'orb' || style === 'card') && origin) {
+    if ((style === 'orb' || style === 'card' || style === 'tin') && origin) {
         const x = origin.x + (position.x - origin.x) * progress;
         const y = origin.y + (position.y - origin.y) * progress;
         context.globalAlpha = 1;
@@ -207,9 +207,17 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.fill();
             }
 
-            for (const { position, facing, radius, arc, color, opacity } of view.areas) {
+            for (const { position, facing, radius, arc, width, color, opacity } of view.areas) {
                 context.globalAlpha = opacity;
                 context.fillStyle = css(color);
+                if (width !== undefined) {
+                    context.save();
+                    context.translate(position.x, position.y);
+                    context.rotate(facing);
+                    context.fillRect(0, -width / 2, radius, width);
+                    context.restore();
+                    continue;
+                }
                 context.beginPath();
                 context.moveTo(position.x, position.y);
                 context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);

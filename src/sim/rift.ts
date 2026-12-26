@@ -14,6 +14,7 @@ import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './e
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
+import { letGo } from './carrying.ts';
 import { dismount, findRiders } from './riding.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
@@ -209,6 +210,7 @@ export function createRifts(
         // Whatever was about to hit them is far away now.
         combat.forget(actor.id);
         stopCarrying(actor);
+        letGo(actor);
         actor.position = { ...to };
         actor.velocity = { x: 0, y: 0 };
         getUsedTo(actor);

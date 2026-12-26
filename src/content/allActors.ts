@@ -1,4 +1,5 @@
 import type { ActorDef } from '../sim/api.ts';
+import { browser } from './actors/browser.ts';
 import { brute } from './actors/brute.ts';
 import { emberSpitter } from './actors/emberSpitter.ts';
 import { fools } from './actors/fools.ts';
@@ -11,6 +12,9 @@ import { quillRat } from './actors/quillRat.ts';
 import { rimeling } from './actors/rimeling.ts';
 import { runt } from './actors/runt.ts';
 import { spitter } from './actors/spitter.ts';
+import { vendling } from './actors/vendling.ts';
+import { floorModel } from './actors/floorModel.ts';
+import { stray } from './actors/stray.ts';
 import { swarmRat } from './actors/swarmRat.ts';
 import { targetDummy } from './actors/targetDummy.ts';
 import { unhugged } from './actors/unhugged.ts';
@@ -28,6 +32,10 @@ export const actors = {
     brute,
     mender,
     unhugged,
+    browser,
+    stray,
+    floorModel,
+    vendling,
     targetDummy,
     practiceFriend,
     ...fools,

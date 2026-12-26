@@ -478,7 +478,8 @@ needs only number 3, and a stand-in for whoever is ranged. It shows whether the 
 ### Questions for the user
 
 1. **What is it called?** Wetfield, decided.
-2. **Is the story right?** The people got out, and the Bloom took the mannequins for people and gave the lost voice a body.
+2. **Is the story right?** Yes (2026-12-26). The people got out, and the Bloom took the mannequins for people and gave the lost voice a body.
 3. **May the diva take 90 s,** and does the song suit you: three instruments that fall silent one by one, and a bar of silence?
 4. **Should hitting on the beat give players anything?** I would say no at first: the beat tells them where to stand, and their skills stay theirs.
-5. **How does a rift become the mall?** By chance, by choice at the riftstone, or from a certain level on?
+5. **How does a rift become the mall?** By chance. The first rifts show every place once, and no place comes twice in a row
+   (2026-12-26).

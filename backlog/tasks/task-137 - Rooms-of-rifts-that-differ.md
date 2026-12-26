@@ -50,5 +50,7 @@ Decided by the user (2026-12-26):
 - Loops may let players skip fights. The boss in the last room has to be fought.
 - Rooms are flat. A staircase could later fake a change of height, only for the eyes.
 
-Drawn rooms for the harbour are being built on the branch `rooms-in-rifts`.
+- Rifts take a place by chance. The first ones show every place once, three for now, and no place comes twice in a row.
+
+Walls are built and wait for the user to try them. Drawn rooms for the harbour are being built on the branch `rooms-in-rifts`.
 <!-- SECTION:DESCRIPTION:END -->

@@ -1,0 +1,227 @@
+// Measures what players deal, wear and survive at each level, for the number workshop to show.
+// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>]
+//
+// Writes `src/numberWorkshop/measured.json`, which the page at /numbers draws next to the curve that the
+// game should follow. The same code always measures the same, so what changes in the file has changed in the
+// game. Takes about three quarters of a minute on all but two of the processor's cores.
+import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { content as gameContent } from '../src/content/gameContent.ts';
+import type { Build } from '../src/numberWorkshop/expectedCurve.ts';
+import { BUILD_NAMES } from '../src/numberWorkshop/expectedCurve.ts';
+import type {
+    MeasuredMonster,
+    MeasuredRift,
+    MeasuredStart,
+    Measurements,
+} from '../src/numberWorkshop/measurements.ts';
+import type { LifeAtLevel, LifeSetup } from '../src/numberWorkshop/measuring/measureLife.ts';
+import { HIGHEST_LEVEL, measureLife } from '../src/numberWorkshop/measuring/measureLife.ts';
+import { measureStart } from '../src/numberWorkshop/measuring/measureStart.ts';
+import { measureMonster } from '../src/numberWorkshop/measuring/monsterWorth.ts';
+import {
+    countsForNothing,
+    createPlainContent,
+} from '../src/numberWorkshop/measuring/plainContent.ts';
+import type { RiftSurvey } from '../src/numberWorkshop/measuring/riftHaul.ts';
+import { rollHaul, surveyRift } from '../src/numberWorkshop/measuring/riftHaul.ts';
+import { summariseLives } from '../src/numberWorkshop/measuring/summary.ts';
+import type { Rarity } from '../src/sim/affixes.ts';
+import { getRarity, isUnique, RARITIES } from '../src/sim/affixes.ts';
+import type { Content } from '../src/sim/content.ts';
+import { getItemDef } from '../src/sim/items.ts';
+import { getHighestLevel } from '../src/sim/levels.ts';
+import { HIGHEST_ITEM_LEVEL } from '../src/sim/monsterDrops.ts';
+import { createRng } from '../src/sim/rng.ts';
+import type { Host } from '../src/sim/simulation.ts';
+import { createWorld, spawnActor } from '../src/sim/world.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+const FILE = join(ROOT, 'src/numberWorkshop/measured.json');
+const RIFTS = 60;
+
+const host: Host = {
+    settle: () => setImmediate(),
+    onError(error) {
+        throw error;
+    },
+    onDisagreement(disagreement) {
+        throw new Error(`Unexpected disagreement: ${JSON.stringify(disagreement)}`);
+    },
+};
+const content: Content = createPlainContent(gameContent, HIGHEST_LEVEL + 1);
+
+type Job =
+    | ({ type: 'life' } & LifeSetup)
+    | { type: 'start'; kind: string }
+    | { type: 'monster'; kind: string };
+
+const runJob = (job: Job) => {
+    if (job.type === 'life') return measureLife(content, job, workerData as RiftSurvey[][], host);
+    if (job.type === 'start') return measureStart(content, job.kind, host);
+    return measureMonster(content, job.kind, 1, host);
+};
+
+/** Shares the jobs out between processor cores, and returns what they came to in the same order. */
+function runAll(jobs: readonly Job[], surveys: readonly RiftSurvey[][]): Promise<unknown[]> {
+    const results: unknown[] = [];
+    let next = 0;
+    let done = 0;
+    const { promise, resolve, reject } = Promise.withResolvers<unknown[]>();
+    const workers = Array.from(
+        { length: Math.min(jobs.length, Math.max(1, availableParallelism() - 2)) },
+        () => new Worker(new URL(import.meta.url), { workerData: surveys }),
+    );
+    const stop = () => void Promise.all(workers.map((worker) => worker.terminate()));
+    for (const worker of workers) {
+        let current = 0;
+        const giveNext = () => {
+            current = next++;
+            if (current < jobs.length) worker.postMessage(jobs[current]);
+        };
+        worker.on('message', (result) => {
+            results[current] = result;
+            if (++done === jobs.length) {
+                stop();
+                resolve(results);
+            } else giveNext();
+        });
+        worker.on('error', (error) => {
+            stop();
+            reject(error);
+        });
+        giveNext();
+    }
+    return promise;
+}
+
+async function measureRifts(): Promise<{ surveys: RiftSurvey[][]; rifts: MeasuredRift[] }> {
+    const finder = spawnActor(createWorld(1), content, 'player', { x: 0, y: 0 });
+    const surveys: RiftSurvey[][] = [];
+    const rifts: MeasuredRift[] = [];
+    for (let level = 1; level <= HIGHEST_ITEM_LEVEL; level++) {
+        const here: RiftSurvey[] = [];
+        for (let seed = 0; seed < RIFTS; seed++)
+            here.push(await surveyRift(content, level, seed, host));
+        surveys.push(here);
+        const rng = createRng(level);
+        const found = here.flatMap((survey) => rollHaul(content, survey, level, finder, rng));
+        const gear = found.filter(({ kind }) => !getItemDef(content, kind).memento);
+        const rarities = Object.keys(RARITIES) as Rarity[];
+        rifts.push({
+            level,
+            monsters: here.reduce((sum, { monsters }) => sum + monsters, 0) / RIFTS,
+            experience: here.reduce((sum, { experience }) => sum + experience, 0) / RIFTS,
+            items: Object.fromEntries(
+                rarities.map((rarity) => [
+                    rarity,
+                    gear.filter((item) => getRarity(item) === rarity).length / RIFTS,
+                ]),
+            ) as Record<Rarity, number>,
+            uniques: gear.filter(({ kind }) => isUnique(getItemDef(content, kind))).length / RIFTS,
+            mementos: (found.length - gear.length) / RIFTS,
+        });
+    }
+    return { surveys, rifts };
+}
+
+/** Everything that something wrote about is on one line, so that a change shows as the lines it is about. */
+function format(value: unknown, indent = ''): string {
+    const deeper = `${indent}    `;
+    const isRow = (one: unknown) =>
+        typeof one !== 'object' || one === null || ('level' in one && !('levels' in one));
+    if (Array.isArray(value) && value.every((one) => typeof one !== 'object'))
+        return JSON.stringify(value);
+    if (Array.isArray(value))
+        return `[\n${value.map((one) => deeper + (isRow(one) ? JSON.stringify(one) : format(one, deeper))).join(',\n')}\n${indent}]`;
+    if (typeof value !== 'object' || value === null) return JSON.stringify(value);
+    const lines = Object.entries(value).map(
+        ([name, one]) => `${deeper}${JSON.stringify(name)}: ${format(one, deeper)}`,
+    );
+    return `{\n${lines.join(',\n')}\n${indent}}`;
+}
+
+/** Three digits that count are enough to read, and more would only change all the time. */
+const round = (_: string, value: unknown) =>
+    typeof value === 'number' && !Number.isInteger(value) ? Number(value.toPrecision(3)) : value;
+
+async function main() {
+    const { values } = parseArgs({
+        options: {
+            lives: { type: 'string', default: '24' },
+            fighting: { type: 'string', default: '8' },
+        },
+    });
+    const [geared, fighting] = [Number(values.lives), Number(values.fighting)];
+    if (!(geared >= 1 && fighting >= 1 && fighting <= geared))
+        throw new Error('--lives has to be at least as many as --fighting, and both at least 1');
+    const started = performance.now();
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+
+    const { surveys, rifts } = await measureRifts();
+    const kinds = Object.keys(gameContent.classes);
+    const players = kinds.flatMap((kind) => BUILD_NAMES.map((build) => ({ kind, build })));
+    const monsters = Object.entries(gameContent.actors).filter(
+        ([, def]) => def.team === 'monsters' && def.skills.length > 0,
+    );
+    const lives = players.flatMap((who: { kind: string; build: Build }) =>
+        Array.from({ length: geared }, (_, index) => ({
+            ...{ type: 'life' as const, ...who, seed: index + 1 },
+            fights: index < fighting,
+        })),
+    );
+    // Those that take the longest first, so that no core is left with one at the end.
+    const jobs: Job[] = [
+        ...kinds.map((kind) => ({ type: 'start' as const, kind })),
+        ...lives.toSorted((a, b) => Number(b.fights) - Number(a.fights)),
+        ...monsters.map(([kind]) => ({ type: 'monster' as const, kind })),
+    ];
+    const results = await runAll(jobs, surveys);
+    const resultsOf = <T>(isIt: (job: Job) => boolean) =>
+        results.filter((_, index) => isIt(jobs[index]!)) as T[];
+
+    const measurements: Measurements = {
+        measured: {
+            on: new Date().toISOString().slice(0, 10),
+            commit: git('rev-parse', '--short', 'HEAD').trim(),
+            changed: git('status', '--porcelain', 'src/sim', 'src/content') !== '',
+        },
+        lives: { geared, fighting },
+        today: {
+            riftLevel: HIGHEST_ITEM_LEVEL,
+            playerLevel: getHighestLevel(gameContent.levels),
+            thresholds: gameContent.levels.thresholds,
+        },
+        starts: resultsOf<MeasuredStart>(({ type }) => type === 'start'),
+        players: players.map(({ kind, build }) =>
+            summariseLives(
+                { kind, build },
+                resultsOf<LifeAtLevel[]>(
+                    (job) => job.type === 'life' && job.kind === kind && job.build === build,
+                ),
+            ),
+        ),
+        rifts,
+        monsters: resultsOf<MeasuredMonster>(({ type }) => type === 'monster'),
+        notCounted: Object.values(content.affixes ?? {})
+            .filter((affix) => !affix.shelved && countsForNothing(affix))
+            .map(({ name }) => name),
+    };
+    writeFileSync(FILE, `${format(JSON.parse(JSON.stringify(measurements, round)))}\n`);
+    const seconds = Math.round((performance.now() - started) / 1000);
+    console.log(`Measured ${jobs.length} players and monsters in ${seconds} s: ${FILE}`);
+    console.log(
+        'See it at /numbers while the game runs, or with `numberworkshop` in its terminal.',
+    );
+}
+
+if (isMainThread) await main();
+else
+    parentPort?.on('message', (job: Job) => {
+        void runJob(job).then((result) => parentPort?.postMessage(result));
+    });

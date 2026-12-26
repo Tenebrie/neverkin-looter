@@ -1,0 +1,118 @@
+import { expect, it } from 'vitest';
+import { strictHost } from '../../../tests/support/host.ts';
+import { content as gameContent } from '../../content/gameContent.ts';
+import { defineAffix } from '../../sim/affixes.ts';
+import type { Content } from '../../sim/content.ts';
+import { definePlayerSkill } from '../../content/defineSkill.ts';
+import type { Item } from '../../sim/items.ts';
+import { getStats } from '../../sim/stats.ts';
+import { createWorld, spawnActor } from '../../sim/world.ts';
+import { runBasicFight } from './basicFight.ts';
+import { wearBest } from './gearedPlayer.ts';
+import { createPlainContent, flattenAffix } from './plainContent.ts';
+import { rollHaul, surveyRift } from './riftHaul.ts';
+import { createRng } from '../../sim/rng.ts';
+import { spreadOut } from './summary.ts';
+
+const content = createPlainContent(gameContent, 20);
+
+it('counts what only holds sometimes for half, on top of what always holds', () => {
+    const affix = defineAffix({
+        ...{ name: 'Moody', kind: 'suffix', family: 'mood', rollsOn: { head: 'any' } },
+        tiers: [{ level: 1, min: 10, max: 10 }],
+        stats: (value) => ({ armor: value }),
+        when: { text: '', holds: () => false, stats: (value) => ({ armor: value, haste: value }) },
+        against: { text: '', holds: () => false, stats: (value) => ({ might: value }) },
+    });
+    const flat = flattenAffix(affix);
+    expect(flat.stats?.(10, {})).toEqual({ armor: 15, haste: 5, might: 5 });
+    expect(flat.when).toBeUndefined();
+    expect(flat.against).toBeUndefined();
+});
+
+/** A class whose builder deals 10 and fills 2 of 10, and whose spender deals 20 and costs 2, a second each. */
+function createSimpleFight(): Content {
+    const createSkill = (name: string, damage: number) =>
+        definePlayerSkill({
+            ...{ name, description: () => '', icon: '', values: {} },
+            ...{ theme: { hot: 0, main: 0, deep: 0 }, vfx: {} },
+            ...{ windup: 0.5, recovery: 0.5, moveFactor: 1, area: { range: 9, arc: 1 } },
+            changeSelf: (self) => (damage > 10 ? self.take('charge', 2) : self.give('charge', 2)),
+            canUse: (self) => damage === 10 || self.stacksOf('charge') >= 2,
+            execute(ctx) {
+                for (const target of ctx.targets()) void ctx.damage(target, damage);
+            },
+        });
+    const { dancer } = content.classes ?? {};
+    if (!dancer) throw new Error('No class to start from');
+    return {
+        ...content,
+        skills: {
+            ...content.skills,
+            strike: createSkill('Strike', 10),
+            spend: createSkill('Spend', 20),
+        },
+        buffs: { ...content.buffs, charge: { maxStacks: 10 } },
+        classes: {
+            tester: {
+                ...dancer,
+                opensAt: {},
+                vessel: { style: 'sap', buffs: ['charge'], full: 10 },
+                ...{ wears: [], skills: ['strike'], secondary: 'spend' },
+            },
+        },
+    };
+}
+
+it('fills and spends in turns, and averages over whole rounds', async () => {
+    const simple = createSimpleFight();
+    const fight = (routine: 'builder' | 'spender' | 'both') => {
+        const setup = { kind: 'tester', level: 1, enemies: 1, seconds: 60, seed: 1 } as const;
+        return runBasicFight(simple, { ...setup, routine }, strictHost);
+    };
+    const [builder, spender, both] = [
+        await fight('builder'),
+        await fight('spender'),
+        await fight('both'),
+    ];
+    // Bleeding comes on top of what the skills say.
+    expect(spender.average / builder.average).toBeGreaterThan(1.8);
+    expect(spender.average / builder.average).toBeLessThan(2.4);
+    // Five of each make a round.
+    expect(both.building).toBeCloseTo(0.5, 1);
+    expect(both.average).toBeGreaterThan(builder.average * 1.3);
+    expect(both.average).toBeLessThan(spender.average * 0.9);
+    expect(both.bestSecond).toBeGreaterThanOrEqual(both.bestFive);
+});
+
+it('wears what is better for what someone wants, and leaves the rest', () => {
+    const dress = (build: 'attack' | 'spell') => {
+        const actor = spawnActor(createWorld(1), content, 'hexdealer', { x: 0, y: 0 });
+        const found: Item[] = [
+            { id: 900, kind: 'workGloves', level: 1 },
+            { id: 901, kind: 'galaGloves', level: 1 },
+        ].filter(({ kind }) => content.items?.[kind]);
+        const count = wearBest(content, actor, found, 1, build);
+        return { count, stats: getStats(content, actor), worn: actor.inventory?.worn.hands?.kind };
+    };
+    expect(dress('attack')).toMatchObject({ count: 1, worn: 'workGloves' });
+    expect(dress('attack').stats.attackDamage).toBeGreaterThan(2);
+});
+
+it('finds everything in a rift that drops something', async () => {
+    const survey = await surveyRift(content, 3, 1, strictHost);
+    expect(survey.monsters).toBeGreaterThan(20);
+    expect(survey.experience).toBeGreaterThan(300);
+    // The boss, and the chests of the side rooms.
+    expect(survey.drops.filter(({ rank }) => rank.each).length).toBeGreaterThan(1);
+    const who = spawnActor(createWorld(1), content, 'dancer', { x: 0, y: 0 });
+    const roll = () => rollHaul(content, survey, 3, who, createRng(5));
+    expect(roll().length).toBeGreaterThan(5);
+    expect(roll()).toEqual(roll());
+});
+
+it('tells the typical one from the lucky ones', () => {
+    expect(spreadOut([5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 100])).toEqual({
+        ...{ low: 2, typical: 6, high: 10, most: 100 },
+    });
+});

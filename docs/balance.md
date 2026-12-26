@@ -1,9 +1,101 @@
-# Balance: a budget for monsters
+# Balance
 
-How to find where a monster's health and damage should land, in ball-park numbers. Everything is
-measured against two numbers of the player, so that monsters follow when players grow.
+What the numbers of the game should come to, how that is measured, and what is still open. Agreed with the user
+on 2026-12-26: the goals come first, then everything is measured against them, and only then do skills and loot change.
+No number of the game goes by the curve yet.
 
-## The two numbers
+## The ideal numbers
+
+Everything starts from one mob, whose health is fixed. Players are scaled to kill it in the time that feels right.
+
+| Level 1            | Ideal mob | Player                            |
+| ------------------ | --------- | --------------------------------- |
+| Health             | 50        | 100                               |
+| Damage per second  | 10        | 25: builder 17, spender 33        |
+| Attack damage      |           | 10                                |
+| Spell power        |           | 10                                |
+| Critical hits      |           | 5% chance, 50% more damage        |
+| Falls to the other | in 2 s    | in 10 s, without healing or armor |
+
+- **Half the time goes into building and half into spending,** about 6 s each. The user may lean towards more spending
+  later: 40 to 60 would make it 16 and 31.
+- **Against five enemies** a player deals three times as much as against one: 75 at level 1.
+- **Everything doubles every 10 levels,** along `getPowerFactor`. Percentages stay as they are.
+
+| Level | Attack damage and spell power, each | Player's damage per second | Player's health | Mob's health | Mob's damage |
+| ----- | ----------------------------------- | -------------------------- | --------------- | ------------ | ------------ |
+| 1     | 10                                  | 25                         | 100             | 50           | 10           |
+| 11    | 20                                  | 50                         | 200             | 100          | 20           |
+| 21    | 40                                  | 100                        | 400             | 200          | 40           |
+| 51    | 320                                 | 800                        | 3,200           | 1,600        | 320          |
+| 100   | 9,550                               | 23,900                     | 95,500          | 47,800       | 9,550        |
+
+**The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
+10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
+
+## What a skill costs
+
+For each second that it takes to use, without a cooldown:
+
+|         | One power only | Both powers |
+| ------- | -------------- | ----------- |
+| Builder | 100% of it     | 70% + 70%   |
+| Spender | 200% of it     | 140% + 140% |
+
+Anything between is fine too, such as 85% attack damage and 35% spell power. With 10 of each that makes 14 and 28, and critical hits
+and statuses such as bleeding turn those into 17 and 33. Someone with 20 of one power and nothing of the other gets 20 from a
+pure builder, and a hybrid 10, so gear and skills have to match.
+
+## How it is measured
+
+`npm run numbers` plays it through and writes `src/numberWorkshop/measured.json`, which the number workshop draws
+next to the curve. The goals above are code there, in `expectedCurve.ts` and `levelPace.ts`.
+
+- **Fights:** a player stands 2.6 m from one or five enemies that never fall, and uses only their builder and spender. They
+  spend once the resource is full, until it is empty. Bleeding and the like count.
+- **Gear:** simulated players clear real rifts of their own level, alone and completely, at the pace in
+  `progression.md`. They wear whatever is best for them. One kind wants only attack damage, one only spell power, and one
+  both.
+- **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
+  when something happens count for nothing. The file lists them.
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on.
+
+## Where the game was on 2026-12-26
+
+FINDINGS
+
+## Open questions
+
+For the user to decide:
+
+- **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now.
+- **How much do healing, barriers and thorns count?** The player's 10 s are without any of them. A full healer could heal about as much as
+  they would otherwise deal.
+- **Where do the 10 and 10 come from?** The lead developer would split them evenly between the class and the first weapon.
+  Later nearly all has to come from gear, or players can't double every 10 levels.
+- **Should a specialist deal more than a hybrid?** With the prices above, 20 of one power beat 10 and 10 by 40%.
+- **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today.
+- **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
+  fill, and her Stitch is about tying enemies together.
+- **How high may the best second and the best five go?** They are measured, but have no goal.
+- **What is the highest level for players?** It is 3 today, and rifts go to 10.
+
+Missing from the measurements:
+
+- **Resistances and their wearing down, natural recovery, vampirism and thorns.** None of them count towards staying alive.
+- **Moving, dodging and missing.** Everybody stands still and always hits, so these are upper limits.
+- **Distance.** Moiré's ribbon deals double with its tip, further away than 2.6 m.
+- **Mementos.** Nobody crafts, so real gear is better than this.
+- **Groups.** One player gets all the loot here.
+- **Uniques** count for their stats alone, and nobody turns into something else.
+- **How long a rift takes.** The pace counts rifts, not minutes.
+
+## A budget for monsters
+
+Older than the curve above, and the source of today's monsters. Everything is measured against two numbers of the player.
+Once monsters go by the curve, P is 25 and E is 100 at level 1.
+
+### The two numbers
 
 - **P, the player's damage per second** against one target, with their main attack and the gear they
   start with. On 2026-12-21, before levels and the changes to skills and weapons that followed, it was
@@ -12,7 +104,7 @@ measured against two numbers of the player, so that monsters follow when players
 - **E, the player's health,** with barrier and what armor takes from a typical hit. Briar has 140, the
   Hexdealer 100.
 
-## Health: how long it should take to kill
+### Health: how long it should take to kill
 
 Health = P × seconds × the share that gets through.
 
@@ -42,7 +134,7 @@ so the health it is worth is `(armor + 5 × hit) / (5 × hit)` times the real he
 armor 12 against Briar's hits of about 9 is worth 1.27 of its health. Multipliers stack: a magic
 brute of ×3 health behind armor took about 15 seconds, which is why magic went down to ×2.
 
-## Damage: how long it takes to die
+### Damage: how long it takes to die
 
 - **One hit** of fodder takes 5–8% of E, a bruiser's telegraphed hit 15–25%, a boss's largest 30–40%.
   Nothing takes more than 40% at once, which a test checks.
@@ -52,20 +144,20 @@ brute of ×3 health behind armor took about 15 seconds, which is why magic went 
 - **Damage over time from effects** comes on top. Bleeding and burning each add about a fifth to a
   third of the damage of their type.
 
-## Trading health for damage
+### Trading health for damage
 
 Within a role, health × damage per second stays about the same. A monster that hits twice as hard has
 about half the health, so a glass cannon and a tank are equally worth fearing, in different ways.
 
-## Skills: a budget for each category
+### Skills: a budget for each category
 
 A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
 enemy who stands still, with the gear a class starts with. **A builder is 1×.**
 
 | Category                   | Budget                                                                                                    | Why                                          |
 | -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Basic                      | 1×                                                                                                        | It also fills the resource, in about 9 s     |
-| Secondary                  | about 1.75×                                                                                               | A full resource lasts 6 to 7 s               |
+| Basic                      | 1×                                                                                                        | It also fills the resource, in about 6 s     |
+| Secondary                  | 2×                                                                                                        | A full resource lasts about 6 s              |
 | Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
 | Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
 | Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
@@ -78,8 +170,3 @@ enemy who stands still, with the gear a class starts with. **A builder is 1×.**
 - **What someone does with their hands** also grows with attack damage, such as a card that is thrown or swung. What goes
   off by itself grows with spell power alone.
 - **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
-
-## Next
-
-A script could print these numbers for every monster and class, and a test could keep each monster
-within its band, so that new monsters and classes are measured the same way.

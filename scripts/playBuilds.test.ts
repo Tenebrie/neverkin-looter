@@ -118,5 +118,6 @@ it('has the tools at addresses of their own, in builds that know them', () => {
         '<head><script>go()</script></head>workshop',
     );
     writeFileSync(join(dist, 'sounds.html'), '<head></head>sounds');
-    expect([...readPages({ dist }, '').keys()]).toEqual(['/', '/workshop', '/sounds']);
+    writeFileSync(join(dist, 'numbers.html'), '<head></head>numbers');
+    expect([...readPages({ dist }, '').keys()]).toEqual(['/', '/workshop', '/sounds', '/numbers']);
 });

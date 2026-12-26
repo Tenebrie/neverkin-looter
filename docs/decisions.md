@@ -455,6 +455,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.
+- **What the number workshop shows is measured ahead of time,** by `npm run numbers`, and kept in the repository. It takes most of a
+  minute on every core, and in git a change of balance shows as changed lines. The goals are code, so that each has one place.
 - **"Stats worth" in the workshop is a yardstick, not a rule of the game.** It adds up a base's stats by
   the weights in `itemMeasures.ts`, so that a whole outfit comes to about 100. The weights are a first
   guess, fitted by hand to the outfits, and so are the 1.4 times from the middle that count as far.

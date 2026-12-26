@@ -25,6 +25,9 @@ What each is for. Its options are in the comment at the top of its script, which
   situations and adjusting it. It never changes source files. What the user sends becomes a folder in
   `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply them in
   `src/client/sound/cues.ts`.
+- `numberworkshop` in the game's terminal, or `/numbers`: the number workshop, with graphs of what players deal, wear
+  and survive at each level next to what they should, see `docs/balance.md`. It shows what `npm run numbers` measured
+  last, and changes nothing.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
@@ -51,6 +54,8 @@ What each is for. Its options are in the comment at the top of its script, which
   whole game and drains the battery. The rules say when to run it.
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
+- `npm run numbers`: plays thousands of rifts and fights through, and writes what they come to for the number workshop.
+  Run it after changing skills, items, monsters or loot on purpose. What changed in its file has changed in the game.
 - `npm run format`: fixes the formatting.
 - `npm run rename -- <name> <new name>`: renames a symbol or a field, such as `SkillDef.windup`, wherever
   it is used, and lists the comments that name it. Use it rather than search and replace.
@@ -109,6 +114,7 @@ Lint enforces these boundaries.
 - `src/workshop`: the item workshop, a development tool with a page of its own. It may use content, the
   simulation and the client's tooltip and pictures. The game never imports from it.
 - `src/soundLibrary`: the sound library's page, a development tool. The game never imports from it.
+- `src/numberWorkshop`: the number workshop's page, its goals and what measures the game. The game never imports from it.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 

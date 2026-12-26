@@ -58,6 +58,18 @@ numbers between are first guesses, all in `dropTable.ts`.
 - **Affixes grow with item level** along the curve above, from today's numbers at level 1.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
 
+## The pace of levels
+
+The user's, 2026-12-26. The first few levels are quick, and from then on each takes the same time.
+
+- **Level 2 comes half way through the first rift.** From level 10 on, each level takes 3 rifts of its own level.
+- **In between it grows evenly,** which is the lead developer's reading: 0.8 rifts for level 3, 1.6 for level 6. Level 10 comes
+  after 14.5 rifts, and every 10 levels after that take 30.
+- **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
+  measured.
+
+The table of experience still has its first guess, below, and ends at level 3.
+
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.

@@ -205,7 +205,6 @@ describe('static', () => {
     // 10 + 2 × 15 attack damage = 40 a hit, so it fills with the third.
     const numbers: StaticNumbers = {
         charge: { base: 10, attack: 2 },
-        shockedRate: 2,
         titledRate: 0.5,
         strike: { spell: 3, jumps: 0.5, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
         zap: 0.5,
@@ -228,10 +227,11 @@ describe('static', () => {
         expect(strikes).toEqual([15]);
     });
 
-    it('fills twice as fast while shocked, and strikes with the spell power of all who filled it', () => {
+    it('strikes with the spell power of all who filled it, each by their part', () => {
         const { ailment, stacksOf, strikes, radii, hitter } = createTarget();
         ailment.give('shocked');
         Object.assign(hitter, { attack: 15, spell: 0 });
+        charge(ailment);
         charge(ailment);
         expect(stacksOf('staticBuildUp')).toBe(80);
         // Someone else completes it, and fills only a fifth of it.
@@ -240,8 +240,8 @@ describe('static', () => {
         expect(strikes).toEqual([6]);
         expect(radii).toEqual([2.2]);
         expect(stacksOf('staticBuildUp')).toBe(0);
-        // Given at first, and again by both hits.
-        expect(stacksOf('shocked')).toBe(3);
+        // Given at first, and again by every hit.
+        expect(stacksOf('shocked')).toBe(4);
     });
 
     it('reaches no further than its limit, however much spell power', () => {

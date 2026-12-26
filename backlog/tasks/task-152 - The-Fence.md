@@ -1,10 +1,10 @@
 ---
 id: TASK-152
 title: 'The Fence, a unique that sells stolen goods'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T23:16:00Z'
-updated_date: '2026-12-26T23:36:00Z'
+updated_date: '2026-12-26T23:51:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -15,6 +15,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-26T23:26:00Z'
     status: In Progress
+  - at: '2026-12-26T23:51:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -31,3 +33,6 @@ ground still attached. It is also a fence in the other sense, someone who sells 
 be had for free, and there is a choice between scrap now and a better price in town.
 
 **To begin with:** up to 10 stacks, and one for each item, whatever it is worth, so that junk is the best ammunition.
+
+Built on the branch `the-fence`, where the user can try it. It asks before it takes a unique, and nothing else. Left before it goes
+into `dev`: the user's choice of flavour line, its picture, `npm run numbers` and `npm run collection:pace`.

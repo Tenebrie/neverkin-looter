@@ -30,6 +30,10 @@ Everything starts from one mob, whose health is fixed. Players are scaled to kil
 | 51    | 320                                 | 800                        | 3,200           | 1,600        | 320          |
 | 100   | 9,550                               | 23,900                     | 95,500          | 47,800       | 9,550        |
 
+**Where a player's 10 and 10 come from.** Half is the class's own and half the first weapon's, so that nobody is ever helpless.
+The class's half grows a little with levels, so that a level 50 player can fight rats with their fists. Gear brings the rest. How
+much it grows depends on what is needed for each level.
+
 **The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
 10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
 
@@ -108,8 +112,6 @@ For the user to decide:
 - **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now. The draft budget above has a suggestion.
 - **How much do healing, barriers and thorns count?** The player's 10 s are without any of them. A full healer could heal about as much as
   they would otherwise deal.
-- **Where do the 10 and 10 come from?** The lead developer would split them evenly between the class and the first weapon.
-  Later nearly all has to come from gear, or players can't double every 10 levels.
 - **Should a specialist deal more than a hybrid?** With the prices above, 20 of one power beat 10 and 10 by 40%.
 - **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
 - **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to

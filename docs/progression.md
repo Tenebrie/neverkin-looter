@@ -16,7 +16,8 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
 
-**Weapons carry the attack damage.** A class has 2 of its own, for bare hands, so a better weapon is a
+(Decided on 2026-12-26, but not built yet: at level 1 the class and the first weapon each give half, see
+`docs/balance.md`.) **Weapons carry the attack damage.** A class has 2 of its own, for bare hands, so a better weapon is a
 better attack, and a quick one doesn't add a large flat amount more often. Weapons are balanced by
 damage times speed, with that 2 included.
 

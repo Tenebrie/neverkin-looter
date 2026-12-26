@@ -15,6 +15,7 @@ import { levelCommand } from './commands/levelCommand.ts';
 import { branchCommand } from './commands/branchCommand.ts';
 import { loadCommand } from './commands/loadCommand.ts';
 import { positionCommand } from './commands/positionCommand.ts';
+import { recordCommand } from './commands/recordCommand.ts';
 import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
 import { restockCommand } from './commands/restockCommand.ts';
@@ -60,4 +61,5 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     reloadCommand,
     gameCommand,
     congaCommand,
+    recordCommand,
 ];

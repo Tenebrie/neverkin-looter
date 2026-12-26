@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import type { SessionLog } from './sessionLog.ts';
 import { setImmediate } from 'node:timers/promises';
 import type { Connection, Message } from '../net/connection.ts';
 import type {
@@ -121,6 +122,8 @@ export interface Monitor {
     saveReport?(report: IssueReport): string | undefined;
     /** Keeps what a player thinks of a sound. Without this, votes are not kept. */
     saveSoundVote?(vote: SoundVote): void;
+    /** Records how those play who want it. Without this, nobody can. */
+    sessions?: SessionLog;
 }
 
 /** What a player thinks of a sound, by the name of its file. */
@@ -605,6 +608,8 @@ export function createGame(
                 ...terminal.builds,
                 list: () => listBuilds(player, terminal.builds),
             };
+            const { sessions } = monitor;
+            const { account } = actor;
             const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
             const said = runLine(
                 line,
@@ -613,6 +618,10 @@ export function createGame(
                     ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
                     savedGames,
                     setSpeed: (wanted) => (speed = wanted),
+                    record:
+                        sessions && account !== undefined
+                            ? (isWanted) => sessions.follow(account, isWanted)
+                            : undefined,
                     say: (text) => answer([text], {}),
                 },
                 { content, ...(builds && { builds: [] }), saves: savedGames.getNames() },
@@ -925,7 +934,9 @@ export function createGame(
             const inputs = new Map(
                 [...players].map((player) => [player.id, takeInputs(player, stillDue)]),
             );
-            for (const event of await simulation.step(inputs)) {
+            const happened = await simulation.step(inputs);
+            monitor.sessions?.watch({ content, world, inputs, events: happened });
+            for (const event of happened) {
                 events.push({ tick: world.tick, event });
                 recentEvents.push({ tick: world.tick, event });
                 if (event.type === 'incoming') asked.set(event.hitId, world.tick);

@@ -261,19 +261,20 @@ export function stressRolled(line: string, other: string | undefined): string {
 /**
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
  * wearer deals, what it adds while its condition holds, after a dodge or against some enemies, what else
- * it does, and last what it makes of the item. A line break in any of them starts another. None for an affix that content lacks.
+ * it does, and last what it makes of the item. The value has the Affix Power that it gets in it already, see `AffixDef.stats`. A line break in any of them starts another. None for an affix that content lacks.
  */
 export function describeAffix(
     content: Content,
     item: Item,
     { id, value: rolled }: RolledAffix,
+    affixPower = 0,
 ): { text: string; conditional: boolean }[] {
     const def = findAffixDef(content, id);
     if (!def) return [];
     // Amounts on items from before these were rolled in whole numbers have a fraction.
     const value = def.grows ? Math.round(rolled) : rolled;
     const state = readAffixState(def, item, id);
-    const always = def.stats ? describeStats(content, def.stats(value, state)) : [];
+    const always = def.stats ? describeStats(content, def.stats(value, state, affixPower)) : [];
     const alignment = def.types?.(value);
     const { when, afterDodge, against, power = [] } = def;
     // All that it does needs that to hold.

@@ -387,6 +387,12 @@ export function createGame(
 
     /** Which of the world's accounts is whose, by the key of whoever has been here. */
     const accountIds = new Map<string, number>();
+    /** Whose play is recorded, by the same key, as they get another account in every new world. */
+    const recorded = new Set<string>();
+    const keepAccount = (owner: string, account: number) => {
+        accountIds.set(owner, account);
+        if (recorded.has(owner)) monitor.analytics?.follow(account, true);
+    };
     /**
      * The account of someone, the same for all their characters. `last` is the one that this character had
      * when it left, or in a world that was loaded.
@@ -409,13 +415,13 @@ export function createGame(
         const isEmpty =
             saved.locker.length === 0 && saved.scrap === 0 && saved.clothes.length === 0;
         if (isFree && isEmpty) {
-            if (owner !== undefined) accountIds.set(owner, last);
+            if (owner !== undefined) keepAccount(owner, last);
             return last;
         }
         const { account, waiting, waitingClothes } = simulation.addAccount(saved);
         if (owner !== undefined) {
             record?.keepWaiting(owner, waiting, waitingClothes);
-            accountIds.set(owner, account);
+            keepAccount(owner, account);
         }
         return account;
     };
@@ -467,6 +473,7 @@ export function createGame(
     const startOver = (firstId?: number) => {
         simulation = newSimulation(firstId);
         accountIds.clear();
+        monitor.analytics?.leaveWorld();
         events = [];
         for (const player of players) player.missed = 0;
         recentEvents = [];
@@ -622,7 +629,13 @@ export function createGame(
                     setSpeed: (wanted) => (speed = wanted),
                     record:
                         analytics && account !== undefined
-                            ? (isWanted) => analytics.follow(account, isWanted)
+                            ? (isWanted) => {
+                                  if (player.owner !== undefined && isWanted)
+                                      recorded.add(player.owner);
+                                  else if (player.owner !== undefined)
+                                      recorded.delete(player.owner);
+                                  return analytics.follow(account, isWanted);
+                              }
                             : undefined,
                     say: (text) => answer([text], {}),
                 },

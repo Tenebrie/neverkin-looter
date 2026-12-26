@@ -9,6 +9,7 @@ import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
 import { getCasts } from './riftCasts.ts';
 import { rift } from './riftContent.ts';
+import { getAverageRares, SPECIAL_PLACES } from './specialPacks.ts';
 
 const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
 
@@ -137,17 +138,52 @@ describe('who lives in a rift', () => {
     });
 });
 
+describe('the rares of a rift', () => {
+    const many = Array.from({ length: 120 }, (_, seed) => seed);
+    /** How many units with a rank each of many rifts has. */
+    const countAt = (level: number, rank: 'rare' | 'magic') =>
+        many.map((seed) => {
+            const { monsters } = rift.generate(createRng(seed), 1, level);
+            const ranked = monsters.filter(({ buffs }) => buffs && rank in buffs);
+            return new Set(ranked.map(({ unit }) => unit?.id)).size;
+        });
+    const average = (counts: number[]) => counts.reduce((sum, one) => sum + one, 0) / counts.length;
+
+    it('are none in the first, and one at most in the second, not every time', () => {
+        expect(new Set(countAt(1, 'rare'))).toEqual(new Set([0]));
+        expect(new Set(countAt(2, 'rare'))).toEqual(new Set([0, 1]));
+    });
+
+    it('become more with every level, evenly, up to all of them at level 10', () => {
+        const averages = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) =>
+            average(countAt(level, 'rare')),
+        );
+        for (const [index, found] of averages.entries()) {
+            expect(found).toBeGreaterThan(averages[index - 1] ?? -1);
+            expect(Math.abs(found - index / 3)).toBeLessThan(0.15);
+            expect(getAverageRares(index + 1)).toBeCloseTo(index / 3);
+        }
+        expect(new Set(countAt(10, 'rare'))).toEqual(new Set([SPECIAL_PLACES]));
+        expect(getAverageRares(14)).toBe(SPECIAL_PLACES);
+    });
+
+    it('leave their places to others, more of them magic than where all are there', () => {
+        for (const level of [1, 4, 7])
+            expect(average(countAt(level, 'magic'))).toBeGreaterThan(average(countAt(10, 'magic')));
+    });
+});
+
 describe('the monsters of a rift', () => {
-    const spawnAll = (seed: number, players: number) => {
+    const spawnAll = (seed: number, players: number, level = 1) => {
         const world = createWorld();
-        const { monsters, boss } = rift.generate(createRng(seed), players);
+        const { monsters, boss } = rift.generate(createRng(seed), players, level);
         return [...monsters, boss].map((one) =>
             spawnActor(world, content, one.kind, one.position, one),
         );
     };
 
-    it.each(seeds)('always include a few special ones (seed %i)', (seed) => {
-        const everyone = spawnAll(seed, 1);
+    it.each(seeds)('always include a few special ones at level 10 (seed %i)', (seed) => {
+        const everyone = spawnAll(seed, 1, 10);
         const rares = everyone.filter(({ buffs }) => 'rare' in buffs);
         const ids = [...new Set(rares.map(({ unit }) => unit?.id))];
         expect(ids).toHaveLength(3);
@@ -163,7 +199,7 @@ describe('the monsters of a rift', () => {
             }
         }
         expect(everyone.filter(({ buffs }) => 'magic' in buffs).length).toBeGreaterThanOrEqual(6);
-        expect(everyone.length).toBeLessThan(150);
+        expect(spawnAll(seed, 1).length).toBeLessThan(150);
     });
 
     it('are as much to kill as a rare swarm as as a rare brute', () => {

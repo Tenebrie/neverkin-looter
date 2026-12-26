@@ -84,7 +84,7 @@ const yard: Plan = {
     actors: [['targetDummy', -4.2, -3.6, 30]],
     entities: [
         ['mechanic', 1.05, -4],
-        ['curioDealer', 4.33, 4.76, -38],
+        ['curioDealer', 2.99, 3.71, -38],
     ],
     props: [
         ['yardDeck', 0, 0],

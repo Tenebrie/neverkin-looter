@@ -19,7 +19,7 @@ export {
     listTurns,
     rollAt,
 } from './crafting.ts';
-export { defineAffix, getRarity, isUnique } from './affixes.ts';
+export { defineAffix, getRarity, isUnique, raiseValue } from './affixes.ts';
 export type {
     AffixContext,
     AffixDef,

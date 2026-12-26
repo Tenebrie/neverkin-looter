@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { AffixDef } from './affixes.ts';
-import { defineAffix } from './affixes.ts';
+import { defineAffix, raiseValue } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item, SlotDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
@@ -42,6 +42,11 @@ const affixes: Record<string, AffixDef> = {
         ],
     }),
     steady: defineAffix({ ...about('steady'), stats: (value) => ({ armor: value }) }),
+    // The same whatever it rolled.
+    fixed: defineAffix({
+        ...about('fixed'),
+        stats: (_value, _state, power) => ({ movementSpeed: raiseValue(5, power) / 100 }),
+    }),
     whole: defineAffix({ ...about('whole'), grows: true, stats: (value) => ({ health: value }) }),
     conditional: defineAffix({
         ...about('conditional'),
@@ -169,6 +174,18 @@ describe('Affix Power', () => {
         const of = (id: string) => listWornAffixes(content, hero).find((one) => one.id === id);
         expect(of('whole')).toMatchObject({ value: 8, power: 0.55 });
         expect(of('steady')).toMatchObject({ value: 5, power: 0.55 });
+    });
+
+    it('reaches amounts that don’t go by what was rolled', () => {
+        const { hero } = wearing({
+            main: make(1, 'foil', { bold: 100 }),
+            body: make(2, 'coat', { fixed: 3 }),
+            top: make(3, 'hat', { fixed: 9 }),
+        });
+        // 50% for the coat, and none for the hat: 5% × 1.5 in whole percent, and 5%.
+        expect(getStats(content, hero).movementSpeed).toBeCloseTo(0.13);
+        const total = listSources(content, hero, 'movementSpeed');
+        expect(total.map(({ value }) => value)).toEqual([0.08, 0.05]);
     });
 
     it('leaves an affix whose needs aren’t met without any effect', () => {

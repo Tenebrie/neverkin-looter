@@ -102,6 +102,10 @@ export interface Against {
     stats(value: number): StatLine;
 }
 
+/** What an amount comes to with this much Affix Power, in whole numbers, as they are easier to compare. */
+export const raiseValue = (rolled: number, power: number): number =>
+    power === 0 ? rolled : Math.max(1, Math.round(rolled * (1 + power)));
+
 /** What an affix can see and do when it reacts: what an item can, and what it rolled. */
 export interface AffixContext<State extends AffixState> extends ItemContext {
     readonly value: number;
@@ -181,8 +185,11 @@ export interface AffixDef<
     needs?(worn: WornState): boolean;
     /** The Affix Power it gives, see `listWornAffixes`. */
     power?: readonly AffixPower[];
-    /** What it always adds to the wearer, from its value. */
-    stats?(value: number, state: Readonly<State>): StatLine;
+    /**
+     * What it always adds to the wearer, from its value. That has the Affix Power it gets in it already, so `power`
+     * is only for amounts that don't go by it, such as move speed next to a value that grows. See `raiseValue`.
+     */
+    stats?(value: number, state: Readonly<State>, power: number): StatLine;
     /** What it gives whoever rides on the wearer, whose speed is `pace` times as fast as usual. */
     forRider?(value: number, mount: { readonly pace: number }): StatLine;
     /** What it adds only while something holds. */

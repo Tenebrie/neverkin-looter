@@ -29,6 +29,8 @@ export interface WatchedTick {
 export interface AnalyticsLog {
     /** Follows all characters of someone from now on, or no longer. Returns the file. */
     follow(account: number, isWanted: boolean): string;
+    /** Call when another world takes the place of the last, where the same numbers are the accounts of others. */
+    leaveWorld(): void;
     /** Call with where the attention of a player went, as their client says. */
     attend(world: World, player: number, attention: Attention): void;
     /** Call after every tick. */
@@ -209,6 +211,9 @@ export function createAnalyticsLog(
             lines.push({ type: isWanted ? 'begin' : 'end', at, account, commit });
             write();
             return path;
+        },
+        leaveWorld() {
+            followed.clear();
         },
         attend(now, player, attention) {
             const actor = now.actors.find(({ id }) => id === player);

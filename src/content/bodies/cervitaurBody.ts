@@ -13,6 +13,7 @@ export const cervitaurBody = defineBody({
     acceleration: 45,
     braking: 80,
     maxHealth: 140,
+    dodge: 'leap',
     height: 3.1,
     // By class and gender. Where one is missing, the female one is shown.
     models: {

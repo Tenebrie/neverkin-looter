@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
+import { getSkillChoice, placeSkill } from '../sim/skillChoice.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -16,6 +17,7 @@ function setUp(hand: Partial<Record<Card, number>> = {}) {
     const hero = spawnActor(world, content, 'hexdealer', { x: 0, y: 0 });
     hero.experience = getExperienceAt(content.levels, 3);
     hero.health = 1e6;
+    hero.chosenSkills = placeSkill(getSkillChoice(content, hero), 'theFool', 'dodge');
     const give = (target: Actor, buff: string, stacks = 1) =>
         giveBuff(content, target, buff, hero.id, { stacks });
     for (const card of CARDS) if (hand[card]) give(hero, card, hand[card]);
@@ -35,7 +37,7 @@ function setUp(hand: Partial<Record<Card, number>> = {}) {
         const names: readonly string[] = content.classes.hexdealer.skills;
         const slot: SkillSlot = names.includes(skill)
             ? names.indexOf(skill)
-            : skill === content.classes.hexdealer.dodge
+            : skill === 'theFool'
               ? 'dodge'
               : 'secondary';
         await run(1 / 60, { skill: slot, aim });

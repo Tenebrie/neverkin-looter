@@ -25,6 +25,8 @@ import type { Four } from './instances.ts';
 import { createInstances, four } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
+export type ParticleKind = 'smoke' | 'sparks' | 'shards';
+
 export interface Particle {
     position: readonly [number, number, number];
     velocity: readonly [number, number, number];
@@ -165,7 +167,7 @@ export function createParticles(scene: THREE.Scene) {
     pools.sparks.mesh.renderOrder = 6;
 
     return {
-        emit(kind: keyof typeof pools, particle: Particle): void {
+        emit(kind: ParticleKind, particle: Particle): void {
             pools[kind].emit(particle, clock.value);
         },
         advance(now: number): void {

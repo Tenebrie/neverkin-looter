@@ -1,10 +1,10 @@
 import { spreadFan } from '../../sim/area.ts';
-import { toTicks } from '../../sim/config.ts';
+import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { Ground } from '../../sim/ground.ts';
-import type { EffectView } from '../render/renderer.ts';
-import { EFFECT_FLIGHTS, EFFECT_SECONDS } from '../render/renderer.ts';
+import type { EffectStyle, EffectView, Flight, FlightView } from '../render/renderer.ts';
+import { EFFECT_FLIGHTS, EFFECT_SECONDS, END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
@@ -14,18 +14,66 @@ import { FULL_CIRCLE } from './skillVfx.ts';
 
 /** How close to someone something has to be to have hit them. Large bodies and late news count. */
 const LANDING_REACH = 1.8;
+/** The same ahead of it, in metres: we may hear of a hit a moment before what we see gets there. */
+const LANDING_AHEAD = 3;
 
 /** How large the sparks are where something flies into a wall. */
 const WALL_IMPACT = 0.5;
 
 /** An effect with what walls do to it, if it flies. */
 type StoppedEffect = NewEffect & {
-    /** See `EffectView.stops`. */
+    /** How far each of those gets that fly side by side in it, from left to right, before a wall stops it. */
     stops?: readonly number[];
     /** When it flies into walls, as a part of its time, and what that looks like. The first comes first. */
     crashes?: readonly { progress: number; effect: NewEffect }[];
 };
-type Playing = StoppedEffect & { id: number; startedAt: number; ticks: number };
+type Playing = StoppedEffect & {
+    id: number;
+    startedAt: number;
+    ticks: number;
+    /** Set once we know whom it flies into: when it is there, how far along its way that is, and how far it was seen. */
+    landed?: { at: number; part: number; shown: number };
+};
+
+const findFlight = (style: EffectStyle): Flight | 'atOnce' | undefined => {
+    const flight = (EFFECT_FLIGHTS as Partial<Record<EffectStyle, Flight | 'atOnce' | 'thrown'>>)[
+        style
+    ];
+    // What is thrown comes with a warning, see `warnings.ts`.
+    return flight === 'thrown' ? undefined : flight;
+};
+
+/** The part of its time that something takes to fly to the end of its radius. */
+const getFlightTime = (style: EffectStyle): number => {
+    const flight = findFlight(style);
+    return flight && flight !== 'atOnce' ? flight.takes : 1;
+};
+
+/** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
+function listFlights(effect: Playing, time: number): FlightView[] {
+    const { style, facing = 0, arc = 0, radius, stops, startedAt, ticks, landed } = effect;
+    const flight = findFlight(style);
+    if (!flight || flight === 'atOnce') return [];
+    const { takes, abreast = 1, starts = [0] } = flight;
+    const headings = spreadFan(facing, { shots: abreast, arc });
+    return starts.flatMap((start, wave) =>
+        headings.flatMap((heading, way) => {
+            const one = { index: wave * abreast + way, heading };
+            const part = ((time - startedAt) / ticks - start) / takes;
+            if (part < 0) return [];
+            const stop = (stops?.[way] ?? radius) / radius;
+            const end = landed ?? {
+                ...{ at: startedAt + (start + stop * takes) * ticks },
+                ...{ part: stop, shown: stop },
+            };
+            const seconds = (time - end.at) / TICK_RATE;
+            if (seconds < 0) return [{ ...one, part }];
+            if (seconds >= END_SECONDS) return [];
+            const ended = { seconds, part: end.part };
+            return [{ ...one, part: end.shown, ended }];
+        }),
+    );
+}
 
 /** Effects that an event sets off, and that then play out by themselves. */
 export function createOneOffEffects(
@@ -43,9 +91,9 @@ export function createOneOffEffects(
 
     /** The same effect, but what flies in it ends at walls. */
     const stopAtWalls = (effect: NewEffect): StoppedEffect => {
-        const flight = EFFECT_FLIGHTS[effect.style];
+        const flight = findFlight(effect.style);
         if (!flight) return effect;
-        const { position, facing = 0, arc = 0, radius, theme } = effect;
+        const { position, facing = 0, arc = 0, radius, theme, look } = effect;
         const { takes, abreast = 1, starts = [0] } = flight === 'atOnce' ? { takes: 0 } : flight;
         const ways = spreadFan(facing, { shots: abreast, arc }).map((heading) => {
             const end = {
@@ -67,6 +115,7 @@ export function createOneOffEffects(
                         ...{ style: 'impact' as const, theme, position: at, radius: WALL_IMPACT },
                         // Sparks come back from the wall.
                         facing: heading + Math.PI,
+                        ...(look && { look }),
                     },
                 })),
             )
@@ -75,15 +124,13 @@ export function createOneOffEffects(
         return { ...effect, stops: ways.map(({ stop }) => stop), crashes };
     };
 
-    /** Shows what has flown into a wall since the last time. Returns whether any of it still flies. */
-    const crash = (effect: Playing, time: number): boolean => {
-        const { crashes = [], stops = [], startedAt, ticks, style } = effect;
+    /** Shows what has flown into a wall since the last time. */
+    const crash = (effect: Playing, time: number): void => {
+        const { crashes = [], startedAt, ticks } = effect;
         const progress = getProgress(startedAt, ticks, time);
         const due = crashes.filter((one) => one.progress <= progress);
-        if (due.length === 0) return true;
         for (const one of due) play(one.effect, startedAt + one.progress * ticks);
-        effect.crashes = crashes.slice(due.length);
-        return EFFECT_FLIGHTS[style] === 'atOnce' || stops.length > 1 || effect.crashes.length > 0;
+        if (due.length > 0) effect.crashes = crashes.slice(due.length);
     };
 
     /** If whoever it follows is gone, it stays where they were last seen. */
@@ -92,64 +139,85 @@ export function createOneOffEffects(
         effect.position = actors.get(effect.follow.actor)?.position ?? effect.position;
     };
 
-    /** Ends what flew into someone. Their attacker may have hit them with something else, elsewhere. */
+    /** Ends what flew into someone, and returns it. Their attacker may have hit them with something else, elsewhere. */
     const land = (
         { source, target }: EventOf<'hit'> | EventOf<'heal'>,
         actors: ActorsById,
         time: number,
-    ) => {
+    ): Playing | undefined => {
         const at = actors.get(target)?.position;
-        if (!at) return;
+        if (!at) return undefined;
         /**
-         * How far they are from the way it flew. It may be past them by now: our own flies ahead of the server, and
-         * news of what it hit takes a while. Undefined if it hasn't come to them yet.
+         * How far along the way it flew they are, and how far from it. They may be behind it by now: our own flies
+         * ahead of the server, and news of what it hit takes a while. Undefined if they are too far ahead, or it has
+         * already landed or ended.
          */
-        const getMiss = ({ position, facing = 0, radius, startedAt, ticks }: Playing) => {
+        const measure = (effect: Playing) => {
+            const { position, facing = 0, radius } = effect;
+            const takes = getFlightTime(effect.style);
+            const flight = listFlights(effect, time)[0];
+            if (!flight || flight.ended || effect.landed) return undefined;
             const [x, y] = [at.x - position.x, at.y - position.y];
             const along = x * Math.cos(facing) + y * Math.sin(facing);
-            const flown = radius * getProgress(startedAt, ticks, time);
-            if (along < -LANDING_REACH || along > flown + LANDING_REACH) return undefined;
-            return Math.abs(x * Math.sin(facing) - y * Math.cos(facing));
+            if (along < -LANDING_REACH || along > radius * flight.part + LANDING_AHEAD)
+                return undefined;
+            const miss = Math.abs(x * Math.sin(facing) - y * Math.cos(facing));
+            const part = Math.min(1, Math.max(0, along / radius));
+            // It flies the rest of the way if it isn't there yet.
+            const left = Math.max(0, part - flight.part) * takes * effect.ticks;
+            const landed = { at: time + left, part, shown: Math.max(part, flight.part) };
+            return { effect, miss, landed };
         };
         // The one that went straightest at them, as others of a fan fly on beside it, and of those the first.
-        const [landed] = playing
-            .flatMap((effect) => {
-                const miss = effect.landsFor === source ? getMiss(effect) : undefined;
-                return miss !== undefined && miss < LANDING_REACH ? [{ effect, miss }] : [];
-            })
+        const [straightest] = playing
+            .flatMap((effect) => (effect.landsFor === source ? (measure(effect) ?? []) : []))
+            .filter(({ miss }) => miss < LANDING_REACH)
             .sort((a, b) => a.miss - b.miss);
-        playing = playing.filter((effect) => effect !== landed?.effect);
+        if (!straightest) return undefined;
+        const { effect, landed } = straightest;
+        effect.landed = landed;
+        // Whatever was behind them.
+        effect.crashes = [];
+        return effect;
     };
 
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
             // Lightning and the like come from nothing that flew.
-            if ((event.type === 'hit' && !event.cause) || event.type === 'heal')
-                land(event, actors, time);
-            for (const effect of describeEventEffects(content, event, actors, hits))
+            const landed =
+                (event.type === 'hit' && !event.cause) || event.type === 'heal'
+                    ? land(event, actors, time)
+                    : undefined;
+            for (const effect of describeEventEffects(content, event, actors, hits, landed))
                 play(stopAtWalls(effect), time);
         },
 
         view(actors: ActorsById, time: number): EffectView[] {
             const flown = playing;
             playing = [];
-            const flying = flown.filter((effect) => crash(effect, time));
-            playing = [...flying, ...playing].filter(
-                ({ startedAt, ticks }) => getProgress(startedAt, ticks, time) < 1,
+            for (const effect of flown) crash(effect, time);
+            playing = [...flown, ...playing].filter(
+                (effect) =>
+                    getProgress(effect.startedAt, effect.ticks, time) < 1 ||
+                    listFlights(effect, time).length > 0,
             );
-            return playing.map((effect) => {
+            return playing.flatMap((effect) => {
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
-                const { facing = 0, arc = FULL_CIRCLE, origin, height, user, edge, stops } = effect;
+                const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
+                const { edge, look } = effect;
+                const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
+                if (flights?.length === 0) return [];
                 const from = {
+                    ...(look && { look }),
                     ...(origin && { origin }),
                     ...(height && { height }),
-                    ...(stops && { stops }),
+                    ...(flights && { flights }),
                     ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };
-                const progress = getProgress(startedAt, ticks, time);
+                const progress = Math.min(1, getProgress(startedAt, ticks, time));
                 return { id, style, theme, position, facing, radius, arc, progress, ...from };
             });
         },

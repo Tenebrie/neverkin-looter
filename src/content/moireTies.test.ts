@@ -5,6 +5,7 @@ import { createSkillPrediction } from '../client/prediction.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getExperienceAt } from '../sim/levels.ts';
+import { getSkillChoice, placeSkill } from '../sim/skillChoice.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -20,6 +21,7 @@ function setUp(
     const world = createWorld(1);
     const simulation = createSimulation(rules, world, strictHost);
     const moire = spawnActor(world, content, 'dancer', STILL);
+    moire.chosenSkills = placeSkill(getSkillChoice(content, moire), 'glissade', 'dodge');
     moire.experience = getExperienceAt(content.levels, 3);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });

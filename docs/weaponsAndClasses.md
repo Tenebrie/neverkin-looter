@@ -8,6 +8,8 @@ body are separate, and of the first slice the rules, the hands and the moves are
 
 - **Class and body are separate.** A witch can be a dryad, and a demoness can fight with dance ribbons.
 - **The body decides which items someone wears,** and those items give a build its texture.
+- **The body decides how someone dodges** (agreed with the user, 2026-12-26): a human rolls, a dryad leaps, and wings will flap. A
+  class may add a dodge of its own, `otherDodges`, which its players can choose instead.
 - **Skills and classes aren't bound to weapons.** Weapons are general, and mechanically a set of tags.
 - **Tags decide which affixes can roll.** A fire staff is _magic, fire, burn_. An elemental staff is
   _magic, fire, cold, electric_ and so on, for hybrid builds. A rapier is one-handed and has

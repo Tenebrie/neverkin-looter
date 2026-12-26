@@ -24,6 +24,7 @@ import { createItemIcon, createWornPicture } from './itemIcon.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { createItemTooltip } from './itemTooltip.ts';
 import { createNewItems } from './newItems.ts';
+import { addItemMark } from './itemMarks.ts';
 import { createMissingMark } from './missingMark.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingIcon } from './likingIcon.ts';
@@ -246,6 +247,11 @@ export function createInventoryPanel(
 
     const isLacking = ({ kind }: Item): boolean => isMissing(content, collection, kind);
 
+    /** Wherever items lie in a grid, those that the collection lacks say so. */
+    const markLacking = (element: HTMLElement, item: Item) => {
+        if (isLacking(item)) addItemMark(element, createMissingMark());
+    };
+
     /** What the shopkeeper thinks of wearing something in the bag, if they would. */
     const getLiking = (item: Item): Liking | undefined => {
         if (besideNow?.opens !== 'shop' || !account) return undefined;
@@ -259,9 +265,9 @@ export function createInventoryPanel(
 
     const drawBag = () => {
         bag.draw(inventory?.bag ?? [], body, (element, { item }) => {
+            markLacking(element, item);
             const liking = getLiking(item);
-            if (!liking) return;
-            element.append(createLikingIcon(liking));
+            if (liking) addItemMark(element, createLikingIcon(liking));
         });
     };
 
@@ -617,14 +623,15 @@ export function createInventoryPanel(
         shownAccount = account;
         const before = shelf.getItemAt(pointer)?.item.id;
         const shop = getShop();
-        if (besideNow?.opens === 'locker') locker.draw(account.locker, body);
+        if (besideNow?.opens === 'locker')
+            locker.draw(account.locker, body, (element, { item }) => markLacking(element, item));
         else if (shop) {
             const tabs = listShelfTabs(content, shop, getShelf());
             // The last page is gone once everything on it is bought back.
             shelfPage = Math.min(shelfPage, tabs.length - 1);
             shelfTabs.draw(tabs, shelfPage);
             shelf.draw(tabs[shelfPage]?.items ?? [], body, (element, { item, price, from }) => {
-                if (from !== 'bet' && isLacking(item)) element.append(createMissingMark());
+                if (from !== 'bet') markLacking(element, item);
                 const tag = create('div', 'price', element);
                 tag.textContent = describeTag(price);
                 tag.toggleAttribute('data-long', tag.textContent.length > 3);

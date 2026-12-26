@@ -108,3 +108,17 @@ export const createGlowingMaterial = () =>
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
     });
+
+/**
+ * Lies between glowing and see-through: its light is added in full, and it hides as much of what is behind it as
+ * its opacity says. So it reads as cloth or fire on bright ground, and as light on dark ground.
+ */
+export const createSheerMaterial = () =>
+    new THREE.MeshBasicNodeMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneMinusSrcAlphaFactor,
+    });

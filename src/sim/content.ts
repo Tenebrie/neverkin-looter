@@ -41,7 +41,7 @@ import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
-import type { ActorVfx, SkillVfx, VesselDef } from './vfx.ts';
+import type { ActorVfx, DamageTypeVfx, SkillVfx, VesselDef } from './vfx.ts';
 import type { WeaponKindDef } from './weapons.ts';
 import type { Actor, ActorIdentity, Gender, World } from './world.ts';
 
@@ -141,7 +141,7 @@ export interface DamageTypeDef {
     /** What tooltips say about it, before what it leaves. */
     description?: string;
     icon?: IconPath;
-    /** Taken by skills of another type that deal this one instead. */
+    /** Of its words, numbers and bars. Skills that deal it take it too, unless `vfx` has another. */
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
@@ -152,8 +152,8 @@ export interface DamageTypeDef {
      * its ailment fills up to. Its `ailment` always counts.
      */
     statuses?: readonly string[];
-    /** What it looks like when it explodes, see `AilmentContext.strike`. */
-    vfx?: Pick<SkillVfx, 'explosion'>;
+    /** Its look, and its explosion for when it sets one off by itself, see `AilmentContext.strike`. */
+    vfx?: DamageTypeVfx;
     /** Only those that heal instead of hurting do, see `HealingTypeDef`. */
     heals?: number;
 }
@@ -236,8 +236,10 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     // Skills with a place of their own, also as keys into `Content.skills`.
     /** The big one that goes with the first. */
     secondary?: SkillName;
-    /** Gets out of trouble. */
+    /** Gets out of trouble. Players have their body's. */
     dodge?: SkillName;
+    /** Other ways to do that, which its player can choose instead. */
+    otherDodges?: readonly SkillName[];
     /** Returns to the town. */
     recall?: SkillName;
     /** How close a player must come to wake it, if it starts out asleep. */
@@ -299,7 +301,7 @@ type BodyPart = 'radius' | 'moveSpeed' | 'acceleration' | 'braking' | 'maxHealth
  */
 export interface ClassDef<Memory extends object = object> extends Omit<
     ActorDef<Memory>,
-    BodyPart | 'body' | 'model'
+    BodyPart | 'body' | 'model' | 'dodge'
 > {
     /** Keys into `Content.bodies`: those whose animations can carry its skills, the usual one first. */
     bodies: readonly [usual: string, ...others: string[]];
@@ -308,7 +310,7 @@ export interface ClassDef<Memory extends object = object> extends Omit<
 }
 
 /** A body that classes can have: what it can wear, and what it is like to be in. */
-export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart> {
+export interface ClassBodyDef extends BodyDef, Pick<ActorDef, BodyPart | 'dodge'> {
     /** What players see when they choose one. */
     name: string;
     description?: string;
@@ -542,12 +544,13 @@ function composeActorDef(
     const known = composed.get(classDef)?.get(body)?.[gender];
     if (known) return known;
     const { look = { color: 0xffffff } } = classDef;
-    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models } = body;
+    const { radius, moveSpeed, acceleration, braking, maxHealth, height, models, dodge } = body;
     const model = models?.[kind]?.[gender] ?? models?.[kind]?.female;
     const def: ActorDef = {
         ...classDef,
         ...{ body, radius, moveSpeed, acceleration, maxHealth },
         ...(braking !== undefined && { braking }),
+        ...(dodge !== undefined && { dodge }),
         ...(model !== undefined && { model: { ...look, name: model, height } }),
     };
     const byBody = composed.get(classDef) ?? new WeakMap<ClassBodyDef, ByGender>();

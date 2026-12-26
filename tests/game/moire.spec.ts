@@ -1,4 +1,5 @@
 import { content } from '../../src/content/gameContent.ts';
+import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
 
@@ -49,7 +50,9 @@ for (const renderer of ['three', 'flat']) {
         await expect.poll(worn).toBe(0);
         await untilFree(page);
 
-        // There and back again.
+        // The dodge of her own, there and back again.
+        moire.chosenSkills = placeSkill(getSkillChoice(content, moire), 'glissade', 'dodge');
+        await expect(page.locator('.slot[data-skill="glissade"]')).toBeVisible();
         const { x, y } = moire.position;
         const getWay = () => Math.hypot(moire.position.x - x, moire.position.y - y);
         await page.keyboard.press('Space');

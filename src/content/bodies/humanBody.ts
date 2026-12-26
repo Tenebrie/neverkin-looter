@@ -11,6 +11,7 @@ export const humanBody = defineBody({
     acceleration: 45,
     braking: 80,
     maxHealth: 100,
+    dodge: 'dodgeRoll',
     height: 2,
     // By class and gender. Where one is missing, the female one is shown.
     models: {

@@ -4,7 +4,7 @@ title: "The bartender's card game looks like ours and has all its cards"
 status: In Progress
 assignee: []
 created_date: '2026-12-26T22:01:00Z'
-updated_date: '2026-12-26T22:34:00Z'
+updated_date: '2026-12-26T22:40:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -24,7 +24,9 @@ here, on two branches that go into its `revival`:
   and may be changed. The pictures on the cards aren't.
 - **`new-cards`:** the engine has the mechanics that were missing, about twenty bugs are gone, and old accounts get new
   starting decks. The three missing factions of Gwent won't be made by agents, who decline to copy them.
-- **`glasswater`:** a small faction of our own on top of that, for the game that the user wants to make of the engine one day.
-  Its starting deck needs a `key` once it has the latest of `new-cards`.
+- **`glasswater`:** a faction of our own, on top of that. The user's challenge (2026-12-26): a full set with coherent mechanics
+  that copies no existing card or faction, and reaches the bar of old Gwent in design, complexity and feel. Hardly any
+  randomness, and predictable value: about 11 for bronze, 13 for silver and 15 for gold. The design comes first, in its
+  `docs/glasswater.md`.
 
 Before the first start with `new-cards`, copy `data/`, as it adds a column to the players' table.

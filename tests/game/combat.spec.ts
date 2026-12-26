@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { content } from '../../src/content/gameContent.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ viewport: { width: 1280, height: 720 } });
@@ -45,34 +46,39 @@ for (const renderer of ['three', 'flat']) {
     });
 }
 
-test('kills a monster by aiming and holding the mouse button', async ({ page }) => {
-    await page.goto('/?renderer=flat');
-    await page.mouse.move(800, 360);
-    await page.mouse.down();
-    await expect.poll(async () => (await readWorld(page)).monsters.length).toBeGreaterThan(0);
-    // Any of them will do: the first may keep its distance while others come and fight.
-    const seen = new Set<number>();
+test.describe('with monsters that bare hands can kill', () => {
+    const { actors } = content;
+    test.use({ changes: { actors: { ...actors, grunt: { ...actors.grunt, maxHealth: 40 } } } });
 
-    await expect
-        .poll(
-            async () => {
-                const { player, monsters } = await readWorld(page);
-                const offsets = monsters
-                    .map(({ position }) => ({
-                        x: position.x - player.position.x,
-                        y: position.y - player.position.y,
-                    }))
-                    .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
-                const [nearest] = offsets;
-                // The flat view draws 32 pixels per unit around the player. Stay inside the window.
-                if (nearest) {
-                    const scale = Math.min(32, 300 / Math.hypot(nearest.x, nearest.y));
-                    await page.mouse.move(640 + nearest.x * scale, 360 + nearest.y * scale);
-                }
-                for (const { id } of monsters) seen.add(id);
-                return monsters.length === seen.size;
-            },
-            { timeout: 20_000, intervals: [50] },
-        )
-        .toBe(false);
+    test('kills a monster by aiming and holding the mouse button', async ({ page }) => {
+        await page.goto('/?renderer=flat');
+        await page.mouse.move(800, 360);
+        await page.mouse.down();
+        await expect.poll(async () => (await readWorld(page)).monsters.length).toBeGreaterThan(0);
+        // Any of them will do: the first may keep its distance while others come and fight.
+        const seen = new Set<number>();
+
+        await expect
+            .poll(
+                async () => {
+                    const { player, monsters } = await readWorld(page);
+                    const offsets = monsters
+                        .map(({ position }) => ({
+                            x: position.x - player.position.x,
+                            y: position.y - player.position.y,
+                        }))
+                        .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y));
+                    const [nearest] = offsets;
+                    // The flat view draws 32 pixels per unit around the player. Stay inside the window.
+                    if (nearest) {
+                        const scale = Math.min(32, 300 / Math.hypot(nearest.x, nearest.y));
+                        await page.mouse.move(640 + nearest.x * scale, 360 + nearest.y * scale);
+                    }
+                    for (const { id } of monsters) seen.add(id);
+                    return monsters.length === seen.size;
+                },
+                { timeout: 20_000, intervals: [50] },
+            )
+            .toBe(false);
+    });
 });

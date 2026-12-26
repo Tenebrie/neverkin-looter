@@ -1,5 +1,6 @@
 import { TOWN_SCALE } from './townScale.ts';
 import type {
+    Cell,
     Dungeon,
     DungeonPlan,
     DungeonRoom,
@@ -9,11 +10,13 @@ import type {
     Prop,
     RiftDef,
     RiftPlan,
+    RoomPlan,
     Rng,
     TilesetDef,
 } from '../sim/api.ts';
 import {
     carveDungeon,
+    carveRoom,
     createRng,
     getNextFloat,
     getRandomInt,
@@ -253,6 +256,38 @@ const getCrowdBuffs = (players: number, level: number) => ({
     riftborn: level - 1,
 });
 
+/** One each, so that redrawing a room changes neither who lives there nor what else there is. */
+const splitRng = (rng: Rng): Rng => createRng(Math.floor(getNextFloat(rng) * 2 ** 32));
+
+/** The length of a cell's side. */
+const CELL = 2;
+
+/** Everything that stands around in a rift. */
+const furnish = (rng: Rng, plan: DungeonPlan, scenery: SceneryDef): Prop[] => [
+    ...buildPillars(plan, scenery),
+    ...plan.rooms.flatMap(({ props }) => props),
+    ...plan.passages.flatMap((passage) => signpost(passage, scenery)),
+    ...plan.rooms.flatMap((room) => decorate(rng, plan.dungeon, room, scenery)),
+];
+
+/** Everyone in these units, who know each other from now on. */
+const joinUnits = (
+    units: readonly PlacedUnit[],
+    crowd: Readonly<Record<string, number>>,
+): PlacedMonster[] =>
+    units.flatMap((unit, id) =>
+        unit.map((monster) => ({
+            ...monster,
+            buffs: { ...monster.buffs, ...crowd },
+            unit: { id, size: unit.length },
+        })),
+    );
+
+const placeChests = ({ rooms }: DungeonPlan): Placement[] =>
+    rooms.flatMap(({ role, purpose }) =>
+        role === 'branch' && purpose ? [place<EntityKind>('sideChest', purpose.x, purpose.y)] : [],
+    );
+
 /** A rift in this place. `players` and `level` are as in `RiftDef.generate`. */
 export function generateRift(
     rng: Rng,
@@ -260,12 +295,10 @@ export function generateRift(
     players: number,
     level: number,
 ): RiftPlan {
-    // One each, so that redrawing a room changes neither who lives there nor what else there is.
-    const split = () => createRng(Math.floor(getNextFloat(rng) * 2 ** 32));
-    const [layout, monsters, decoration] = [split(), split(), split()];
+    const [layout, monsters, decoration] = [splitRng(rng), splitRng(rng), splitRng(rng)];
     const scenery = tileset.props;
     const plan = carveDungeon(layout, {
-        cell: 2,
+        cell: CELL,
         path: 10,
         branches: getRandomInt(layout, 3, 6),
         room: [6, 9],
@@ -298,27 +331,62 @@ export function generateRift(
     const crowd = getCrowdBuffs(players, level);
     return {
         dungeon,
-        props: [
-            ...buildPillars(plan, scenery),
-            ...rooms.flatMap(({ props }) => props),
-            ...passages.flatMap((passage) => signpost(passage, scenery)),
-            ...rooms.flatMap((room) => decorate(decoration, dungeon, room, scenery)),
-        ],
-        monsters: units.flatMap((unit, id) =>
-            unit.map((monster) => ({
-                ...monster,
-                buffs: { ...monster.buffs, ...crowd },
-                unit: { id, size: unit.length },
-            })),
-        ),
-        entities: rooms.flatMap(({ role, purpose }) =>
-            role === 'branch' && purpose
-                ? [place<EntityKind>('sideChest', purpose.x, purpose.y)]
-                : [],
-        ),
+        props: furnish(decoration, plan, scenery),
+        monsters: joinUnits(units, crowd),
+        entities: placeChests(plan),
         boss: { ...place(boss, end.x, end.y), buffs: { ...bossBuffs, ...crowd } },
     };
 }
+
+/** The rooms of a usual rift, of which one is tried out. */
+const USUAL_ROOMS = { path: 9, branches: 4 };
+
+/** One room of a rift, without a boss that ends it. */
+export type RiftRoom = Omit<RiftPlan, 'boss'>;
+
+/**
+ * One room as it would be in a rift of this place, for the rift workshop, with its doors shut. Who is there is what
+ * one of the rooms of a whole rift would have. `at` and `space` are as in `carveRoom`. Undefined if nobody could stand there.
+ */
+export function generateRoom(
+    rng: Rng,
+    { tileset, monsters: newcomers, boss }: PlaceDef,
+    { plan: drawn, at, space }: { plan: RoomPlan; at: Cell; space: number },
+    level: number,
+): RiftRoom | undefined {
+    const [monsters, decoration] = [splitRng(rng), splitRng(rng)];
+    const plan = carveRoom(drawn, at, { cell: CELL, space });
+    const [room] = plan?.rooms ?? [];
+    if (!plan || !room) return undefined;
+    const cast = rollCast(monsters, newcomers, level);
+    const bossBuffs = rollBossBuffs(monsters);
+    const { first, path, branches } = rollDwellers(monsters, cast, level, USUAL_ROOMS);
+    const fights = room.role === 'branch' ? branches : [first, ...path];
+    // However many spots the room has, the same fight is in it.
+    const fight = shuffle(monsters, fights)[0] ?? first;
+    const crowd = getCrowdBuffs(1, level);
+    const { purpose } = room;
+    return {
+        dungeon: plan.dungeon,
+        props: furnish(decoration, plan, tileset.props),
+        monsters: [
+            ...joinUnits(populate(monsters, plan.dungeon, fight, room), crowd),
+            ...(room.role === 'end' && purpose
+                ? [{ ...place(boss, purpose.x, purpose.y), buffs: { ...bossBuffs, ...crowd } }]
+                : []),
+        ],
+        entities: placeChests(plan),
+    };
+}
+
+/** The same in a place by its name. Undefined for one that isn't there. */
+export const generateRoomIn = (
+    rng: Rng,
+    name: string,
+    drawn: Parameters<typeof generateRoom>[2],
+    level: number,
+): RiftRoom | undefined =>
+    isPlaceName(name) ? generateRoom(rng, places[name], drawn, level) : undefined;
 
 export const rift = {
     // In the `riftGate` of the town.

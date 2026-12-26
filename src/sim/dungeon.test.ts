@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Dungeon, DungeonOptions, DungeonRoom, RoomChoice } from './dungeon.ts';
-import { carveDungeon, hasStraightWay, isGround, isOpen, listMissingRooms } from './dungeon.ts';
+import {
+    carveDungeon,
+    carveRoom,
+    hasStraightWay,
+    isGround,
+    isOpen,
+    listMissingRooms,
+} from './dungeon.ts';
 import { createRng } from './rng.ts';
 import type { RoomPlan } from './roomPlan.ts';
 import type { Vec2 } from './world.ts';
@@ -276,5 +283,37 @@ describe('a straight way', () => {
         ['too narrow for its size', { x: 3, y: 3.2 }, { x: 9, y: 3.2 }, 1, false],
     ])('is there or not: %s', (_, from, to, radius, isThere) => {
         expect(hasStraightWay(dungeon, from, to, radius)).toBe(isThere);
+    });
+});
+
+describe('a dungeon of one room', () => {
+    const at = { column: 4, row: 6 };
+    const space = { cell: 2, space: 30 };
+
+    it('has its doors shut, and begins inside the first', () => {
+        const plan = carveRoom(nook, at, space);
+        const { dungeon, passages } = plan ?? {};
+        expect(passages).toEqual([]);
+        expect(dungeon?.rows.join('').match(/\./g)).toHaveLength(4);
+        expect(dungeon && isOpen(dungeon, dungeon.entrance)).toBe(true);
+    });
+
+    it('stays where it is in the world as more is drawn', () => {
+        const more = [...nook.plan, '#..#'].map((line) => `${line}.#`);
+        const [one, two] = [nook, { ...nook, plan: more }].map((plan) =>
+            carveRoom(plan, at, space),
+        );
+        const size = ({ rows }: Dungeon) => [rows.length, rows[0]?.length];
+        expect(two && size(two.dungeon)).toEqual(one && size(one.dungeon));
+        for (const [row, line] of (one?.dungeon.rows ?? []).entries())
+            for (const [column, value] of [...line].entries())
+                if (value === '.') expect(two?.dungeon.rows[row]?.[column]).toBe('.');
+    });
+
+    it('leaves out what is drawn wrong, and is nothing without floor', () => {
+        const lone = carveRoom({ turns: 'any', plan: ['####', '#..?', '#+##'] }, at, space);
+        expect(lone && isOpen(lone.dungeon, lone.dungeon.entrance)).toBe(true);
+        expect(carveRoom({ turns: 'any', plan: [] }, at, space)).toBeUndefined();
+        expect(carveRoom({ turns: 'any', plan: ['###'] }, at, space)).toBeUndefined();
     });
 });

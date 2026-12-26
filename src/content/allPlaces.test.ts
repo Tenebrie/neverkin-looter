@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { hasStraightWay, listMissingRooms } from '../sim/dungeon.ts';
+import { hasStraightWay, isOpen, listMissingRooms } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { getRoom, listTurnings, parseRoom } from '../sim/roomPlan.ts';
 import { places } from './allPlaces.ts';
 import type { PlaceDef } from './definePlace.ts';
 import { content } from './gameContent.ts';
-import { generateRift, rift } from './riftContent.ts';
+import { generateRift, generateRoomIn, rift } from './riftContent.ts';
 
-describe.each(Object.entries<PlaceDef>(places))('the place %s', (_, place) => {
+describe.each(Object.entries<PlaceDef>(places))('the place %s', (name, place) => {
     const drawings = place.rooms.flatMap((choice) => ('drawn' in choice ? [choice.drawn] : []));
 
     it('has rooms without mistakes, however they are turned', () => {
@@ -18,6 +18,25 @@ describe.each(Object.entries<PlaceDef>(places))('the place %s', (_, place) => {
             for (const { prop } of getRoom(drawing).pieces)
                 expect(Object.keys(content.props)).toContain(prop);
         }
+    });
+
+    it('fills each of its rooms by itself, for the rift workshop', () => {
+        for (const plan of drawings) {
+            const drawn = { plan, at: { column: 0, row: 0 }, space: 26 };
+            const { groups } = getRoom(plan);
+            const { monsters = [], dungeon } = generateRoomIn(createRng(3), name, drawn, 4) ?? {};
+            expect(monsters.length > 0).toBe(groups.length > 0);
+            for (const { position } of monsters)
+                expect(dungeon && isOpen(dungeon, position)).toBe(true);
+        }
+        expect(
+            generateRoomIn(
+                createRng(3),
+                'toString',
+                { plan: { turns: 'any', plan: ['...'] }, at: { column: 0, row: 0 }, space: 26 },
+                1,
+            ),
+        ).toBeUndefined();
     });
 
     it('has a room for wherever a rift may go', () => {

@@ -67,7 +67,13 @@ createKeywordStack(document.body, () => workshop.drafted.content);
 const tabs = make('nav', { className: 'tabs' });
 const host = make('div', { className: 'view' });
 const said = make('p', { className: 'said', attributes: { 'aria-live': 'polite' } });
-const problems = createProblemReport(workshop, (text) => (said.textContent = text));
+const problems = createProblemReport(
+    {
+        listDraft: () => draft.list(),
+        send: (report) => workshop.ask({ type: 'report', ...report }),
+    },
+    (text) => (said.textContent = text),
+);
 document.body.append(
     make('header', { className: 'top' }, make('strong', {}, 'Item workshop'), tabs, said),
     host,

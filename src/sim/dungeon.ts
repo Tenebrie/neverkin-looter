@@ -6,7 +6,7 @@ import type { Prop } from './entities.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat, getRandomInt } from './rng.ts';
 import type { Cell, Door, Purpose, Room, RoomPlan, Side } from './roomPlan.ts';
-import { listTurnings, SIDES } from './roomPlan.ts';
+import { listTurnings, SIDES, sketchRoom } from './roomPlan.ts';
 import type { Vec2 } from './world.ts';
 
 /** A floor plan made of square cells. Plain data, so it can be sent to clients. */
@@ -360,6 +360,89 @@ function stepTo(from: Cell, to: Cell): Cell[] {
     }));
 }
 
+const toWorld = (cell: number, column: number, row: number): Vec2 => ({
+    x: DUNGEON_ORIGIN.x + column * cell,
+    y: DUNGEON_ORIGIN.y + row * cell,
+});
+
+/** Where everything of a room is in the world, once it has its place. */
+function describeRoom(
+    { room, from, column, row }: Omit<PlacedRoom, 'slot'>,
+    role: DungeonRoom['role'],
+    cell: number,
+): DungeonRoom {
+    const spotOf = (one: Cell) => toWorld(cell, column + one.column + 0.5, row + one.row + 0.5);
+    const { purpose } = room;
+    // A room with a chest can be on the way as well, and has none there.
+    const isUsed = purpose && (purpose.is !== 'chest' || role === 'branch');
+    return {
+        role,
+        from,
+        center: toWorld(cell, column + room.columns / 2, row + room.rows.length / 2),
+        width: (room.columns - 2) * cell,
+        height: (room.rows.length - 2) * cell,
+        groups: room.groups.map(spotOf),
+        pillars: room.pillars.map(spotOf),
+        clutter: room.clutter.map(spotOf),
+        props: room.pieces.map((piece) => ({
+            kind: piece.prop,
+            position: toWorld(
+                cell,
+                column + piece.column + piece.columns / 2,
+                row + piece.row + piece.rows / 2,
+            ),
+            ...(piece.turn !== undefined && { turn: piece.turn }),
+            ...(piece.scale !== undefined && { scale: piece.scale }),
+        })),
+        ...(isUsed && { purpose: spotOf(purpose) }),
+    };
+}
+
+const ROLE_FOR = {
+    arrival: 'start',
+    chest: 'branch',
+    boss: 'end',
+} as const satisfies Record<Purpose['is'], DungeonRoom['role']>;
+
+/**
+ * A dungeon of one drawn room, for trying it out, with all of its doors shut. It lies in a square of `space` cells, `at` a
+ * place in it, so that nothing moves in the world as the drawing grows. What is wrong with the drawing is left out.
+ * Undefined if nobody could stand in it.
+ */
+export function carveRoom(
+    plan: RoomPlan,
+    at: Cell,
+    { cell, space }: { cell: number; space: number },
+): DungeonPlan | undefined {
+    const room = sketchRoom(plan);
+    const [door] = room?.doors ?? [];
+    const floor = room?.rows.flatMap((line, row) => {
+        const column = line.indexOf('.');
+        return column < 0 ? [] : [{ column, row }];
+    })[0];
+    if (!room || !floor) return undefined;
+    const [column, row] = [at.column + MARGIN, at.row + MARGIN];
+    const side = space + 2 * MARGIN;
+    const rows = Array.from({ length: side }, (_, y) =>
+        Array.from({ length: side }, (_, x) => room.rows[y - row]?.[x - column] ?? '#').join(''),
+    );
+    const inside = door && {
+        column: door.column - SIDES[door.side].x,
+        row: door.row - SIDES[door.side].y,
+    };
+    const entrance = room.purpose?.is === 'arrival' ? room.purpose : (inside ?? floor);
+    const role = room.purpose ? ROLE_FOR[room.purpose.is] : 'path';
+    return {
+        dungeon: {
+            origin: { ...DUNGEON_ORIGIN },
+            ...{ cell, rows },
+            entrance: toWorld(cell, column + entrance.column + 0.5, row + entrance.row + 0.5),
+        },
+        rooms: [describeRoom({ room, from: plan, column, row }, role, cell)],
+        passages: [],
+    };
+}
+
 /**
  * Lays out rooms on a coarse grid, and joins the doors of each to the room it was reached from, so everything can be
  * reached. Then adds a few loops, where there is a short way for one.
@@ -390,11 +473,6 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
                 }
     };
 
-    const toWorld = (column: number, row: number): Vec2 => ({
-        x: DUNGEON_ORIGIN.x + column * cell,
-        y: DUNGEON_ORIGIN.y + row * cell,
-    });
-    const toMiddle = ({ column, row }: Cell) => toWorld(column + 0.5, row + 0.5);
     const placeDoor = (door: Door, { column, row }: Cell): Door => ({
         ...door,
         column: door.column + column,
@@ -414,11 +492,12 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
             role,
             // On the inner side of the wall.
             mouth: toWorld(
+                cell,
                 from.column + (x === 0 ? 1 : Number(x < 0)),
                 from.row + (y === 0 ? 1 : Number(y < 0)),
             ),
             direction: { x, y },
-            points: way.map(({ column, row }) => toWorld(column + 1, row + 1)),
+            points: way.map(({ column, row }) => toWorld(cell, column + 1, row + 1)),
         };
     };
 
@@ -475,38 +554,13 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         joined.add(from).add(to);
     }
 
-    const rooms = placed.map(({ slot, room, from, column, row }): DungeonRoom => {
-        const spotOf = (one: Cell) => toMiddle({ column: column + one.column, row: row + one.row });
-        const { purpose } = room;
-        // A room with a chest can be on the way as well, and has none there.
-        const isUsed = purpose && (purpose.is !== 'chest' || slot.role === 'branch');
-        return {
-            role: slot.role,
-            from,
-            center: toWorld(column + room.columns / 2, row + room.rows.length / 2),
-            width: (room.columns - 2) * cell,
-            height: (room.rows.length - 2) * cell,
-            groups: room.groups.map(spotOf),
-            pillars: room.pillars.map(spotOf),
-            clutter: room.clutter.map(spotOf),
-            props: room.pieces.map((piece) => ({
-                kind: piece.prop,
-                position: toWorld(
-                    column + piece.column + piece.columns / 2,
-                    row + piece.row + piece.rows / 2,
-                ),
-                ...(piece.turn !== undefined && { turn: piece.turn }),
-                ...(piece.scale !== undefined && { scale: piece.scale }),
-            })),
-            ...(isUsed && { purpose: spotOf(purpose) }),
-        };
-    });
+    const rooms = placed.map((one) => describeRoom(one, one.slot.role, cell));
     return {
         dungeon: {
             origin: { ...DUNGEON_ORIGIN },
             cell,
             rows: grid.map((line) => line.map(({ value }) => value).join('')),
-            entrance: rooms[0]?.purpose ?? toWorld(0, 0),
+            entrance: rooms[0]?.purpose ?? toWorld(cell, 0, 0),
         },
         rooms,
         passages,

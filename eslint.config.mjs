@@ -4,9 +4,9 @@ import tseslint from 'typescript-eslint';
 const simOnly = 'Game rules and content must stay deterministic and self-contained.';
 
 const noTools = {
-    regex: '/(workshop|soundLibrary|numberWorkshop)/',
+    regex: '/(workshop|soundLibrary|numberWorkshop|riftWorkshop)/',
     message:
-        'The game never depends on the workshops for items, sounds and numbers, tools for making it.',
+        'The game never depends on the workshops for items, sounds, numbers and rifts, tools for making it.',
 };
 const restrictImports = (...patterns) => ({
     '@typescript-eslint/no-restricted-imports': ['error', { patterns: [noTools, ...patterns] }],
@@ -118,6 +118,24 @@ export default defineConfig(
                         {
                             regex: '/(server|terminal)/',
                             message: 'The sound library only talks to the server through src/net.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
+    {
+        // It shares the parts of the workshop's page as well, and runs the whole game in a frame.
+        files: ['src/riftWorkshop/**/*.ts'],
+        rules: {
+            '@typescript-eslint/no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        noThree,
+                        {
+                            regex: '/(server|terminal)/',
+                            message: 'The rift workshop only talks to the server through src/net.',
                         },
                     ],
                 },

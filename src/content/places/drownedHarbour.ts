@@ -1,13 +1,6 @@
 import type { PropDef, TilesetDef } from '../../sim/api.ts';
+import { rooms } from '../allRooms.ts';
 import type { PlaceDef } from '../definePlace.ts';
-import { bentQuay } from '../rooms/bentQuay.ts';
-import { boatSheds } from '../rooms/boatSheds.ts';
-import { brokenWall } from '../rooms/brokenWall.ts';
-import { cargoYard } from '../rooms/cargoYard.ts';
-import { dryDock } from '../rooms/dryDock.ts';
-import { longQuay } from '../rooms/longQuay.ts';
-import { quayCrossing } from '../rooms/quayCrossing.ts';
-import { warehouseRing } from '../rooms/warehouseRing.ts';
 
 // The first memory of the Bloom, see docs/drownedHarbour.md: a harbour at night, decades under water.
 // Its pieces come from `npm run models:harbour`.
@@ -90,20 +83,33 @@ const tileset = {
     },
 } as const satisfies TilesetDef;
 
+/** One on every cell, too low to hide anyone. */
+const crates = (name: string, prop: keyof typeof harbourProps) => ({
+    ...{ name, columns: 2, rows: 1 },
+    piece: { prop, fills: 'cell', turn: 'mixed' } as const,
+});
+
 export const drownedHarbour = {
     tileset,
     rooms: [
-        { drawn: bentQuay, weight: 1 },
-        { drawn: quayCrossing, weight: 1 },
-        { drawn: warehouseRing, weight: 1 },
-        { drawn: longQuay, weight: 1 },
-        { drawn: boatSheds, weight: 1 },
-        { drawn: brokenWall, weight: 1 },
-        { drawn: cargoYard, weight: 1 },
-        { drawn: dryDock, weight: 1 },
+        { drawn: rooms.bentQuay, weight: 1 },
+        { drawn: rooms.quayCrossing, weight: 1 },
+        { drawn: rooms.warehouseRing, weight: 1 },
+        { drawn: rooms.longQuay, weight: 1 },
+        { drawn: rooms.boatSheds, weight: 1 },
+        { drawn: rooms.brokenWall, weight: 1 },
+        { drawn: rooms.cargoYard, weight: 1 },
+        { drawn: rooms.dryDock, weight: 1 },
         { rolled: 'box', weight: 0.4 },
         { rolled: 'round', weight: 0.2 },
         { rolled: 'hall', weight: 0.2 },
+    ],
+    pieces: [
+        { name: 'Boat', columns: 2, rows: 2, piece: { prop: 'wreckedBoat', fills: 'block' } },
+        crates('Crates', 'cornerCrates'),
+        crates('Buoys', 'cornerBuoys'),
+        crates('Anchor', 'cornerAnchor'),
+        crates('Nets', 'cornerNets'),
     ],
     monsters: [
         [

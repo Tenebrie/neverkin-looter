@@ -29,12 +29,16 @@ export default defineConfig(({ command }) => ({
             workshop: './src/workshop/workshopPage.ts',
             sounds: './src/soundLibrary/soundPage.ts',
             numbers: './src/numberWorkshop/numbersPage.ts',
+            rifts: './src/riftWorkshop/riftPage.ts',
+            // The game itself, in a frame of that page.
+            riftGame: './src/riftWorkshop/gameFrame.ts',
         },
         // Known in advance, so that a game without sounds asks for none.
         define: { SOUND_FILES: JSON.stringify(listSounds()) },
     },
     html: {
-        template: ({ entryName }) => `./${entryName}.html`,
+        template: ({ entryName }) =>
+            entryName === 'riftGame' ? './index.html' : `./${entryName}.html`,
         templateParameters: (_, { entryName }) =>
             entryName === 'index' ? {} : { gameStyles: readGameStyles() },
     },

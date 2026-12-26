@@ -108,8 +108,14 @@ function toGround(value: string): string {
     return isLetter(value) ? 'x' : '#';
 }
 
-/** Reads a drawing, or says everything that is wrong with it. */
-export function parseRoom({ plan, pieces = {} }: RoomPlan): ParsedRoom {
+/** A drawing with everything that is wrong with it, and the room as far as it makes sense. */
+interface RoomReading {
+    /** Missing if the rows don't line up, or there are none. */
+    sketch?: Room;
+    problems: RoomProblem[];
+}
+
+function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
     const problems: RoomProblem[] = [];
     const report = ({ column, row }: Cell, text: string) =>
         problems.push({ row: row + 1, column: column + 1, text });
@@ -267,11 +273,9 @@ export function parseRoom({ plan, pieces = {} }: RoomPlan): ParsedRoom {
     if (firstGroup && purpose && purpose.is !== 'chest')
         report(firstGroup, `Groups have no place in a room for the ${purpose.is}`);
 
-    if (problems.length > 0)
-        return { problems: problems.sort((a, b) => a.row - b.row || a.column - b.column) };
     return {
-        problems: [],
-        room: {
+        problems: problems.sort((a, b) => a.row - b.row || a.column - b.column),
+        sketch: {
             columns,
             rows: plan.map((line) => [...line].map(toGround).join('')),
             doors,
@@ -283,6 +287,18 @@ export function parseRoom({ plan, pieces = {} }: RoomPlan): ParsedRoom {
         },
     };
 }
+
+/** Reads a drawing, or says everything that is wrong with it. */
+export function parseRoom(def: RoomPlan): ParsedRoom {
+    const { sketch, problems } = readRoom(def);
+    return sketch && problems.length === 0 ? { room: sketch, problems: [] } : { problems };
+}
+
+/**
+ * The room of a drawing without what is wrong with it, for tools that show one while it is drawn. Undefined if there
+ * is nothing to show. For anything else, see `parseRoom`.
+ */
+export const sketchRoom = (def: RoomPlan): Room | undefined => readRoom(def).sketch;
 
 /** The room of a drawing that has to be right, or an error that lists all that isn't. */
 export function getRoom(def: RoomPlan): Room {

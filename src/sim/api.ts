@@ -1,7 +1,7 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
 export type { ItemTagDef } from './itemTags.ts';
 export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
-export { carveDungeon, hasStraightWay, isOpen } from './dungeon.ts';
+export { carveDungeon, carveRoom, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { createRng, getNextFloat, getRandomInt } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
@@ -61,7 +61,7 @@ export type {
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { Dungeon, DungeonPlan, DungeonRoom, Passage, RoomChoice } from './dungeon.ts';
-export type { RoomPlan } from './roomPlan.ts';
+export type { Cell, RoomPiece, RoomPlan } from './roomPlan.ts';
 export type {
     EntityChoice,
     EntityContext,

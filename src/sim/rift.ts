@@ -120,6 +120,24 @@ export function getOpenRiftLevel(
 /** Where players are when there is nowhere else. */
 export const HOME: Readonly<Vec2> = { x: 0, y: 0 };
 
+/** Puts the monsters of one plan in the world, asleep, with ids of their own for their units. */
+export function createMonsterPlacer(
+    world: World,
+    content: Content,
+): (monster: PlacedMonster) => Actor {
+    const unitIds = new Map<number, number>();
+    return (monster) => {
+        const { kind, position, unit } = monster;
+        if (unit && !unitIds.has(unit.id)) unitIds.set(unit.id, world.nextId++);
+        const actor = spawnActor(world, content, kind, position, {
+            ...monster,
+            ...(unit && { unit: { ...unit, id: unitIds.get(unit.id) ?? unit.id } }),
+        });
+        actor.asleep = true;
+        return actor;
+    };
+}
+
 export type Rifts = ReturnType<typeof createRifts>;
 
 /** Opens and closes the rift, and moves players in and out of it. */
@@ -192,17 +210,7 @@ export function createRifts(
         if (!Number.isInteger(level) || level < 1 || level > highest) return;
         const { generate, portal } = content.rift;
         const plan = generate(world.rng, listPlayers().length, level);
-        const unitIds = new Map<number, number>();
-        const place = (monster: PlacedMonster) => {
-            const { kind, position, unit } = monster;
-            if (unit && !unitIds.has(unit.id)) unitIds.set(unit.id, world.nextId++);
-            const actor = spawnActor(world, content, kind, position, {
-                ...monster,
-                ...(unit && { unit: { ...unit, id: unitIds.get(unit.id) ?? unit.id } }),
-            });
-            actor.asleep = true;
-            return actor;
-        };
+        const place = createMonsterPlacer(world, content);
         plan.monsters.forEach(place);
         const boss = { id: place(plan.boss).id, home: { ...plan.boss.position } };
         for (const entity of plan.entities ?? []) spawnEntity(world, entity);

@@ -11,7 +11,8 @@ import {
     parseRequest,
     toAll,
 } from './messageChecks.ts';
-import { JPEG_DATA_URL } from './protocol.ts';
+import type { PageReport } from './pageReport.ts';
+import { toPageReport } from './pageReport.ts';
 
 // What the item workshop asks for, see `src/workshop`: changes to items, affixes, tags and keywords, as
 // data. It sends them to the server, which keeps them for whoever changes the code.
@@ -106,30 +107,8 @@ export interface DraftEntry {
     sentIn?: string;
 }
 
-/** An error on the page, as `collectPageErrors` keeps it. */
-export interface ReportedError {
-    at: string;
-    message: string;
-    times?: number;
-    stack?: string;
-}
-
 /** A problem with the workshop itself, reported as those in the game are. */
-export interface WorkshopReport {
-    note: string;
-    /** A JPEG data URL of the page, unless it couldn't be drawn, for which `captureError` has the reason. */
-    image?: string;
-    client: {
-        /** With the view and what is chosen in it, see `Address`. */
-        url: string;
-        window: string;
-        pixelRatio: number;
-        browser: string;
-        errors: readonly ReportedError[];
-        captureError?: string;
-    };
-    draft: readonly DraftEntry[];
-}
+export type WorkshopReport = PageReport<DraftEntry>;
 
 /** What the workshop asks the server. It answers each with the same `id`. */
 export type WorkshopRequest =
@@ -324,36 +303,6 @@ function toDraftEntry(value: unknown): DraftEntry | undefined {
     return { change, ...(sentIn !== undefined && { sentIn }) };
 }
 
-function toReportedError(value: unknown): ReportedError | undefined {
-    if (!isRecord(value)) return undefined;
-    const { at, message, times, stack } = value;
-    if (!isText(at) || !isText(message)) return undefined;
-    if ((times !== undefined && !isCount(times)) || (stack !== undefined && !isText(stack)))
-        return undefined;
-    return { at, message, ...(times !== undefined && { times }), ...(stack && { stack }) };
-}
-
-function toWorkshopReport(value: Record<string, unknown>): WorkshopReport | undefined {
-    const { note, image, client } = value;
-    if (!isText(note) || !isRecord(client)) return undefined;
-    if (image !== undefined && !(typeof image === 'string' && image.startsWith(JPEG_DATA_URL)))
-        return undefined;
-    const { url, window, pixelRatio, browser, captureError } = client;
-    const errors = toAll(client.errors, MAX_LIST, toReportedError);
-    const draft = toAll(value.draft, MAX_CHANGES, toDraftEntry);
-    if (!errors || !draft || !isNumber(pixelRatio)) return undefined;
-    if (!isText(url) || !isText(window) || !isText(browser)) return undefined;
-    if (captureError !== undefined && !isText(captureError)) return undefined;
-    return {
-        ...{ note, draft },
-        ...(image !== undefined && { image }),
-        client: {
-            ...{ url, window, pixelRatio, browser, errors },
-            ...(captureError !== undefined && { captureError }),
-        },
-    };
-}
-
 /** Returns undefined for anything malformed, as anyone could send it. */
 export function parseWorkshopRequest(data: unknown): WorkshopRequest | undefined {
     const request = parseRequest(data);
@@ -363,7 +312,7 @@ export function parseWorkshopRequest(data: unknown): WorkshopRequest | undefined
     if (type === 'getDrawing' && isFileName(request.run) && isFileName(request.file))
         return { type, id, run: request.run, file: request.file };
     if (type === 'report') {
-        const report = toWorkshopReport(request);
+        const report = toPageReport(request, toDraftEntry);
         return report && { type, id, ...report };
     }
     if (type !== 'send' || !isText(request.note)) return undefined;

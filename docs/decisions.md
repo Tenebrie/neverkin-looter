@@ -484,6 +484,17 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The page asks over plain http whether the server is there, and only then opens its WebSocket.** Firefox holds back
   each WebSocket after a failed one for longer than the last, so a tab that waited for two minutes came back
   half a minute late.
+- **The rift workshop keeps floor cell by cell,** and things apart from it, in `drawing.ts`. Shapes and the brush only say
+  which cells to paint, so they need not be told apart later. Only `drawingPlan.ts` knows the characters of a
+  `RoomPlan`. Turning goes through the game's `turnRoom`, and what is wrong comes from `parseRoom`, so the page and the
+  game never disagree about a room.
+- **The rift workshop shows the game itself,** in a frame with a session storage of its own. The server gives each page a
+  private world, see `roomGame.ts`, with the content of the game but no town. It lasts as long as the page's connection
+  to `/rifts/control`, and is never saved. The room lies in a square as large as the whole drawing area, so nothing
+  in the world moves as the drawing grows, and whoever walks there stays where they are.
+- **Rooms go back into the code by a script,** `npm run rooms:apply`, which only touches what is about them, so comments in
+  those files stay. It refuses all of what was sent if any of it has a problem, or the code has changed since.
+  `allRooms.ts` gives each room its name, whether or not a place has it.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.

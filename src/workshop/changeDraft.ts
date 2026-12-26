@@ -60,6 +60,8 @@ export function createChangeDraft<Change>(
     let entries = readEntries(rules, storage.getItem(storedAs), upgrade);
     /** What there was before each step. */
     const steps: (readonly Entry[])[] = [];
+    /** What there was after each step that was taken back, the last one at the end. */
+    const undone: (readonly Entry[])[] = [];
     /** The change that is still being typed, whose letters are one step together. */
     let typing: string | undefined;
 
@@ -74,6 +76,7 @@ export function createChangeDraft<Change>(
             steps.push(entries);
             if (steps.length > STEPS_KEPT) steps.shift();
         }
+        undone.length = 0;
         typing = key;
         replace(next);
     };
@@ -116,13 +119,30 @@ export function createChangeDraft<Change>(
             const before = steps.pop();
             typing = undefined;
             if (!before) return false;
+            undone.push(entries);
             replace([...before]);
             return true;
+        },
+        /** Makes the step again that was taken back last, and says whether there was one. */
+        redo(): boolean {
+            const after = undone.pop();
+            typing = undefined;
+            if (!after) return false;
+            steps.push(entries);
+            replace([...after]);
+            return true;
+        },
+        get canUndo() {
+            return steps.length > 0;
+        },
+        get canRedo() {
+            return undone.length > 0;
         },
         /** Remembers which folder these were sent in. Changed again, they are to be sent again. */
         markSent(sent: readonly Change[], sentIn: string): void {
             // Taking back a step mustn't forget it.
             steps.length = 0;
+            undone.length = 0;
             typing = undefined;
             replace(
                 entries.map((entry) =>
@@ -134,6 +154,7 @@ export function createChangeDraft<Change>(
         reload(): void {
             entries = readEntries(rules, storage.getItem(storedAs), upgrade);
             steps.length = 0;
+            undone.length = 0;
             typing = undefined;
             onChange();
         },

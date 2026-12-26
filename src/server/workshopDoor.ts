@@ -1,6 +1,6 @@
-import type { Connection } from '../net/connection.ts';
 import type { WorkshopAnswers, WorkshopReport, WorkshopRequest } from '../net/workshopChanges.ts';
 import { parseWorkshopRequest } from '../net/workshopChanges.ts';
+import { answerRequests } from './answerRequests.ts';
 import { listDrawings, readDrawing } from './drawings.ts';
 import type { WorkshopLog } from './workshopLog.ts';
 
@@ -16,19 +16,12 @@ export function createWorkshopDoor(
     drawings: string,
     reports: { saveWorkshopReport(report: WorkshopReport): string | undefined },
 ) {
-    const answer = (request: WorkshopRequest): Answer => {
+    return answerRequests(parseWorkshopRequest, (request: WorkshopRequest): Answer => {
         if (request.type === 'send')
             return { name: log.save(request.note, request.changes) ?? null };
         if (request.type === 'report') return { name: reports.saveWorkshopReport(request) ?? null };
         if (request.type === 'listDrawings')
             return { drawings: listDrawings(drawings, request.item) };
         return { image: readDrawing(drawings, request.run, request.file) ?? null };
-    };
-    return (connection: Connection): void =>
-        connection.onMessage((data) => {
-            const request = parseWorkshopRequest(data);
-            // Nothing of ours sends anything else.
-            if (!request) return connection.close();
-            connection.send(JSON.stringify({ id: request.id, ...answer(request) }));
-        });
+    });
 }

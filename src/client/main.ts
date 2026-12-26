@@ -4,7 +4,6 @@ import { createAttentionMeter } from './attentionMeter.ts';
 import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
-import { DEFAULT_PORT } from '../net/protocol.ts';
 
 import { getMaxHealth, getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
@@ -101,6 +100,7 @@ import {
 } from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
 import { findPersonUnder, listPersonAreas } from './personUnder.ts';
+import { getServerAddress } from './serverAddress.ts';
 import { openWebSocket } from './webSocketClient.ts';
 import { createSkillMenu } from './skillMenu.ts';
 import { getResourceMeter } from './buffMeters.ts';
@@ -158,7 +158,7 @@ const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
 /** Around an ally to ride on, as around people to talk to. */
 const MOUNT_OUTLINE = 0xffe2a8;
-const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
+const server = getServerAddress();
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;

@@ -90,6 +90,8 @@ export interface Game {
     skip(ticks: number): void;
     /** How many times as fast as usual to call `tick`. */
     readonly speed: number;
+    /** Changes the world from outside of its rules, between two ticks, and shows it to everyone at once. */
+    change(act: (simulation: Simulation) => void): void;
     /** Tells everyone to load the page again once this server is gone. */
     announceRestart(): void;
     /** Saves at once, such as before the server stops. Does nothing without a file. */
@@ -1128,6 +1130,13 @@ export function createGame(
                 if (closed) return;
                 if (playerKind === undefined) visitor = arrive(connection, key, from?.page);
                 else player = enterAtOnce(connection, key, from);
+            });
+        },
+
+        change(act) {
+            betweenTicks(() => {
+                act(simulation);
+                changed = true;
             });
         },
 

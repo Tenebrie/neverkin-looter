@@ -1,4 +1,4 @@
-import { DEFAULT_PORT } from '../net/protocol.ts';
+import { getServerAddress } from '../client/serverAddress.ts';
 import type { WorkshopAnswers, WorkshopRequest } from '../net/workshopChanges.ts';
 import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
 
@@ -21,7 +21,7 @@ export type Ask = AskServer<WorkshopRequest, WorkshopAnswers>;
 export function createPageConnection<Request extends { type: string; id: number }, Answers>(
     path: string,
 ): AskServer<Request, Answers> {
-    const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
+    const server = getServerAddress();
     let lastId = 0;
     return (request) =>
         new Promise((resolve, reject) => {

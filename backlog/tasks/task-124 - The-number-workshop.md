@@ -27,9 +27,5 @@ Where the numbers get crunched: graphs of what players deal, wear and survive at
 
 `npm run numbers -- --gear` measures what each affix, base and type of damage is worth at level 10. The Dancer is left out until her skills are ready.
 
-It only measures. No number of the game has changed for the curve yet.
-
 The goals, how it is measured, what came out, and the open questions are in `docs/balance.md`. The pace of levels is in `docs/progression.md`.
-
-Next, once the user has decided on the open questions: level 1 of all three classes on the curve, then loot, then the rest of the skills and the monsters.
 <!-- SECTION:DESCRIPTION:END -->

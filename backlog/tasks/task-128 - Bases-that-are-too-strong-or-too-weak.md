@@ -26,4 +26,6 @@ What the number workshop shows at level 10, see `docs/balance.md`:
 - **Unique weapons** fall behind, as their bases don't grow with the level.
 - **The Spread:** only the middle one of five cards reaches a lone enemy. Suggested: closer together, for less damage each.
 - **Poison** is about 1% of what nature deals, while other statuses are about a fifth of theirs.
+
+Also not on the curve yet: monsters, which are as they were, and skills with a cooldown. Their open questions are in `docs/balance.md`.
 <!-- SECTION:DESCRIPTION:END -->

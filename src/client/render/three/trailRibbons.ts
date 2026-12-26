@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { COASTING } from '../renderer.ts';
 import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
+import { createBentAir, getPush } from './bentAir.ts';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
 import { createLayer, createSheerMaterial, four } from './instances.ts';
@@ -44,6 +45,8 @@ interface TrailLook {
         color: THREE.Node<'vec3'>;
         opacity: Value;
     };
+    /** For what bends the air: how far it moves the picture behind it to that side, in metres. */
+    push?: (spot: TrailSpot & { side: Value; across: Value }) => Value;
 }
 
 /** What one trail is laid by. */
@@ -57,7 +60,7 @@ export interface TrailStart {
 }
 
 /** Metres in which a trail comes in at the beginning, and in which it dies out past its range. */
-const FADES = { in: 0.8, out: COASTING + 0.4 };
+const FADES = { in: 1.5, out: COASTING + 0.4 };
 
 /**
  * The curve between two points that heads where it is told at both ends, so that the next one goes on from there
@@ -107,14 +110,16 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };
     };
-    material.vertexNode = createRibbon(
+    const vertex = createRibbon(
         (part) => wayAt(part).at.add(look.drift(spotAt(part))),
         (part) => look.half(spotAt(part)),
         look.turns ? undefined : (part) => wayAt(part).heading,
     );
+    material.vertexNode = vertex;
     const spot = spotAt(uv().x);
     const side = uv().y.mul(2).sub(1);
-    const { color, opacity } = look.paint({ ...spot, side, across: side.mul(look.half(spot)) });
+    const painted = { ...spot, side, across: side.mul(look.half(spot)) };
+    const { color, opacity } = look.paint(painted);
     // The newest comes out of the light of what lays it. Whatever is left in the end goes softly.
     const shown = ramp(0, 0.022, spot.age)
         .mul(ramp(1, 0.8, spot.aged))
@@ -125,6 +130,11 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     const names = ['from', 'to', 'state', 'headings', 'hot', 'main'];
     const layer = stage.layer(createLayer(stage.scene, strip, material, names, 1536));
     layer.mesh.renderOrder = 4;
+    if (look.push) {
+        const metres = look.push(painted).mul(shown);
+        const push = getPush(wayAt(uv().x).heading, to.xyz, metres);
+        stage.bend(layer, createBentAir(vertex, push));
+    }
 
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
     return ({ hot, main, seed, edge, range }: TrailStart) => {

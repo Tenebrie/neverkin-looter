@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Content, DamageTypeDef, SkillDef } from '../../sim/content.ts';
 import type { ItemDef } from '../../sim/items.ts';
 import type { DamageMix } from '../../sim/stats.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
+import { shownElement } from '../shownElement.ts';
 import { getSkillVfx } from './skillVfx.ts';
 import { createViewBuilder } from './viewBuilder.ts';
 
@@ -138,5 +139,47 @@ describe('a fan', () => {
         expect(look(4).filter(({ style }) => style === 'impact')).toMatchObject([
             { look: 'fire', theme: fire },
         ]);
+    });
+});
+
+describe('healing', () => {
+    const heal = (kind: string) => {
+        const { world, actor } = spawn(kind);
+        const builder = createViewBuilder(content);
+        builder.view(world.actors, { x: 0, y: 0 }, 0);
+        const healed = {
+            source: actor.id,
+            target: actor.id,
+            amount: 3,
+            damageType: 'fire',
+        } as const;
+        builder.record([{ type: 'heal', ...healed }], 0);
+        return builder.view(world.actors, { x: 0, y: 0 }, 1).effects;
+    };
+
+    it('looks like its type on players, and only has its colours on enemies', () => {
+        expect(heal('hero')).toMatchObject([{ style: 'mend', theme: fire, look: 'fire' }]);
+        expect(heal('beast')).toMatchObject([{ style: 'mend', theme: fire }]);
+        expect(heal('beast')[0]).not.toHaveProperty('look');
+    });
+});
+
+describe('an element that is shown instead', () => {
+    afterEach(() => shownElement.show(undefined));
+
+    it('takes the place of what players do, never of what enemies do', () => {
+        shownElement.show('fire');
+        expect(lookOf('volley', 'hero')).toEqual({ theme: fire, look: 'fire' });
+        expect(lookOf('volley', 'beast')).toEqual({ theme: own, look: undefined });
+        shownElement.show(undefined);
+        expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
+    });
+
+    it('is every type in turn for the shots of a fan, and changes nothing else', () => {
+        shownElement.show('all');
+        expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
+        const shown = Array.from({ length: 10 }, (_, shot) => shownElement.apply('fire', shot));
+        expect(new Set(shown).size).toBe(9);
+        expect(shown[9]).toBe(shown[0]);
     });
 });

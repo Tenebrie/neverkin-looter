@@ -5,6 +5,7 @@ import {
     max,
     pass,
     screenUV,
+    texture,
     uniform,
     uniformArray,
     vec2,
@@ -16,6 +17,8 @@ import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 
 const MAX_WAVES = 4;
+/** How many pixels of the screen are one of the bent air, in each direction. */
+const AIR_COARSENESS = 3;
 /** More than anything shines, so that the glow stays finite. */
 const BRIGHTEST = 1000;
 
@@ -79,9 +82,15 @@ export function createPost(
         const push = away.div(max(distance, 0.001)).mul(band).mul(wave.w);
         bend = bend.add(push.div(vec2(aspect, 1)));
     }
+    // Bent air is only drawn while there is any, and coarsely, as it has no fine detail.
+    const airTarget = new THREE.RenderTarget(1, 1, {
+        ...{ type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false },
+    });
+    const airShown = uniform(0);
+    const air = texture(airTarget.texture, screenUV).xy.mul(airShown);
     const middle = screenUV.sub(0.5);
-    const split = bend.mul(0.35).add(middle.mul(fringe));
-    const at = screenUV.sub(bend);
+    const split = bend.mul(0.35).add(air.mul(0.1)).add(middle.mul(fringe));
+    const at = screenUV.sub(bend).sub(air);
     const bent = vec3(
         picture.sample(at.add(split)).r,
         picture.sample(at).g,
@@ -93,8 +102,25 @@ export function createPost(
     const pipeline = new THREE.RenderPipeline(renderer);
     pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
 
+    const size = new THREE.Vector2();
+    const usualColor = new THREE.Color();
+    const drawAir = (air: THREE.Scene): void => {
+        renderer.getDrawingBufferSize(size);
+        const [wide, high] = [size.x, size.y].map((side) => Math.ceil(side / AIR_COARSENESS));
+        if (wide !== airTarget.width || high !== airTarget.height)
+            airTarget.setSize(wide ?? 1, high ?? 1);
+        const alpha = renderer.getClearAlpha();
+        renderer.getClearColor(usualColor);
+        renderer.setClearColor(0x000000, 0);
+        renderer.setRenderTarget(airTarget);
+        renderer.render(air, camera);
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(usualColor, alpha);
+    };
+
     return {
-        render(shown: readonly Wave[], shake: number): void {
+        /** `air` is what else bends the picture, if there is anything, see `createBentAir`. */
+        render(shown: readonly Wave[], shake: number, air: THREE.Scene | undefined): void {
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
             renderer.toneMappingExposure = exposure.value;
@@ -106,6 +132,8 @@ export function createPost(
                 if (wave) value.set(wave.x, wave.y, wave.radius, wave.strength);
                 else value.set(0, 0, 0, 0);
             }
+            airShown.value = air ? 1 : 0;
+            if (air) drawAir(air);
             pipeline.render();
         },
     };

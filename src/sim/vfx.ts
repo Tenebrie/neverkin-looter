@@ -111,7 +111,8 @@ export interface PoseByWeapon {
  * Damage types that change how things look, not only their colours. Each is in a file of its own in
  * `src/client/render/three/looks`, and a name without one doesn't compile.
  */
-export type ElementLook = 'fire' | 'static' | 'cold' | 'physical';
+export type ElementLook =
+    'fire' | 'static' | 'cold' | 'physical' | 'nature' | 'force' | 'spirit' | 'kinetic' | 'life';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 

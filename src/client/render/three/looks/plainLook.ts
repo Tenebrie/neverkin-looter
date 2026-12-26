@@ -77,6 +77,8 @@ export function createPlainLook(stage: Stage): Look {
 
         spark: (_, usual) => stage.particles.emit('sparks', usual),
 
+        blast: 'ball',
+
         fleck: throwFleck,
 
         /** Sparks that fly on, and larger ones with a blow. */

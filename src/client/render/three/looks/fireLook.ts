@@ -112,6 +112,8 @@ export function createFireLook(stage: Stage): Look {
             });
         },
 
+        blast: 'ball',
+
         /** Scraps of flame that are torn off, rise and burn out, and embers. */
         fleck(theme, { position, velocity, life, size, delay = 0 }) {
             const [x, y, z] = velocity;

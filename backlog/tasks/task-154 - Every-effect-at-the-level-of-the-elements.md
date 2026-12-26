@@ -30,9 +30,10 @@ Accepted ("This is perfect in every way"): the Hexdealer's flying cards leave st
 arcs of their own. Trails can follow any curve since then.
 
 On the branch `ability-effects`, for the user to try:
+- **All nine elements** (TASK-146), with smoother lightning and cold. `element force` in the terminal shows everything as one of them.
 - **The World, House of Cards and Leech Bomb:** lights that spiral into the middle and leave starlight.
 - **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
-- **Pinning Spear:** a spear of light. It waits for the look of nature, which gives it its trail, and its two glows should be one.
+- **Pinning Spear:** a spear of light, with a bramble growing where it flew.
 - **The ground slam:** chunks of stone and dirt, dust, and pieces of its element that burst out in curves with their own trails.
 
 Next: roots and thorns, which are solid cones, and the circle that Sapflow leaves on the ground.

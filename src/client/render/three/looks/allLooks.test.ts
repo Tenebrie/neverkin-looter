@@ -14,10 +14,13 @@ const createFakeLook = (): Look => ({
     spark: () => undefined,
     fleck: () => undefined,
     hit: () => undefined,
+    blast: 'ball',
 });
 const looks: Looks = {
     ...{ plain: createFakeLook(), fire: createFakeLook(), static: createFakeLook() },
-    ...{ cold: createFakeLook(), physical: createFakeLook() },
+    ...{ cold: createFakeLook(), physical: createFakeLook(), nature: createFakeLook() },
+    ...{ force: createFakeLook(), spirit: createFakeLook(), kinetic: createFakeLook() },
+    life: createFakeLook(),
 };
 
 it('is that of the type, or plain light', () => {

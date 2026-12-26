@@ -1,6 +1,6 @@
 import { rgb } from '../instances.ts';
 import type { Effect, FlyingEffect } from '../effects.ts';
-import { getBodyLeft, getEmission, getLightLeft } from '../flightEnds.ts';
+import { getBodyLeft, getEmission } from '../flightEnds.ts';
 import type { Flying } from '../looks/elementLook.ts';
 import { FADE_IN, getPointAlong } from '../looks/elementLook.ts';
 import type { Looks } from '../looks/allLooks.ts';
@@ -149,7 +149,9 @@ export const createSpearThrow =
             };
             drawTrail(flying, seconds);
             if (flying.shown <= 0) return;
-            drawCoating(flying, seconds);
+            // Around the blade, whose light and its own are then one.
+            const blade = getPointAlong(flying, LENGTH / 2 - 0.5);
+            drawCoating({ ...flying, at: blade, length: 1 }, seconds);
             const tip = [...getPointAlong(flying, LENGTH / 2), 0] as const;
             const draw = (back: number, half: number, bright: number) =>
                 stage.lights.add(
@@ -160,9 +162,5 @@ export const createSpearThrow =
                 );
             draw(LENGTH, SHAFT, 2.2);
             draw(BLADE.length, BLADE.half, 1.7);
-            stage.glows.add(
-                [...getPointAlong(flying, LENGTH / 2 - 0.3), 0.7],
-                rgb(theme.main, 0.45 * getLightLeft(ended)),
-            );
         };
     };

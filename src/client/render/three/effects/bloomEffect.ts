@@ -1,5 +1,7 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between, easeOut } from '../stage.ts';
 
@@ -34,11 +36,16 @@ export const createBloom =
         };
     };
 
-/** A soft glow that opens around someone and rises off them. Often, so it neither flashes nor shakes. */
+/**
+ * A soft glow that opens around someone and rises off them, or what their healing's look does to whoever it lands on. It
+ * happens often, so it neither flashes nor shakes.
+ */
 export const createMend =
-    (stage: Stage): Effect =>
-    (effect, { share }) => {
+    (stage: Stage, looks: Looks): Effect =>
+    (effect, { seed, share }) => {
         const { theme } = effect;
+        if (effect.look)
+            return getLook(looks, effect.look).hit(effect, { share, seed, isBlow: false });
         stage.burst('sparks', 9, effect, {
             speed: [0.1, 0.5],
             up: [0.9, 2.2],

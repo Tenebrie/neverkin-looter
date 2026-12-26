@@ -77,6 +77,11 @@ export interface Look {
         effect: EffectView,
         start: Omit<PartStart, 'theme'> & { isBlow: boolean },
     ) => Draw | undefined;
+    /**
+     * What an explosion is, within its flash and its ring: a `ball` that burns away, or something of its own. `share` also
+     * counts how large the explosion is meant to look.
+     */
+    blast: 'ball' | ((effect: EffectView, start: Omit<PartStart, 'theme'>) => Draw);
 }
 
 /** A point on what flies, this far ahead of its middle. */

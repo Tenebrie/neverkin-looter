@@ -93,6 +93,8 @@ export function createPhysicalLook(stage: Stage): Look {
             );
         },
 
+        blast: 'ball',
+
         /** Dark drops with a glint, which fall. */
         fleck(theme, { position, velocity, life, size, delay = 0 }) {
             const [x, y, z] = velocity;

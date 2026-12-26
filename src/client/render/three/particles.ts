@@ -29,10 +29,21 @@ import { createGlowingMaterial, createInstances, createSheerMaterial, four } fro
 import { ramp } from './colorRamp.ts';
 
 /**
- * `flames` are scraps of fire, `arcs` short bolts and `beads` dark drops, of which looks make what flies about. `shards`
- * are pieces of something solid that broke, and never of light.
+ * `flames` are scraps of fire, `arcs` short bolts, `beads` dark drops, `leaves` what they are called, `wisps` small lights
+ * with a tail of mist, `dew` clear drops with light in them, and `pulses` rings of pressed air. Looks make what flies about
+ * of them. `shards` are pieces of something solid that broke, and never of light.
  */
-export type ParticleKind = 'smoke' | 'sparks' | 'flames' | 'arcs' | 'beads' | 'shards';
+export type ParticleKind =
+    | 'smoke'
+    | 'sparks'
+    | 'flames'
+    | 'arcs'
+    | 'beads'
+    | 'leaves'
+    | 'wisps'
+    | 'dew'
+    | 'pulses'
+    | 'shards';
 
 export interface Particle {
     position: readonly [number, number, number];
@@ -188,6 +199,109 @@ export function createParticles(scene: THREE.Scene) {
     beadMaterial.colorNode = tint.xyz.mul(glint.mul(1.6).add(0.3)).mul(wet);
     beadMaterial.opacityNode = wet.mul(0.85);
 
+    // Folded along its middle, and it turns over as it goes. Light comes through from behind.
+    const leafMaterial = createSheerMaterial();
+    const unfolded = ramp(0, 0.16, aged);
+    const leafAt = positionGeometry.xy.mul(2);
+    const fold = abs(leafAt.x).mul(ramp(1.5, 0.25, unfolded));
+    const bent = leafAt.y.mul(leafAt.y).mul(-0.18);
+    const flutter = sin(age.mul(6).add(random.mul(30)));
+    const turned = vec3(
+        random.mul(19).add(age.mul(1.6)).add(flutter.mul(0.55)),
+        random.mul(37).add(age.mul(2.2)),
+        random.mul(53).add(flutter.mul(0.8)),
+    );
+    const leafSize = select(alive, tint.w.mul(unfolded.mul(0.85).add(0.15)), 0);
+    leafMaterial.positionNode = rotate(vec3(leafAt.x.mul(0.62), leafAt.y, fold.add(bent)), turned)
+        .mul(leafSize)
+        .add(positionAt(age));
+    const leafSide = select(centre.x.greaterThan(0), float(1), float(-1));
+    const leafNormal = rotate(vec3(leafSide.mul(-0.5), centre.y.mul(0.5), 0.8), turned);
+    const facingLight = leafNormal.dot(vec3(0.3, 0.86, 0.42));
+    const toBase = centre.y.mul(0.5).add(0.5);
+    // Widest below its middle, with a point.
+    const leafWidth = toBase.max(0).pow(0.55).mul(toBase.oneMinus().max(0).pow(0.8)).mul(1.75);
+    const fromEdge = leafWidth.sub(abs(centre.x));
+    const sideVeins = abs(fract(toBase.mul(5).sub(abs(centre.x).mul(1.6))).sub(0.5));
+    const veins = max(ramp(0.09, 0.02, abs(centre.x)), ramp(0.12, 0.03, sideVeins).mul(0.45));
+    // It dries from the edge inwards, and glows once more where it does.
+    const gone = ramp(0.55, 1, aged).mul(1.15);
+    const dry = fromEdge
+        .mul(1.1)
+        .add(
+            hash(
+                random.mul(77).add(floor(centre.x.mul(5)).add(floor(centre.y.mul(6)).mul(13))),
+            ).mul(0.28),
+        );
+    const leaf = ramp(0, 0.09, fromEdge).mul(ramp(gone.sub(0.02), gone.add(0.05), dry.add(0.03)));
+    const withering = ramp(gone.add(0.24), gone.add(0.02), dry).mul(ramp(0.5, 0.65, aged));
+    const lightOnLeaf = max(facingLight, 0)
+        .mul(0.85)
+        .add(max(facingLight.negate(), 0).mul(0.6))
+        .add(0.16);
+    const shiny = facingLight.max(0).pow(9).mul(0.5);
+    leafMaterial.colorNode = tint.xyz
+        .mul(lightOnLeaf)
+        .mul(veins.mul(0.45).add(0.8))
+        .add(shiny)
+        .add(tint.xyz.add(vec3(0.5, 0.35, 0.1)).mul(withering.mul(0.9)))
+        .mul(leaf);
+    leafMaterial.opacityNode = leaf;
+
+    // A bright head, and mist that is drawn out behind it.
+    const wispMaterial = createGlowingMaterial();
+    wispMaterial.vertexNode = streak(tint.w.mul(ramp(0, 0.2, aged)).mul(aged.mul(0.6).add(0.8)));
+    const toHead = uv().x;
+    const wavy = sin(toHead.mul(7).sub(age.mul(9)).add(random.mul(40)))
+        .mul(toHead.oneMinus())
+        .mul(0.32);
+    const fromWisp = centre.y.sub(wavy).div(toHead.mul(0.42).add(0.1));
+    const tail = fromWisp
+        .mul(fromWisp)
+        .mul(-2)
+        .exp()
+        .mul(toHead.max(0).pow(1.8))
+        .mul(ramp(1, 0.8, toHead));
+    const head = ramp(0.3, 0, centre.sub(vec2(0.62, 0)).length())
+        .max(0)
+        .pow(2);
+    wispMaterial.colorNode = tint.xyz.mul(tail.mul(0.7).add(head.mul(1.5)));
+    wispMaterial.opacityNode = ramp(1, 0.4, aged).mul(ramp(1, 0.7, abs(centre.y)));
+
+    // Clear, brightest at its rim and where the light leaves it. In the end it opens into a ring.
+    const dewMaterial = createSheerMaterial();
+    const opens = ramp(0.78, 1, aged);
+    dewMaterial.vertexNode = streak(tint.w.mul(ramp(0, 0.12, aged)).mul(opens.mul(0.9).add(1)));
+    const intoDrop = centre.length().oneMinus();
+    const drop = ramp(0, 0.14, intoDrop);
+    const dropRim = ramp(0.4, 0.05, intoDrop).mul(drop);
+    const caught = ramp(1, 0, centre.sub(vec2(0.1, -0.45)).length());
+    const spot = ramp(0.26, 0.08, centre.sub(vec2(-0.3, 0.38)).length());
+    const full = ramp(0.6, 0, opens);
+    dewMaterial.colorNode = tint.xyz
+        .mul(dropRim.mul(0.4).add(caught.mul(1.15)).add(0.12))
+        .add(spot.mul(1.1))
+        .mul(drop)
+        .mul(full)
+        .add(
+            tint.xyz
+                .mul(ramp(0.2, 0.05, intoDrop).mul(drop))
+                .mul(opens.oneMinus())
+                .mul(ramp(0, 0.4, opens)),
+        );
+    dewMaterial.opacityNode = drop.mul(dropRim.mul(0.3).add(0.32)).mul(full);
+
+    // Light in front, dark behind it, so that it shows on any ground.
+    const pulseMaterial = createSheerMaterial();
+    const sprung = aged.oneMinus().max(0).pow(2.5).oneMinus();
+    pulseMaterial.vertexNode = streak(tint.w.mul(sprung.mul(0.85).add(0.15)));
+    const fromFront = centre.length().sub(0.78);
+    const front = ramp(0.22, 0, abs(fromFront)).max(0).pow(2);
+    const hollow = ramp(-0.5, -0.05, fromFront).mul(ramp(0.05, -0.05, fromFront));
+    const pressed = aged.oneMinus().max(0).pow(1.3);
+    pulseMaterial.colorNode = tint.xyz.mul(front.mul(0.6).add(hollow.mul(0.1))).mul(pressed);
+    pulseMaterial.opacityNode = hollow.mul(0.4).add(front.mul(0.15)).mul(pressed);
+
     const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, flatShading: true });
     const tumble = vec3(random.mul(6), random.mul(11), random.mul(17)).add(
         vec3(7, 5, 9).mul(aged.oneMinus().max(0).pow(2).oneMinus().mul(random.add(0.4))),
@@ -211,6 +325,7 @@ export function createParticles(scene: THREE.Scene) {
 
     const names = ['start', 'motion', 'tint', 'traits'];
     const quad = new THREE.PlaneGeometry(1, 1);
+    const leafShape = new THREE.PlaneGeometry(1, 1, 2, 3);
     const pools = {
         smoke: createPool(createInstances(scene, quad, smokeMaterial, names, 1024)),
         sparks: createPool(createInstances(scene, quad, sparkMaterial, names, 16384)),
@@ -218,10 +333,15 @@ export function createParticles(scene: THREE.Scene) {
         flames: createPool(createInstances(scene, quad, flameMaterial, names, 512)),
         arcs: createPool(createInstances(scene, quad, arcMaterial, names, 256)),
         beads: createPool(createInstances(scene, quad, beadMaterial, names, 512)),
+        leaves: createPool(createInstances(scene, leafShape, leafMaterial, names, 512)),
+        wisps: createPool(createInstances(scene, quad, wispMaterial, names, 256)),
+        dew: createPool(createInstances(scene, quad, dewMaterial, names, 256)),
+        pulses: createPool(createInstances(scene, quad, pulseMaterial, names, 256)),
     };
     pools.smoke.mesh.renderOrder = 4;
-    for (const { mesh } of [pools.flames, pools.beads]) mesh.renderOrder = 5;
-    for (const { mesh } of [pools.sparks, pools.arcs]) mesh.renderOrder = 6;
+    for (const { mesh } of [pools.flames, pools.beads, pools.leaves]) mesh.renderOrder = 5;
+    for (const { mesh } of [pools.sparks, pools.arcs, pools.wisps, pools.dew, pools.pulses])
+        mesh.renderOrder = 6;
 
     return {
         emit(kind: ParticleKind, particle: Particle): void {

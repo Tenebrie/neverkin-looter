@@ -4,19 +4,19 @@ import { dredgersOutfit } from './dredgersOutfit.ts';
 /** Those who go down on the sea side of the Dykewall, to patch what holds the city. */
 export const diversOutfit = defineOutfit({
     name: 'Diver’s',
-    look: 'Thick sand-coloured canvas and black rubber with riveted copper and brass, green with age at the edges.',
+    look: 'Thick, plain sand-coloured canvas, black rubber and riveted copper, worn and dull.',
     follows: dredgersOutfit,
     pieces: {
         diversHelmet: {
             name: 'Helmet',
             wornOn: 'head',
-            alt: 'A round copper diving helmet with a big round window at the front behind a brass grille and a smaller one at each side, brass bolts around its collar, green with age in the seams.',
+            alt: 'A round copper diving helmet with a big round window at the front behind a brass grille and a smaller one at each side, brass bolts around its collar.',
             wornModel: { name: 'divingHelmet', color: 0xa8643a, trim: 0x4f7f74 },
         },
         diversSuit: {
             name: 'Suit',
             wornOn: 'torso',
-            alt: 'The top of a heavy canvas diving suit with thick sleeves and a wide, bolted copper collar ring around the neck.',
+            alt: 'A heavy, baggy canvas diving jacket that ends at the hips, with thick sleeves and a wide, bolted copper collar ring around the neck. No legs.',
             wornModel: { name: 'divingSuit', color: 0x9a8a68, trim: 0xa8643a },
         },
         diversWeightBelt: {
@@ -46,13 +46,13 @@ export const diversOutfit = defineOutfit({
         diversLeadBoots: {
             name: 'Lead Boots',
             wornOn: 'feet',
-            alt: 'A pair of very heavy diving boots of black leather, with thick grey lead soles, copper toe caps and brass buckles.',
+            alt: 'A pair of identical, very heavy black leather diving boots, both with a thick grey lead sole, a round copper toe cap and two brass buckles.',
             wornModel: { name: 'leadBoots', color: 0x2f2b28, trim: 0xa8643a },
         },
         diversLeadHoofShoes: {
             name: 'Lead Hoof Shoes',
             wornOn: 'hooves',
-            alt: 'Two heavy round lead plates, each with a short black rubber sleeve with a copper ring rising from its centre for a deer’s hoof.',
+            alt: 'Two short, thick black rubber boots made for a deer’s cloven hooves, each with a copper ring around the top and a heavy, wide, round grey lead plate for a sole.',
             wornModel: { name: 'hoofGuards', color: 0x2f2b28, trim: 0x54585e },
         },
     },

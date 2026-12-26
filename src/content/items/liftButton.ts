@@ -9,6 +9,9 @@ export const liftButton = defineMemento(
         flavor: 'The lift is long gone, and so is the building. The Bloom only ever understood the arrow.',
         image: {
             alt: 'The call button of an old lift, torn off its wall: a thick, upright rectangular plate of scratched brass with a screw in each corner, and one big round button in its middle with an arrow pointing up on it that glows warm orange, two short cut wires hanging out at the bottom.',
+            style: 'facetedFantasy',
+            seed: 3,
+            size: 512,
         },
     },
     { picks: 'affix', drop: 1, sound: 'gain', plan: listRaises },

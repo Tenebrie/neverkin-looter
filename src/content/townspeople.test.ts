@@ -8,6 +8,9 @@ import { moveActor } from '../sim/movement.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
+/** These try every spot in town, which takes a while on a busy machine, in milliseconds. */
+const EXHAUSTIVE = 20_000;
+
 const people = (content.room.entities ?? []).filter(({ kind }) =>
     getTalk(getEntityDef(content, kind)),
 );
@@ -45,45 +48,49 @@ if (!portal) throw new Error('No portal');
 it.each([
     { town: 'with no rift', added: [] },
     { town: 'around the portal of an open rift', added: [portal] },
-])('finds a way to everyone from wherever one can walk to in town, $town', ({ added }) => {
-    const plainEntities = [...(content.room.entities ?? []), ...added].map((one, id) => ({
-        ...{ ...one, id },
-    }));
-    const ground = createGround(content, { rift: null, plainEntities });
-    const { width, height } = content.room;
-    const stuck: string[] = [];
-    let count = 0;
-    for (const [index, { kind, position }] of people.entries()) {
-        const { reach = 0 } = getEntityDef(content, kind);
-        const destination = getEntityDestination({ id: 0, kind, position }, reach);
-        // Another part of the grid for everyone, which together is all of it.
-        const [startX, startY] = [index % 3, Math.floor(index / 3)].map((at) => at * 4);
-        for (let x = -width / 2 + (startX ?? 0); x < width / 2; x += 12)
-            for (let y = -height / 2 + (startY ?? 0); y < height / 2; y += 12) {
-                if (!ground.isOpen({ x, y })) continue;
-                const player = spawnActor(createWorld(), content, 'player', { x, y });
-                const def = getActorDef(content, player);
-                player.position = ground.findSpot({ x, y }, def.radius);
-                // Some gaps between houses are walled in, so nobody ever gets there.
-                const start = { position: { x: 0, y: 0 }, reach: 1 };
-                const ways = getTownWays(ground, def.radius);
-                if (ways.trace(player.position, start).length === 0) continue;
-                // Whoever stands in the portal has been through it already.
-                if (ground.isTouching(player.position, 0)) continue;
-                count++;
-                const walk = createWalkToGoal(() => destination);
-                walk.start('there');
-                let last: ReturnType<typeof walk.step>;
-                for (let tick = 0; tick < 1500; tick++) {
-                    last = walk.step(player, ground, def.radius);
-                    if (last?.type !== 'walk') break;
-                    moveActor(player, last.move, def, ground);
-                    if (ground.isTouching(player.position, 0)) break;
+])(
+    'finds a way to everyone from wherever one can walk to in town, $town',
+    ({ added }) => {
+        const plainEntities = [...(content.room.entities ?? []), ...added].map((one, id) => ({
+            ...{ ...one, id },
+        }));
+        const ground = createGround(content, { rift: null, plainEntities });
+        const { width, height } = content.room;
+        const stuck: string[] = [];
+        let count = 0;
+        for (const [index, { kind, position }] of people.entries()) {
+            const { reach = 0 } = getEntityDef(content, kind);
+            const destination = getEntityDestination({ id: 0, kind, position }, reach);
+            // Another part of the grid for everyone, which together is all of it.
+            const [startX, startY] = [index % 3, Math.floor(index / 3)].map((at) => at * 4);
+            for (let x = -width / 2 + (startX ?? 0); x < width / 2; x += 12)
+                for (let y = -height / 2 + (startY ?? 0); y < height / 2; y += 12) {
+                    if (!ground.isOpen({ x, y })) continue;
+                    const player = spawnActor(createWorld(), content, 'player', { x, y });
+                    const def = getActorDef(content, player);
+                    player.position = ground.findSpot({ x, y }, def.radius);
+                    // Some gaps between houses are walled in, so nobody ever gets there.
+                    const start = { position: { x: 0, y: 0 }, reach: 1 };
+                    const ways = getTownWays(ground, def.radius);
+                    if (ways.trace(player.position, start).length === 0) continue;
+                    // Whoever stands in the portal has been through it already.
+                    if (ground.isTouching(player.position, 0)) continue;
+                    count++;
+                    const walk = createWalkToGoal(() => destination);
+                    walk.start('there');
+                    let last: ReturnType<typeof walk.step>;
+                    for (let tick = 0; tick < 1500; tick++) {
+                        last = walk.step(player, ground, def.radius);
+                        if (last?.type !== 'walk') break;
+                        moveActor(player, last.move, def, ground);
+                        if (ground.isTouching(player.position, 0)) break;
+                    }
+                    if (last?.type !== 'arrive') stuck.push(`${kind} from ${x}, ${y}`);
                 }
-                if (last?.type !== 'arrive') stuck.push(`${kind} from ${x}, ${y}`);
-            }
-    }
-    expect(stuck).toEqual([]);
-    // Enough of the town for that to mean something.
-    expect(count).toBeGreaterThan(50);
-});
+        }
+        expect(stuck).toEqual([]);
+        // Enough of the town for that to mean something.
+        expect(count).toBeGreaterThan(50);
+    },
+    EXHAUSTIVE,
+);

@@ -1,0 +1,213 @@
+import type { PropDef, TilesetDef } from '../../sim/api.ts';
+import { rooms } from '../allRooms.ts';
+import type { PlaceDef } from '../definePlace.ts';
+
+// The second memory of the Bloom, see docs/lastSale.md: a shopping mall on the evening of its closing sale, with the sea
+// coming in. Its pieces come from `npm run models:wetfield`.
+
+const kit = (file: string) => ({
+    name: 'file' as const,
+    file: `wetfield/${file}`,
+    color: 0xffffff,
+});
+
+/** Paler than the tubes themselves, so that rose and grey-green stay what they are in it. */
+const PINK = 0xffb4d4;
+const MINT = 0xb0f0da;
+
+/** What a tube shines on everything around it. */
+const neon = (color: number, intensity: number, range = 9) => ({ color, intensity, range });
+
+const LAMP_RANGE = 13;
+const lamp = (color: number, intensity: number) => ({
+    ...kit('signpost'),
+    color,
+    tintsGlow: true,
+    light: { color, intensity, range: LAMP_RANGE },
+});
+
+/** Clutter, mostly for corners. One can walk through it. */
+const corner = (file: string) => ({ avoidsWalls: true, model: kit(file) });
+
+/** They face the boss, wherever that is, and their hands are empty. Nobody needs to say what that means. */
+const mannequin = (file: string) => ({ solid: 0.3, model: kit(file) });
+
+const PILLAR = 0.75;
+
+export const wetfieldProps = {
+    columnPink: {
+        isTall: true,
+        solid: PILLAR,
+        model: { ...kit('columnPink'), light: neon(PINK, 17, 10) },
+    },
+    columnMint: {
+        isTall: true,
+        solid: PILLAR,
+        model: { ...kit('columnMint'), light: neon(MINT, 14, 10) },
+    },
+    /** Stand where the way to the boss goes on, and where a side room is, in the colours of every place. */
+    signpostAmber: { model: lamp(0xffc930, 55) },
+    signpostBlue: { model: lamp(0x2f86ff, 70) },
+    fallenBags: corner('fallenBags'),
+    fallenPalm: corner('fallenPalm'),
+    mannequinWaiting: mannequin('mannequinWaiting'),
+    mannequinListening: mannequin('mannequinListening'),
+    mannequinLonging: mannequin('mannequinLonging'),
+    planter: { model: kit('planter') },
+    clothesRack: { model: kit('clothesRack') },
+    parkedTrolleys: { model: kit('parkedTrolleys') },
+    parkedTrolleysEnd: { model: kit('parkedTrolleysEnd') },
+    tableIsland: { model: kit('tableIsland') },
+    counter: { model: kit('counter') },
+    glassFront: { model: kit('glassFront') },
+    mallSign: { model: { ...kit('mallSign'), light: neon(PINK, 34, 11) } },
+    escalator: { model: kit('escalator') },
+    escalatorNarrow: { model: kit('escalatorNarrow') },
+    escalatorToNowhere: { model: kit('escalatorToNowhere') },
+    upsideDownPalm: { model: kit('upsideDownPalm') },
+    moonlight: { model: { ...kit('moonlight'), color: 0xd6e0f4, light: neon(0xd6e0f4, 42, 10) } },
+    /** Pale cream, as amber says where to go. */
+    teaWindow: { model: { ...kit('teaWindow'), light: neon(0xffe6c8, 46, 11) } },
+    teaCupFirst: { model: kit('teaCupFirst') },
+    teaCupSecond: { model: kit('teaCupSecond') },
+    teaCupThird: { model: kit('teaCupThird') },
+    teaCupFourth: { model: kit('teaCupFourth') },
+    shopBench: { model: kit('shopBench') },
+} satisfies Record<string, PropDef>;
+
+const tileset = {
+    ambience: 'drownedMall',
+    air: { ambient: 0xb0a9b2, lamp: 0xe2d6d8 },
+    walls: {
+        pieces: [
+            { file: 'wetfield/wallRose', weight: 10 },
+            { file: 'wetfield/wallSage', weight: 8, inRow: 2 },
+            { file: 'wetfield/wallShutter', weight: 5, inRow: 2 },
+            { file: 'wetfield/wallShutterStuck', weight: 2, inRow: 1 },
+            { file: 'wetfield/wallShop', weight: 16, cells: 2, apart: 7, facesCamera: true },
+            {
+                ...{ file: 'wetfield/wallNeonPink', weight: 9, cells: 2, apart: 30 },
+                ...{ facesCamera: true, light: neon(PINK, 24, 10) },
+            },
+            {
+                ...{ file: 'wetfield/wallNeonMint', weight: 9, cells: 2, apart: 30 },
+                ...{ facesCamera: true, light: neon(MINT, 19, 10) },
+            },
+        ],
+        repeat: 0.35,
+        top: { edge: 0x3a2c38, back: 0x120e16 },
+        shade: 0x3b3336,
+    },
+    ground: {
+        surface: 'stone',
+        slabs: { width: 2, depth: 2, colors: [0x7d6b6b, 0x65746e], stagger: 0 },
+        cuts: { share: 0.22, contrast: 0.22 },
+        shards: { width: 5.5, contrast: 0.42 },
+        border: { color: 0x534e50, width: 1 },
+        growth: { color: 0x4a5a30, glow: 0.08 },
+        wet: 0.62,
+    },
+    water: {
+        color: 0x05080b,
+        scum: { color: 0x8a9a3a, share: 0.3 },
+        edge: {
+            pieces: [
+                { file: 'wetfield/poolEdge', weight: 10 },
+                { file: 'wetfield/poolEdgeGrown', weight: 5, inRow: 1 },
+                {
+                    ...{ file: 'wetfield/poolNeonPink', weight: 10, cells: 2, apart: 13 },
+                    light: neon(PINK, 15, 9),
+                },
+                {
+                    ...{ file: 'wetfield/poolNeonMint', weight: 10, cells: 2, apart: 13 },
+                    light: neon(MINT, 12, 9),
+                },
+            ],
+            repeat: 0.2,
+        },
+        glass: { color: 0x9fd8d0, bottom: 0.14, top: 0.95, behind: 0.075 },
+    },
+    props: {
+        pillars: ['columnPink', 'columnMint'],
+        wayLamp: 'signpostAmber',
+        sideLamp: 'signpostBlue',
+        growth: 'bloomGrowth',
+        corners: ['fallenBags', 'fallenPalm'],
+    },
+} as const satisfies TilesetDef;
+
+export const wetfield = {
+    tileset,
+    rooms: [
+        { drawn: rooms.entrance, weight: 1 },
+        { drawn: rooms.promenade, weight: 1, rule: 'once' },
+        { drawn: rooms.trolleyBay, weight: 1, rule: 'once' },
+        { drawn: rooms.foodCourt, weight: 1, rule: 'once' },
+        { drawn: rooms.atrium, weight: 1, rule: { at: 3 } },
+        { drawn: rooms.landing, weight: 1, rule: { at: 5 } },
+        { drawn: rooms.fountainCourt, weight: 1 },
+        { drawn: rooms.boutique, weight: 1, rule: 'beside' },
+        { drawn: rooms.teaWindow, weight: 1, rule: 'alwaysBeside' },
+    ],
+    layout: { path: 7, branches: [2, 4], loops: 0, fights: 8, room: [6, 9], end: 11 },
+    pieces: [
+        ...(['Waiting', 'Listening', 'Longing'] as const).map(
+            (pose) =>
+                ({
+                    ...{ name: `Mannequin, ${pose.toLowerCase()}`, columns: 1, rows: 1 },
+                    piece: { prop: `mannequin${pose}`, fills: 'spot', turn: 'end' },
+                }) as const,
+        ),
+        { name: 'Planter', columns: 1, rows: 1, piece: { prop: 'planter', fills: 'cell' } },
+        {
+            name: 'Clothes rack',
+            columns: 2,
+            rows: 1,
+            piece: { prop: 'clothesRack', fills: 'block' },
+        },
+        {
+            name: 'Parked trolleys',
+            columns: 3,
+            rows: 1,
+            piece: { prop: 'parkedTrolleys', fills: 'cell' },
+        },
+        {
+            name: 'Last trolleys',
+            columns: 1,
+            rows: 1,
+            piece: { prop: 'parkedTrolleysEnd', fills: 'cell' },
+        },
+        { name: 'Tables', columns: 2, rows: 2, piece: { prop: 'tableIsland', fills: 'block' } },
+        { name: 'Counter', columns: 2, rows: 1, piece: { prop: 'counter', fills: 'cell' } },
+        { name: 'Low window', columns: 2, rows: 1, piece: { prop: 'glassFront', fills: 'cell' } },
+        { name: 'Bench', columns: 2, rows: 1, piece: { prop: 'shopBench', fills: 'block' } },
+        ...(
+            [
+                ['Stairs into the water', 'escalator', 2, 3, Math.PI],
+                ['Narrow stairs into the water', 'escalatorNarrow', 1, 2, 0],
+                ['Moonlight', 'moonlight', 2, 1, 0],
+                ['Palm, upside down', 'upsideDownPalm', 1, 1, 0],
+            ] as const
+        ).map(
+            ([name, prop, columns, rows, turn]) =>
+                ({
+                    ...{ name, columns, rows },
+                    piece: { prop, fills: 'block', turn, ground: 'water' },
+                }) as const,
+        ),
+        {
+            name: 'Stairs into the air',
+            columns: 2,
+            rows: 2,
+            piece: { prop: 'escalatorToNowhere', fills: 'block' },
+        },
+        {
+            name: 'Sign of the mall',
+            columns: 4,
+            rows: 1,
+            piece: { prop: 'mallSign', fills: 'block' },
+        },
+        { name: 'Tea window', columns: 4, rows: 1, piece: { prop: 'teaWindow', fills: 'block' } },
+    ],
+    monsters: 'none',
+} as const satisfies PlaceDef;

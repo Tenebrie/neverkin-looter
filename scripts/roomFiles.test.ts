@@ -9,7 +9,7 @@ import { DRAWING_SPACE, isRoomName, toRoomPlan } from '../src/net/roomChanges.ts
 import { fromPlan, toPlan } from '../src/riftWorkshop/drawingPlan.ts';
 import type { RoomPlan } from '../src/sim/roomPlan.ts';
 import type { RoomSource } from './roomFiles.ts';
-import { ALL_ROOMS, getPlacePath, getRoomPath, planRoomFiles } from './roomFiles.ts';
+import { ALL_ROOMS, getPlacePath, getRoomPath, listObstacles, planRoomFiles } from './roomFiles.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
@@ -55,6 +55,22 @@ describe('the rooms of the game', () => {
         const name = names[0] ?? 'dryDock';
         const same: RoomChange = { type: 'room', room: name, from: rooms[name], to: rooms[name] };
         expect(await planRoomFiles([same], source)).toEqual(new Map());
+    });
+
+    it('can be made likelier in any place, whatever rules they have there', () => {
+        for (const [place, { rooms: choices }] of Object.entries(places))
+            for (const choice of choices) {
+                const [name] =
+                    Object.entries(rooms).find(
+                        ([, plan]) => 'drawn' in choice && plan === choice.drawn,
+                    ) ?? [];
+                if (name === undefined) continue;
+                const change: RoomChange = {
+                    ...{ type: 'weight', place, room: name },
+                    ...{ from: choice.weight, to: choice.weight + 1 },
+                };
+                expect(listObstacles([change], source), `${name} in ${place}`).toEqual([]);
+            }
     });
 
     it('stand in places that offer all of their pieces', () => {
@@ -108,6 +124,14 @@ describe('writing rooms', () => {
             '',
         ].join('\n'),
     };
+    const layout = {
+        path: 6,
+        branches: [1, 2],
+        loops: 0,
+        fights: 3,
+        room: [6, 9],
+        end: 10,
+    } as const;
     const source: RoomSource = {
         rooms: { nook, yard },
         places: {
@@ -117,6 +141,7 @@ describe('writing rooms', () => {
                     { drawn: nook, weight: 0.5 },
                     { rolled: 'box', weight: 1 },
                 ],
+                layout,
             },
         },
         props: ['boat'],
@@ -200,7 +225,7 @@ describe('writing rooms', () => {
     });
 
     it('refuses to take out a room that a place can’t be without', async () => {
-        const bare = { cave: { rooms: [{ drawn: yard, weight: 1 }] } };
+        const bare = { cave: { rooms: [{ drawn: yard, weight: 1 }], layout } };
         const change = weigh('yard', 1, null);
         await expect(planRoomFiles([change], { ...source, places: bare })).rejects.toThrow(
             /missing a room/,

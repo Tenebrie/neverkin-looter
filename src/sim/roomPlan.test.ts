@@ -72,7 +72,7 @@ describe('a drawn room', () => {
             ...draw('#++#', '#..#', '#CC#', '#CC#', '####'),
             pieces: { C: { prop: 'crate', fills: 'cell', turn: 'mixed', scale: 2 } },
         });
-        const turns = pieces.map(({ turn = 0 }) => Math.round(turn / (Math.PI / 2)));
+        const turns = pieces.map(({ turn }) => Math.round(Number(turn ?? 0) / (Math.PI / 2)));
         expect(turns).toEqual([1, 3, 0, 2]);
         for (const { scale } of pieces) expect(scale).toBe(2);
     });

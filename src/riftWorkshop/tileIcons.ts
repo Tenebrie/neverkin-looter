@@ -46,6 +46,11 @@ export const MARK_LOOKS: Readonly<Record<MarkKind, TileLook>> = {
         icon: 'M4 5h4v17h18v4H4z M11 13h6v6h-6z M19 15h4v4h-4z',
         color: THING_COLORS.clutter,
     },
+    water: {
+        name: 'Water',
+        icon: 'M3 8q4-4 8 0t8 0 8 0v4q-4 4-8 0t-8 0-8 0z M3 18q4-4 8 0t8 0 8 0v4q-4 4-8 0t-8 0-8 0z',
+        color: THING_COLORS.water,
+    },
     chest: {
         name: 'Chest',
         icon: 'M5 14q0-7 10-7t10 7v10H5z M13 14h4v4h-4z',
@@ -70,10 +75,11 @@ export const DOOR_LOOKS: Readonly<Record<DoorMark, Omit<TileLook, 'icon'> & { ic
     side: { name: 'Side', icon: MARK_LOOKS.chest.icon, color: DOOR_COLORS.side },
 };
 
-/** One that fills a block is one, and others stand in a row. */
+/** One that fills a block is one, others stand in a row, and those on a spot leave space around them. */
 export const PIECE_ICONS = {
     block: 'M4 8q0-2 2-2h18q2 0 2 2v14q0 2-2 2H6q-2 0-2-2z M8 10h14v10H8z',
     cell: 'M3 10h11v11H3z M16 10h11v11H16z M6 13h5v5H6z M19 13h5v5h-5z',
+    spot: 'M4 4h22v22H4z M6 6v18h18V6z M10 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0z',
 } as const;
 
 const SVG = 'http://www.w3.org/2000/svg';

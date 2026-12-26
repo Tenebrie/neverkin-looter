@@ -48,7 +48,7 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
         rows[Math.floor((y - origin.y) / cell)]?.[Math.floor((x - origin.x) / cell)] === 'x';
     const misplaced = [
         ...props.filter((prop) => !isLarge(prop)),
-        ...[...monsters, boss, ...entities],
+        ...[...monsters, ...(boss ? [boss] : []), ...entities],
     ].filter(({ kind, position }) => !pillars.includes(kind) && !isOpen(dungeon, position));
     expect(misplaced).toEqual([]);
     expect(props.some(({ kind }) => kind === 'wayLamp')).toBe(true);
@@ -211,7 +211,7 @@ describe('the monsters of a rift', () => {
     const spawnAll = (seed: number, players: number, level = 1) => {
         const world = createWorld();
         const { monsters, boss } = rift.generate(createRng(seed), players, level);
-        return [...monsters, boss].map((one) =>
+        return [...monsters, ...(boss ? [boss] : [])].map((one) =>
             spawnActor(world, content, one.kind, one.position, one),
         );
     };
@@ -265,6 +265,7 @@ describe('the monsters of a rift', () => {
         const seen = new Set<string>();
         for (const seed of seeds) {
             const { boss } = rift.generate(createRng(seed), 1);
+            if (!boss) throw new Error('No boss');
             const actor = spawnActor(createWorld(), content, boss.kind, { x: 0, y: 0 }, boss);
             const names = Object.keys(actor.buffs).filter((name) => 'name' in getBuff(name));
             const aligned = names.filter((name) => getBuff(name).types);

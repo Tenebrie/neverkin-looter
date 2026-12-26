@@ -1,5 +1,6 @@
 import type { Rectangle } from '../../sim/rectangles.ts';
 import type { Vec2 } from '../../sim/world.ts';
+import { isWall, isWater } from './dungeonCells.ts';
 import { layerBar } from '../barGhosts.ts';
 import { createFrameCapture } from './frameCapture.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
@@ -151,10 +152,10 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
 
             if (view.rift) {
                 const { origin, cell, rows } = view.rift.dungeon;
-                context.fillStyle = '#2b2638';
                 for (const [row, line] of rows.entries()) {
                     for (let column = 0; column < line.length; column++) {
-                        if (line[column] === '#') continue;
+                        if (isWall(line[column])) continue;
+                        context.fillStyle = isWater(line[column]) ? '#12303c' : '#2b2638';
                         // A little overlap hides the seams.
                         const [x, y] = [origin.x + column * cell, origin.y + row * cell];
                         context.fillRect(x, y, cell + 0.02, cell + 0.02);

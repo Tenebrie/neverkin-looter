@@ -4,7 +4,7 @@ import { findWay, PASSAGE } from './passageRoutes.ts';
 import type { Prop } from './entities.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
-import type { Cell, Door, Purpose, RoomPlan } from './roomPlan.ts';
+import type { Cell, Door, PlacedPiece, Purpose, RoomPlan } from './roomPlan.ts';
 import { SIDES, sketchRoom } from './roomPlan.ts';
 import type { SpacedRoom } from './roomSpacing.ts';
 import { pullRooms } from './roomPulling.ts';
@@ -21,7 +21,8 @@ export interface Dungeon {
     cell: number;
     /**
      * One character per cell: `.` is floor, `o` is floor with a pillar on it, and `x` is floor under something large,
-     * which nobody can walk through. Anything else is solid.
+     * which nobody can walk through. `~` is water, which nobody can walk or leap over, though everyone sees and shoots
+     * over it, and `,` is water under something that comes out of it, where no railing runs. Anything else is solid.
      */
     rows: readonly string[];
     entrance: Vec2;
@@ -34,6 +35,8 @@ export interface DungeonOptions extends WalkOptions {
     cell: number;
     /** How many passages there are at most that let one skip a few rooms. None if missing. */
     loops?: number;
+    /** See `RoomPiece.perPlayer`. One if missing. */
+    players?: number;
 }
 
 export interface DungeonRoom {
@@ -89,8 +92,24 @@ function describeRoom(
     { room, from, column, row }: Pick<SpacedRoom, 'room' | 'from' | keyof Cell>,
     role: DungeonRoom['role'],
     cell: number,
+    /** `end` is where the dungeon does. */
+    { end, players = 1 }: { end: Vec2 | undefined; players?: number | undefined },
 ): DungeonRoom {
     const spotOf = (one: Cell) => toWorld(cell, column + one.column + 0.5, row + one.row + 0.5);
+    const placeProps = (piece: PlacedPiece): Prop[] => {
+        const position = toWorld(
+            cell,
+            column + piece.column + piece.columns / 2,
+            row + piece.row + piece.rows / 2,
+        );
+        const towardsEnd = end ? Math.atan2(end.x - position.x, end.y - position.y) : 0;
+        const turn = piece.turn === 'end' ? towardsEnd : piece.turn;
+        return [piece.prop, ...(piece.perPlayer ?? []).slice(0, players)].map((kind) => ({
+            ...{ kind, position },
+            ...(turn !== undefined && { turn }),
+            ...(piece.scale !== undefined && { scale: piece.scale }),
+        }));
+    };
     const { purpose } = room;
     // A room with a chest can be on the way as well, and has none there.
     const isUsed = purpose && (purpose.is !== 'chest' || role === 'branch');
@@ -103,16 +122,7 @@ function describeRoom(
         groups: room.groups.map(spotOf),
         pillars: room.pillars.map(spotOf),
         clutter: room.clutter.map(spotOf),
-        props: room.pieces.map((piece) => ({
-            kind: piece.prop,
-            position: toWorld(
-                cell,
-                column + piece.column + piece.columns / 2,
-                row + piece.row + piece.rows / 2,
-            ),
-            ...(piece.turn !== undefined && { turn: piece.turn }),
-            ...(piece.scale !== undefined && { scale: piece.scale }),
-        })),
+        props: room.pieces.flatMap(placeProps),
         ...(isUsed && { purpose: spotOf(purpose) }),
     };
 }
@@ -131,7 +141,7 @@ const ROLE_FOR = {
 export function carveRoom(
     plan: RoomPlan,
     at: Cell,
-    { cell, space }: { cell: number; space: number },
+    { cell, space, players }: { cell: number; space: number; players?: number },
 ): DungeonPlan | undefined {
     const room = sketchRoom(plan);
     const [door] = room?.doors ?? [];
@@ -157,7 +167,13 @@ export function carveRoom(
             ...{ cell, rows },
             entrance: toWorld(cell, column + entrance.column + 0.5, row + entrance.row + 0.5),
         },
-        rooms: [describeRoom({ room, from: plan, column, row }, role, cell)],
+        rooms: [
+            describeRoom({ room, from: plan, column, row }, role, cell, {
+                // Nobody knows where the rest would be.
+                end: undefined,
+                players,
+            }),
+        ],
         passages: [],
     };
 }
@@ -167,7 +183,7 @@ export function carveRoom(
  * reached. Then adds a few loops, where there is a short way for one.
  */
 export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
-    const { cell, loops = 0 } = options;
+    const { cell, loops = 0, players } = options;
     const walk = walkRooms(rng, options);
     const spacing = pullRooms(walk.links, spaceRooms(walk.rooms, walk.links));
     const { rooms: placed, passages: planned, size } = digWays(walk.links, spacing);
@@ -250,7 +266,13 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
         joined.add(from).add(to);
     }
 
-    const rooms = placed.map((one) => describeRoom(one, one.role, cell));
+    const last = placed.find(({ role }) => role === 'end');
+    const purpose = last?.room.purpose;
+    const end =
+        last && purpose
+            ? toWorld(cell, last.column + purpose.column + 0.5, last.row + purpose.row + 0.5)
+            : undefined;
+    const rooms = placed.map((one) => describeRoom(one, one.role, cell, { end, players }));
     return {
         dungeon: {
             origin: { ...DUNGEON_ORIGIN },
@@ -273,9 +295,22 @@ export const getDrawnPosition = (cell: number, { x, y }: Vec2): Vec2 => ({
     y: (y - DUNGEON_ORIGIN.y) / cell - MARGIN,
 });
 
-/** Whether a cell of `Dungeon.rows` is floor, whatever stands on it, rather than wall. */
+/** What a cell of `Dungeon.rows` may be, other than wall. Renderers know these by their types alone. */
+export type GroundCell = '.' | 'o' | 'x';
+export type WaterCell = '~' | ',';
+const GROUND_CELLS: Readonly<Record<GroundCell, true>> = { '.': true, o: true, x: true };
+const WATER_CELLS: Readonly<Record<WaterCell, true>> = { '~': true, ',': true };
+
+/** Whether a cell of `Dungeon.rows` is floor, whatever stands on it, rather than wall or water. */
 export const isGround = (value: string | undefined): boolean =>
-    value === '.' || value === 'o' || value === 'x';
+    value !== undefined && Object.hasOwn(GROUND_CELLS, value);
+
+/** Whether a cell of `Dungeon.rows` is water, whatever comes out of it. */
+export const isWater = (value: string | undefined): boolean =>
+    value !== undefined && Object.hasOwn(WATER_CELLS, value);
+
+/** Whether a cell of `Dungeon.rows` is wall, which stops everything, also what flies. */
+export const isWall = (value: string | undefined): boolean => !isGround(value) && !isWater(value);
 
 export function isInside({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boolean {
     const width = (rows[0]?.length ?? 0) * cell;

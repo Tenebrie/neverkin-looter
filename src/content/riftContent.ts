@@ -31,6 +31,7 @@ import type { PlaceDef } from './definePlace.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
 import { createCrowd, createEasyPack, createMixedPack, createStragglers } from './monsterPacks.ts';
+import { choosePlace } from './placeChoice.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
 import { rollCast } from './riftCasts.ts';
@@ -39,7 +40,14 @@ import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
 type EntityKind = keyof typeof entities;
 type SceneryDef = TilesetDef['props'];
 
+/** As their files don't say more exactly what kind of place each is. */
+const defs: Readonly<Record<PlaceName, PlaceDef>> = places;
 const placeNames = Object.keys(places) as [PlaceName, ...PlaceName[]];
+/** Those where a rift can be by chance. There is always one. */
+const openPlaces = placeNames.filter((name) => defs[name].opens === 'byChance') as [
+    PlaceName,
+    ...PlaceName[],
+];
 const isPlaceName = (name: string | undefined): name is PlaceName =>
     name !== undefined && Object.hasOwn(places, name);
 
@@ -293,7 +301,7 @@ const placeChests = ({ rooms }: DungeonPlan): Placement[] =>
 /** A rift in this place. `players` and `level` are as in `RiftDef.generate`. */
 export function generateRift(
     rng: Rng,
-    { tileset, rooms: choices, monsters: newcomers, boss }: PlaceDef,
+    { tileset, rooms: choices, layout: sizes, ...residents }: PlaceDef,
     players: number,
     level: number,
 ): RiftPlan {
@@ -301,23 +309,32 @@ export function generateRift(
     const scenery = tileset.props;
     const plan = carveDungeon(layout, {
         cell: CELL,
-        path: 10,
-        branches: getRandomInt(layout, 3, 6),
-        room: [6, 9],
-        end: 11,
+        path: sizes.path,
+        branches: getRandomInt(layout, ...sizes.branches),
+        room: sizes.room,
+        end: sizes.end,
         rooms: choices,
-        loops: 2,
+        loops: sizes.loops,
+        players,
     });
     const { dungeon, rooms, passages } = plan;
     const end = rooms.find(({ role }) => role === 'end')?.purpose ?? dungeon.entrance;
-    const count = (wanted: DungeonRoom['role']) =>
-        rooms.filter(({ role }) => role === wanted).length;
+    const map = {
+        dungeon,
+        props: furnish(decoration, plan, scenery),
+        entities: placeChests(plan),
+    };
+    if (residents.monsters === 'none') return { ...map, monsters: [], exit: { ...end } };
+    const { monsters: newcomers, boss } = residents;
 
     // First who there is, and only then where, as that takes as many rolls as the rooms need.
     const cast = rollCast(monsters, newcomers, level);
     const bossBuffs = rollBossBuffs(monsters);
-    const sizes = { path: count('path'), branches: count('branch') };
-    const dwellers = rollDwellers(monsters, cast, level, sizes);
+    const dwellers = rollDwellers(monsters, cast, level, {
+        path: sizes.fights,
+        // One that is there for something else than a chest has no fight either.
+        branches: rooms.filter(({ role, purpose }) => role === 'branch' && purpose).length,
+    });
     // One to each room. Those beside another don't count, so that no drawing changes who is there.
     const ways = passages.slice(0, rooms.length - 1);
     const stragglers = ways.flatMap((_, index) =>
@@ -333,10 +350,8 @@ export function generateRift(
     ];
     const crowd = getCrowdBuffs(players, level);
     return {
-        dungeon,
-        props: furnish(decoration, plan, scenery),
+        ...map,
         monsters: joinUnits(units, crowd),
-        entities: placeChests(plan),
         boss: { ...place(boss, end.x, end.y), buffs: { ...bossBuffs, ...crowd } },
     };
 }
@@ -345,7 +360,7 @@ export function generateRift(
 const USUAL_ROOMS = { path: 9, branches: 4 };
 
 /** One room of a rift, without a boss that ends it. */
-export type RiftRoom = Omit<RiftPlan, 'boss'>;
+export type RiftRoom = Pick<RiftPlan, 'dungeon' | 'props' | 'monsters' | 'entities'>;
 
 /**
  * One room as it would be in a rift of this place, for the rift workshop, with its doors shut. Who is there is what
@@ -353,7 +368,7 @@ export type RiftRoom = Omit<RiftPlan, 'boss'>;
  */
 export function generateRoom(
     rng: Rng,
-    { tileset, monsters: newcomers, boss }: PlaceDef,
+    { tileset, ...residents }: PlaceDef,
     { plan: drawn, at, space }: { plan: RoomPlan; at: Cell; space: number },
     level: number,
 ): RiftRoom | undefined {
@@ -361,6 +376,13 @@ export function generateRoom(
     const plan = carveRoom(drawn, at, { cell: CELL, space });
     const [room] = plan?.rooms ?? [];
     if (!plan || !room) return undefined;
+    const map = {
+        dungeon: plan.dungeon,
+        props: furnish(decoration, plan, tileset.props),
+        entities: placeChests(plan),
+    };
+    if (residents.monsters === 'none') return { ...map, monsters: [] };
+    const { monsters: newcomers, boss } = residents;
     const cast = rollCast(monsters, newcomers, level);
     const bossBuffs = rollBossBuffs(monsters);
     const { first, path, branches } = rollDwellers(monsters, cast, level, USUAL_ROOMS);
@@ -370,15 +392,13 @@ export function generateRoom(
     const crowd = getCrowdBuffs(1, level);
     const { purpose } = room;
     return {
-        dungeon: plan.dungeon,
-        props: furnish(decoration, plan, tileset.props),
+        ...map,
         monsters: [
             ...joinUnits(populate(monsters, plan.dungeon, fight, room), crowd),
             ...(room.role === 'end' && purpose
                 ? [{ ...place(boss, purpose.x, purpose.y), buffs: { ...bossBuffs, ...crowd } }]
                 : []),
         ],
-        entities: placeChests(plan),
     };
 }
 
@@ -400,11 +420,15 @@ export const rift = {
     // `npm run dev -- --rift-level 3` has them all open from the start.
     levels: { highest: 10 },
     getVictory: (tileset) =>
-        (isPlaceName(tileset) ? places[tileset] : places[placeNames[0]]).victory,
+        (isPlaceName(tileset) ? defs[tileset].victory : undefined) ??
+        // From before there were several.
+        defs[openPlaces[0]].victory ??
+        '',
     getCrowdBuffs,
 
-    generate(rng, players, level = 1) {
-        const tileset = pick(rng, placeNames);
+    generate(rng, players, level = 1, { seen, asked } = { seen: [] }) {
+        const chosen = choosePlace(rng, openPlaces, seen);
+        const tileset = isPlaceName(asked) ? asked : chosen;
         return { ...generateRift(rng, places[tileset], players, level), tileset };
     },
 } satisfies RiftDef;

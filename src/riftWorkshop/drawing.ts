@@ -13,7 +13,7 @@ export interface Area extends Cell {
 
 /** What only one of can be in a room, as it says what the room is for. */
 const PURPOSES = ['chest', 'arrival', 'boss'] as const;
-export const MARK_KINDS = ['door', 'group', 'pillar', 'clutter', ...PURPOSES] as const;
+export const MARK_KINDS = ['door', 'group', 'pillar', 'clutter', 'water', ...PURPOSES] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 
 /** Groups of monsters count in their order. A piece keeps the letter that it had in its plan, if it had one. */
@@ -25,7 +25,7 @@ export type Thing = Area &
     );
 
 export interface Drawing {
-    /** By row, then column. All that isn't floor is wall. There is floor under everything but doors. */
+    /** By row, then column. All that isn't floor is wall. Everything but doors is on it, and water takes its place. */
     floor: readonly (readonly boolean[])[];
     things: readonly Thing[];
 }
@@ -109,7 +109,10 @@ function getInside(door: Area, frame: Area): Cell[] | undefined {
 }
 
 /** What one can't walk through. */
-const isSolid = ({ kind }: Thing) => kind === 'pillar' || kind === 'piece';
+export const isSolid = (thing: Thing): boolean =>
+    thing.kind === 'pillar' ||
+    thing.kind === 'water' ||
+    (thing.kind === 'piece' && thing.piece.fills !== 'spot');
 
 /** How far a door is from another in the same wall, or undefined if that is in another one. */
 function getDoorGap(door: Area, other: Area): number | undefined {
@@ -276,7 +279,7 @@ export function markDoor(drawing: Drawing, index: number, mark: DoorMark): Drawi
 
 /** Whether something is as many of the same as fit, rather than one of a certain size. */
 export const canResize = (thing: Thing): boolean =>
-    thing.kind === 'piece' && thing.piece.fills === 'cell';
+    thing.kind === 'water' || (thing.kind === 'piece' && thing.piece.fills !== 'block');
 
 /** Makes something cover this area. It stays as it is if that isn't all free. */
 export function resizeThing(drawing: Drawing, index: number, area: Area): Drawing {

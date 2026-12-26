@@ -1,11 +1,14 @@
 # The last sale
 
-A first design for the drowned shopping mall, for the user to react to. Nothing here is built. The look, three of the
+The design of the drowned shopping mall. Its place is built: the rooms of section 3, the kit of section 4 and black water. Its
+mobs, its boss and all that belongs to the boss are not. The look, three of the
 mobs and the boss come from the pictures in `logs/concepts/2026-12-26`, `lastSale-*`, which the user has accepted
-as they are. Everything else is a proposal.
+as they are. Everything else was a proposal.
 
-**[plan]** marks what needs rooms drawn as plans, as TASK-137 proposes. **[new]** marks what needs other new code.
-Section 7 lists both.
+**To see it:** `rift --in wetfield` in the game's terminal, or Wetfield in the rift workshop. It isn't among the places that come
+up by chance until it has monsters. The line `monsters: 'none'` in `src/content/places/wetfield.ts` says so.
+
+**[new]** marks what needed new code when this was written. Section 7 says what of it is there.
 
 ## 1. The place
 
@@ -42,8 +45,17 @@ fell off.
 
 ## 3. The rooms
 
-All of them are **[plan]**. The format is a draft, not confirmed yet. One character is a cell of 2 × 2 m, so rooms look
-taller here than they are. The camera looks from the bottom of the plan. Sizes are those of the inside.
+One character is a cell of 2 × 2 m, so rooms look taller here than they are. The camera looks from the bottom of the plan. Sizes are
+those of the inside. **These are the plans as they were designed.** Those in `src/content/rooms` count, and differ in this:
+
+- **Doors** start a multiple of 4 cells apart on each side, as `roomPlan.ts` asks for. So the promenade has its doors on the right where the
+  planters were to stand.
+- **Water is `~`,** as `W` is a letter for pieces like any other. Something that stands in water says `ground: 'water'`.
+- **Mannequins stand in the plans,** as pieces that fill only a spot: one can walk around them within their cell.
+- **The trolley bay has two pillars** in its middle lane and the food court four at its edges. Without the light of their tubes, both were
+  too dark away from the walls.
+- **The landing has its three groups from the start.** They become waves later, and its stairs stay dark until then.
+- **The fountain court has water in the place of the fountain,** and the way home in front of it.
 
 - `#` wall, `.` floor, `o` pillar, `c` clutter, `+` door. Doors that aren't used become wall.
 - `1` to `9` where groups of monsters stand, 1 for the main one. `$` chest, `@` arrival, `*` boss.
@@ -284,8 +296,19 @@ Entrance - A - B - Atrium - C - Landing - Fountain Court
 - **Two to four side rooms:** always the tea window, and one to three boutiques off any of A, B and C.
 - **Loops are inside the rooms,** around water, tables and trolleys. So this place needs none between rooms, and nobody can skip
   one.
+- **Side rooms hang where there is space,** also off the atrium or the landing, rather than at the rooms named above.
 
 ## 4. The kit
+
+**Built,** apart from the second set. `npm run models:wetfield` makes it, from `scripts/wetfieldWalls.py` and `wetfieldProps.py`. What changed:
+
+- **All colours are paler than in the pictures' brightest parts.** The light in a rift makes them stronger, and the first try looked like an
+  arcade. For the same reason a tileset may colour the light around everyone, `air`, which is warmer here than in the harbour.
+- **The slabs lie straight, and large shards of light and dark go over many of them.** The shards are what makes the floor look like the pictures'.
+- **The steps of the atrium's stairs glow only under water,** in the colour of the design. Above it they are dark, as green belongs to the Bloom.
+- **The columns have short tubes** at two sides, so that one of them always faces the camera.
+- **The parked trolleys stand two abreast,** as one row was too thin to be a wall.
+- **The tea window has no ceiling,** or the camera wouldn't see who sits there. It has no wall in front of it either, so its neon hangs behind.
 
 **First set: four walls, twelve props and a ground.** It is enough for the promenade, the boutique, the trolley bay, the food
 court and most of the atrium and the landing. Sizes and limits are those of `drownedHarbour.md`: walls 2.3 m high and up to 250 triangles per 2 m.
@@ -457,11 +480,9 @@ most 2 s later. Whoever is very strong skips to the last part they have reached.
 
 ### New code, the most important first
 
-1. **Rooms drawn as plans,** with doors, groups and landmarks (TASK-137). All rooms depend on it.
-2. **Water in a rift.** A cell that is neither floor nor wall. Today everything that isn't floor is drawn as a wall. Monsters attack
-   only where they could also walk straight, so seeing has to be told apart from walking.
-3. **More than one memory.** `riftContent.ts` names the harbour and the Unhugged directly, and there is one list of
-   who lives in rifts.
+1. **Rooms drawn as plans.** Done (TASK-137).
+2. **Water in a rift.** Done, see `docs/decisions.md`.
+3. **More than one memory.** Done: places by chance, each once at first and never the same twice in a row.
 4. **A song that the server owns,** and attacks that start on its beats.
 5. **Boss phases,** with a boss that stands still first and walks later, and loudspeakers as targets of their own.
 6. **Smaller things:** a warning in the shape of a lane, a tin that monsters and players compete for, and monsters that arrive in waves.
@@ -472,8 +493,9 @@ most 2 s later. Whoever is very strong skips to the last part they have reached.
   beat. She needs a list of her own.
 - **She hides players behind her** in the encore, as the Unhugged does (TASK-80). A fix there helps here.
 
-**A cheap first step:** the walls, the ground and a few props on today's carved rooms, with Browsers and the Floor Model. It
-needs only number 3, and a stand-in for whoever is ranged. It shows whether the place feels right.
+**Sounds that are missing:** neon that hums and sometimes ticks, a distant escalator that tries to start, a shutter that rattles in its
+frame, water in a large room, footsteps on wet tiles, and music from a loudspeaker two halls away. Until then its ambience is drops, a low
+rumble and water, from the harbour's sounds.
 
 ### Questions for the user
 

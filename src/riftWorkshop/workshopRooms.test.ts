@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { PlaceDef } from '../content/definePlace.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { emptyDrawing, paint } from './drawing.ts';
-import { createRoomDraft, forgetOldDraft } from './roomDraft.ts';
+import { buildChoices, createRoomDraft, forgetOldDraft } from './roomDraft.ts';
 import { describeDrawing, listDrawingProblems, listPlaceProblems } from './roomProblems.ts';
 import { toPlan } from './drawingPlan.ts';
 import type { RoomAddress, WorkshopRooms } from './workshopRooms.ts';
@@ -163,8 +163,22 @@ describe('what is wrong', () => {
     });
 
     it('is also what the place would miss', () => {
-        expect(listPlaceProblems(rooms.listChoices())).toEqual([]);
-        expect(listPlaceProblems([{ drawn: dock, weight: 1 }])).not.toEqual([]);
+        expect(listPlaceProblems(rooms.listChoices(), 6)).toEqual([]);
+        expect(listPlaceProblems([{ drawn: dock, weight: 1 }], 6)).not.toEqual([]);
+    });
+
+    it('goes by the rules that rooms have in their place, which stay as a room is drawn anew', () => {
+        const choices = [
+            { drawn: dock, weight: 1, rule: 'once' },
+            { drawn: yard, weight: 2 },
+        ] as const;
+        const next = { dock: spare, yard };
+        expect(
+            buildChoices({ rooms: { dock, yard }, choices }, next, { dock: 3, yard: 2 }),
+        ).toEqual([
+            { drawn: spare, weight: 3, rule: 'once' },
+            { drawn: yard, weight: 2 },
+        ]);
     });
 
     it('is nothing for a good room, which is described', () => {

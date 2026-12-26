@@ -7,6 +7,7 @@ import type { WorkshopRooms } from './workshopRooms.ts';
 
 const TURNS: Readonly<Record<RoomPlan['turns'], string>> = {
     any: 'Yes, every way',
+    half: 'Mirrored and upside down',
     mirrored: 'Only mirrored',
     fixed: 'No',
 };

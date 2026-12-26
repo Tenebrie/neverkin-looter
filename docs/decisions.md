@@ -155,6 +155,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   The file of a place lists who comes when, and packs only draw from the cast.
 - **A place is one file,** in `src/content/places`: its look, rooms, monsters, boss and victory line. Nothing else
   names a place. `Rift.tileset` keeps which one it is.
+- **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
+  that were seen. It isn't saved, so after a restart the first rifts show every place again. A place without
+  monsters comes up only when someone asks for it, as with `rift --in wetfield`.
+- **A rift has a boss or a way home,** as one union, `RiftEnd`. Without a boss the way home is open from the start, and the rift never counts
+  as completed.
+- **Rooms may have rules, which are data of their place:** `'once'` on the way, `{ at: 3 }` as the fourth, `'beside'` only as a side room, or
+  `'alwaysBeside'` once in every rift. The walk still never tries anything again: it keeps what it has promised in
+  mind, and takes no other room once only those fit. `listMissingRooms` says if a place has promised too much for its length.
+- **Water is a kind of cell,** `~`, or `,` where something stands in it. Nobody walks or leaps over it, and everything flies and sees
+  over it. So whoever thinks has two questions, a way and a line: monsters shoot across, and walk around for anything closer.
+- **Props of a room can look to the end of the rift,** `turn: 'end'`, or come once more for every player, `perPlayer`. Rooms know nothing
+  about bosses.
 - **Rooms are drawn as text,** one file each in `src/content/rooms`. `RoomPlan` in `src/sim/roomPlan.ts` says what each
   character means. `parseRoom` there is the only way from a drawing to a room, and says what is wrong with one. What
   can be derived is never written: the side of a door, or what a room is for. Rolled rooms are written as drawings too,
@@ -664,6 +676,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **How a rift looks is a tileset, which is data:** its walls and how likely each is, its ground, and which props
   stand around. It is in the file of its place. Every client chooses the walls itself, from the dungeon alone, and
   merges them area by area over several frames.
+- **Still water shows a second copy of what is around it, upside down,** see `stillWater.ts`, rather than drawing everything again for a
+  reflection. It is merged with the walls and only made close to water, so it costs one mesh for each area.
+- **Glass is merged by area too,** in `glass.ts`: panes only add light, so they need no order among themselves. A kit marks them with `glass`.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

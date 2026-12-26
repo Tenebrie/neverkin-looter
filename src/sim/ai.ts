@@ -45,6 +45,13 @@ const follow = ({ position: { x, y } }: Actor, { direction }: Route): ActorInput
     aim: { x: x + direction.x * 5, y: y + direction.y * 5 },
 });
 
+/**
+ * The straight line to someone, if attacks get there: the way itself, or the one across water. Seeing someone is
+ * not being able to walk there, so whoever comes closer has to go by the route all the same.
+ */
+const getLine = ({ direct, direction, distance, overWater }: Route) =>
+    direct ? { direction, distance } : overWater;
+
 /** How far away its first skill, or the one given, should be used from. */
 const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillName): number => {
     const name = skill ?? getActorDef(content, actor).skills[0] ?? '';
@@ -54,15 +61,24 @@ const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillNam
 /** Slowed further than this, nobody charges at anyone. */
 const FIT_TO_CHARGE = 0.6;
 
-/** The first of its skills that is ready and in range, or -1. So list short ones before long ones. */
-const findSkill = (content: Content, actor: Actor, target: Actor, distance: number): number =>
+/**
+ * The first of its skills that is ready and in range, or -1. So list short ones before long ones. `isApart` leaves
+ * out those that take it there, as nothing gets anyone over water.
+ */
+const findSkill = (
+    content: Content,
+    actor: Actor,
+    target: Actor,
+    distance: number,
+    isApart = false,
+): number =>
     getActorDef(content, actor).skills.findIndex((name) => {
         const { leastDistance = 0, carries } = getSkillDef(content, name);
         return (
             isReady(content, actor, name) &&
             distance >= leastDistance &&
             distance <= reachOf(content, actor, target, name) &&
-            (!carries || getMoveFactor(content, actor) >= FIT_TO_CHARGE)
+            (!carries || (!isApart && getMoveFactor(content, actor) >= FIT_TO_CHARGE))
         );
     });
 
@@ -118,12 +134,24 @@ function waitClose(
     };
 }
 
+/** Walks around whatever is in between, and attacks on the way whoever is in reach across water. */
+function goAround(
+    content: Content,
+    actor: Actor,
+    { target, route }: { target: Actor; route: Route },
+): Wish {
+    const { overWater } = route;
+    const skill = overWater ? findSkill(content, actor, target, overWater.distance, true) : -1;
+    if (skill < 0) return follow(actor, route);
+    return { move: STILL, aim: { ...target.position }, skill, against: target.id };
+}
+
 /** Goes up to the nearest opponent and attacks. */
 export const chase: Think = (world, content, actor, ground, role) => {
     const way = findWay(world, content, actor, ground);
     if (!way) return undefined;
     const { target, route } = way;
-    if (!route.direct) return follow(actor, route);
+    if (!route.direct) return goAround(content, actor, way);
     const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
     if (waiting) return waiting;
     const aim = { ...target.position };
@@ -158,7 +186,7 @@ export const surround =
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
-        if (!route.direct) return follow(actor, route);
+        if (!route.direct) return goAround(content, actor, way);
         const waiting = role === 'waiting' && waitClose(world, content, actor, ground, way);
         if (waiting) return waiting;
         const { position } = actor;
@@ -207,16 +235,17 @@ export const inBursts =
         return at < going ? input : { move: STILL, aim: input.aim };
     };
 
-/** Attacks from afar, and backs off from anyone closer than this. */
+/** Attacks from afar, also across water, and backs off from anyone closer than this. */
 export const keepDistance =
     (least: number): Think =>
     (world, content, actor, ground, role) => {
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
         const { target, route } = way;
-        if (!route.direct) return follow(actor, route);
-        const { distance, direction } = route;
-        const skill = findSkill(content, actor, target, distance);
+        const line = getLine(route);
+        if (!line) return follow(actor, route);
+        const { distance, direction } = line;
+        const skill = findSkill(content, actor, target, distance, !route.direct);
         const aim = { ...target.position };
         const rival = skill >= 0 ? { against: target.id } : {};
         if (role === 'waiting') {
@@ -225,11 +254,17 @@ export const keepDistance =
             const touching = radius + getRadius(content, target);
             const around = { actor, target, route, ground, tick, radius, touching };
             const most = reachOf(content, actor, target);
-            return { move: changeSpot(around, { least, most }), aim, ...rival };
+            // From the other side, there is nobody to circle.
+            const move = route.direct
+                ? changeSpot(around, { least, most })
+                : distance > most
+                  ? route.direction
+                  : STILL;
+            return { move, aim, ...rival };
         }
         const isFar = distance > reachOf(content, actor, target);
         const away = { x: -direction.x, y: -direction.y };
-        const move = distance < least ? away : isFar ? direction : STILL;
+        const move = distance < least ? away : isFar ? route.direction : STILL;
         return { move, aim, ...(skill >= 0 && { skill }), ...rival };
     };
 
@@ -257,7 +292,7 @@ export const hideBehindFriends = (gap: number): Think => {
         }
         const way = findWay(world, content, actor, ground);
         if (!way) return undefined;
-        if (!way.route.direct) return follow(actor, way.route);
+        if (!getLine(way.route)) return follow(actor, way.route);
 
         const { position } = friend;
         const threat = way.target.position;
@@ -291,9 +326,10 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): Ac
             if (between(actor, other) > wakeDistance) return false;
             const noticed = wakeDistance * Math.max(0, 1 - getStats(content, other).stealth);
             if (between(actor, other) > noticed) return false;
-            // Not through walls.
+            // Not through walls, but across water.
             const route = ground.route(actor.position, other.position, radius);
-            return route !== undefined && route.distance <= noticed;
+            const line = route && (route.overWater ?? route);
+            return line !== undefined && line.distance <= noticed;
         });
     });
     for (const actor of woken) {

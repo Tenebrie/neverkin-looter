@@ -35,11 +35,11 @@ const TRACK = { apart: 14, length: 26 };
 /** Stones in rows. `stone` tells them apart, and `seam` is 1 between them. */
 function pave(
     point: Point,
-    { width, depth, colors }: GroundDef['slabs'],
+    { width, depth, colors, stagger = 0.7 }: GroundDef['slabs'],
     gap: number,
-): { color: Color; stone: Point; seam: Value } {
+): { color: Color; stone: Point; seam: Value; inside: Point } {
     const row = floor(point.y.div(depth));
-    const along = point.x.div(width).add(hash(row.add(500)).mul(0.7));
+    const along = point.x.div(width).add(hash(row.add(500)).mul(stagger));
     const shade = hash(floor(along).add(row.mul(57)).add(9000));
     const toSide = min(fract(along), fract(along).oneMinus()).mul(width);
     const toEnd = min(fract(point.y.div(depth)), fract(point.y.div(depth)).oneMinus()).mul(depth);
@@ -47,6 +47,7 @@ function pave(
         color: mix(tint(colors[0]), tint(colors[1]), shade),
         stone: vec2(floor(along), row),
         seam: ramp(gap, gap / 3, min(toSide, toEnd)),
+        inside: vec2(fract(along), fract(point.y.div(depth))),
     };
 }
 
@@ -83,7 +84,7 @@ function layTracks(
  * and effects stand out from it.
  */
 export function createGroundMaterial(light: LightMap, ground: GroundDef) {
-    const { slabs, cobbles, tracks, line, growth, wet = 0 } = ground;
+    const { slabs, cobbles, cuts, shards, border, tracks, line, growth, wet = 0 } = ground;
     const entrance = uniform(new THREE.Vector2());
     const material = new THREE.MeshStandardNodeMaterial();
     const here = light.at();
@@ -92,7 +93,48 @@ export function createGroundMaterial(light: LightMap, ground: GroundDef) {
     /** Large, soft patches, for whatever is here and there. */
     const patches = mx_noise_float(point.mul(0.32));
 
-    const { color: slab, stone, seam: gap } = pave(point, slabs, 0.05);
+    const { color: plain, stone, seam: gap, inside } = pave(point, slabs, 0.05);
+    let slab = plain;
+    if (cuts) {
+        // From one corner to the other, either way.
+        const roll = hash(stone.x.mul(41).add(stone.y.mul(97)).add(3000));
+        const across = mix(inside.x, inside.x.oneMinus(), step(0.5, fract(roll.mul(7))));
+        const isCut = step(roll, cuts.share);
+        const half = ramp(-0.02, 0.02, across.sub(inside.y)).sub(0.5);
+        slab = slab.mul(half.mul(isCut).mul(cuts.contrast).add(1));
+    }
+    if (shards) {
+        // Two sets of slanted lines, whose crossings leave pieces of every shape.
+        const { width, contrast } = shards;
+        const one = floor(point.x.mul(0.82).add(point.y.mul(0.57)).div(width));
+        const other = floor(
+            point.x
+                .mul(-0.39)
+                .add(point.y.mul(0.92))
+                .div(width * 0.62),
+        );
+        const third = floor(
+            point.x
+                .mul(0.97)
+                .sub(point.y.mul(0.24))
+                .div(width * 1.7),
+        );
+        const roll = hash(one.mul(13).add(other.mul(101)).add(third.mul(211)).add(7000));
+        slab = slab.mul(roll.sub(0.5).mul(contrast).add(1));
+    }
+    if (border) {
+        // Whole slabs, as walls stand along them.
+        const isAlong = step(here.a, border.width);
+        slab = mix(
+            slab,
+            tint(border.color).mul(
+                hash(stone.x.add(stone.y.mul(23)))
+                    .mul(0.2)
+                    .add(0.9),
+            ),
+            isAlong,
+        );
+    }
     let color = slab;
     let seam: Value = gap;
     if (cobbles) {

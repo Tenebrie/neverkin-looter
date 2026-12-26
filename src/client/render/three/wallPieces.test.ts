@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlacedWall } from './wallPieces.ts';
-import { chooseWallPieces, isFloor } from './wallPieces.ts';
+import { chooseWallPieces, isFloor, POOL_EDGE } from './wallPieces.ts';
 
 const walls = {
     pieces: [
@@ -147,6 +147,30 @@ describe('the walls of a dungeon', () => {
         // Three cells along the north and the south, and one at each end.
         expect(files.filter((file) => file === 'wide')).toHaveLength(2);
         expect(files.filter((file) => file === 'brick')).toHaveLength(4);
+    });
+
+    it('are not around water, which has an edge of its own that faces it', () => {
+        const rows = ['######', '#....#', '#.~~.#', '#.~,.#', '#....#', '######'];
+        const dry = rows.map((line) => line.replace(/[~,]/g, '.'));
+        const inside = (all: readonly PlacedWall[]) =>
+            all.filter(({ x, z }) => x > 2 && x < 10 && z > 2 && z < 10);
+        expect(chooseWallPieces({ rows, cell: 2 }, walls)).toEqual(
+            chooseWallPieces({ rows: dry, cell: 2 }, walls),
+        );
+        const edge = { pieces: [{ file: 'railing', weight: 1 }], repeat: 1 };
+        const around = inside(chooseWallPieces({ rows, cell: 2 }, edge, POOL_EDGE));
+        // Two on each side, but for the cell where something comes up out of the water, which is open on two sides.
+        expect(around).toHaveLength(6);
+        for (const { x, z, quarters } of around) {
+            const [dx = 0, dz = 0] =
+                [
+                    [0, 1],
+                    [1, 0],
+                    [0, -1],
+                    [-1, 0],
+                ][quarters] ?? [];
+            expect(rows[Math.floor((z + dz) / 2)]?.[Math.floor((x + dx) / 2)]).toBe('~');
+        }
     });
 
     it('need a common piece of a single cell', () => {

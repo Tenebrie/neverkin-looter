@@ -1,10 +1,10 @@
 ---
 id: TASK-141
 title: 'Enemies take turns'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T19:26:00Z'
-updated_date: '2026-12-26T20:06:00Z'
+updated_date: '2026-12-26T21:06:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -18,6 +18,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T20:06:00Z'
     status: Acceptance
+  - at: '2026-12-26T21:06:00Z'
+    status: Done
 ---
 
 ## Description
@@ -56,4 +58,6 @@ Proposed by the lead developer, to be agreed on:
 The user calls it the auction system. It is being built on the branch `enemy-auction`, as an experiment (2026-12-26).
 
 Built on `enemy-auction`, and waits for the user to try it. `game auction off` turns it off. In the same measurement, ten quill rats now deal at most 35 in one second, and ten grunts 36. Left: explosions on death and the lightning of some elites don't take turns, and nobody tries another attack after a long wait.
+
+The user accepted it (2026-12-26), and it is in `dev`.
 <!-- SECTION:DESCRIPTION:END -->

@@ -1,4 +1,5 @@
-// Gives rooms that have their places on the coarse grid their places in cells, and their passages a way.
+// Gives rooms that have their places on the coarse grid their places in cells, and their passages a way. `roomPulling.ts`
+// then brings them closer together.
 //
 // Every column and row of the grid is as wide as its rooms need, and rooms only move within theirs, so no two overlap.
 // Passages bend in the gaps between, which are never in a room: a passage only leaves the column or row of one of its two
@@ -32,7 +33,14 @@ export interface SpacedPassage {
     way: Way;
 }
 
-type Axis = 'column' | 'row';
+/** Where everything is: rooms by their first cell, and passages by where they bend. */
+export interface Spacing {
+    rooms: ReadonlyMap<WalkedRoom, SpacedRoom>;
+    /** The first cell of the part between both bends of a passage, along the way that it goes. */
+    bends: ReadonlyMap<RoomLink, number>;
+}
+
+export type Axis = 'column' | 'row';
 
 /** What a room takes of the columns, or of the rows: how many from which one on, and how many cells. */
 const getSpan = (axis: Axis, { x, y, columns, rows, room }: WalkedRoom) =>
@@ -40,7 +48,8 @@ const getSpan = (axis: Axis, { x, y, columns, rows, room }: WalkedRoom) =>
         ? { first: x, count: columns, size: room.columns }
         : { first: y, count: rows, size: room.rows.length };
 
-const isAcross = ({ side }: Door) => SIDES[side].x !== 0;
+/** The one along which a passage leaves a door. */
+export const getAxis = ({ side }: Door): Axis => (SIDES[side].x !== 0 ? 'column' : 'row');
 
 interface Lanes {
     /** Where one of them begins. */
@@ -83,11 +92,24 @@ function spreadLanes(
     return { getStart, getEnd, end: getEnd(first + count - 1) };
 }
 
-const placeDoor = (door: Door, { column, row }: Cell): Door => ({
+const placeDoor = (door: Door, { column, row } = { column: 0, row: 0 }): Door => ({
     ...door,
     column: door.column + column,
     row: door.row + row,
 });
+
+/** Both doors of a passage, where they are among all rooms. */
+export const placeDoors = ({ a, b, doorA, doorB }: RoomLink, rooms: Spacing['rooms']) => ({
+    from: placeDoor(doorA, rooms.get(a)),
+    to: placeDoor(doorB, rooms.get(b)),
+});
+
+/** Where a passage begins, bends twice and ends, each as the first cell. */
+export function listCorners(from: Door, to: Door, bend: number): [Cell, Cell, Cell, Cell] {
+    const [start, end] = [getOutside(from), getOutside(to)];
+    const axis = getAxis(from);
+    return [start, { ...start, [axis]: bend }, { ...end, [axis]: bend }, end];
+}
 
 /** A passage across a gap, from the door before it to the one after it, each by where it is along the gap. */
 interface Crossing {
@@ -155,7 +177,7 @@ function placeRooms(
         const [placeA, placeB] = [placed.get(a), placed.get(b)];
         if (!placeA || !placeB) return 0;
         const away = Math.abs(placeA[axis] + doorA[axis] - placeB[axis] - doorB[axis]);
-        const isAlong = isAcross(doorA) === (axis === 'column');
+        const isAlong = getAxis(doorA) === axis;
         return away + (isAlong || away === 0 ? 0 : BEND_COST);
     };
     const linksOf = new Map(
@@ -184,10 +206,7 @@ function placeRooms(
 }
 
 /** Puts every room in its place, and digs nothing yet. */
-export function spaceRooms(
-    rooms: readonly WalkedRoom[],
-    links: readonly RoomLink[],
-): { rooms: SpacedRoom[]; passages: SpacedPassage[]; size: { columns: number; rows: number } } {
+export function spaceRooms(rooms: readonly WalkedRoom[], links: readonly RoomLink[]): Spacing {
     /** How many passages lie beside each other in each gap. It only ever grows, up to all that cross it. */
     const tracks = { column: new Map<number, number>(), row: new Map<number, number>() };
     const getTracks = (axis: Axis) => (gap: number) => tracks[axis].get(gap) ?? 1;
@@ -199,15 +218,10 @@ export function spaceRooms(
     for (;;) {
         const lanes = { column: spread('column'), row: spread('row') };
         const placed = placeRooms(rooms, links, lanes);
-        const doorsOf = ({ a, b, doorA, doorB }: RoomLink) => ({
-            from: placeDoor(doorA, placed.get(a) ?? { column: 0, row: 0 }),
-            to: placeDoor(doorB, placed.get(b) ?? { column: 0, row: 0 }),
-        });
-        /** Where each passage bends, as the first cell across its gap. */
         const bends = new Map<RoomLink, number>();
         let isTooNarrow = false;
         for (const axis of ['column', 'row'] as const) {
-            const crossing = links.filter(({ doorA }) => isAcross(doorA) === (axis === 'column'));
+            const crossing = links.filter(({ doorA }) => getAxis(doorA) === axis);
             const byGap = Map.groupBy(crossing, ({ a, b }) => {
                 const [one, other] = [getSpan(axis, a), getSpan(axis, b)];
                 return Math.max(one.first, other.first) - 1;
@@ -215,7 +229,7 @@ export function spaceRooms(
             for (const [gap, some] of byGap) {
                 const crossings = some
                     .map((link): Crossing => {
-                        const { from, to } = doorsOf(link);
+                        const { from, to } = placeDoors(link, placed);
                         const isOnward = getSpan(axis, link.a).first <= gap;
                         const [first, second] = isOnward ? [from, to] : [to, from];
                         return { link, from: getAlong(first), to: getAlong(second) };
@@ -231,29 +245,46 @@ export function spaceRooms(
                     bends.set(link, lanes[axis].getEnd(gap) + 1 + TRACK * getTrack(index, has));
             }
         }
-        if (isTooNarrow) continue;
-        const passages = links.map((link): SpacedPassage => {
-            const { from, to } = doorsOf(link);
-            const [start, end] = [getOutside(from), getOutside(to)];
-            const bend = bends.get(link) ?? 0;
-            const corners = isAcross(from)
-                ? [
-                      { column: bend, row: start.row },
-                      { column: bend, row: end.row },
-                  ]
-                : [
-                      { column: start.column, row: bend },
-                      { column: end.column, row: bend },
-                  ];
-            const way: Cell[] = [start];
-            for (const corner of [...corners, end])
-                way.push(...stepTo(way.at(-1) ?? start, corner));
-            return { role: link.role, from, to, way };
-        });
-        return {
-            rooms: [...placed.values()],
-            passages,
-            size: { columns: lanes.column.end + MARGIN, rows: lanes.row.end + MARGIN },
-        };
+        if (!isTooNarrow) return { rooms: placed, bends };
     }
+}
+
+/** The way of every passage, with everything moved to where the grid of the dungeon begins, and how large that has to be. */
+export function digWays(
+    links: readonly RoomLink[],
+    { rooms, bends }: Spacing,
+): { rooms: SpacedRoom[]; passages: SpacedPassage[]; size: { columns: number; rows: number } } {
+    const passages = links.map((link): SpacedPassage => {
+        const { from, to } = placeDoors(link, rooms);
+        const [start, ...corners] = listCorners(from, to, bends.get(link) ?? 0);
+        const way: Cell[] = [start];
+        for (const corner of corners) way.push(...stepTo(way.at(-1) ?? start, corner));
+        return { role: link.role, from, to, way };
+    });
+    const list = (axis: Axis, size: (room: SpacedRoom) => number) => ({
+        starts: [...rooms.values(), ...passages.flatMap(({ way }) => way)].map((one) => one[axis]),
+        ends: [
+            ...[...rooms.values()].map((room) => room[axis] + size(room)),
+            ...passages.flatMap(({ way }) => way.map((cell) => cell[axis] + PASSAGE)),
+        ],
+    });
+    const across = list('column', ({ room }) => room.columns);
+    const down = list('row', ({ room }) => room.rows.length);
+    const [left, top] = [Math.min(...across.starts) - MARGIN, Math.min(...down.starts) - MARGIN];
+    const move = <T extends Cell>(one: T): T => ({
+        ...one,
+        column: one.column - left,
+        row: one.row - top,
+    });
+    return {
+        rooms: [...rooms.values()].map(move),
+        passages: passages.map(({ role, from, to, way }) => ({
+            ...{ role, from: move(from), to: move(to) },
+            way: way.map(move),
+        })),
+        size: {
+            columns: Math.max(...across.ends) - left + MARGIN,
+            rows: Math.max(...down.ends) - top + MARGIN,
+        },
+    };
 }

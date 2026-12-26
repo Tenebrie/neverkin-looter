@@ -13,6 +13,7 @@ import { isInside } from '../sim/dungeon.ts';
 import type { AnyEntityDef, Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
 import {
+    WEEKDAYS,
     findMinded,
     findMinder,
     findUsable,
@@ -593,7 +594,8 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
     const collection = account?.collection ?? EMPTY_COLLECTION;
     const getProgress = (rifts: LevelRange) => getTierProgress(content, collection, rifts);
     const { rift } = world;
-    return getEntityMenu(def, { rift, openRiftLevel, minder, isDressedUp, getProgress });
+    const today = WEEKDAYS[new Date().getDay()]!;
+    return getEntityMenu(def, { rift, openRiftLevel, minder, isDressedUp, today, getProgress });
 }
 /** Opens what an entity asks, or what they mind if that is someone. Returns whether it asks anything. */
 function openMenu(id: number): boolean {

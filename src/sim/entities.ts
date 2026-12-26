@@ -124,9 +124,23 @@ export type Screen =
 /** What someone does for the player who talks to them. */
 export type Offer = { readonly label: string } & Exclude<Screen, { opens: 'cards' }>;
 
-/** What one can say to someone only for the fun of it. It gets an answer, or a game of cards. */
+/** The days of the week, in the order of `Date.getDay`. */
+export const WEEKDAYS = [
+    'sunday',
+    'monday',
+    'tuesday',
+    'wednesday',
+    'thursday',
+    'friday',
+    'saturday',
+] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/** What one can say to someone only for the fun of it. It gets an answer, which may be another one
+ * on each day where the player is, or a game of cards. */
 export type SmallTalk = { readonly label: string } & (
-    Extract<Screen, { opens: 'cards' }> | { readonly answers: string }
+    | Extract<Screen, { opens: 'cards' }>
+    | { readonly answers: string | Readonly<Record<Weekday, string>> }
 );
 
 /** What a shopkeeper thinks of things on the ground, see `stickyFingers.ts`. */

@@ -4,7 +4,7 @@ import type { MenuContext } from './entityMenu.ts';
 import { getEntityMenu, listValues } from './entityMenu.ts';
 
 const getProgress = ({ from }: { from: number }) => ({ have: from, all: 10 });
-const now = { rift: null, openRiftLevel: 3, getProgress };
+const now = { rift: null, openRiftLevel: 3, today: 'monday', getProgress } as const;
 const getTalkMenu = (def: AnyEntityDef, more: Partial<MenuContext> = {}) => {
     const menu = getEntityMenu(def, { ...now, ...more });
     return menu?.type === 'talk' ? menu.talk : undefined;
@@ -41,6 +41,19 @@ it('has them show off what they were sold, if they have words for it', () => {
         );
     expect(getWords({ ...ada, showsOff: 'Nice, no?' })).toEqual(['Hello', 'Nice, no?']);
     expect(getWords(ada)).toEqual(['Hello', 'Hello']);
+});
+
+it('answers with what they say on that day', () => {
+    const answers = {
+        ...{ monday: 'Early', tuesday: 'Late', wednesday: '', thursday: '', friday: '' },
+        ...{ saturday: '', sunday: 'Closed' },
+    };
+    const smallTalk = [{ label: 'Open?', answers }];
+    const interact = { name: 'Ada', greeting: 'Hello', smallTalk, offers: [] };
+    const hear = (today: MenuContext['today']) =>
+        getTalkMenu({ interact }, { today })?.smallTalk[0];
+    expect(hear('monday')?.act).toEqual({ type: 'answer', text: 'Early' });
+    expect(hear('sunday')?.act).toEqual({ type: 'answer', text: 'Closed' });
 });
 
 it('opens the shop that someone offers', () => {

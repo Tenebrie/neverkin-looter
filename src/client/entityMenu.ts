@@ -5,6 +5,7 @@ import type {
     Screen,
     SmallTalk,
     Talk,
+    Weekday,
 } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { LevelRange, Progress } from '../sim/collection.ts';
@@ -64,16 +65,25 @@ export type EntityMenu =
     | { type: 'talk'; talk: TalkMenu }
     | { type: 'controls'; controls: MenuControls; minder?: TalkMenu };
 
-function toAct(offer: Offer | SmallTalk): MenuAct {
-    if (!('opens' in offer)) return { type: 'answer', text: offer.answers };
+function toAct(offer: Offer | SmallTalk, today: Weekday): MenuAct {
+    if (!('opens' in offer)) {
+        const { answers } = offer;
+        return { type: 'answer', text: typeof answers === 'string' ? answers : answers[today] };
+    }
     return offer.opens === 'shop'
         ? { type: 'open', screen: 'shop', shop: offer.shop }
         : { type: 'open', screen: offer.opens };
 }
 
-function getTalkMenu(talk: Talk, isDressedUp: boolean): TalkMenu {
+function getTalkMenu(
+    talk: Talk,
+    { isDressedUp = false, today }: Pick<MenuContext, 'isDressedUp' | 'today'>,
+): TalkMenu {
     const { name, greeting, smallTalk = [], offers, showsOff } = talk;
-    const toEntry = (said: Offer | SmallTalk) => ({ label: said.label, act: toAct(said) });
+    const toEntry = (said: Offer | SmallTalk) => ({
+        label: said.label,
+        act: toAct(said, today),
+    });
     return {
         speaker: { name, says: (isDressedUp ? showsOff : undefined) ?? greeting },
         smallTalk: smallTalk.map(toEntry),
@@ -103,24 +113,24 @@ export interface MenuContext {
     minder?: AnyEntityDef | undefined;
     /** Whether whoever talks has something on that our player sold them, see `getClothesSold`. */
     isDressedUp?: boolean;
+    /** Where the player is. */
+    today: Weekday;
     /** How much our player has of what counts for these rifts. */
     getProgress: (rifts: LevelRange) => Progress;
 }
 
 /** What to ask before this is used now. Undefined if using it needs no question. */
-export function getEntityMenu(
-    def: AnyEntityDef,
-    { rift, openRiftLevel, minder, isDressedUp = false, getProgress }: MenuContext,
-): EntityMenu | undefined {
+export function getEntityMenu(def: AnyEntityDef, context: MenuContext): EntityMenu | undefined {
+    const { rift, openRiftLevel, minder, getProgress } = context;
     const talk = getTalk(def);
-    if (talk) return { type: 'talk', talk: getTalkMenu(talk, isDressedUp) };
+    if (talk) return { type: 'talk', talk: getTalkMenu(talk, context) };
     if (!def.controls) return undefined;
     const controls = getMenuControls(def.controls(rift, openRiftLevel), getProgress);
     const talker = minder && getTalk(minder);
     return {
         type: 'controls',
         controls,
-        ...(talker && { minder: getTalkMenu(talker, isDressedUp) }),
+        ...(talker && { minder: getTalkMenu(talker, context) }),
     };
 }
 

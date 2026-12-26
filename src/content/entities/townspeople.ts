@@ -152,7 +152,17 @@ export const townspeople = {
                 },
                 {
                     label: 'Is it safe?',
-                    answers: 'Nobody’s fallen in this week. It’s Monday.',
+                    // The user's lines.
+                    answers: {
+                        monday: 'Well, nobody got permanently injured this week!',
+                        tuesday: 'Safe enough. No casualties since we started this shift.',
+                        wednesday: 'More or less. Depends on your definition of ‘safe’.',
+                        thursday: 'Maybe it is, maybe it’s not. Are you going in or nah?',
+                        friday: 'What, don’t you like the danger?',
+                        saturday:
+                            'Look. Ivera wouldn’t have called you here if it was a walk in the park. Stop complaining.',
+                        sunday: 'Uh? I’m on a break today, ask me tomorrow.',
+                    },
                 },
                 {
                     label: 'What does the duck say?',

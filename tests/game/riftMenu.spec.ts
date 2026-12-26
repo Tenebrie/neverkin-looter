@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
+import { WEEKDAYS } from '../../src/sim/entities.ts';
 import type { Game } from '../../src/server/game.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 import { expect, openRift, test } from './fixtures.ts';
@@ -86,10 +87,13 @@ test('small talk is answered in place, and never in the way of the key', async (
     const size = await talk.boundingBox();
     for (const said of technician.interact.smallTalk ?? []) {
         if (!('answers' in said)) continue;
+        const { answers } = said;
+        const answer =
+            typeof answers === 'string' ? answers : answers[WEEKDAYS[new Date().getDay()]!];
         await page.keyboard.press('ArrowDown');
         await expect(talk.locator('[data-current="true"]')).toHaveText(said.label);
         await page.keyboard.press('Enter');
-        await expect(words).toHaveText(said.answers);
+        await expect(words).toHaveText(answer);
         expect(await talk.boundingBox()).toEqual(size);
     }
     expect(game.world.rift).toBeNull();

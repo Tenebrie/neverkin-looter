@@ -61,9 +61,9 @@ time and space: one may enter today and leave yesterday, or a hundred years ago.
   The Kin aren't bound to one reflection and can become any version of themselves they could have
   been.
 - **So their shapes are limited by their sense of self:** one or a few humanoid forms, and other
-  forms that feel like them. **Ivera**, the Kin's lead character in the story (not in this game), is
-  a bird: elven-looking with some dryad hair, she turns into a giant raven or a griffon. A bear form
-  would still grow feathers, and a panther would feel like someone else's body.
+  forms that feel like them. **Ivera**, the Kin's lead character in the story, is only talked about in
+  this game. She is a bird: elven-looking with some dryad hair, she turns into a giant raven or a griffon. A
+  bear form would still grow feathers, and a panther would feel like someone else's body.
 - **The Garden has broken,** and the Kin want to understand why. Expeditions go in for resources and
   science, through thresholds that stabilise a small part of it, or open briefly onto another world.
 

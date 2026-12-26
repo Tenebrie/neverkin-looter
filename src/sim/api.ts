@@ -63,7 +63,7 @@ export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
 export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type {
-    EntityChoice,
+    EntityTier,
     EntityContext,
     EntityDef,
     Offer,
@@ -80,6 +80,7 @@ export type { TilesetDef } from './tileset.ts';
 export type { PlacedMonster, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
+export type { CollectionDef, CollectionTier, Reward } from './collection.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
 export type { WeaponKindDef } from './weapons.ts';

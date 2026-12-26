@@ -877,6 +877,94 @@
             #choice[data-long] .note {
                 grid-column: 3;
             }
+            /* Rifts by tier: what is collected of each, and a step for each level. */
+            #choice[data-tiers] .panel {
+                width: 25em;
+            }
+            #choice .tier .swipe {
+                grid-template-columns: auto 1fr auto;
+                padding: 0.8em 1.1em 0.9em;
+            }
+            #choice .tier .label {
+                font: 700 1.4em/1.15 var(--names);
+            }
+            #choice .tier .count {
+                color: #e8d9b8;
+                font-variant-numeric: tabular-nums lining-nums;
+                font-weight: 600;
+            }
+            #choice .tier :is(.bar, .steps, .note) {
+                grid-column: 2 / -1;
+            }
+            #choice .tier .bar {
+                height: 0.42em;
+                margin: 0.35em 0 0.6em;
+                border-radius: 0.21em;
+                background: rgb(8 4 12 / 55%);
+                overflow: hidden;
+            }
+            #choice .tier .fill {
+                height: 100%;
+                border-radius: inherit;
+                background: linear-gradient(90deg, #a8742f, #f0cf8e);
+            }
+            #choice .tier .steps {
+                position: relative;
+                display: grid;
+                grid-auto-columns: 1fr;
+                grid-auto-flow: column;
+                margin: 0 -0.4em;
+                touch-action: none;
+            }
+            #choice .tier .step {
+                position: relative;
+                display: grid;
+                place-items: center;
+                height: 2em;
+                color: #cbbfae;
+                font-variant-numeric: tabular-nums lining-nums;
+            }
+            /* What the steps are on. */
+            #choice .tier .step:not(:first-child)::before {
+                content: '';
+                position: absolute;
+                top: 50%;
+                right: calc(50% + 0.85em);
+                width: calc(100% - 1.7em);
+                height: 1px;
+                background: rgb(232 217 184 / 32%);
+            }
+            #choice .tier .step::after {
+                content: '';
+                position: absolute;
+                z-index: -1;
+                width: 1.7em;
+                height: 1.7em;
+                border-radius: 50%;
+            }
+            #choice .tier .step[data-state='chosen'] {
+                color: #1d1208;
+                text-shadow: none;
+            }
+            #choice .tier .step[data-state='chosen']::after {
+                background: #f0cf8e;
+            }
+            #choice .tier .step[data-open='true']:not([data-state='chosen']):hover::after {
+                background: rgb(240 207 142 / 22%);
+            }
+            #choice .tier .step[data-open='false'] {
+                color: #8b7f76;
+                cursor: default;
+            }
+            #choice .tier .note {
+                margin-top: 0.35em;
+            }
+            #choice .tier[aria-disabled='true'] {
+                cursor: default;
+            }
+            #choice .tier[aria-disabled='true'] .label {
+                color: #b5a99c;
+            }
             /* Which skill is in which slot, over the skill bar, which stays in sight. See `skillMenu.ts`. */
             #skill-menu:not([hidden]) {
                 position: fixed;
@@ -2330,6 +2418,323 @@
             #edit-reminder .use {
                 color: #8f97bd;
             }
+            /* What the player has collected, on the left of the bag, see `collectionPanel.ts`. */
+            #collection:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-panels);
+                --hue: #7c6da6;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                font-variant-numeric: lining-nums;
+                text-shadow: 0 1px 2px #04020c;
+                user-select: none;
+                pointer-events: none;
+            }
+            /* The bag is 12.7 cells wide at most, and strokes reach past the box. */
+            #collection .panel {
+                position: absolute;
+                top: 7vh;
+                bottom: 9vh;
+                right: calc(var(--cell) * 12.7 + 24px + 5em);
+                display: flex;
+                flex-direction: column;
+                box-sizing: border-box;
+                width: min(62em, calc(100vw - var(--cell) * 12.7 - 24px - 9em));
+                padding: 1.4em 1.8em 1em;
+                pointer-events: auto;
+            }
+            #collection[data-unpainted] .panel,
+            #confirm[data-unpainted] .panel {
+                border-radius: 12px;
+                background: #17112aee;
+            }
+            #collection .header {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+            }
+            #collection .title {
+                font: 700 2.3em/1.1 var(--names);
+            }
+            /* A whole outfit has been handed in. Between the title and the numbers, where nothing else is. */
+            #collection .finished {
+                color: #f4eeff;
+                font: 700 2.1em/1.1 var(--names);
+                text-shadow:
+                    0 0 24px #b9a9d6,
+                    0 0 6px rgb(185 169 214 / 60%),
+                    0 2px 6px #04020c;
+                opacity: 0;
+            }
+            #collection .finished[data-shown] {
+                animation: discovery 4s both;
+            }
+            #collection .total {
+                color: #cfc3ea;
+                font: 600 1.5em/1.1 var(--names);
+            }
+            #collection .tabs {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.6em;
+                margin: 0.7em 0 0.6em;
+            }
+            #collection .tabs button {
+                display: flex;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 0.6em;
+                padding: 0.5em 1em;
+                border: 0;
+                background: none;
+                color: #cfc8d8;
+                font: inherit;
+                text-shadow: inherit;
+                cursor: var(--cursor-hand);
+            }
+            #collection .tabs [aria-selected='true'] {
+                color: #fff;
+            }
+            #collection .tabs .label {
+                font: 700 1.2em/1.2 var(--names);
+                white-space: nowrap;
+            }
+            #collection .tabs .count {
+                font-size: 0.9em;
+                white-space: nowrap;
+            }
+            #collection .list {
+                flex: 1;
+                min-height: 0;
+                overflow-y: auto;
+                scrollbar-gutter: stable;
+                scrollbar-width: thin;
+                scrollbar-color: #8f88b466 transparent;
+            }
+            #collection .line {
+                height: 0.25em;
+            }
+            #collection .section {
+                padding-bottom: 0.15em;
+                color: #b9b0c8;
+                font: italic 500 1.2em/1.2 var(--names);
+            }
+            #collection .outfits {
+                display: grid;
+                gap: 0.5em;
+                margin: 0.5em 0 1em;
+            }
+            #collection .outfit {
+                display: grid;
+                grid-template-columns: 11em 1fr;
+                column-gap: 0.8em;
+                padding: 0.7em 1em 0.6em;
+            }
+            #collection .about .name {
+                font: 700 1.5em/1.1 var(--names);
+            }
+            #collection .about .count {
+                margin-bottom: 0.35em;
+                color: #cfc8d8;
+            }
+            #collection .goal {
+                display: grid;
+                grid-template-columns: 1fr auto;
+                color: #b9b0c8;
+                font-size: 0.9em;
+            }
+            #collection .goal .gives {
+                min-width: 3em;
+                color: #ffd9a0;
+                text-align: right;
+            }
+            /* Theirs already. */
+            #collection .goal[data-reached='true'] {
+                color: #d8f5e2;
+            }
+            #collection .goal[data-reached='true'] .gives {
+                color: #a5f0c4;
+            }
+            #collection .pieces {
+                display: grid;
+                grid-template-columns: repeat(8, 1fr);
+                gap: 0.3em;
+            }
+            #collection .picture {
+                display: grid;
+                place-items: center;
+                height: 4.6em;
+            }
+            #collection .picture > * {
+                width: 100%;
+                height: 100%;
+                min-width: 0;
+                min-height: 0;
+            }
+            #collection .picture img {
+                object-fit: contain;
+                filter: drop-shadow(0 2px 4px rgb(4 2 12 / 70%));
+            }
+            #collection .outline {
+                background: rgb(9 5 18 / 82%);
+                mask: center / contain no-repeat;
+            }
+            #collection .piece .name {
+                margin-top: 0.3em;
+                font-size: 0.82em;
+                line-height: 1.15;
+                height: 2.3em;
+                text-align: center;
+            }
+            #collection [data-state='missing'] .name {
+                color: #a79fb8;
+            }
+            #collection .cards {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 0.6em;
+                margin: 0.5em 0 1em;
+            }
+            #collection .card {
+                display: flex;
+                flex-direction: column;
+                gap: 0.4em;
+                padding: 0.8em 0.8em 0.7em;
+                text-align: center;
+            }
+            #collection .card .picture {
+                height: 6em;
+            }
+            #collection .card .name {
+                font: 700 1.15em/1.15 var(--names);
+            }
+            /* Uniques say something of themselves, for which each has the same room. */
+            #collection [data-page='uniques'] .card {
+                --hue: #4d9c7f;
+                height: 13.4em;
+                box-sizing: border-box;
+            }
+            #collection [data-page='uniques'] .card[data-state='missing'] {
+                --hue: #4a4560;
+            }
+            #collection [data-page='uniques'] .cards {
+                margin-bottom: 0;
+            }
+            #collection [data-page='uniques'] .texts {
+                display: flex;
+                flex: 1;
+                flex-direction: column;
+            }
+            #collection .card[data-unique][data-state='collected'] .name {
+                color: var(--unique);
+            }
+            #collection [data-page='uniques'] [data-state='missing'] .picture {
+                color: rgb(140 128 176 / 42%);
+                font: 700 5em/1 var(--names);
+                height: 1.2em;
+                text-shadow: none;
+            }
+            #collection .says {
+                color: #c4bccf;
+                font-style: italic;
+                font-size: 0.93em;
+                line-height: 1.25;
+            }
+            #collection .card .gives {
+                margin-top: auto;
+                color: #ffd9a0;
+            }
+            #collection .card[data-state='collected'] .gives {
+                color: #a5f0c4;
+            }
+            #collection .panel > .hint {
+                margin-top: 0.6em;
+                color: #b9b0c8;
+                text-align: center;
+            }
+            /* It was just handed in. */
+            #collection [data-fresh] .picture {
+                animation: handed-in 1.1s ease-out;
+            }
+            /* The last piece of an outfit lights up all of them, one after the other. */
+            #collection .outfit[data-finished] .picture {
+                animation: handed-in 1.1s ease-out both;
+                animation-delay: calc(var(--place) * 70ms);
+            }
+            @keyframes handed-in {
+                from {
+                    filter: brightness(3) drop-shadow(0 0 14px #e6dcff);
+                    scale: 1.18;
+                }
+            }
+            /* Nothing to fight at the tailor's, and the list needs the room. */
+            body:has(#collection:not([hidden])) #vessel-bar {
+                visibility: hidden;
+            }
+            /* Asks before something is gone for good, see `confirmBox.ts`. */
+            #confirm:not([hidden]) {
+                position: fixed;
+                inset: 0;
+                z-index: var(--layer-item-tooltip);
+                --hue: #7c6da6;
+                color: #efe8dc;
+                font: 500 var(--unit) / 1.35 var(--words);
+                text-shadow: 0 1px 2px #04020c;
+                user-select: none;
+            }
+            #confirm .panel {
+                position: absolute;
+                box-sizing: border-box;
+                width: 23em;
+                padding: 1.3em 1.6em;
+            }
+            #confirm .title {
+                font: 700 1.6em/1.15 var(--names);
+            }
+            /* In the colour of what it is about, which is not in the way meanwhile. */
+            #confirm .title[data-rarity] {
+                color: var(--rarity);
+            }
+            #confirm .title[data-unique] {
+                color: var(--unique);
+            }
+            body:has(#confirm:not([hidden])) .item-tooltip {
+                display: none;
+            }
+            #confirm .text {
+                margin: 0.4em 0 0.9em;
+                color: #cfc8d8;
+            }
+            #confirm .answers {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.8em;
+            }
+            #confirm button {
+                padding: 0.55em 0;
+                border: 0;
+                background: none;
+                color: inherit;
+                font: inherit;
+                font-weight: 700;
+                text-shadow: inherit;
+                cursor: var(--cursor-hand);
+            }
+            /* The collection lacks it: a button to sew on. */
+            .missing-mark {
+                display: inline-block;
+                width: 0.85em;
+                height: 0.85em;
+                margin-right: 0.35em;
+                vertical-align: -0.06em;
+            }
+            .missing-mark svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+                fill: #b9a9d6;
+            }
             #inventory {
                 position: fixed;
                 top: 50%;
@@ -2699,6 +3104,19 @@
             }
             .liking[data-liking='loves'] svg {
                 fill: #ff8fb8;
+            }
+            /* On the shelf, in the corner where the bag has those. */
+            #inventory .item .missing-mark {
+                position: absolute;
+                top: 2px;
+                left: 2px;
+                width: calc(var(--cell) * 0.38);
+                height: calc(var(--cell) * 0.38);
+                margin: 0;
+                padding: 1px;
+                border-radius: 50%;
+                background: rgb(8 6 18 / 80%);
+                pointer-events: none;
             }
             #inventory .shop .hint {
                 overflow: hidden;
@@ -3371,6 +3789,11 @@
             .item-tooltip .liking {
                 width: 1.1em;
                 height: 1.1em;
+            }
+            .item-tooltip .missing {
+                margin-top: 8px;
+                color: #b9a9d6;
+                font-size: 0.9em;
             }
             .item-tooltip .hint {
                 margin-top: 8px;

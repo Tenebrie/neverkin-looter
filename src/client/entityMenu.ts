@@ -1,5 +1,6 @@
 import type { AnyEntityDef, Offer, Screen, SmallTalk } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
+import type { LevelRange, Progress } from '../sim/collection.ts';
 import type { Rift } from '../sim/rift.ts';
 
 /** What picking an entry does. The menu stays open for an answer. */
@@ -17,13 +18,23 @@ export interface MenuEntry {
     act: MenuAct;
 }
 
+/** An entry with several levels, of which the player picks one. */
+export interface MenuTier {
+    label: string;
+    /** How much of what it is for the player has collected. */
+    progress: Progress;
+    levels: readonly { value: number; note: string; isOpen: boolean }[];
+    /** Which of the `levels` is chosen to begin with, or what opens the first of them. */
+    start: { level: number } | { opensBy: string };
+}
+
 /** What an entity asks of whoever uses it. */
 export interface EntityMenu {
     /** Who asks, and what they say. */
     speaker?: { name: string; says: string };
     /** What is only for fun, above the entries and without numbers, which so stay the same. */
     smallTalk?: readonly MenuEntry[];
-    entries: readonly MenuEntry[];
+    entries: readonly (MenuEntry | MenuTier)[];
     /** Which of the `entries` pressing the interaction key twice takes. */
     usual: number;
 }
@@ -45,7 +56,14 @@ export function getEntityMenu(
         rift,
         openRiftLevel,
         isDressedUp = false,
-    }: { rift: Rift | null; openRiftLevel: number; isDressedUp?: boolean },
+        getProgress,
+    }: {
+        rift: Rift | null;
+        openRiftLevel: number;
+        isDressedUp?: boolean;
+        /** How much our player has of what counts for these rifts. */
+        getProgress: (rifts: LevelRange) => Progress;
+    },
 ): EntityMenu | undefined {
     const talk = getTalk(def);
     if (talk) {
@@ -58,13 +76,18 @@ export function getEntityMenu(
             usual: 0,
         };
     }
-    const choices = def.choices?.(rift, openRiftLevel) ?? [];
-    if (choices.length < 2) return undefined;
+    const tiers = def.tiers?.(rift, openRiftLevel) ?? [];
+    if (tiers.length === 0) return undefined;
+    const entries = tiers.map(({ label, collects, levels, opensBy }): MenuTier => {
+        const level = levels.findLastIndex(({ isOpen }) => isOpen);
+        const start = level < 0 ? { opensBy } : { level };
+        return { label, progress: getProgress(collects), levels, start };
+    });
     return {
-        entries: choices.map(({ value, label, note }) => ({
-            ...{ label, note },
-            act: { type: 'use', choice: value },
-        })),
-        usual: choices.length - 1,
+        entries,
+        usual: Math.max(
+            0,
+            entries.findLastIndex(({ start }) => 'level' in start),
+        ),
     };
 }

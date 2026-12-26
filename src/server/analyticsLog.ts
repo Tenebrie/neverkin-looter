@@ -40,7 +40,15 @@ export interface AnalyticsLog {
 /** What is only there to be drawn, or says again what others say, is left out. */
 const KEPT: ReadonlySet<SimEvent['type']> = new Set([
     ...(['skill', 'hit', 'heal', 'use', 'travel', 'death'] as const),
-    ...(['levelUp', 'craft', 'discovery', 'betWon', 'grab', 'transform'] as const),
+    ...([
+        'levelUp',
+        'craft',
+        'discovery',
+        'betWon',
+        'grab',
+        'transform',
+        'outfitFinished',
+    ] as const),
 ]);
 
 /** The names of files start with when they began, so they sort by age. */

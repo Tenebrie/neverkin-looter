@@ -4,6 +4,7 @@ import { join as joinPath } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { createGame } from '../../src/server/game.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
+import { EMPTY_COLLECTION } from '../../src/sim/collection.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { strictHost } from '../support/host.ts';
 import { play } from '../support/playInGame.ts';
@@ -105,7 +106,7 @@ it('is still shared in a reported world, where every window is a player of its o
     const cap = { id: world.nextId++, kind: 'cap' };
     world.accounts = {
         [wren.getActor().account ?? -1]: {
-            ...{ scrap: 0, shelves: {}, clothes: {}, paid: {} },
+            ...{ scrap: 0, shelves: {}, clothes: {}, paid: {}, collection: EMPTY_COLLECTION },
             locker: [{ item: cap, x: 0, y: 0, turns: 0 }],
         },
     };

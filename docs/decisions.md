@@ -511,6 +511,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   back at once, see `changeLocker` and `trade`, so that nothing is lost or there twice. It only works near
   someone who offers that screen, on the server too. A client only hears about its own. In the save, each
   part of an account is optional, so older versions keep it without knowing it.
+- **A collection is a part of an account,** see `collection.ts` and `docs/collection.md`: the kinds that were handed in,
+  and the goals that were rewarded. Rewards go by what is in that second list rather than by what is new, so each is given
+  once, also when outfits change. Handing in, and the terminal's `collection`, both go through `unlock`. Tiers, outfits and
+  rewards are content, in `collectionTable.ts`. A missing unique isn't on the page at all, only its hint, see
+  `collectionPages.ts`. Its texts are still in the client's code, as those of all items are.
+- **The riftstone always asks,** also when only one level is open, as the bars of the collection are there. Pressing the
+  key twice opens the highest level. An entity gives its levels as `tiers`, and the choice box draws them.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and

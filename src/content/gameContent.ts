@@ -5,6 +5,7 @@ import { auction } from './auctionRules.ts';
 import { classes } from './allClasses.ts';
 import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
+import { collectionTable } from './collectionTable.ts';
 import { damageTypes } from './damageTypes.ts';
 import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
@@ -53,6 +54,7 @@ export const content = {
     ties: { ...ribbonTies, ...tarotTies },
     loot: dropTable,
     trade: tradeTable,
+    collection: collectionTable,
     levels: levelTable,
     auction,
 } satisfies Content;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { Account } from './accounts.ts';
+import { EMPTY_COLLECTION } from './collection.ts';
 import type { Content } from './content.ts';
 import type { ByHand, Inventory } from './inventory.ts';
 import { BAG, dress, EMPTY_INVENTORY, STORAGES } from './inventory.ts';
@@ -107,6 +108,7 @@ const offer = (item: Item, price: number, from: ShelfItem['from'] = 'shop'): She
 });
 const own = (scrap: number, ...hatter: ShelfItem[]): Account => ({
     ...{ locker: [], scrap, shelves: { hatter, ragman: [] }, clothes: {}, paid: {} },
+    collection: EMPTY_COLLECTION,
 });
 const shop = 'hatter';
 
@@ -440,7 +442,7 @@ describe('what a shop never runs out of', () => {
         if (!supply) throw new Error('Nothing there');
         expect(supply).toMatchObject({ price: 7, from: 'supply', item: { kind: 'key' } });
         const account: Account = {
-            ...{ locker: [], scrap: 20, clothes: {}, paid: {} },
+            ...{ locker: [], scrap: 20, clothes: {}, paid: {}, collection: EMPTY_COLLECTION },
             shelves: { ragman: [supply] },
         };
         const body = { slots: [], size: { width: 1, height: 1 } };
@@ -453,7 +455,10 @@ describe('what a shop never runs out of', () => {
 
     it('is never refunded, as a stack that was bought back may have lost some since', () => {
         const stack = { id: 1, kind: 'key', count: 4 };
-        const account: Account = { locker: [], scrap: 0, clothes: {}, paid: {}, shelves: {} };
+        const account: Account = {
+            ...{ locker: [], scrap: 0, clothes: {}, paid: {}, shelves: {} },
+            collection: EMPTY_COLLECTION,
+        };
         const body = { slots: [], size: { width: 1, height: 1 } };
         const inventory = {
             ...EMPTY_INVENTORY,

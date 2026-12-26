@@ -341,6 +341,7 @@ function toItemAction(value: unknown): ItemAction | undefined {
         return isVec2(towards) ? { type, towards: { x: towards.x, y: towards.y } } : undefined;
     }
     if (type === 'stow') return { type };
+    if (type === 'handIn') return isCount(value.item) ? { type, item: value.item } : undefined;
     if (type === 'craft') {
         const { tool, item, affix } = value;
         if (!isCount(tool) || !isCount(item) || (affix !== null && !isName(affix)))

@@ -1,6 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, openRift, test } from './fixtures.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 
 test.use({ spawns: false });
@@ -28,7 +28,7 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     await expect(arrow).toBeHidden();
     self.position = getSpotBesideRiftstone();
     await expect(page.getByText('Open a rift')).toBeVisible();
-    await page.keyboard.press('KeyF');
+    await openRift(page);
     await expect.poll(() => game.world.rift).not.toBeNull();
     const boss = game.world.actors.find(({ kind }) => kind === 'unhugged');
     const { rift } = game.world;

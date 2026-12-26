@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
-import { expect, test } from './fixtures.ts';
+import { expect, test, openRift } from './fixtures.ts';
 
 const positionOf = (page: Page) =>
     page.evaluate(() => {
@@ -29,7 +29,7 @@ for (const renderer of ['three', 'flat']) {
         await page.keyboard.down('KeyW');
         await expect(page.getByText('Open a rift')).toBeVisible();
         await page.keyboard.up('KeyW');
-        await page.keyboard.press('KeyF');
+        await openRift(page);
         await expect(page.getByText('Abandon the rift')).toBeVisible();
         await page.screenshot({ path: testInfo.outputPath('opened.png') });
 

@@ -148,6 +148,8 @@ export type SimEvent =
       }
     /** A player used a memento of this kind on this item, by its id, and changed it. */
     | { type: 'craft'; actor: number; memento: string; item: number; position: Vec2 }
+    /** A player handed in the last piece of an outfit, by its name in `CollectionDef.outfits`. */
+    | { type: 'outfitFinished'; actor: number; outfit: string; position: Vec2 }
     /** Someone turned into something else, or back into themselves, see `forms.ts`. */
     | { type: 'transform'; actor: number; position: Vec2 }
     /** A player's experience reached the next level, or more than one at once. */

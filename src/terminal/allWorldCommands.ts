@@ -1,6 +1,7 @@
 import { bossCommand } from './commands/bossCommand.ts';
 import { buffCommand } from './commands/buffCommand.ts';
 import { classCommand } from './commands/classCommand.ts';
+import { collectionCommand } from './commands/collectionCommand.ts';
 import { congaCommand } from './commands/congaCommand.ts';
 import { dropCommand } from './commands/dropCommand.ts';
 import { experienceCommand } from './commands/experienceCommand.ts';
@@ -39,6 +40,7 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     giveCommand,
     dropCommand,
     scrapCommand,
+    collectionCommand,
     restockCommand,
     levelCommand,
     experienceCommand,

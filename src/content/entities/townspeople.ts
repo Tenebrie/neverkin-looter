@@ -108,6 +108,7 @@ export const townspeople = {
         'tailor',
         'The tailor',
         'Arms up, let me look at you. Oh dear. No, no, it’s got character.',
+        { offers: [{ label: 'The collection', opens: 'collection' }] },
     ),
     /** Runs Innsmouth, and would rather play cards. */
     bartender: defineTownsperson('bartender', 'The bartender', 'What’ll it be?', {

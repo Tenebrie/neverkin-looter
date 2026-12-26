@@ -239,7 +239,52 @@ it('The World lets her keep the cards that she plays, for a while', async () => 
     expect(getHeld()).not.toHaveProperty('tower');
 });
 
+describe('You Fool!', () => {
+    const isAt = (actor: Actor) => (event: SimEvent) =>
+        event.type === 'hit' && event.target === actor.id;
+
+    it('does nothing until someone hurts her', async () => {
+        const { hero, add, use, events } = setUp();
+        const dummy = add('targetDummy', 3);
+        await use('youFool');
+        expect(events.some(isAt(dummy))).toBe(false);
+        expect(hero.cooldowns).not.toHaveProperty('youFool');
+    });
+
+    it('goes to whoever hurt her, three times, though others are closer', async () => {
+        const { add, use, run, hero, events } = setUp();
+        const [dummy, spitter] = [add('targetDummy', -1.5), add('spitter', 5)];
+        for (let i = 0; i < 40 && !('provoked' in hero.buffs); i++) await run(0.1);
+        expect(hero.buffs['provoked']?.source).toBe(spitter.id);
+        for (let i = 0; i < 4; i++) await use('youFool', { x: -6, y: 0 }, 0.3);
+        const hits = events.filter((event) => event.type === 'hit' && event.source === hero.id);
+        expect(hits.filter(isAt(spitter))).toHaveLength(3);
+        expect(hits.filter(isAt(dummy))).toHaveLength(0);
+    });
+
+    it('goes to the closest one if whoever hurt her is gone', async () => {
+        const { hero, add, use, events } = setUp();
+        const dummy = add('targetDummy', 3);
+        giveBuff(content, hero, 'provoked', 9999);
+        await use('youFool');
+        expect(events.some(isAt(dummy))).toBe(true);
+    });
+});
+
 describe('The Fool', () => {
+    it.each([
+        ['on the move', { x: -1, y: 0 }],
+        ['standing still', { x: 0, y: 0 }],
+    ])('takes her as far as it says and no further, %s', async (_, move) => {
+        const { hero, run } = setUp();
+        const aim = { x: -30, y: 0 };
+        await run(1 / 60, { skill: 'dodge', move, aim });
+        await run(0.6, { aim });
+        const { distance = 0 } = content.skills.theFool.values ?? {};
+        expect(-hero.position.x).toBeGreaterThan(distance - 0.6);
+        expect(-hero.position.x).toBeLessThan(distance + 0.6);
+    });
+
     it('leaves someone behind for enemies to attack, who soon is gone', async () => {
         const { world, hero, add, run } = setUp();
         const grunt = add('grunt', 1.4);

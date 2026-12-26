@@ -55,8 +55,10 @@ import { jumpingCard } from './skills/jumpingCard.ts';
 import { stackTheDeck } from './skills/stackTheDeck.ts';
 import { theWorld } from './skills/theWorld.ts';
 import { theFool } from './skills/theFool.ts';
+import { youFool } from './skills/youFool.ts';
 
 export const skills = {
+    youFool,
     strike,
     jumpingGrenade,
     leechBomb,

@@ -27,11 +27,12 @@ export const pickACard = definePlayerSkill({
     category: 'basic',
 
     scales: { damage: 'spell', tower: 'spell' },
+    adds: { damage: { attack: 0.6 } },
     windup: 0.3,
     recovery: 0.36,
     moveFactor: CAST_PACE,
     area: { range: 9.5, arc: APART * 2 },
-    values: { damage: 1.4, tower: 0.7, radius: 1.5, width: 0.35 },
+    values: { damage: 0.9, tower: 0.6, radius: 1.5, width: 0.35 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, tower, radius, width } = ctx.values;

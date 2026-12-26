@@ -152,6 +152,24 @@ const OTHER_CUES = defineCues({
     },
     /** Static damage. */
     zap: ZAP,
+    // Stand-ins from what we have, for skills without sounds of their own, see `CAST_SOUNDS`.
+    cardThrow: {
+        candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
+        ...{ loudness: -8, pitch: 4, variation: 2, voices: 4 },
+        spacing: 0.05,
+    },
+    /** Magic that isn't thrown at anyone. */
+    conjure: {
+        candidates: ['magicSwing-lightningProjectile1', 'magicSwing-lightningProjectile2'],
+        ...{ loudness: -9, pitch: 3, variation: 1.5, voices: 2 },
+    },
+    /** Magic goes off. */
+    blast: {
+        candidates: ['magicHit-flame1', 'magicHit-flame4'],
+        ...{ loudness: -4, pitch: 3, variation: 2, voices: 4, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -5 }],
+        spacing: 0.05,
+    },
     ratDeath: {
         candidates: ['ratDeath-squeak2790', 'ratDeath-squeak2791'],
         ...{ loudness: -2, pitch: 3, variation: 2, voices: 3 },

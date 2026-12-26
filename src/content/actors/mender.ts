@@ -15,7 +15,7 @@ export const mender = defineActor({
     radius: 0.45,
     moveSpeed: 4.6,
     acceleration: 30,
-    maxHealth: 48,
+    maxHealth: 85,
     skills: ['shieldFriends'],
     spreads: true,
     think: hideBehindFriends(1.6),

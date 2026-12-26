@@ -9,7 +9,7 @@ export const grunt = defineActor({
     radius: 0.45,
     moveSpeed: 4.5,
     acceleration: 40,
-    maxHealth: 42,
+    maxHealth: 80,
     skills: ['claw'],
     spreads: true,
     think: chase,

@@ -19,6 +19,7 @@ export const hexdealer = defineClass({
         'houseOfCards',
         'theWorld',
         'stackTheDeck',
+        'youFool',
         'pickACard',
         'fiftyTwoPickup',
         'theDevil',
@@ -30,6 +31,9 @@ export const hexdealer = defineClass({
     respawnTime: 2,
     updateSelf: shuffleCards,
     dizzyFrom: 'dizzy',
-    onHurt: (ctx) => ctx.give('fighting'),
+    onHurt(ctx, { source }) {
+        ctx.give('fighting');
+        if (source !== ctx.self.id) ctx.give('provoked', 1, source);
+    },
     onStrike: (ctx) => ctx.give('fighting'),
 });

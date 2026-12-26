@@ -10,7 +10,7 @@ export const spitter = defineActor({
     radius: 0.5,
     moveSpeed: 3.8,
     acceleration: 30,
-    maxHealth: 36,
+    maxHealth: 65,
     // It lives on what it spits.
     types: { nature: 1 },
     stats: { natureResistance: 60 },

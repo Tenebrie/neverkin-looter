@@ -18,15 +18,20 @@ Health = P × seconds × the share that gets through.
 
 | Role                               | Seconds, alone | Examples                  |
 | ---------------------------------- | -------------- | ------------------------- |
-| Fodder, dangerous only in numbers  | 0.7–1.2        | grunt, rimeling, spitters |
-| Support, a priority to kill        | 1–1.5          | mender                    |
-| Bruiser                            | about 3        | brute                     |
+| One of a swarm                     | about 0.6      | bloom rat                 |
+| Fodder, dangerous only in numbers  | 1.3–2          | grunt, rimeling, spitters |
+| Support, a priority to kill        | 2–2.5          | mender                    |
+| Bruiser                            | about 5        | brute                     |
 | Magic: ×2 health                   | 2–6            | any kind                  |
 | Rare: (health + 130) × 2.5, titled | 10–20          | any kind                  |
 | Boss                               | 40–60          | The Unhugged              |
 
 **A unit shares what being rare adds,** so a rare swarm is about as much to kill as a rare brute, see
 `progression.md`.
+
+**No monster dies to one ordinary hit** at the start, not even one of a swarm, which takes two. The user asked for this on
+2026-12-26, and health roughly doubled, while what they deal went down by a fifth to a third, so that a longer fight costs only a
+little more health.
 
 **A pack as a whole** should fall in about 3–5 seconds for a normal pack, 8–10 for a magic pack, and
 15–20 for a rare with its followers. Skills that hit several at once make packs faster than the sum of
@@ -70,6 +75,8 @@ enemy who stands still, with the gear a class starts with. **A builder is 1×.**
 - **Risk:** what only works up close may deal about a tenth more than what works from afar.
 - **Resources that fill faster** pay for less. A hand of cards takes 4 s to draw, so all five together may deal about
   3.5 s worth of a builder on top of what one deals meanwhile.
+- **What someone does with their hands** also grows with attack damage, such as a card that is thrown or swung. What goes
+  off by itself grows with spell power alone.
 - **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
 
 ## Next

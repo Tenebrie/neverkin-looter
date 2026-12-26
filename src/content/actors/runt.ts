@@ -25,7 +25,7 @@ export const runt = defineActor({
     acceleration: 25,
     // Where its charge ends, it stands.
     braking: 150,
-    maxHealth: 22,
+    maxHealth: 50,
     skills: ['bite', 'charge'],
     spreads: true,
     think: chase,

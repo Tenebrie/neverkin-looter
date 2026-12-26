@@ -3,7 +3,7 @@ import { BLOOM_THEME } from '../bloomTheme.ts';
 import { flySpine } from '../quillFlight.ts';
 
 /** `apart` is between two spines, in seconds, as `createQuillShot` draws them. */
-const values = { damage: 6, spines: 2, apart: 0.12, width: 0.2, range: 9 };
+const values = { damage: 5, spines: 2, apart: 0.12, width: 0.2, range: 9 };
 
 /** Whips its back around and shakes two fast spines loose, one behind the other. */
 export const quillShot = defineBasicAttack({

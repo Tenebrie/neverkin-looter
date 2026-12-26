@@ -6,7 +6,7 @@ import { defineActor } from '../defineActor.ts';
 /**
  * A rat that has learned to live with the Bloom, and the Bloom with it. They come by the dozen and
  * from every side, in bursts, stopping to sniff between them,
- * and charge at whoever is far away. Any hit is enough for one.
+ * and charge at whoever is far away. Each falls in a hit or two.
  */
 export const swarmRat = defineActor({
     name: 'Bloom Rat',
@@ -27,7 +27,7 @@ export const swarmRat = defineActor({
     acceleration: 45,
     // Where its charge ends, it stands.
     braking: 150,
-    maxHealth: 8,
+    maxHealth: 22,
     skills: ['nip', 'charge'],
     spreads: true,
     think: inBursts(surround(toRadians(50)), [0.6, 1], [0.4, 0.8]),

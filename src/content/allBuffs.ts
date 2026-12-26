@@ -20,6 +20,7 @@ import { sparked } from './items/staticSneakers.ts';
 import { ribbonBuffs } from './ribbons.ts';
 import { riftborn } from './riftPower.ts';
 import { judged } from './skills/judgement.ts';
+import { provoked } from './skills/youFool.ts';
 import { sapflowing } from './skills/sapflow.ts';
 import { shielded } from './skills/shieldFriends.ts';
 import { fury } from './skills/guardiansFury.ts';
@@ -33,6 +34,7 @@ export const buffs = {
     ...tarotBuffs,
     ...ailmentBuffs,
     judged,
+    provoked,
     ...sapBuffs,
     sapflowing,
     rhythm,

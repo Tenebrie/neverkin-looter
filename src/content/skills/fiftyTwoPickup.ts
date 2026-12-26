@@ -32,11 +32,12 @@ export const fiftyTwoPickup = definePlayerSkill({
     category: 'secondary',
 
     scales: { tower: 'spell', other: 'spell' },
+    adds: { tower: { attack: 1 }, other: { attack: 0.7 } },
     windup: 0.1,
     recovery: 0.2,
     moveFactor: CAST_PACE,
     area: { range: 10, arc: toRadians(6) },
-    values: { tower: 2.6, other: 1.8, width: 0.35, reach: 1 },
+    values: { tower: 1.7, other: 1.2, width: 0.35, reach: 1 },
     outlivesUser: true,
     canUse: (self) => countCards(self) > 0,
     changeSelf(self) {

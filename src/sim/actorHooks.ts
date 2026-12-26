@@ -20,8 +20,8 @@ export interface ActorContext<Memory extends object = object> {
     readonly memory: Memory;
     /** Shows a text above its head to everyone, until it is changed. Undefined removes it. */
     readonly setLabel: (text: string | undefined) => void;
-    /** Gives it a buff, or more stacks of one. */
-    readonly give: (buff: BuffName, stacks?: number) => void;
+    /** Gives it a buff, or more stacks of one. It counts as given by itself, unless told by whom. */
+    readonly give: (buff: BuffName, stacks?: number, source?: number) => void;
     /**
      * Turns towards the nearest living enemy, if one is this close, at this many radians per second.
      */
@@ -60,7 +60,7 @@ export function createActorHooks(content: Content, world: World, attempt: Attemp
             }
             if (nearest) turnActor(self, nearest.position, speed);
         },
-        give: (buff, stacks) => giveBuff(content, self, buff, self.id, { stacks }),
+        give: (buff, stacks, source = self.id) => giveBuff(content, self, buff, source, { stacks }),
     });
     return {
         hurt(actor: Actor, hit: TakenHit): void {

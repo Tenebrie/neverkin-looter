@@ -14,6 +14,6 @@ export const flurryRat = defineActor({
         growth: 1.35,
         growthKind: 'quills',
     },
-    maxHealth: 40,
+    maxHealth: 75,
     skills: ['quillVolley'],
 });

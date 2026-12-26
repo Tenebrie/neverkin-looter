@@ -21,7 +21,7 @@ export const theFool = definePlayerSkill({
     aimBy: 'movement',
     evades: SECONDS,
     interrupts: true,
-    values: { distance: 5.5 },
+    values: { distance: 6 },
     carries: {
         by: 'dash',
         speed: (_, { distance }) => distance / SECONDS,

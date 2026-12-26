@@ -158,11 +158,12 @@ describe('hits', () => {
     });
 });
 
-it('hears skills swing, dodge, or be silent', () => {
+it('hears skills swing, dodge, or be conjured', () => {
     expect(hearEvents(use(self, 'cut'))).toEqual(['swing own']);
     expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);
     expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
-    expect(hearEvents(use(self, 'shine'))).toEqual([]);
+    expect(hearEvents(use(self, 'shine'))).toEqual(['conjure own']);
+    expect(hearEvents(use(wolf, 'shine'))).toEqual([]);
 });
 
 it('hears a slam on the ground swing and land, whether it hits anyone or not', () => {

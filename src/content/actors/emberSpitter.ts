@@ -10,7 +10,7 @@ export const emberSpitter = defineActor({
     radius: 0.5,
     moveSpeed: 3.8,
     acceleration: 30,
-    maxHealth: 36,
+    maxHealth: 65,
     types: { fire: 1 },
     stats: { fireResistance: 60 },
     skills: ['spit'],

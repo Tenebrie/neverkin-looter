@@ -7,11 +7,12 @@ export const jumpingCard = defineMonsterSkill({
     vfx: { flight: 'card', explosion: 'burst', variants: CARD_VARIANTS },
 
     scales: { damage: 'spell', tower: 'spell' },
+    adds: { damage: { attack: 0.6 } },
     windup: 0,
     recovery: 0,
     moveFactor: 1,
     area: { range: 1, arc: toRadians(360) },
-    values: { damage: 1.4, tower: 1.1, radius: 1.6, flight: 0.2, search: 1.2 },
+    values: { damage: 0.9, tower: 0.9, radius: 1.6, flight: 0.2, search: 1.2 },
     outlivesUser: true,
     async execute(ctx) {
         const card = getTopCard({ stacksOf: (buff) => ctx.stacks[buff] ?? 0 });

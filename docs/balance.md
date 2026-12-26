@@ -46,6 +46,28 @@ Anything between is fine too, such as 85% attack damage and 35% spell power. Wit
 and statuses such as bleeding turn those into 17 and 33. Someone with 20 of one power and nothing of the other gets 20 from a
 pure builder, and a hybrid 10, so gear and skills have to match.
 
+## A draft budget for each category of skill
+
+A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
+enemy who stands still, with the gear a class starts with. **A builder is 1×.**
+
+| Category                   | Budget                                                                                                    | Why                                          |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Basic                      | 1×                                                                                                        | It also fills the resource, in about 6 s     |
+| Secondary                  | 2×                                                                                                        | A full resource lasts about 6 s              |
+| Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
+| Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
+| Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
+
+- **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
+  counts with five enemies, and 3 to 5 times its single damage is fine there.
+- **Risk:** what only works up close may deal about a tenth more than what works from afar.
+- **Resources that fill faster** pay for less. A hand of cards takes 4 s to draw, so all five together may deal about
+  3.5 s worth of a builder on top of what one deals meanwhile.
+- **What someone does with their hands** also grows with attack damage, such as a card that is thrown or swung. What goes
+  off by itself grows with spell power alone.
+- **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.
+
 ## How it is measured
 
 `npm run numbers` plays it through and writes `src/numberWorkshop/measured.json`, which the number workshop draws
@@ -83,13 +105,13 @@ Measured before anything was changed for the curve. The workshop has the current
 
 For the user to decide:
 
-- **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now.
+- **What do skills with a cooldown cost?** They come on top of the 25, and are left out for now. The draft budget above has a suggestion.
 - **How much do healing, barriers and thorns count?** The player's 10 s are without any of them. A full healer could heal about as much as
   they would otherwise deal.
 - **Where do the 10 and 10 come from?** The lead developer would split them evenly between the class and the first weapon.
   Later nearly all has to come from gear, or players can't double every 10 levels.
 - **Should a specialist deal more than a hybrid?** With the prices above, 20 of one power beat 10 and 10 by 40%.
-- **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today.
+- **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
 - **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
   fill, and her Stitch is about tying enemies together.
 - **How high may the best second and the best five go?** They are measured, but have no goal.
@@ -163,25 +185,3 @@ brute of ×3 health behind armor took about 15 seconds, which is why magic went 
 
 Within a role, health × damage per second stays about the same. A monster that hits twice as hard has
 about half the health, so a glass cannon and a tank are equally worth fearing, in different ways.
-
-### Skills: a budget for each category
-
-A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
-enemy who stands still, with the gear a class starts with. **A builder is 1×.**
-
-| Category                   | Budget                                                                                                    | Why                                          |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| Basic                      | 1×                                                                                                        | It also fills the resource, in about 6 s     |
-| Secondary                  | 2×                                                                                                        | A full resource lasts about 6 s              |
-| Offense                    | per use, what a spender deals in that time, and a quarter of a builder second for each second of cooldown | Pressing it must always beat not pressing it |
-| Offense, set up well       | two to four times that                                                                                    | The set-up cost time and resource            |
-| Support, movement, utility | next to no damage                                                                                         | They are paid for with what they do          |
-
-- **Several enemies:** a skill for one enemy may deal up to a fifth more against that one. One that hits everybody
-  counts with five enemies, and 3 to 5 times its single damage is fine there.
-- **Risk:** what only works up close may deal about a tenth more than what works from afar.
-- **Resources that fill faster** pay for less. A hand of cards takes 4 s to draw, so all five together may deal about
-  3.5 s worth of a builder on top of what one deals meanwhile.
-- **What someone does with their hands** also grows with attack damage, such as a card that is thrown or swung. What goes
-  off by itself grows with spell power alone.
-- **Combinations aren't in the budget.** What is fun to abuse stays, see `buildDesign.md`.

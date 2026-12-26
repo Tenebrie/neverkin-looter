@@ -1,10 +1,10 @@
 ---
 id: TASK-137
 title: 'Rooms of rifts that differ'
-status: Ideas
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:49:00Z'
-updated_date: '2026-12-26T17:49:00Z'
+updated_date: '2026-12-26T19:26:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58137
 workflow_history:
   - at: '2026-12-26T17:49:00Z'
     status: Ideas
+  - at: '2026-12-26T19:26:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -42,4 +44,11 @@ To know:
 - By the camera's settings, players see about 13 m up the screen and 8 m down. Quills fly 9 m and spit 10 m, so those who shoot from below can't be seen.
 - Monsters don't begin a shot through a wall, but the agent found nothing that stops an attack at one. To be checked.
 - The user decides whether loops may let players skip fights, and whether walls stop attacks.
+Decided by the user (2026-12-26):
+
+- Walls stop projectiles, and melee needs a line of sight. Being built on the branch `walls-in-rifts`. The lead developer checked in a real rift that nails fly through a wall 4 m thick today.
+- Loops may let players skip fights. The boss in the last room has to be fought.
+- Rooms are flat. A staircase could later fake a change of height, only for the eyes.
+
+Drawn rooms for the harbour are being built on the branch `rooms-in-rifts`.
 <!-- SECTION:DESCRIPTION:END -->

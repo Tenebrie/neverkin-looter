@@ -37,8 +37,8 @@ From the atrium on, her song can be heard far away, and closer with every room.
 | **Trawlford Centre** | Trafford Centre | Fits a world of dredgers and barges.                              |
 | **Mall of Amerisea** | Mall of America | The most obvious one, for better or worse.                        |
 
-The lead developer's favourite is **Wetfield**. It is the quickest to get, and brings a joke for the
-entrance: the sign has a gap where one letter fell off.
+The user chose **Wetfield** (2026-12-26), a play on Westfield. The sign at the entrance reads WE_TFIELD, as one letter
+fell off.
 
 ## 3. The rooms
 
@@ -477,7 +477,7 @@ needs only number 3, and a stand-in for whoever is ranged. It shows whether the 
 
 ### Questions for the user
 
-1. **What is it called?**
+1. **What is it called?** Wetfield, decided.
 2. **Is the story right?** The people got out, and the Bloom took the mannequins for people and gave the lost voice a body.
 3. **May the diva take 90 s,** and does the song suit you: three instruments that fall silent one by one, and a bar of silence?
 4. **Should hitting on the beat give players anything?** I would say no at first: the beat tells them where to stand, and their skills stay theirs.

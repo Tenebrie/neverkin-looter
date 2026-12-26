@@ -447,6 +447,7 @@ In the order in which it is needed. The first three are enough to walk through t
    same ship on another night, so that The Last Dance can happen here later. Or should they stay apart?
 2. **What is the song like?** One tempo of 120 is enough for everything above. Slow at 90, and double at 180 for the last phase,
    fit the ticks too. And is this the fight to your music that TASK-105 means, which you wanted to meet blind, or another one?
-3. **May the whale leave instead of dying?** I wrote it so, as the kinder end.
+3. **May the whale leave instead of dying?** Yes, after dropping its loot (2026-12-26). The user is open to a fight that is more
+   of a guardian's challenge than a big enemy.
 4. **How does one get here:** by chance, by choice at the riftstone, or from a certain level on?
 5. **Which effect should the gown have?**

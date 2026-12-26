@@ -14,7 +14,7 @@ import { ALL_MOVES } from '../../sim/vfx.ts';
 import type { WeaponDef } from '../../sim/weapons.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
-import { getBuffMeter } from '../buffMeters.ts';
+import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
 import type { ActorModel, ActorView, WornView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
@@ -63,6 +63,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const tint = getTint(content, actor);
         const glow = getGlow(content, actor);
         const meter = getBuffMeter(content, actor);
+        const claimed = getClaimedHealth(content, actor);
         const still = Object.keys(actor.buffs).some(
             (buff) => getBuffDef(content, buff).vfx?.stills,
         );
@@ -80,6 +81,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             healthGhost: healthGhosts.of(id) ?? health,
             ...(maxBarrier > 0 && { barrier: getBarrier(content, actor) / maxBarrier }),
             ...(meter && { meter }),
+            ...(claimed > 0 && { claimed }),
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
             ...(lift > 0 && { lift }),

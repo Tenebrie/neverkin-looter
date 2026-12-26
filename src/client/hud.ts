@@ -9,6 +9,8 @@ import { getOpenRiftLevel } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
+import { getClaimedHealth } from './buffMeters.ts';
+import { create } from './elements.ts';
 import { getDropName } from './dropLabels.ts';
 
 /** How close someone important must be for their health to show. */
@@ -112,8 +114,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     let discovery: { text: string; until: number } | undefined;
     const bar = document.createElement('div');
     bar.className = 'bar';
-    const [change, fill] = [document.createElement('div'), document.createElement('div')];
-    bar.append(change, fill);
+    const [change, fill, claim] = [create('', bar), create('fill', bar), create('claim', bar)];
     const stamina = document.createElement('div');
     stamina.className = 'stamina';
     const staminaFill = document.createElement('div');
@@ -186,6 +187,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
                 const layers = layerBar(health, healthGhostOf(boss.id) ?? health);
                 setStyle(fill, 'transform', `scaleX(${layers.solid.toFixed(4)})`);
                 setStyle(change, 'transform', `scaleX(${layers.changing.toFixed(4)})`);
+                const claimed = Math.min(layers.solid, getClaimedHealth(content, boss));
+                setStyle(claim, 'transform', `scaleX(${claimed.toFixed(4)})`);
                 const color = `#${layers.color.toString(16).padStart(6, '0')}`;
                 setStyle(change, 'backgroundColor', color);
                 const def = getStamina(content, boss);

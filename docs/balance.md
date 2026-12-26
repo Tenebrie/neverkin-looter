@@ -139,8 +139,10 @@ Measured before anything was changed for the curve. The workshop has the current
   lightning suffixes.
 - **Types of damage are close to each other** at level 10. A third of all players each use static, fire and kinetic, and more than half physical. Those who use
   static deal 8% more than others like them, fire 4% more, and nature 6% less.
-- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
-  about 1% of nature.
+- **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison takes
+  less, at 8% of nature, as it also weakens and kills early, which fights without an end can't show.
+- **Poison finishes someone about as fast as burning does:** alone with a spear, 8 s for 150 health where fire takes 9 s and plain hits 10, and 85 s for
+  1500 health, where fire takes 81 s and plain hits 103 (2026-12-26).
 - **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 66% and 21% of players wear them. They go in both hands and each gives as much
   spell power as a two-handed spear, on top of its damage.
 - **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.

@@ -21,6 +21,8 @@ const THICKNESS = 0.14;
 const BARRIER = { at: 0.12, thickness: 0.08, color: 0xc4ecff };
 /** A buff that fills up, such as static buildup, just below it. */
 const METER = { at: -0.12, thickness: 0.07 };
+/** What is poisoned of the health, from its empty end, and how much of the health's own colour is gone there. */
+const CLAIMED = { color: 0x7fc436, opacity: 0.85 };
 /** How much of a thin bar's height its fill takes. */
 const FILL = 0.6;
 const EMPTY = 0x101018;
@@ -29,7 +31,10 @@ const HEIGHT = 0.34;
 /** For a bar that isn't there. */
 const NONE = -1;
 
-export type BarView = Pick<ActorView, 'health' | 'healthGhost' | 'barrier' | 'meter'> & {
+export type BarView = Pick<
+    ActorView,
+    'health' | 'healthGhost' | 'barrier' | 'meter' | 'claimed'
+> & {
     x: number;
     height: number;
     z: number;
@@ -69,7 +74,9 @@ export function createActorBars(scene: THREE.Scene) {
     const isFilled = (part: THREE.Node<'float'>) => step(along, part).mul(step(0.0001, part));
     const empty = tint(EMPTY);
 
-    const health = mix(mix(empty, change.xyz, isFilled(parts.y)), fill.xyz, isFilled(parts.x));
+    const isClaimed = isFilled(extra.w).mul(CLAIMED.opacity);
+    const solid = mix(fill.xyz, tint(CLAIMED.color), isClaimed);
+    const health = mix(mix(empty, change.xyz, isFilled(parts.y)), solid, isFilled(parts.x));
     const thin = (
         { at, thickness }: typeof METER,
         part: THREE.Node<'float'>,
@@ -107,7 +114,7 @@ export function createActorBars(scene: THREE.Scene) {
                 [solid, changing, view.barrier ?? NONE, filling?.value ?? NONE],
                 rgb(color, 1, 1),
                 rgb(changed),
-                rgb(filling?.color ?? 0),
+                rgb(filling?.color ?? 0, 1, view.claimed ?? 0),
             );
         },
         flush: () => layer.flush(),

@@ -276,6 +276,17 @@ describe('static', () => {
 });
 
 describe('poison', () => {
+    it('is cleared by the same share, however large its victim is', () => {
+        const left = [100, 1e6].map((maxHealth) => {
+            const { ailment, buff, stacksOf } = createTarget({ maxHealth });
+            ailment.give('poisoned', 1000);
+            poisoned.update!(buff());
+            return stacksOf('poisoned');
+        });
+        expect(left[0]).toBe(left[1]);
+        expect(left[0]).toBeLessThan(1000);
+    });
+
     it('is cleared over time', () => {
         const { ailment, buff, stacksOf } = createTarget();
         ailment.give('poisoned', 50);

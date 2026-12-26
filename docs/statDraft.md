@@ -95,8 +95,10 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 Physical and kinetic work together: a blade opens the wound, and a
 bullet makes it worse.
 
-**Poison is a race against the immune system.** Each second the target clears some poison, so what
-counts is poison per second. A build that outpaces that will get its target eventually, and one that
+**Poison is a race against the immune system.** Each second the target clears a tenth of the poison in it, so
+what counts is poison per second: the pool settles at ten times that, and once the target's health falls to meet it,
+it dies. (Suggested by the lead developer on 2026-12-26: it cleared 2% of maximum health before, so a small
+monster died of one outbreak, and a boss never felt any.) A build that brings more gets its target sooner, and one that
 doesn't never will. It measures against current health, so friends' hits help it, and a boss with
 more health for more players needs more poison by itself.
 

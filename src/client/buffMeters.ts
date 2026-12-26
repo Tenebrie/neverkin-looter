@@ -1,3 +1,4 @@
+import { getMaxHealth } from '../sim/actorStats.ts';
 import { isLocked } from '../sim/buffs.ts';
 import type { Content } from '../sim/content.ts';
 import { getBuffDef } from '../sim/content.ts';
@@ -39,4 +40,17 @@ export function getBuffMeter(
         } else if (value > (fullest?.value ?? 0)) fullest = { value, color };
     }
     return fullest ?? waiting;
+}
+
+/**
+ * The part of someone's full health that buffs such as poison lay claim to, see `BuffVfx.claims`. A monster dies
+ * once its health falls to it.
+ */
+export function getClaimedHealth(content: Content, actor: Actor): number {
+    if (actor.health <= 0) return 0;
+    const claimed = Object.entries(actor.buffs).reduce(
+        (sum, [name, { stacks }]) => sum + stacks * (getBuffDef(content, name).vfx?.claims ?? 0),
+        0,
+    );
+    return Math.min(1, claimed / getMaxHealth(content, actor));
 }

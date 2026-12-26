@@ -445,7 +445,10 @@ let pointedAt: Actor | undefined;
 let pointedAlly: Actor | undefined;
 /** Leaves the game, and connects again at once. */
 let leaveSession = () => {};
-let viewBuilder = createViewBuilder(content);
+/** Shots end at the walls of wherever we are. */
+const createView = () =>
+    createViewBuilder(content, (from, to) => session.ground.findStop(from, to));
+let viewBuilder = createView();
 /** Why nothing is saved, as last shown. */
 let shownSaveProblem: string | undefined;
 function connect() {
@@ -453,7 +456,7 @@ function connect() {
     session = createSession(connection, content, diagnostics);
     isConnected = true;
     updateMenu();
-    viewBuilder = createViewBuilder(content);
+    viewBuilder = createView();
     inventory.startOver();
     sound.startOver();
     if (import.meta.env.DEV)

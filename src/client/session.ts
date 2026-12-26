@@ -3,8 +3,8 @@ import type { SkillChoice } from '../sim/skillChoice.ts';
 import { applySkillChoice } from '../sim/skillChoice.ts';
 import type { Connection, Message } from '../net/connection.ts';
 import type { Meter } from '../net/meter.ts';
-import { touches } from '../sim/area.ts';
 import type { Verdict } from '../sim/combat.ts';
+import { isWithin } from '../sim/combat.ts';
 import type { ClientMessage, NewCharacter, ServerMessage, SoundOpinion } from '../net/protocol.ts';
 import type { Snapshot } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
@@ -175,11 +175,15 @@ export function createSession(
     const decodeSnapshot = createSnapshotDecoder();
     const timeline = createTimeline();
     const measure = (name: string, value: number) => diagnostics?.meter.record(name, value);
-    const prediction = createSkillPrediction(content, (event) => {
-        ownEvents.push(event);
-        foresight.note(event, seq);
-        if (event.type === 'hit') measure('hitsPredicted', 1);
-    });
+    const prediction = createSkillPrediction(
+        content,
+        (event) => {
+            ownEvents.push(event);
+            foresight.note(event, seq);
+            if (event.type === 'hit') measure('hitsPredicted', 1);
+        },
+        () => groundFor(world),
+    );
     let playerId: number | undefined;
     let player: Actor | undefined;
     let previousPose: Pose | undefined;
@@ -254,7 +258,8 @@ export function createSession(
         if (actor.health <= 0) return [];
         return judged.map(({ hitId, source, target, amount, damageType, area }) => {
             const { radius } = getActorDef(content, actor);
-            if (!isEvading(content, actor) && touches(area, actor.position, radius)) {
+            const ground = groundFor(world);
+            if (!isEvading(content, actor) && isWithin(ground, area, actor.position, radius)) {
                 shownHits.add(hitId);
                 ownEvents.push({ type: 'hit', source, target, amount, damageType, hitId });
             }

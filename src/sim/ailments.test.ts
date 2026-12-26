@@ -241,7 +241,7 @@ describe('what a damage type is told of a hit', () => {
         const target = spawnActor(world, listening, targetKind, { x: 12, y: 10 });
         const events: SimEvent[] = [];
         const attacks: Attack[] = [];
-        const combat = { attack: (attack: Attack) => attacks.push(attack) };
+        const combat = { attack: (attack: Attack) => attacks.push(attack), sees: () => true };
         const ailments = createAilments(
             listening,
             world,

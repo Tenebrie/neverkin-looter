@@ -652,7 +652,7 @@ export function createBuffEffects(
         user: Actor,
         skill: SkillName,
         buffs: Actor['buffs'],
-        options?: { share?: number; at?: Vec2 },
+        options?: { share?: number; at?: Vec2; from?: Vec2 },
     ) => void,
     attempt: Attempt,
 ) {
@@ -661,8 +661,10 @@ export function createBuffEffects(
     const burst = (owner: Actor, name: string, had: Actor['buffs']) => {
         const { burstsInto } = getBuffDef(content, name);
         const giver = findActor(had[name]?.source ?? -1);
-        if (burstsInto !== undefined && giver)
-            cast(giver, burstsInto, had, { at: { ...owner.position } });
+        if (burstsInto === undefined || !giver) return;
+        // Whoever gave it may be anywhere by now, also behind a wall.
+        const at = { ...owner.position };
+        cast(giver, burstsInto, had, { at, from: at });
     };
     const contextOf = (actor: Actor, name: string): BuffContext => {
         const maxHealth = getMaxHealth(content, actor);

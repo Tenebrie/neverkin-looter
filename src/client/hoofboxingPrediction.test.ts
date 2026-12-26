@@ -28,12 +28,16 @@ async function play(inputs: Partial<ActorInput>[]) {
             : event.type === 'explosion' && event.source === hero.id && !event.damageType
               ? 'explosion'
               : undefined;
-    const prediction = createSkillPrediction(content, (event) => {
-        const what = describe(event);
-        if (what) predicted.push(what);
-    });
-    const player = structuredClone(hero);
     const ground = createGroundSource(content)(world);
+    const prediction = createSkillPrediction(
+        content,
+        (event) => {
+            const what = describe(event);
+            if (what) predicted.push(what);
+        },
+        () => ground,
+    );
+    const player = structuredClone(hero);
     for (const wanted of inputs) {
         const input: ActorInput = { move: { x: 0, y: 0 }, aim: { x: 40, y: 0 }, ...wanted };
         prediction.tick(player, [structuredClone(dummy)]);

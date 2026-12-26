@@ -35,7 +35,7 @@ const PILLAR = 0.85;
 
 export const harbourProps = {
     craneLeg: { isTall: true, solid: PILLAR, model: kit('craneLeg') },
-    drumStack: { solid: PILLAR, model: kit('drumStack') },
+    drumStack: { isTall: true, solid: PILLAR, model: kit('drumStack') },
     mooringPost: { solid: PILLAR, model: kit('mooringPost') },
     /** Stand where the way to the boss goes on. */
     wayLamp: { model: lamp(0xffc930, 55) },

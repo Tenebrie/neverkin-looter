@@ -4,6 +4,9 @@ import type { SimEvent } from '../../sim/events.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
+import type { Fan } from '../../sim/area.ts';
+import type { EffectStyle } from '../render/renderer.ts';
+import { EFFECT_SECONDS, QUILL_SPINES } from '../render/renderer.ts';
 import { createViewBuilder } from './viewBuilder.ts';
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
@@ -410,5 +413,75 @@ describe('hits and shots', () => {
         const { id: actor, kind, position } = hero;
         builder.record([{ type: 'skill', actor, kind, skill: 'bash', position, facing: 0 }], 0);
         expect(look(1)).toMatchObject([{ style: 'slash', edge: 0.7 }]);
+    });
+});
+
+describe('what flies into a wall', () => {
+    const skill = (vfx: SkillVfx): SkillDef => ({
+        ...{ vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 1 } },
+        execute() {},
+    });
+    const skills = {
+        volley: skill({ cast: 'thorn', castLands: true }),
+        spear: skill({ cast: 'spear' }),
+        needle: skill({ cast: 'needle' }),
+        quills: skill({ cast: 'quills' }),
+        chop: skill({ cast: 'slash' }),
+    };
+    /** With a wall at x = 4. `look` tells what is there at a part of the time of that effect. */
+    const shoot = (name: keyof typeof skills, style: EffectStyle, facing = 0, fan?: Fan) => {
+        const builder = createViewBuilder({ ...content, skills }, (from, to) =>
+            to.x <= 4 ? to : { x: 4, y: from.y + ((to.y - from.y) * 4) / to.x },
+        );
+        const hero = spawnActor(createWorld(), content, 'hero', origin);
+        const { id: actor, kind, position } = hero;
+        const used = { actor, kind, skill: name, position, facing, ...(fan && { fan }) };
+        builder.view([hero], origin, 0);
+        builder.record([{ type: 'skill', ...used }], 0);
+        const look = (part: number) =>
+            builder.view([hero], origin, part * EFFECT_SECONDS[style] * 60).effects;
+        return look;
+    };
+
+    it('ends there at once, with sparks that come back from it', () => {
+        for (const [name, style, reached] of [
+            ['volley', 'thorn', 0.4],
+            ['spear', 'spear', 0.32],
+        ] as const) {
+            const look = shoot(name, style);
+            expect(look(reached - 0.02).map((one) => one.style)).toEqual([style]);
+            expect(look(reached + 0.02)).toMatchObject([
+                { style: 'impact', position: { x: 4, y: 0 }, facing: Math.PI },
+            ]);
+            expect(look(1.5).filter((one) => one.style !== 'impact')).toEqual([]);
+        }
+    });
+
+    it('flies on where there is none, as the rest of a fan does', () => {
+        expect(shoot('volley', 'thorn', Math.PI)(0.9)).toMatchObject([{ style: 'thorn' }]);
+        const look = shoot('volley', 'thorn', Math.PI / 2, { shots: 2, arc: Math.PI });
+        expect(look(0.5).map(({ style, facing }) => [style, facing])).toEqual([
+            ['thorn', Math.PI],
+            ['impact', Math.PI],
+        ]);
+    });
+
+    it('is told how far it gets, if it is one of many in one effect', () => {
+        const effect = shoot('quills', 'quills', 0)(0.9).find(({ style }) => style === 'quills');
+        expect(effect?.stops).toHaveLength(QUILL_SPINES);
+        expect(effect?.stops?.[2]).toBeCloseTo(4);
+        expect(effect?.stops?.[0]).toBeCloseTo(4 / Math.cos(0.5));
+    });
+
+    it('gets shorter if it is all the way there at once', () => {
+        const [spark, needle] = [...shoot('needle', 'needle')(0.1)].sort(
+            (a, b) => a.radius - b.radius,
+        );
+        expect(needle).toMatchObject({ style: 'needle', radius: 4 });
+        expect(spark).toMatchObject({ style: 'impact', position: { x: 4, y: 0 } });
+    });
+
+    it('is nothing that is swung', () => {
+        expect(shoot('chop', 'slash')(0.5)).toMatchObject([{ style: 'slash', radius: 10 }]);
     });
 });

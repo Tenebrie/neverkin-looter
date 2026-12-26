@@ -337,6 +337,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the practice friend. Whatever counts players, or rewards them, asks it.
 - **What hits on its way looks at all of it:** `ctx.opponents` takes where it last looked, so that nobody is
   skipped, however fast it is. A channel pays for all the time that passed.
+- **Walls stop attacks, and skills needn't think of it.** Everything that finds or hits someone in a place asks
+  `isWithin` or `sees` in `combat.ts`, on the server and on clients: they have to be touched, and seen from the
+  middle of the area, or from where a shot touches them. Any part of their body is enough. What a skill places
+  behind a wall ends up before it (`placeAt` in `abilities.ts`), so what is thrown bursts there. Dungeon walls and
+  props with `isTall` stop attacks, in the town as well, and what is low stops none. What needs no way there
+  isn't stopped: damage with `direct`, lasting damage, thorns, ties and buffs for friends.
+- **Clients work out for themselves where a shot ends,** from the walls that they know (`EFFECT_FLIGHTS` in
+  `renderer.ts` says what flies), so events needn't say it. An effect that flies has to be listed there.
 - **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
   that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
   own time.

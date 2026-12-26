@@ -19,8 +19,8 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 **Class and weapon share the first power.** A class has 5 attack damage and 5 spell power of its own, and the weapon it
 starts with about 5 of each on top, a little less for a quick one. Other weapons put about 10 into one of the two. Later gear carries nearly all of it, see `docs/balance.md`.
 
-**Now that levels go to 10,** health has to move from the classes into item bases in the same way,
-and perhaps spell power: gear that doubles by level 11 adds little while the class gives most of it.
+**Now that levels go to 10,** health has to move from the classes into item bases in the same way:
+gear that doubles by level 11 adds little while the class gives most of it.
 
 ## Units
 

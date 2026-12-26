@@ -107,7 +107,7 @@ every fill strikes the target and its friends nearby, for the spell power of all
 Whoever completes it gets the credit. It reaches further with more spell power. The strike starts the buildup
 over and renews Shock. Bosses build up half as fast, and it fades a few seconds after the last static
 hit. Small monsters die before they are shocked; big ones are struck again and again. First numbers,
-in `ailments.ts`: 8 + 60% of attack damage a hit, strikes of 200% spell power, 2 m and 0.05 m for
+in `ailments.ts`: 8 + 60% of attack damage a hit, strikes of 100% spell power, 2 m and 0.05 m for
 each point of spell power, up to 5 m, Shock for 4 s, fading 3 s after the last hit, by a full bar in
 2 s.
 

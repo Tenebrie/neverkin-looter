@@ -200,7 +200,7 @@ a cap set by the item level. The tooltip shows how far along it is, like a progr
 | Suffix        | Grows with               | At full                                            |
 | ------------- | ------------------------ | -------------------------------------------------- |
 | **Broken-in** | distance walked in it    | +8% move speed (boots and hooves)                  |
-| **Blooded**   | kills with it            | +3 attack damage (weapons)                         |
+| **Blooded**   | kills with it            | +3 Might (weapons)                                 |
 | **Weathered** | damage of one type taken | +20 resistance to that type (the type it met most) |
 | **Familiar**  | time worn                | +5% to its other affixes' values                   |
 
@@ -267,7 +267,7 @@ For MVP-2's drops, the smallest set that already plays differently:
 
 Shock's halves and the rest come with the systems they need.
 
-Built (2026-12-22), with the numbers above at level 1, from where flat ones grow with item level: the six of Alignment, Buildup
+Built (2026-12-22), with the numbers above at level 1, where flat ones also have weaker tiers, see `itemDesign.md`: the six of Alignment, Buildup
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic

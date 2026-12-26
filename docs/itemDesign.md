@@ -31,8 +31,7 @@ pieces 2×2; back pieces 3×2.
 
 ## Affixes
 
-- **An affix starts at a random level** between a minimum and maximum set by the base, and can be
-  upgraded or rerolled. It never rolls far below what the item level supports.
+- **An affix starts at a random tier** of those that the item's level opens, and can be upgraded or rerolled.
 - **Must-have affixes are guaranteed, not hoped for.** Where a slot has one, such as move speed
   on feet and hooves, an item's first prefix is always one of that family.
 - **Trade-offs instead of must-haves.** A family offers choices of equal worth: 25% move speed, or

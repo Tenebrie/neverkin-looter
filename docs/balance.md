@@ -31,8 +31,7 @@ Everything starts from one mob, whose health is fixed. Players are scaled to kil
 | 100   | 9,550                               | 23,900                     | 95,500          | 47,800       | 9,550        |
 
 **Where a player's 10 and 10 come from.** Half is the class's own and half the first weapon's, so that nobody is ever helpless.
-The class's half grows a little with levels, so that a level 50 player can fight rats with their fists. Gear brings the rest. How
-much it grows depends on what is needed for each level.
+The class's half may grow a little with levels, so that a level 50 player can fight rats with their fists (the user). That isn't built: today it stays the same, and gear brings the rest. Once it grows, weapons have to grow less.
 
 **Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
 be worthless. So power goes up in leaps, at each level where new bases of weapons begin, and in between it falls behind the curve

@@ -111,6 +111,72 @@ describe('placing with the pointer', () => {
     });
 });
 
+describe('what doors are for', () => {
+    const door: Thing = { kind: 'door', mark: 'any', column: 0, row: 0, columns: 2, rows: 1 };
+    const listMarks = () =>
+        editor.drawing.things.map((thing) => (thing.kind === 'door' ? thing.mark : thing.kind));
+    const click = (column: number, row: number) => {
+        editor.press(at(column, row), false);
+        editor.release();
+    };
+    beforeEach(() => {
+        drag([4, 4], [13, 10]);
+        commits = [];
+    });
+
+    it('is what was chosen last, for every door that is placed', () => {
+        editor.setDoorMark('side');
+        expect(commits).toEqual([]);
+        editor.choose(door);
+        click(5, 3);
+        editor.setDoorMark('main');
+        // It is still the same tile.
+        expect(editor.isChosen(door)).toBe(true);
+        click(9, 3);
+        editor.drop();
+        editor.take(door);
+        editor.move(at(9, 11));
+        editor.release();
+        expect(listMarks()).toEqual(['side', 'main', 'main']);
+    });
+
+    it('changes for the picked door alone, as a step of its own', () => {
+        editor.choose(door);
+        click(5, 3);
+        click(9, 3);
+        editor.drop();
+        click(5, 3);
+        expect(editor.doorMark).toBe('any');
+        editor.setDoorMark('main');
+        expect(listMarks()).toEqual(['main', 'any']);
+        expect(commits).toHaveLength(3);
+        editor.setDoorMark('main');
+        expect(commits).toHaveLength(3);
+        // What is picked says what it is for, and without that, what the next one will be.
+        click(9, 3);
+        expect(editor.doorMark).toBe('any');
+        editor.drop();
+        expect(editor.doorMark).toBe('main');
+    });
+
+    it('comes with where the door can go, only while one is on its way', () => {
+        const top = () => editor.doorPlaces.filter(({ row }) => row === 3);
+        expect(editor.doorPlaces).toEqual([]);
+        editor.choose(door);
+        expect(top().map(({ column }) => column)).toEqual([4, 8, 12]);
+        click(8, 3);
+        expect(top().map(({ column }) => column)).toEqual([4, 12]);
+        editor.drop();
+        expect(editor.doorPlaces).toEqual([]);
+        // It can also stay where it is.
+        editor.press(at(8, 3), false);
+        expect(top().map(({ column }) => column)).toEqual([4, 8, 12]);
+        editor.release();
+        editor.choose({ kind: 'group', column: 0, row: 0, columns: 1, rows: 1 });
+        expect(editor.doorPlaces).toEqual([]);
+    });
+});
+
 describe('a chosen tile', () => {
     const group = { kind: 'group', column: 0, row: 0, columns: 1, rows: 1 } as const;
     const crates: Thing = {

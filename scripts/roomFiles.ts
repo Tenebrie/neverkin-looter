@@ -10,7 +10,7 @@ import {
     isSameRoom,
     readWeights,
 } from '../src/riftWorkshop/roomDraft.ts';
-import { listMissingRooms } from '../src/sim/dungeon.ts';
+import { listMissingRooms } from '../src/sim/roomWalk.ts';
 import type { RoomPiece, RoomPlan } from '../src/sim/roomPlan.ts';
 import { listTurnings, parseRoom } from '../src/sim/roomPlan.ts';
 

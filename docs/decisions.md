@@ -159,12 +159,19 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   character means. `parseRoom` there is the only way from a drawing to a room, and says what is wrong with one. What
   can be derived is never written: the side of a door, or what a room is for. Rolled rooms are written as drawings too,
   and turning one turns its text, so there is one kind of room. About a quarter are rolled, and they have doors on all sides.
-- **A rift is a walk first, and rooms second.** The walk over a coarse grid says which sides of each room need a door,
-  and only then is one picked that has them, turned if it may be. Columns and rows are as wide as their largest room, so
-  nothing overlaps. Rooms move within that, towards their neighbours, which keeps passages short. A place needs a room
-  with doors on all sides, or a rift might not work out, which `listMissingRooms` checks.
+- **Doors decide how rooms are joined.** A rift is laid out on a coarse grid of places, and a room takes as many of them as
+  it has doors on its fullest sides, see `roomPlaces.ts`. So each door faces a place of its own and can lead to a neighbour
+  of its own. Doors on one side start a multiple of 4 cells apart, so that two doors of one room can meet two of another:
+  then both open, as two passages side by side. A door may be marked for the main path or for side paths only.
+- **The walk always knows a way to finish.** `roomWalk.ts` chooses rooms and places together, and only takes a room if the
+  rest is sure to fit: on to the right, where nothing is yet, through a room that also has space for a side room. So nothing is
+  ever tried again. It needs one room like that in every place, which `listMissingRooms` checks, and all others can have any doors.
+  Side rooms go to free doors, more likely to those of rooms that have many, and enough places for them are kept free on the way.
+- **Rooms never overlap, nor do passages.** In `roomSpacing.ts` columns and rows are as wide as their rooms need, and rooms move
+  only within theirs, towards their neighbours. Passages bend in the gaps between, which grow where several bend beside
+  each other.
 - **Loops skip fights, but never the boss.** Up to two passages without lamps join rooms that are 2 to 4 apart, where
-  there is a short way.
+  there is a short way. They count as main path, so doors for side paths never become one.
 - **Layout, monsters and decoration have random numbers of their own.** Who lives in a rift is rolled before where, so
   drawing a room anew changes nobody.
 - **Packs stand around the group spots of a room,** in reach of the middle in a straight line, so no corner splits one.
@@ -513,6 +520,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   private world, see `roomGame.ts`, with the content of the game but no town. It lasts as long as the page's connection
   to `/rifts/control`, and is never saved. The room lies in a square as large as the whole drawing area, so nothing
   in the world moves as the drawing grows, and whoever walks there stays where they are.
+- **Doors snap in the rift workshop,** and the walls show where to: in step with the other doors of that wall, or else to a grid of
+  the drawing area. Where nothing fits on that grid, any place will do, as only the distance between doors matters to a rift.
+  A door for the main path has the colour of its lamps and the sign of the boss, and one for side paths those of the chest.
 - **One function says where the drawing lies,** `placePlan` in `planView.ts`, for the picture and the pointer alike, so moving the
   view can't make them disagree.
 - **Keys go to the window that they are for,** whichever of the page and the game in its frame has the focus, see `gameKeys.ts`.

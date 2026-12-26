@@ -1,7 +1,7 @@
 import type { RoomChange } from '../net/roomChanges.ts';
 import { toRoomChange } from '../net/roomChanges.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
-import type { RoomChoice } from '../sim/dungeon.ts';
+import type { RoomChoice } from '../sim/roomWalk.ts';
 import { createChangeDraft } from '../workshopKit/changeDraft.ts';
 
 /** Where the browser keeps the draft. */

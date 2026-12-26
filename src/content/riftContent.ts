@@ -318,8 +318,9 @@ export function generateRift(
     const bossBuffs = rollBossBuffs(monsters);
     const sizes = { path: count('path'), branches: count('branch') };
     const dwellers = rollDwellers(monsters, cast, level, sizes);
-    const marked = passages.filter(({ role }) => role !== 'loop');
-    const stragglers = marked.flatMap((_, index) =>
+    // One to each room. Those beside another don't count, so that no drawing changes who is there.
+    const ways = passages.slice(0, rooms.length - 1);
+    const stragglers = ways.flatMap((_, index) =>
         getNextFloat(monsters) < STRAGGLING
             ? [{ index, unit: createStragglers(monsters, cast) }]
             : [],
@@ -327,7 +328,7 @@ export function generateRift(
     const units: PlacedUnit[] = [
         ...settle(monsters, plan, dwellers),
         ...stragglers.map(({ index, unit }) =>
-            straggle(monsters, dungeon.entrance, unit, marked, index),
+            straggle(monsters, dungeon.entrance, unit, ways, index),
         ),
     ];
     const crowd = getCrowdBuffs(players, level);

@@ -24,6 +24,9 @@ export interface RoomPiece<Kind extends string = string> {
  *
  * - `#` wall, `.` floor, `o` a pillar, `c` clutter, which one can walk through.
  * - `+` a door: two cells side by side on the outer edge, with floor behind them. One that isn't used becomes wall.
+ *   Doors on the same side begin a multiple of 4 cells apart, so that those of two rooms can meet.
+ * - `=` a door that only the main path uses, which leads from the entrance to the boss, or a shortcut of it.
+ * - `-` a door that only leads between the main path and a side room.
  * - `1` to `9` where groups of monsters stand, the main one at 1. A room has none, or three and more.
  * - `@` where players arrive, `*` the boss, `$` the chest that is there if it is a side room.
  * - A capital letter is a cell of something large, which nobody can walk through. A block of the same letter is
@@ -51,9 +54,26 @@ export const SIDES: Readonly<Record<Side, { x: number; y: number; opposite: Side
     left: { x: -1, y: 0, opposite: 'right' },
 };
 
+/** What may lead through a door: any path, only the main one with its shortcuts, or only one to a side room. */
+export type DoorMark = 'any' | 'main' | 'side';
+
+/** How each kind of door is drawn. */
+export const DOOR_SIGNS = {
+    any: '+',
+    main: '=',
+    side: '-',
+} as const satisfies Record<DoorMark, string>;
+
+const DOOR_MARKS = new Map<string, DoorMark>(
+    Object.entries(DOOR_SIGNS).map(([mark, sign]) => [sign, mark as DoorMark]),
+);
+/** What a character says about a door, or undefined if it is none. */
+export const getDoorMark = (sign: string): DoorMark | undefined => DOOR_MARKS.get(sign);
+
 /** Two cells wide. `column` and `row` are its first cell, from the top left. */
 export interface Door extends Cell {
     side: Side;
+    mark: DoorMark;
 }
 
 export interface PlacedPiece extends Pick<RoomPiece, 'prop' | 'scale'>, Cell {
@@ -98,6 +118,8 @@ const isGroup = (value: string) => /^[1-9]$/.test(value);
 const isWalkable = (value: string) =>
     value === '.' || value === 'c' || isGroup(value) || isPurpose(value);
 const DOOR_WIDTH = 2;
+/** Doors on the same side of a room begin a multiple of this many cells apart. Turning a room keeps that. */
+export const DOOR_STEP = 4;
 /** The fewest places that a fight needs, as a room holds up to three packs. */
 const FEWEST_GROUPS = 3;
 
@@ -146,15 +168,17 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
         const value = valueOf(cell);
         if (isLetter(value)) {
             if (!Object.hasOwn(pieces, value)) report(cell, `Nothing says what ${value} is`);
-        } else if (!'#o+'.includes(value) && !isWalkable(value)) {
+        } else if (!'#o'.includes(value) && !getDoorMark(value) && !isWalkable(value)) {
             report(cell, `"${value}" means nothing`);
-        } else if (value !== '#' && value !== '+' && sidesOf(cell).length > 0) {
+        } else if (value !== '#' && !getDoorMark(value) && sidesOf(cell).length > 0) {
             report(cell, 'The outer edge can only be wall, doors or something large');
         }
     }
 
     const doors: Door[] = [];
-    for (const cell of find((value) => value === '+')) {
+    const doorCells = find((value) => getDoorMark(value) !== undefined);
+    for (const cell of doorCells) {
+        const sign = valueOf(cell);
         const [side, corner] = sidesOf(cell);
         if (!side || corner) {
             report(
@@ -166,9 +190,9 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
         const [alongX, alongY] = SIDES[side].x === 0 ? [1, 0] : [0, 1];
         const { column, row } = cell;
         // The first cell of a door speaks for all of it.
-        if (at(column - alongX, row - alongY) === '+') continue;
+        if (at(column - alongX, row - alongY) === sign) continue;
         let width = 1;
-        while (at(column + alongX * width, row + alongY * width) === '+') width++;
+        while (at(column + alongX * width, row + alongY * width) === sign) width++;
         if (width !== DOOR_WIDTH) {
             report(cell, `This door is ${width} wide, rather than ${DOOR_WIDTH}`);
             continue;
@@ -178,11 +202,22 @@ function readRoom({ plan, pieces = {} }: RoomPlan): RoomReading {
                 at(column + alongX * step - SIDES[side].x, row + alongY * step - SIDES[side].y),
             ),
         );
-        if (isFree) doors.push({ side, column, row });
-        else report(cell, 'There is no floor behind this door');
+        if (!isFree) {
+            report(cell, 'There is no floor behind this door');
+            continue;
+        }
+        // From the one before it, so that moving either of the two that are named helps.
+        const last = doors.findLast((door) => door.side === side);
+        const apart = last ? column - last.column + row - last.row : 0;
+        if (apart % DOOR_STEP !== 0)
+            report(
+                cell,
+                `Doors on one side start ${DOOR_STEP}, ${DOOR_STEP * 2} or ${DOOR_STEP * 3} cells apart, and so on. ` +
+                    `This one starts ${apart} after the last`,
+            );
+        doors.push({ side, mark: getDoorMark(sign) ?? 'any', column, row });
     }
-    if (find((value) => value === '+').length === 0)
-        report({ column: 0, row: 0 }, 'The room has no door');
+    if (doorCells.length === 0) report({ column: 0, row: 0 }, 'The room has no door');
 
     /** Everything in one piece with a cell, which counts as visited from then on. */
     const fill = (from: Cell, visited: Set<number>, fits: (value: string) => boolean): Cell[] => {

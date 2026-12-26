@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { hasStraightWay, isOpen, listMissingRooms } from '../sim/dungeon.ts';
+import { chooseFrom, drawBox, hub, twoDoors } from '../../tests/support/roomSets.ts';
+import { hasStraightWay, isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { getRoom, listTurnings, parseRoom } from '../sim/roomPlan.ts';
+import { listMissingRooms } from '../sim/roomWalk.ts';
 import { places } from './allPlaces.ts';
 import type { PlaceDef } from './definePlace.ts';
 import { content } from './gameContent.ts';
@@ -93,9 +95,15 @@ describe('who lives in a rift', () => {
                 { rolled: 'hall', weight: 1 },
             ],
         };
+        // With two passages between many of its rooms.
+        const parallel: PlaceDef = {
+            ...harbour,
+            rooms: chooseFrom(hub, twoDoors, drawBox([5, 5], { top: [2] }, { sign: '$' })),
+        };
         for (const seed of seeds.slice(0, 40)) {
             const usual = everyone(harbour, seed);
             expect(everyone(others, seed)).toEqual(usual);
+            expect(everyone(parallel, seed)).toEqual(usual);
         }
     });
 });

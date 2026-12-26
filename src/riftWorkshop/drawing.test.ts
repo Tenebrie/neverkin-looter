@@ -7,7 +7,9 @@ import {
     addThing,
     canAdd,
     emptyDrawing,
+    listDoorPlaces,
     listFloor,
+    markDoor,
     moveThing,
     paint,
     resizeThing,
@@ -36,7 +38,7 @@ const at = { column: 5, row: 5 };
 const cell = { columns: 1, rows: 1 };
 const draw = (plan: readonly string[]) => fromPlan({ turns: 'any', plan }, at);
 const write = (drawing: Drawing) => toPlan(drawing, 'any').plan.plan;
-const door: Thing = { kind: 'door', column: 0, row: 0, columns: 2, rows: 1 };
+const door: Thing = { kind: 'door', mark: 'any', column: 0, row: 0, columns: 2, rows: 1 };
 const group: Thing = { kind: 'group', column: 0, row: 0, ...cell };
 
 describe('a room in the workshop', () => {
@@ -140,9 +142,10 @@ describe('doors', () => {
         expect(write(put(yard, 8, 2))[0]).toBe('###++###');
         expect(write(put(yard, 8, 20)).at(-1)).toBe('###++###');
         const left = write(put(yard, 2, 8));
-        expect(left.map((line) => line[0]).join('')).toBe('##++##');
+        // On the grid of the drawing area.
+        expect(left.map((line) => line[0]).join('')).toBe('###++#');
         // Never in a corner, where no floor is behind it.
-        expect(write(put(yard, 5, 3))[0]).toBe('#++#####');
+        expect(write(put(yard, 5, 3))[0]).toBe('###++###');
     });
 
     it('are never next to each other, or behind something solid', () => {
@@ -150,6 +153,48 @@ describe('doors', () => {
         expect(parseRoom({ turns: 'any', plan: write(two) }).problems).toEqual([]);
         const blocked = draw(['########', '#.oooo.#', '#......#', '########']);
         expect(write(put(blocked, 8, 5))[0]).toBe('########');
+    });
+
+    it('are in step with the others in their wall, wherever those are', () => {
+        const long = draw([
+            '#++#############',
+            '#..............#',
+            '#..............#',
+            '################',
+        ]);
+        const top = () =>
+            listDoorPlaces(long).filter(({ row, columns }) => row === 5 && columns === 2);
+        // From the door that is there already, which isn't on the grid.
+        expect(top().map(({ column }) => column)).toEqual([10, 14, 18]);
+        expect(write(put(long, 12, 4))[0]).toBe('#++##++#########');
+        expect(write(put(long, 13, 4))[0]).toBe('#++######++#####');
+        const three = put(put(long, 12, 4), 16, 4);
+        expect(parseRoom({ turns: 'any', plan: write(three) }).problems).toEqual([]);
+        // The wall across has its own grid.
+        const bottom = listDoorPlaces(long).filter(({ row }) => row === 8);
+        expect(bottom.map(({ column }) => column)).toEqual([8, 12, 16]);
+    });
+
+    it('go off the grid where nothing else fits, and stay where they are drawn', () => {
+        const small = draw(['####', '#..#', '#..#', '####']);
+        expect(write(put(small, 6, 2))[0]).toBe('#++#');
+        const drawn = draw(['#++#####', '#......#', '########']);
+        expect(settle(drawn)).toEqual(drawn);
+        expect(moveThing(drawn, 0, { column: 7, row: 5 }).things).toMatchObject([{ column: 8 }]);
+    });
+
+    it('keep what they are for when they are saved, moved, turned and mirrored', () => {
+        const plan = ['#==##--#', '+......#', '+......#', '########'];
+        const drawing = draw(plan);
+        expect(drawing.things).toMatchObject([{ mark: 'main' }, { mark: 'side' }, { mark: 'any' }]);
+        expect(write(drawing)).toEqual(plan);
+        expect(write(markDoor(drawing, 2, 'side'))[1]).toBe('-......#');
+        expect(write(mirrorDrawing(drawing))[0]).toBe('#--##==#');
+        const turned = write(turnDrawing(drawing));
+        expect(turned.map((line) => line.at(-1)).join('')).toBe('#==##--#');
+        expect(moveThing(drawing, 0, { column: 8, row: 8 }).things[0]).toMatchObject({
+            ...{ mark: 'main', row: 8 },
+        });
     });
 
     it('jump again when the wall moves', () => {

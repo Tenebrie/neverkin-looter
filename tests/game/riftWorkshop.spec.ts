@@ -314,6 +314,49 @@ test('a tile that is clicked places one with every click, and the drawing shows 
     await expect.poll(() => isAt(x - 40, y - 30)).toBe(true);
 });
 
+test('doors go where those of other rooms can meet them, and are for the path that was chosen', async ({
+    page,
+}) => {
+    await page.goto('/rifts?renderer=flat');
+    await expect(page.locator('body')).toHaveAttribute('data-ready', 'true');
+    const { at, drag } = createPointer(page);
+    const { keyboard, mouse } = page;
+    await page.getByRole('button', { name: 'Empty' }).click();
+    await mouse.move(...(await at(5, 5)));
+    await drag(await at(16, 14));
+    const listRows = async () => {
+        const drawn = await page.evaluate(() => localStorage.getItem('entailorment-rooms') ?? '');
+        const [first] = JSON.parse(drawn) as { change: { to: { plan: string[] } } }[];
+        return first?.change.to.plan ?? [];
+    };
+    const click = async (column: number, row: number) => {
+        await mouse.move(...(await at(column, row)));
+        await mouse.down();
+        await mouse.up();
+    };
+    const marks = page.getByRole('group', { name: 'Which path doors are for' });
+    const getMark = (name: string) => marks.getByRole('button', { name });
+    await marks.getByRole('button', { name: 'Side' }).click();
+    await page.locator('[data-thing=door]').click();
+    await click(7, 3);
+    await expect.poll(async () => (await listRows())[0]).toBe('####--########');
+    await getMark('Main').click();
+    await click(13, 3);
+    await expect.poll(async () => (await listRows())[0]).toBe('####--##==####');
+    const said = page.locator('.problems');
+    await expect(said).toContainText('one door to come in and another to go on');
+
+    // The one that is picked says what it is for, and can be changed.
+    await keyboard.press('Escape');
+    await click(8, 4);
+    await expect(getMark('Side')).toHaveAttribute('aria-pressed', 'true');
+    await getMark('Any').click();
+    await expect.poll(async () => (await listRows())[0]).toBe('####++##==####');
+    await expect(said).not.toContainText('one door to come in');
+    await keyboard.press('Control+z');
+    await expect.poll(async () => (await listRows())[0]).toBe('####--##==####');
+});
+
 function raise(problem: string): never {
     throw new Error(problem);
 }

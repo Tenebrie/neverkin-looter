@@ -1,10 +1,12 @@
 import { DRAWING_SPACE } from '../net/roomChanges.ts';
-import type { Cell } from '../sim/roomPlan.ts';
+import type { Cell, DoorMark } from '../sim/roomPlan.ts';
 import type { Area, Drawing, Thing } from './drawing.ts';
 import {
     addThing,
     canResize,
     findThing,
+    listDoorPlaces,
+    markDoor,
     moveThing,
     paint,
     removeThing,
@@ -42,6 +44,10 @@ const CORNER_REACH = 0.6;
 
 const isSame = (a: Drawing, b: Drawing) => JSON.stringify(a) === JSON.stringify(b);
 
+/** Whether both are the same tile. A door is one tile, whatever its mark. */
+const isSameTile = (a: Thing, b: Thing) =>
+    a.kind === 'door' ? b.kind === 'door' : JSON.stringify(a) === JSON.stringify(b);
+
 const toCell = ({ x, y }: Point): Cell => ({ column: Math.floor(x), row: Math.floor(y) });
 
 export type PlanEditor = ReturnType<typeof createPlanEditor>;
@@ -65,7 +71,12 @@ export function createPlanEditor(
     let drag: Drag | undefined;
     /** What every click places, until something else is chosen. */
     let chosen: Thing | undefined;
+    /** What was last chosen for doors, which the next one has too. */
+    let doorMark: DoorMark = 'any';
 
+    const withMark = (thing: Thing): Thing =>
+        thing.kind === 'door' ? { ...thing, mark: doorMark } : thing;
+    const getPicked = () => (picked === undefined ? undefined : drawing.things[picked]);
     const commit = () => {
         const isChanged = !isSame(drawing, base);
         base = drawing;
@@ -140,6 +151,21 @@ export function createPlanEditor(
         get isDragging() {
             return drag !== undefined;
         },
+        isChosen: (thing: Thing): boolean => chosen !== undefined && isSameTile(chosen, thing),
+        /** What the picked door is for, or else the next one. */
+        get doorMark(): DoorMark {
+            const thing = getPicked();
+            return thing?.kind === 'door' ? thing.mark : doorMark;
+        },
+        /** Where the door that is being placed or moved can go. None while there is no such door. */
+        get doorPlaces(): readonly Area[] {
+            if (drag?.type === 'move')
+                return base.things[drag.index]?.kind === 'door'
+                    ? listDoorPlaces(base, base.things.toSpliced(drag.index, 1))
+                    : [];
+            const placed = drag?.type === 'add' ? drag.thing : drag ? undefined : chosen;
+            return placed?.kind === 'door' ? listDoorPlaces(base) : [];
+        },
         /** What will be drawn, or would be with the next press. */
         get outline(): Outline | undefined {
             if (drag?.type === 'area') {
@@ -163,7 +189,7 @@ export function createPlanEditor(
         },
         /** Shows another drawing, or the same after a step was taken back. */
         show(next: Drawing): void {
-            const last = picked === undefined ? undefined : drawing.things[picked];
+            const last = getPicked();
             base = drawing = next;
             drag = undefined;
             // Its place in the list may be another one.
@@ -185,9 +211,18 @@ export function createPlanEditor(
         },
         /** Has every click place one of these from now on, or no longer if it was chosen already. */
         choose(thing: Thing): void {
-            chosen = chosen && JSON.stringify(chosen) === JSON.stringify(thing) ? undefined : thing;
+            chosen = chosen && isSameTile(chosen, thing) ? undefined : withMark(thing);
             tool = 'place';
             picked = undefined;
+            onChange();
+        },
+        /** What the picked door is for, and every door that is placed from now on. */
+        setDoorMark(mark: DoorMark): void {
+            if (drag) return;
+            doorMark = mark;
+            if (chosen) chosen = withMark(chosen);
+            if (picked !== undefined) drawing = markDoor(base, picked, mark);
+            commit();
             onChange();
         },
         /** Lets go of what is picked or chosen. */
@@ -209,7 +244,7 @@ export function createPlanEditor(
                     drag = { type: 'area', shape, from: cell, area: spanArea(cell, cell), erases };
                 return onChange();
             }
-            const current = picked === undefined ? undefined : drawing.things[picked];
+            const current = getPicked();
             if (!erases && picked !== undefined && current && canResize(current)) {
                 const corners = listCorners(current);
                 const near = corners.findIndex(
@@ -244,7 +279,7 @@ export function createPlanEditor(
         take(thing: Thing): void {
             tool = 'place';
             picked = undefined;
-            drag = { type: 'add', thing };
+            drag = { type: 'add', thing: withMark(thing) };
             onChange();
         },
         move(at: Point): void {

@@ -4,6 +4,7 @@ import { fill, make, makeButton } from '../workshopKit/pageParts.ts';
 import { createCharacterMarker } from './characterMarker.ts';
 import type { Drawing, Thing } from './drawing.ts';
 import { canResize } from './drawing.ts';
+import { listFitWarnings } from '../sim/roomWalk.ts';
 import { mirrorDrawing, toPlan, turnDrawing } from './drawingPlan.ts';
 import type { PlanEditor, Point } from './planEditor.ts';
 import { createPlanEditor } from './planEditor.ts';
@@ -69,11 +70,13 @@ export function createPlanPane(
         isPaintDue = true;
         requestAnimationFrame(() => {
             isPaintDue = false;
-            const { drawing, picked, outline } = editor;
+            const { drawing, picked, outline, doorPlaces } = editor;
             const marked = problems.flatMap(({ cells }) => cells);
             const spot = getSpot();
             character.follow(spot);
-            paintPlan(canvas, devicePixelRatio, { drawing, marked, picked, outline, spot });
+            paintPlan(canvas, devicePixelRatio, {
+                ...{ drawing, marked, picked, outline, doorPlaces, spot },
+            });
         });
     };
     const check = () => {
@@ -89,6 +92,9 @@ export function createPlanPane(
             ...(lines.length > 0
                 ? lines.map((text) => make('div', { className: 'bad' }, `${text}.`))
                 : [make('strong', {}, 'Ready. '), `${describeDrawing(drawing, placed)}.`]),
+            ...(problems.length > 0 ? [] : listFitWarnings(placed.plan)).map((text) =>
+                make('div', { className: 'warning' }, `${text}.`),
+            ),
         );
         onEdit(drawing);
     };

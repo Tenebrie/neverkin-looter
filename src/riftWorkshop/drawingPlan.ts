@@ -1,6 +1,6 @@
 import { DRAWING_SPACE } from '../net/roomChanges.ts';
 import type { Cell, RoomPiece, RoomPlan } from '../sim/roomPlan.ts';
-import { mirrorRoom, turnRoom } from '../sim/roomPlan.ts';
+import { DOOR_SIGNS, getDoorMark, mirrorRoom, turnRoom } from '../sim/roomPlan.ts';
 import type { Area, Drawing, MarkKind, Thing } from './drawing.ts';
 import { covers, emptyDrawing, getFrame, isFloor, listCells } from './drawing.ts';
 
@@ -13,15 +13,14 @@ export interface PlacedPlan {
 }
 
 const SIGNS = {
-    door: '+',
     pillar: 'o',
     clutter: 'c',
     chest: '$',
     arrival: '@',
     boss: '*',
-} as const satisfies Record<Exclude<MarkKind, 'group'>, string>;
-const KINDS = new Map<string, MarkKind>(
-    Object.entries(SIGNS).map(([kind, sign]) => [sign, kind as MarkKind]),
+} as const satisfies Record<Exclude<MarkKind, 'group' | 'door'>, string>;
+const KINDS = new Map<string, keyof typeof SIGNS>(
+    Object.entries(SIGNS).map(([kind, sign]) => [sign, kind as keyof typeof SIGNS]),
 );
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
@@ -81,12 +80,13 @@ export function toPlan(drawing: Drawing, turns: RoomPlan['turns']): PlacedPlan {
     let groups = 0;
     const signs = new Map<string, string>();
     for (const thing of drawing.things) {
-        const sign =
-            thing.kind === 'group'
-                ? `${++groups}`
-                : thing.kind === 'piece'
-                  ? (letters.find((one) => one.thing === thing)?.letter ?? '#')
-                  : SIGNS[thing.kind];
+        const getSign = () => {
+            if (thing.kind === 'group') return `${++groups}`;
+            if (thing.kind === 'door') return DOOR_SIGNS[thing.mark];
+            if (thing.kind !== 'piece') return SIGNS[thing.kind];
+            return letters.find((one) => one.thing === thing)?.letter ?? '#';
+        };
+        const sign = getSign();
         for (const { column, row } of listCells(thing)) signs.set(`${column},${row}`, sign);
     }
     const plan = Array.from({ length: frame.rows }, (_, y) =>
@@ -148,21 +148,23 @@ export function fromPlan(plan: RoomPlan, at: Cell = centre(plan)): Drawing {
     for (const [row, line] of plan.plan.entries())
         for (const [column, sign] of [...line].entries()) {
             const target = floor[row + at.row];
-            if (target && sign !== '#' && sign !== '+') target[column + at.column] = true;
+            const mark = getDoorMark(sign);
+            if (target && sign !== '#' && !mark) target[column + at.column] = true;
             const cell = { column, row, columns: 1, rows: 1 };
             if (/[1-9]/.test(sign)) {
                 marks.push({ thing: { kind: 'group', ...cell }, order: Number(sign) });
                 continue;
             }
-            const kind = KINDS.get(sign);
-            if (!kind) continue;
-            const isDoorAt = (x: number, y: number) => plan.plan[y]?.[x] === '+';
-            // The first cell of a door speaks for all of it.
-            if (kind === 'door' && (isDoorAt(column - 1, row) || isDoorAt(column, row - 1)))
+            if (mark) {
+                const isDoorAt = (x: number, y: number) => plan.plan[y]?.[x] === sign;
+                // The first cell of a door speaks for all of it.
+                if (isDoorAt(column - 1, row) || isDoorAt(column, row - 1)) continue;
+                const size = isDoorAt(column + 1, row) ? { columns: 2 } : { rows: 2 };
+                marks.push({ thing: { kind: 'door', mark, ...cell, ...size }, order: 0 });
                 continue;
-            const size =
-                kind !== 'door' ? {} : isDoorAt(column + 1, row) ? { columns: 2 } : { rows: 2 };
-            marks.push({ thing: { kind, ...cell, ...size }, order: 0 });
+            }
+            const kind = KINDS.get(sign);
+            if (kind) marks.push({ thing: { kind, ...cell }, order: 0 });
         }
     const things = [
         ...readPieces(plan),

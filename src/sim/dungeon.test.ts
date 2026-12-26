@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { Dungeon, DungeonOptions, DungeonRoom, RoomChoice } from './dungeon.ts';
 import {
-    carveDungeon,
-    carveRoom,
-    hasStraightWay,
-    isGround,
-    isOpen,
-    listMissingRooms,
-} from './dungeon.ts';
+    chooseFrom,
+    drawBox,
+    hub,
+    rollRoomSet,
+    roomSets,
+    twoDoors,
+} from '../../tests/support/roomSets.ts';
+import type { Dungeon, DungeonOptions, DungeonPlan, DungeonRoom } from './dungeon.ts';
+import { carveDungeon, carveRoom, hasStraightWay, isGround, isOpen } from './dungeon.ts';
 import { createRng } from './rng.ts';
 import type { RoomPlan } from './roomPlan.ts';
+import type { RoomChoice } from './roomWalk.ts';
+import { listMissingRooms } from './roomWalk.ts';
 import type { Vec2 } from './world.ts';
 
 /** Of very different sizes, and with doors that aren't in the middle. */
@@ -78,8 +81,27 @@ function getBounds(dungeon: Dungeon, { center, width, height }: DungeonRoom) {
     };
 }
 
-describe('a dungeon of drawn rooms', () => {
-    const plans = seeds.map((seed) => carveDungeon(createRng(seed), options));
+const carve = (some: readonly RoomChoice[], seed: number) =>
+    carveDungeon(createRng(seed), { ...options, rooms: some });
+/** One of each of many sets of rooms that nobody chose. */
+const carveRandom = (count: number) => {
+    const carved: DungeonPlan[] = [];
+    for (let seed = 0; carved.length < count; seed++) {
+        const some = rollRoomSet(createRng(seed));
+        if (listMissingRooms(some).length === 0) carved.push(carve(some, seed));
+    }
+    return carved;
+};
+
+describe.each<[string, () => DungeonPlan[]]>([
+    ['usual rooms', () => seeds.map((seed) => carve(rooms, seed))],
+    ...Object.entries(roomSets).map(([name, some]): [string, () => DungeonPlan[]] => [
+        name,
+        () => seeds.slice(0, 100).map((seed) => carve(some, seed)),
+    ]),
+    ['any rooms that lack nothing', () => carveRandom(100)],
+])('a dungeon of %s', (_, carveAll) => {
+    const plans = carveAll();
 
     it('can be reached completely, and nothing leads out', () => {
         for (const { dungeon } of plans) {
@@ -146,6 +168,56 @@ describe('a dungeon of drawn rooms', () => {
                     }
             }
     });
+
+    it('has a wall between any two passages, and between those and every room', () => {
+        for (const { dungeon, rooms: placed, passages } of plans) {
+            const owners = new Map<string, number>();
+            const wrong: string[] = [];
+            for (const [index, { points }] of passages.entries())
+                for (const { x, y } of points)
+                    for (const [side, along] of [
+                        [-1, -1],
+                        [1, -1],
+                        [-1, 1],
+                        [1, 1],
+                    ] as const) {
+                        const key = cellAt(dungeon, { x: x + side, y: y + along }).join();
+                        if ((owners.get(key) ?? index) !== index) wrong.push(key);
+                        owners.set(key, index);
+                    }
+            const all = placed.map((room) => getBounds(dungeon, room));
+            for (const [key, owner] of owners) {
+                const [x = 0, y = 0] = key.split(',').map(Number);
+                for (const right of [-1, 0, 1])
+                    for (const down of [-1, 0, 1])
+                        if ((owners.get(`${x + right},${y + down}`) ?? owner) !== owner)
+                            wrong.push(key);
+                const isInRoom = all.some(
+                    ({ left, top, right, bottom }) =>
+                        x >= left && x < right && y >= top && y < bottom,
+                );
+                if (isInRoom) wrong.push(key);
+            }
+            expect(wrong).toEqual([]);
+        }
+    });
+
+    it('has a place for everyone who arrives and for the boss, and a chest in every side room', () => {
+        for (const { rooms: placed, passages, dungeon } of plans) {
+            const count = (role: DungeonRoom['role']) =>
+                placed.filter((room) => room.role === role).length;
+            expect([count('start'), count('path'), count('branch'), count('end')]).toEqual([
+                ...[1, 8, 4, 1],
+            ]);
+            for (const { role, purpose } of placed)
+                if (role !== 'path') expect(purpose && isOpen(dungeon, purpose)).toBe(true);
+            expect(passages.length).toBeGreaterThanOrEqual(placed.length - 1);
+        }
+    });
+});
+
+describe('a dungeon of drawn rooms', () => {
+    const plans = seeds.map((seed) => carve(rooms, seed));
 
     it('has loops that skip one to three rooms, and never the boss', () => {
         const counts = new Set<number>();
@@ -245,24 +317,78 @@ describe('drawings for the first and last room', () => {
     });
 });
 
-describe('the rooms that a place lacks', () => {
-    it('are none when it can roll some', () => {
-        expect(listMissingRooms([{ rolled: 'box', weight: 1 }])).toEqual([]);
-        expect(listMissingRooms(rooms)).toEqual([]);
+describe('doors with marks, and doors side by side', () => {
+    /** The sign of the door that a passage begins or ends at, in a room that isn't turned. */
+    const getSigns = ({ dungeon, rooms: placed }: DungeonPlan, spot: Vec2): string[] =>
+        placed.flatMap((room) => {
+            if (typeof room.from === 'string') return [];
+            const { left, top } = getBounds(dungeon, room);
+            const [x, y] = cellAt(dungeon, spot);
+            // The passage may begin a cell away from the door.
+            return [
+                [0, 0],
+                [1, 0],
+                [-1, 0],
+                [-2, 0],
+                [0, 1],
+                [0, -1],
+                [0, -2],
+            ].flatMap(([right = 0, down = 0]) => {
+                const { plan } = room.from as RoomPlan;
+                return plan[y + down - top]?.[x + right - left]?.match(/[-+=]/)?.[0] ?? [];
+            });
+        });
+
+    it('have loops for the main path only', () => {
+        const some = chooseFrom(
+            drawBox(
+                [8, 8],
+                { left: [2], right: [2], top: [[2, 'side']], bottom: [[2, 'main']] },
+                { turns: 'fixed' },
+            ),
+            drawBox(
+                [8, 8],
+                { left: [2], right: [2], top: [[4, 'main']], bottom: [[4, 'side']] },
+                { turns: 'fixed' },
+            ),
+            drawBox([5, 5], { top: [1], bottom: [1] }, { turns: 'fixed', sign: '$' }),
+        );
+        let count = 0;
+        for (const seed of seeds) {
+            const plan = carve(some, seed);
+            for (const { role, points } of plan.passages)
+                for (const end of [points[0], points.at(-1)]) {
+                    const signs = end ? getSigns(plan, end) : [];
+                    if (role === 'loop') count += signs.length;
+                    if (role !== 'branch') expect(signs).not.toContain('-');
+                    else expect(signs).not.toContain('=');
+                }
+        }
+        expect(count).toBeGreaterThan(20);
     });
 
-    it('are named by where their doors have to be', () => {
-        const dead: RoomPlan = { turns: 'fixed', plan: ['#++#', '#.$#', '####'] };
-        const boss: RoomPlan = { turns: 'fixed', plan: ['#++#', '#.*#', '####'] };
-        const missing = listMissingRooms([
-            { drawn: dead, weight: 1 },
-            { drawn: boss, weight: 1 },
-        ]);
-        expect(missing).toEqual([
-            expect.stringContaining('all four sides'),
-            expect.stringContaining('boss'),
-            ...['right', 'bottom', 'left'].map((side) => expect.stringContaining(side) as string),
-        ]);
+    it('are joined by straight passages where two rooms have the same two', () => {
+        const some = chooseFrom(hub, twoDoors, drawBox([5, 5], { top: [2] }, { sign: '$' }));
+        let pairs = 0;
+        for (const seed of seeds.slice(0, 100)) {
+            const { passages, rooms: placed } = carve(some, seed);
+            const extra = passages.filter(({ role }) => role !== 'loop').slice(placed.length - 1);
+            for (const { role, mouth, direction, points } of extra) {
+                const beside = passages.find(
+                    (other) =>
+                        other.role === role &&
+                        other.direction.x === direction.x &&
+                        other.direction.y === direction.y &&
+                        // Four cells of two metres.
+                        Math.hypot(other.mouth.x - mouth.x, other.mouth.y - mouth.y) === 8,
+                );
+                expect(beside).toBeDefined();
+                const [first, last] = [points[0], points.at(-1)];
+                const isStraight = first?.x === last?.x || first?.y === last?.y;
+                if (isStraight) pairs++;
+            }
+        }
+        expect(pairs).toBeGreaterThan(20);
     });
 });
 

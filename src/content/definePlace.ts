@@ -15,8 +15,8 @@ export interface PlaceDef {
     /** How it looks and sounds. */
     tileset: TilesetDef;
     /**
-     * Its rooms, and how likely each is. There has to be one on the way with doors on all four sides, which a rolled one
-     * always has.
+     * Its rooms, and how likely each is. Some of them have to lead straight on, and to a side room, as rolled ones always
+     * do, see `listMissingRooms`.
      */
     rooms: readonly RoomChoice[];
     /** What the rift workshop offers for them. */

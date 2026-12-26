@@ -1,5 +1,6 @@
 import { DRAWING_SPACE } from '../net/roomChanges.ts';
-import type { Cell, RoomPiece } from '../sim/roomPlan.ts';
+import type { Cell, DoorMark, RoomPiece } from '../sim/roomPlan.ts';
+import { DOOR_STEP } from '../sim/roomPlan.ts';
 
 // A room while it is drawn: which cells are floor, and what stands on them or in its walls. Nothing here changes a
 // drawing, everything returns another one.
@@ -17,7 +18,11 @@ export type MarkKind = (typeof MARK_KINDS)[number];
 
 /** Groups of monsters count in their order. A piece keeps the letter that it had in its plan, if it had one. */
 export type Thing = Area &
-    ({ kind: MarkKind } | { kind: 'piece'; piece: RoomPiece; letter?: string });
+    (
+        | { kind: Exclude<MarkKind, 'door'> }
+        | { kind: 'door'; mark: DoorMark }
+        | { kind: 'piece'; piece: RoomPiece; letter?: string }
+    );
 
 export interface Drawing {
     /** By row, then column. All that isn't floor is wall. There is floor under everything but doors. */
@@ -106,7 +111,18 @@ function getInside(door: Area, frame: Area): Cell[] | undefined {
 /** What one can't walk through. */
 const isSolid = ({ kind }: Thing) => kind === 'pillar' || kind === 'piece';
 
-/** Whether a door is in the outer wall, with free floor along all of it, and no other door next to it. */
+/** How far a door is from another in the same wall, or undefined if that is in another one. */
+function getDoorGap(door: Area, other: Area): number | undefined {
+    if (isAcross(door) !== isAcross(other)) return undefined;
+    if (isAcross(door)) return door.row === other.row ? door.column - other.column : undefined;
+    return door.column === other.column ? door.row - other.row : undefined;
+}
+
+/** How far a door is from all others in its wall. */
+const listDoorGaps = (door: Area, others: readonly Thing[]): number[] =>
+    others.flatMap((other) => (other.kind === 'door' ? (getDoorGap(door, other) ?? []) : []));
+
+/** Whether a door is in the outer wall, with free floor along all of it, and in step with all others there. */
 function fitsDoor(drawing: Drawing, door: Area, others: readonly Thing[], frame: Area): boolean {
     const inside = getInside(door, frame);
     if (!inside) return false;
@@ -115,15 +131,7 @@ function fitsDoor(drawing: Drawing, door: Area, others: readonly Thing[], frame:
         !others.some((thing) => isSolid(thing) && covers(thing, column, row));
     if (!inside.every(isFree)) return false;
     if (listCells(door).some(({ column, row }) => isFloor(drawing, column, row))) return false;
-    // Two in a row would be one that is too wide.
-    const around = isAcross(door)
-        ? { ...door, column: door.column - 1, columns: DOOR_LENGTH + 2 }
-        : { ...door, row: door.row - 1, rows: DOOR_LENGTH + 2 };
-    return !others.some(
-        (other) =>
-            other.kind === 'door' &&
-            listCells(other).some(({ column, row }) => covers(around, column, row)),
-    );
+    return listDoorGaps(door, others).every((gap) => gap !== 0 && gap % DOOR_STEP === 0);
 }
 
 /** Whether something stands on free floor, and not in front of a door if nobody could walk past it. */
@@ -154,6 +162,35 @@ const getMiddle = ({ column, row, columns, rows }: Area) => ({
     y: row + rows / 2,
 });
 
+/** Every place on the drawing area for something of this size. */
+const listPlaces = ({ columns, rows }: Pick<Area, 'columns' | 'rows'>): Area[] =>
+    RANGE.flatMap((row) => RANGE.map((column) => ({ column, row, columns, rows })));
+
+/** Whether a door begins on the grid of the drawing area, for those that have no other to go by. */
+const isOnGrid = (door: Area) => (isAcross(door) ? door.column : door.row) % DOOR_STEP === 0;
+
+/**
+ * Where a door can go, among `others`. In a wall with other doors, that is in step with those. Any other wall has a grid,
+ * unless there is no place for a door on it.
+ */
+export function listDoorPlaces(
+    drawing: Drawing,
+    others: readonly Thing[] = drawing.things,
+): Area[] {
+    const frame = getFrame(drawing);
+    if (!frame) return [];
+    const fitting = [
+        ...listPlaces({ columns: DOOR_LENGTH, rows: 1 }),
+        ...listPlaces({ columns: 1, rows: DOOR_LENGTH }),
+    ].filter((door) => fitsDoor(drawing, door, others, frame));
+    const getWall = (door: Area) => (isAcross(door) ? `row ${door.row}` : `column ${door.column}`);
+    return [...Map.groupBy(fitting, getWall).values()].flatMap((places) => {
+        const isInStep = places.some((door) => listDoorGaps(door, others).length > 0);
+        const onGrid = places.filter(isOnGrid);
+        return isInStep || onGrid.length === 0 ? places : onGrid;
+    });
+}
+
 /**
  * Something at the closest place to where it is where it fits, among `others`: doors in the outer wall, and everything else
  * on free floor. Undefined if it fits nowhere.
@@ -166,22 +203,11 @@ export function findPlace(
     const frame = getFrame(drawing);
     if (!frame) return undefined;
     const middle = getMiddle(thing);
-    const shapes =
-        thing.kind === 'door'
-            ? [
-                  { columns: DOOR_LENGTH, rows: 1 },
-                  { columns: 1, rows: DOOR_LENGTH },
-              ]
-            : [{ columns: thing.columns, rows: thing.rows }];
-    const places = shapes
-        .flatMap((shape) =>
-            RANGE.flatMap((row) =>
-                RANGE.map((column): Thing => ({ ...thing, ...shape, column, row })),
-            ),
-        )
-        .map((place) => {
-            const { x, y } = getMiddle(place);
-            return { place, far: Math.hypot(x - middle.x, y - middle.y) };
+    const areas = thing.kind === 'door' ? listDoorPlaces(drawing, others) : listPlaces(thing);
+    const places = areas
+        .map((area) => {
+            const { x, y } = getMiddle(area);
+            return { place: { ...thing, ...area }, far: Math.hypot(x - middle.x, y - middle.y) };
         })
         .sort((a, b) => a.far - b.far)
         .map(({ place }) => place);
@@ -239,6 +265,13 @@ export function moveThing(drawing: Drawing, index: number, to: Cell): Drawing {
     if (!thing) return drawing;
     const place = findPlace(drawing, { ...thing, ...to }, drawing.things.toSpliced(index, 1));
     return place ? { ...drawing, things: drawing.things.with(index, place) } : drawing;
+}
+
+/** Changes what may lead through a door. */
+export function markDoor(drawing: Drawing, index: number, mark: DoorMark): Drawing {
+    const thing = drawing.things[index];
+    if (thing?.kind !== 'door' || thing.mark === mark) return drawing;
+    return { ...drawing, things: drawing.things.with(index, { ...thing, mark }) };
 }
 
 /** Whether something is as many of the same as fit, rather than one of a certain size. */

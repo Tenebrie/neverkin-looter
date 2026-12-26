@@ -52,8 +52,11 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     ].filter(({ kind, position }) => !pillars.includes(kind) && !isOpen(dungeon, position));
     expect(misplaced).toEqual([]);
     expect(props.some(({ kind }) => kind === 'wayLamp')).toBe(true);
-    // Two for every side room.
-    const sideRooms = props.filter(({ kind }) => kind === 'sideLamp').length / 2;
+    const sideRooms = entities.length;
+    // Two at every passage to one, of which there may be several side by side.
+    const lamps = props.filter(({ kind }) => kind === 'sideLamp').length;
+    expect(lamps % 2).toBe(0);
+    expect(lamps).toBeGreaterThanOrEqual(sideRooms * 2);
     expect(sideRooms).toBeGreaterThanOrEqual(3);
     expect(sideRooms).toBeLessThanOrEqual(6);
     // Each has a chest, with room to walk around it.

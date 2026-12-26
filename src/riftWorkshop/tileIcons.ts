@@ -1,5 +1,6 @@
+import type { DoorMark } from '../sim/roomPlan.ts';
 import type { MarkKind } from './drawing.ts';
-import { PLAN_COLORS, THING_COLORS } from './planColors.ts';
+import { DOOR_COLORS, PLAN_COLORS, THING_COLORS } from './planColors.ts';
 import type { Shape } from './strokes.ts';
 
 // What the tiles of the palette show.
@@ -60,6 +61,13 @@ export const MARK_LOOKS: Readonly<Record<MarkKind, TileLook>> = {
         icon: 'M4 9l6 5 5-9 5 9 6-5-2 15H6z M7 25h16v2H7z',
         color: THING_COLORS.boss,
     },
+};
+
+/** What a door is for, with the sign on it: the boss at the end of the main path, or the chest at the end of a side path. */
+export const DOOR_LOOKS: Readonly<Record<DoorMark, Omit<TileLook, 'icon'> & { icon?: string }>> = {
+    any: { name: 'Any', color: DOOR_COLORS.any },
+    main: { name: 'Main', icon: MARK_LOOKS.boss.icon, color: DOOR_COLORS.main },
+    side: { name: 'Side', icon: MARK_LOOKS.chest.icon, color: DOOR_COLORS.side },
 };
 
 /** One that fills a block is one, and others stand in a row. */

@@ -1,5 +1,6 @@
 import type { PlaceDef } from '../content/definePlace.ts';
-import type { RoomPlan } from '../sim/roomPlan.ts';
+import type { DoorMark, RoomPlan } from '../sim/roomPlan.ts';
+import { DOOR_SIGNS } from '../sim/roomPlan.ts';
 import { getRoomTitle } from '../net/roomChanges.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, make, makeButton, makeChoices } from '../workshopKit/pageParts.ts';
@@ -10,7 +11,7 @@ import { PLAN_COLORS, THING_COLORS } from './planColors.ts';
 import type { PlanEditor, Tool } from './planEditor.ts';
 import type { Shape } from './strokes.ts';
 import type { TileLook } from './tileIcons.ts';
-import { makeIcon, MARK_LOOKS, PIECE_ICONS, SHAPE_LOOKS } from './tileIcons.ts';
+import { DOOR_LOOKS, makeIcon, MARK_LOOKS, PIECE_ICONS, SHAPE_LOOKS } from './tileIcons.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
 /** Something to place in the room. */
@@ -23,10 +24,13 @@ interface Offer {
 export function listOffers({ pieces }: Pick<PlaceDef, 'pieces'>): Offer[] {
     const start = { column: 0, row: 0 };
     return [
-        ...MARK_KINDS.map((kind): Offer => {
-            const size = kind === 'door' ? { columns: 2, rows: 1 } : { columns: 1, rows: 1 };
-            return { look: MARK_LOOKS[kind], thing: { kind, ...start, ...size } };
-        }),
+        ...MARK_KINDS.map((kind): Offer => ({
+            look: MARK_LOOKS[kind],
+            thing:
+                kind === 'door'
+                    ? { kind, mark: 'any', ...start, columns: 2, rows: 1 }
+                    : { kind, ...start, columns: 1, rows: 1 },
+        })),
         ...pieces.map(({ name, piece, columns, rows }): Offer => ({
             look: { name, icon: PIECE_ICONS[piece.fills], color: THING_COLORS.piece },
             thing: { kind: 'piece', piece, ...start, columns, rows },
@@ -84,6 +88,7 @@ export function createPalette(
     const tools = make('div');
     const shapes = make('div', { className: 'tiles' });
     const things = make('div', { className: 'tiles' });
+    const doors = make('div');
     const list = make('div', { className: 'tiles rooms' });
     const element = make(
         'aside',
@@ -93,6 +98,8 @@ export function createPalette(
         shapes,
         makeHeading('Click or drag into the room'),
         things,
+        makeHeading('Which path doors are for'),
+        doors,
         makeHeading('Rooms'),
         list,
     );
@@ -118,6 +125,25 @@ export function createPalette(
                 (tool) => editor.setTool(tool),
                 (tool) =>
                     make('span', {}, `${TOOLS[tool].name} `, make('kbd', {}, TOOLS[tool].key)),
+            ),
+        );
+    };
+
+    let shownMark: DoorMark | undefined;
+    const refreshDoors = () => {
+        if (editor.doorMark === shownMark) return;
+        shownMark = editor.doorMark;
+        fill(
+            doors,
+            makeChoices(
+                'Which path doors are for',
+                Object.keys(DOOR_SIGNS) as DoorMark[],
+                (mark) => mark === editor.doorMark,
+                (mark) => editor.setDoorMark(mark),
+                (mark) => {
+                    const { name, icon, color } = DOOR_LOOKS[mark];
+                    return make('span', {}, icon !== undefined && makeIcon({ icon, color }), name);
+                },
             ),
         );
     };
@@ -191,12 +217,12 @@ export function createPalette(
         refresh() {
             refreshLists();
             refreshTools();
+            refreshDoors();
             for (const button of shapes.querySelectorAll('button'))
                 press(button, editor.tool === 'draw' && button.dataset.shape === editor.shape);
-            const chosen = JSON.stringify(editor.chosen);
             for (const { button, thing } of offers) {
                 button.disabled = !canAdd(editor.drawing, thing.kind);
-                press(button, JSON.stringify(thing) === chosen);
+                press(button, editor.isChosen(thing));
             }
             const open = rooms.getOpen();
             for (const button of list.querySelectorAll('button')) {

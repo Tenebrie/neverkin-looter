@@ -1,6 +1,6 @@
 import type { RoomAnswers, RoomChange, RoomRequest } from '../net/roomChanges.ts';
 import type { PlaceDef } from '../content/definePlace.ts';
-import type { RoomChoice } from '../sim/dungeon.ts';
+import type { RoomChoice } from '../sim/roomWalk.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import type { AskServer } from '../workshopKit/pageConnection.ts';
 import type { Drawing } from './drawing.ts';

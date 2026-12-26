@@ -40,8 +40,8 @@ describe('a drawn room', () => {
             '#########',
         ]);
         expect(room.doors).toEqual([
-            { side: 'top', column: 3, row: 0 },
-            { side: 'left', column: 0, row: 3 },
+            { side: 'top', mark: 'any', column: 3, row: 0 },
+            { side: 'left', mark: 'any', column: 0, row: 3 },
         ]);
         expect(room.groups).toEqual([
             { column: 3, row: 2 },
@@ -130,6 +130,20 @@ describe('what is wrong with a drawing', () => {
             ['3,2: A door has to be on the outer edge', '3,3: A door has to be on the outer edge'],
         ],
         [
+            'doors that no other room could match',
+            draw(
+                '#++###++##',
+                '+........#',
+                '+........#',
+                '#........+',
+                '#........+',
+                '##########',
+            ),
+            [
+                '1,7: Doors on one side start 4, 8 or 12 cells apart, and so on. This one starts 5 after the last',
+            ],
+        ],
+        [
             'a door in a corner',
             draw('++###', '#...#', '#++##'),
             ['1,1: A door can not be in a corner'],
@@ -191,6 +205,38 @@ describe('what is wrong with a drawing', () => {
         expect(() => getRoom(draw('#+#', '#?#', '###'))).toThrow(
             /row 1, column 2: .*\nrow 2, column 2: /,
         );
+    });
+});
+
+describe('a door with a mark', () => {
+    const marked = draw('#++##==#', '-......#', '-......#', '#......#', '###--###');
+
+    it('is for any path, the main one or a side path', () => {
+        expect(getRoom(marked).doors.map(({ side, mark }) => [side, mark])).toEqual([
+            ['top', 'any'],
+            ['top', 'main'],
+            ['left', 'side'],
+            ['bottom', 'side'],
+        ]);
+        // Shut, as all doors are.
+        expect(getRoom(marked).rows[0]).toBe('########');
+    });
+
+    it('keeps it however the room is turned, and as far from the others', () => {
+        for (const { doors } of listTurnings(marked)) {
+            expect(doors.map(({ mark }) => mark).sort()).toEqual(['any', 'main', 'side', 'side']);
+            const [any, main] = ['any', 'main'].map((one) =>
+                doors.find(({ mark }) => mark === one),
+            );
+            expect(any?.side).toBe(main?.side);
+        }
+    });
+
+    it('is one door only with one mark', () => {
+        expect(listProblems(draw('#+=#', '#..#', '####'))).toEqual([
+            '1,2: This door is 1 wide, rather than 2',
+            '1,3: This door is 1 wide, rather than 2',
+        ]);
     });
 });
 

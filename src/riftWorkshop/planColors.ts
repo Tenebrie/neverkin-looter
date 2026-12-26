@@ -1,3 +1,4 @@
+import type { DoorMark } from '../sim/roomPlan.ts';
 import type { Thing } from './drawing.ts';
 
 // The colours of the drawing, which nothing else in the workshops has. The ground is the blue-grey of the pages around it, so
@@ -19,6 +20,8 @@ export const PLAN_COLORS = {
     erasedCells: '#ff8f8f66',
     /** On a group of monsters. */
     number: '#2a120c',
+    /** The sign on a door. */
+    sign: '#1c1a10',
     /** Shapes to draw with, and the small pictures of rooms. */
     tool: '#a9b4d0',
 } as const;
@@ -36,4 +39,11 @@ export const THING_COLORS: Readonly<Record<Thing['kind'], string>> = {
     arrival: '#6fc6ff',
     boss: '#c99bff',
     piece: '#c4a284',
+};
+
+/** Doors by what they are for, as the lamps that stand at the main path and at side paths in a rift. */
+export const DOOR_COLORS: Readonly<Record<DoorMark, string>> = {
+    any: THING_COLORS.door,
+    main: '#ffc930',
+    side: '#6aa8ff',
 };

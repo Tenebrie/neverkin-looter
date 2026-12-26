@@ -1,5 +1,5 @@
-import type { RoomChoice } from '../sim/dungeon.ts';
-import { listMissingRooms } from '../sim/dungeon.ts';
+import type { RoomChoice } from '../sim/roomWalk.ts';
+import { listMissingRooms } from '../sim/roomWalk.ts';
 import type { Cell } from '../sim/roomPlan.ts';
 import { parseRoom } from '../sim/roomPlan.ts';
 import type { Drawing } from './drawing.ts';

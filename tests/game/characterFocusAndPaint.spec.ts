@@ -8,6 +8,8 @@ async function openWith(page: Page, list: object[], { canCreate = true, query = 
     const said: string[] = [];
     let current = { type: 'characters', list, canCreate };
     await page.addInitScript(() => (window.gameConfig = { server: 'ws://127.0.0.1:9' }));
+    // The game asks whether the server is there before it connects.
+    await page.route('http://127.0.0.1:9/', (route) => route.fulfill({ status: 204 }));
     await page.routeWebSocket(/127\.0\.0\.1:9\b/, (route) => {
         socket = route;
         route.onMessage((message) => void said.push(String(message)));

@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import type { IncomingHttpHeaders } from 'node:http';
+import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
@@ -45,7 +46,9 @@ export async function serve(
     heartbeatMs = HEARTBEAT_MS,
     readClock = () => performance.now(),
 ): Promise<RunningServer> {
-    const server = new WebSocketServer({ host, port, maxPayload: MAX_MESSAGE_BYTES });
+    // Clients ask over plain http whether it is there before they connect, see `openWebSocket`.
+    const web = createServer((_request, response) => void response.writeHead(204).end());
+    const server = new WebSocketServer({ server: web, maxPayload: MAX_MESSAGE_BYTES });
     /** How many questions in a row each client hasn't answered. */
     const unanswered = new WeakMap<WebSocket, number>();
     const heartbeat = setInterval(() => {
@@ -81,7 +84,8 @@ export async function serve(
             ...(page !== undefined && { page }),
         });
     });
-    await once(server, 'listening');
+    web.listen(port, host);
+    await once(web, 'listening');
 
     const logError = createErrorLog();
     const pace = createPace();
@@ -118,14 +122,16 @@ export async function serve(
     }, 4);
 
     return {
-        port: (server.address() as AddressInfo).port,
+        port: (web.address() as AddressInfo).port,
         open: (path, onConnect) => void doors.set(path, onConnect),
         async close() {
             clearInterval(timer);
             clearInterval(heartbeat);
             for (const socket of server.clients) socket.terminate();
             server.close();
-            await once(server, 'close');
+            web.close();
+            web.closeAllConnections();
+            await once(web, 'close');
         },
     };
 }

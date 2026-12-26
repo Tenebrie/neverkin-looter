@@ -4,7 +4,7 @@ import { bartendersOutfit } from './bartendersOutfit.ts';
 /** The guards of the Dykewall and the harbours, who walk it at night and are the first to see what comes over it. */
 export const tidewardensOutfit = defineOutfit({
     name: 'Tidewarden’s',
-    look: 'Heavy navy-blue wool with cream piping, polished brass and dark leather, faded by salt but kept with care.',
+    look: 'Dark leather, polished brass and navy blue, faded by salt but kept with care.',
     follows: bartendersOutfit,
     pieces: {
         tidewardensCap: {
@@ -12,6 +12,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'head',
             alt: 'A peaked uniform cap of navy-blue wool with a glossy black peak, a cream band and a round brass badge shaped like a wave.',
             wornModel: { name: 'peakedCap', color: 0x24344e, trim: 0xb08d4c },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         tidewardensCoat: {
             name: 'Coat',
@@ -23,7 +24,7 @@ export const tidewardensOutfit = defineOutfit({
         tidewardensLanternBelt: {
             name: 'Lantern Belt',
             wornOn: 'waist',
-            alt: 'A wide dark leather belt closed into a ring and seen straight from the front, with a square brass buckle and a small brass lantern hanging at one side, its glass glowing warm yellow.',
+            alt: 'Nothing but a wide dark leather belt, closed into a ring and seen straight from the front, with a square brass buckle and a small brass lantern hanging at one side, its glass glowing warm yellow.',
             wornModel: { name: 'lanternBelt', color: 0x3a2a20, trim: 0xb08d4c },
         },
         tidewardensGloves: {
@@ -38,6 +39,7 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'legs',
             alt: 'A pair of navy-blue wool trousers, both legs straight and full length, with a cream stripe down each outer side.',
             wornModel: { name: 'stripedTrousers', color: 0x24344e, trim: 0xc9bfa6 },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
         tidewardensSignalSaddle: {
             name: 'Signal Saddle',
@@ -51,12 +53,14 @@ export const tidewardensOutfit = defineOutfit({
             wornOn: 'feet',
             alt: 'A pair of tall black leather boots with brass buckles and thick soles, polished at the toes and stained with salt.',
             wornModel: { name: 'lacedBoots', color: 0x231d1c, trim: 0xb08d4c },
+            picture: { style: 'facetedFantasy', seed: 6, size: 512 },
         },
         tidewardensHoofBoots: {
             name: 'Hoof Boots',
             wornOn: 'hooves',
             alt: 'Two short, sturdy black leather boots made for a deer’s cloven hooves, each with a brass rim at the bottom and a brass buckle.',
             wornModel: { name: 'hoofGuards', color: 0x231d1c, trim: 0x75603a },
+            picture: { style: 'facetedFantasy', seed: 5, size: 512 },
         },
     },
 });

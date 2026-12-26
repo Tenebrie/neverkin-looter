@@ -762,7 +762,7 @@ export function sumMixes(mixes: readonly DamageMix[]): DamageMix {
 export interface Alignment {
     /** What items and affixes align them with. More than 1 in all if those add up to that. */
     own: DamageMix;
-    /** What fills the rest up to 1, and gives way to any other. */
+    /** What weapons, or one's nature, deal on their own. It gives way to other types, but not to its own. */
     weak: DamageMix;
 }
 
@@ -779,33 +779,46 @@ export function getNaturalTypes(
 }
 
 /**
- * Items and affixes align their wearer with types, see `ItemDef.types`. What they leave of 100% goes to
- * the weak alignment of its weapons, or without one to what its kind deals by nature.
+ * How much is left of each weak type. `room` is how much of 100% they fill without anything else worn, by
+ * their part of `types`, and `others` is what else aligns the wearer. Only its other types take room away,
+ * so what is of a weak type adds to it and never replaces it.
  */
-export function getAlignment(content: Content, actor: Wearer): Alignment {
-    const own: Partial<Record<DamageType, number>> = {};
+export function getWeakShares(types: DamageMix, room: number, others: DamageMix): DamageMix {
     const weak: Partial<Record<DamageType, number>> = {};
-    const weakTypes: DamageType[] = [];
-    for (const item of getWorn(actor)) {
-        const def = getAlteredDef(content, item);
-        addMix(own, def.types ?? {});
-        if (def.weakType) weakTypes.push(def.weakType);
-    }
-    for (const { def, value } of listWornAffixes(content, actor))
-        addMix(own, def.types?.(value) ?? {});
-    const left = 1 - sumOf(own);
-    if (left > 0) {
-        const byNature = getNaturalTypes(content, actor) ?? { physical: 1 };
-        // Two weapons share it.
-        for (const type of weakTypes) addMix(weak, { [type]: 1 }, left / weakTypes.length);
-        if (weakTypes.length === 0) addMix(weak, byNature, left / sumOf(byNature));
-    }
-    return { own, weak };
+    const all = sumOf(types);
+    for (const [type, part] of Object.entries(types) as [DamageType, number][])
+        addMix(weak, { [type]: room - (sumOf(others) - (others[type] ?? 0)) }, part / all);
+    return weak;
 }
 
 /**
- * What its damage is made of, as shares that add up to 1, see `getAlignment`. Above 100% nothing weak
- * is left, and the types share what there is.
+ * Items and affixes align their wearer with types, see `ItemDef.types`. The weak alignment of its weapons,
+ * or without one what its kind deals by nature, fills what those weapons themselves leave of 100%, as far
+ * as other types don't take that, see `getWeakShares`.
+ */
+export function getAlignment(content: Content, actor: Wearer): Alignment {
+    const ofWeapons: Partial<Record<DamageType, number>> = {};
+    const others: Partial<Record<DamageType, number>> = {};
+    const weakTypes: Partial<Record<DamageType, number>> = {};
+    for (const item of getWorn(actor)) {
+        const { types = {}, weakType } = getAlteredDef(content, item);
+        addMix(weakType ? ofWeapons : others, types);
+        // Two weapons share the room.
+        if (weakType) addMix(weakTypes, { [weakType]: 1 });
+    }
+    for (const { def, value } of listWornAffixes(content, actor))
+        addMix(others, def.types?.(value) ?? {});
+    const isArmed = sumOf(weakTypes) > 0;
+    const filling = isArmed ? weakTypes : (getNaturalTypes(content, actor) ?? { physical: 1 });
+    return {
+        own: sumMixes([ofWeapons, others]),
+        weak: getWeakShares(filling, 1 - sumOf(ofWeapons), others),
+    };
+}
+
+/**
+ * What its damage is made of, as shares that add up to 1, see `getAlignment`. Above 100%, the types share
+ * what there is.
  */
 export function getDamageMix(content: Content, actor: Wearer): DamageMix {
     const { own, weak } = getAlignment(content, actor);

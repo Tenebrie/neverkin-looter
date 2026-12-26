@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import type { AffixDef } from '../sim/affixes.ts';
+import { getAlteredDef } from '../sim/affixes.ts';
+import type { DamageMix } from '../sim/stats.ts';
 import { content } from '../content/gameContent.ts';
-import { getItemAlignment, listShares, withAffixTypes } from './alignmentBar.ts';
+import { getAffixTypes, getItemAlignment, listShares } from './alignmentBar.ts';
 
-const sharesOf = (def: Parameters<typeof getItemAlignment>[0]) =>
-    listShares(getItemAlignment(def)).map(({ type, share, isWeak }) => [
+const sharesOf = (def: Parameters<typeof getItemAlignment>[0], ofAffixes?: DamageMix) =>
+    listShares(getItemAlignment(def, ofAffixes)).map(({ type, share, isWeak }) => [
         type,
         Math.round(share * 100),
         isWeak,
@@ -50,9 +52,23 @@ it('counts what the affixes of an item align with, before its weak alignment', (
         { id: weighted, value: 1 },
         { id: 'galvanised', value: 30 },
     ];
-    const def = withAffixTypes(content, { id: 1, kind: 'ashSpear', affixes }, ({ value }) => value);
-    expect(sharesOf(def)).toEqual([
+    const item = { id: 1, kind: 'ashSpear', affixes };
+    const ofAffixes = getAffixTypes(content, item, ({ value }) => value);
+    expect(sharesOf(getAlteredDef(content, item), ofAffixes)).toEqual([
         ['static', 30, false],
         ['kinetic', 70, true],
+    ]);
+});
+
+it('adds an affix to weak alignment of its own type, and takes its place otherwise', () => {
+    const staff = { types: { static: 0.5 }, weakType: 'cold' } as const;
+    expect(sharesOf(staff, { fire: 0.5 })).toEqual([
+        ['static', 50, false],
+        ['fire', 50, false],
+    ]);
+    expect(sharesOf(staff, { cold: 0.5 })).toEqual([
+        ['static', 33, false],
+        ['cold', 33, false],
+        ['cold', 33, true],
     ]);
 });

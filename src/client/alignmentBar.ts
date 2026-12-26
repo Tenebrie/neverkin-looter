@@ -1,8 +1,8 @@
 import type { Content } from '../sim/content.ts';
-import { findAffixDef, getAlteredDef } from '../sim/affixes.ts';
+import { findAffixDef } from '../sim/affixes.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { Alignment, DamageMix, DamageType } from '../sim/stats.ts';
-import { sumMixes } from '../sim/stats.ts';
+import { getWeakShares, sumMixes } from '../sim/stats.ts';
 import { create, createIcon, css } from './elements.ts';
 import { explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
@@ -14,7 +14,7 @@ export interface AlignmentShare {
     type: DamageType;
     /** Of the whole bar, from 0 to 1. */
     share: number;
-    /** Gives way to any other alignment. */
+    /** Gives way to alignment with any other type. */
     isWeak: boolean;
 }
 
@@ -32,24 +32,27 @@ export function listShares({ own, weak }: Alignment): AlignmentShare[] {
     return shares.map((one) => ({ ...one, share: one.share / total }));
 }
 
-/** What an item is with its affixes, also with what they align its wearer with. `getValue` is what each comes to. */
-export function withAffixTypes(
+/** What the affixes of an item align its wearer with. `getValue` is what each comes to. */
+export const getAffixTypes = (
     content: Content,
-    item: Item,
+    { affixes = [] }: Item,
     getValue: (rolled: RolledAffix) => number,
-): ItemDef {
-    const def = getAlteredDef(content, item);
-    const fromAffixes = (item.affixes ?? []).map(
-        (rolled) => findAffixDef(content, rolled.id)?.types?.(getValue(rolled)) ?? {},
+): DamageMix =>
+    sumMixes(
+        affixes.map((rolled) => findAffixDef(content, rolled.id)?.types?.(getValue(rolled)) ?? {}),
     );
-    return { ...def, types: sumMixes([def.types ?? {}, ...fromAffixes]) };
-}
 
-/** What an item aligns its wearer with, and what it deals on its own as far as that leaves room. */
-export function getItemAlignment({ types = {}, weakType }: Pick<ItemDef, 'types' | 'weakType'>) {
-    const left = 1 - Object.values(types).reduce((sum, share) => sum + share, 0);
-    const weak: DamageMix = weakType && left > 0 ? { [weakType]: left } : {};
-    return { own: types, weak } satisfies Alignment;
+/**
+ * What an item aligns its wearer with, and what it deals on its own as far as that leaves room, as if it
+ * were all they wear, see `getAlignment`.
+ */
+export function getItemAlignment(
+    { types = {}, weakType }: Pick<ItemDef, 'types' | 'weakType'>,
+    ofAffixes: DamageMix = {},
+): Alignment {
+    const room = 1 - Object.values(types).reduce((sum, share) => sum + share, 0);
+    const weak = weakType ? getWeakShares({ [weakType]: 1 }, room, ofAffixes) : {};
+    return { own: sumMixes([types, ofAffixes]), weak };
 }
 
 /** Less than this much of the bar is only rounding. */

@@ -1,21 +1,17 @@
-import { findAffixDef, findTier, getItemName, isUnique } from '../sim/affixes.ts';
+import { getAlteredDef, findAffixDef, findTier, getItemName, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
 import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
+import type { DamageMix } from '../sim/stats.ts';
 import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
-import {
-    createAlignmentBar,
-    getItemAlignment,
-    listShares,
-    withAffixTypes,
-} from './alignmentBar.ts';
+import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { Liking } from './likingIcon.ts';
 import { createLikingText } from './likingIcon.ts';
@@ -162,9 +158,14 @@ function createStat(
  * What the item is before its affixes: its main stat, large, with the second one beside it, such as a
  * weapon's attack speed, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
  */
-function appendBaseStats(host: HTMLElement, content: Content, def: ItemDef): void {
+function appendBaseStats(
+    host: HTMLElement,
+    content: Content,
+    def: ItemDef,
+    ofAffixes: DamageMix,
+): void {
     const { main, second, others } = listBaseStats(content, def);
-    const shares = listShares(getItemAlignment(def));
+    const shares = listShares(getItemAlignment(def, ofAffixes));
     if (!main && shares.length === 0) return;
     const element = create('base-stats', host);
     const isWeapon = def.weapon !== undefined;
@@ -241,7 +242,8 @@ export function describeItem(
     appendBaseStats(
         heading,
         content,
-        withAffixTypes(content, item, (rolled) => valueOf(rolled).value),
+        getAlteredDef(content, item),
+        getAffixTypes(content, item, (rolled) => valueOf(rolled).value),
     );
     // Right below what it is, as it is what makes it unlike others.
     if (def.effect) {

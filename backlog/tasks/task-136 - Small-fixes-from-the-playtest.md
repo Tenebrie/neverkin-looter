@@ -41,7 +41,7 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 
 In work since 2026-12-26, apart from what needs a design: the mechanic's trade, what a winding key may turn conditions into, and how many keys lead to an affix.
 
-Everything else is built on `dev`, for the user's next test, apart from the alignment.
+Everything else is built on `dev`, for the user's next test.
 
-Waiting for the user: whether weak alignment gives way only to other types. Of today's weapons it matters only for the Lightning Staff, which is half strong and half weak static. With gloves of 50% strong cold it would deal 33% cold instead of 50%, and 67% instead of 50% if its weak half is cold.
+Decided by the user (2026-12-26): weak alignment gives way only to other types. A Lightning Staff with gloves of 50% strong cold stays at 50% cold, and gets 67% instead of 50% if its weak half is cold.
 <!-- SECTION:DESCRIPTION:END -->

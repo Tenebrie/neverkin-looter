@@ -260,6 +260,33 @@ describe('stats', () => {
         expectMix({ main: 'pistol', head: 'crown' }, { fire: 0.2, cold: 0.8 });
     });
 
+    it('let weak alignment give way to other types, but not to its own', () => {
+        // Half of what the staff deals is fire for good, and the other half is weakly fire or cold.
+        const staffs = Object.fromEntries(
+            (['fire', 'cold'] as const).map((weakType) => [
+                `${weakType}Staff`,
+                { ...content.items!.pistol!, types: { fire: 0.5 }, weakType },
+            ]),
+        );
+        const withStaffs = { ...content, items: { ...content.items, ...staffs } };
+        const mixOf = (main: string, head?: string) => {
+            const { player } = setup();
+            const worn = {
+                main: { id: 1, kind: main },
+                ...(head && { head: { id: 2, kind: head } }),
+            };
+            player.inventory = { bag: [], worn };
+            const { fire = 0, cold = 0, ...rest } = getDamageMix(withStaffs, player);
+            expect(rest).toEqual({});
+            return [fire, cold].map((share) => Math.round(share * 100));
+        };
+        expect(mixOf('fireStaff')).toEqual([100, 0]);
+        expect(mixOf('coldStaff')).toEqual([50, 50]);
+        // The charm is 50% cold. It takes the place of the weak fire, but adds to the weak cold.
+        expect(mixOf('fireStaff', 'charm')).toEqual([50, 50]);
+        expect(mixOf('coldStaff', 'charm')).toEqual([33, 67]);
+    });
+
     it('tell what aligns the wearer from what only fills the rest', () => {
         const alignmentOf = (worn: Record<string, string>) =>
             getAlignment(content, setup(worn).player);

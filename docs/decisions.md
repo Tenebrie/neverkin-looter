@@ -346,8 +346,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
   a freeze. A type counts once, whichever of them someone has.
 - **Affixes reach mechanics through small engine pieces that name none of them:** alignment
-  (`AffixDef.types`, added up in `getDamageMix` with items' `types`; what they leave of 100% goes to the
-  weapon's `weakType`, or to what the class deals by nature), a buildup stat for each type
+  (`AffixDef.types`, added up in `getDamageMix` with items' `types`; the weapon's `weakType`, or what the class deals by nature,
+  fills the rest and gives way only to other types, see `getWeakShares`), a buildup stat for each type
   (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and item reactions to the
   barrier breaking and filling up again (`barrier`) and to an opponent's hit (`struck`). What a hit came
   from isn't known, so "in melee" is a hit from a monster within reach.

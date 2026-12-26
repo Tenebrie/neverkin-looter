@@ -85,7 +85,7 @@ test('two quick clicks on an affix use one memento, until the first is answered'
     await page.goto('/?renderer=flat');
     const lift: BagItem = {
         ...{ x: 0, y: 0, turns: 0 },
-        item: { id: 9000, kind: 'liftButton', count: 5 },
+        item: { id: 9000, kind: 'elevatorButton', count: 5 },
     };
     const coat: BagItem = {
         ...{ x: 3, y: 0, turns: 0 },

@@ -222,7 +222,7 @@ feeling that there is always something to do and a safe way to improve.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.
-- **The Lift Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level, and rolls its value
+- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level, and rolls its value
   there. Tiers don't overlap, so it is always better than before. It does nothing for an affix with one tier.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants

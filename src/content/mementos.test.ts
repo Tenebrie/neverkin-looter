@@ -122,10 +122,10 @@ it('takes every affix that grows to its best tier, one tier at a time', () => {
             const rankOf = ({ affixes = [] }: Item) =>
                 findTier(def, 10, affixes.find((one) => one.id === id)?.value ?? 0)?.rank ?? 0;
             for (let rank = rankOf(item); rank > 1; rank--) {
-                item = use('liftButton', item, id, seed) ?? item;
+                item = use('elevatorButton', item, id, seed) ?? item;
                 expect(rankOf(item), id).toBe(rank - 1);
             }
-            expect(use('liftButton', item, id), id).toBeUndefined();
+            expect(use('elevatorButton', item, id), id).toBeUndefined();
         }
     }
 });

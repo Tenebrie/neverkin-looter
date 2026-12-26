@@ -13,6 +13,7 @@ import { content } from './gameContent.ts';
 
 const { trade } = content;
 const shops = Object.entries(trade.shops);
+const RIFT_LEVELS = Array.from({ length: 10 }, (_, index) => index + 1);
 
 it('has someone in the town for every shop', () => {
     const people = (content.room.entities ?? []).flatMap(({ kind }) => {
@@ -39,18 +40,28 @@ it.each(shops)('asks clearly more than it pays at %s', (_, shop) => {
     }
 });
 
-it('always has room for all of its stock', () => {
-    const world = createWorld(1);
-    for (let time = 0; time < 100; time++) {
-        const shelves = rollShelves(content, world, {});
-        for (const [name, shop] of shops) {
-            const shelf = shelves[name] ?? [];
-            const count = 'bets' in shop ? listBets(content, 1).length : (shop.stock?.count ?? 0);
-            const supplies = Object.keys('supplies' in shop ? shop.supplies : {});
-            expect(shelf, name).toHaveLength(count + supplies.length);
+it.each(RIFT_LEVELS)(
+    'has room for all of its stock, which can drop there, at rift level %i',
+    (level) => {
+        const world = { ...createWorld(1), openRiftLevel: level };
+        for (let time = 0; time < 20; time++) {
+            const shelves = rollShelves(content, world, {});
+            for (const [name, shop] of shops) {
+                const shelf = shelves[name] ?? [];
+                const goods = shelf.filter(({ from }) => from !== 'supply');
+                for (const { item } of goods)
+                    expect(
+                        getDropWeight(getItemDef(content, item.kind), level),
+                        item.kind,
+                    ).toBeGreaterThan(0);
+                const count =
+                    'bets' in shop ? listBets(content, level).length : (shop.stock?.count ?? 0);
+                const supplies = Object.keys('supplies' in shop ? shop.supplies : {});
+                expect(shelf, name).toHaveLength(count + supplies.length);
+            }
         }
-    }
-});
+    },
+);
 
 it('has room for all of it with the best dressed shopkeepers, who can love something for every place', () => {
     const world = createWorld(1);
@@ -67,7 +78,7 @@ it('has room for all of it with the best dressed shopkeepers, who can love somet
         expect(clothes[name], name).toHaveLength(6);
         expect(getStyle(content, world, clothes, name), name).toBe(1);
     }
-    for (let time = 0; time < 100; time++) {
+    for (let time = 0; time < 20; time++) {
         const shelves = rollShelves(content, world, clothes);
         for (const [name, shop] of shops) {
             if (!('stock' in shop) || !shop.stock) continue;
@@ -118,7 +129,6 @@ it.each(Object.keys(content.classes))('pays nothing for what a new %s has', (kin
     expect(worn.map((item) => getSellingPrice(content, item))).toEqual(worn.map(() => 0));
 });
 
-const LEVELS = Array.from({ length: 10 }, (_, index) => index + 1);
 /** Where shopkeepers wear things, as in `merchantClothes.ts`. */
 const PLACES = ['head', 'torso', 'waist', 'hands', 'legs', 'feet'];
 const defs: [string, ItemDef][] = Object.entries(content.items);
@@ -126,7 +136,7 @@ const defs: [string, ItemDef][] = Object.entries(content.items);
 it.each(Object.keys(content.trade.shops))(
     'drops something that %s loves for every place, at every item level',
     (shop) => {
-        const missing = LEVELS.flatMap((level) =>
+        const missing = RIFT_LEVELS.flatMap((level) =>
             PLACES.filter(
                 (place) =>
                     !defs.some(

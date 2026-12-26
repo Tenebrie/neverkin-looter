@@ -141,6 +141,8 @@ export function createCraftPicker(
     let changedAt = -Infinity;
     /** What it was used on as a whole, by the item's id, with what it had then. */
     const asked = new Map<number, { affixes: string; at: number }>();
+    /** As it was when an affix was last chosen, until the server answers with one fewer. */
+    let used: { tool: Item; at: number } | undefined;
     const listIds = ({ affixes = [] }: Item) => affixes.map(({ id }) => id).join();
 
     /** Uses it on a whole item, once for each click that could be meant so. */
@@ -176,7 +178,10 @@ export function createCraftPicker(
             row.addEventListener('click', () => {
                 const affix = shownTarget?.affixes?.[place];
                 if (!affix || toolId === undefined || targetId === undefined) return;
-                if (performance.now() - changedAt < REACTION_MS) return;
+                const [now, tool] = [performance.now(), findTool()];
+                const isWaiting = tool === used?.tool && now - (used?.at ?? 0) < ANSWER_MS;
+                if (isWaiting || now - changedAt < REACTION_MS) return;
+                used = tool && { tool, at: now };
                 turned = place;
                 act({ type: 'craft', tool: toolId, item: targetId, affix: affix.id });
             });

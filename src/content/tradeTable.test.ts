@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import { isUnique } from '../sim/affixes.ts';
 import { listBets, rollBet } from '../sim/gambling.ts';
-import { getItemDef } from '../sim/items.ts';
+import type { ItemDef } from '../sim/items.ts';
+import { getDropWeight, getItemDef } from '../sim/items.ts';
 import { getWornItems } from '../sim/inventory.ts';
-import { getStyle, pickClothes } from '../sim/merchantClothes.ts';
+import { getStyle, isLoved, pickClothes } from '../sim/merchantClothes.ts';
 import { rollShelves } from '../sim/shopStock.ts';
 import { getBuyingPrice, getSellingPrice } from '../sim/trading.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -116,3 +117,27 @@ it.each(Object.keys(content.classes))('pays nothing for what a new %s has', (kin
     expect(worn.length).toBeGreaterThan(0);
     expect(worn.map((item) => getSellingPrice(content, item))).toEqual(worn.map(() => 0));
 });
+
+const LEVELS = Array.from({ length: 10 }, (_, index) => index + 1);
+/** Where shopkeepers wear things, as in `merchantClothes.ts`. */
+const PLACES = ['head', 'torso', 'waist', 'hands', 'legs', 'feet'];
+const defs: [string, ItemDef][] = Object.entries(content.items);
+
+it.each(Object.keys(content.trade.shops))(
+    'drops something that %s loves for every place, at every item level',
+    (shop) => {
+        const missing = LEVELS.flatMap((level) =>
+            PLACES.filter(
+                (place) =>
+                    !defs.some(
+                        ([kind, def]) =>
+                            [def.wornOn].flat().includes(place) &&
+                            def.wornModel &&
+                            getDropWeight(def, level) > 0 &&
+                            isLoved(content, shop, { id: 1, kind }),
+                    ),
+            ).map((place) => `${place} at ${level}`),
+        );
+        expect(missing).toEqual([]);
+    },
+);

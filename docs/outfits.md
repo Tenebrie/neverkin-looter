@@ -48,7 +48,8 @@ rather than by their numbers.
 
 **From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
 as in `defineHigherBase.ts`. Its hat gives another 20% of the whole outfit, and its belt 15%, on top. The first outfits and
-plain clothes stop dropping then. Those that give resistance or alignment go on, as neither grows with levels.
+plain clothes stop dropping then. Those that give resistance or alignment go on, as neither grows with levels, and so
+does patchwork, which the curio dealer asks for.
 
 ## The first outfits, levels 1–5
 

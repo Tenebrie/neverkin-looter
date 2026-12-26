@@ -1,4 +1,4 @@
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import type { Format } from './chartParts.ts';
 import { addTip, draw, formatAmount, makeFigure, makeLegend, makeTable } from './chartParts.ts';
 import { createScale } from './chartScale.ts';

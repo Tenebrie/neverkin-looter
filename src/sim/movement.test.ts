@@ -260,6 +260,9 @@ describe('a move that is no number', () => {
             isTouching: () => false,
             isOpen: () => true,
             stopsLeaps: () => false,
+            isWalled: () => false,
+            findStop: (_: Vec2, to: Vec2) => to,
+            sees: () => true,
             findSpot: (position: Vec2) => position,
             route: () => undefined,
         };

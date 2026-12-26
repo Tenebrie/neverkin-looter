@@ -4,7 +4,6 @@ import { createAttentionMeter } from './attentionMeter.ts';
 import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
-import { DEFAULT_PORT } from '../net/protocol.ts';
 
 import { getMaxHealth, getName, getRadius, getSize, getTitle } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
@@ -119,6 +118,7 @@ import {
 } from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
 import { findClickableUnder, listClickAreas } from './clickableUnder.ts';
+import { getServerAddress } from './serverAddress.ts';
 import { openWebSocket } from './webSocketClient.ts';
 import { createSkillMenu } from './skillMenu.ts';
 import { getResourceMeter } from './buffMeters.ts';
@@ -176,7 +176,7 @@ const getPageErrors = collectPageErrors();
 const params = new URLSearchParams(window.location.search);
 /** Around an ally to ride on, as around people to talk to. */
 const MOUNT_OUTLINE = 0xffe2a8;
-const server = window.gameConfig?.server ?? `ws://${window.location.hostname}:${DEFAULT_PORT}`;
+const server = getServerAddress();
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
@@ -504,7 +504,10 @@ let pointedAt: Actor | undefined;
 let pointedAlly: Actor | undefined;
 /** Leaves the game, and connects again at once. */
 let leaveSession = () => {};
-let viewBuilder = createViewBuilder(content);
+/** Shots end at the walls of wherever we are. */
+const createView = () =>
+    createViewBuilder(content, (from, to) => session.ground.findStop(from, to));
+let viewBuilder = createView();
 /** Why nothing is saved, as last shown. */
 let shownSaveProblem: string | undefined;
 function connect() {
@@ -512,7 +515,7 @@ function connect() {
     session = createSession(connection, content, diagnostics);
     isConnected = true;
     updateMenu();
-    viewBuilder = createViewBuilder(content);
+    viewBuilder = createView();
     inventory.startOver();
     sound.startOver();
     if (import.meta.env.DEV)

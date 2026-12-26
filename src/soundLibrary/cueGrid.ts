@@ -1,8 +1,8 @@
 import { CELLS, findCell, findStrikeCue, getCellName } from '../client/sound/strikeCells.ts';
 import type { StrikeCell } from '../client/sound/strikeCells.ts';
 import { STRIKE_MATERIALS, STRIKE_MOMENTS } from '../sim/strikes.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { fill, make } from '../workshop/pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Library } from './libraryState.ts';
 import { countSounds, describeCount, getCueTitle } from './libraryState.ts';
 

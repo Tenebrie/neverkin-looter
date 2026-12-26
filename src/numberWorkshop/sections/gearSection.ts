@@ -3,7 +3,7 @@ import { findStatRank } from '../../client/statOrder.ts';
 import { content } from '../../content/gameContent.ts';
 import { getPowerFactor } from '../../sim/powerCurve.ts';
 import type { StatName } from '../../sim/stats.ts';
-import { make, makeChoices } from '../../workshop/pageParts.ts';
+import { make, makeChoices } from '../../workshopKit/pageParts.ts';
 import { makeFigure, makeLegend } from '../charts/chartParts.ts';
 import { makeLineChart } from '../charts/lineChart.ts';
 import type { Build } from '../expectedCurve.ts';

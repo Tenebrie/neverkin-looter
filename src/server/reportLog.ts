@@ -5,6 +5,8 @@ import { to5StatPoints } from './migrations/to5StatPoints.ts';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { JPEG_DATA_URL } from '../net/protocol.ts';
+import type { PageReport } from '../net/pageReport.ts';
+import type { RoomDraftEntry } from '../net/roomChanges.ts';
 import type { WorkshopReport } from '../net/workshopChanges.ts';
 import type { Account } from '../sim/accounts.ts';
 import { EMPTY_COLLECTION } from '../sim/collection.ts';
@@ -19,6 +21,7 @@ const NAME_LETTERS = 40;
 const WORLDLESS = {
     workshop:
         'the item workshop, which has no world to load. Its report.json has the address and the draft',
+    rooms: 'the rift workshop, which has no world to load. Its report.json has the address and the draft',
     moves: 'the stage of the moves, which has no world to load. Its report.json has the address and the moment',
 } as const;
 
@@ -37,7 +40,7 @@ const NON_FINITE = '$number';
 /**
  * Keeps each report in a folder of its own, named after its time and note: `screenshot.jpg`,
  * `report.json` with what is known about it, and `world.json` to load with `loadReportedWorld`. Those
- * from the item workshop and the stage of the moves have no world, and say that they are from there.
+ * from the workshops and the stage of the moves have no world, and say that they are from there.
  * `commit` is what the server runs, which tells a report on something since fixed from a new one.
  * `mark` is told the name and note of each, so that measurements around it can be found.
  */
@@ -48,6 +51,7 @@ export function createReportLog(
     commit?: string,
 ): Required<Pick<Monitor, 'saveReport'>> & {
     saveWorkshopReport(report: WorkshopReport): string | undefined;
+    saveRoomReport(report: PageReport<RoomDraftEntry>): string | undefined;
     saveMoveReport(report: MoveReport): string | undefined;
 } {
     const keep = (note: string, image: string | undefined, files: Record<string, string>) => {
@@ -65,6 +69,13 @@ export function createReportLog(
             return undefined;
         }
     };
+    const keepPageReport = (
+        from: keyof typeof WORLDLESS,
+        { note, image, client, draft }: PageReport<unknown>,
+    ) => {
+        const about = { from, note, commit, client, draft };
+        return keep(note, image, { 'report.json': stringifyData(about, 2) });
+    };
     return {
         saveReport({ note, image, client, ui, player, tick, events, commands, world }) {
             const format = getFormat(migrations);
@@ -77,10 +88,8 @@ export function createReportLog(
                 'world.json': stringifyData(world),
             });
         },
-        saveWorkshopReport({ note, image, client, draft }) {
-            const about = { from: 'workshop', note, commit, client, draft };
-            return keep(note, image, { 'report.json': stringifyData(about, 2) });
-        },
+        saveWorkshopReport: (report) => keepPageReport('workshop', report),
+        saveRoomReport: (report) => keepPageReport('rooms', report),
         saveMoveReport({ note, image, moment }) {
             const about = { from: 'moves', note, commit, moment };
             return keep(note, image, { 'report.json': stringifyData(about, 2) });

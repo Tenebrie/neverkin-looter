@@ -1,6 +1,6 @@
 import type { UnitRankDef } from '../../sim/units.ts';
 import { rollUnitSize } from '../../sim/units.ts';
-import { getRandomInt } from '../../sim/dungeon.ts';
+import { getRandomInt } from '../../sim/rng.ts';
 import { getActorDefOfKind, isPlayer } from '../../sim/content.ts';
 import type { Rng } from '../../sim/rng.ts';
 import { modifier, monster, number, unitRank } from '../argumentTypes.ts';

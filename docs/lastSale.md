@@ -45,7 +45,7 @@ fell off.
 All of them are **[plan]**. The format is a draft, not confirmed yet. One character is a cell of 2 × 2 m, so rooms look
 taller here than they are. The camera looks from the bottom of the plan. Sizes are those of the inside.
 
-- `#` wall, `.` floor, `o` pillar, `c` clutter in a corner, `+` door. Doors that aren't used become wall.
+- `#` wall, `.` floor, `o` pillar, `c` clutter, `+` door. Doors that aren't used become wall.
 - `1` to `9` where groups of monsters stand, 1 for the main one. `$` chest, `@` arrival, `*` boss.
 - A capital letter is something large that nobody can walk through, named below each plan.
 - `W` is black water in every plan, and `E` an escalator that leads into it.

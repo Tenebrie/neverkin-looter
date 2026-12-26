@@ -1,5 +1,5 @@
 import { getChangeKey } from './draft.ts';
-import type { UpgradeEntries } from './changeDraft.ts';
+import type { UpgradeEntries } from '../workshopKit/changeDraft.ts';
 import type { Change, RollsOnValue } from '../net/workshopChanges.ts';
 import type { AffixDef, SlotRule } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';

@@ -1,4 +1,4 @@
-import { make, makeChoices } from '../../workshop/pageParts.ts';
+import { make, makeChoices } from '../../workshopKit/pageParts.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
 import { formatAmount } from '../charts/chartParts.ts';
 import { makeHeatTable } from '../charts/heatTable.ts';

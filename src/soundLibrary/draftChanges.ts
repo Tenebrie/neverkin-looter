@@ -1,7 +1,7 @@
 import type { SoundChange } from '../net/soundChanges.ts';
 import { describeSoundChange } from '../net/soundChanges.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { fill, make } from '../workshop/pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Library } from './libraryState.ts';
 import { getCueTitle } from './libraryState.ts';
 import { getChangeKey, isDone, toLatest } from './soundDraft.ts';

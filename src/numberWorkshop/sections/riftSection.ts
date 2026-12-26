@@ -1,7 +1,7 @@
 import { content } from '../../content/gameContent.ts';
 import type { Rarity } from '../../sim/affixes.ts';
 import { getActorDefOfKind } from '../../sim/content.ts';
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import { makeBarChart, makeStackChart } from '../charts/barCharts.ts';
 import { formatAmount, formatTimes } from '../charts/chartParts.ts';
 import { makeLineChart } from '../charts/lineChart.ts';

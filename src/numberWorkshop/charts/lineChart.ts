@@ -1,4 +1,4 @@
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import type { Format, LegendEntry } from './chartParts.ts';
 import {
     draw,

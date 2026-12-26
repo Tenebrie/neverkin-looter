@@ -3,6 +3,7 @@ import type { Hit } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
+import { createGroundSource } from './ground.ts';
 import { createWorld, spawnActor } from './world.ts';
 
 const body = { radius: 0.5, acceleration: 1, maxHealth: 1000, moveSpeed: 1, skills: [] };
@@ -14,7 +15,7 @@ const content: Content = {
 
 function setup() {
     const world = createWorld();
-    const combat = createCombat(content, world, { emit() {} });
+    const combat = createCombat(content, world, { emit() {} }, createGroundSource(content));
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const dummy = spawnActor(world, content, 'dummy', { x: 0, y: 0 });
     combat.addJudge(hero.id);

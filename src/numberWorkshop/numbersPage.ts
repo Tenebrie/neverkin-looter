@@ -2,8 +2,9 @@ import { content } from '../content/gameContent.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDefOfKind } from '../sim/content.ts';
 import { toTitle } from '../workshop/catalogue.ts';
-import { fill, make, makeChoices } from '../workshop/pageParts.ts';
-import '../workshop/workshop.css';
+import { fill, make, makeChoices } from '../workshopKit/pageParts.ts';
+import { createTopBar } from '../workshopKit/topBar.ts';
+import '../workshopKit/workshopKit.css';
 import { hideTip } from './charts/chartParts.ts';
 import type { EnemyCount } from './expectedCurve.ts';
 import { BUILD_NAMES, BUILDS } from './expectedCurve.ts';
@@ -88,19 +89,13 @@ function refresh(): void {
 }
 
 const { on, commit, changed } = measurements.measured;
+const top = createTopBar({ workshop: 'numbers', parts: [controls] });
+top.say(
+    `Measured ${on} at ${commit}${changed ? ' with changes' : ''}, again with `,
+    make('code', {}, 'npm run numbers'),
+);
 document.body.append(
-    make(
-        'header',
-        { className: 'top' },
-        make('strong', {}, 'Number workshop'),
-        controls,
-        make(
-            'span',
-            { className: 'said' },
-            `Measured ${on} at ${commit}${changed ? ' with changes' : ''}, again with `,
-            make('code', {}, 'npm run numbers'),
-        ),
-    ),
+    top.element,
     make('div', { className: 'view' }, make('main', { className: 'number-workshop' }, page)),
 );
 window.addEventListener('hashchange', refresh);

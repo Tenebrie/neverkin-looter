@@ -1,7 +1,7 @@
 import { content } from '../../content/gameContent.ts';
 import { isUnique } from '../../sim/affixes.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import { toTitle } from '../../workshop/catalogue.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
 import type { Format } from '../charts/chartParts.ts';

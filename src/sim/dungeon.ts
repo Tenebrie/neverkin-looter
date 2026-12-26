@@ -1,5 +1,16 @@
+import type { RolledFor, RoomShape } from './rolledRooms.ts';
+import type { Use, Way } from './passageRoutes.ts';
+import { findWay, PASSAGE } from './passageRoutes.ts';
+import type { Prop } from './entities.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
+import type { Cell, Door, Purpose, RoomPlan } from './roomPlan.ts';
+import { SIDES, sketchRoom } from './roomPlan.ts';
+import type { SpacedRoom } from './roomSpacing.ts';
+import { pullRooms } from './roomPulling.ts';
+import { digWays, MARGIN, spaceRooms } from './roomSpacing.ts';
+import type { WalkOptions } from './roomWalk.ts';
+import { walkRooms } from './roomWalk.ts';
 import type { Vec2 } from './world.ts';
 
 /** A floor plan made of square cells. Plain data, so it can be sent to clients. */
@@ -8,7 +19,10 @@ export interface Dungeon {
     origin: Vec2;
     /** The length of a cell's side. */
     cell: number;
-    /** One character per cell: `.` is floor, `o` is floor with a pillar on it, anything else is solid. */
+    /**
+     * One character per cell: `.` is floor, `o` is floor with a pillar on it, and `x` is floor under something large,
+     * which nobody can walk through. Anything else is solid.
+     */
     rows: readonly string[];
     entrance: Vec2;
 }
@@ -16,306 +30,252 @@ export interface Dungeon {
 /** Far enough from the town that nothing in one can reach the other. */
 export const DUNGEON_ORIGIN: Readonly<Vec2> = { x: 1000, y: 1000 };
 
-export interface DungeonOptions {
+export interface DungeonOptions extends WalkOptions {
     cell: number;
-    /** How many rooms lead from the entrance to the end, including both. */
-    path: number;
-    /** How many rooms lie off that path. */
-    branches: number;
-    /** The smallest and largest side of a room, in cells. */
-    room: readonly [number, number];
-    /** The side of the last room, in cells. */
-    end: number;
-    /** Which shapes rooms may have, apart from the first and last. Listed twice is twice as likely. */
-    shapes?: readonly RoomShape[];
+    /** How many passages there are at most that let one skip a few rooms. None if missing. */
+    loops?: number;
 }
 
-/** A hall is long, with a row of pillars along both sides. */
-export type RoomShape = 'box' | 'round' | 'hall';
-
 export interface DungeonRoom {
-    role: 'start' | 'path' | 'branch' | 'end';
-    shape: RoomShape;
+    role: RolledFor;
+    /** The shape it was rolled in, or its drawing. */
+    from: RoomShape | RoomPlan;
+    /** The middle of it, which may be in a wall. Its size is without the outer walls. */
     center: Vec2;
     width: number;
     height: number;
+    /** Where groups of monsters stand, the main one first. A quiet room has none. */
+    groups: readonly Vec2[];
+    pillars: readonly Vec2[];
+    clutter: readonly Vec2[];
+    /** What its drawing names, which stands on cells of its own. */
+    props: readonly Prop[];
+    /** Where the players arrive, the boss lives or the chest of a side room is. */
+    purpose?: Vec2;
 }
 
-/** The way from one room to the next. */
+/** The way from one room to another. Two rooms can have several side by side, if both have doors for that. */
 export interface Passage {
-    /** Whether it is part of the path to the end, or only leads to a side room. */
-    role: 'path' | 'branch';
+    /** Whether it is part of the path to the end, only leads to a side room, or skips some of the path. */
+    role: 'path' | 'branch' | 'loop';
     /** The middle of where it leaves the room closer to the entrance. */
     mouth: Vec2;
     /** Which way it goes from there, with a length of 1. */
     direction: Vec2;
-    /** Along its middle, a cell apart, leaving out the rooms at both ends. */
+    /** Along its middle, a cell apart, leaving out the doorways at both ends. */
     points: Vec2[];
 }
 
 export interface DungeonPlan {
     dungeon: Dungeon;
+    /** Those of the path first, in the order in which one gets there. */
     rooms: DungeonRoom[];
+    /** First one to every room but the first, in the order of those. */
     passages: Passage[];
-    /** Where pillars stand. */
-    pillars: Vec2[];
 }
 
-const CORRIDOR = 2;
-const MARGIN = 2;
-/** In cells. Even, so that corridors meet them in the middle. */
-const HALL = { length: 12, width: 8 };
-const ROUND = 10;
+/** How many rooms further on a loop leads. */
+const SKIPS = [2, 3, 4];
+/** How long a loop is at most, in cells, where a bend counts as two. Longer ones are no shortcut. */
+const LONGEST_LOOP = 24;
 
-interface Slot {
-    x: number;
-    y: number;
-    role: DungeonRoom['role'];
-    shape: RoomShape;
-    /** The room it was reached from. */
-    from?: Slot;
-    width: number;
-    height: number;
-    /** Centre, in cells. */
-    cx: number;
-    cy: number;
+const toWorld = (cell: number, column: number, row: number): Vec2 => ({
+    x: DUNGEON_ORIGIN.x + column * cell,
+    y: DUNGEON_ORIGIN.y + row * cell,
+});
+
+/** Where everything of a room is in the world, once it has its place. */
+function describeRoom(
+    { room, from, column, row }: Pick<SpacedRoom, 'room' | 'from' | keyof Cell>,
+    role: DungeonRoom['role'],
+    cell: number,
+): DungeonRoom {
+    const spotOf = (one: Cell) => toWorld(cell, column + one.column + 0.5, row + one.row + 0.5);
+    const { purpose } = room;
+    // A room with a chest can be on the way as well, and has none there.
+    const isUsed = purpose && (purpose.is !== 'chest' || role === 'branch');
+    return {
+        role,
+        from,
+        center: toWorld(cell, column + room.columns / 2, row + room.rows.length / 2),
+        width: (room.columns - 2) * cell,
+        height: (room.rows.length - 2) * cell,
+        groups: room.groups.map(spotOf),
+        pillars: room.pillars.map(spotOf),
+        clutter: room.clutter.map(spotOf),
+        props: room.pieces.map((piece) => ({
+            kind: piece.prop,
+            position: toWorld(
+                cell,
+                column + piece.column + piece.columns / 2,
+                row + piece.row + piece.rows / 2,
+            ),
+            ...(piece.turn !== undefined && { turn: piece.turn }),
+            ...(piece.scale !== undefined && { scale: piece.scale }),
+        })),
+        ...(isUsed && { purpose: spotOf(purpose) }),
+    };
 }
 
-/** A whole number from `low` to `high`, both included. */
-export function getRandomInt(rng: Rng, low: number, high: number): number {
-    return low + Math.floor(getNextFloat(rng) * (high - low + 1));
+const ROLE_FOR = {
+    arrival: 'start',
+    chest: 'branch',
+    boss: 'end',
+} as const satisfies Record<Purpose['is'], DungeonRoom['role']>;
+
+/**
+ * A dungeon of one drawn room, for trying it out, with all of its doors shut. It lies in a square of `space` cells, `at` a
+ * place in it, so that nothing moves in the world as the drawing grows. What is wrong with the drawing is left out.
+ * Undefined if nobody could stand in it.
+ */
+export function carveRoom(
+    plan: RoomPlan,
+    at: Cell,
+    { cell, space }: { cell: number; space: number },
+): DungeonPlan | undefined {
+    const room = sketchRoom(plan);
+    const [door] = room?.doors ?? [];
+    const floor = room?.rows.flatMap((line, row) => {
+        const column = line.indexOf('.');
+        return column < 0 ? [] : [{ column, row }];
+    })[0];
+    if (!room || !floor) return undefined;
+    const [column, row] = [at.column + MARGIN, at.row + MARGIN];
+    const side = space + 2 * MARGIN;
+    const rows = Array.from({ length: side }, (_, y) =>
+        Array.from({ length: side }, (_, x) => room.rows[y - row]?.[x - column] ?? '#').join(''),
+    );
+    const inside = door && {
+        column: door.column - SIDES[door.side].x,
+        row: door.row - SIDES[door.side].y,
+    };
+    const entrance = room.purpose?.is === 'arrival' ? room.purpose : (inside ?? floor);
+    const role = room.purpose ? ROLE_FOR[room.purpose.is] : 'path';
+    return {
+        dungeon: {
+            origin: { ...DUNGEON_ORIGIN },
+            ...{ cell, rows },
+            entrance: toWorld(cell, column + entrance.column + 0.5, row + entrance.row + 0.5),
+        },
+        rooms: [describeRoom({ room, from: plan, column, row }, role, cell)],
+        passages: [],
+    };
 }
 
 /**
- * Lays rooms out on a coarse grid: a path that never turns back, and side rooms next to it. Then
- * joins each one to the room it was reached from, so everything can be reached.
+ * Chooses rooms that lead to each other, gives them their places, and digs the passages between them, so everything can be
+ * reached. Then adds a few loops, where there is a short way for one.
  */
 export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
-    const { cell, path, branches, room, end, shapes = ['box'] } = options;
-    const longest = shapes.map((shape) =>
-        shape === 'hall' ? HALL.length : shape === 'round' ? ROUND : 0,
+    const { cell, loops = 0 } = options;
+    const walk = walkRooms(rng, options);
+    const spacing = pullRooms(walk.links, spaceRooms(walk.rooms, walk.links));
+    const { rooms: placed, passages: planned, size } = digWays(walk.links, spacing);
+
+    const grid = Array.from({ length: size.rows }, () =>
+        Array.from({ length: size.columns }, (): { value: string; use: Use } => ({
+            value: '#',
+            use: 'rock',
+        })),
     );
-    // Leaves at least a few solid cells between neighbours.
-    const pitch = Math.max(room[1], end, ...longest) + 4;
-    const taken = new Set<string>();
-    const slots: Slot[] = [];
-
-    const pick = <T>(list: readonly T[]): T | undefined =>
-        list[getRandomInt(rng, 0, list.length - 1)];
-    const add = (x: number, y: number, role: Slot['role'], from?: Slot): Slot => {
-        const isPlain = role === 'start' || role === 'end';
-        const shape = (isPlain ? undefined : pick(shapes)) ?? 'box';
-        const side = () => (role === 'end' ? end : getRandomInt(rng, room[0], room[1]));
-        const getSides = (): [number, number] => {
-            if (shape === 'round') return [ROUND, ROUND];
-            if (shape === 'box') return [side(), side()];
-            const { length, width } = HALL;
-            return getNextFloat(rng) < 0.5 ? [length, width] : [width, length];
-        };
-        const [width, height] = getSides();
-        const shift = () => (role === 'end' ? 0 : getRandomInt(rng, -1, 1));
-        const slot = {
-            x,
-            y,
-            role,
-            shape,
-            width,
-            height,
-            cx: x * pitch + shift(),
-            cy: y * pitch + shift(),
-        };
-        const added = from ? { ...slot, from } : slot;
-        taken.add(`${x},${y}`);
-        slots.push(added);
-        return added;
-    };
-    const freeNextTo = ({ x, y }: Slot, sides: readonly (readonly [number, number])[]) =>
-        sides
-            .map(([dx, dy]) => [x + dx, y + dy] as const)
-            .filter(([nextX, nextY]) => !taken.has(`${nextX},${nextY}`));
-
-    // Never going left means it can't get stuck.
-    const onward = [
-        [1, 0],
-        [0, 1],
-        [0, -1],
-    ] as const;
-    let last = add(0, 0, 'start');
-    for (let i = 1; i < path; i++) {
-        const next = pick(freeNextTo(last, onward));
-        if (!next) break;
-        last = add(next[0], next[1], i === path - 1 ? 'end' : 'path', last);
-    }
-    for (let i = 0; i < branches; i++) {
-        const open = slots
-            .filter(({ role }) => role === 'path')
-            .map((slot) => ({ slot, free: freeNextTo(slot, [...onward, [-1, 0]]) }))
-            .filter(({ free }) => free.length > 0);
-        const chosen = pick(open);
-        const spot = chosen && pick(chosen.free);
-        if (chosen && spot) add(spot[0], spot[1], 'branch', chosen.slot);
-    }
-
-    const half = Math.ceil(pitch / 2) + MARGIN;
-    const left = Math.min(...slots.map(({ cx }) => cx)) - half;
-    const top = Math.min(...slots.map(({ cy }) => cy)) - half;
-    const columns = Math.max(...slots.map(({ cx }) => cx)) + half - left;
-    const lines = Math.max(...slots.map(({ cy }) => cy)) + half - top;
-    const grid = Array.from({ length: lines }, () => Array.from({ length: columns }, () => '#'));
-    const set = (x: number, y: number, value: string) => {
-        const line = grid[y - top];
-        if (line?.[x - left] !== undefined) line[x - left] = value;
-    };
-
-    /** Clears a corridor between two points that share a row or column. */
-    const dig = (x1: number, y1: number, x2: number, y2: number) => {
-        for (let y = Math.min(y1, y2); y < Math.max(y1, y2) + CORRIDOR; y++) {
-            for (let x = Math.min(x1, x2); x < Math.max(x1, x2) + CORRIDOR; x++)
-                set(x - 1, y - 1, '.');
-        }
-    };
-    const ways: { slot: Slot; from: Slot; corners: (readonly [number, number])[] }[] = [];
-    for (const slot of slots) {
-        const { x, cx, cy, from } = slot;
-        if (!from) continue;
-        if (x === from.x) {
-            const bend = Math.round((cy + from.cy) / 2);
-            dig(from.cx, from.cy, from.cx, bend);
-            dig(from.cx, bend, cx, bend);
-            dig(cx, bend, cx, cy);
-            ways.push({
-                slot,
-                from,
-                corners: [
-                    [from.cx, from.cy],
-                    [from.cx, bend],
-                    [cx, bend],
-                    [cx, cy],
-                ],
-            });
-        } else {
-            const bend = Math.round((cx + from.cx) / 2);
-            dig(from.cx, from.cy, bend, from.cy);
-            dig(bend, from.cy, bend, cy);
-            dig(bend, cy, cx, cy);
-            ways.push({
-                slot,
-                from,
-                corners: [
-                    [from.cx, from.cy],
-                    [bend, from.cy],
-                    [bend, cy],
-                    [cx, cy],
-                ],
-            });
-        }
-    }
-
-    const toWorld = (x: number, y: number): Vec2 => ({
-        x: DUNGEON_ORIGIN.x + (x - left) * cell,
-        y: DUNGEON_ORIGIN.y + (y - top) * cell,
-    });
-    const pillars: Vec2[] = [];
-    const addPillars = (places: readonly (readonly [number, number])[]) => {
-        for (const [x, y] of places) {
-            if (grid[y - top]?.[x - left] !== '.') continue;
-            set(x, y, 'o');
-            pillars.push(toWorld(x + 0.5, y + 0.5));
-        }
-    };
-    for (const { role, shape, cx, cy, width, height } of slots) {
-        const x1 = cx - Math.floor(width / 2);
-        const y1 = cy - Math.floor(height / 2);
-        // Cut corners make rooms look less like boxes.
-        const cut = getRandomInt(rng, 0, 2);
-        for (let y = 0; y < height; y++) {
-            for (let x = 0; x < width; x++) {
-                const toCorner = Math.min(x, width - 1 - x) + Math.min(y, height - 1 - y);
-                const toMiddle = Math.hypot(x + 0.5 - width / 2, y + 0.5 - height / 2);
-                const isFloor = shape === 'round' ? toMiddle <= width / 2 : toCorner >= cut;
-                if (isFloor) set(x1 + x, y1 + y, '.');
+    for (const { room, column, row } of placed)
+        for (const [y, line] of room.rows.entries())
+            for (const [x, value] of [...line].entries()) {
+                const spot = grid[row + y]?.[column + x];
+                if (spot) Object.assign(spot, { value, use: 'room' });
             }
-        }
-        if (shape === 'hall') {
-            // Corridors are two cells wide and come in at the middle, so leave that open.
-            const both = (near: number) => [-near - 1, near];
-            const places = both(1).concat(both(3));
-            addPillars(
-                places.flatMap((along) =>
-                    both(2).map((aside) =>
-                        width > height
-                            ? ([cx + along, cy + aside] as const)
-                            : ([cx + aside, cy + along] as const),
-                    ),
-                ),
-            );
-            continue;
-        }
-        if (role === 'start' || Math.min(width, height) < 7 || getNextFloat(rng) < 0.35) continue;
-        const away = role === 'end' ? 3 : 2;
-        addPillars([
-            [cx - away - 1, cy - away - 1],
-            [cx + away, cy - away - 1],
-            [cx - away - 1, cy + away],
-            [cx + away, cy + away],
-        ]);
-    }
+    const dig = (way: Way) => {
+        for (const { column, row } of way)
+            for (let y = 0; y < PASSAGE; y++)
+                for (let x = 0; x < PASSAGE; x++) {
+                    const spot = grid[row + y]?.[column + x];
+                    if (spot) Object.assign(spot, { value: '.', use: 'passage' });
+                }
+    };
 
-    const isInRoom = (x: number, y: number) =>
-        slots.some(({ cx, cy, width, height }) => {
-            const [x1, y1] = [cx - Math.floor(width / 2), cy - Math.floor(height / 2)];
-            return x >= x1 && x <= x1 + width && y >= y1 && y <= y1 + height;
-        });
-    const passages = ways.map(({ slot, from, corners }): Passage => {
-        const direction = { x: Math.sign(slot.x - from.x), y: Math.sign(slot.y - from.y) };
-        const points: Vec2[] = [];
-        for (const [i, [endX, endY]] of corners.entries()) {
-            const start = corners[i - 1];
-            if (!start) continue;
-            const [startX, startY] = start;
-            const steps = Math.max(Math.abs(endX - startX), Math.abs(endY - startY));
-            for (let step = 0; step < steps; step++) {
-                const x = startX + ((endX - startX) * step) / steps;
-                const y = startY + ((endY - startY) * step) / steps;
-                if (!isInRoom(x, y)) points.push(toWorld(x, y));
+    /** Digs a way that leads from outside one doorway to outside the other, and both doorways. */
+    const addPassage = (role: Passage['role'], from: Door, to: Door, way: Way): Passage => {
+        dig(way);
+        for (const { side, column, row } of [from, to])
+            for (const step of [0, 1]) {
+                const isAcross = SIDES[side].x === 0;
+                const spot = grid[row + (isAcross ? 0 : step)]?.[column + (isAcross ? step : 0)];
+                if (spot) Object.assign(spot, { value: '.', use: 'passage' });
             }
-        }
-        /** From a room's centre to its edge. Rooms with an odd side aren't centred exactly. */
-        const toEdge = (way: number, size: number) =>
-            way > 0 ? size - Math.floor(size / 2) : way * Math.floor(size / 2);
+        const { x, y } = SIDES[from.side];
         return {
-            role: slot.role === 'branch' ? 'branch' : 'path',
+            role,
+            // On the inner side of the wall.
             mouth: toWorld(
-                from.cx + toEdge(direction.x, from.width),
-                from.cy + toEdge(direction.y, from.height),
+                cell,
+                from.column + (x === 0 ? 1 : Number(x < 0)),
+                from.row + (y === 0 ? 1 : Number(y < 0)),
             ),
-            direction,
-            points,
+            direction: { x, y },
+            points: way.map(({ column, row }) => toWorld(cell, column + 1, row + 1)),
         };
-    });
+    };
 
-    const rooms = slots.map(({ role, shape, cx, cy, width, height }) => ({
-        role,
-        shape,
-        center: toWorld(
-            cx - Math.floor(width / 2) + width / 2,
-            cy - Math.floor(height / 2) + height / 2,
-        ),
-        width: width * cell,
-        height: height * cell,
-    }));
+    const passages = planned.map(({ role, from, to, way }) => addPassage(role, from, to, way));
+
+    // Loops may start at any door for the main path that is still shut, but never lead to the boss.
+    const isShut = (door: Door) => grid[door.row]?.[door.column]?.value === '#';
+    const doorsOf = ({ room, column, row }: SpacedRoom) =>
+        room.doors
+            .filter(({ mark }) => mark !== 'side')
+            .map((door) => ({ ...door, column: door.column + column, row: door.row + row }))
+            .filter(isShut);
+    const path = placed.filter(({ role }) => role === 'start' || role === 'path');
+    const pairs = path
+        .flatMap((from, index) =>
+            SKIPS.flatMap((skip) => {
+                const to = path[index + skip];
+                return to ? [{ from, to, order: getNextFloat(rng) }] : [];
+            }),
+        )
+        .sort((a, b) => a.order - b.order);
+    const joined = new Set<SpacedRoom>();
+    for (const { from, to } of pairs) {
+        if (joined.size >= loops * 2) break;
+        // Two loops at one room would make a way past most of the rift.
+        if (joined.has(from) || joined.has(to)) continue;
+        const found = findWay(
+            ({ column, row }) => grid[row]?.[column]?.use,
+            doorsOf(from),
+            doorsOf(to),
+            LONGEST_LOOP,
+        );
+        if (!found) continue;
+        passages.push(addPassage('loop', found.from, found.to, found.way));
+        joined.add(from).add(to);
+    }
+
+    const rooms = placed.map((one) => describeRoom(one, one.role, cell));
     return {
         dungeon: {
             origin: { ...DUNGEON_ORIGIN },
             cell,
-            rows: grid.map((line) => line.join('')),
-            entrance: toWorld(slots[0]?.cx ?? 0, slots[0]?.cy ?? 0),
+            rows: grid.map((line) => line.map(({ value }) => value).join('')),
+            entrance: rooms[0]?.purpose ?? toWorld(cell, 0, 0),
         },
         rooms,
         passages,
-        pillars,
     };
 }
+
+/** Where a place on the drawing area is in the world that `carveRoom` makes of it. In cells, with fractions. */
+export const getCarvedPosition = (cell: number, { x, y }: Vec2): Vec2 =>
+    toWorld(cell, x + MARGIN, y + MARGIN);
+
+/** The other way round, for a place in that world. */
+export const getDrawnPosition = (cell: number, { x, y }: Vec2): Vec2 => ({
+    x: (x - DUNGEON_ORIGIN.x) / cell - MARGIN,
+    y: (y - DUNGEON_ORIGIN.y) / cell - MARGIN,
+});
+
+/** Whether a cell of `Dungeon.rows` is floor, whatever stands on it, rather than wall. */
+export const isGround = (value: string | undefined): boolean =>
+    value === '.' || value === 'o' || value === 'x';
 
 export function isInside({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boolean {
     const width = (rows[0]?.length ?? 0) * cell;
@@ -327,4 +287,24 @@ export function isInside({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boole
 /** Whether there is floor without a pillar. */
 export function isOpen({ origin, cell, rows }: Dungeon, { x, y }: Vec2): boolean {
     return rows[Math.floor((y - origin.y) / cell)]?.[Math.floor((x - origin.x) / cell)] === '.';
+}
+
+/** How closely to look for walls along a line. */
+const LOOK_STEP = 0.25;
+
+/** Whether a body of this radius could walk from one place to the other in a straight line. */
+export function hasStraightWay(dungeon: Dungeon, from: Vec2, to: Vec2, radius: number): boolean {
+    const [x, y] = [to.x - from.x, to.y - from.y];
+    const distance = Math.hypot(x, y);
+    if (distance === 0) return isOpen(dungeon, to);
+    const steps = Math.ceil(distance / LOOK_STEP);
+    for (let step = 0; step <= steps; step++)
+        for (const side of [-radius, 0, radius]) {
+            const spot = {
+                x: from.x + (x * step) / steps - (y / distance) * side,
+                y: from.y + (y * step) / steps + (x / distance) * side,
+            };
+            if (!isOpen(dungeon, spot)) return false;
+        }
+    return true;
 }

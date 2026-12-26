@@ -1,4 +1,4 @@
-import type { SkillSlot } from '../sim/world.ts';
+import type { SkillSlot, Vec2 } from '../sim/world.ts';
 
 /** A physical key, so it works on any keyboard layout, or a mouse button. */
 export interface Binding {
@@ -16,6 +16,14 @@ export interface SkillBinding extends Binding {
 
 /** Many Macs are played with a trackpad, where C is easier than a right click. Only labels differ. */
 export const isMac = /Mac/.test(navigator.userAgent);
+
+/** Which way each key walks, by `KeyboardEvent.code`. */
+export const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
+    KeyW: { x: 0, y: -1 },
+    KeyA: { x: -1, y: 0 },
+    KeyS: { x: 0, y: 1 },
+    KeyD: { x: 1, y: 0 },
+};
 
 /** The skill bar. */
 export const SLOTS: readonly SkillBinding[] = [

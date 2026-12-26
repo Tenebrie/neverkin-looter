@@ -1,17 +1,26 @@
 import { collectPageErrors } from '../client/pageErrors.ts';
 import { createReportBox } from '../client/reportBox.ts';
 import { capturePage } from '../client/reportCapture.ts';
-import type { WorkshopReport } from '../net/workshopChanges.ts';
+import type { PageReport } from '../net/pageReport.ts';
 import { MAX_TEXT } from '../net/messageChecks.ts';
-import type { Workshop } from './workshopState.ts';
 
 const cut = (text: string) => text.slice(0, MAX_TEXT);
 
 /**
- * Reports a problem with the workshop itself, with the game's own box: a note, a picture of the page and
+ * Reports a problem with a workshop itself, with the game's own box: a note, a picture of the page and
  * the draft as they are when it opens. The draft stays as it is. `say` hears how it went.
  */
-export function createProblemReport(workshop: Workshop, say: (text: string) => void) {
+export function createProblemReport<Entry>(
+    {
+        listDraft,
+        send: sendReport,
+    }: {
+        listDraft: () => readonly Entry[];
+        /** Returns the name that the server kept it under, or null if it couldn't. */
+        send: (report: PageReport<Entry>) => Promise<{ name: string | null }>;
+    },
+    say: (text: string) => void,
+) {
     const getPageErrors = collectPageErrors();
     let focused: Element | null = null;
     /** A second one could neither be told apart nor get back what was typed. */
@@ -20,7 +29,7 @@ export function createProblemReport(workshop: Workshop, say: (text: string) => v
         if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
     });
 
-    const describePage = (): WorkshopReport['client'] => ({
+    const describePage = (): PageReport<Entry>['client'] => ({
         url: cut(window.location.href),
         window: `${window.innerWidth}x${window.innerHeight}`,
         pixelRatio: window.devicePixelRatio,
@@ -32,13 +41,13 @@ export function createProblemReport(workshop: Workshop, say: (text: string) => v
         })),
     });
 
-    const open = (report: Promise<Omit<WorkshopReport, 'note'>>, typed?: string) => {
+    const open = (report: Promise<Omit<PageReport<Entry>, 'note'>>, typed?: string) => {
         focused = document.activeElement;
         const send = async (note: string) => {
             isSending = true;
             say('Sending the report');
             try {
-                const { name } = await workshop.ask({ type: 'report', note, ...(await report) });
+                const { name } = await sendReport({ note, ...(await report) });
                 if (name === null) throw new Error('The server couldn’t write the files');
                 say(`Report saved: ${name}`);
             } catch (error) {
@@ -64,7 +73,7 @@ export function createProblemReport(workshop: Workshop, say: (text: string) => v
         start(): void {
             if (box.isOpen || isSending) return;
             const client = describePage();
-            const draft = workshop.draft.list();
+            const draft = listDraft();
             const report = capturePage((element) => element.id === 'report').then(
                 (image) => ({ image, client, draft }),
                 (error: unknown) => {

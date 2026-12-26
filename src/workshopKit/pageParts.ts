@@ -1,4 +1,4 @@
-// Small helpers for the page of the workshop.
+// Small helpers for the pages of the workshops.
 
 /** A part of the page that shows something which can change. */
 export interface Part {
@@ -7,7 +7,7 @@ export interface Part {
     refresh(): void;
 }
 
-type Child = Node | string | undefined | false;
+export type Child = Node | string | undefined | false;
 
 type Props<Tag extends keyof HTMLElementTagNameMap> = Partial<
     Omit<HTMLElementTagNameMap[Tag], 'dataset' | 'style' | 'attributes'>
@@ -46,13 +46,20 @@ export function fill(host: HTMLElement, ...children: readonly Child[]): void {
     });
 }
 
+/** A button that does something, rather than send a form. */
+export const makeButton = (
+    text: Child,
+    onclick: () => void,
+    props: Props<'button'> = {},
+): HTMLButtonElement => make('button', { type: 'button', onclick, ...props }, text);
+
 /** Buttons of which one is chosen, or as many as `isChosen` says. */
 export const makeChoices = <Value extends string | number>(
     label: string,
     values: readonly Value[],
     isChosen: (value: Value) => boolean,
     onChoose: (value: Value) => void,
-    toText: (value: Value) => string = String,
+    toText: (value: Value) => string | Node = String,
 ): HTMLElement =>
     make(
         'div',
@@ -74,3 +81,7 @@ export const makeChoices = <Value extends string | number>(
 /** Whether someone types into it. */
 export const isField = (target: EventTarget | null): target is HTMLElement =>
     target instanceof HTMLElement && target.matches('input:not([type=checkbox]), textarea, select');
+
+/** Whether it takes back by itself what is typed there. Sliders and lists to choose from don't. */
+export const isTypedIn = (target: EventTarget | null): boolean =>
+    isField(target) && !target.matches('[type=range], select');

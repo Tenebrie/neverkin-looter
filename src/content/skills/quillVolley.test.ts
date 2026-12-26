@@ -5,7 +5,7 @@ import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content as game } from '../gameContent.ts';
 import { toRadians } from '../defineSkill.ts';
-import { EFFECT_SECONDS } from '../../client/render/renderer.ts';
+import { EFFECT_SECONDS, QUILL_SPINES } from '../../client/render/renderer.ts';
 import { FLIGHT } from '../quillFlight.ts';
 import { quillShot } from './quillShot.ts';
 import { quillVolley } from './quillVolley.ts';
@@ -115,5 +115,6 @@ it('comes one behind the other from a common quill rat, and a step aside avoids 
 
 it('flies as long as it is drawn', () => {
     expect(EFFECT_SECONDS.quills).toBeCloseTo(FLIGHT);
+    expect(quillVolley.values?.spines).toBe(QUILL_SPINES);
     expect(EFFECT_SECONDS.quillShot).toBeCloseTo(FLIGHT + (quillShot.values?.apart ?? 0));
 });

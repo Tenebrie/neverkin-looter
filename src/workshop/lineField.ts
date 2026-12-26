@@ -7,7 +7,7 @@ import {
     readTemplate,
     writeNumber,
 } from '../net/lineTemplate.ts';
-import { fill, make, makeChoices } from './pageParts.ts';
+import { fill, make, makeChoices } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { addKeyword } from './workshopState.ts';
 

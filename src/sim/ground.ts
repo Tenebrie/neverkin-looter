@@ -3,9 +3,11 @@ import { getActorDefOfKind } from './content.ts';
 import type { Deck, Decks } from './decks.ts';
 import { createDecks } from './decks.ts';
 import type { Dungeon } from './dungeon.ts';
-import { isInside, isOpen } from './dungeon.ts';
+import { isGround, isInside, isOpen } from './dungeon.ts';
 import type { EntityDef, Prop, PropDef } from './entities.ts';
 import { getScale, getTurn } from './entities.ts';
+import type { Shape } from './linesOfSight.ts';
+import { findShapeEntry, findWallEntry } from './linesOfSight.ts';
 import type { Outline } from './rectangles.ts';
 import { toLocal, toOutline } from './rectangles.ts';
 import type { Rift } from './rift.ts';
@@ -38,18 +40,25 @@ export interface Ground {
     findSpot(position: Vec2, radius: number): Vec2;
     /** Whether nobody gets over what is here, however they leap: water, a wall, or something tall. */
     stopsLeaps(position: Vec2): boolean;
+    /** Whether this is inside a wall or something tall, which stops attacks. */
+    isWalled(position: Vec2): boolean;
+    /**
+     * Where something ends that flies straight from one place to another: there, or just before the first wall
+     * or tall thing on its way. The very same object if nothing is in the way.
+     */
+    findStop(from: Vec2, to: Vec2): Vec2;
+    /**
+     * Whether no wall and nothing tall is between a place and someone of this radius. A part of them is
+     * enough, such as of someone half behind a corner.
+     */
+    sees(from: Vec2, position: Vec2, radius: number): boolean;
     /** See `World.handling`. */
     readonly handling?: Handling | undefined;
     /** Undefined if there is no way, or it is very long. */
     route(from: Vec2, to: Vec2, radius: number): Route | undefined;
 }
 
-/** Round, or a rectangle. */
-interface Solid {
-    position: Readonly<Vec2>;
-    /** Of a rectangle, how far its corners are from its middle. */
-    radius: number;
-    outline?: Outline;
+interface Solid extends Shape {
     /** See `PropDef.isTall`. */
     isTall?: boolean | undefined;
 }
@@ -77,6 +86,10 @@ const TOUCH = 1e-3;
 const SPOT_REACH = 12;
 const SPOT_STEP = 0.25;
 const SPOT_DIRECTIONS = 24;
+/** How far before a wall something ends that flies into it, so that it isn't inside. */
+const WALL_GAP = 0.05;
+/** The part of someone's radius that has to stick out for them to be seen. Less than all, as bodies touch walls. */
+const SEEN_EDGE = 0.9;
 
 function push(body: { position: Vec2; velocity: Vec2 }, x: number, y: number, amount: number) {
     const { position, velocity } = body;
@@ -171,6 +184,20 @@ export function createGround(
     const entitySolids = solidsOf(content.entities, plainEntities);
     const roomSolids = [...solidsOf(content.props, room.props), ...entitySolids, ...fixedActors];
     const dungeonSolids = [...solidsOf(content.props, rift?.props), ...entitySolids];
+    const [roomBlocks, dungeonBlocks] = [roomSolids, dungeonSolids].map((solids) =>
+        solids.filter(({ isTall }) => isTall),
+    ) as [Solid[], Solid[]];
+
+    /** How far along a straight way the first wall or tall thing is, as a share of it. */
+    const findBlock = (from: Vec2, to: Vec2): number | undefined => {
+        const isInDungeon = maze && dungeon && isInside(dungeon, from);
+        let first = isInDungeon ? maze.findWall(from, to) : undefined;
+        for (const solid of isInDungeon ? dungeonBlocks : roomBlocks) {
+            const entry = findShapeEntry(solid, from, to);
+            if (entry !== undefined && entry < (first ?? Infinity)) first = entry;
+        }
+        return first;
+    };
 
     /** Undefined for a body that doesn't touch it. */
     const findWayOut = (solid: Solid, position: Vec2, radius: number): WayOut | undefined => {
@@ -256,11 +283,34 @@ export function createGround(
         },
 
         stopsLeaps(position) {
-            const isInDungeon = dungeon !== undefined && isInside(dungeon, position);
-            if (isInDungeon ? maze?.isWall(position) : !ground.isOpen(position)) return true;
-            return (isInDungeon ? dungeonSolids : roomSolids).some(
-                (solid) => solid.isTall && findWayOut(solid, position, 0) !== undefined,
+            return (
+                ground.isWalled(position) || (ground.isTown(position) && !ground.isOpen(position))
             );
+        },
+
+        isWalled(position) {
+            const isInDungeon = dungeon !== undefined && isInside(dungeon, position);
+            if (isInDungeon && maze?.isWall(position)) return true;
+            return (isInDungeon ? dungeonBlocks : roomBlocks).some(
+                (solid) => findWayOut(solid, position, 0) !== undefined,
+            );
+        },
+
+        findStop(from, to) {
+            const share = findBlock(from, to);
+            if (share === undefined) return to;
+            const [x, y] = [to.x - from.x, to.y - from.y];
+            const part = Math.max(0, share - WALL_GAP / Math.max(WALL_GAP, Math.hypot(x, y)));
+            return { x: from.x + x * part, y: from.y + y * part };
+        },
+
+        sees(from, position, radius) {
+            if (findBlock(from, position) === undefined) return true;
+            const { direction } = straight(from, position);
+            return [-radius, radius].some((side) => {
+                const [x, y] = [-direction.y * side * SEEN_EDGE, direction.x * side * SEEN_EDGE];
+                return findBlock(from, { x: position.x + x, y: position.y + y }) === undefined;
+            });
         },
 
         handling,
@@ -342,6 +392,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     const columnOf = (x: number) => Math.floor((x - origin.x) / cell);
     const rowOf = (y: number) => Math.floor((y - origin.y) / cell);
     const at = (column: number, row: number) => rows[row]?.[column] ?? '#';
+    const isWall = (column: number, row: number) => !isGround(at(column, row));
     const isSolid = (column: number, row: number) => {
         const value = at(column, row);
         return value !== '.' && value !== 'o';
@@ -421,8 +472,11 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     };
 
     return {
-        /** Whether this is in a wall, rather than on the floor or in a pillar. */
-        isWall: ({ x, y }: Vec2): boolean => !'.o'.includes(at(columnOf(x), rowOf(y))),
+        /** Whether this is in a wall, rather than on the floor or in something that stands there. */
+        isWall: ({ x, y }: Vec2): boolean => isWall(columnOf(x), rowOf(y)),
+
+        /** See `findWallEntry`. What stands on the floor is no wall: a prop with `isTall` says so itself. */
+        findWall: (from: Vec2, to: Vec2) => findWallEntry({ origin, cell }, isWall, from, to),
 
         pushFromWalls(body: { position: Vec2; velocity: Vec2 }, radius: number): void {
             const { position } = body;

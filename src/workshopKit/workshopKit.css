@@ -1,0 +1,484 @@
+/*
+ * How every workshop looks: its colours and sizes, plain elements, and the parts that this folder makes. Each page lays the
+ * game's styles under these, in a layer, for its fonts. Nothing here changes size when the pointer is on it, or when
+ * something is chosen or edited.
+ */
+:root {
+    --cursor: default;
+    --cursor-hand: pointer;
+    --cursor-press: pointer;
+
+    /* Text, from the most to the least of it. */
+    --bright: #f4f5fa;
+    --ink: #d5d8e4;
+    --quiet: #8d93a8;
+    --faint: #666c82;
+    --disabled: #5b6074;
+
+    /* Surfaces, from the back to the front, and what is around them. */
+    --field: #0c0e15;
+    --ground: #11131b;
+    --raised: #181b26;
+    --chosen: #22304f;
+    --line: #262a38;
+    --line-hover: #4a5068;
+
+    /* What stands out: what is chosen, what was changed, and what is wrong. */
+    --accent: #8fb0ff;
+    --edited: #ffc46b;
+    --bad: #ff8f8f;
+
+    --text: 14px;
+    --text-small: 13px;
+    --text-title: 16px;
+    --text-heading: 22px;
+
+    --gap-small: 4px;
+    --gap: 8px;
+    --gap-large: 16px;
+    --corner: 4px;
+    --corner-large: 6px;
+    --top: 44px;
+    color-scheme: dark;
+}
+
+html,
+body {
+    height: 100%;
+    background: var(--ground);
+    cursor: default;
+}
+
+body {
+    display: grid;
+    grid-template-rows: var(--top) minmax(0, 1fr);
+    margin: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font:
+        var(--text) / 1.45 'Source Sans 3',
+        system-ui,
+        sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
+    user-select: text;
+}
+
+/* Plain elements. */
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+h1 {
+    color: var(--bright);
+    font-size: var(--text-heading);
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+h2 {
+    display: flex;
+    gap: var(--gap);
+    align-items: baseline;
+    color: var(--quiet);
+    font-size: var(--text-small);
+    font-weight: 600;
+}
+
+section {
+    margin-top: 20px;
+}
+
+section > h2 {
+    margin-bottom: 6px;
+    color: var(--bright);
+    font-size: var(--text);
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a:hover {
+    color: var(--bright);
+}
+
+:is(a, button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+}
+
+code {
+    color: var(--quiet);
+    font:
+        var(--text-small) ui-monospace,
+        monospace;
+}
+
+/* A key to press. */
+kbd {
+    color: var(--quiet);
+    font: inherit;
+    font-size: var(--text-small);
+}
+
+button,
+input,
+textarea,
+select {
+    box-sizing: border-box;
+    border: 1px solid var(--line);
+    border-radius: var(--corner);
+    background: var(--field);
+    color: var(--ink);
+    font: inherit;
+}
+
+button {
+    padding: 2px 10px;
+    background: var(--raised);
+    cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    color: var(--bright);
+}
+
+:is(button, input, select):disabled {
+    color: var(--disabled);
+    cursor: default;
+}
+
+button.quiet {
+    border-color: transparent;
+    background: none;
+    color: var(--quiet);
+    padding: 0 6px;
+}
+
+button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--chosen);
+    color: var(--bright);
+}
+
+input,
+textarea,
+select {
+    padding: 3px 8px;
+}
+
+textarea {
+    display: block;
+    resize: vertical;
+}
+
+input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    margin: 4px 0;
+    accent-color: var(--accent);
+}
+
+::placeholder {
+    color: var(--faint);
+}
+
+table {
+    border-collapse: collapse;
+}
+
+th {
+    font-weight: inherit;
+    text-align: left;
+}
+
+.number {
+    text-align: right;
+}
+
+.about,
+.help,
+.empty,
+.caption {
+    color: var(--quiet);
+    font-size: var(--text-small);
+    font-weight: 400;
+}
+
+.help {
+    max-width: 70em;
+}
+
+/* Along the top, see `topBar.ts`. */
+
+.top {
+    display: flex;
+    gap: 28px;
+    align-items: center;
+    padding: 0 var(--gap-large);
+    border-bottom: 1px solid var(--line);
+}
+
+/* Its name stands where it would without a button around it. */
+.top > .workshops {
+    margin: 0 -23px 0 -9px;
+    padding: 2px 22px 2px 8px;
+    border-color: transparent;
+    background: none;
+    color: inherit;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.top > .workshops::after {
+    position: absolute;
+    margin-left: 5px;
+    color: var(--quiet);
+    content: '▾';
+}
+
+.top > .workshops:hover,
+.top > .workshops[aria-expanded='true'] {
+    background: var(--raised);
+}
+
+.workshop-menu {
+    inset: calc(var(--top) - 4px) auto auto 7px;
+    min-width: 168px;
+    margin: 0;
+    padding: var(--gap-small);
+    border: 1px solid var(--line-hover);
+    border-radius: var(--corner-large);
+    background: var(--raised);
+    box-shadow: 0 6px 20px rgb(0 0 0 / 50%);
+    color: var(--ink);
+}
+
+.workshop-menu a {
+    display: block;
+    padding: 4px 10px;
+    border-radius: var(--corner);
+}
+
+.workshop-menu a:hover {
+    background: var(--line);
+}
+
+.workshop-menu a[aria-current] {
+    background: var(--chosen);
+    color: var(--bright);
+}
+
+.tabs {
+    display: flex;
+    height: 100%;
+}
+
+.tabs a {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    padding: 0 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--quiet);
+}
+
+.tabs a:hover {
+    color: var(--bright);
+}
+
+.tabs a[aria-current] {
+    border-color: var(--accent);
+    color: var(--bright);
+}
+
+/* Wide enough for two digits from the start, so that the tabs stay where they are. */
+.tabs .count {
+    min-width: 1.2em;
+    margin-right: -6px;
+    font-size: var(--text-small);
+}
+
+.said {
+    margin-left: auto;
+    color: var(--quiet);
+    font-size: var(--text-small);
+}
+
+.steps {
+    display: flex;
+    gap: var(--gap-small);
+    margin-left: -12px;
+}
+
+.steps button:last-child:not(:nth-child(2)) {
+    margin-left: var(--gap);
+}
+
+/* Below that. */
+
+.view,
+.view > * {
+    height: 100%;
+    min-height: 0;
+}
+
+.view > main {
+    box-sizing: border-box;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    padding: var(--gap-large) 20px 40px;
+}
+
+/* A column of the page beside others, and a row of controls at its top. */
+
+.panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.panel + .panel {
+    border-left: 1px solid var(--line);
+}
+
+/* A second line where there is no room for all of it. */
+.bar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--gap-small) var(--gap);
+    align-items: center;
+    box-sizing: border-box;
+    min-height: var(--top);
+    padding: 7px var(--gap-large);
+}
+
+/* What is chosen and typed, see `fields.ts`. */
+
+.choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-small);
+}
+
+.labelled {
+    display: flex;
+    gap: var(--gap);
+    align-items: center;
+    color: var(--quiet);
+    font-size: var(--text-small);
+    white-space: nowrap;
+}
+
+.labelled > * {
+    font-size: var(--text);
+}
+
+.labelled[data-label='above'] {
+    display: grid;
+    gap: 3px;
+    align-content: start;
+}
+
+/* A box over the page, see `box.ts`. */
+
+.box {
+    box-sizing: border-box;
+    width: min(760px, 90vw);
+    max-height: 84vh;
+    padding: var(--gap-large) 20px 20px;
+    border: 1px solid var(--line-hover);
+    border-radius: var(--corner-large);
+    background: var(--ground);
+    color: var(--ink);
+}
+
+.box::backdrop {
+    background: rgb(5 6 10 / 60%);
+}
+
+.box > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 12px;
+}
+
+.box > header h2 {
+    color: var(--bright);
+    font-size: var(--text-title);
+}
+
+/* What is sent, with what it is about, see `sendForm.ts` and `changeRow.ts`. */
+
+.send {
+    display: grid;
+    grid-template-columns: minmax(0, 720px) auto minmax(0, 1fr);
+    gap: 12px;
+    align-items: end;
+}
+
+.answer {
+    min-height: 1.45em;
+}
+
+/* Below, as there is no room for it beside the button. */
+.box .send {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.box .answer {
+    grid-column: 1 / -1;
+}
+
+.change {
+    display: grid;
+    grid-template-columns: 220px 180px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: baseline;
+    padding: 5px 0;
+    border-top: 1px solid var(--line);
+}
+
+.box .change {
+    grid-template-columns: 150px 130px minmax(0, 1fr) auto;
+}
+
+.change:hover {
+    background: var(--raised);
+}
+
+.change .title {
+    color: var(--quiet);
+    overflow-wrap: anywhere;
+}
+
+.change .texts {
+    display: grid;
+    gap: 2px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.change del {
+    color: var(--quiet);
+}
+
+.change ins {
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.change em {
+    color: var(--edited);
+    font-size: var(--text-small);
+    font-style: normal;
+}

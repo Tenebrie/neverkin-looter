@@ -15,6 +15,7 @@ import { refresh } from './actorFields.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import type { Ground } from './ground.ts';
 import type { Healing, Mending } from './healing.ts';
 import { amountOf } from './healing.ts';
 import { defend, passDefences } from './defences.ts';
@@ -59,7 +60,7 @@ export interface Attack {
     types?: DamageMix;
     /** Already included in the amount. Its `boost` may decide it instead. */
     critical?: boolean;
-    /** Only lands if the target touches this. Without it, it always lands. */
+    /** Only lands if the target touches this, and its middle sees them, see `isWithin`. Without it, it always lands. */
     area?: Area;
     /** Leaves no effects of its types behind, such as a strike that an effect set off itself. */
     quiet?: boolean;
@@ -179,6 +180,17 @@ function addDamage(
 }
 
 /**
+ * Whether an attack on an area gets to someone who stands there: they touch it, and no wall is between them and
+ * its middle. The server and every client go by this.
+ */
+export const isWithin = (
+    ground: Pick<Ground, 'sees'>,
+    area: Area,
+    position: Vec2,
+    radius: number,
+): boolean => touches(area, position, radius) && ground.sees(area.position, position, radius);
+
+/**
  * Deals damage. Players decide for themselves whether an attack touched them, because they saw it
  * land later than the server did. So attacks on them wait for a verdict.
  */
@@ -199,6 +211,8 @@ export function createCombat(
         onPushed,
         onDisagreement,
     }: CombatHost,
+    /** Says where walls are now, which stop attacks. */
+    groundOf: (world: World) => Ground,
 ) {
     const judges = new Set<number>();
     const trust = createTrust();
@@ -305,14 +319,17 @@ export function createCombat(
         for (const { onResult } of theirs) onResult(MISS);
     };
 
-    /** Whether a target touches an area, where its attacker sees it. */
-    const isTouching = (area: Area, target: Actor, attacker: number) =>
-        !isEvading(content, target) &&
-        touches(area, sight.positionOf(target, attacker), radiusOf(target));
+    /** Whether an attack on an area gets to someone, where its attacker sees them. */
+    const isReached = (area: Area, target: Actor, attacker: number) =>
+        isWithin(groundOf(world), area, sight.positionOf(target, attacker), radiusOf(target));
+    const isHittable = (area: Area, target: Actor, attacker: number) =>
+        !isEvading(content, target) && isReached(area, target, attacker);
 
     const decide = ({ attack, area, hitId, onResult }: Pending, position: Vec2) => {
         const { target } = attack;
-        const landed = !isEvading(content, target) && touches(area, position, radiusOf(target));
+        const landed =
+            !isEvading(content, target) &&
+            isWithin(groundOf(world), area, position, radiusOf(target));
         onResult(landed ? apply(attack, hitId) : MISS);
     };
 
@@ -341,10 +358,22 @@ export function createCombat(
             trust.recover();
         },
 
-        /** Opponents touching the area, and players close enough that they might be. */
+        /** See `Ground.findStop`. */
+        findStop: (from: Vec2, to: Vec2) => groundOf(world).findStop(from, to),
+        /** See `Ground.isWalled`. */
+        isWalled: (position: Vec2) => groundOf(world).isWalled(position),
+        /** Whether no wall is between a place and someone, where a viewer sees them, or else where they are. */
+        sees: (from: Vec2, actor: Actor, viewer = actor.id) =>
+            groundOf(world).sees(from, sight.positionOf(actor, viewer), radiusOf(actor)),
+        /** See `Ground.sees`. */
+        hasSight: (from: Vec2, position: Vec2, radius: number) =>
+            groundOf(world).sees(from, position, radius),
+        isReached,
+
+        /** Opponents that an attack on the area gets to, and players close enough that it might. */
         targetsIn(user: Actor, area: Area): Actor[] {
             return findOpponents(world, content, user).filter((target) => {
-                if (!judges.has(target.id)) return isTouching(area, target, user.id);
+                if (!judges.has(target.id)) return isHittable(area, target, user.id);
                 const { moveSpeed } = getActorDef(content, target);
                 const reach =
                     moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
@@ -353,10 +382,15 @@ export function createCombat(
             });
         },
 
-        /** Opponents touching the area where the user sees them, players too. */
+        /**
+         * Opponents touching the area where the user sees them, players too, and whatever is in between: for
+         * what goes on to ask how it gets to them.
+         */
         touchedBy: (user: Actor, area: Area): Actor[] =>
-            findOpponents(world, content, user).filter((target) =>
-                isTouching(area, target, user.id),
+            findOpponents(world, content, user).filter(
+                (target) =>
+                    !isEvading(content, target) &&
+                    touches(area, sight.positionOf(target, user.id), radiusOf(target)),
             ),
 
         /** Returns the result, or undefined if it has to wait. It then goes to `onResult`. */
@@ -365,7 +399,7 @@ export function createCombat(
             if (target.health <= 0 || !world.actors.includes(target)) return MISS;
             if (!area) return apply(attack);
             if (!judges.has(target.id)) {
-                return isTouching(area, target, source) ? apply(attack) : MISS;
+                return isHittable(area, target, source) ? apply(attack) : MISS;
             }
             const hitId = nextHitId++;
             const expiresAt = world.tick + toTicks(VERDICT_SECONDS);

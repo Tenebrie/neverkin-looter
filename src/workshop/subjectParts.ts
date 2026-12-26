@@ -2,8 +2,8 @@ import { createWornPicture } from '../client/itemIcon.ts';
 import type { NoteSubject, Subject } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { getChangeKey } from './draft.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findAdded, getName, isRemoved, listAbout } from './workshopState.ts';
 

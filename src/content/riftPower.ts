@@ -1,5 +1,6 @@
 import type { BuffDef, SkillContext } from '../sim/api.ts';
 import { getPowerFactor } from '../sim/api.ts';
+import { places } from './allPlaces.ts';
 import { isAnyoneNew } from './riftCasts.ts';
 
 /** What one more level multiplies by, so that stacks compound along the curve. */
@@ -24,5 +25,7 @@ export function describeRiftPower(level: number): string {
     if (level === 1) return 'A few rats, and worse further in';
     const more = Math.round((getPowerFactor(level) - 1) * 100);
     const stronger = `${more}% stronger`;
-    return isAnyoneNew(level) ? `Something new, and ${stronger}` : `Monsters are ${stronger}`;
+    // Nobody knows which place it will be.
+    const isNew = Object.values(places).some(({ monsters }) => isAnyoneNew(monsters, level));
+    return isNew ? `Something new, and ${stronger}` : `Monsters are ${stronger}`;
 }

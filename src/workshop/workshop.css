@@ -1,238 +1,11 @@
 /*
- * The item workshop. The game's styles lie under these, in a layer, for its tooltips and the colours of
- * rarities. Nothing here changes size when the pointer is on it or when something is edited.
+ * What only the item workshop has. The rest is in `workshopKit.css`. The game's styles lie under both, in a layer, for its
+ * tooltips and the colours of rarities.
  */
 :root {
-    --cursor: default;
-    --cursor-hand: pointer;
-    --cursor-press: pointer;
-    --ink: #d5d8e4;
-    --quiet: #8d93a8;
-    --bright: #f4f5fa;
-    --line: #262a38;
-    --ground: #11131b;
-    --raised: #181b26;
-    --field: #0c0e15;
-    --accent: #8fb0ff;
-    --edited: #ffc46b;
-    --bad: #ff8f8f;
     --prefix: #a9c4ff;
     --suffix: #bdb4f5;
     --common: #d8d8e0;
-    color-scheme: dark;
-}
-
-html,
-body {
-    height: 100%;
-    background: var(--ground);
-    cursor: default;
-}
-
-body {
-    display: grid;
-    grid-template-rows: 44px minmax(0, 1fr);
-    margin: 0;
-    overflow: hidden;
-    color: var(--ink);
-    font:
-        14px/1.45 'Source Sans 3',
-        system-ui,
-        sans-serif;
-    font-variant-numeric: lining-nums tabular-nums;
-    user-select: text;
-}
-
-h1,
-h2,
-p {
-    margin: 0;
-}
-
-h1 {
-    color: var(--bright);
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1.2;
-}
-
-h2 {
-    display: flex;
-    gap: 8px;
-    align-items: baseline;
-    color: var(--quiet);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-a {
-    color: inherit;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-a:hover {
-    color: var(--bright);
-}
-
-:is(a, button, input, textarea, select):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
-}
-
-code {
-    color: var(--quiet);
-    font:
-        13px ui-monospace,
-        monospace;
-}
-
-button,
-input,
-textarea,
-select {
-    box-sizing: border-box;
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    background: var(--field);
-    color: var(--ink);
-    font: inherit;
-}
-
-button {
-    padding: 2px 10px;
-    background: var(--raised);
-    cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-    border-color: #4a5068;
-    color: var(--bright);
-}
-
-button:disabled {
-    color: #5b6074;
-    cursor: default;
-}
-
-button.quiet {
-    border-color: transparent;
-    background: none;
-    color: var(--quiet);
-    padding: 0 6px;
-}
-
-button[aria-pressed='true'] {
-    border-color: var(--accent);
-    background: #22304f;
-    color: var(--bright);
-}
-
-input,
-textarea,
-select {
-    padding: 3px 8px;
-}
-
-textarea {
-    display: block;
-    resize: vertical;
-}
-
-input[type='checkbox'] {
-    width: 16px;
-    height: 16px;
-    margin: 4px 0;
-    accent-color: var(--accent);
-}
-
-::placeholder {
-    color: #666c82;
-}
-
-table {
-    border-collapse: collapse;
-}
-
-th {
-    font-weight: inherit;
-    text-align: left;
-}
-
-.number {
-    text-align: right;
-}
-
-.about,
-.help,
-.empty,
-.caption {
-    color: var(--quiet);
-    font-size: 13px;
-    font-weight: 400;
-}
-
-.help {
-    max-width: 70em;
-}
-
-/* Along the top. */
-
-.top {
-    display: flex;
-    gap: 28px;
-    align-items: center;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--line);
-}
-
-.tabs {
-    display: flex;
-    height: 100%;
-}
-
-.tabs a {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    padding: 0 12px;
-    border-bottom: 2px solid transparent;
-    color: var(--quiet);
-}
-
-.tabs a:hover {
-    color: var(--bright);
-}
-
-.tabs a[aria-current] {
-    border-color: var(--accent);
-    color: var(--bright);
-}
-
-/* Wide enough for two digits from the start, so that the tabs stay where they are. */
-.tabs .count {
-    min-width: 1.2em;
-    margin-right: -6px;
-    font-size: 13px;
-}
-
-.said {
-    margin-left: auto;
-    color: var(--quiet);
-    font-size: 13px;
-}
-
-.view,
-.view > * {
-    height: 100%;
-    min-height: 0;
-}
-
-.view > main {
-    box-sizing: border-box;
-    overflow: auto;
-    scrollbar-gutter: stable;
-    padding: 16px 20px 40px;
 }
 
 /* A list on the left, what is open, and how it looks in the game. */
@@ -417,16 +190,6 @@ th {
     color: var(--bad);
 }
 
-section {
-    margin-top: 20px;
-}
-
-section > h2 {
-    margin-bottom: 6px;
-    color: var(--bright);
-    font-size: 14px;
-}
-
 /* A label, what is edited, and what it was before. */
 .field {
     display: grid;
@@ -529,12 +292,6 @@ section > h2 {
 .unknown-words button,
 .issues .fix {
     color: var(--accent);
-}
-
-.choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
 }
 
 .control.tags {
@@ -898,8 +655,7 @@ section > h2 {
     margin-left: -8px;
 }
 
-.issues .row:hover,
-.change:hover {
+.issues .row:hover {
     background: var(--raised);
 }
 
@@ -1029,53 +785,4 @@ section > h2 {
 
 .drawing[data-verdict='reject'] img {
     opacity: 0.3;
-}
-
-/* The draft. */
-
-.send {
-    display: grid;
-    grid-template-columns: minmax(0, 720px) auto minmax(0, 1fr);
-    gap: 12px;
-    align-items: end;
-}
-
-.answer {
-    min-height: 1.45em;
-}
-
-.change {
-    display: grid;
-    grid-template-columns: 220px 180px minmax(0, 1fr) auto;
-    gap: 14px;
-    align-items: baseline;
-    padding: 5px 0;
-    border-top: 1px solid var(--line);
-}
-
-.change .title {
-    color: var(--quiet);
-    overflow-wrap: anywhere;
-}
-
-.change .texts {
-    display: grid;
-    gap: 2px;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-.change del {
-    color: var(--quiet);
-}
-
-.change ins {
-    color: var(--ink);
-    text-decoration: none;
-}
-
-.change em {
-    color: var(--edited);
-    font-size: 13px;
-    font-style: normal;
 }

@@ -4,8 +4,8 @@ import type { AffixDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Named } from './catalogue.ts';
 import { createNoteField, createTextField } from './fieldEditors.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import { createHeading, makeSection } from './subjectParts.ts';
 import {
     describeWeaponTag,

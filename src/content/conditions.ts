@@ -20,7 +20,7 @@ const defineCondition = (
 });
 
 /** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
-const WITHERING = { share: 0.36, healing: 2 };
+const WITHERING = { share: 0.18, healing: 2 };
 
 /** How many spears fit into someone, and what each leaves of their speed. */
 const MOST_SPEARS = 5;

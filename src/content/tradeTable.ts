@@ -103,11 +103,12 @@ export const tradeTable = {
                 'thermos',
             ),
             stock: null,
-            // For trying them out. They won't stay there.
+            // For trying them out. They won't stay there. What a rift drops sells for a few hundred early on, and for
+            // about a thousand at level 10.
             supplies: {
-                ...{ whiteThread: 10, blueThread: 10, yellowThread: 10, orangeThread: 10 },
-                ...{ windingKey: 10, mirroredWindingKey: 10, chaoticWindingKey: 10 },
-                ...{ snowGlobe: 10, spiritLevel: 10, elevatorButton: 10 },
+                ...{ windingKey: 40, mirroredWindingKey: 40, chaoticWindingKey: 60 },
+                ...{ whiteThread: 80, blueThread: 100, yellowThread: 150, orangeThread: 250 },
+                ...{ elevatorButton: 200, snowGlobe: 400, spiritLevel: 1000 },
             },
         },
     },

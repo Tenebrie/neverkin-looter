@@ -22,7 +22,7 @@ export const jumpingGrenade = definePlayerSkill({
     area: { range: 1, arc: toRadians(60) },
     values: {
         /** Of the first explosion. The second does twice as much, and so on. */
-        damage: 0.8,
+        damage: 0.4,
         landings: 3,
         maxThrow: 10,
         bounce: 3,

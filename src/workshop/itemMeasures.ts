@@ -65,7 +65,7 @@ export function measureItem(content: Content, kind: string): ItemMeasures {
  */
 const WORTH: Readonly<Record<Exclude<BaseStat, `${string}Resistance`>, number>> = {
     attackDamage: 19,
-    spellPower: 4,
+    spellPower: 2,
     armor: 4.4,
     health: 2,
     barrier: 2,

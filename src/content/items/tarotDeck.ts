@@ -26,5 +26,5 @@ export const tarotDeck = defineItem({
     },
     // There is still something left in the glass.
     weakType: 'static',
-    stats: { spellPower: 5 },
+    stats: { spellPower: 10 },
 });

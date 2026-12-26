@@ -9,6 +9,7 @@ import { makeLineChart } from '../charts/lineChart.ts';
 import type { Build } from '../expectedCurve.ts';
 import { BUILD_NAMES, BUILDS, getExpected, IDEAL_PLAYER } from '../expectedCurve.ts';
 import { getRiftsForLevel } from '../../content/levelPace.ts';
+import { powerWorth } from '../../content/powerWorth.ts';
 import type { GearAtLevel, GearStat } from '../measurements.ts';
 import type { NumbersView } from './sectionParts.ts';
 import { BUILD_COLORS, findPlayer, isShown } from './sectionParts.ts';
@@ -17,7 +18,8 @@ import { BUILD_COLORS, findPlayer, isShown } from './sectionParts.ts';
 const IDEALS: Partial<Record<GearStat, (build: Build, level: number) => number>> = {
     attackWithWeapon: (build, level) =>
         getExpected(IDEAL_PLAYER.power * BUILDS[build].attack, level),
-    spellPower: (build, level) => getExpected(IDEAL_PLAYER.power * BUILDS[build].spell, level),
+    spellPower: (build, level) =>
+        getExpected((IDEAL_PLAYER.power * BUILDS[build].spell) / powerWorth.spell, level),
     maxHealth: (_, level) => getExpected(IDEAL_PLAYER.health, level),
 };
 

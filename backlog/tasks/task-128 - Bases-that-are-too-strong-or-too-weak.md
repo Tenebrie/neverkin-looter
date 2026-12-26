@@ -23,8 +23,9 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 What the number workshop shows at level 10, see `docs/balance.md`:
 
-- **Needles and tarot decks:** done on the branch `level-six-bases`. The deck takes both hands, as the user asked, and a needle gives 2 spell power instead of 5. Both are now in the range of staffs and pikes.
-- **Clothes:** done on the same branch. A whole Bartender's outfit gives 8 attack damage and a Gala one 4 spell power, which are worth about the same.
+- **Needles and tarot decks:** done. The deck takes both hands, as the user asked, and a needle gives a fifth of the spell power it did. Both are now in the range of staffs.
+- **Spell power** comes in twice as many points, and skills take half the share of it (the user), so that a needle still shows 2.
+- **Clothes:** done on the same branch. A whole Bartender's outfit gives 8 attack damage and a Gala one 8 spell power, which are worth about the same.
 - **Rapiers:** done on the same branch. One alone was 20% behind two sabres and is within 5% now.
 - **The Boathook Pike** isn't too strong. It only looked so next to swords used with Pinning Spear, which doesn't grow with attack damage without a spear.
 - **Open:** a Sentinel with attack damage deals about twice as much as one with spell power at level 10, see `docs/balance.md`.

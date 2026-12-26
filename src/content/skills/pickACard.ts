@@ -32,7 +32,7 @@ export const pickACard = definePlayerSkill({
     recovery: 0.36,
     moveFactor: CAST_PACE,
     area: { range: 9.5, arc: APART * 2 },
-    values: { damage: 0.5, tower: 0.2, radius: 1.5, width: 0.35 },
+    values: { damage: 0.25, tower: 0.1, radius: 1.5, width: 0.35 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, tower, radius, width } = ctx.values;

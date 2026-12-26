@@ -9,7 +9,7 @@ const STRIKES = 2;
 export const STRIKE = {
     damage: 0.45,
     sap: 5,
-    adds: { damage: { spell: 0.3 }, sap: { spell: 0.012 } },
+    adds: { damage: { spell: 0.15 }, sap: { spell: 0.006 } },
 } as const;
 /** What the third one deals and brings. */
 export const FINISH = { damage: 0.8, sap: 10 } as const;

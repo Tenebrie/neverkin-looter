@@ -79,7 +79,7 @@ const modifiers = {
         vfx: { mark: 'static' },
         casts: { skill: 'stormStrikes', every: 2.6 },
         // What its static builds up on players, and what the lightning then deals.
-        stats: { attackDamage: 10, spellPower: 8 },
+        stats: { attackDamage: 10, spellPower: 16 },
     },
     warding: {
         name: 'Warding',

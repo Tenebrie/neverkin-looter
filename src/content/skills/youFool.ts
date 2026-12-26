@@ -21,7 +21,7 @@ export const youFool = definePlayerSkill({
 
     // Whoever stands there to be hit wears what grows with this.
     scales: { damage: 'attack' },
-    adds: { damage: { spell: 0.6 } },
+    adds: { damage: { spell: 0.3 } },
     windup: 0,
     recovery: 0.16,
     cooldown: { seconds: 5, charges: CHARGES },

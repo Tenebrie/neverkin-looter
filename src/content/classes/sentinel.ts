@@ -12,7 +12,13 @@ export const sentinel = defineClass({
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     bodies: ['cervitaur', 'human'],
     wears: ['ashSpear'],
-    stats: { attackDamage: 5, spellPower: 5, criticalChance: 0.05, criticalDamage: 0.5, thorns: 4 },
+    stats: {
+        attackDamage: 5,
+        spellPower: 10,
+        criticalChance: 0.05,
+        criticalDamage: 0.5,
+        thorns: 4,
+    },
     skills: [
         'aerialSlam',
         'hindKick',

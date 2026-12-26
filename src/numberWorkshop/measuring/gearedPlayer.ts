@@ -8,7 +8,7 @@ import { getItemDef } from '../../sim/items.ts';
 import { getExperienceAt } from '../../sim/levels.ts';
 import { getSkillIn, hasWeapon } from '../../sim/skills.ts';
 import { getCriticalChance, getCriticalDamage, getPointShare } from '../../sim/statPoints.ts';
-import { getPower, getStats, getWeaponSpeed } from '../../sim/stats.ts';
+import { getPower, getPowerWorth, getStats, getWeaponSpeed } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { Build } from '../expectedCurve.ts';
 import { getExpected, IDEAL_MOB } from '../expectedCurve.ts';
@@ -40,7 +40,7 @@ export function rateGear(content: Content, actor: Actor, level: number, build: B
     const { attack, spell } = SKILLS[build];
     const damage =
         (attack && attack * getPower(content, actor, 'attack')) +
-        (spell && spell * getPower(content, actor, 'spell'));
+        (spell && spell * getPower(content, actor, 'spell') * getPowerWorth(content, 'spell'));
     const chance = Math.min(1, getCriticalChance(content, actor, stats));
     const offence =
         damage *

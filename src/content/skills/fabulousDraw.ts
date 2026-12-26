@@ -29,7 +29,7 @@ export const fabulousDraw = definePlayerSkill({
     recovery: 0.4,
     moveFactor: CAST_PACE,
     area: { range: 2.9, arc: toRadians(190) },
-    values: { damage: 0.55, tower: 0.2, radius: 2 },
+    values: { damage: 0.275, tower: 0.1, radius: 2 },
     async execute(ctx) {
         const { damage, tower, radius } = ctx.values;
         const card = getNextCard(ctx);

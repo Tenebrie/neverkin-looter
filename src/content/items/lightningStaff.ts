@@ -28,5 +28,5 @@ export const lightningStaff = defineItem({
     },
     types: { static: 0.5 },
     weakType: 'static',
-    stats: { spellPower: 8 },
+    stats: { spellPower: 16 },
 });

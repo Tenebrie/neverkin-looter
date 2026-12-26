@@ -2,7 +2,7 @@ import { defineMonsterSkill, toRadians } from '../defineSkill.ts';
 import { applyCard, CARD_BLAST, CARD_VARIANTS, CARDS, countStuck } from '../tarotCards.ts';
 
 /** A share of spell power. */
-export const VERDICT = { blast: 6.3 };
+export const VERDICT = { blast: 3.15 };
 export const VERDICT_THEME = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 };
 
 /** What goes off where someone is judged. Their buffs are its stacks, see `BuffDef.burstsInto`. */

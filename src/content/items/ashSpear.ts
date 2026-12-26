@@ -23,5 +23,5 @@ export const ashSpear = defineItem({
         speed: 0.95,
     },
     weakType: 'physical',
-    stats: { spellPower: 5 },
+    stats: { spellPower: 10 },
 });

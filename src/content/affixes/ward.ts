@@ -63,7 +63,7 @@ export const sharing = defineAffix({
 /** How far the force reaches, in world units. */
 const RETORT_RADIUS = 3;
 /** The share of spell power that it adds. */
-const RETORT_SPELL = 0.5;
+const RETORT_SPELL = 0.25;
 
 export const retorting = defineAffix({
     ...ward,

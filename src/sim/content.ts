@@ -90,6 +90,11 @@ export interface Content {
     damageTypes?: Readonly<
         Record<HarmfulType, DamageTypeDef> & Record<HealingType, HealingTypeDef>
     >;
+    /**
+     * What a point of each power is worth next to a point of attack damage, for those that come in more points.
+     * 1 for the others, see `getPowerWorth`.
+     */
+    powerWorth?: Readonly<Partial<Record<Power, number>>>;
     /** Words that tooltips explain and that no other definition owns, such as stats. */
     glossary?: Readonly<Record<string, GlossaryEntry>>;
     rift?: RiftDef;

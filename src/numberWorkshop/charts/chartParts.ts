@@ -1,4 +1,4 @@
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 
 // What the charts of the number workshop have in common.
 

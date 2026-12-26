@@ -1,7 +1,7 @@
 import type { Change } from '../net/workshopChanges.ts';
 import { toChange } from '../net/workshopChanges.ts';
-import type { UpgradeEntries } from './changeDraft.ts';
-import { createChangeDraft } from './changeDraft.ts';
+import type { UpgradeEntries } from '../workshopKit/changeDraft.ts';
+import { createChangeDraft } from '../workshopKit/changeDraft.ts';
 import { isSameValue } from './definitionFields.ts';
 import { getLineShape } from './lineWording.ts';
 

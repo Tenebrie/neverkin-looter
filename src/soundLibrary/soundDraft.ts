@@ -3,7 +3,7 @@ import { findCell, findStrikeCue } from '../client/sound/strikeCells.ts';
 import type { SoundChange, SoundSetting } from '../net/soundChanges.ts';
 import { toSoundChange } from '../net/soundChanges.ts';
 import type { StrikeMoment } from '../sim/strikes.ts';
-import { createChangeDraft } from '../workshop/changeDraft.ts';
+import { createChangeDraft } from '../workshopKit/changeDraft.ts';
 
 /** The cues of the game, or those with the draft applied, where cells may be new. */
 export type LibraryCues = Readonly<Record<string, CueDef>> & Readonly<Record<StrikeMoment, CueDef>>;

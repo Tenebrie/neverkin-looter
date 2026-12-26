@@ -7,8 +7,10 @@ import type { CueCall } from '../client/sound/voices.ts';
 import { createVoices } from '../client/sound/voices.ts';
 import type { SoundAnswers, SoundRequest } from '../net/soundChanges.ts';
 import { SOUNDS_PATH } from '../net/soundChanges.ts';
-import { isField, make } from '../workshop/pageParts.ts';
-import { createPageConnection } from '../workshop/workshopConnection.ts';
+import { createPageConnection } from '../workshopKit/pageConnection.ts';
+import { watchPageKeys } from '../workshopKit/pageKeys.ts';
+import { make } from '../workshopKit/pageParts.ts';
+import { createTopBar } from '../workshopKit/topBar.ts';
 import { createCueDetail } from './cueDetail.ts';
 import { createCueGrid } from './cueGrid.ts';
 import { createDraftChanges } from './draftChanges.ts';
@@ -16,7 +18,7 @@ import type { Library } from './libraryState.ts';
 import { createStepPlayer, FIGHT_SECONDS, planFight, planSituation } from './situations.ts';
 import type { LibraryCues } from './soundDraft.ts';
 import { applySoundChanges, createSoundDraft, findCue, STORED_AS } from './soundDraft.ts';
-import '../workshop/workshop.css';
+import '../workshopKit/workshopKit.css';
 import './soundLibrary.css';
 
 // The sound library: a page of its own to hear the sounds of the game in different situations, and to
@@ -26,12 +28,11 @@ import './soundLibrary.css';
 const base: LibraryCues = CUES;
 const page = createPageMixer();
 const ask = createPageConnection<SoundRequest, SoundAnswers>(SOUNDS_PATH);
-const said = make('p', { className: 'said', attributes: { 'aria-live': 'polite' } });
 const votes = createSoundVotes(localStorage, (sound, opinion) => {
     ask({ type: 'vote', sound, ...opinion })
-        .then(() => (said.textContent = `Kept what you think of ${sound}`))
+        .then(() => top.say(`Kept what you think of ${sound}`))
         .catch((error: unknown) => {
-            said.textContent = `Only this browser knows your vote: ${(error as Error).message}`;
+            top.say(`Only this browser knows your vote: ${(error as Error).message}`);
         });
 });
 
@@ -117,15 +118,15 @@ const changes = createDraftChanges(library, async (note, sent) => {
     if (name === null) throw new Error('The server couldn’t write the files');
     return name;
 });
-document.body.append(
-    make(
-        'header',
-        { className: 'top' },
-        make('strong', {}, 'Sound workshop'),
+const top = createTopBar({
+    workshop: 'sounds',
+    parts: [
         make('label', { className: 'in-fight' }, inFight, 'A fight in the background'),
         make('span', { className: 'about' }, `Volume ${page.getVolume('all')}, as in the game`),
-        said,
-    ),
+    ],
+});
+document.body.append(
+    top.element,
     make(
         'div',
         { className: 'view' },
@@ -147,14 +148,7 @@ window.addEventListener('hashchange', () => {
     draft.settle();
     refresh();
 });
-window.addEventListener('keydown', (event) => {
-    const isUndo = event.key === 'z' && (event.ctrlKey || event.metaKey) && !event.shiftKey;
-    // Sliders have nothing to take back by themselves.
-    const isTyping = isField(event.target) && !event.target.matches('[type=range], select');
-    if (!isUndo || isTyping) return;
-    event.preventDefault();
-    draft.undo();
-});
+watchPageKeys({ steps: draft });
 // Another tab of this page has the same draft, and the game the same votes.
 window.addEventListener('storage', ({ key }) => {
     if (key === STORED_AS) draft.reload();

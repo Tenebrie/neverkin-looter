@@ -1,8 +1,6 @@
+import { WORKSHOP_PAGES } from '../workshopPages.ts';
 import { openPage } from './openPage.ts';
 import { definePageCommand } from './pageCommand.ts';
-
-/** Where the number workshop is, a page of its own, see `src/numberWorkshop`. */
-const NUMBERS_ADDRESS = '/numbers';
 
 export const numberWorkshopCommand = definePageCommand({
     name: 'numberworkshop',
@@ -10,7 +8,7 @@ export const numberWorkshopCommand = definePageCommand({
     details: ['It shows what `npm run numbers` measured last, and changes nothing.'],
     examples: ['numberworkshop'],
     run() {
-        openPage(NUMBERS_ADDRESS);
+        openPage(WORKSHOP_PAGES.numbers.address);
         return 'Opened the number workshop in a new tab';
     },
 });

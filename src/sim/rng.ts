@@ -16,6 +16,11 @@ export function getNextFloat(rng: Rng): number {
     return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
 }
 
+/** A whole number from `low` to `high`, both included. */
+export function getRandomInt(rng: Rng, low: number, high: number): number {
+    return low + Math.floor(getNextFloat(rng) * (high - low + 1));
+}
+
 /**
  * A float in [0, 1) that looks random, but is always the same for the same whole numbers. Client and
  * server can both work it out, in any order.

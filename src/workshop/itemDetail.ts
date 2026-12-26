@@ -29,8 +29,8 @@ import {
     createTagsField,
 } from './fieldEditors.ts';
 import { readPlain } from './lineWording.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import { rollPreview } from './previewPane.ts';
 import type { ReachableAffix } from './reachableAffixes.ts';
 import { getReach } from './reachableAffixes.ts';

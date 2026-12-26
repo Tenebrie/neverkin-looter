@@ -112,11 +112,15 @@ async function play(inputs: (ActorInput['skill'] | undefined)[]) {
     const predicted: number[] = [];
     const isOurs = (event: SimEvent) =>
         event.type === 'hit' && event.source === hero.id && event.target === dummy.id;
-    const prediction = createSkillPrediction(content, (event) => {
-        if (isOurs(event) && event.type === 'hit') predicted.push(Math.round(event.amount));
-    });
-    const player = structuredClone(hero);
     const ground = createGroundSource(content)(world);
+    const prediction = createSkillPrediction(
+        content,
+        (event) => {
+            if (isOurs(event) && event.type === 'hit') predicted.push(Math.round(event.amount));
+        },
+        () => ground,
+    );
+    const player = structuredClone(hero);
     for (const skill of inputs) {
         const input: ActorInput = {
             move: { x: 0, y: 0 },

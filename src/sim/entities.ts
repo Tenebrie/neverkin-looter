@@ -174,7 +174,7 @@ export interface PropDef {
      * along x and y as the model was made. It follows the turn of the model and of the prop.
      */
     solid?: number | Readonly<{ width: number; depth: number }>;
-    /** Nobody can leap over its solid part, such as a wall. */
+    /** Nobody can leap over its solid part, and it stops attacks, such as a wall. */
     isTall?: boolean;
     /**
      * Drawn a little beside its place where its model would reach into the walls of a dungeon. Only

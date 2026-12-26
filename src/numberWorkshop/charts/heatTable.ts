@@ -1,4 +1,4 @@
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import { BAND } from '../expectedCurve.ts';
 import { formatTimes, makeFigure } from './chartParts.ts';
 

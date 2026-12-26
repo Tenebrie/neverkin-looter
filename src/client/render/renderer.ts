@@ -254,6 +254,31 @@ export const EFFECT_SECONDS = {
 
 export type EffectStyle = keyof typeof EFFECT_SECONDS;
 
+/** As many as `quillVolley` shoots. */
+export const QUILL_SPINES = 5;
+
+/** How something flies that a wall stops: from where it is used straight to the end of its radius. */
+export interface Flight {
+    /** The part of its time that it takes to get there. */
+    takes: number;
+    /** How many fly side by side, over its arc. */
+    abreast?: number;
+    /** The parts of its time at which one sets off. */
+    starts?: readonly number[];
+}
+
+const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
+
+/** The effects that fly. Those that are there at once only get shorter. */
+export const EFFECT_FLIGHTS: Partial<Record<EffectStyle, Flight | 'atOnce'>> = {
+    thorn: { takes: 1 },
+    thrownCard: { takes: 1 },
+    spear: { takes: 0.8 },
+    needle: 'atOnce',
+    quills: { takes: 1, abreast: QUILL_SPINES },
+    quillShot: { takes: SPINE_TAKES, starts: [0, 1 - SPINE_TAKES] },
+};
+
 /** Something that happens over a moment. How it looks is up to the renderer. */
 export interface EffectView {
     /** The same from frame to frame, and never reused. */
@@ -272,6 +297,8 @@ export interface EffectView {
     follows?: number;
     /** The full angle, in radians. */
     arc: number;
+    /** How far each of those gets that fly side by side in it, from left to right, before a wall stops it. */
+    stops?: readonly number[];
     /** The part of its radius from which on it is at its strongest, if any is. */
     edge?: number;
     /** From 0 to 1. */

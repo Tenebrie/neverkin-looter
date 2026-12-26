@@ -1,5 +1,5 @@
 import { content } from '../../content/gameContent.ts';
-import { make } from '../../workshop/pageParts.ts';
+import { make } from '../../workshopKit/pageParts.ts';
 import { makeStackChart } from '../charts/barCharts.ts';
 import { formatTimes, makeFigure } from '../charts/chartParts.ts';
 import type { DamageGroup } from '../damageSources.ts';

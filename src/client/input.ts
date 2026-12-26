@@ -1,19 +1,21 @@
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import type { SkillBinding } from './bindings.ts';
 import { isPanelLike } from './elements.ts';
-import { INTERACT, INVENTORY, ITEM_NAMES, RECALL, REPORT, SKILLS, SLOTS } from './bindings.ts';
+import {
+    INTERACT,
+    INVENTORY,
+    ITEM_NAMES,
+    MOVE_KEYS,
+    RECALL,
+    REPORT,
+    SKILLS,
+    SLOTS,
+} from './bindings.ts';
 import { createSkillPresses } from './skillPresses.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
 
 const codesOf = ({ code, otherCodes = [] }: SkillBinding) => [code, ...otherCodes];
-
-const MOVE_KEYS: Readonly<Record<string, Vec2>> = {
-    KeyW: { x: 0, y: -1 },
-    KeyA: { x: -1, y: 0 },
-    KeyS: { x: 0, y: 1 },
-    KeyD: { x: 1, y: 0 },
-};
 
 /** Whether a key goes into a text box, such as the report's, rather than to the game. */
 export const isTyping = ({ target }: Event): boolean =>

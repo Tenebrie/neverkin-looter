@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { content } from '../content/gameContent.ts';
+import { generateRoomIn } from '../content/riftContent.ts';
 import { DEFAULT_PORT } from '../net/protocol.ts';
 import { SOUNDS_PATH } from '../net/soundChanges.ts';
 import { WORKSHOP_PATH } from '../net/workshopChanges.ts';
@@ -10,6 +11,7 @@ import { createBuildSwitch } from './buildSwitch.ts';
 import type { Game } from './game.ts';
 import { createGame } from './game.ts';
 import { createReportLog, loadReportedWorld } from './reportLog.ts';
+import { openRiftWorkshop } from './roomDoor.ts';
 import { createSaveFile } from './saveFile.ts';
 import { createSoundChangeLog } from './soundChangeLog.ts';
 import { createSoundDoor } from './soundDoor.ts';
@@ -114,7 +116,7 @@ function stop() {
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, stop);
 
 const running = await serve(game, host, port, stats);
-// The item workshop and the sound library are for whoever works on the game, as the terminal is.
+// The workshops are for whoever works on the game, as the terminal is.
 if (takesCommands) {
     running.open(
         WORKSHOP_PATH,
@@ -128,6 +130,13 @@ if (takesCommands) {
         SOUNDS_PATH,
         createSoundDoor(createSoundChangeLog('logs/sounds', getCommit), soundVotes),
     );
+    openRiftWorkshop(running, {
+        ...{ content, generateRoom: generateRoomIn, folder: 'logs/rooms', reports, getCommit },
+        ...{
+            game: playing,
+            monitor: { ...soundVotes, saveReport: reports.saveReport, record() {}, report() {} },
+        },
+    });
 }
 console.log(`Game server listening on ${host}:${running.port}`);
 if (load !== undefined) console.log(`Everyone who joins takes over a player from ${load}`);

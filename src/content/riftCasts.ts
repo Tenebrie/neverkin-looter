@@ -7,7 +7,7 @@ export type Monster = keyof typeof actors;
 /** Coming at you, shooting from a distance, or only helping others, and so never alone. */
 type Role = 'melee' | 'ranged' | 'support';
 
-interface Newcomer {
+export interface Newcomer {
     kind: Monster;
     /** How it fights. Every cast has someone who comes at you and someone who keeps away. */
     role: Role;
@@ -16,27 +16,10 @@ interface Newcomer {
 }
 
 /**
- * Who first shows up at each rift level: something new, and a variant of something known. They stay
- * from then on. Nobody new comes above the last of these, so far.
+ * Who first shows up at each rift level: something new, and a variant of something known. They stay from then on.
+ * Nobody new comes above the last of these.
  */
-const NEWCOMERS: readonly (readonly Newcomer[])[] = [
-    [
-        { kind: 'runt', role: 'melee', until: 1 },
-        { kind: 'quillRat', role: 'ranged' },
-    ],
-    // The runts have grown up, which is not a new kind to learn.
-    [
-        { kind: 'swarmRat', role: 'melee' },
-        { kind: 'grunt', role: 'melee' },
-        { kind: 'rimeling', role: 'melee' },
-    ],
-    [
-        { kind: 'spitter', role: 'ranged' },
-        { kind: 'emberSpitter', role: 'ranged' },
-    ],
-    [{ kind: 'brute', role: 'melee' }],
-    [{ kind: 'mender', role: 'support' }],
-];
+type Newcomers = readonly (readonly Newcomer[])[];
 
 /** How many kinds live in one rift, so that a fight stays readable. */
 const CAST_SIZE = 3;
@@ -61,14 +44,16 @@ function choose<T>(list: readonly T[], count: number): T[][] {
 }
 
 /** Whether someone shows up at this level who isn't in any rift below. */
-export const isAnyoneNew = (level: number): boolean => level <= NEWCOMERS.length;
+export const isAnyoneNew = (newcomers: Newcomers, level: number): boolean =>
+    level <= newcomers.length;
 
 /** Every cast that a rift of this level can have. Where someone is new, they are always among them. */
-export function getCasts(level: number): Cast[] {
-    const known = NEWCOMERS.slice(0, level)
+export function getCasts(newcomers: Newcomers, level: number): Cast[] {
+    const known = newcomers
+        .slice(0, level)
         .flat()
         .filter(({ until = Infinity }) => level <= until);
-    const latest = NEWCOMERS[level - 1];
+    const latest = newcomers[level - 1];
     return choose(known, Math.min(CAST_SIZE, known.length)).flatMap((chosen) => {
         const kindsOf = (wanted: Role) =>
             chosen.filter(({ role }) => role === wanted).map(({ kind }) => kind);
@@ -84,8 +69,8 @@ export function getCasts(level: number): Cast[] {
 }
 
 /** Who lives in a rift of this level this time. */
-export function rollCast(rng: Rng, level: number): Cast {
-    const casts = getCasts(level);
+export function rollCast(rng: Rng, newcomers: Newcomers, level: number): Cast {
+    const casts = getCasts(newcomers, level);
     if (!isFilled(casts)) throw new Error(`Nobody lives in a rift of level ${level}`);
     return pick(rng, casts);
 }

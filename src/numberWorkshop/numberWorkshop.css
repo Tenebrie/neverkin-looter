@@ -1,4 +1,4 @@
-/* What only the number workshop has. The rest is as in the item workshop, see `workshop.css`. */
+/* What only the number workshop has. The rest is in `workshopKit.css`. */
 
 :root {
     --magic: #7fa6ff;
@@ -9,11 +9,6 @@
 .filters {
     display: flex;
     gap: 20px;
-}
-
-.choices {
-    display: flex;
-    gap: 4px;
 }
 
 .sections,
@@ -185,6 +180,9 @@ h3 {
 }
 
 .numbers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
     margin-top: 8px;
     color: var(--quiet);
     font-size: 13px;

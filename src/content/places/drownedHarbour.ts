@@ -1,4 +1,6 @@
 import type { PropDef, TilesetDef } from '../../sim/api.ts';
+import { rooms } from '../allRooms.ts';
+import type { PlaceDef } from '../definePlace.ts';
 
 // The first memory of the Bloom, see docs/drownedHarbour.md: a harbour at night, decades under water.
 // Its pieces come from `npm run models:harbour`.
@@ -18,7 +20,7 @@ const lamp = (color: number, intensity: number) => ({
     light: { color, intensity, range: LAMP_RANGE },
 });
 
-/** What lies in corners. One can walk through it. */
+/** Clutter, mostly for corners. One can walk through it. */
 const corner = (file: string) => ({ avoidsWalls: true, model: kit(file) });
 
 /** Pillars are as wide as the pillars of a dungeon may be, whatever they look like. */
@@ -26,7 +28,7 @@ const PILLAR = 0.85;
 
 export const harbourProps = {
     craneLeg: { isTall: true, solid: PILLAR, model: kit('craneLeg') },
-    drumStack: { solid: PILLAR, model: kit('drumStack') },
+    drumStack: { isTall: true, solid: PILLAR, model: kit('drumStack') },
     mooringPost: { solid: PILLAR, model: kit('mooringPost') },
     /** Stand where the way to the boss goes on. */
     wayLamp: { model: lamp(0xffc930, 55) },
@@ -41,9 +43,11 @@ export const harbourProps = {
     cornerBuoys: corner('cornerBuoys'),
     cornerAnchor: corner('cornerAnchor'),
     cornerBoat: corner('cornerBoat'),
+    /** Fills a square of 4 m in a room. */
+    wreckedBoat: { model: { ...kit('cornerBoat'), scale: 1.8 } },
 } satisfies Record<string, PropDef>;
 
-export const drownedHarbour = {
+const tileset = {
     ambience: 'sunkenHarbour',
     walls: {
         pieces: [
@@ -78,3 +82,54 @@ export const drownedHarbour = {
         corners: ['cornerNets', 'cornerCrates', 'cornerBuoys', 'cornerAnchor', 'cornerBoat'],
     },
 } as const satisfies TilesetDef;
+
+/** One on every cell, too low to hide anyone. */
+const crates = (name: string, prop: keyof typeof harbourProps) => ({
+    ...{ name, columns: 2, rows: 1 },
+    piece: { prop, fills: 'cell', turn: 'mixed' } as const,
+});
+
+export const drownedHarbour = {
+    tileset,
+    rooms: [
+        { drawn: rooms.bentQuay, weight: 1 },
+        { drawn: rooms.quayCrossing, weight: 1 },
+        { drawn: rooms.warehouseRing, weight: 1 },
+        { drawn: rooms.longQuay, weight: 1 },
+        { drawn: rooms.boatSheds, weight: 1 },
+        { drawn: rooms.brokenWall, weight: 1 },
+        { drawn: rooms.cargoYard, weight: 1 },
+        { drawn: rooms.dryDock, weight: 1 },
+        { drawn: rooms.bigHubLikeHallway, weight: 1 },
+        { rolled: 'box', weight: 0.4 },
+        { rolled: 'round', weight: 0.2 },
+        { rolled: 'hall', weight: 0.2 },
+    ],
+    pieces: [
+        { name: 'Boat', columns: 2, rows: 2, piece: { prop: 'wreckedBoat', fills: 'block' } },
+        crates('Crates', 'cornerCrates'),
+        crates('Buoys', 'cornerBuoys'),
+        crates('Anchor', 'cornerAnchor'),
+        crates('Nets', 'cornerNets'),
+    ],
+    monsters: [
+        [
+            { kind: 'runt', role: 'melee', until: 1 },
+            { kind: 'quillRat', role: 'ranged' },
+        ],
+        // The runts have grown up, which is not a new kind to learn.
+        [
+            { kind: 'swarmRat', role: 'melee' },
+            { kind: 'grunt', role: 'melee' },
+            { kind: 'rimeling', role: 'melee' },
+        ],
+        [
+            { kind: 'spitter', role: 'ranged' },
+            { kind: 'emberSpitter', role: 'ranged' },
+        ],
+        [{ kind: 'brute', role: 'melee' }],
+        [{ kind: 'mender', role: 'support' }],
+    ],
+    boss: 'unhugged',
+    victory: 'The Unhugged has finally been hugged',
+} as const satisfies PlaceDef;

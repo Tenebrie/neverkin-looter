@@ -5,7 +5,7 @@ import { toVector } from './direction.ts';
 const STEP = 1 / 60;
 
 /**
- * Something that flies straight ahead of its user until it meets someone. Returns where it ended, and which
+ * Something that flies straight ahead of its user until it meets someone, or a wall. Returns where it ended, and which
  * opponent it met there, if any. Aimed at an ally, it ends at them. `seconds` is how long it would take to the end of the skill's range.
  */
 export async function flyToFirst(
@@ -24,13 +24,15 @@ export async function flyToFirst(
         const [target] = ctx.opponents(at, width, { from: from ?? at, hits });
         from = at;
         if (target || ctx.hasReachedAlly()) return { at, target };
+        const end = ctx.getEnd(at);
+        if (end !== at) return { at: end, target };
         await ctx.wait(STEP);
     }
     return { at: from ?? start, target: undefined };
 }
 
 /**
- * All of a skill's `shots` at once, each until it hits someone. Nobody is hit by more than one of them: whoever is
+ * All of a skill's `shots` at once, each until it hits someone or a wall. Nobody is hit by more than one of them: whoever is
  * so close that several touch them gets the one that goes straightest at them, and the others fly on past.
  */
 export async function flyAsFan(
@@ -75,6 +77,10 @@ export async function flyAsFan(
             flying = flying.filter((other) => other !== heading);
             void ctx.damage(target, damage, { direct: true });
         }
+        flying = flying.filter((heading) => {
+            const at = placeOn(heading, flown);
+            return ctx.getEnd(at) === at;
+        });
         if (flying.length === 0 || ctx.hasReachedAlly()) return;
         await ctx.wait(STEP);
     }

@@ -152,7 +152,30 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A rift rolls a small cast.** At most three kinds live in one, with someone who comes at you and
   someone who keeps away. Each rift level brings one new kind and one variant, which stay in the pool,
   except that the runts of level 1 grow up into swarms.
-  `riftCasts.ts` lists who comes when, and packs only draw from the cast.
+  The file of a place lists who comes when, and packs only draw from the cast.
+- **A place is one file,** in `src/content/places`: its look, rooms, monsters, boss and victory line. Nothing else
+  names a place. `Rift.tileset` keeps which one it is.
+- **Rooms are drawn as text,** one file each in `src/content/rooms`. `RoomPlan` in `src/sim/roomPlan.ts` says what each
+  character means. `parseRoom` there is the only way from a drawing to a room, and says what is wrong with one. What
+  can be derived is never written: the side of a door, or what a room is for. Rolled rooms are written as drawings too,
+  and turning one turns its text, so there is one kind of room. About a quarter are rolled, and they have doors on all sides.
+- **Doors decide how rooms are joined.** A rift is laid out on a coarse grid of places, and a room takes as many of them as
+  it has doors on its fullest sides, see `roomPlaces.ts`. So each door faces a place of its own and can lead to a neighbour
+  of its own. Doors on one side start a multiple of 4 cells apart, so that two doors of one room can meet two of another:
+  then both open, as two passages side by side. A door may be marked for the main path or for side paths only.
+- **The walk always knows a way to finish.** `roomWalk.ts` chooses rooms and places together, and only takes a room if the
+  rest is sure to fit: on to the right, where nothing is yet, through a room that also has space for a side room. So nothing is
+  ever tried again. It needs one room like that in every place, which `listMissingRooms` checks, and all others can have any doors.
+  Side rooms go to free doors, more likely to those of rooms that have many, and enough places for them are kept free on the way.
+- **Rooms never overlap, nor do passages.** In `roomSpacing.ts` columns and rows are as wide as their rooms need, and rooms move
+  only within theirs, towards their neighbours. Passages bend in the gaps between, which grow where several bend beside
+  each other.
+- **Loops skip fights, but never the boss.** Up to two passages without lamps join rooms that are 2 to 4 apart, where
+  there is a short way. They count as main path, so doors for side paths never become one.
+- **Layout, monsters and decoration have random numbers of their own.** Who lives in a rift is rolled before where, so
+  drawing a room anew changes nobody.
+- **Packs stand around the group spots of a room,** in reach of the middle in a straight line, so no corner splits one.
+  Whoever would live in a room without spots joins another, so quiet rooms take nothing away.
 - **Conditions belong to no skill.** Those such as Airborne and Slowed are buffs in `conditions.ts`, with
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
@@ -337,6 +360,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the practice friend. Whatever counts players, or rewards them, asks it.
 - **What hits on its way looks at all of it:** `ctx.opponents` takes where it last looked, so that nobody is
   skipped, however fast it is. A channel pays for all the time that passed.
+- **Walls stop attacks, and skills needn't think of it.** Everything that finds or hits someone in a place asks
+  `isWithin` or `sees` in `combat.ts`, on the server and on clients: they have to be touched, and seen from the
+  middle of the area, or from where a shot touches them. Any part of their body is enough. What a skill places
+  behind a wall ends up before it (`placeAt` in `abilities.ts`), so what is thrown bursts there. Dungeon walls and
+  props with `isTall` stop attacks, in the town as well, and what is low stops none. What needs no way there
+  isn't stopped: damage with `direct`, lasting damage, thorns, ties and buffs for friends.
+- **Clients work out for themselves where a shot ends,** from the walls that they know (`EFFECT_FLIGHTS` in
+  `renderer.ts` says what flies), so events needn't say it. An effect that flies has to be listed there.
 - **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
   that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
   own time.
@@ -476,6 +507,32 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **The page asks over plain http whether the server is there, and only then opens its WebSocket.** Firefox holds back
   each WebSocket after a failed one for longer than the last, so a tab that waited for two minutes came back
   half a minute late.
+- **Every workshop is made of the same kit,** `src/workshopKit`, which knows none of them. `workshopKit.css` has all colours
+  and sizes as custom properties, plain elements and the shared parts, and a workshop's own styles only what no other has. A
+  mockup of a workshop settles what is where, and never how it looks. Something moves into the kit once a second workshop needs
+  it. The list of workshops is `src/client/workshopPages.ts`, outside the kit, as the terminal needs it too and the game uses
+  nothing of the workshops.
+- **The rift workshop keeps floor cell by cell,** and things apart from it, in `drawing.ts`. Shapes and the brush only say
+  which cells to paint, so they need not be told apart later. Only `drawingPlan.ts` knows the characters of a
+  `RoomPlan`. Turning goes through the game's `turnRoom`, and what is wrong comes from `parseRoom`, so the page and the
+  game never disagree about a room.
+- **The rift workshop shows the game itself,** in a frame with a session storage of its own. The server gives each page a
+  private world, see `roomGame.ts`, with the content of the game but no town. It lasts as long as the page's connection
+  to `/rifts/control`, and is never saved. The room lies in a square as large as the whole drawing area, so nothing
+  in the world moves as the drawing grows, and whoever walks there stays where they are.
+- **Doors snap in the rift workshop,** and the walls show where to: in step with the other doors of that wall, or else to a grid of
+  the drawing area. Where nothing fits on that grid, any place will do, as only the distance between doors matters to a rift.
+  A door for the main path has the colour of its lamps and the sign of the boss, and one for side paths those of the chest.
+- **One function says where the drawing lies,** `placePlan` in `planView.ts`, for the picture and the pointer alike, so moving the
+  view can't make them disagree.
+- **Keys go to the window that they are for,** whichever of the page and the game in its frame has the focus, see `gameKeys.ts`.
+  Each only hears of its own, so one passes them on to the other.
+- **The server tells the rift workshop where the character is,** up to 20 times a second, over the connection that controls the
+  room. The page moves its marker with a CSS transition, so that nothing is painted while someone walks.
+- **Clutter in a drawn room is always there,** as someone put it there, while rolled rooms leave some of their corners empty.
+- **Rooms go back into the code by a script,** `npm run rooms:apply`, which only touches what is about them, so comments in
+  those files stay. It refuses all of what was sent if any of it has a problem, or the code has changed since.
+  `allRooms.ts` gives each room its name, whether or not a place has it.
 - **The server takes the workshop's connections only with `--terminal`,** as for debug commands, because
   they write files and are for whoever works on the game. It also refuses pages from another host than
   its own, because any website that is open in the browser could connect to a server on this computer.
@@ -601,9 +658,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
 - **Lamps show the way, for now.** Amber ones stand where the way to the boss goes on, blue ones at
   side rooms. Other lights in a rift must not look like either.
-- **How a rift looks is a tileset, which is data.** `src/content/tilesets` has one file per memory of the
-  Bloom: its walls and how likely each is, its ground, and which props stand around. Every client chooses
-  the walls itself, from the dungeon alone, and merges them area by area over several frames.
+- **How a rift looks is a tileset, which is data:** its walls and how likely each is, its ground, and which props
+  stand around. It is in the file of its place. Every client chooses the walls itself, from the dungeon alone, and
+  merges them area by area over several frames.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

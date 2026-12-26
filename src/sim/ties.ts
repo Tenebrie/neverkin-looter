@@ -282,14 +282,18 @@ export function createTies(
     };
 }
 
+/** Where on the straight way from one point to another it is closest to a third, as a share of the way. */
+export function getClosestPart(point: Vec2, from: Vec2, to: Vec2): number {
+    const [x, y] = [to.x - from.x, to.y - from.y];
+    const length = x * x + y * y;
+    if (length === 0) return 0;
+    return Math.min(1, Math.max(0, ((point.x - from.x) * x + (point.y - from.y) * y) / length));
+}
+
 /** From a point to the closest one on the straight line between two others. */
 export function distanceToLine(point: Vec2, from: Vec2, to: Vec2): number {
     const [x, y] = [to.x - from.x, to.y - from.y];
-    const length = x * x + y * y;
-    const part =
-        length > 0
-            ? Math.min(1, Math.max(0, ((point.x - from.x) * x + (point.y - from.y) * y) / length))
-            : 0;
+    const part = getClosestPart(point, from, to);
     return Math.hypot(point.x - from.x - x * part, point.y - from.y - y * part);
 }
 

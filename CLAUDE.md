@@ -20,7 +20,11 @@ What each is for. Its options are in the comment at the top of its script, which
 - `itemworkshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
   affixes, tags and keywords. F8 works there too, and its reports have the draft instead of a world.
 - `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing and adjusting every sound.
-- Neither workshop changes source files. What the user sends becomes a folder in `logs/workshop/` or
+- `riftworkshop` in the game's terminal, or `/rifts`: the rift workshop, for drawing rooms, and walking and fighting in
+  them beside the drawing. What the user sends becomes a folder in `logs/rooms/`. Apply it with
+  `npm run rooms:apply -- <folder>`, which refuses rooms that have problems. The wheel button or scrolling moves the
+  drawing, and a tap of it or T puts the character where the pointer is.
+- No workshop changes source files. What the user sends becomes a folder in `logs/workshop/` or
   `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply it at the source, which for
   sounds is `src/client/sound/cues.ts`.
 - `numberworkshop` in the game's terminal, or `/numbers`: the number workshop, with graphs of what players deal, wear
@@ -102,7 +106,7 @@ Lint enforces these boundaries.
 - `src/sim`: game rules. Deterministic, and never knows about specific content.
 - `src/content`: definitions of entities, skills and so on, which may contain code. Runs inside the
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
-- `src/content/<folder>`: one file per skill, class, actor, item, body, form or tileset, with everything about
+- `src/content/<folder>`: one file per skill, class, actor, item, body, form, place or room, with everything about
   it: rules, numbers, texts, icon and model. `entities` has what else can appear, disappear or be used.
 - `src/content/allProps.ts`: static scenery. `allBuffs.ts` lists every buff, each defined with the skill that
   gives it, or in a file that several skills share.
@@ -111,8 +115,11 @@ Lint enforces these boundaries.
 - `src/net`: messages and connections, shared by client and server.
 - `src/server`: runs the simulation and has the final say.
 - `src/client`: input, prediction and drawing. Never decides game outcomes.
-- `src/workshop`, `src/soundLibrary`, `src/numberWorkshop`: development tools with pages of their own, which the
-  game never imports from. The item workshop may use content, the simulation and the client's tooltip and pictures.
+- `src/workshop`, `src/soundLibrary`, `src/numberWorkshop`, `src/riftWorkshop`: development tools with pages of their own, which the
+  game never imports from. The item workshop may use content, the simulation and the client's tooltip and pictures, and the rift
+  workshop content and the simulation.
+- `src/workshopKit`: what all workshops are made of: styles, top bar, keys, fields, boxes, drafts and sending. It knows
+  none of them. A new workshop starts from it, and is added to `src/client/workshopPages.ts`.
 - `src/client/render`: the `Renderer` interface and its implementations. `?renderer=flat` opens
   the top-down debug view.
 

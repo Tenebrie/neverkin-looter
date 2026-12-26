@@ -54,11 +54,15 @@ async function hold(slot: 0 | 1, ticks: number) {
     const dummy = spawnActor(world, content, 'dummy', { x: 1.5, y: 0 });
     let [served, predicted] = [0, 0];
     const isOurs = (event: SimEvent) => event.type === 'hit' && event.source === hero.id;
-    const prediction = createSkillPrediction(content, (event) => {
-        if (isOurs(event)) predicted++;
-    });
-    const player = structuredClone(hero);
     const ground = createGroundSource(content)(world);
+    const prediction = createSkillPrediction(
+        content,
+        (event) => {
+            if (isOurs(event)) predicted++;
+        },
+        () => ground,
+    );
+    const player = structuredClone(hero);
     for (let tick = 0; tick < ticks + 80; tick++) {
         const input: ActorInput = {
             move: { x: 0, y: 0 },

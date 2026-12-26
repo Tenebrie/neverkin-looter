@@ -1,6 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 import { expect, test as base } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
+import { generateRoomIn } from '../../src/content/riftContent.ts';
 import type { Game } from '../../src/server/game.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { getActorDef } from '../../src/sim/content.ts';
@@ -11,11 +12,14 @@ import type { ItemDrop } from '../../src/sim/loot.ts';
 import { createAnalyticsLog } from '../../src/server/analyticsLog.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
+import { openRiftWorkshop } from '../../src/server/roomDoor.ts';
+import type { RoomGames } from '../../src/server/roomGames.ts';
 import { createSoundChangeLog } from '../../src/server/soundChangeLog.ts';
 import { createSoundDoor } from '../../src/server/soundDoor.ts';
 import { createSoundVoteLog } from '../../src/server/soundVoteLog.ts';
 import { SOUNDS_PATH } from '../../src/net/soundChanges.ts';
 import { WORKSHOP_PATH } from '../../src/net/workshopChanges.ts';
+import type { RunningServer } from '../../src/server/webSocketServer.ts';
 import { serve } from '../../src/server/webSocketServer.ts';
 import { createWorkshopDoor } from '../../src/server/workshopDoor.ts';
 import { createWorkshopLog } from '../../src/server/workshopLog.ts';
@@ -41,11 +45,14 @@ interface Fixtures {
     changes: Partial<Content>;
     /**
      * The game on this test's own server. In the folder `test.info().outputPath()`, its reports go to
-     * `reports`, what the item workshop sends to `workshop`, what the sound library sends to `sounds`,
+     * `reports`, what the item workshop sends to `workshop`, the sound library to `sounds` and the rift workshop to `rooms`,
      * votes on sounds to `soundVotes.jsonl`, and analytics to `analytics`.
      */
     game: Game;
+    server: RunningServer;
     serverUrl: string;
+    /** The games beside the drawings of the rift workshop. */
+    roomGames: RoomGames;
     /** Opens another player's window. */
     join: () => Promise<Page>;
 }
@@ -116,7 +123,7 @@ export const test = base.extend<Fixtures>({
         await use(createGame(played, 'player', newSeed, host, monitor, undefined, terminal));
         expect(problems, 'skill errors, or disagreements between client and server').toEqual([]);
     },
-    serverUrl: async ({ game }, use, testInfo) => {
+    server: async ({ game }, use, testInfo) => {
         const server = await serve(game, '127.0.0.1', 0);
         const reports = createReportLog(testInfo.outputPath('reports'));
         const sent = createWorkshopLog(testInfo.outputPath('workshop'), content);
@@ -131,8 +138,16 @@ export const test = base.extend<Fixtures>({
                 createSoundVoteLog(testInfo.outputPath('soundVotes.jsonl')),
             ),
         );
-        await use(`ws://127.0.0.1:${server.port}`);
+        await use(server);
         await server.close();
+    },
+    serverUrl: async ({ server }, use) => use(`ws://127.0.0.1:${server.port}`),
+    roomGames: async ({ server }, use, testInfo) => {
+        const games = openRiftWorkshop(server, {
+            ...{ content, generateRoom: generateRoomIn, folder: testInfo.outputPath('rooms') },
+            reports: createReportLog(testInfo.outputPath('reports')),
+        });
+        await use(games);
     },
     page: async ({ page, serverUrl, lag }, use) => {
         await prepare(page, serverUrl, lag);

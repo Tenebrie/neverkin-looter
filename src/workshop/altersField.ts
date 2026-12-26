@@ -3,8 +3,8 @@ import type { AltersValue } from '../net/workshopChanges.ts';
 import type { DamageType } from '../sim/stats.ts';
 import type { FieldOptions } from './fieldEditors.ts';
 import { createFieldRow } from './fieldEditors.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make, makeChoices } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make, makeChoices } from '../workshopKit/pageParts.ts';
 import { listDamageTypes, listOwnTags } from './tagCatalogue.ts';
 import { setField } from './workshopState.ts';
 

@@ -14,7 +14,7 @@ const LENIENCE = 1;
 /** Where the spines leave its back, from its middle. */
 const BACK = 0.3;
 
-/** A spine that a rat shook loose. It stops in the first it meets. */
+/** A spine that a rat shook loose. It stops in the first it meets, or at a wall. */
 export async function flySpine(
     ctx: SkillContext<{ damage: number; width: number; range: number }>,
     start: Vec2,
@@ -27,6 +27,7 @@ export async function flySpine(
     for (let flown = BACK; flown <= range && !isStopped(); flown += speed * STEP) {
         const way = toVector(angle, flown);
         const at = { x: start.x + way.x, y: start.y + way.y };
+        if (ctx.getEnd(at) !== at) return;
         if (state === 'free' && ctx.opponents(at, width + LENIENCE).length > 0) {
             state = 'asking';
             // It flies on until someone says that it hit them.

@@ -108,7 +108,8 @@ export function createAilments(
             if (friend !== target && jumps <= 0) return false;
             if (friend.health <= 0 || getActorDef(content, friend).team !== team) return false;
             const [x, y] = [friend.position.x - position.x, friend.position.y - position.y];
-            return Math.hypot(x, y) <= radius + getRadius(content, friend);
+            if (Math.hypot(x, y) > radius + getRadius(content, friend)) return false;
+            return friend === target || combat().sees(position, friend);
         });
         const others = struck.filter((friend) => friend !== target).length;
         const [kept, each] = others > 0 ? [1 - jumps, jumps / others] : [1, 0];

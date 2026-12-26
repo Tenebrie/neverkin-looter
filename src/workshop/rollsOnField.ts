@@ -4,8 +4,8 @@ import { canRollOn } from '../sim/affixes.ts';
 import { getPlaces, listAffixes, listItems, listPlaces, toTitle } from './catalogue.ts';
 import type { FieldOptions } from './fieldEditors.ts';
 import { createFieldRow } from './fieldEditors.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make, makeChoices } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make, makeChoices } from '../workshopKit/pageParts.ts';
 import { groupTagsAt, toggleTag, withRule } from './tagCatalogue.ts';
 import { findBefore, setField } from './workshopState.ts';
 

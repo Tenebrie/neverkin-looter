@@ -23,7 +23,7 @@ import { ribbonTies } from './ribbons.ts';
 import { tarotTies } from './tarotCards.ts';
 import { rift } from './riftContent.ts';
 import { skills } from './allSkills.ts';
-import { tilesets } from './allTilesets.ts';
+import { tilesets } from './allPlaces.ts';
 import { town } from './town.ts';
 import { tradeTable } from './tradeTable.ts';
 import { weaponKinds } from './weaponKinds.ts';

@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import type { SkillContext } from '../sim/api.ts';
 import { createSkillPrediction } from '../client/prediction.ts';
 import type { SimEvent } from '../sim/events.ts';
+import { createGroundSource } from '../sim/ground.ts';
 import { getExperienceAt } from '../sim/levels.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput } from '../sim/world.ts';
@@ -148,7 +149,11 @@ it.each([
             await run(1 / 60, { skill: 2, aim: { x: 4.5, y: 0 } });
             await run(wait);
             const shown: SimEvent[] = [];
-            const prediction = createSkillPrediction(content, (event) => shown.push(event));
+            const prediction = createSkillPrediction(
+                content,
+                (event) => shown.push(event),
+                () => createGroundSource(content)(world),
+            );
             const action = { skill: 'pirouette', aim: { x: 6, y: 0 }, elapsed: 0, executed: true };
             for (let tick = joinedAt; tick < world.tick; tick++) prediction.tick(moire, enemies);
             prediction.start(moire, action, 0);

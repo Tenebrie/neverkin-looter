@@ -86,6 +86,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
 - **Gear:** simulated players clear real rifts of their own level, alone and completely, at the pace in
   `progression.md`. They wear whatever is best for them. One kind wants only attack damage, one only spell power, and one
   both.
+- **Skills that suit them:** those who want attack damage, or both powers, use Guardian's Fury or 52 Pickup instead of the spender that
+  their class starts with, see `ATTACK_BASICS` in `measureNumbers.ts`. Until 2026-12-26 everyone used the latter, which made attack damage look far too weak.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
 - **What gear is worth** (`npm run numbers -- --gear`, 88 s), at level 10, for `measuredGear.json`:
@@ -129,8 +131,8 @@ Measured before anything was changed for the curve. The workshop has the current
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
-- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 5.6 at level 50, for hybrids. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Sentinel is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Sentinel with attack damage goes a little above the band, at 3.3 where the second bases begin.
+- **Against five enemies it is up to 4 times the curve at level 10,** for a Sentinel with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
@@ -142,9 +144,12 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
   about 1% of nature.
 - **Needles and tarot decks are within the range of other spell weapons** at level 10, since a deck takes both hands and a needle gives 2 spell power
-  instead of 5. Against the average weapon a needle adds 13 to 35%, a deck 10 to 35% for those who want spell power, and a staff up to 37%. For a Sentinel, a two-handed
-  spear adds the most, at 17 to 65%.
-- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds 2 to 15%. A whole Bartender's outfit gives 8 attack damage, and a Gala one
+  instead of 5. Against the average weapon a needle adds 11 to 29%, a deck up to 32% for those who want spell power, and a staff up to 36%.
+- **What someone can do with attack damage depends on their spender.** Pinning Spear grows with it only while they hold a spear, and The Spread
+  never does. Guardian's Fury and 52 Pickup do. A Sentinel with two swords deals 0.8 times the curve with the first and 2 times with
+  the third, in plain clothes for attack damage at level 10. `npm run numbers -- --builds` prints every pair.
+- **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base.
+- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds up to 14% to its own build. A whole Bartender's outfit gives 8 attack damage, and a Gala one
   4 spell power, as a point of spell power is worth about twice as much. Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.

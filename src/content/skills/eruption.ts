@@ -13,6 +13,7 @@ export const eruption = defineMonsterSkill({
     area: { range: 14, arc: toRadians(360) },
     hitsAllAround: true,
     values: { damage: 12, waves: 3, radius: 2, delay: 0.8 },
+    dealsInAll: ({ damage, waves }) => damage * waves,
     async execute(ctx) {
         const { damage, waves, radius, delay } = ctx.values;
         for (let wave = 0; wave < waves; wave++) {

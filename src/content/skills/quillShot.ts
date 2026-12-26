@@ -16,6 +16,7 @@ export const quillShot = defineBasicAttack({
     moveFactor: 0,
     area: { range: values.range, arc: toRadians(6) },
     values,
+    dealsInAll: ({ damage, spines }) => damage * spines,
     outlivesUser: true,
     async execute(ctx) {
         const { spines, apart } = ctx.values;

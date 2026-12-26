@@ -75,6 +75,8 @@ export interface World {
     accounts?: Readonly<Record<number, Account>>;
     /** Replaced, never changed. As usual, if missing. */
     handling?: Handling;
+    /** Lets enemies attack whenever they like, rather than take turns, see `auction.ts`. For trying out the difference. */
+    auction?: 'off';
 }
 
 /** An entity that moves, fights or has health: players, monsters and the target dummy. */

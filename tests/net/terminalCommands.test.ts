@@ -502,6 +502,18 @@ describe('the player', () => {
         expect(game.world.handling).toEqual({ braking: 60 });
     });
 
+    it('lets enemies attack all at once, until told otherwise', () => {
+        expect(client.run('game auction off')).toBe('The auction is off');
+        expect(game.world.auction).toBe('off');
+        expect(client.fail('game auction 3')).toContain('on or off');
+        expect(client.fail('game speed off')).toContain('from 0.02 to 3');
+        expect(client.run('game auction on')).toBe('The auction is on');
+        expect(game.world.auction).toBeUndefined();
+        client.run('game auction off');
+        client.run('game auction');
+        expect(game.world.auction).toBeUndefined();
+    });
+
     it('gets buffs, another class and ready skills', () => {
         client.run('buff bless 3');
         expect(client.getActor().buffs['blessed']?.stacks).toBe(3);

@@ -4,43 +4,47 @@ import { rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream } from '../stage.ts';
 import type { Look } from './elementLook.ts';
-import { createThornBody } from './elementLook.ts';
+import { createLightBody, getPointAlong, getTrail } from './elementLook.ts';
 
 /** Light in the colours of a theme, for what has no look of its own. */
 export function createPlainLook(stage: Stage): Look {
     const blades = stage.layer(createBlades(stage.scene));
-    const tone: Look['tone'] = (theme) => ({
-        ...{ hot: rgb(theme.hot), main: rgb(theme.main) },
-        bright: 1.7,
-    });
-
     return {
-        tone,
-
-        body: createThornBody(stage, tone),
+        body: createLightBody(stage, {}),
+        bright: 1,
 
         // In its own colour, as that says what it deals.
         coating:
             ({ theme }) =>
-            ({ at, flare }) => {
+            ({ at, flare, shown }) => {
                 const [size, bright] =
                     flare === undefined ? [0.45, 0.9] : [0.6 + 0.6 * flare, 1.5 + flare];
-                stage.glows.add([...at, size], rgb(theme.main, bright));
+                stage.glows.add([...at, size], rgb(theme.main, bright * shown));
             },
 
-        /** A few leaves. */
-        trail({ theme }) {
-            const leaves = createStream(45);
-            return ({ at }, seconds) => {
-                for (let i = leaves(seconds); i > 0; i--)
-                    stage.particles.emit('shards', {
-                        position: at,
+        /** Light that fades, and a few sparks. */
+        trail({ theme, share }) {
+            const main = rgb(theme.main);
+            const sparks = createStream(45 * share);
+            return (flying, seconds) => {
+                const trail = getTrail(flying, 1.8, 0.4);
+                if (!trail) return;
+                stage.lights.add(
+                    [...getPointAlong(flying, trail.head), 0],
+                    [...getPointAlong(flying, trail.tail), 0.07],
+                    [0.8 * trail.left, 0, 0, 0],
+                    main,
+                    main,
+                );
+                for (let i = sparks(seconds); i > 0; i--)
+                    stage.particles.emit('sparks', {
+                        position: flying.at,
                         velocity: [between(-0.8, 0.8), between(-0.3, 0.9), between(-0.8, 0.8)],
                         life: between(0.25, 0.5),
-                        size: between(0.03, 0.06),
-                        color: rgb(theme.main, between(0.5, 1.1)),
+                        size: between(0.016, 0.032),
+                        color: rgb(theme.main, between(1.5, 3)),
                         drag: 2,
-                        gravity: 4,
+                        gravity: 2,
                     });
             };
         },

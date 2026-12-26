@@ -260,7 +260,7 @@ export type EffectStyle = keyof typeof EFFECT_SECONDS;
 /** As many as `quillVolley` shoots. */
 export const QUILL_SPINES = 5;
 
-/** How something flies that a wall stops: from where it is used straight to the end of its radius. */
+/** How something flies: straight from where it is used to the end of its radius, unless a wall stops it before. */
 export interface Flight {
     /** The part of its time that it takes to get there. */
     takes: number;
@@ -272,8 +272,11 @@ export interface Flight {
 
 const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
 
-/** The effects that fly. Those that are there at once only get shorter. */
-export const EFFECT_FLIGHTS: Partial<Record<EffectStyle, Flight | 'atOnce'>> = {
+/**
+ * The effects that fly. Those that are there at once only get shorter at a wall, and have all of their time to fade.
+ * Those that are thrown fly from `origin` to `position`, over everything. All others end softly, see `FlightView`.
+ */
+export const EFFECT_FLIGHTS = {
     shot: { takes: 1 },
     thorn: { takes: 1 },
     thrownCard: { takes: 1 },
@@ -281,7 +284,36 @@ export const EFFECT_FLIGHTS: Partial<Record<EffectStyle, Flight | 'atOnce'>> = {
     needle: 'atOnce',
     quills: { takes: 1, abreast: QUILL_SPINES },
     quillShot: { takes: SPINE_TAKES, starts: [0, 1 - SPINE_TAKES] },
-};
+    orb: 'thrown',
+    card: 'thrown',
+} as const satisfies Partial<Record<EffectStyle, Flight | 'atOnce' | 'thrown'>>;
+
+type Flights = typeof EFFECT_FLIGHTS;
+/** What has to show how it ends, rather than vanish. */
+export type FlyingStyle = {
+    [Style in keyof Flights]: Flights[Style] extends 'atOnce' ? never : Style;
+}[keyof Flights];
+
+export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
+    style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
+
+/** Seconds that what flew is still there once it has ended, so that what it left behind can run out. */
+export const END_SECONDS = 1;
+
+/** One of those that fly in an effect. */
+export interface FlightView {
+    /** Tells them apart. The same from frame to frame. */
+    index: number;
+    /** In radians. */
+    heading: number;
+    /** How far it is along its way, from 0 to 1. It stays there once it has ended. */
+    part: number;
+    /**
+     * Set once it has ended: for how long, and where, as a part of its way. That may be a little behind where it was
+     * last seen, as news of what it hit takes a while.
+     */
+    ended?: { seconds: number; part: number };
+}
 
 /** Something that happens over a moment. How it looks is up to the renderer. */
 export interface EffectView {
@@ -303,8 +335,8 @@ export interface EffectView {
     follows?: number;
     /** The full angle, in radians. */
     arc: number;
-    /** How far each of those gets that fly side by side in it, from left to right, before a wall stops it. */
-    stops?: readonly number[];
+    /** What flies in it, for those that do, see `FlyingStyle`. Those that have been gone for a while are left out. */
+    flights?: readonly FlightView[];
     /** The part of its radius from which on it is at its strongest, if any is. */
     edge?: number;
     /** From 0 to 1. */

@@ -6,6 +6,7 @@ import { createFlyingSpears, createThornShafts } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
+import { createLightBodies } from './lightBodies.ts';
 import { createFlashes } from './lights.ts';
 import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
@@ -149,6 +150,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         cards: layer(createFlyingCards(scene)),
         spears: layer(createFlyingSpears(scene)),
         thorns: layer(createThornShafts(scene)),
+        lights: layer(createLightBodies(scene)),
         blurs: layer(createBlurStreaks(scene)),
         /** Seconds, without jumps. */
         get clock() {

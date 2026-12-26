@@ -53,7 +53,7 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         return ({ progress }) => {
             drawEdge({ x, y, height, facing, radius, arc, turn, isOnGround, progress });
             if (edge === undefined) return;
-            const state: Four = [progress, seed, 0.9, turn];
+            const state: Four = [progress, seed, 0.34, turn];
             ground.add([x, y, radius, facing], [arc, edge, turn, 0], state, hot, main);
         };
     };

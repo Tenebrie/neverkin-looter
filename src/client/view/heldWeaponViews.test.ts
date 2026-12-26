@@ -69,7 +69,8 @@ it('ends a shot in the one it hits, and not in someone hit elsewhere', () => {
     const look = (time: number) =>
         builder
             .view(world.actors, { x: 0, y: 0 }, time)
-            .effects.filter(({ style }) => style === 'thorn').length;
+            .effects.filter(({ style, flights }) => style === 'thorn' && !flights?.[0]?.ended)
+            .length;
     look(0);
     const shot = { kind: 'hero', skill: 'shot', position: shooter.position, facing: 0 };
     builder.record([{ type: 'skill', actor: shooter.id, ...shot }], 0);

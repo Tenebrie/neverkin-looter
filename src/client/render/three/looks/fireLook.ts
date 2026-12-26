@@ -2,18 +2,16 @@ import * as THREE from 'three/webgpu';
 import { abs, mix, mx_fractal_noise_float, mx_noise_float, uv, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
-import { createShafts } from '../flyingSpears.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream, easeOut } from '../stage.ts';
 import type { Look } from './elementLook.ts';
-import { getPointAlong, getPower } from './elementLook.ts';
+import { createLightBody, getPointAlong, getPower, getTrail } from './elementLook.ts';
 
 /** Burns: tongues of flame that lick back from whatever is on fire, a ragged tail, embers and a little smoke. */
 export function createFireLook(stage: Stage): Look {
     const flames = stage.layer(createFlameTongues(stage.scene));
-    const embers = stage.layer(createEmberBodies(stage.scene));
     const blades = stage.layer(createBurningBlades(stage.scene));
 
     /** Something that glows and rises, as hot air does. */
@@ -44,19 +42,9 @@ export function createFireLook(stage: Stage): Look {
         });
 
     return {
-        // Charred, and hot at the tip.
-        tone: (theme) => ({ hot: rgb(theme.hot), main: rgb(theme.deep), bright: 1.5 }),
-
-        /** A lump of ember. */
-        body: ({ theme }) => {
-            const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return (flying) => {
-                const { yaw, pitch, thick, length } = flying;
-                const at = getPointAlong(flying, length * 0.3);
-                const size = thick * 1.45;
-                embers.add([...at, size * 3.2], [yaw, pitch, size, 1], hot, main);
-            };
-        },
+        // Almost lost in the flames.
+        body: createLightBody(stage, { bright: 0.9 }),
+        bright: 0.8,
 
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -69,11 +57,14 @@ export function createFireLook(stage: Stage): Look {
                 flames.add(
                     [...head, seed],
                     [...tail, wide],
-                    [stage.clock, 0.75 + 0.2 * power, 0.35, 0],
+                    [stage.clock, (0.75 + 0.2 * power) * flying.shown, 0.35, 0],
                     hot,
                     main,
                 );
-                stage.glows.add([...at, 0.5 + 0.12 * power], rgb(theme.main, 0.25 * power));
+                stage.glows.add(
+                    [...at, 0.5 + 0.12 * power],
+                    rgb(theme.main, 0.25 * power * flying.shown),
+                );
             };
         },
 
@@ -82,15 +73,16 @@ export function createFireLook(stage: Stage): Look {
             const lit = createStream(80 * share);
             const smoke = createStream(16 * share);
             return (flying, seconds) => {
-                const { length, thick, flown } = flying;
-                const long = Math.min(flown, 1.5 + 0.5 * getPower(flying));
-                const start = getPointAlong(flying, length * 0.1);
-                const end = getPointAlong(flying, length * 0.1 - long);
-                const wide = Math.min(1, thick / 0.09) * 0.125;
+                const { length } = flying;
+                const trail = getTrail(flying, 1.5 + 0.5 * getPower(flying));
+                if (!trail) return;
+                const start = getPointAlong(flying, length * 0.1 + trail.head);
+                const end = getPointAlong(flying, length * 0.1 + trail.tail);
+                const wide = 0.125 * trail.left ** 0.5;
                 flames.add(
                     [...start, seed + 7],
                     [...end, wide],
-                    [stage.clock, 0.8, 1, 0],
+                    [stage.clock, 0.8 * trail.left ** 0.4, 1, 0],
                     hot,
                     main,
                 );
@@ -226,30 +218,6 @@ function createFlameTongues(scene: THREE.Scene) {
     layer.mesh.renderOrder = 5;
     return layer;
 }
-
-/** Lumps with a dark crust that glows through its cracks. See `createShafts`. */
-const createEmberBodies = (scene: THREE.Scene) =>
-    createShafts(
-        scene,
-        [
-            [0, -0.5],
-            [0.5, -0.25],
-            [0.95, 0.05],
-            [0.85, 0.3],
-            [0.4, 0.46],
-            [0, 0.5],
-        ],
-        {
-            sides: 8,
-            capacity: 128,
-            paint({ along, normal }) {
-                const crust = mx_noise_float(normal.mul(2.6).add(vec3(along.mul(3))));
-                const cracks = ramp(0.22, 0.02, abs(crust));
-                const [hot, main] = [four('hot').xyz, four('main').xyz];
-                return main.mul(0.12).add(mix(main, hot, cracks).mul(cracks).mul(2.6));
-            },
-        },
-    );
 
 /** Flames that lick in from the edge, and are torn off as it passes. */
 const createBurningBlades = (scene: THREE.Scene) =>

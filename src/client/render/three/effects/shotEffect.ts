@@ -1,6 +1,8 @@
-import type { Effect } from '../effects.ts';
+import type { FlyingEffect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Flying, Look } from '../looks/elementLook.ts';
+import { FADE_IN } from '../looks/elementLook.ts';
+import { getBodyLeft } from '../flightEnds.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
@@ -12,13 +14,14 @@ import { between } from '../stage.ts';
  * brighter and thicker.
  */
 export const createShot =
-    (stage: Stage, looks: Looks, own?: (look: Look) => Partial<Look>): Effect =>
+    (stage: Stage, looks: Looks, own?: (look: Look) => Partial<Look>): FlyingEffect =>
     (effect, { seed, share }) => {
         const { position, facing, radius, theme, height = 1.8, edge = Infinity } = effect;
         const usual = getLook(looks, effect.look);
         const look = getLook(looks, effect.look, own?.(usual));
         const start = { theme, seed, share };
-        const parts = [look.body(start), look.coating(start), look.trail(start)];
+        const bodyParts = [look.body(start), look.coating(start)];
+        const drawTrail = look.trail(start);
         // One of so many, as `share` goes by the root of that.
         const part = share ** 2;
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
@@ -42,25 +45,34 @@ export const createShot =
                 stretch: 0.05,
             },
         );
-        return ({ progress }, seconds) => {
+        return ({ part: progress, ended }, _, seconds) => {
             const out = Math.max(ahead, radius * progress);
             const level = high + (Math.min(high, 1.2) - high) * progress;
             // It flares up as it charges, and settles above what it was.
             const flare = progress >= edge ? Math.max(0, 1 - (progress - edge) / 0.15) : undefined;
+            const flown = out - ahead;
             const flying: Flying = {
                 at: [position.x + x * out, level, position.y + z * out],
-                ...{ yaw: facing, pitch: 0, flown: out - ahead },
+                ...{ yaw: facing, pitch: 0, flown },
+                shown: Math.min(1, flown / FADE_IN) * getBodyLeft(ended),
                 ...(flare === undefined
                     ? { length: 0.9, thick: 0.09 }
                     : { length: 1.3, thick: 0.15 + 0.1 * flare, flare }),
+                ...(ended && {
+                    ended: {
+                        seconds: ended.seconds,
+                        flown: Math.max(0, radius * ended.part - ahead),
+                    },
+                }),
             };
-            if (progress < 0.18) {
+            if (progress < 0.18 && !ended) {
                 const left = 1 - progress / 0.18;
                 stage.glows.add(
                     [muzzle.x, high, muzzle.y, 0.9 * left],
                     rgb(theme.hot, left * part),
                 );
             }
-            for (const draw of parts) draw(flying, seconds);
+            drawTrail(flying, seconds);
+            if (flying.shown > 0) for (const draw of bodyParts) draw(flying, seconds);
         };
     };

@@ -6,6 +6,7 @@ import type { EventOf, SimEvent } from '../../sim/events.ts';
 import { getArea, getWindupProgress } from '../../sim/skills.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { AreaView, EffectView } from '../render/renderer.ts';
+import { END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import { FULL_CIRCLE, getSkillVfx } from './skillVfx.ts';
@@ -26,6 +27,8 @@ type Telegraph = EventOf<'telegraph'> & {
  */
 export function createWarnings(content: Content, createEffectId: () => number) {
     let telegraphs: Telegraph[] = [];
+    /** What flew in the last frame, and since when it no longer does. */
+    let flown: { view: EffectView; endedAt?: number }[] = [];
 
     /** The whole area, and on top of it a part that grows until it happens. */
     const describeArea = (
@@ -66,7 +69,38 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         const origin = isLink ? telegraph.sourcePosition : telegraph.from;
         if (!style || !origin) return [];
         const shape = { position, origin, facing: 0, radius, arc: FULL_CIRCLE };
-        return [{ id, style, theme, ...shape, progress }];
+        const flights = [{ index: 0, heading: 0, part: progress }];
+        return [{ id, style, theme, ...shape, progress, ...(isFlyingStyle(style) && { flights }) }];
+    };
+
+    /** What has landed, or was called off on its way, ends where it is. */
+    const endFlights = (
+        flying: readonly EffectView[],
+        landedAt: ReadonlyMap<number, number>,
+        time: number,
+    ) => {
+        const isFlying = new Set(flying.map(({ id }) => id));
+        const ended = flown.flatMap(({ view, endedAt }) => {
+            if (isFlying.has(view.id)) return [];
+            const landed = landedAt.get(view.id);
+            const since = endedAt ?? landed ?? time;
+            return [
+                {
+                    view: landed === undefined ? view : { ...view, progress: 1 },
+                    endedAt: since,
+                    seconds: (time - since) / TICK_RATE,
+                },
+            ];
+        });
+        const left = ended.filter(({ seconds }) => seconds < END_SECONDS);
+        flown = [
+            ...flying.filter(({ style }) => isFlyingStyle(style)).map((view) => ({ view })),
+            ...left,
+        ];
+        return left.map(({ view, seconds }): EffectView => {
+            const part = view.progress;
+            return { ...view, flights: [{ index: 0, heading: 0, part, ended: { seconds, part } }] };
+        });
     };
 
     const progressOf = ({ startedAt, seconds }: Telegraph, time: number) =>
@@ -97,7 +131,12 @@ export function createWarnings(content: Content, createEffectId: () => number) {
         },
 
         view(actors: ActorsById, time: number): { areas: AreaView[]; flights: EffectView[] } {
-            telegraphs = telegraphs.filter((telegraph) => progressOf(telegraph, time) < 1);
+            const landedAt = new Map(
+                telegraphs
+                    .filter((telegraph) => progressOf(telegraph, time) >= 1)
+                    .map(({ id, startedAt, seconds }) => [id, startedAt + seconds * TICK_RATE]),
+            );
+            telegraphs = telegraphs.filter(({ id }) => !landedAt.has(id));
             for (const telegraph of telegraphs) follow(telegraph, actors);
             const areas = telegraphs.flatMap((telegraph) => {
                 const { kind, skill } = telegraph;
@@ -107,15 +146,16 @@ export function createWarnings(content: Content, createEffectId: () => number) {
                 const user = actors.get(telegraph.source);
                 return describeArea(telegraph, area, progressOf(telegraph, time), user);
             });
+            const flying = telegraphs.flatMap((telegraph) =>
+                describeFlight(
+                    telegraph,
+                    progressOf(telegraph, time),
+                    actors.get(telegraph.source),
+                ),
+            );
             return {
                 areas: [...areas, ...describeWindups(actors)],
-                flights: telegraphs.flatMap((telegraph) =>
-                    describeFlight(
-                        telegraph,
-                        progressOf(telegraph, time),
-                        actors.get(telegraph.source),
-                    ),
-                ),
+                flights: [...flying, ...endFlights(flying, landedAt, time)],
             };
         },
     };

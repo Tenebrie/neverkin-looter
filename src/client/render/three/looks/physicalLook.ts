@@ -1,91 +1,80 @@
 import * as THREE from 'three/webgpu';
-import {
-    abs,
-    atan,
-    cameraPosition,
-    cameraProjectionMatrix,
-    cameraViewMatrix,
-    cos,
-    dot,
-    mix,
-    mx_noise_float,
-    normalize,
-    positionGeometry,
-    positionWorld,
-    reflect,
-    sin,
-    uv,
-    vec2,
-    vec3,
-    vec4,
-} from 'three/tsl';
+import { abs, atan, cos, mix, mx_noise_float, sin, uv, vec2, vec3 } from 'three/tsl';
+import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
-import { createShafts } from '../flyingSpears.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream } from '../stage.ts';
 import type { Look } from './elementLook.ts';
-import { getPointAlong, getPower } from './elementLook.ts';
+import { createLightBody, getPointAlong, getPower, getTrail } from './elementLook.ts';
 
 /** Bleeds, as finely as wine: dark and glossy with a thin bright rim, silk that trails behind, and a few drops. */
 export function createPhysicalLook(stage: Stage): Look {
-    const needles = stage.layer(createNeedles(stage.scene));
     const silk = stage.layer(createWineSilk(stage.scene));
     const cuts = stage.layer(createCrescents(stage.scene));
     const blades = stage.layer(createSatinBlades(stage.scene));
 
+    /** Fine drops, more light than matter, which fall. */
+    const drip = (
+        theme: Parameters<Look['spark']>[0],
+        position: readonly [number, number, number],
+        velocity: readonly [number, number, number],
+        delay = 0,
+    ) =>
+        stage.particles.emit('sparks', {
+            ...{ position, velocity, delay },
+            life: between(0.35, 0.65),
+            size: between(0.013, 0.026),
+            color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1.4, 2.6)),
+            drag: 1.5,
+            gravity: 9,
+            stretch: 0.045,
+        });
+
     return {
-        tone: (theme) => ({ hot: rgb(theme.hot, 0.32), main: rgb(theme.main, 0.4), bright: 1 }),
+        body: createLightBody(stage, { bright: 1.35, wide: 0.7, sharp: 0.6 }),
+        bright: 1.6,
 
-        body({ theme }) {
-            const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ at, yaw, pitch, length, thick }) =>
-                needles.add([...at, length * 1.2], [yaw, pitch, thick * 0.75, 1], hot, main);
-        },
-
-        /** A thin band of silk, wound around it. */
+        /** A thread of silk, wound around it. */
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
-                const { length, thick } = flying;
-                const wide = 0.032 * Math.min(1, thick / 0.09) * getPower(flying);
+                const { length, thick, flown, shown } = flying;
                 silk.add(
-                    [...getPointAlong(flying, length * 0.3), seed],
-                    [...getPointAlong(flying, -length * 0.55), wide],
-                    [flying.flown, 1.1, 0, thick * 0.5 + 0.045],
-                    ...[hot, main],
+                    [...getPointAlong(flying, length * 0.25), seed],
+                    [...getPointAlong(flying, -length * 0.7), 0.026 * getPower(flying)],
+                    [flown, shown, 0, thick * 0.4 + 0.04],
+                    hot,
+                    main,
                 );
+                const tip = getPointAlong(flying, length * 0.35);
+                stage.glows.add([...tip, 0.34], rgb(theme.main, 0.55 * shown));
             };
         },
 
         trail({ theme, seed, share }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const drops = createStream(16 * share);
+            const drops = createStream(34 * share);
             return (flying, seconds) => {
-                const { length, flown, thick, yaw } = flying;
-                const long = Math.min(flown, 2.1 + 0.5 * getPower(flying));
+                const { length, flown, yaw } = flying;
+                const trail = getTrail(flying, 2.2 + 0.5 * getPower(flying), 0.7);
+                if (!trail) return;
+                const front = length * 0.2;
                 silk.add(
-                    [...getPointAlong(flying, -length * 0.3), seed],
-                    [
-                        ...getPointAlong(flying, -length * 0.3 - long),
-                        0.085 * Math.min(1, thick / 0.09),
-                    ],
-                    [flown, 1, 0.13, 0],
-                    ...[hot, main],
+                    [...getPointAlong(flying, front + trail.head), seed],
+                    [...getPointAlong(flying, front + trail.tail), 0.1 * trail.left ** 0.7],
+                    [flown + trail.head, trail.left ** 0.5, 0.13, 0],
+                    hot,
+                    main,
                 );
                 for (let i = drops(seconds); i > 0; i--)
-                    stage.particles.emit('drops', {
-                        position: getPointAlong(flying, -between(0.2, 1)),
-                        velocity: [Math.cos(yaw) * 2.5, between(-0.2, 0.6), Math.sin(yaw) * 2.5],
-                        life: between(0.35, 0.55),
-                        size: between(0.022, 0.036),
-                        color: rgb(theme.main, 0.55),
-                        drag: 1.5,
-                        gravity: 11,
-                        stretch: 0.025,
-                    });
+                    drip(theme, getPointAlong(flying, -between(0.1, 1.2)), [
+                        Math.cos(yaw) * 2.2,
+                        between(-0.2, 0.6),
+                        Math.sin(yaw) * 2.2,
+                    ]);
             };
         },
 
@@ -102,17 +91,13 @@ export function createPhysicalLook(stage: Stage): Look {
 
         /** Only a few, as drops that fall. */
         spark(theme, { position, velocity, delay = 0 }) {
-            if (Math.random() < 0.72) return;
-            stage.particles.emit('drops', {
-                ...{ position, delay },
-                velocity: [velocity[0] * 0.6, velocity[1] * 0.6 + 0.5, velocity[2] * 0.6],
-                life: between(0.35, 0.6),
-                size: between(0.022, 0.04),
-                color: rgb(theme.main, 0.55),
-                drag: 2,
-                gravity: 12,
-                stretch: 0.025,
-            });
+            if (Math.random() < 0.5) return;
+            drip(
+                theme,
+                position,
+                [velocity[0] * 0.6, velocity[1] * 0.6 + 0.5, velocity[2] * 0.6],
+                delay,
+            );
         },
 
         /** One short cut, and a few drops. */
@@ -121,12 +106,12 @@ export function createPhysicalLook(stage: Stage): Look {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const tilt = -0.65 + Math.sin(seed * 5) * 0.45 + (Math.floor(seed * 7) % 2) * Math.PI;
             const size = isBlow ? 0.56 : 0.46;
-            stage.burst('drops', Math.ceil(5 * share), effect, {
+            stage.burst('sparks', Math.ceil(9 * share), effect, {
                 speed: [1.5, 4.5],
                 up: [1, 3.2],
-                color: () => rgb(theme.main, 0.55),
+                color: () => rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1.4, 2.6)),
                 life: [0.35, 0.6],
-                size: [0.025, 0.045],
+                size: [0.014, 0.028],
                 spread: 1.8,
                 height: CHEST,
                 drag: 1.5,
@@ -142,36 +127,6 @@ export function createPhysicalLook(stage: Stage): Look {
         },
     };
 }
-
-/** Slim needles of something dark that shines. See `createShafts`. */
-const createNeedles = (scene: THREE.Scene) =>
-    createShafts(
-        scene,
-        [
-            [0, -0.5],
-            [0.35, -0.36],
-            [0.8, -0.12],
-            [1, 0.04],
-            [0.55, 0.24],
-            [0, 0.5],
-        ],
-        {
-            sides: 10,
-            capacity: 128,
-            paint({ normal }) {
-                const toEye = normalize(cameraPosition.sub(positionWorld));
-                const facing = abs(dot(normal, toEye));
-                const rim = ramp(0.5, 0.12, facing);
-                const mirrored = reflect(toEye.negate(), normal);
-                const glint = ramp(0.86, 0.97, dot(mirrored, vec3(-0.3, 0.9, 0.3).normalize()));
-                const [hot, main] = [four('hot').xyz, four('main').xyz];
-                return main
-                    .mul(facing.mul(0.16).add(0.06))
-                    .add(main.mul(rim).mul(1.1))
-                    .add(hot.mul(rim.mul(rim).mul(0.55).add(glint.mul(1.1))));
-            },
-        },
-    );
 
 /**
  * Silk between two points, which stays where it was drawn. `from` is where it begins and a seed. `to` is where it
@@ -213,8 +168,12 @@ function createWineSilk(scene: THREE.Scene) {
     const [hot, main] = [four('hot').xyz, four('main').xyz];
     const color = main
         .mul(sheen.mul(0.75).add(0.22))
-        .add(mix(main, hot, 0.5).mul(hem.mul(0.5).add(sheen.mul(0.12))));
-    const shown = cut.mul(state.y.clamp(0, 1));
+        .add(mix(main, hot, 0.6).mul(hem.mul(0.95).add(sheen.mul(0.25))));
+    // It comes out of the light at its front, and goes out before its end.
+    const shown = cut
+        .mul(state.y.clamp(0, 1))
+        .mul(ramp(0, 0.45, uv().x))
+        .mul(ramp(1, 0.55, uv().x));
     material.colorNode = color.mul(shown);
     material.opacityNode = shown.mul(0.85);
     const layer = createLayer(
@@ -235,15 +194,7 @@ function createWineSilk(scene: THREE.Scene) {
 function createCrescents(scene: THREE.Scene) {
     const [place, state] = [four('place'), four('state')];
     const material = createSheerMaterial();
-    const centre = cameraViewMatrix.mul(vec4(place.xyz, 1)).xyz;
-    const corner = positionGeometry.xy.mul(2).mul(place.w);
-    const [turnX, turnY] = [cos(state.x), sin(state.x)];
-    const turned = vec2(
-        corner.x.mul(turnX).sub(corner.y.mul(turnY)),
-        corner.x.mul(turnY).add(corner.y.mul(turnX)),
-    );
-    // In front of whoever it is on, so that their body doesn't hide it.
-    material.vertexNode = cameraProjectionMatrix.mul(vec4(centre.add(vec3(turned, 0.9)), 1));
+    material.vertexNode = createBillboard(place, state.x);
     const point = uv().mul(2).sub(1);
     const outer = point.length();
     const inner = point.add(vec2(state.y.mul(0.12).add(0.2), 0)).length();
@@ -253,14 +204,25 @@ function createCrescents(scene: THREE.Scene) {
     const drawn = ramp(0, 0.12, progress.mul(4.2).sub(along)).mul(
         ramp(-0.05, 0.25, along.sub(progress.mul(1.7).sub(0.7))),
     );
-    const moon = ramp(0.96, 0.93, outer)
-        .mul(ramp(0.87, 0.91, inner))
-        .mul(ramp(-0.1, 0.1, point.x));
-    const rim = ramp(0.89, 0.93, outer);
+    // A line of light, and behind it silk that is torn into threads and gone before it has an edge.
+    const moon = ramp(0.96, 0.93, outer).mul(ramp(0.1, 0.8, point.x));
+    // Thin at both ends, like a cut.
+    const rim = ramp(0.9, 0.935, outer)
+        .mul(moon)
+        .mul(ramp(0.2, 0.95, point.x));
+    const depth = ramp(0.86, 1.05, inner);
+    const threads = mx_noise_float(vec3(along.mul(3), outer.mul(16), state.x))
+        .mul(0.8)
+        .add(0.55)
+        .clamp(0, 1);
+    const cloth = moon.mul(depth).mul(threads);
     const [hot, main] = [four('hot').xyz, four('main').xyz];
-    const shown = moon.mul(drawn).mul(state.z);
-    material.colorNode = mix(main.mul(0.5), mix(main, hot, 0.7), rim).mul(shown);
-    material.opacityNode = shown.mul(0.92);
+    const shown = drawn.mul(state.z);
+    material.colorNode = main
+        .mul(cloth.mul(0.9))
+        .add(mix(main, hot, 0.8).mul(rim.mul(1.7)))
+        .mul(shown);
+    material.opacityNode = cloth.mul(0.75).add(rim.mul(0.5)).clamp(0, 1).mul(shown);
     const layer = createLayer(
         scene,
         new THREE.PlaneGeometry(1, 1),
@@ -286,7 +248,8 @@ const createSatinBlades = (scene: THREE.Scene) =>
             const depth = v.oneMinus();
             // As deep as there is time since the blade passed, down to a thread.
             const left = ramp(1, 0.1, behind.mul(0.7).add(progress.mul(0.75)));
-            const cloth = ramp(0, 0.12, left.sub(depth));
+            // Torn into threads towards the inside, rather than cut.
+            const cloth = ramp(0, 0.5, left.sub(depth).add(folds.mul(0.35)));
             const rim = ramp(0.9, 0.955, v).mul(ramp(1, 0.985, v));
             const [hot, main] = [four('hot').xyz, four('main').xyz];
             const color = main

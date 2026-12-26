@@ -1,5 +1,6 @@
 import { rgb } from '../instances.ts';
-import type { Effect } from '../effects.ts';
+import type { Effect, FlyingEffect } from '../effects.ts';
+import { getBodyLeft, getLightLeft } from '../flightEnds.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
@@ -33,7 +34,7 @@ export const createThrust =
         const { position, facing, radius, theme } = effect;
         // Plain light is what the streak is made of anyway.
         const coat = effect.look && look.coating({ theme, seed, share });
-        const { hot, main } = look.tone(theme);
+        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
         const from = stage.getWeaponEnd(effect)?.tip.y ?? HEIGHT;
@@ -86,8 +87,28 @@ export const createThrust =
                 startZ + along.z * middle,
             ] as const;
             const [yaw, pitch] = [Math.atan2(along.z, along.x), Math.asin(along.y)];
-            stage.thorns.add([...at, length], [yaw, pitch, thick * strength, 1.5], hot, main);
-            const flying = { at, yaw, pitch, length, thick: thick * strength, flown: out * left };
+            const point = (ahead: number) =>
+                [
+                    at[0] + along.x * ahead,
+                    at[1] + along.y * ahead,
+                    at[2] + along.z * ahead,
+                ] as const;
+            stage.lights.add(
+                [...point(length / 2), 0],
+                [...point(-length / 2), thick * 1.3],
+                [1.8 * strength * look.bright, 1, 0, 0],
+                hot,
+                main,
+            );
+            const flying = {
+                at,
+                yaw,
+                pitch,
+                length,
+                thick: thick * strength,
+                flown: out * left,
+                shown: 1,
+            };
             coat?.(flying, seconds);
             stage.glows.add([startX, height, startZ, 0.45], rgb(theme.hot, strength * thick * 9));
         };
@@ -95,19 +116,18 @@ export const createThrust =
 
 /** A spear that flies straight through everyone, shedding leaves. */
 export const createSpearThrow =
-    (stage: Stage): Effect =>
+    (stage: Stage): FlyingEffect =>
     ({ position, facing, radius, theme }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const leaves = createStream(130);
-        return ({ progress }, seconds) => {
-            const flown = Math.min(1, progress / 0.8);
-            const fading = Math.max(0, (progress - 0.8) / 0.2);
-            const middle = 0.4 + (radius - 1.2) * flown;
+        return ({ part, ended }, _, seconds) => {
+            const middle = 0.4 + (radius - 1.2) * part;
             const at = [position.x + x * middle, HEIGHT, position.y + z * middle] as const;
-            stage.spears.add([...at, LENGTH], [facing, 0, 0.2 * (1 - fading), 1.5], hot, main);
-            stage.glows.add([...at, 1], rgb(theme.main, 0.8 * (1 - fading)));
-            if (flown >= 1) return;
+            const thick = 0.2 * getBodyLeft(ended);
+            if (thick > 0) stage.spears.add([...at, LENGTH], [facing, 0, thick, 1.5], hot, main);
+            const light = getLightLeft(ended);
+            if (light > 0) stage.glows.add([...at, 1], rgb(theme.main, 0.8 * light));
             for (let i = leaves(seconds); i > 0; i--) {
                 stage.particles.emit('shards', {
                     position: [at[0], HEIGHT + between(-0.2, 0.2), at[2]],

@@ -34,7 +34,7 @@ export function createStaticLook(stage: Stage): Look {
         });
 
     return {
-        tone: (theme) => ({ hot: rgb(theme.hot), main: rgb(theme.main, 0.8), bright: 1.1 }),
+        bright: 0.8,
 
         /** One bolt, which is only seen where it was at the last jump. */
         body({ theme, seed }) {
@@ -47,10 +47,13 @@ export function createStaticLook(stage: Stage): Look {
                 bolts.add(
                     [...getPointAlong(last, -0.55), seed + (jump % 97) * 1.7],
                     [...getPointAlong(last, 0.75), 0.075 + 0.025 * power],
-                    [1.5 + 0.5 * power, 0.17, 0, 0],
+                    [(1.5 + 0.5 * power) * flying.shown, 0.17, 0, 0],
                     ...[hot, main],
                 );
-                stage.glows.add([...getPointAlong(last, 0.5), 0.5], rgb(theme.main, 0.55 * power));
+                stage.glows.add(
+                    [...getPointAlong(last, 0.5), 0.5],
+                    rgb(theme.main, 0.55 * power * flying.shown),
+                );
             };
         },
 
@@ -80,7 +83,7 @@ export function createStaticLook(stage: Stage): Look {
                             jump + i * 5.3,
                         ],
                         [...end, 0.036 * shown],
-                        [(1 + 0.6 * power) * shown, 0.12, 0, 0],
+                        [(1 + 0.6 * power) * shown * flying.shown, 0.12, 0, 0],
                         ...[hot, main],
                     );
                 }
@@ -94,7 +97,7 @@ export function createStaticLook(stage: Stage): Look {
             let [jump, end]: [number, Point | undefined] = [-1, undefined];
             return (flying) => {
                 const now = getJump(seed);
-                if (now !== jump) {
+                if (now !== jump && !flying.ended) {
                     const to = getPointAlong(flying, -flying.length * 0.4);
                     if (end) {
                         const [x, y, z] = to;
@@ -114,9 +117,11 @@ export function createStaticLook(stage: Stage): Look {
                     }
                     [jump, end] = [now, to];
                 }
-                while (pieces[0] && stage.clock - pieces[0].born > AFTERGLOW) pieces.shift();
+                // The last ones take longer to go out.
+                const glows = AFTERGLOW * (flying.ended ? 2 : 1);
+                while (pieces[0] && stage.clock - pieces[0].born > glows) pieces.shift();
                 for (const { from, to, fork, born } of pieces) {
-                    const left = 1 - (stage.clock - born) / AFTERGLOW;
+                    const left = 1 - (stage.clock - born) / glows;
                     const shape = born * 31 + seed;
                     bolts.add(
                         [...from, shape],

@@ -5,8 +5,14 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { Fan } from '../../sim/area.ts';
-import type { EffectStyle } from '../render/renderer.ts';
-import { EFFECT_SECONDS, QUILL_SPINES } from '../render/renderer.ts';
+import type { EffectStyle, EffectView } from '../render/renderer.ts';
+import {
+    EFFECT_FLIGHTS,
+    EFFECT_SECONDS,
+    END_SECONDS,
+    isFlyingStyle,
+    QUILL_SPINES,
+} from '../render/renderer.ts';
 import { createViewBuilder } from './viewBuilder.ts';
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
@@ -126,7 +132,9 @@ describe('effects', () => {
             progress: 0.5,
         });
         builder.record([{ type: 'cancel', source: 7, ability: 1 }], 91);
-        expect(orbAt(92)).toBeUndefined();
+        // Called off on its way, so it ends there.
+        expect(orbAt(92)).toMatchObject({ flights: [{ ended: { part: 0.5 } }] });
+        expect(orbAt(92 + END_SECONDS * 60)).toBeUndefined();
     });
 
     it('keep several throws of one player apart', () => {
@@ -142,7 +150,7 @@ describe('effects', () => {
         const flights = (time: number) =>
             builder
                 .view([hero], origin, time)
-                .effects.filter(({ style }) => style === 'orb')
+                .effects.filter((effect) => effect.style === 'orb' && isStillFlying(effect))
                 .map(({ origin: from, position }) => [from, position]);
 
         builder.record([fly(1, throwFrom, { x: 5, y: 0 })], 0);
@@ -338,6 +346,9 @@ describe('someone thrown into the air', () => {
     });
 });
 
+/** Whether something in it is still on its way. Always true for effects in which nothing flies. */
+const isStillFlying = ({ flights }: EffectView) => !flights?.every(({ ended }) => ended);
+
 describe('hits and shots', () => {
     const skill = (vfx: SkillVfx): SkillDef => ({
         ...{ vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 0.1 } },
@@ -389,7 +400,7 @@ describe('hits and shots', () => {
         expect(look(1).map(({ facing }) => facing)).toEqual([-0.5, 0, 0.5]);
         // As far as the dummy, where all three are still close to it.
         builder.record([{ type: 'hit', ...hit }], 4);
-        const left = look(4).filter(({ style }) => style === 'thorn');
+        const left = look(5).filter((one) => one.style === 'thorn' && isStillFlying(one));
         expect(left.map(({ facing }) => facing)).toEqual([-0.5, 0.5]);
     });
 
@@ -402,7 +413,7 @@ describe('hits and shots', () => {
             const late = 15;
             look(late);
             builder.record([{ type: 'hit', ...hit, ...(cause && { cause }) }], late);
-            return look(late).filter(({ style }) => style === 'thorn').length;
+            return look(late).filter((one) => one.style === 'thorn' && isStillFlying(one)).length;
         };
         expect(countAfter()).toBe(0);
         expect(countAfter('strike')).toBe(1);
@@ -453,26 +464,35 @@ describe('what flies into a wall', () => {
             const look = shoot(name, style);
             expect(look(reached - 0.02).map((one) => one.style)).toEqual([style]);
             expect(look(reached + 0.02)).toMatchObject([
+                { style, flights: [{ part: 0.4, ended: { part: 0.4 } }] },
                 { style: 'impact', position: { x: 4, y: 0 }, facing: Math.PI },
             ]);
-            expect(look(1.5).filter((one) => one.style !== 'impact')).toEqual([]);
+            expect(look(1.5).filter((one) => one.style === style && isStillFlying(one))).toEqual(
+                [],
+            );
         }
     });
 
     it('flies on where there is none, as the rest of a fan does', () => {
         expect(shoot('volley', 'thorn', Math.PI)(0.9)).toMatchObject([{ style: 'thorn' }]);
         const look = shoot('volley', 'thorn', Math.PI / 2, { shots: 2, arc: Math.PI });
-        expect(look(0.5).map(({ style, facing }) => [style, facing])).toEqual([
+        expect(
+            look(0.5)
+                .filter(isStillFlying)
+                .map(({ style, facing }) => [style, facing]),
+        ).toEqual([
             ['thorn', Math.PI],
             ['impact', Math.PI],
         ]);
     });
 
-    it('is told how far it gets, if it is one of many in one effect', () => {
-        const effect = shoot('quills', 'quills', 0)(0.9).find(({ style }) => style === 'quills');
-        expect(effect?.stops).toHaveLength(QUILL_SPINES);
-        expect(effect?.stops?.[2]).toBeCloseTo(4);
-        expect(effect?.stops?.[0]).toBeCloseTo(4 / Math.cos(0.5));
+    it('ends each of those that fly side by side in one effect by itself', () => {
+        const quills = shoot('quills', 'quills', 0)(0.45).find(({ style }) => style === 'quills');
+        expect(quills?.flights).toHaveLength(QUILL_SPINES);
+        // Straight ahead the wall is closer than for those at the side.
+        expect(quills?.flights?.[2]?.ended?.part).toBeCloseTo(0.4);
+        expect(quills?.flights?.[0]).toMatchObject({ part: expect.closeTo(0.45) as number });
+        expect(quills?.flights?.[0]?.ended).toBeUndefined();
     });
 
     it('gets shorter if it is all the way there at once', () => {
@@ -485,5 +505,103 @@ describe('what flies into a wall', () => {
 
     it('is nothing that is swung', () => {
         expect(shoot('chop', 'slash')(0.5)).toMatchObject([{ style: 'slash', radius: 10 }]);
+    });
+});
+
+describe('the end of what flies', () => {
+    const skill = (vfx: SkillVfx): SkillDef => ({
+        ...{ vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 0.5 } },
+        execute() {},
+    });
+    const shot = skill({ cast: 'shot', castLands: true });
+    const getEnd = (effects: readonly EffectView[], style: EffectStyle) =>
+        effects.find((one) => one.style === style)?.flights?.at(-1)?.ended;
+
+    const flying = (Object.keys(EFFECT_FLIGHTS) as EffectStyle[]).filter(isFlyingStyle);
+
+    it.each(flying)('comes softly for %s, and then it is gone', (style) => {
+        const isThrown = EFFECT_FLIGHTS[style] === 'thrown';
+        const vfx = (isThrown ? { flight: style } : { cast: style }) as SkillVfx;
+        const builder = createViewBuilder({ ...content, skills: { used: skill(vfx) } });
+        const hero = spawnActor(createWorld(), content, 'hero', origin);
+        const look = (time: number) => builder.view([hero], origin, time).effects;
+        look(0);
+        const { id: actor, kind, position } = hero;
+        builder.record(
+            isThrown
+                ? [
+                      {
+                          ...telegraph,
+                          source: actor,
+                          skill: 'used',
+                          from: origin,
+                          position: { x: 5, y: 0 },
+                      },
+                  ]
+                : [{ type: 'skill', actor, kind, skill: 'used', position, facing: 0 }],
+            0,
+        );
+        const takes = isThrown ? 1 : EFFECT_SECONDS[style];
+        look(takes * 60 * 0.5);
+        const over = Math.ceil(takes * 60) + 1;
+        expect(getEnd(look(over), style)).toMatchObject({ part: 1 });
+        expect(getEnd(look(over + 30), style)?.seconds).toBeGreaterThanOrEqual(0.5);
+        expect(look(over + END_SECONDS * 60)).toEqual([]);
+    });
+
+    const shoot = () => {
+        const world = createWorld();
+        const [hero, near, far] = [0, 2, 4].map((x) =>
+            spawnActor(world, content, 'dummy', { x, y: 0 }),
+        ) as [Actor, Actor, Actor];
+        const builder = createViewBuilder({ ...content, skills: { shot } });
+        const look = (time: number) => builder.view(world.actors, origin, time).effects;
+        look(0);
+        const used = {
+            actor: hero.id,
+            kind: hero.kind,
+            skill: 'shot',
+            position: origin,
+            facing: 0,
+        };
+        builder.record([{ type: 'skill', ...used }], 0);
+        const reach = (target: Actor, time: number, type: 'hit' | 'heal' = 'hit') =>
+            builder.record(
+                [{ type, source: hero.id, target: target.id, amount: 1, damageType: 'physical' }],
+                time,
+            );
+        return { look, reach, near, far };
+    };
+    const FLIGHT = EFFECT_SECONDS.shot * 60;
+
+    it.each(['hit', 'heal'] as const)('is where they are whom it reached with a %s', (type) => {
+        const { look, reach, near } = shoot();
+        // It is seen further on by the time that we hear of it, and draws back from there.
+        look(FLIGHT * 0.5);
+        reach(near, FLIGHT * 0.5, type);
+        const one = look(FLIGHT * 0.5).find(({ style }) => style === 'shot');
+        expect(one?.flights).toEqual([
+            {
+                ...{ index: 0, heading: 0, part: expect.closeTo(0.5) as number },
+                ended: { seconds: 0, part: expect.closeTo(0.2) as number },
+            },
+        ]);
+    });
+
+    it('waits until it is there, if we hear of the hit before', () => {
+        const { look, reach, near, far } = shoot();
+        reach(near, FLIGHT * 0.1);
+        expect(getEnd(look(FLIGHT * 0.15), 'shot')).toBeUndefined();
+        // It is spoken for by then.
+        reach(far, FLIGHT * 0.15);
+        expect(getEnd(look(FLIGHT * 0.25), 'shot')?.part).toBeCloseTo(0.2);
+    });
+
+    it('comes once, whoever else is hit afterwards', () => {
+        const { look, reach, near, far } = shoot();
+        reach(near, FLIGHT * 0.3);
+        look(FLIGHT * 0.3);
+        reach(far, FLIGHT * 0.45);
+        expect(getEnd(look(FLIGHT * 0.45), 'shot')?.part).toBeCloseTo(0.2);
     });
 });

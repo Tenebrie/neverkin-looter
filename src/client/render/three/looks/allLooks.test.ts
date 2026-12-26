@@ -7,7 +7,7 @@ const nothing = () => undefined;
 /** Told apart by its functions, which draw nothing. */
 const createFakeLook = (): Look => ({
     body: () => nothing,
-    tone: () => ({ hot: [0, 0, 0, 0], main: [0, 0, 0, 0], bright: 0 }),
+    bright: 1,
     coating: () => nothing,
     trail: () => nothing,
     edge: () => nothing,

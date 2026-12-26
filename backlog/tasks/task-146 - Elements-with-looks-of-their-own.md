@@ -1,10 +1,10 @@
 ---
 id: TASK-146
 title: 'Elements with looks of their own'
-status: Acceptance
+status: In Progress
 assignee: []
 created_date: '2026-12-26T21:18:00Z'
-updated_date: '2026-12-26T21:45:00Z'
+updated_date: '2026-12-26T22:34:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T21:45:00Z'
     status: Acceptance
+  - at: '2026-12-26T22:34:00Z'
+    status: In Progress
 ---
 
 ## Description

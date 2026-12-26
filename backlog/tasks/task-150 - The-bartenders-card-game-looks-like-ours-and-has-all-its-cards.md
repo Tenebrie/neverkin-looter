@@ -4,7 +4,7 @@ title: "The bartender's card game looks like ours and has all its cards"
 status: In Progress
 assignee: []
 created_date: '2026-12-26T22:01:00Z'
-updated_date: '2026-12-26T22:01:00Z'
+updated_date: '2026-12-26T22:34:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -22,5 +22,9 @@ here, on two branches that go into its `revival`:
 
 - **`new-table`:** the table, cards, menus, effects and weather in the style of our game. The art of the table is the user's own
   and may be changed. The pictures on the cards aren't.
-- **`new-cards`:** the three factions that are missing, and what is missing from the others. New cards have no pictures, only a
-  stand-in.
+- **`new-cards`:** the engine has the mechanics that were missing, about twenty bugs are gone, and old accounts get new
+  starting decks. The three missing factions of Gwent won't be made by agents, who decline to copy them.
+- **`glasswater`:** a small faction of our own on top of that, for the game that the user wants to make of the engine one day.
+  Its starting deck needs a `key` once it has the latest of `new-cards`.
+
+Before the first start with `new-cards`, copy `data/`, as it adds a column to the players' table.

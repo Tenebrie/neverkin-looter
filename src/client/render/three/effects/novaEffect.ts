@@ -1,41 +1,69 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import type { StarTrails } from '../starTrails.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, easeOut, TAU } from '../stage.ts';
+import { between, CHEST, TAU } from '../stage.ts';
 
-/** Pulls everything around into the middle, along a spiral. */
+/** Seconds that the lights take to the middle, and how much later the last one sets off. */
+const GATHERING = { shortest: 0.42, longest: 0.6, late: 0.12 };
+/** How far around they go on their way, in turns. */
+const TURNS = { least: 0.55, most: 0.95 };
+
+/** Lights that wake all around and are drawn into the middle, each in a spiral of its own, where they become one. */
 export const createNova =
-    (stage: Stage): Effect =>
+    (stage: Stage, layStars: StarTrails): Effect =>
     (effect, { seed }) => {
         const { position, radius, theme } = effect;
         const { x, y } = position;
-        for (let i = 0; i < 170; i++) {
-            const angle = Math.random() * TAU;
-            const out = radius * between(0.75, 1.1);
-            const inwards = angle + Math.PI + 0.55;
-            const speed = out * between(2.6, 3.6);
-            stage.particles.emit('sparks', {
-                position: [x + Math.cos(angle) * out, between(0.1, 1.4), y + Math.sin(angle) * out],
-                velocity: [Math.cos(inwards) * speed, between(0, 1.2), Math.sin(inwards) * speed],
-                life: between(0.35, 0.65),
-                size: between(0.03, 0.08),
-                color: rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(1.8, 4.5)),
-                drag: 2.6,
-                stretch: 0.05,
-                delay: between(0, 0.14),
-            });
-        }
-        stage.flash(effect, 90, 0.5, 13);
-        stage.shake(effect, 0.22);
-        stage.wave(effect, radius * 1.3);
+        const count = Math.round(4 + radius * 1.5);
+        const lights = Array.from({ length: count }, (_, index) => ({
+            angle: seed + ((index + between(-0.3, 0.3)) / count) * TAU,
+            out: radius * between(0.8, 1.15),
+            turns: between(TURNS.least, TURNS.most) * TAU,
+            low: between(0.15, 0.9),
+            starts: between(0, GATHERING.late),
+            takes: between(GATHERING.shortest, GATHERING.longest),
+            draw: layStars({ theme, seed: seed + index * 1.7 }),
+        }));
+        const arrives = GATHERING.late + GATHERING.shortest;
+        stage.flash(effect, 45, 0.35, 11);
+        let age = 0;
+        let isGathered = false;
 
-        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        return ({ progress }) => {
-            const left = 1 - progress;
-            stage.rings.add([x, y, radius * 1.15, 0], [progress, seed, 1.5, 0], hot, main);
-            const spin = stage.clock * 4 + seed;
-            const closing = radius * (1 - easeOut(progress) * 0.8);
-            stage.sigils.add([x, y, closing, spin], [2, spin, 1.2 * left, 0], hot, main);
-            stage.glows.add([x, CHEST, y, 3 * left], rgb(theme.main, 1.1 * left ** 2, 1));
+        return (_, seconds) => {
+            age += seconds;
+            for (const { angle, out, turns, low, starts, takes, draw } of lights) {
+                const part = (age - starts) / takes;
+                if (part < 0 || part >= 1) {
+                    draw(undefined, seconds);
+                    continue;
+                }
+                // Slow at first, and then ever faster.
+                const drawn = part ** 1.7;
+                const away = out * (1 - drawn);
+                const heading = angle + turns * drawn;
+                const at = [
+                    x + Math.cos(heading) * away,
+                    low + (CHEST + 0.35 - low) * drawn + Math.sin(part * Math.PI) * 0.35,
+                    y + Math.sin(heading) * away,
+                ] as const;
+                draw(at, seconds);
+                const light = Math.min(1, part * 5) * Math.min(1, (1 - part) * 6);
+                stage.glows.add([...at, 0.42], rgb(theme.main, 0.9 * light));
+                stage.glows.add([...at, 0.13], rgb(theme.hot, 2.6 * light));
+            }
+            if (!isGathered && age >= arrives) {
+                isGathered = true;
+                stage.flash(effect, 70, 0.45, 12);
+                stage.shake(effect, 0.2);
+                stage.wave(effect, radius * 1.3);
+            }
+            // It swells as they come in, and goes softly.
+            const since = age - arrives;
+            const swell = since < 0 ? Math.max(0, 1 + since / 0.25) ** 2 : Math.exp(-since * 4.5);
+            if (swell > 0.01) {
+                stage.glows.add([x, CHEST + 0.3, y, 1.1 + radius * 0.35], rgb(theme.main, swell));
+                stage.glows.add([x, CHEST + 0.3, y, 0.55], rgb(theme.hot, 1.4 * swell));
+            }
         };
     };

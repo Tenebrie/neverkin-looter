@@ -28,3 +28,10 @@ Done so far: the sides of Guardian's Fury fade instead of ending in straight lin
 
 Accepted ("This is perfect in every way"): the Hexdealer's flying cards leave starlight behind, and those thrown at a place fly in
 arcs of their own. Trails can follow any curve since then.
+
+On the branch `ability-effects`, for the user to try:
+- **The World, House of Cards and Leech Bomb:** lights that spiral into the middle and leave starlight.
+- **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
+- **Pinning Spear:** a spear of light. It waits for the look of nature, which gives it its trail, and its two glows should be one.
+
+Next: roots and thorns, which are solid cones, the ground slam, and the circle that Sapflow leaves on the ground.

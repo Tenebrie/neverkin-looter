@@ -135,7 +135,7 @@ export const EFFECT_SECONDS = {
     slash: 0.3,
     claw: 0.3,
     throw: 0.2,
-    nova: 0.6,
+    nova: 1.7,
     flourish: 0.45,
     thrust: 0.2,
     lunge: 0.34,

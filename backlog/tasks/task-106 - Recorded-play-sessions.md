@@ -4,7 +4,7 @@ title: 'Recorded play sessions, for those who opt in'
 status: In Progress
 assignee: []
 created_date: '2026-12-24T19:40:00Z'
-updated_date: '2026-12-26T15:33:00Z'
+updated_date: '2026-12-26T15:41:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -29,7 +29,7 @@ A first thought on how, not agreed yet:
 - A key that marks a moment as good or bad while playing, as the data says what happened and not how it felt.
 - A script that sums a session up, such as presses that did nothing, clicks that missed, time between wanting a skill and getting it, skills never used, and what happened just before a death.
 
-**Built:** `record` in the terminal follows the player who types it (`sessionLog.ts`): presses, skills, hits, heals, deaths, gear with its stats, the bag, crafting, and once a second health, buffs, level, rift and scrap.
+**Built:** `analytics` in the terminal follows the player who types it (`analyticsLog.ts`). It keeps presses, skills, hits, heals, deaths, gear with its stats, the bag, crafting, and once a second health, buffs, level, rift and scrap. From the user's ideas (2026-12-26): what fell for them and whether it was picked up, left or taken by someone else, how long each item was in sight and how long its tooltip was open, and how the time is split between fighting, walking, standing, being idle, the inventory, shops, the locker, skills, talking, cards and menus. The oldest files go once all take 500 MB.
 
-**Left:** a script that sums a session up, a key that marks a moment, and where the pointer was.
+**Left:** a script that sums a session up, such as which affixes are passed by although they are strong, a key that marks a moment, and where the pointer was.
 <!-- SECTION:DESCRIPTION:END -->

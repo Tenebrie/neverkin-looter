@@ -45,6 +45,10 @@ export interface InventoryPanel {
     readonly isOpen: boolean;
     /** Whether a locker or a shop is there too, which leaves no room for other panels. */
     readonly isBesideOpen: boolean;
+    /** Which of the two it is. */
+    readonly besideOpens: Beside['opens'] | undefined;
+    /** The item whose tooltip is open. */
+    readonly readAbout: Item | undefined;
     toggle(): void;
     open(): void;
     /** Opens it with the player's locker or a shop beside the bag, which stays until it is out of reach. */
@@ -632,6 +636,12 @@ export function createInventoryPanel(
         },
         get isBesideOpen() {
             return besideNow !== undefined;
+        },
+        get besideOpens() {
+            return besideNow?.opens;
+        },
+        get readAbout() {
+            return tooltip.about;
         },
         toggle: () => setOpen(!isOpen),
         open: () => setOpen(true),

@@ -477,6 +477,8 @@ export const getShownValues = (
         : getValuesKey(content, imagineWearing(content, wearer, item), item);
 
 export interface ItemTooltip {
+    /** The item that it is open for. */
+    readonly about: Item | undefined;
     /** The key of what it is pinned for, if it is. */
     readonly pinnedFor: string | undefined;
     /**
@@ -657,6 +659,9 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     };
 
     return {
+        get about() {
+            return element.hidden ? undefined : shown?.item;
+        },
         get pinnedFor() {
             return pinnedFor;
         },

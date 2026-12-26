@@ -33,7 +33,8 @@ What each is for. Its options are in the comment at the top of its script, which
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
 - `profiler` in the game's terminal: where the time of each frame goes, on the CPU and the GPU. In code,
   `profiler.time` gives something a line of its own.
-- `record` in the game's terminal: records how that player plays, in `logs/sessions/`, one JSON object per line.
+- `analytics` in the game's terminal: collects how that player plays and what they look at, in `logs/analytics/`,
+  one JSON object per line. The oldest go once they take 500 MB.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
 - `sounds/` in the main checkout: bought sounds and the user's music. Never commit them, as the sounds'
   licence forbids passing them on. See `docs/soundPlan.md`.

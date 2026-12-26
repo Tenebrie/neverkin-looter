@@ -14,7 +14,7 @@ import { createSaveFile } from './saveFile.ts';
 import { createSoundChangeLog } from './soundChangeLog.ts';
 import { createSoundDoor } from './soundDoor.ts';
 import { createSoundVoteLog } from './soundVoteLog.ts';
-import { createSessionLog } from './sessionLog.ts';
+import { createAnalyticsLog } from './analyticsLog.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
 import { createWorkshopDoor } from './workshopDoor.ts';
@@ -85,7 +85,7 @@ const monitor = {
     ...stats,
     saveReport: reports.saveReport,
     ...soundVotes,
-    sessions: createSessionLog('logs/sessions', getCommit()),
+    analytics: createAnalyticsLog('logs/analytics', getCommit()),
 };
 // Lets players use commands, which `npm run dev` and `npm run play` do. Off by default.
 const takesCommands = process.argv.includes('--terminal');

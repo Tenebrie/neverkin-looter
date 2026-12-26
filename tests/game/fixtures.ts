@@ -8,6 +8,7 @@ import type { Actor } from '../../src/sim/world.ts';
 import { getWornItems } from '../../src/sim/inventory.ts';
 import type { Item } from '../../src/sim/items.ts';
 import type { ItemDrop } from '../../src/sim/loot.ts';
+import { createAnalyticsLog } from '../../src/server/analyticsLog.ts';
 import { createGame } from '../../src/server/game.ts';
 import { createReportLog } from '../../src/server/reportLog.ts';
 import { createSoundChangeLog } from '../../src/server/soundChangeLog.ts';
@@ -41,7 +42,7 @@ interface Fixtures {
     /**
      * The game on this test's own server. In the folder `test.info().outputPath()`, its reports go to
      * `reports`, what the item workshop sends to `workshop`, what the sound library sends to `sounds`,
-     * and votes on sounds to `soundVotes.jsonl`.
+     * votes on sounds to `soundVotes.jsonl`, and analytics to `analytics`.
      */
     game: Game;
     serverUrl: string;
@@ -105,7 +106,8 @@ export const test = base.extend<Fixtures>({
         const host = { onError, onDisagreement: onError };
         const reports = createReportLog(testInfo.outputPath('reports'));
         const votes = createSoundVoteLog(testInfo.outputPath('soundVotes.jsonl'));
-        const monitor = { record() {}, report() {}, ...reports, ...votes };
+        const analytics = createAnalyticsLog(testInfo.outputPath('analytics'), undefined);
+        const monitor = { record() {}, report() {}, ...reports, ...votes, analytics };
         const played = { ...(spawns ? calmContent : content), ...changes };
         const terminal = {};
         // The same in every run, so that nothing passes or fails by chance.

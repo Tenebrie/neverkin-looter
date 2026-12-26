@@ -1,3 +1,5 @@
+import type { Attention } from './attention.ts';
+import { toAttention } from './attention.ts';
 import type { Verdict } from '../sim/combat.ts';
 import type { ItemAction } from '../sim/inventory.ts';
 import type { Rift, RiftStatus } from '../sim/rift.ts';
@@ -102,6 +104,8 @@ export type ClientMessage =
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
     | { type: 'stats'; stats: Record<string, unknown> }
+    /** Where the player's attention went, for their analytics. Not kept unless they want that. */
+    | { type: 'attention'; attention: Attention }
     /** What the player thinks of a sound, by the name of its file, for the server's log. */
     | ({ type: 'soundVote'; sound: string } & SoundOpinion)
     /**
@@ -219,6 +223,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'stats' && isRecord(message.stats)) {
         return { type: 'stats', stats: message.stats };
+    }
+    if (message.type === 'attention' && isRecord(message.attention)) {
+        const attention = toAttention(message.attention);
+        return attention && { type: 'attention', attention };
     }
     if (message.type === 'soundVote' && isName(message.sound)) {
         const opinion = toSoundOpinion(message);

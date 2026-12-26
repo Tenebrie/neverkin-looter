@@ -1,16 +1,19 @@
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, statSync, unlinkSync } from 'node:fs';
+import type { Attention } from '../net/attention.ts';
 import { join } from 'node:path';
 import { getMaxHealth } from '../sim/actorStats.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Inventory } from '../sim/inventory.ts';
+import { getWornItems } from '../sim/inventory.ts';
 import type { Item } from '../sim/items.ts';
+import type { ItemDrop } from '../sim/loot.ts';
 import { getLevel } from '../sim/levels.ts';
 import { getStats } from '../sim/stats.ts';
 import type { Actor, ActorInput, World } from '../sim/world.ts';
 
-// How someone plays, for those who turn it on with `record` in the terminal: what they press, use, hit, wear
+// How someone plays, for those who turn it on with `analytics` in the terminal: what they press, use, hit, wear
 // and find. It stays on this computer. It is for questions such as which skills are never used, how long
 // enemies take to fall, and what happened before a death.
 
@@ -23,9 +26,11 @@ export interface WatchedTick {
     events: readonly SimEvent[];
 }
 
-export interface SessionLog {
+export interface AnalyticsLog {
     /** Follows all characters of someone from now on, or no longer. Returns the file. */
     follow(account: number, isWanted: boolean): string;
+    /** Call with where the attention of a player went, as their client says. */
+    attend(world: World, player: number, attention: Attention): void;
     /** Call after every tick. */
     watch(tick: WatchedTick): void;
 }
@@ -35,6 +40,10 @@ const KEPT: ReadonlySet<SimEvent['type']> = new Set([
     ...(['skill', 'hit', 'heal', 'use', 'travel', 'death'] as const),
     ...(['levelUp', 'craft', 'discovery', 'betWon', 'grab', 'transform'] as const),
 ]);
+
+/** The names of files start with when they began, so they sort by age. */
+const FILE_NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d\.jsonl$/;
+const MOST_BYTES = 500e6;
 
 /** Lines are written together, once in so many ticks. What is left when the server stops is lost. */
 const WRITE_TICKS = TICK_RATE;
@@ -55,6 +64,29 @@ const listInvolved = (event: SimEvent): number[] =>
         'target' in event ? event.target : undefined,
     ].filter((id) => id !== undefined);
 
+/** All of someone's things that could be read about, besides those on the ground. */
+const listOwned = (world: World, { inventory, account }: Actor): Item[] => {
+    const { locker = [], shelves = {} } = world.accounts?.[account ?? -1] ?? {};
+    return [
+        ...(inventory ? [...listCarried(inventory), ...getWornItems(inventory)] : []),
+        ...[...locker, ...Object.values(shelves).flat()].map(({ item }) => item),
+    ];
+};
+
+/** Deletes the oldest files until the rest takes no more than this. */
+function makeRoom(folder: string, mostBytes: number) {
+    const files = readdirSync(folder)
+        .filter((name) => FILE_NAME.test(name))
+        .sort()
+        .reverse()
+        .map((name) => join(folder, name));
+    let bytes = 0;
+    for (const file of files) {
+        bytes += statSync(file).size;
+        if (bytes > mostBytes) unlinkSync(file);
+    }
+}
+
 /** What was last written about someone, to write only what is new. */
 interface Known {
     /** The slot whose key is down. */
@@ -65,14 +97,21 @@ interface Known {
 }
 
 /** Writes a file for each time the server runs, one JSON object per line, once somebody wants it. */
-export function createSessionLog(
+export function createAnalyticsLog(
     folder: string,
     commit: string | undefined,
     now = () => new Date(),
-): SessionLog {
+    mostBytes = MOST_BYTES,
+): AnalyticsLog {
     const followed = new Set<number>();
     const known = new Map<number, Known>();
     const met = new Set<number>();
+    /** Items that have been written with all that they have. */
+    const described = new Set<number>();
+    /** What lies on the ground that they could have, by the item's id. */
+    let lying = new Map<number, ItemDrop>();
+    let lastDrops: World['drops'] | undefined;
+    let lastClosed: number | undefined;
     let world: World | undefined;
     let path: string | undefined;
     let lines: object[] = [];
@@ -119,15 +158,73 @@ export function createSessionLog(
         scrap: now.accounts?.[actor.account ?? -1]?.scrap,
     });
 
+    /** What fell for them, or for anyone, and what became of it. */
+    const watchDrops = (now: World, players: readonly Actor[], inputs: WatchedTick['inputs']) => {
+        const { tick } = now;
+        const ids = new Set(players.map(({ id }) => id));
+        const theirs = now.drops.filter(({ owner }) => owner === undefined || ids.has(owner));
+        const next = new Map(theirs.map((drop) => [drop.item.id, drop]));
+        for (const [id, { item, owner, position, unidentified }] of next) {
+            if (lying.has(id)) continue;
+            described.add(id);
+            const isTossed = players.some((actor) => known.get(actor.id)?.carried.has(id));
+            lines.push({
+                ...{ tick, type: 'drop', item, position, isTossed },
+                ...{ owner, isUnidentified: unidentified !== undefined },
+            });
+        }
+        const picked = new Map(
+            players.flatMap(({ id }) =>
+                (inputs.get(id) ?? []).flatMap(({ item }) =>
+                    item?.type === 'pickUp' ? [[item.drop, id] as const] : [],
+                ),
+            ),
+        );
+        for (const [item, { id: drop }] of lying) {
+            if (next.has(item)) continue;
+            const by = picked.get(drop);
+            // With the rift goes everything that was left in it.
+            const isLeft = by === undefined && now.riftsClosed !== lastClosed;
+            const became = by === undefined ? (isLeft ? 'left' : 'taken') : 'picked';
+            lines.push({ tick, type: 'dropGone', item, became, by });
+        }
+        lying = next;
+        lastDrops = now.drops;
+    };
+
     return {
         follow(account, isWanted) {
             const at = now().toISOString();
-            path ??= join(folder, `${at.slice(0, 19).replaceAll(':', '-')}.jsonl`);
+            if (!path) {
+                path = join(folder, `${at.slice(0, 19).replaceAll(':', '-')}.jsonl`);
+                try {
+                    mkdirSync(folder, { recursive: true });
+                    makeRoom(folder, mostBytes);
+                } catch (error) {
+                    console.warn('Could not tidy the analytics:', (error as Error).message);
+                }
+            }
             if (isWanted) followed.add(account);
             else followed.delete(account);
             lines.push({ type: isWanted ? 'begin' : 'end', at, account, commit });
             write();
             return path;
+        },
+        attend(now, player, attention) {
+            const actor = now.actors.find(({ id }) => id === player);
+            if (actor?.account === undefined || !followed.has(actor.account)) return;
+            const { tick } = now;
+            for (const id of Object.keys(attention.read).map(Number)) {
+                if (described.has(id)) continue;
+                const item =
+                    now.drops.find((drop) => drop.item.id === id)?.item ??
+                    listOwned(now, actor).find((one) => one.id === id);
+                if (item) lines.push({ tick, type: 'item', item });
+                described.add(id);
+            }
+            lines.push({ tick, type: 'attention', at: Date.now(), id: player, ...attention });
+            // The world may stand still meanwhile, and then nothing else writes.
+            write();
         },
         watch(watched) {
             if (followed.size === 0) return;
@@ -137,11 +234,16 @@ export function createSessionLog(
                 world = watched.world;
                 known.clear();
                 met.clear();
+                described.clear();
+                lying = new Map();
+                lastDrops = lastClosed = undefined;
             }
             const { tick, actors } = world;
             const players = actors.filter(
                 ({ account }) => account !== undefined && followed.has(account),
             );
+            if (world.drops !== lastDrops) watchDrops(world, players, inputs);
+            lastClosed = world.riftsClosed;
             for (const actor of players) {
                 const { id, inventory, chosenSkills } = actor;
                 const last = known.get(id);

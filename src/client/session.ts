@@ -1,3 +1,4 @@
+import type { Attention } from '../net/attention.ts';
 import type { SkillChoice } from '../sim/skillChoice.ts';
 import { applySkillChoice } from '../sim/skillChoice.ts';
 import type { Connection, Message } from '../net/connection.ts';
@@ -114,6 +115,8 @@ export interface Session {
      * hears what it says, until it is `done`.
      */
     command(line: string, aim: Vec2, onAnswer: (answer: CommandAnswer) => void): void;
+    /** Tells the server where the player's attention went, for their analytics. */
+    tellAttention(attention: Attention): void;
     /** Acts for one tick. Call at the simulation rate, except while paused. */
     tick(input: ActorInput): void;
     /** What to show now. `amount` is how far we are into the next tick. */
@@ -459,6 +462,7 @@ export function createSession(
         deleteCharacter: (id) => send({ type: 'delete', id }),
         create: (wanted) => send({ type: 'create', character: wanted }),
         chooseClass: (kind) => send({ type: 'class', kind }),
+        tellAttention: (attention) => send({ type: 'attention', attention }),
         voteOnSound: (sound, opinion) => send({ type: 'soundVote', sound, ...opinion }),
 
         report(report) {

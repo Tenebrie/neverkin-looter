@@ -1,4 +1,6 @@
 import { content } from '../content/gameContent.ts';
+import type { Activity } from '../net/attention.ts';
+import { createAttentionMeter } from './attentionMeter.ts';
 import { getAccountInReach } from '../sim/accounts.ts';
 import { addLag } from '../net/connection.ts';
 import { createMeter } from '../net/meter.ts';
@@ -385,6 +387,7 @@ const pickUp = (id: number, toHand = false) => {
 };
 // Clicked with the inventory open, it goes in the hand, to be put where it belongs. F is for
 // gathering quickly, into the bag.
+const groundTooltip = createItemTooltip(document.body, content, GROUND_TOOLTIP);
 const dropLabels = createDropLabels(
     document.body,
     (id) => {
@@ -394,7 +397,7 @@ const dropLabels = createDropLabels(
         input.forget();
         pickUp(id, inventory.isOpen);
     },
-    createItemTooltip(document.body, content, GROUND_TOOLTIP),
+    groundTooltip,
 );
 const NAMELESS_STORED_AS = 'entailorment-nameless-items';
 let areItemsNamed = localStorage.getItem(NAMELESS_STORED_AS) !== 'true';
@@ -777,8 +780,31 @@ let landed: ReadonlySet<number> = new Set();
 /** What people in town say on their own, and until when, in ticks. */
 const remarks = new Map<number, { text: string; until: number }>();
 const REMARK_TICKS = 4 * TICK_RATE;
+/** The items on the ground whose names are in sight, by id. */
+let seenItems: readonly number[] = [];
 /** Who in town looks at which player, and until when, in ticks. */
 const staring = new Map<number, { actor: number; until: number }>();
+
+const measureAttention = createAttentionMeter((attention) => session.tellAttention(attention));
+/** Without touching anything for this long, someone who stands still is idle. */
+const IDLE_MS = 5000;
+let touchedAt = 0;
+for (const type of ['keydown', 'pointermove', 'pointerdown', 'wheel'])
+    window.addEventListener(type, () => (touchedAt = performance.now()), { capture: true });
+
+/** What the player is busy with, for their analytics. */
+function getActivity({ velocity }: Actor): Activity {
+    if (!document.hasFocus()) return 'away';
+    if (cardTable.isOpen) return 'cards';
+    if (menu.isOpen || terminal.isOpen || reportBox.isOpen || voteList.isOpen || editMode.isOn)
+        return 'menu';
+    if (choiceBox.isOpen) return 'talk';
+    if (skillMenu.isOpen) return 'skills';
+    if (inventory.isOpen) return inventory.besideOpens ?? 'inventory';
+    if (isInFight) return 'fight';
+    if (Math.hypot(velocity.x, velocity.y) > 0.1) return 'walk';
+    return performance.now() - touchedAt > IDLE_MS ? 'idle' : 'stand';
+}
 
 let lastTime = performance.now();
 /** Whether a report from before a reload has had its chance to go on. */
@@ -1096,6 +1122,9 @@ function runFrame(time: number) {
                 return age >= DROP_SECONDS || (isInPlace && landed.has(id)) ? [id] : [];
             }),
         );
+        const areNamed = areItemsNamed || isPeeking;
+        const named = drops.filter((drop) => landed.has(drop.id) && isInSight(drop.position, 0));
+        seenItems = areNamed ? named.map(({ item }) => item.id) : [];
         dropLabels.show(
             drops.flatMap((drop) =>
                 landed.has(drop.id) && isInSight(drop.position, LABEL_MARGIN)
@@ -1123,7 +1152,7 @@ function runFrame(time: number) {
                 isAiming: pointedAt !== undefined,
                 isBusy: isHeld || lockedOn !== undefined,
                 isFighting: isFighting && !isPeeking,
-                isNameless: !areItemsNamed && !isPeeking,
+                isNameless: !areNamed,
             },
         );
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
@@ -1196,5 +1225,11 @@ function runFrame(time: number) {
         meter.record('drawMs', performance.now() - drawStart);
         document.body.dataset.ready = 'true';
     }
+    if (player)
+        measureAttention(gap, {
+            activity: getActivity(player),
+            read: (groundTooltip.about ?? inventory.readAbout)?.id,
+            seen: seenItems,
+        });
 }
 requestAnimationFrame(frame);

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -7,12 +7,12 @@ import type { Connection } from '../../src/net/connection.ts';
 import type { ServerMessage } from '../../src/net/protocol.ts';
 import type { Game } from '../../src/server/game.ts';
 import { createGame } from '../../src/server/game.ts';
-import { createSessionLog } from '../../src/server/sessionLog.ts';
+import { createAnalyticsLog } from '../../src/server/analyticsLog.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
 import { strictHost } from '../support/host.ts';
 
 let folder: string;
-beforeEach(() => (folder = mkdtempSync(join(tmpdir(), 'sessions-'))));
+beforeEach(() => (folder = mkdtempSync(join(tmpdir(), 'analytics-'))));
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 interface Line {
@@ -49,7 +49,16 @@ function connect(game: Game, key: string) {
     let seq = 0;
     return {
         id: () => playerId,
+        send,
         say: (line: string) => send({ type: 'command', id: 1, line, aim: { x: 2, y: 0 } }),
+        pickUp: (drop: number) =>
+            send({
+                ...{ type: 'input', seq: ++seq },
+                input: {
+                    ...{ move: { x: 0, y: 0 }, aim: { x: 2, y: 0 } },
+                    item: { type: 'pickUp', drop },
+                },
+            }),
         play: (skill?: number) =>
             send({
                 ...{ type: 'input', seq: ++seq },
@@ -61,7 +70,7 @@ function connect(game: Game, key: string) {
 it('records those who want it, and nothing of those who don’t', async () => {
     const monitor = {
         ...{ record() {}, report() {} },
-        sessions: createSessionLog(folder, 'abc'),
+        analytics: createAnalyticsLog(folder, 'abc'),
     };
     const game = createGame(content, undefined, Date.now, strictHost, monitor, undefined, {});
     const [me, friend] = [connect(game, 'me'), connect(game, 'friend')];
@@ -75,7 +84,7 @@ it('records those who want it, and nothing of those who don’t', async () => {
     await playOn(1);
     expect(readdirSync(folder)).toEqual([]);
 
-    me.say('record');
+    me.say('analytics');
     me.say('give tidewardensSabre');
     await playOn(4);
     const lines = readLines();
@@ -90,8 +99,59 @@ it('records those who want it, and nothing of those who don’t', async () => {
     const told = lines.flatMap(({ id, actor, type }) => (type === 'met' ? [] : [id ?? actor]));
     expect(told).not.toContain(friend.id());
 
-    me.say('record off');
+    // What they read about, and what became of what fell for them.
+    const { x, y } = game.world.actors.find(({ id }) => id === me.id())?.position ?? { x: 0, y: 0 };
+    const createDrop = (id: number, owner?: number) => ({
+        ...{ id: 9000 + id, item: { id, kind: 'tidewardensSabre' }, position: { x, y } },
+        ...{ from: { x, y }, droppedAt: 0, ...(owner !== undefined && { owner, freeAt: 1e9 }) },
+    });
+    const drops = [createDrop(8001), createDrop(8002, me.id()), createDrop(8003, friend.id())];
+    game.world.drops = [...game.world.drops, ...drops];
+    await playOn(0.1);
+    me.send({
+        type: 'attention',
+        attention: { activities: { stand: 1 }, read: { 8001: 0.4 }, seen: { 8001: 1, 8002: 1 } },
+    });
+    // Broken ones and those of others are not kept.
+    me.send({ type: 'attention', attention: { activities: { dance: 1 }, read: {}, seen: {} } });
+    friend.send({ type: 'attention', attention: { activities: { walk: 1 }, read: {}, seen: {} } });
+    me.pickUp(17001);
+    await playOn(0.1);
+    // As when a rift closes.
+    game.world.drops = [];
+    game.world.riftsClosed = (game.world.riftsClosed ?? 0) + 1;
+    await playOn(1.1);
+    const later = readLines();
+    const about = (type: string) => later.filter((line) => line.type === type);
+    expect(about('attention')).toMatchObject([
+        { id: me.id(), read: { 8001: 0.4 }, seen: { 8001: 1, 8002: 1 } },
+    ]);
+    const fell = about('drop').map(({ item }) => (item as { id: number }).id);
+    expect(fell).toEqual(expect.arrayContaining([8001, 8002]));
+    expect(fell).not.toContain(8003);
+    expect(about('dropGone')).toEqual(
+        expect.arrayContaining([
+            expect.objectContaining({ item: 8001, became: 'picked', by: me.id() }),
+            expect.objectContaining({ item: 8002, became: 'left' }),
+        ]),
+    );
+
+    me.say('analytics off');
     const before = readLines().length;
     await playOn(3);
     expect(readLines()).toHaveLength(before);
+});
+
+it('deletes the oldest files once they take too much, and nothing else', () => {
+    for (const day of ['01', '02', '03'])
+        writeFileSync(join(folder, `2026-01-${day}T10-00-00.jsonl`), 'x'.repeat(40));
+    writeFileSync(join(folder, 'notes.md'), 'x'.repeat(500));
+    const start = () => new Date('2026-01-04T10:00:00Z');
+    createAnalyticsLog(folder, undefined, start, 100).follow(1, true);
+    expect(readdirSync(folder).sort()).toEqual([
+        '2026-01-02T10-00-00.jsonl',
+        '2026-01-03T10-00-00.jsonl',
+        '2026-01-04T10-00-00.jsonl',
+        'notes.md',
+    ]);
 });

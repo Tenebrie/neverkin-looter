@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { SessionLog } from './sessionLog.ts';
+import type { AnalyticsLog } from './analyticsLog.ts';
 import { setImmediate } from 'node:timers/promises';
 import type { Connection, Message } from '../net/connection.ts';
 import type {
@@ -123,7 +123,7 @@ export interface Monitor {
     /** Keeps what a player thinks of a sound. Without this, votes are not kept. */
     saveSoundVote?(vote: SoundVote): void;
     /** Records how those play who want it. Without this, nobody can. */
-    sessions?: SessionLog;
+    analytics?: AnalyticsLog;
 }
 
 /** What a player thinks of a sound, by the name of its file. */
@@ -608,7 +608,7 @@ export function createGame(
                 ...terminal.builds,
                 list: () => listBuilds(player, terminal.builds),
             };
-            const { sessions } = monitor;
+            const { analytics } = monitor;
             const { account } = actor;
             const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
             const said = runLine(
@@ -619,8 +619,8 @@ export function createGame(
                     savedGames,
                     setSpeed: (wanted) => (speed = wanted),
                     record:
-                        sessions && account !== undefined
-                            ? (isWanted) => sessions.follow(account, isWanted)
+                        analytics && account !== undefined
+                            ? (isWanted) => analytics.follow(account, isWanted)
                             : undefined,
                     say: (text) => answer([text], {}),
                 },
@@ -935,7 +935,7 @@ export function createGame(
                 [...players].map((player) => [player.id, takeInputs(player, stillDue)]),
             );
             const happened = await simulation.step(inputs);
-            monitor.sessions?.watch({ content, world, inputs, events: happened });
+            monitor.analytics?.watch({ content, world, inputs, events: happened });
             for (const event of happened) {
                 events.push({ tick: world.tick, event });
                 recentEvents.push({ tick: world.tick, event });
@@ -1088,6 +1088,9 @@ export function createGame(
                         });
                         sendJson(reporter, { type: 'reportSaved', name: name ?? null });
                     });
+                } else if (message.type === 'attention') {
+                    const { attention } = message;
+                    monitor.analytics?.attend(simulation.world, player.id, attention);
                 } else if (message.type === 'soundVote') {
                     const { sound, verdict, comment } = message;
                     monitor.saveSoundVote?.({ player: player.id, sound, verdict, comment });

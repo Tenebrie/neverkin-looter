@@ -1,6 +1,6 @@
 import type { Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
-import { getTier, growValue } from '../sim/affixes.ts';
+import { getRollRange } from '../sim/affixes.ts';
 import { listTemplatesOf } from './applyDraft.ts';
 import { getChangeKey } from './draft.ts';
 import type { ValueRange } from './lineField.ts';
@@ -13,9 +13,8 @@ import { findAdded, findShown, getContentOf, getTopValue } from './workshopState
 
 /** What an affix comes to at a level, or in its first tier if it doesn't roll there yet. */
 function getRange(affix: AffixDef, level: number): ValueRange {
-    const { min = 0, max = 0 } = getTier(affix, level) ?? affix.tiers[0] ?? {};
-    const [least, most] = [min, max].map((rolled) => growValue(affix, rolled, level));
-    return { least: least ?? 0, most: most ?? 0 };
+    const { min = 0, max = 0 } = getRollRange(affix, level) ?? affix.tiers[0] ?? {};
+    return { least: min, most: max };
 }
 
 /** The lines of an affix that only the draft has: all of them in one field, as nothing else says any. */
@@ -25,7 +24,7 @@ function createAddedLines(workshop: Workshop, about: Subject): Part {
         {
             ...{ label: 'Reads as', rows: 3 },
             placeholder:
-                'As it reads at the top of its tier, such as: Gain 12 barrier when you dodge',
+                'As it reads at the top of its best tier, such as: Gain 12 barrier when you dodge',
         },
         (text) => {
             const added = findAdded(workshop, about);

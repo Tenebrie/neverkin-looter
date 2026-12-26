@@ -38,8 +38,8 @@ export const ofRapidSlashes = defineAffix<Slashes>({
     rollsOn: { weapon: ['singleWielding'] },
     tiers: [
         { level: 1, min: 1, max: 2 },
-        { level: 6, min: 2, max: 3 },
-        { level: 11, min: 3, max: 5 },
+        { level: 6, min: 3, max: 3 },
+        { level: 11, min: 4, max: 5 },
     ],
     needs: ({ isSingleWielding }) => isSingleWielding,
     describe: (value) =>

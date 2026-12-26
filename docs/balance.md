@@ -89,6 +89,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   both.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
+- **What an affix is worth** (`npm run numbers -- --affixes`, 73 s): the same player in the same fight with one of it and with none, at level 10.
+  Next to it, how much more those who wear it deal than others like them, which is far less exact.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
 - **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
 
@@ -123,10 +125,14 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
 - **With bases that carry the curve, everyone follows it up to level 50** against one enemy. Those who want only attack damage
-  are at 0.7 to 1.5 times it as a Sentinel or Hexdealer, and 2 to 3 as a Dancer. All others are at about 3, and just after a new
-  base at 4 to 6. Of the Sidestep and second weapons are the first suspects for that.
-- **Against five enemies it is still too much:** about 10 times the curve at level 10, and up to 37 later. Static Buildup fills by attack damage
+  are at 0.5 to 1.4 times it as a Sentinel or Hexdealer, and 2 to 3 as a Dancer. All others are at 2 to 4, and just after a new
+  base at up to 6. Of the Sidestep and second weapons are the first suspects for that.
+- **Against five enemies it is still too much:** up to 10 times the curve at level 10, and up to 34 later. Static Buildup fills by attack damage
   without a limit, so late in the game every hit would strike with lightning.
+- **Two groups of affixes stand out at level 10.** Of the Sidestep adds 12%, about four times as much as a middling Mighty or Hasty, and every
+  simulated player wears it. Whatever makes hits static adds much more against five enemies: Electrified up to 51%, Galvanised
+  up to 33% and Sparking up to 14%.
+- **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
 
 ## Open questions

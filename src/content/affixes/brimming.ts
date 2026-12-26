@@ -11,7 +11,7 @@ export const brimming = defineAffix({
     rollsOn: { weapon: 'any' },
     tiers: [
         { level: 1, min: 5, max: 15 },
-        { level: 6, min: 10, max: 20 },
+        { level: 6, min: 16, max: 20 },
     ],
     stats: (value) => ({ buildUpKept: value / 100 }),
     details: 'Waits while they are Dazed, Frozen, Airborne or Stunned',

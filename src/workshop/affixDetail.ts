@@ -1,5 +1,6 @@
 import type { Subject } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
+import { listTiers } from '../sim/affixes.ts';
 import { findFamily, isOwnFamily } from './affixFamilies.ts';
 import { createAltersField } from './altersField.ts';
 import { getPlaces, listAffixes, listItems, listPlaces, toTitle } from './catalogue.ts';
@@ -11,7 +12,7 @@ import {
     createTextField,
     createTiersField,
 } from './fieldEditors.ts';
-import { describeRange } from './itemDetail.ts';
+import { describeRange, formatRange } from './itemDetail.ts';
 import { createLineEditors } from './lineEditors.ts';
 import type { Part } from './pageParts.ts';
 import { fill, make } from './pageParts.ts';
@@ -77,6 +78,14 @@ function createFamilyHint(workshop: Workshop, about: Subject): Part {
 }
 
 /** Everything about one affix, to look at and to edit. */
+/** Its tiers, if there are several, such as ` (T1 9–12, T2 7–8)`. */
+function describeTiers(affix: AffixDef, level: number): string {
+    const tiers = listTiers(affix, level).map(
+        (tier, index) => `T${index + 1} ${formatRange(tier)}`,
+    );
+    return tiers.length > 1 ? ` (${tiers.join(', ')})` : '';
+}
+
 export function createAffixDetail(workshop: Workshop, about: Subject): Part {
     const options = { workshop, about };
     const listFamilies = () => [
@@ -94,7 +103,7 @@ export function createAffixDetail(workshop: Workshop, about: Subject): Part {
         const able = listItemsWith(getContentOf(workshop, about), about.id).length;
         if (affix.shelved) return ['Shelved, so nothing rolls it'];
         return [
-            `Rolls ${describeRange(affix, level)} at level ${level}`,
+            `Rolls ${describeRange(affix, level)} at level ${level}${describeTiers(affix, level)}`,
             `on ${able} of ${count} items`,
         ];
     };

@@ -1,5 +1,4 @@
-import type { AffixTier } from '../sim/affixes.ts';
-import { getAffixDef, growValue } from '../sim/affixes.ts';
+import { getAffixDef, getRollRange } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item } from '../sim/items.ts';
 import { describeAffix } from './statText.ts';
@@ -18,16 +17,11 @@ export function mergeLines(low: string, high: string): string {
     });
 }
 
-/** The lines an affix would have on an item if it rolled from this tier, see `describeAffix`. */
-export function describeRange(
-    content: Content,
-    item: Item,
-    id: string,
-    { min, max }: AffixTier,
-): string[] {
-    const def = getAffixDef(content, id);
-    const read = (rolled: number) =>
-        describeAffix(content, item, { id, value: growValue(def, rolled, item.level ?? 1) });
-    const high = read(max);
-    return read(min).map(({ text }, index) => mergeLines(text, high[index]?.text ?? text));
+/** The lines an affix could have on an item, from its worst tier to its best, see `describeAffix`. */
+export function describeRange(content: Content, item: Item, id: string): string[] {
+    const range = getRollRange(getAffixDef(content, id), item.level ?? 1);
+    if (!range) return [];
+    const read = (value: number) => describeAffix(content, item, { id, value });
+    const high = read(range.max);
+    return read(range.min).map(({ text }, index) => mergeLines(text, high[index]?.text ?? text));
 }

@@ -1,4 +1,4 @@
-import { findAffixDef, getItemName, isUnique } from '../sim/affixes.ts';
+import { findAffixDef, findTier, getItemName, isUnique } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
@@ -263,7 +263,10 @@ export function describeItem(
             // The lines of one affix, whose name shows beside them on request.
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             const { value, power } = valueOf(rolled);
+            const found = findTier(affix, item.level ?? 1, rolled.value);
             group.dataset.name = [
+                // With only one, there is nothing better to look for.
+                ...(found && found.count > 1 ? [`T${found.rank}`] : []),
                 affix.name,
                 ...(power > 0 ? [`▲ ${Math.round(power * 100)}%`] : []),
             ].join(' · ');

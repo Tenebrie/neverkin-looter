@@ -16,6 +16,6 @@ it('says what a real affix could roll', () => {
     const [tier] = content.affixes.fireproof.tiers;
     if (!tier) throw new Error('No tier');
     const item = { id: 1, kind: 'quiltedVest', level: 1 };
-    const [line = ''] = describeRange(content, item, 'fireproof', tier);
+    const [line = ''] = describeRange(content, item, 'fireproof');
     expect(line).toContain(`${tier.min}–${tier.max}%`);
 });

@@ -8,10 +8,12 @@ import { hideTip } from './charts/chartParts.ts';
 import type { EnemyCount } from './expectedCurve.ts';
 import { BUILD_NAMES, BUILDS } from './expectedCurve.ts';
 import measured from './measured.json';
-import type { Measurements } from './measurements.ts';
+import measuredAffixes from './measuredAffixes.json';
+import type { AffixMeasurements, Measurements } from './measurements.ts';
 import type { NumbersAddress } from './numbersAddress.ts';
 import { parseNumbersAddress, writeNumbersAddress } from './numbersAddress.ts';
 import './numberWorkshop.css';
+import { makeAffixSection } from './sections/affixSection.ts';
 import { makeDamageSection } from './sections/damageSection.ts';
 import { makeGearSection } from './sections/gearSection.ts';
 import { makeRiftSection } from './sections/riftSection.ts';
@@ -21,6 +23,7 @@ import type { NumbersView } from './sections/sectionParts.ts';
 // follow. It only shows what `npm run numbers` wrote, and never changes anything.
 
 const measurements = measured as unknown as Measurements;
+const affixMeasurements = measuredAffixes as unknown as AffixMeasurements;
 const game: Content = content;
 const kinds = measurements.starts.map(({ kind }) => kind);
 const nameOf = (kind: string) => getActorDefOfKind(game, kind).name ?? toTitle(kind);
@@ -71,7 +74,13 @@ function refresh(): void {
                 one === 'beyond' ? 'All levels' : `Up to level ${measurements.today.riftLevel}`,
         ),
     );
-    fill(page, makeDamageSection(view), makeGearSection(view), makeRiftSection(view));
+    fill(
+        page,
+        makeDamageSection(view),
+        makeAffixSection(view, affixMeasurements),
+        makeGearSection(view),
+        makeRiftSection(view),
+    );
 }
 
 const { on, commit, changed } = measurements.measured;

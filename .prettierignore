@@ -10,3 +10,4 @@ logs/
 backlog/
 # Written by `npm run numbers`, one player or rift to a line.
 src/numberWorkshop/measured.json
+src/numberWorkshop/measuredAffixes.json

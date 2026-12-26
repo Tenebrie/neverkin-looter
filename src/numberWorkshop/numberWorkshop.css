@@ -203,6 +203,26 @@ h3 {
     color: var(--ink);
 }
 
+.affix-worth {
+    border-spacing: 2px;
+    border-collapse: separate;
+}
+
+.affix-worth :is(th, td) {
+    padding: 3px 12px 3px 6px;
+    border-radius: 3px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.affix-worth thead th {
+    color: var(--quiet);
+}
+
+.affix-worth .number {
+    text-align: right;
+}
+
 .heat {
     border-spacing: 2px;
     border-collapse: separate;

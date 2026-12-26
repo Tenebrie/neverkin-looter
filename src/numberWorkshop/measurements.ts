@@ -85,9 +85,41 @@ export interface MeasuredMonster {
     damagePerSecond: number;
 }
 
+/** How much more someone deals to one enemy and to five, and how much longer they last, as shares. */
+export type AffixGain = Readonly<Record<EnemyCount | 'survival', number>>;
+
+export interface MeasuredAffix {
+    id: string;
+    name: string;
+    /** A middling roll, which is what was tried. */
+    value: number;
+    /** What one of it adds to the same player in the same fight, by what they want. */
+    gains: Readonly<Partial<Record<Build, AffixGain>>>;
+    /** The share of all players who wear it. */
+    wornBy: number;
+    /** How much more those who wear it deal than those who don't. Missing if everyone does, or nobody. */
+    havingIt?: Readonly<Record<EnemyCount, number>>;
+}
+
+/** When something was measured, and of which commit. `changed` if files of the game were different from it. */
+export interface MeasuredAt {
+    on: string;
+    commit: string;
+    changed: boolean;
+}
+
+/** What `npm run numbers -- --affixes` measures and writes to `measuredAffixes.json`. */
+export interface AffixMeasurements {
+    measured: MeasuredAt;
+    /** The level of the players, how many there were, and how many of them tried every affix. */
+    level: number;
+    lives: number;
+    trying: number;
+    affixes: readonly MeasuredAffix[];
+}
+
 export interface Measurements {
-    /** When, and of which commit. `changed` if files of the game were different from it. */
-    measured: { on: string; commit: string; changed: boolean };
+    measured: MeasuredAt;
     /** How many simulated players of each kind there were, and how many of them fought. */
     lives: { geared: number; fighting: number };
     /** How far the game goes today. Beyond that, it is measured as if its rules went on. */

@@ -4,7 +4,7 @@ import { getKeyword, getKeywords } from '../client/keywords.ts';
 import type { Change } from '../net/workshopChanges.ts';
 import { toChange } from '../net/workshopChanges.ts';
 import type { AffixDef } from '../sim/affixes.ts';
-import { rollItem } from '../sim/affixes.ts';
+import { getAffixDef, getRollRange, rollItem } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { createRng } from '../sim/rng.ts';
 import { countAffixChances } from './affixChances.ts';
@@ -136,10 +136,8 @@ describe('the lines of a new affix', () => {
             const { content, describeLines } = applyDraft(base, [
                 add('new1', fields, 'Deal {value}'),
             ]);
-            const options = { wanted: ['new1'] };
-            const { affixes } = rollItem(content, 'coat', level, 'magic', createRng(1), options);
-            const [rolled] = affixes?.filter(({ id }) => id === 'new1') ?? [];
-            return listLinesOf(content, 'new1', rolled?.value ?? 0, level, describeLines)[0]?.text;
+            const { max = 0 } = getRollRange(getAffixDef(content, 'new1'), level) ?? {};
+            return listLinesOf(content, 'new1', max, level, describeLines)[0]?.text;
         };
         expect([roll(false, 1), roll(false, 9), roll(true, 1)]).toEqual([
             ...['Deal 20', 'Deal 20', 'Deal 20'],

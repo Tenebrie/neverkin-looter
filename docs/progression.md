@@ -10,7 +10,7 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 `2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
 
 - **Monsters' health and damage** follow it by rift level.
-- **Gear follows it:** affixes that give flat amounts by item level, and the flat stats of bases by the
+- **Gear follows it:** tiers of affixes that give flat amounts by item level, and the flat stats of bases by the
   level at which the base begins, see `itemDesign.md`.
 - **Players don't scale.** Their growth in power comes from gear, and a level gives skills.
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
@@ -54,7 +54,7 @@ numbers between are first guesses, all in `dropTable.ts`.
 - **Side rooms** each have a chest with three items at one step for every player in the rift.
 - **The boss** gives every player in the rift one item. It has a 30% chance to be a unique instead, with as many affixes.
 - **Mementos** are occasional in rift 1, where the boss has none, and drop as often as they used to from rift 7 on.
-- **Affixes grow with item level** along the curve above, from today's numbers at level 1.
+- **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
 
 ## The pace of levels

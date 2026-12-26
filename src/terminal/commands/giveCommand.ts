@@ -4,7 +4,7 @@ import {
     canRollOn,
     describeRollsOn,
     getRarity,
-    getTier,
+    getRollRange,
     openFor,
     RARITIES,
     rollItem,
@@ -71,7 +71,7 @@ export const giveCommand = defineWorldCommand({
             }
             if (altersNothing(its, def))
                 throw new CommandError(`${id} changes nothing about ${kind}, so it never has it`);
-            if (!getTier(its, level))
+            if (!getRollRange(its, level))
                 throw new CommandError(
                     `${id} only rolls from level ${Math.min(...its.tiers.map((tier) => tier.level))} on`,
                 );

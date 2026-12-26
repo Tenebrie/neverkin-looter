@@ -68,36 +68,65 @@ export function averageStats(all: readonly GearStats[]): GearStats {
     return Object.fromEntries(names.map((name) => [name, mean(name)]));
 }
 
-export async function measureLife(
+type Surveys = readonly (readonly RiftSurvey[])[];
+
+/**
+ * Someone who begins with their first rift. `surveys` are rifts of each level from the first on, and above
+ * the last they are like its.
+ */
+export function startLife(
     content: Content,
-    { kind, build, seed, fights }: LifeSetup,
-    /** Rifts of each level from the first on. Above the last, they are like its. */
-    surveys: readonly (readonly RiftSurvey[])[],
-    host: Host,
-): Promise<LifeAtLevel[]> {
+    { kind, build, seed }: Pick<LifeSetup, 'kind' | 'build' | 'seed'>,
+    surveys: Surveys,
+) {
     const world = createWorld(seed);
     const actor = spawnActor(world, content, kind, { x: 0, y: 0 });
     const rng = createRng(seed + 1);
-    const lived: LifeAtLevel[] = [];
     let rifts = 0;
+    return {
+        actor,
+        reach(level: number) {
+            setLevel(content, actor, level);
+            takeNewBases(content, actor, level, build, () => world.nextId++);
+        },
+        /** Clears the rifts that it takes to leave a level. Says how many items were worth wearing after each. */
+        clearLevel(level: number, onCleared: (wornNew: number) => void = () => {}) {
+            for (; getLevelAfter(rifts) === level; rifts++) {
+                const known = surveys[Math.min(level, surveys.length) - 1] ?? [];
+                const rift = known[Math.floor(getNextFloat(rng) * known.length)];
+                if (!rift) throw new Error(`No rift of level ${level} to clear`);
+                const found = rollHaul(content, rift, level, actor, rng);
+                const items = found.map((item) => ({ ...item, id: world.nextId++ }));
+                onCleared(wearBest(content, actor, items, level, build));
+            }
+        },
+    };
+}
+
+export async function measureLife(
+    content: Content,
+    setup: LifeSetup,
+    surveys: Surveys,
+    host: Host,
+): Promise<LifeAtLevel[]> {
+    const { kind, seed, fights } = setup;
+    const life = startLife(content, setup, surveys);
+    const { actor } = life;
+    const lived: LifeAtLevel[] = [];
     for (let level = 1; level <= HIGHEST_LEVEL; level++) {
-        setLevel(content, actor, level);
-        takeNewBases(content, actor, level, build, () => world.nextId++);
+        life.reach(level);
         const stats = readStats(content, actor);
         const worn = actor.inventory?.worn ?? {};
         const secondsToDie = getSecondsToDie(content, actor, level);
         const bumps: GearStats[] = [];
         let wornNew = 0;
-        for (; getLevelAfter(rifts) === level; rifts++) {
-            const before = readStats(content, actor);
-            const known = surveys[Math.min(level, surveys.length) - 1] ?? [];
-            const rift = known[Math.floor(getNextFloat(rng) * known.length)];
-            if (!rift) throw new Error(`No rift of level ${level} to clear`);
-            const found = rollHaul(content, rift, level, actor, rng);
-            const items = found.map((item) => ({ ...item, id: world.nextId++ }));
-            wornNew += wearBest(content, actor, items, level, build);
-            bumps.push(subtract(readStats(content, actor), before));
-        }
+        let before = stats;
+        life.clearLevel(level, (count) => {
+            const after = readStats(content, actor);
+            bumps.push(subtract(after, before));
+            before = after;
+            wornNew += count;
+        });
         if (!(LEVELS as readonly number[]).includes(level)) continue;
         const fight = (enemies: EnemyCount) => {
             const setup = {

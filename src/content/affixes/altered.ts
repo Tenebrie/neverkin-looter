@@ -19,20 +19,14 @@ const supporting = {
 export const supportingOneHanded = defineAffix({
     ...supporting,
     rollsOn: { weapon: ['oneHanded'], hands: 'any', head: 'any', torso: 'any' },
-    tiers: [
-        { level: 1, min: 5, max: 10 },
-        { level: 6, min: 8, max: 15 },
-    ],
+    tiers: [{ level: 1, min: 5, max: 10 }],
 });
 
 /** Twice as much, as two weapons could each have one. */
 export const supportingTwoHanded = defineAffix({
     ...supporting,
     rollsOn: { weapon: ['twoHanded'] },
-    tiers: [
-        { level: 1, min: 10, max: 20 },
-        { level: 6, min: 16, max: 30 },
-    ],
+    tiers: [{ level: 1, min: 10, max: 20 }],
 });
 
 /** Values are in percent. */
@@ -54,7 +48,7 @@ export const worriedOneHanded = defineAffix({
     rollsOn: { hands: 'any', weapon: ['tarotDeck'] },
     tiers: [
         { level: 1, min: 2, max: 4 },
-        { level: 6, min: 4, max: 6 },
+        { level: 6, min: 5, max: 6 },
     ],
 });
 
@@ -63,7 +57,7 @@ export const worriedTwoHanded = defineAffix({
     rollsOn: { weapon: ['staff'] },
     tiers: [
         { level: 1, min: 4, max: 8 },
-        { level: 6, min: 8, max: 12 },
+        { level: 6, min: 9, max: 12 },
     ],
 });
 

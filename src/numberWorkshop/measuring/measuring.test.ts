@@ -8,6 +8,7 @@ import type { Item } from '../../sim/items.ts';
 import { getStats } from '../../sim/stats.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { runBasicFight } from './basicFight.ts';
+import { addAffix, removeAffix, summariseAffixes } from './measureAffixes.ts';
 import { takeNewBases, wearBest } from './gearedPlayer.ts';
 import { createPlainContent, flattenAffix } from './plainContent.ts';
 import { rollHaul, surveyRift } from './riftHaul.ts';
@@ -140,4 +141,31 @@ it('tells the typical one from the lucky ones', () => {
     expect(spreadOut([5, 1, 2, 3, 4, 6, 7, 8, 9, 10, 100])).toEqual({
         ...{ low: 2, typical: 6, high: 10, most: 100 },
     });
+});
+
+it('puts an affix on one thing that can have it, and takes it off all of them', () => {
+    const worn = {
+        left: { id: 1, kind: 'silverNeedle', level: 10 },
+        torso: { id: 2, kind: 'quiltedVest', level: 10 },
+    };
+    const having = addAffix(content, worn, 'sturdy', 10);
+    expect(having?.left).toEqual(worn.left);
+    expect(having?.torso?.affixes?.map(({ id }) => id)).toEqual(['sturdy']);
+    expect(removeAffix(having ?? {}, 'sturdy')).toEqual(worn);
+    expect(addAffix(content, { left: worn.left }, 'sturdy', 10)).toBeUndefined();
+});
+
+it('compares those who wear an affix only with players who are like them', () => {
+    const live = (kind: string, damage: number, wears: string[]) => ({
+        ...{ kind, build: 'hybrid' as const, wears, damage: { 1: damage, 5: damage } },
+        gains: { sturdy: { 1: 0.1, 5: 0.2, survival: 0 } },
+    });
+    const lives = [
+        ...[live('dancer', 300, ['sturdy']), live('dancer', 100, [])],
+        ...[live('sentinel', 30, ['sturdy']), live('sentinel', 10, [])],
+    ];
+    const [sturdy] = summariseAffixes(content, lives);
+    expect(sturdy).toMatchObject({ id: 'sturdy', wornBy: 0.5 });
+    expect(sturdy?.havingIt?.[1]).toBeCloseTo(2);
+    expect(sturdy?.gains.hybrid?.[5]).toBeCloseTo(0.2);
 });

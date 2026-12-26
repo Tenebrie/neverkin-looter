@@ -1,7 +1,7 @@
 import type { Change, FieldValue, NoteSubject, Subject } from '../net/workshopChanges.ts';
 import { getAffixName, toWords } from '../net/workshopChangeText.ts';
 import type { AffixDef } from '../sim/affixes.ts';
-import { getTier, growValue } from '../sim/affixes.ts';
+import { getRollRange } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import type { DraftedContent } from './applyDraft.ts';
@@ -80,8 +80,7 @@ export function getName(workshop: Workshop, about: Subject): string {
 
 /** The most that an affix comes to at a level, which its lines are shown for. */
 export function getTopValue(affix: AffixDef, level: number): number | undefined {
-    const tier = getTier(affix, level) ?? affix.tiers[0];
-    return tier && growValue(affix, tier.max, level);
+    return (getRollRange(affix, level) ?? affix.tiers[0])?.max;
 }
 
 /**

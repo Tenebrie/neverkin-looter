@@ -29,6 +29,8 @@ Causes, from the code:
 - The first full bar only gives Shocked, for 4 s. The next has to fill before that ends, or it only shocks again and nothing strikes. This is what looked like static disappearing (16-55-48, 16-56-35).
 - The fill goes by attack damage, 8 + 60%, so a caster fills slowest, with the weapon made for it.
 - Most enemies die after 2 to 5 hits. Only 21 of 191 took 10 or more static hits.
+- Someone who stays with spell power fills it equally fast at every level, about 11% for a plain hit, as their attack damage stays at 5 or 6. With attack damage it gets faster with better gear.
+- Even if every full bar had struck, that would have been at most about a tenth more damage, as a strike deals 50% of spell power, about as much as one plain hit. So it doesn't explain all of the low damage on bosses.
 - Bosses fill it half as fast.
 - Chill fills by the share of maximum health that a hit takes, and fades after 3 s, so a boss hardly ever freezes (16-49-03).
 - Every buildup is gone at once when its time is up, 8 s for control and harm. Hoofboop comes back too late to refresh Stunned Buildup (16-50-17).

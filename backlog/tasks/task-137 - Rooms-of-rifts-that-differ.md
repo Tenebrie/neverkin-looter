@@ -1,10 +1,10 @@
 ---
 id: TASK-137
 title: 'Rooms of rifts that differ'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-26T17:49:00Z'
-updated_date: '2026-12-26T19:26:00Z'
+updated_date: '2026-12-26T21:32:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-26T19:26:00Z'
     status: In Progress
+  - at: '2026-12-26T21:32:00Z'
+    status: Done
 ---
 
 ## Description
@@ -52,7 +54,9 @@ Decided by the user (2026-12-26):
 
 - Rifts take a place by chance. The first ones show every place once, three for now, and no place comes twice in a row.
 
-Walls are built and wait for the user to try them. Drawn rooms for the harbour are being built on the branch `rooms-in-rifts`.
+Walls and the drawn rooms of the harbour are in `dev`.
 
-The user on doors (2026-12-26), after drawing a hub with two doors on one side: should doors be on a bigger grid, so that rooms with matching pairs of doors can meet, instead of two single rooms? Should a door say whether it is for any path, the main path only, or side paths only? Being discussed. Today each side of a room leads to one neighbour at most. Their hub "may even respawn mobs sometimes".
+The user on doors (2026-12-26), after drawing a hub with two doors on one side: should doors be on a bigger grid, so that rooms with matching pairs of doors can meet, instead of two single rooms? Should a door say whether it is for any path, the main path only, or side paths only? Decided and built the same day: doors on a side are a multiple of 4 cells apart, each door can have a neighbour of its own, two matching pairs become two passages, and a door can be for any path, the main path or side paths. Their hub "may even respawn mobs sometimes", which is TASK-148.
+
+Passages beside rooms that take several places got too long, see TASK-147.
 <!-- SECTION:DESCRIPTION:END -->

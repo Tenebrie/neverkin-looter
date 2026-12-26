@@ -185,12 +185,16 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
   Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
   an exception. Players are the only ones who never freeze.
-- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and Static fill by
-  how much damage of their type a hit deals next to the power of whoever dealt it (`AilmentContext.strength`), so by
-  the skill and the alignment and not by better gear, except that Static also fills by attack damage. Every hit gathers what would come of it if that hit filled all of it alone, with all stats of whoever dealt it, times the part that it filled (`Buff.gathered`; the user, 2026-12-26). A full one breaks out (`BuffDef.breaksOutOf`) as the sum of that, so it never matters who comes last. Lightning's damage to its target and to others nearby, and how long control is lost, are gathered the same way. Harm always
-  stacks: each burn or bleed is a part of its buff with its own health to take, time and source (`BuffPart.harm`),
-  and `harm` given directly, as by a skill, skips the buildup. Composure resists only what takes control away,
-  whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.
+- **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and
+  Static fill by how much damage of their type a hit deals next to the power of whoever dealt it
+  (`AilmentContext.strength`), so by the skill and the alignment and not by better gear, except that Static
+  also fills by attack damage. Every hit gathers what would come of it if that hit filled all of it alone,
+  with all stats of whoever dealt it, times the part that it filled (`Buff.gathered`). A full one breaks out
+  (`BuffDef.breaksOutOf`) as the sum of that, so how strong it is never depends on who comes last. Lightning's
+  damage to its target and to others nearby, and how long control is lost, are gathered the same way. Harm
+  always stacks: each burn or bleed is a part of its buff with its own health to take, time and source
+  (`BuffPart.harm`), and `harm` given directly, as by a skill, skips the buildup. Composure resists only what
+  takes control away, whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.
 - **The Hexdealer's next card is chosen before she draws it,** and kept until a hit earns it. It is a
   buff like her hand, so she sees it, and it can't be changed by swinging at nothing. Only the
   server knows what she hit, so it also picks the one after.
@@ -347,7 +351,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
-  unique is an item with a reaction of its own, whatever its rarity. Affixes are content, one file
+  unique is an item with an effect of its own, see `isUnique`, whatever its rarity. Affixes are content, one file
   per family, and `rollItem` rolls them in the simulation, so the server decides.
 - **An affix can alter its item, as plain data:** `AffixDef.alters` gives it tags or, for a weapon, another
   weak type, which is a tag of weapons too. `getAlteredDef` is the only place that works out what an item

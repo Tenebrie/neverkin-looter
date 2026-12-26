@@ -244,11 +244,10 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
   the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
   mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.
-- **Affixes of a single unique** take no tag and no slot: it lists them as `inherent`, and they roll on nothing else.
 - **Honse Mask** (the user, 2026-12-25) turns whoever wears it into a honse, see Forms. Its six affixes say "Honse"
   and do nothing.
-- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, roll nowhere else
-  by their tag, and no memento changes them.
+- **An item may have affixes that it always has** (`ItemDef.inherent`). They count towards its rarity, and no memento
+  changes them. Those that belong to a single unique have an empty `rollsOn`, so they roll on nothing else and need no tag.
 - **A unique is a base with a fixed effect,** and its affix slots stay open to crafting, so unique
   boots can still have move speed. No negative affix as a tax.
 - **A unique may force some affixes,** such as burning ones for an effect about burning. An

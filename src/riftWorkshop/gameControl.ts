@@ -38,7 +38,7 @@ export function createGameControl(id: string, onState: (state: RoomGameState) =>
         connection.onMessage((data) => onState(JSON.parse(data as string) as RoomGameState));
         connection.onClose(() => {
             isOpen = false;
-            onState({ areAwake: false });
+            onState({ areAwake: false, character: null });
             setTimeout(connect, RECONNECT_MS);
         });
     };

@@ -1,10 +1,10 @@
 import type { Point } from './planEditor.ts';
 
-/** From how many pixels on a press with the wheel button is a drag. */
+/** From how many pixels on a press is a drag. */
 const DRAG_FROM = 3;
 
-/** A press with the wheel button, which is a tap until the pointer has been far enough away once. */
-export function startWheelPress(from: Point) {
+/** A press that does one thing as a tap and another as a drag. It is a tap until the pointer has been far enough away once. */
+export function startPress(from: Point) {
     let last = from;
     let isTap = true;
     return {

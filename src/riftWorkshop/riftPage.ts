@@ -43,7 +43,11 @@ const rooms = createWorkshopRooms({ places, rooms: gameRooms }, draft, {
 
 const place = makeSelect(
     Object.keys(places).map((value) => ({ value, text: getRoomTitle(value) })),
-    rooms.openPlace,
+    (to) => {
+        // The next one has other things.
+        plan.editor.drop();
+        rooms.openPlace(to);
+    },
 );
 const top = createTopBar({
     workshop: 'rifts',
@@ -56,7 +60,7 @@ const problems = createProblemReport(
     top.say,
 );
 
-const game = createGamePane(content, rooms);
+const game = createGamePane(content, rooms, (character) => plan.showCharacter(character));
 const plan = createPlanPane(rooms, {
     onLook: () => palette.refresh(),
     onTeleport: (to) => game.teleport(to),
@@ -84,7 +88,7 @@ function refresh(): void {
     plan.refresh();
     palette.refresh();
     sendBox.refresh();
-    document.title = `${getRoomTitle(rooms.getOpen())} · Rift workshop`;
+    document.title = `${getRoomTitle(rooms.getOpen())} · Rift Workshop`;
 }
 
 watchPageKeys({ steps: rooms, onReport: () => problems.start() });

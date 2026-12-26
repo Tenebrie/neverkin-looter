@@ -128,7 +128,7 @@ test('the rift workshop opens from the terminal, and what is drawn there can be 
     await page.getByRole('button', { name: 'Close' }).click();
     await page.getByRole('button', { name: 'Send to Claude' }).click();
     await page.getByLabel('What this is about').fill('A trial');
-    await page.getByRole('button', { name: 'Send 2' }).click();
+    await page.getByRole('button', { name: 'Send 1' }).click();
     await expect(page.locator('dialog .answer')).toContainText('Sent: logs/rooms/');
 
     const folder = testInfo.outputPath('rooms');
@@ -252,6 +252,66 @@ test('the view moves, and the character goes where the page says, with keys that
     await expect(page.getByLabel('Name')).toHaveValue('wasd');
     expect(await isInGame()).toBe(false);
     expect(getPlace()).toEqual(place);
+});
+
+test('a tile that is clicked places one with every click, and the drawing shows where the character is', async ({
+    page,
+    roomGames,
+}) => {
+    await page.goto('/rifts?renderer=flat');
+    await expect.poll(() => roomGames.listIds()).toHaveLength(1);
+    const { at, drag, bring } = createPointer(page);
+    const { keyboard, mouse } = page;
+    await page.getByRole('button', { name: 'Empty' }).click();
+    const marker = page.locator('.character');
+    await expect(marker).toBeHidden();
+    await mouse.move(...(await at(5, 5)));
+    await drag(await at(16, 14));
+    await expect(marker).toBeVisible();
+
+    const countThings = async (sign: string) => {
+        const drawn = await page.evaluate(() => localStorage.getItem('entailorment-rooms') ?? '');
+        const [first] = JSON.parse(drawn) as { change: { to: { plan: string[] } } }[];
+        return [...(first?.change.to.plan.join('') ?? '')].filter((one) => one === sign).length;
+    };
+    const click = async (column: number, row: number) => {
+        await mouse.move(...(await at(column, row)));
+        await mouse.down();
+        await mouse.up();
+    };
+    const clutter = page.locator('[data-thing=clutter]');
+    await clutter.click();
+    await expect(clutter).toHaveAttribute('aria-pressed', 'true');
+    for (const column of [7, 8, 10]) await click(column, 8);
+    await expect.poll(() => countThings('c')).toBe(3);
+    // One that is there moves, and one that is dragged from the tiles is only one.
+    await mouse.move(...(await at(8, 8)));
+    await drag(await at(8, 11));
+    await bring(page.locator('[data-thing=pillar]'), await at(12, 12));
+    await expect.poll(() => countThings('o')).toBe(1);
+    expect(await countThings('c')).toBe(3);
+    await click(13, 9);
+    await expect.poll(() => countThings('c')).toBe(4);
+    await keyboard.press('Escape');
+    await expect(clutter).toHaveAttribute('aria-pressed', 'false');
+    await click(14, 9);
+    await clutter.click();
+    await clutter.click();
+    await expect(clutter).toHaveAttribute('aria-pressed', 'false');
+    await click(14, 10);
+    expect(await countThings('c')).toBe(4);
+
+    // Its middle is where the character was put, and it goes along with the view.
+    const isAt = async (x: number, y: number) => {
+        const box = (await marker.boundingBox()) ?? raise('No marker');
+        return Math.hypot(box.x + box.width / 2 - x, box.y + box.height / 2 - y) < 2;
+    };
+    const [x, y] = await at(10, 10);
+    await mouse.move(x, y);
+    await keyboard.press('t');
+    await expect.poll(() => isAt(x, y)).toBe(true);
+    await mouse.wheel(40, 30);
+    await expect.poll(() => isAt(x - 40, y - 30)).toBe(true);
 });
 
 function raise(problem: string): never {

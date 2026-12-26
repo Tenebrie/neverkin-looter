@@ -23,6 +23,9 @@ export const PLAN_COLORS = {
     tool: '#a9b4d0',
 } as const;
 
+/** The arrow for the character in the game, unlike anything that is drawn. */
+export const CHARACTER_COLORS = { fill: '#ffffff', edge: '#0c0e15' } as const;
+
 /** What stands in a room. Pieces are told apart by their names. */
 export const THING_COLORS: Readonly<Record<Thing['kind'], string>> = {
     door: '#f0e2ba',

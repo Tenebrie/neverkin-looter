@@ -173,13 +173,19 @@ describe('doors', () => {
 describe('things', () => {
     const yard = draw(['########', '#......#', '#......#', '#......#', '########']);
 
-    it('go to the closest free floor, and clutter to a corner', () => {
+    it('go to the closest free floor', () => {
         const one = addThing(yard, { ...group, column: 0, row: 6 });
         const two = one && addThing(one, { ...group, column: 0, row: 6 });
         expect(two && write(two)[1]).toMatch(/^#1/);
         expect(two?.things).toHaveLength(2);
-        const tidy = addThing(yard, { kind: 'clutter', column: 8, row: 7, ...cell });
-        expect(tidy && write(tidy).join('')).toMatch(/#c|c#/);
+    });
+
+    it('stay where they are put, such as clutter in a cubby or in the middle', () => {
+        const cubby = draw(['#####', '#...#', '##.##', '#####']);
+        const cluttered = addThing(cubby, { kind: 'clutter', column: 7, row: 7, ...cell });
+        expect(cluttered && write(cluttered)).toEqual(['#####', '#...#', '##c##', '#####']);
+        const middle = addThing(yard, { kind: 'clutter', column: 8, row: 7, ...cell });
+        expect(middle?.things).toMatchObject([{ column: 8, row: 7 }]);
     });
 
     it('are at most nine groups, and one of what a room is for', () => {

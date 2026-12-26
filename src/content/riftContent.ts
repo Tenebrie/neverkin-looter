@@ -221,22 +221,24 @@ const buildPillars = ({ rooms }: DungeonPlan, { pillars: kinds }: SceneryDef): P
             })),
         );
 
-/** From where a roll says that a corner has something other than a growth. */
+/** From where a roll says that clutter is something other than a growth. */
 const CLUTTERED = 0.65;
 
-/** Puts something in most corners. */
+/** Puts something wherever a room was drawn with clutter, and in most corners of a rolled one. */
 const decorate = (
     rng: Rng,
     dungeon: Dungeon,
-    { clutter }: DungeonRoom,
+    { clutter, from }: DungeonRoom,
     { growth, corners }: SceneryDef,
 ): Prop[] =>
     clutter.flatMap(({ x, y }) => {
         const roll = getNextFloat(rng);
-        if (roll < 0.25) return [];
+        const isDrawn = typeof from !== 'string';
+        if (roll < 0.25 && !isDrawn) return [];
         const pick = Math.floor(((roll - CLUTTERED) / (1 - CLUTTERED)) * corners.length);
-        // Towards the camera, and a little into the room.
-        const turn = isOpen(dungeon, { x: x - dungeon.cell, y }) ? -0.4 : 0.4;
+        // Towards the camera, and a little into the room where there is a wall on one side.
+        const isFree = (side: number) => isOpen(dungeon, { x: x + side * dungeon.cell, y });
+        const turn = isFree(-1) === isFree(1) ? 0 : isFree(-1) ? -0.4 : 0.4;
         return [{ ...place(corners[pick] ?? growth, x, y), turn }];
     });
 

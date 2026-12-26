@@ -502,6 +502,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   view can't make them disagree.
 - **Keys go to the window that they are for,** whichever of the page and the game in its frame has the focus, see `gameKeys.ts`.
   Each only hears of its own, so one passes them on to the other.
+- **The server tells the rift workshop where the character is,** up to 20 times a second, over the connection that controls the
+  room. The page moves its marker with a CSS transition, so that nothing is painted while someone walks.
+- **Clutter in a drawn room is always there,** as someone put it there, while rolled rooms leave some of their corners empty.
 - **Rooms go back into the code by a script,** `npm run rooms:apply`, which only touches what is about them, so comments in
   those files stay. It refuses all of what was sent if any of it has a problem, or the code has changed since.
   `allRooms.ts` gives each room its name, whether or not a place has it.

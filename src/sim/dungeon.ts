@@ -571,6 +571,12 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
 export const getCarvedPosition = (cell: number, { x, y }: Vec2): Vec2 =>
     toWorld(cell, x + MARGIN, y + MARGIN);
 
+/** The other way round, for a place in that world. */
+export const getDrawnPosition = (cell: number, { x, y }: Vec2): Vec2 => ({
+    x: (x - DUNGEON_ORIGIN.x) / cell - MARGIN,
+    y: (y - DUNGEON_ORIGIN.y) / cell - MARGIN,
+});
+
 /** Whether a cell of `Dungeon.rows` is floor, whatever stands on it, rather than wall. */
 export const isGround = (value: string | undefined): boolean =>
     value === '.' || value === 'o' || value === 'x';

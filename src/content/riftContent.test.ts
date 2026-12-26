@@ -6,11 +6,12 @@ import { createRng } from '../sim/rng.ts';
 import { getSkillMix } from '../sim/stats.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
+import type { RoomPlan } from '../sim/roomPlan.ts';
 import { places } from './allPlaces.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
 import { getCasts } from './riftCasts.ts';
-import { rift } from './riftContent.ts';
+import { generateRoomIn, rift } from './riftContent.ts';
 import { getAverageRares, SPECIAL_PLACES } from './specialPacks.ts';
 
 const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
@@ -24,6 +25,19 @@ const large = new Set<string>(
 );
 
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
+
+it.each(seeds)(
+    'has all the clutter that a room is drawn with, turned into the room (seed %i)',
+    (seed) => {
+        const plan: RoomPlan = {
+            turns: 'any',
+            plan: ['##++###', '#c...c#', '#..c..#', '###.###', '###c###', '#######'],
+        };
+        const drawn = { plan, at: { column: 0, row: 0 }, space: 10 };
+        const { props = [] } = generateRoomIn(createRng(seed), 'drownedHarbour', drawn, 1) ?? {};
+        expect(props.map(({ turn }) => turn)).toEqual([0.4, -0.4, 0, 0]);
+    },
+);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     const { dungeon, props, monsters, boss, entities = [] } = rift.generate(createRng(seed), 1);

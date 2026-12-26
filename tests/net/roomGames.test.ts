@@ -170,11 +170,11 @@ it('wakes everyone, puts them to sleep again, and says so', async () => {
     page.say({ type: 'wake' });
     await wait(100);
     expect(listRats().some(({ asleep }) => asleep)).toBe(false);
-    expect(getState()).toEqual({ areAwake: true });
+    expect(getState()).toMatchObject({ areAwake: true });
     page.say({ type: 'sleep' });
     await wait(100);
     expect(listRats().every(({ asleep }) => asleep)).toBe(true);
-    expect(getState()).toEqual({ areAwake: false });
+    expect(getState()).toMatchObject({ areAwake: false });
 });
 
 /** The middle of a cell of the hall, on the drawing area. */
@@ -204,6 +204,18 @@ it('puts the player where the page says, and leaves everything else as it is', a
     expect(listRats().map(({ id }) => id)).toEqual(ids);
     expect(listRats()[0]?.health).toBe(3);
     expect(listRats().some(({ asleep }) => asleep)).toBe(false);
+});
+
+it('tells the page where the player is on the drawing, and which way they look', async () => {
+    const { page, getPlayer, getState } = await open();
+    page.say({ type: 'teleport', position: inHall(6, 1) });
+    getPlayer().facing = 1;
+    await wait(200);
+    expect(getState()?.character).toEqual({ ...inHall(6, 1), facing: 1 });
+    // Nothing more while nothing changes.
+    const said = page.heard.length;
+    await wait(1000);
+    expect(page.heard).toHaveLength(said);
 });
 
 it('puts nobody in a wall, on a pillar or beyond the room', async () => {
@@ -249,7 +261,7 @@ it('starts again after a death', async () => {
     await wait(15_000);
     expect(getPlayer().health).toBeGreaterThan(0);
     expect(listRats()).toHaveLength(3);
-    expect(getState()).toEqual({ areAwake: false });
+    expect(getState()).toMatchObject({ areAwake: false });
 });
 
 it('changes the class of whoever walks there', async () => {

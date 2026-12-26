@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { Drawing } from './drawing.ts';
+import type { Drawing, Thing } from './drawing.ts';
 import { emptyDrawing, isFloor, listFloor } from './drawing.ts';
 import type { PlanEditor } from './planEditor.ts';
 import { createPlanEditor } from './planEditor.ts';
@@ -108,5 +108,102 @@ describe('placing with the pointer', () => {
         expect(editor.drawing.things).toMatchObject([{ column: 6, row: 6, columns: 5, rows: 2 }]);
         editor.removePicked();
         expect(editor.drawing.things).toEqual([]);
+    });
+});
+
+describe('a chosen tile', () => {
+    const group = { kind: 'group', column: 0, row: 0, columns: 1, rows: 1 } as const;
+    const crates: Thing = {
+        ...{ kind: 'piece', piece: { prop: 'crates', fills: 'cell' } },
+        ...{ column: 0, row: 0, columns: 2, rows: 1 },
+    };
+    const click = (column: number, row: number, erases = false) => {
+        editor.press(at(column, row), erases);
+        editor.release();
+    };
+    const listSpots = () => editor.drawing.things.map(({ column, row }) => [column, row]);
+    beforeEach(() => {
+        drag([4, 4], [12, 10]);
+        commits = [];
+    });
+
+    it('is placed with every click, one step each', () => {
+        editor.choose(group);
+        click(6, 6);
+        click(7, 6);
+        click(9, 9);
+        expect(listSpots()).toEqual([
+            [6, 6],
+            [7, 6],
+            [9, 9],
+        ]);
+        expect(commits).toHaveLength(3);
+        expect(editor.chosen).toEqual(group);
+    });
+
+    it('leaves what is there to be moved and removed', () => {
+        editor.choose(group);
+        click(6, 6);
+        drag([6, 6], [8, 8]);
+        expect(listSpots()).toEqual([[8, 8]]);
+        click(8, 8, true);
+        click(9, 9, true);
+        expect(listSpots()).toEqual([]);
+        click(5, 5);
+        expect(listSpots()).toEqual([[5, 5]]);
+    });
+
+    it('shows where it would land, and where it fits nowhere', () => {
+        editor.choose(group);
+        editor.move(at(6, 6));
+        expect(editor.outline).toMatchObject({ thing: { column: 6, row: 6 }, fits: true });
+        editor.move(at(2, 6));
+        expect(editor.outline).toMatchObject({ thing: { column: 4, row: 6 }, fits: true });
+        click(6, 6);
+        // It would be picked up.
+        editor.move(at(6, 6));
+        expect(editor.outline).toBeUndefined();
+        editor.show(emptyDrawing);
+        expect(editor.outline).toMatchObject({ thing: { column: 6, row: 6 }, fits: false });
+        editor.leave();
+        expect(editor.outline).toBeUndefined();
+    });
+
+    it('is as large as it is pulled, if it can be', () => {
+        editor.choose(crates);
+        drag([5, 5], [8, 6]);
+        expect(editor.drawing.things).toMatchObject([{ column: 5, row: 5, columns: 4, rows: 2 }]);
+        // Next to the corner of the last one.
+        click(10, 7);
+        expect(editor.drawing.things).toHaveLength(2);
+        expect(editor.drawing.things[1]).toMatchObject({ columns: 2, rows: 1 });
+        expect(commits).toHaveLength(2);
+    });
+
+    it('moves what there is only one of', () => {
+        editor.choose({ ...group, kind: 'arrival' });
+        click(6, 6);
+        click(9, 7);
+        expect(listSpots()).toEqual([[9, 7]]);
+    });
+
+    it('ends with Escape, with a second click on it, and with another tool', () => {
+        const ends = [
+            () => editor.drop(),
+            () => editor.choose({ ...group }),
+            () => editor.setTool('draw'),
+            () => editor.setTool('place'),
+        ];
+        for (const end of ends) {
+            editor.choose(group);
+            expect(editor.tool).toBe('place');
+            end();
+            expect(editor.chosen).toBeUndefined();
+        }
+        click(6, 6);
+        expect(listSpots()).toEqual([]);
+        editor.choose(group);
+        editor.choose(crates);
+        expect(editor.chosen).toEqual(crates);
     });
 });

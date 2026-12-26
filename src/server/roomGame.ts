@@ -1,11 +1,11 @@
 import type { Connection } from '../net/connection.ts';
-import type { RoomControl, RoomGameState, ShownRoom } from '../net/roomChanges.ts';
+import type { RoomControl, RoomGameState, ShownCharacter, ShownRoom } from '../net/roomChanges.ts';
 import { DRAWING_SPACE } from '../net/roomChanges.ts';
 import type { RiftRoom } from '../content/riftContent.ts';
 import { getMaxHealth, getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { isPlayer } from '../sim/content.ts';
-import { getCarvedPosition, isInside } from '../sim/dungeon.ts';
+import { getCarvedPosition, getDrawnPosition, isInside } from '../sim/dungeon.ts';
 import { removeEntities, spawnEntity } from '../sim/entities.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getExperienceAt } from '../sim/levels.ts';
@@ -30,6 +30,11 @@ export type GenerateRoom = (
     drawn: { plan: RoomPlan; at: ShownRoom['at']; space: number },
     level: number,
 ) => RiftRoom | undefined;
+
+/** The page hears where the character is once in so many ticks, and moves its marker smoothly in between. */
+const TELL_TICKS = 3;
+/** Finer than a pixel of the drawing. */
+const round = (value: number) => Math.round(value * 100) / 100;
 
 /** How far someone may be pushed, in metres, by what they only touch. */
 const TOUCH = 0.001;
@@ -77,7 +82,8 @@ export function createRoomGame(
     /** The level that the player was last given. Others may come from what they kill. */
     let givenLevel = first.level;
     let wasDead = false;
-    let areAwake = false;
+    let told: RoomGameState = { areAwake: false, character: null };
+    let sinceTold = 0;
 
     const isInRoom = ({ position }: Actor, { rift }: World) =>
         rift !== null && isInside(rift.dungeon, position);
@@ -126,6 +132,23 @@ export function createRoomGame(
         }
     };
 
+    const findCharacter = (world: World): ShownCharacter | null => {
+        const [player] = listPlayers(world);
+        if (!player || !world.rift || !isInRoom(player, world)) return null;
+        const { x, y } = getDrawnPosition(world.rift.dungeon.cell, player.position);
+        return { x: round(x), y: round(y), facing: round(player.facing) };
+    };
+    /** Says what has changed since the page last heard of it. */
+    const tell = (areAwake: boolean) => {
+        sinceTold++;
+        if (areAwake === told.areAwake && sinceTold < TELL_TICKS) return;
+        const now = { areAwake, character: findCharacter(game.world) };
+        if (JSON.stringify(now) === JSON.stringify(told)) return;
+        told = now;
+        sinceTold = 0;
+        onState(now);
+    };
+
     /** Brings the world up to what the page asked for. Before every tick, as players come and go, and die. */
     const prepare = () => {
         const { world } = game;
@@ -153,9 +176,7 @@ export function createRoomGame(
             });
         }
         const isAnyoneAwake = listMonsters(world).some(({ asleep }) => !asleep);
-        if (isAnyoneAwake === areAwake) return;
-        areAwake = isAnyoneAwake;
-        onState({ areAwake });
+        tell(isAnyoneAwake);
     };
 
     const clock = keepTicking({

@@ -98,6 +98,23 @@ describe('the rooms of the workshop', () => {
         expect(rooms.listUnsent()).toEqual([]);
     });
 
+    it('are one change while they are new, until only a part of them is still to be sent', () => {
+        const group = () =>
+            rooms
+                .groupChanges(rooms.draft.list())
+                .map((some) => some.map(({ change }) => change.type));
+        rooms.addEmpty();
+        rooms.setDrawing(someFloor);
+        expect(group()).toEqual([['room', 'weight']]);
+        rooms.draft.markSent(rooms.listUnsent(), 'first');
+        rooms.setWeight(2);
+        expect(group()).toEqual([['room'], ['weight']]);
+        rooms.open('dock');
+        rooms.setDrawing(someFloor);
+        rooms.setWeight(2);
+        expect(group()).toEqual([['room'], ['weight'], ['room'], ['weight']]);
+    });
+
     it('can’t be renamed once the game has them', () => {
         rooms.open('dock');
         expect(rooms.rename('pier')).toBe(false);

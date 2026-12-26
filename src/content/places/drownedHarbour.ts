@@ -20,7 +20,7 @@ const lamp = (color: number, intensity: number) => ({
     light: { color, intensity, range: LAMP_RANGE },
 });
 
-/** What lies in corners. One can walk through it. */
+/** Clutter, mostly for corners. One can walk through it. */
 const corner = (file: string) => ({ avoidsWalls: true, model: kit(file) });
 
 /** Pillars are as wide as the pillars of a dungeon may be, whatever they look like. */

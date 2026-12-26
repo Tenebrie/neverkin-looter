@@ -11,7 +11,9 @@ import { ICON_GRID, MARK_LOOKS } from './tileIcons.ts';
 /** What is being drawn or about to be. */
 export type Outline =
     | { type: 'cell'; cell: Cell; erases: boolean }
-    | { type: 'area'; area: Area; cells: readonly Cell[]; erases: boolean };
+    | { type: 'area'; area: Area; cells: readonly Cell[]; erases: boolean }
+    /** What the next click places, where it would land, or under the pointer if it fits nowhere. */
+    | { type: 'thing'; thing: Thing; fits: boolean };
 
 export interface PlanScene {
     drawing: Drawing;
@@ -144,7 +146,17 @@ export function paintPlan(canvas: HTMLCanvasElement, ratio: number, scene: PlanS
                 pen.fillRect(x * cell - HANDLE / 2, y * cell - HANDLE / 2, HANDLE, HANDLE);
     }
 
-    if (outline?.type === 'area') {
+    if (outline?.type === 'thing') {
+        const { thing: ghost, fits } = outline;
+        pen.globalAlpha = 0.6;
+        pen.fillStyle = fits ? THING_COLORS[ghost.kind] : PLAN_COLORS.erased;
+        paintThing(pen, ghost, cell);
+        pen.globalAlpha = 1;
+        pen.strokeStyle = fits ? PLAN_COLORS.picked : PLAN_COLORS.erased;
+        pen.lineWidth = 1.5;
+        const { column, row, columns, rows } = ghost;
+        pen.strokeRect(column * cell, row * cell, columns * cell, rows * cell);
+    } else if (outline?.type === 'area') {
         for (const one of outline.cells)
             fillCell(one, outline.erases ? PLAN_COLORS.erasedCells : PLAN_COLORS.drawn);
         const { column, row } = outline.area;

@@ -85,6 +85,14 @@ export type RoomControl =
 /** What the game tells the page. */
 export interface RoomGameState {
     areAwake: boolean;
+    /** Null while nobody walks there. */
+    character: ShownCharacter | null;
+}
+
+/** Where a character is on the drawing area, in cells, with fractions. */
+export interface ShownCharacter extends Vec2 {
+    /** Which way they look, in radians: 0 is to the right, and a quarter turn down. */
+    facing: number;
 }
 
 const MAX_CHANGES = 1000;

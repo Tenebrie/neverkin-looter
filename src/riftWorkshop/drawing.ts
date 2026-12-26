@@ -149,19 +149,14 @@ const fits = (drawing: Drawing, thing: Thing, others: readonly Thing[], frame: A
         ? fitsDoor(drawing, thing, others, frame)
         : fitsOnFloor(drawing, thing, others, frame);
 
-/** Whether walls meet at this cell. */
-const isCorner = (drawing: Drawing, { column, row }: Cell) =>
-    isFloor(drawing, column - 1, row) !== isFloor(drawing, column + 1, row) &&
-    isFloor(drawing, column, row - 1) !== isFloor(drawing, column, row + 1);
-
 const getMiddle = ({ column, row, columns, rows }: Area) => ({
     x: column + columns / 2,
     y: row + rows / 2,
 });
 
 /**
- * Something at the closest place to where it is where it fits, among `others`: doors in the outer wall, clutter in corners,
- * and everything else on free floor. Undefined if it fits nowhere.
+ * Something at the closest place to where it is where it fits, among `others`: doors in the outer wall, and everything else
+ * on free floor. Undefined if it fits nowhere.
  */
 export function findPlace(
     drawing: Drawing,
@@ -190,12 +185,7 @@ export function findPlace(
         })
         .sort((a, b) => a.far - b.far)
         .map(({ place }) => place);
-    const fitting = (place: Thing) => fits(drawing, place, others, frame);
-    const inCorner =
-        thing.kind === 'clutter'
-            ? places.find((place) => isCorner(drawing, place) && fitting(place))
-            : undefined;
-    return inCorner ?? places.find(fitting);
+    return places.find((place) => fits(drawing, place, others, frame));
 }
 
 /**

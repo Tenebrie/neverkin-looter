@@ -13,7 +13,7 @@ import type { TileLook } from './tileIcons.ts';
 import { makeIcon, MARK_LOOKS, PIECE_ICONS, SHAPE_LOOKS } from './tileIcons.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
-/** Something to drag into the room. */
+/** Something to place in the room. */
 interface Offer {
     look: TileLook;
     thing: Thing;
@@ -74,12 +74,12 @@ const makeTile = (
 
 const makeHeading = (text: string) => make('h2', {}, text);
 
-/** The tools, what can be dragged into the room, and the rooms to open. */
+/** The tools, what can be placed in the room, and the rooms to open. */
 export function createPalette(
     rooms: WorkshopRooms,
     editor: PlanEditor,
-    /** Goes on until the pointer is let go, wherever it is. */
-    onTake: (thing: Thing) => void,
+    /** A press on a tile, which goes on until the pointer is let go, wherever it is. */
+    onTake: (thing: Thing, press: PointerEvent) => void,
 ): Part {
     const tools = make('div');
     const shapes = make('div', { className: 'tiles' });
@@ -91,7 +91,7 @@ export function createPalette(
         tools,
         makeHeading('Draw with'),
         shapes,
-        makeHeading('Drag into the room'),
+        makeHeading('Click or drag into the room'),
         things,
         makeHeading('Rooms'),
         list,
@@ -124,6 +124,7 @@ export function createPalette(
 
     /** What the lists were last made for, as they only change with it. */
     let madeFor: string | undefined;
+    let offers: readonly { button: HTMLButtonElement; thing: Thing }[] = [];
     const refreshLists = () => {
         const names = rooms.listNames();
         const now = JSON.stringify([
@@ -137,23 +138,25 @@ export function createPalette(
         ]);
         if (now === madeFor) return;
         madeFor = now;
-        fill(
-            things,
-            ...listOffers(rooms.getPlace()).map(({ look, thing }) => {
-                const button = makeTile(makeIcon(look), look.name, {
-                    dataset: { thing: thing.kind },
-                });
-                button.addEventListener('pointerdown', (event) => {
-                    if (event.button !== 0 || button.disabled) return;
-                    event.preventDefault();
-                    // Touch would keep the pointer to the tile.
-                    if (button.hasPointerCapture(event.pointerId))
-                        button.releasePointerCapture(event.pointerId);
-                    onTake(thing);
-                });
-                return button;
-            }),
-        );
+        offers = listOffers(rooms.getPlace()).map(({ look, thing }) => {
+            const button = makeTile(makeIcon(look), look.name, {
+                dataset: { thing: thing.kind, key: look.name },
+            });
+            // With the keyboard. The pointer may be about to drag it.
+            button.addEventListener('click', ({ detail }) => {
+                if (detail === 0) editor.choose(thing);
+            });
+            button.addEventListener('pointerdown', (event) => {
+                if (event.button !== 0 || button.disabled) return;
+                event.preventDefault();
+                // Touch would keep the pointer to the tile.
+                if (button.hasPointerCapture(event.pointerId))
+                    button.releasePointerCapture(event.pointerId);
+                onTake(thing, event);
+            });
+            return { button, thing };
+        });
+        fill(things, ...offers.map(({ button }) => button));
         fill(
             list,
             // First, so that it stays where it is as rooms are added.
@@ -190,8 +193,11 @@ export function createPalette(
             refreshTools();
             for (const button of shapes.querySelectorAll('button'))
                 press(button, editor.tool === 'draw' && button.dataset.shape === editor.shape);
-            for (const button of things.querySelectorAll('button'))
-                button.disabled = !canAdd(editor.drawing, button.dataset.thing as Thing['kind']);
+            const chosen = JSON.stringify(editor.chosen);
+            for (const { button, thing } of offers) {
+                button.disabled = !canAdd(editor.drawing, thing.kind);
+                press(button, JSON.stringify(thing) === chosen);
+            }
             const open = rooms.getOpen();
             for (const button of list.querySelectorAll('button')) {
                 const isOpen = button.dataset.room === open;

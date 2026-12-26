@@ -1,3 +1,4 @@
+import type { ShownCharacter } from '../net/roomChanges.ts';
 import { ROOM_GAME_PARAM } from '../net/roomChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { getHighestLevel } from '../sim/levels.ts';
@@ -29,6 +30,8 @@ const listLevels = (highest: number) => Array.from({ length: highest }, (_, at) 
 export function createGamePane(
     content: Pick<Content, 'classes' | 'levels' | 'rift'>,
     rooms: WorkshopRooms,
+    /** Hears where the character is now, or null while there is nobody, or no room. */
+    onCharacter: (character: ShownCharacter | null) => void,
 ): Part & {
     show: (drawing: Drawing, isDrawing: boolean) => void;
     /** Puts the character at a place on the drawing, which leaves the focus where it is. */
@@ -52,10 +55,13 @@ export function createGamePane(
     }).observe(stage);
 
     let areAwake = false;
+    let character: ShownCharacter | null = null;
     const control = createGameControl(id, (state) => {
         areAwake = state.areAwake;
         wake.textContent = areAwake ? 'Send them to sleep' : 'Wake the monsters';
         wake.setAttribute('aria-pressed', `${areAwake}`);
+        character = state.character;
+        onCharacter(empty.hidden ? character : null);
     });
     const enter = () => frame.contentWindow?.focus();
     const walk = makeButton('Walk here', () => {
@@ -103,7 +109,10 @@ export function createGamePane(
         last = drawing;
         const { plan, at } = toPlan(drawing, rooms.getPlan().turns);
         const isEmpty = plan.plan.length === 0;
-        empty.hidden = !isEmpty;
+        if (empty.hidden === isEmpty) {
+            empty.hidden = !isEmpty;
+            onCharacter(isEmpty ? null : character);
+        }
         for (const button of [walk, wake]) button.disabled = isEmpty;
         if (isEmpty) return;
         control.show({ place: rooms.getPlaceName(), plan, at, ...readWalker() }, isDrawing);

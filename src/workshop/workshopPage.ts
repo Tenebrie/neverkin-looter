@@ -109,7 +109,7 @@ function refresh(): void {
         ),
     );
     shown.part.refresh();
-    document.title = `${address.id ?? TITLES[view]} · Item workshop`;
+    document.title = `${address.id ?? TITLES[view]} · Item Workshop`;
 }
 
 /** Moves through whatever the view lists: opens the next one in a list, or else only goes there. */

@@ -22,7 +22,7 @@ export interface RoomPiece<Kind extends string = string> {
 /**
  * A room as it is drawn and saved. Each character is a cell, and the first line is the furthest from the camera:
  *
- * - `#` wall, `.` floor, `o` a pillar, `c` clutter in a corner.
+ * - `#` wall, `.` floor, `o` a pillar, `c` clutter, which one can walk through.
  * - `+` a door: two cells side by side on the outer edge, with floor behind them. One that isn't used becomes wall.
  * - `1` to `9` where groups of monsters stand, the main one at 1. A room has none, or three and more.
  * - `@` where players arrive, `*` the boss, `$` the chest that is there if it is a side room.

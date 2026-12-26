@@ -1,5 +1,7 @@
+import type { ShownCharacter } from '../net/roomChanges.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, make, makeButton } from '../workshopKit/pageParts.ts';
+import { createCharacterMarker } from './characterMarker.ts';
 import type { Drawing, Thing } from './drawing.ts';
 import { canResize } from './drawing.ts';
 import { mirrorDrawing, toPlan, turnDrawing } from './drawingPlan.ts';
@@ -7,10 +9,10 @@ import type { PlanEditor, Point } from './planEditor.ts';
 import { createPlanEditor } from './planEditor.ts';
 import { paintPlan } from './planPicture.ts';
 import { findCenter, moveCenter, placePlan, toPlanPoint } from './planView.ts';
+import { startPress } from './pointerPress.ts';
 import type { DrawingProblem } from './roomProblems.ts';
 import { describeDrawing, listDrawingProblems, listPlaceProblems } from './roomProblems.ts';
 import { createRoomSettings } from './roomSettings.ts';
-import { startWheelPress } from './wheelPress.ts';
 import type { WorkshopRooms } from './workshopRooms.ts';
 
 /** How many pixels a line has, for browsers that count in those how far the wheel turned. */
@@ -38,13 +40,16 @@ export function createPlanPane(
     },
 ): Part & {
     editor: PlanEditor;
-    take: (thing: Thing) => void;
+    /** Has a tile pressed: a tap chooses it, and a drag brings one into the room. */
+    take: (thing: Thing, press: PointerEvent) => void;
+    showCharacter: (character: ShownCharacter | null) => void;
     /** Puts the character where the pointer is, if that is over the drawing. */
     teleport: () => void;
 } {
     const hint = make('span');
     const canvas = make('canvas', { tabIndex: 0, id: 'plan', ariaLabel: 'The plan of the room' });
-    const stage = make('div', { className: 'stage' }, canvas);
+    const character = createCharacterMarker();
+    const stage = make('div', { className: 'stage' }, canvas, character.element);
     const said = make('div', { className: 'problems', attributes: { 'aria-live': 'polite' } });
     const settings = createRoomSettings(rooms);
 
@@ -67,6 +72,7 @@ export function createPlanPane(
             const { drawing, picked, outline } = editor;
             const marked = problems.flatMap(({ cells }) => cells);
             const spot = getSpot();
+            character.follow(spot);
             paintPlan(canvas, devicePixelRatio, { drawing, marked, picked, outline, spot });
         });
     };
@@ -87,7 +93,9 @@ export function createPlanPane(
         onEdit(drawing);
     };
     const describeTool = (): string => {
-        const { tool, picked, drawing } = editor;
+        const { tool, picked, drawing, chosen } = editor;
+        if (chosen)
+            return `Click${canResize(chosen) ? ' or drag' : ''} to place, right click removes, Esc ends.`;
         if (tool === 'draw') return 'Left button draws, right button erases.';
         const thing = picked === undefined ? undefined : drawing.things[picked];
         if (thing && canResize(thing)) return 'Drag to move, pull a corner to resize.';
@@ -96,7 +104,7 @@ export function createPlanPane(
     const showEditor = () => {
         check();
         hint.textContent = describeTool();
-        canvas.dataset.tool = editor.tool;
+        canvas.dataset.tool = editor.chosen ? 'draw' : editor.tool;
         remove.disabled = editor.picked === undefined;
         repaint();
         onLook();
@@ -155,7 +163,7 @@ export function createPlanPane(
         if (pointer) editor.move(toPoint(pointer));
         repaint();
     };
-    let wheelPress: ReturnType<typeof startWheelPress> | undefined;
+    let wheelPress: ReturnType<typeof startPress> | undefined;
     const endWheelPress = () => {
         wheelPress = undefined;
         delete canvas.dataset.moving;
@@ -170,7 +178,7 @@ export function createPlanPane(
     canvas.addEventListener('pointerdown', (event) => {
         canvas.setPointerCapture(event.pointerId);
         if (event.button === WHEEL) {
-            wheelPress = startWheelPress({ x: event.clientX, y: event.clientY });
+            wheelPress = startPress({ x: event.clientX, y: event.clientY });
             return;
         }
         if (event.button !== LEFT && event.button !== RIGHT) return;
@@ -226,17 +234,34 @@ export function createPlanPane(
     return {
         element,
         editor,
-        take(thing) {
-            editor.take(thing);
-            canvas.focus();
+        showCharacter: (now) => character.show(now),
+        take(thing, { clientX, clientY }) {
+            const press = startPress({ x: clientX, y: clientY });
+            const follow = (event: PointerEvent) => {
+                for (const passed of listPassed(event)) {
+                    const wasTap = press.isTap;
+                    press.move({ x: passed.clientX, y: passed.clientY });
+                    if (press.isTap) continue;
+                    if (wasTap) {
+                        editor.take(thing);
+                        canvas.focus();
+                    }
+                    move(passed);
+                }
+            };
             const stop = (event: Event) => {
-                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointermove', follow);
                 for (const type of ['pointerup', 'pointercancel'])
                     window.removeEventListener(type, stop);
                 if (event.target !== canvas) pointer = undefined;
-                editor.release();
+                if (!press.isTap) editor.release();
+                else if (event.type === 'pointerup') {
+                    editor.choose(thing);
+                    // For Escape to end it, also after the game had the focus.
+                    canvas.focus();
+                }
             };
-            window.addEventListener('pointermove', move);
+            window.addEventListener('pointermove', follow);
             for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, stop);
         },
         teleport() {

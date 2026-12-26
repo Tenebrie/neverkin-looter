@@ -33,7 +33,9 @@ type Drag =
     | { type: 'move'; index: number; held: Point }
     | { type: 'resize'; index: number; anchor: Point }
     /** Something from the palette, which isn't in the room before the pointer is. */
-    | { type: 'add'; thing: Thing };
+    | { type: 'add'; thing: Thing }
+    /** The last thing, which was just placed, and becomes as large as is pulled from there. */
+    | { type: 'size'; from: Cell; isPulled: boolean };
 
 /** How close to a corner the pointer has to be to pull it, in cells. */
 const CORNER_REACH = 0.6;
@@ -61,12 +63,21 @@ export function createPlanEditor(
     let picked: number | undefined;
     let pointer: Point | undefined;
     let drag: Drag | undefined;
+    /** What every click places, until something else is chosen. */
+    let chosen: Thing | undefined;
 
     const commit = () => {
         const isChanged = !isSame(drawing, base);
         base = drawing;
         if (isChanged) onCommit(drawing);
     };
+    const isOverPlan = ({ x, y }: Point) => Math.min(x, y) >= 0 && Math.max(x, y) <= DRAWING_SPACE;
+    /** Something with its middle at the pointer. */
+    const hold = (thing: Thing, { x, y }: Point): Thing => ({
+        ...thing,
+        column: Math.round(x - thing.columns / 2),
+        row: Math.round(y - thing.rows / 2),
+    });
     const update = (now: Point) => {
         if (!drag) return;
         const cell = toCell(now);
@@ -92,14 +103,14 @@ export function createPlanEditor(
                 columns: Math.max(1, Math.abs(anchor.x - x)),
                 rows: Math.max(1, Math.abs(anchor.y - y)),
             });
+        } else if (drag.type === 'size') {
+            const { from } = drag;
+            drag.isPulled ||= from.column !== cell.column || from.row !== cell.row;
+            const index = drawing.things.length - 1;
+            if (drag.isPulled) drawing = resizeThing(drawing, index, spanArea(from, cell));
         } else {
             const { thing } = drag;
-            const isOver = Math.min(now.x, now.y) >= 0 && Math.max(now.x, now.y) <= DRAWING_SPACE;
-            const place = {
-                column: Math.round(now.x - thing.columns / 2),
-                row: Math.round(now.y - thing.rows / 2),
-            };
-            const next = isOver ? addThing(base, { ...thing, ...place }) : undefined;
+            const next = isOverPlan(now) ? addThing(base, hold(thing, now)) : undefined;
             drawing = next ?? base;
             picked = next && next.things.length - 1;
         }
@@ -123,6 +134,9 @@ export function createPlanEditor(
         get picked() {
             return picked;
         },
+        get chosen() {
+            return chosen;
+        },
         get isDragging() {
             return drag !== undefined;
         },
@@ -135,7 +149,16 @@ export function createPlanEditor(
             }
             if (drag?.type === 'brush')
                 return { type: 'cell', cell: drag.last, erases: drag.erases };
-            if (tool !== 'draw' || !pointer) return undefined;
+            if (drag || !pointer) return undefined;
+            if (chosen) {
+                const { column, row } = toCell(pointer);
+                // A press would pick that up.
+                if (!isOverPlan(pointer) || findThing(drawing, column, row) >= 0) return undefined;
+                const held = hold(chosen, pointer);
+                const place = addThing(drawing, held)?.things.at(-1);
+                return { type: 'thing', thing: place ?? held, fits: place !== undefined };
+            }
+            if (tool !== 'draw') return undefined;
             return { type: 'cell', cell: toCell(pointer), erases: false };
         },
         /** Shows another drawing, or the same after a step was taken back. */
@@ -156,11 +179,21 @@ export function createPlanEditor(
         setTool(next: Tool, nextShape: Shape = shape): void {
             tool = next;
             shape = nextShape;
+            chosen = undefined;
             if (tool === 'draw') picked = undefined;
             onChange();
         },
+        /** Has every click place one of these from now on, or no longer if it was chosen already. */
+        choose(thing: Thing): void {
+            chosen = chosen && JSON.stringify(chosen) === JSON.stringify(thing) ? undefined : thing;
+            tool = 'place';
+            picked = undefined;
+            onChange();
+        },
+        /** Lets go of what is picked or chosen. */
         drop(): void {
             picked = undefined;
+            chosen = undefined;
             onChange();
         },
         /** `erases` is for the right button. */
@@ -199,6 +232,12 @@ export function createPlanEditor(
                     index,
                     held: { x: at.x - thing.column, y: at.y - thing.row },
                 };
+            else if (chosen && !erases) {
+                drag = { type: 'add', thing: chosen };
+                update(at);
+                if (canResize(chosen) && picked !== undefined)
+                    drag = { type: 'size', from: cell, isPulled: false };
+            }
             onChange();
         },
         /** Takes something from the palette, which goes where the pointer goes. */
@@ -226,6 +265,8 @@ export function createPlanEditor(
             }
             drag = undefined;
             commit();
+            // Its corners would be in the way of the next one.
+            if (chosen) picked = undefined;
             onChange();
         },
         removePicked(): void {

@@ -4,13 +4,13 @@
  */
 export const WORKSHOP_PAGES = {
     /** See `src/workshop`. */
-    items: { name: 'Item workshop', address: '/workshop' },
+    items: { name: 'Item Workshop', address: '/workshop' },
     /** See `src/soundLibrary`. */
-    sounds: { name: 'Sound workshop', address: '/sounds' },
+    sounds: { name: 'Sound Workshop', address: '/sounds' },
     /** See `src/numberWorkshop`. */
-    numbers: { name: 'Number workshop', address: '/numbers' },
+    numbers: { name: 'Number Workshop', address: '/numbers' },
     /** See `src/riftWorkshop`. */
-    rifts: { name: 'Rift workshop', address: '/rifts' },
+    rifts: { name: 'Rift Workshop', address: '/rifts' },
 } as const satisfies Readonly<Record<string, { name: string; address: string }>>;
 
 export type WorkshopPage = keyof typeof WORKSHOP_PAGES;

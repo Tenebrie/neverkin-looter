@@ -198,6 +198,19 @@ export function createWorkshopRooms(
             draft.remove(...some.map(getChangeKey));
         },
         toLatest,
+        /**
+         * The changes of a list that are one for whoever made them, each to be told, sent and taken back together: a new
+         * room is its drawing and what brings it into the place.
+         */
+        groupChanges<Entry extends { change: RoomChange; sentIn?: string }>(
+            entries: readonly Entry[],
+        ): Entry[][] {
+            const getGroup = ({ change, sentIn }: Entry) =>
+                Object.hasOwn(base, change.room)
+                    ? getChangeKey(change)
+                    : `new ${change.room} ${sentIn ?? ''}`;
+            return [...Map.groupBy(entries, getGroup).values()];
+        },
         /** What is still to be sent: what wasn't, unless the game has it already. */
         listUnsent: (): RoomChange[] =>
             draft

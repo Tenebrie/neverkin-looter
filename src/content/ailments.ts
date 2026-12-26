@@ -27,6 +27,8 @@ const HIT_FILLS = 15;
 const PLAYERS_FILL = 2;
 /** Seconds that such a buildup stays after the last hit that added to it. */
 const HARM_BUILD_UP_SECONDS = 8;
+/** What a buildup loses every second once its time is up. */
+const DRAINS = 10;
 
 const defineHarmBuildUp = (
     def: Pick<BuffDef, 'icon' | 'theme'> & { name: string; from: string; to: string },
@@ -36,11 +38,12 @@ const defineHarmBuildUp = (
         name,
         // Words that texts also use for other things.
         onlyWhereMarked: true,
-        description: `Fills with ${from} damage, whoever deals it, more with harder hits. Once it is full, it breaks out as ${to}, the worse the stronger those who filled it are. It fades after ${HARM_BUILD_UP_SECONDS} s.`,
+        description: `Fills with ${from} damage, whoever deals it, more with harder hits. Once it is full, it breaks out as ${to}, the worse the stronger those who filled it are. It drains after ${HARM_BUILD_UP_SECONDS} s.`,
         ...look,
         vfx: { meter: true },
         tile: 'meter',
         seconds: HARM_BUILD_UP_SECONDS,
+        drains: DRAINS,
         maxStacks: 100,
     };
 };
@@ -191,6 +194,8 @@ export const chilled: BuffDef = {
     vfx: { mark: 'frost', glows: true, full: 100 },
     tile: 'meter',
     seconds: 3,
+    // Faster than others, as it slows for as long as there is any.
+    drains: 2 * DRAINS,
     maxStacks: 100,
     moveFactor: 0.994,
     skillSpeed: 0.996,
@@ -217,10 +222,10 @@ export function chill(ctx: AilmentContext, amount: number): void {
     if (surplus > 0) ctx.take('chilled', surplus);
 }
 
-// Static: every hit builds it up, and the first time it fills, it shocks. While shocked, it fills
-// twice as fast, and every time it fills again, lightning strikes. Two halves: attack damage fills
-// it, and spell power makes the strike: that of everyone who filled it, by their part. The lightning is
-// whoever's hit completes it.
+// Static: every hit builds it up, and every time it fills, lightning strikes. The first strike is only a zap, which
+// shocks. While shocked, it fills twice as fast, and every static hit renews that. Attack damage helps to fill it, and
+// spell power makes the strike: that of everyone who filled it, by their part. The lightning is whoever's hit
+// completes it.
 
 const SHOCK_ICON =
     'M14 1 L6 12 L11 12 L8 23 L18 9 L13 9 L16 1 Z M4 4 L6 7 L4 10 L2 7 Z M20 14 L22 17 L20 20 L18 17 Z';
@@ -233,6 +238,8 @@ export interface StaticNumbers {
     shockedRate: number;
     /** How much faster it fills for those with a title, such as bosses. */
     titledRate: number;
+    /** What a strike on someone who isn't shocked yet deals, as a share of a whole one. It never jumps. */
+    zap: number;
     /** What the strike deals as a share of spell power, what share of that jumps to others nearby if there are any, and how far it reaches from the shocked. */
     strike: {
         spell: number;
@@ -241,21 +248,25 @@ export interface StaticNumbers {
         radiusPerPower: number;
         maxRadius: number;
     };
-    /** Seconds after the last static hit that it starts to fade. */
+    /** Seconds after the last static hit that it starts to drain. */
     fresh: number;
-    /** What it loses every second once it fades. */
+    /** What it loses every second then. */
     drain: number;
     shockSeconds: number;
 }
 
+/** How large a zap looks. */
+const ZAP_RADIUS = 1;
+
 /** First guesses, to be tuned in play. */
 export const STATIC_NUMBERS: StaticNumbers = {
-    charge: { base: 8, attack: 0.6 },
+    charge: { base: 14, attack: 0.3 },
     shockedRate: 2,
     titledRate: 0.5,
+    zap: 0.5,
     strike: { spell: 0.5, jumps: 1 / 3, radius: 2, radiusPerPower: 0.025, maxRadius: 5 },
     fresh: 3,
-    drain: 50,
+    drain: DRAINS,
     shockSeconds: 4,
 };
 
@@ -264,30 +275,24 @@ const describeRate = (rate: number) =>
 
 /** Static's effect and the buffs it gives, with these numbers. */
 export function defineStatic(numbers: StaticNumbers) {
-    const { charge, shockedRate, titledRate, strike, fresh, drain, shockSeconds } = numbers;
+    const { charge, shockedRate, titledRate, zap, strike, fresh, drain, shockSeconds } = numbers;
 
     const staticBuildUp: BuffDef = {
         name: 'Static Buildup',
         icon: SHOCK_ICON,
         description:
             `A plain static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, a harder one more, and one that is 30% static 30% of that. Everyone's hits add up. ` +
-            'When it fills, whoever has it is Shocked, and if they already were, lightning strikes. ' +
-            `Bosses build it up ${describeRate(titledRate)}. It fades ${fresh} s after the last static hit, and a dodge sheds it.`,
+            `When it fills, lightning strikes. The first strike only deals ${share(zap)}, and leaves them Shocked. ` +
+            `Bosses build it up ${describeRate(titledRate)}. It drains ${fresh} s after the last static hit, and a dodge sheds it.`,
         theme: STATIC,
         // The glow stays faint, and the bar shows how full it is.
         vfx: { meter: true, glows: true, full: 400 },
         tile: 'meter',
-        seconds: fresh + 100 / drain,
+        seconds: fresh,
+        drains: drain,
         maxStacks: 100,
         shedByEvading: true,
-        update(ctx) {
-            if (ctx.stacksOf('staticFresh') > 0) return;
-            ctx.take('staticBuildUp', Math.max(1, Math.round(drain * ctx.step)));
-        },
     };
-
-    /** Keeps static buildup from fading, for a while after each static hit. */
-    const staticFresh: BuffDef = { seconds: fresh };
 
     const shocked: BuffDef = {
         condition: true,
@@ -296,7 +301,7 @@ export function defineStatic(numbers: StaticNumbers) {
         description:
             `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
             `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
-            `${strike.radius} m around, and further with more spell power. Each strike starts the buildup over and renews Shocked.`,
+            `${strike.radius} m around, and further with more spell power. Every static hit renews Shocked.`,
         theme: STATIC,
         // Crackles, and glows at half strength, so that the body can still be told apart.
         vfx: { mark: 'static', glows: true, full: 2 },
@@ -316,20 +321,24 @@ export function defineStatic(numbers: StaticNumbers) {
             nearby: strike.spell * power * ctx.strikePower.nearby,
             power,
         });
-        ctx.give('staticFresh');
+        // It lasts for as long as static hits keep coming, however long the next strike takes.
+        if (isShocked || lightning) ctx.give('shocked');
         if (lightning === undefined) return;
-        ctx.give('shocked');
-        if (!isShocked || lightning.target <= 0) return;
+        if (lightning.target <= 0) return;
+        if (!isShocked) {
+            ctx.strike(ZAP_RADIUS, { target: lightning.target * zap, nearby: 0, jumps: 0 });
+            return;
+        }
         const reach = strike.radius + strike.radiusPerPower * lightning.power;
         ctx.strike(Math.min(strike.maxRadius, reach), { ...lightning, jumps: strike.jumps });
     };
 
-    return { charge: leaveStatic, buffs: { staticBuildUp, staticFresh, shocked } };
+    return { charge: leaveStatic, buffs: { staticBuildUp, shocked } };
 }
 
 const staticEffect = defineStatic(STATIC_NUMBERS);
 export const { charge } = staticEffect;
-export const { staticBuildUp, staticFresh, shocked } = staticEffect.buffs;
+export const { staticBuildUp, shocked } = staticEffect.buffs;
 
 // Nature: toxin gathers until it poisons. All poison is one pool, which never deals much but stays for long, and which
 // the immune system clears the faster the more there is. So it settles at what comes in, and once health falls to
@@ -452,7 +461,6 @@ export const ailmentBuffs = {
     chilled,
     frozen,
     staticBuildUp,
-    staticFresh,
     shocked,
     weakened,
     toxin,

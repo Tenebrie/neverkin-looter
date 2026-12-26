@@ -155,7 +155,10 @@ describe('Judgement', () => {
         const lost = events
             .slice(from)
             .reduce(
-                (sum, e) => (e.type === 'hit' && e.target === beside.id ? sum + e.amount : sum),
+                (sum, e) =>
+                    e.type === 'hit' && e.target === beside.id && e.cause !== 'strike'
+                        ? sum + e.amount
+                        : sum,
                 0,
             );
         return { lost, judged, beside };

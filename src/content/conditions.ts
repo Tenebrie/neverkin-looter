@@ -36,15 +36,18 @@ const STUNNED_ICON =
 
 /** How long a buildup stays after the last attempt, in seconds. */
 const BUILD_UP_SECONDS = 8;
+/** What it loses every second after that. Slowly, as what fills it often has long cooldowns. */
+const BUILD_UP_DRAINS = 5;
 
 /** What fills up until someone loses control, see `BuffDef.builtUpBy`. */
 const defineBuildUp = (to: string, look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>): BuffDef => ({
     name: `${to} Buildup`,
-    description: `When it fills, whoever has it is ${to}. Composure takes its share of it, and wears down. It fades after ${BUILD_UP_SECONDS} s.`,
+    description: `When it fills, whoever has it is ${to}. Composure takes its share of it, and wears down. It drains slowly after ${BUILD_UP_SECONDS} s.`,
     ...look,
     vfx: { meter: true, ...look.vfx },
     tile: 'meter',
     seconds: BUILD_UP_SECONDS,
+    drains: BUILD_UP_DRAINS,
     maxStacks: 100,
 });
 

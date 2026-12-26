@@ -79,6 +79,11 @@ export interface BuffDef {
     // The rules.
     /** How long it lasts, starting over when it is given again. Without this, it stays. */
     seconds?: number;
+    /**
+     * Once its time is up, it loses this many stacks a second rather than all of them at once. Its time starts
+     * over when it is given again.
+     */
+    drains?: number;
     /** The same on players, if that differs. */
     secondsOnPlayers?: number;
     /** Its time is what counts as recent, so it lasts longer for those with `recentlyLonger`. */
@@ -544,22 +549,19 @@ export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void 
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
     const left = current.stacks - stacks;
-    actor.buffs =
-        left > 0
-            ? {
-                  ...others,
-                  [buff]: {
-                      ...current,
-                      stacks: left,
-                      // As full as before on average, only less of it.
-                      ...(current.gathered !== undefined && {
-                          gathered: addShare({}, current.gathered, left / current.stacks),
-                      }),
-                      ...(current.parts && { parts: keepNewest(current.parts, left) }),
-                  },
-              }
-            : others;
+    actor.buffs = left > 0 ? { ...others, [buff]: shrinkBuff(current, left) } : others;
 }
+
+/** A buff with only so many of its stacks. */
+const shrinkBuff = (buff: Buff, stacks: number): Buff => ({
+    ...buff,
+    stacks,
+    // As full as before on average, only less of it.
+    ...(buff.gathered !== undefined && {
+        gathered: addShare({}, buff.gathered, stacks / buff.stacks),
+    }),
+    ...(buff.parts && { parts: keepNewest(buff.parts, stacks) }),
+});
 
 export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
     statOf: (stat) => getStats(content, actor)[stat],
@@ -585,8 +587,15 @@ function keepNewest(parts: readonly BuffPart[], stacks: number): BuffPart[] {
 }
 
 /** A buff a tick later, without the stacks that ended. */
-function ageBuff(buff: Buff): Buff {
+function ageBuff(buff: Buff, { drains }: Pick<BuffDef, 'drains'>): Buff {
     const ticksLeft = buff.ticksLeft - 1;
+    // One stack after another, each with a little time of its own.
+    if (drains !== undefined && ticksLeft <= TINY) {
+        const each = TICK_RATE / drains;
+        const lost = Math.floor((TINY - ticksLeft) / each) + 1;
+        if (lost < buff.stacks)
+            return { ...shrinkBuff(buff, buff.stacks - lost), ticksLeft: ticksLeft + lost * each };
+    }
     const lent = buff.lent && {
         lent: Object.fromEntries(
             Object.entries(buff.lent)
@@ -609,7 +618,12 @@ export function updateBuffs(content: Content, actor: Actor): void {
     if (current.length > 0) {
         const aged = current.map(
             ([name, buff]) =>
-                [name, isLocked(content, actor, name) ? buff : ageBuff(buff)] as const,
+                [
+                    name,
+                    isLocked(content, actor, name)
+                        ? buff
+                        : ageBuff(buff, getBuffDef(content, name)),
+                ] as const,
         );
         actor.buffs = Object.fromEntries(aged.filter(([, { ticksLeft }]) => ticksLeft > TINY));
         for (const [name, { ticksLeft }] of aged) {

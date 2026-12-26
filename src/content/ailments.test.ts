@@ -195,13 +195,14 @@ describe('static', () => {
         shockedRate: 2,
         titledRate: 0.5,
         strike: { spell: 3, jumps: 0.5, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
+        zap: 0.5,
         fresh: 3,
         drain: 40,
         shockSeconds: 4,
     };
     const { charge, buffs } = defineStatic(numbers);
 
-    it('shocks when it first fills, without striking', () => {
+    it('shocks when it first fills, with half a strike', () => {
         const { ailment, stacksOf, strikes, hitter } = createTarget();
         Object.assign(hitter, { attack: 15, spell: 10 });
         charge(ailment);
@@ -211,7 +212,7 @@ describe('static', () => {
         charge(ailment);
         expect(stacksOf('shocked')).toBe(1);
         expect(stacksOf('staticBuildUp')).toBe(0);
-        expect(strikes).toEqual([]);
+        expect(strikes).toEqual([15]);
     });
 
     it('fills twice as fast while shocked, and strikes with the spell power of all who filled it', () => {
@@ -226,7 +227,8 @@ describe('static', () => {
         expect(strikes).toEqual([6]);
         expect(radii).toEqual([2.2]);
         expect(stacksOf('staticBuildUp')).toBe(0);
-        expect(stacksOf('shocked')).toBe(2);
+        // Given at first, and again by both hits.
+        expect(stacksOf('shocked')).toBe(3);
     });
 
     it('reaches no further than its limit, however much spell power', () => {
@@ -255,17 +257,19 @@ describe('static', () => {
         expect(stacksOf('staticBuildUp')).toBe(52);
     });
 
-    it('fades only once static hits have stopped for a while', () => {
-        const { ailment, buff, stacksOf } = createTarget();
+    it('drains only once static hits have stopped for a while', () => {
+        expect(buffs.staticBuildUp).toMatchObject({ seconds: 3, drains: 40 });
+    });
+
+    it('keeps whoever is shocked shocked for as long as static hits come', () => {
+        const { ailment, stacksOf, strikes } = createTarget();
         charge(ailment);
-        expect(stacksOf('staticFresh')).toBe(1);
-        buffs.staticBuildUp.update!(buff());
-        expect(stacksOf('staticBuildUp')).toBe(10);
-        ailment.take('staticFresh');
-        // 40 a second, four times a second.
-        buffs.staticBuildUp.update!(buff());
-        expect(stacksOf('staticBuildUp')).toBe(0);
-        expect(buffs.staticBuildUp.seconds).toBe(3 + 100 / 40);
+        expect(stacksOf('shocked')).toBe(0);
+        ailment.give('shocked');
+        // Given again, which starts its time over, although nothing strikes yet.
+        charge(ailment);
+        expect(stacksOf('shocked')).toBe(2);
+        expect(strikes).toEqual([]);
     });
 
     it('is shed by a dodge, but Shocked is not', () => {

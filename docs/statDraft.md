@@ -81,16 +81,16 @@ the effects of each type. Force and spirit have no effect yet, and recovery is n
 - **Each type leaves an effect of its own,** so that the choice matters without resistances. Most
   build up, and do something when they reach a threshold:
 
-| Type             | From                                     | Leaves behind                                                                                                               |
-| ---------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Kinetic**      | bullets, arrows, anything thrown or shot | Stagger: wears down stamina, towards a stun. Grows with the projectile's speed and weight.                                  |
-| **Physical**     | blades, spears, fists: landing the blow  | Cuts, then Bleeding: damage over time, once more for every time that it breaks out.                                         |
-| **Fire**         |                                          | Heat, then Burning: damage over time that stacks and melts armor and weapons, so both are worth less.                       |
-| **Cold**         |                                          | Chill: slows more and more, up to a freeze.                                                                                 |
-| **Static**       |                                          | Buildup, from attack damage. The first fill shocks; then it fills twice as fast, and each fill strikes with spell power.    |
-| **Nature**       | poison                                   | Toxin, then poison against the target's current health: it deals less and takes more. At 100% it dies.                      |
-| **Force**, rare  | magic used directly, without a form      | Soulrend: drains the target's resource. With none left, it drains health into the caster's resource.                        |
-| **Spirit**, rare | for shamans                              | Delirium: nothing until it passes a threshold. Then the target is helpless, and spirit effects can use it, as mind control. |
+| Type             | From                                     | Leaves behind                                                                                                                     |
+| ---------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Kinetic**      | bullets, arrows, anything thrown or shot | Stagger: wears down stamina, towards a stun. Grows with the projectile's speed and weight.                                        |
+| **Physical**     | blades, spears, fists: landing the blow  | Cuts, then Bleeding: damage over time, once more for every time that it breaks out.                                               |
+| **Fire**         |                                          | Heat, then Burning: damage over time that stacks and melts armor and weapons, so both are worth less.                             |
+| **Cold**         |                                          | Chill: slows more and more, up to a freeze.                                                                                       |
+| **Static**       |                                          | Buildup, from attack damage. The first fill zaps and shocks; then it fills twice as fast, and each fill strikes with spell power. |
+| **Nature**       | poison                                   | Toxin, then poison against the target's current health: it deals less and takes more. At 100% it dies.                            |
+| **Force**, rare  | magic used directly, without a form      | Soulrend: drains the target's resource. With none left, it drains health into the caster's resource.                              |
+| **Spirit**, rare | for shamans                              | Delirium: nothing until it passes a threshold. Then the target is helpless, and spirit effects can use it, as mind control.       |
 
 Physical and kinetic work together: a blade opens the wound, and a
 bullet makes it worse.
@@ -104,14 +104,13 @@ more health for more players needs more poison by itself.
 
 **Static is shared, and against the big:** every static hit adds a base and a share of the
 hitter's attack damage to the target's buildup, so attack speed fills it faster, and anyone's hits
-add up. The first fill gives Shock, which deals nothing. While shocked, it fills twice as fast, and
+add up. The first fill gives Shock and a zap, half a strike on that target alone. While shocked, it fills twice as fast, and
 every fill strikes the target for the spell power of all who filled it, each by their part, and a third of that jumps to its friends nearby, split evenly. With nobody near, the target takes all of it, so a strike deals as much to a crowd as to one (agreed with the user, 2026-12-26).
 Whoever completes it gets the credit. It reaches further with more spell power. The strike starts the buildup
-over and renews Shock. Bosses build up half as fast, and it fades a few seconds after the last static
+over, and every static hit renews Shock. Bosses build up half as fast, and it drains slowly a few seconds after the last static
 hit. Small monsters die before they are shocked; big ones are struck again and again. First numbers,
-in `ailments.ts`: 8 + 60% of attack damage a hit, strikes of 50% spell power, 2 m and 0.025 m for
-each point of spell power, up to 5 m, Shock for 4 s, fading 3 s after the last hit, by a full bar in
-2 s.
+in `ailments.ts`: 14 + 30% of attack damage a hit, strikes of 50% spell power, 2 m and 0.025 m for
+each point of spell power, up to 5 m, Shock for 4 s, draining 3 s after the last hit, by 10 a second.
 
 **Bosses build resistance:** each freeze, stun or delirium makes the next one take more. A boss can be
 controlled, but not locked down.

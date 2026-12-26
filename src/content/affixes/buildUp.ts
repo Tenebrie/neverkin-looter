@@ -12,7 +12,13 @@ const build = (name: string, type: DamageType) =>
         family: 'buildUp',
         // A try: with `weapon: 'any'`, every weapon can have all of them again.
         rollsOn: { weapon: [type], hands: 'any', head: 'any', waist: 'any' },
-        tiers: [{ level: 1, min: 30, max: 30 }],
+        tiers: [
+            { level: 1, min: 20, max: 30 },
+            { level: 6, min: 31, max: 40 },
+            { level: 16, min: 41, max: 50 },
+            { level: 26, min: 51, max: 60 },
+            { level: 41, min: 61, max: 75 },
+        ],
         stats: (value) => ({ [`${type}BuildUp`]: value / 100 }),
     });
 

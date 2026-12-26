@@ -308,16 +308,13 @@ test('static buildup fills a line in the target frame, and its tile names its po
     // Half full, and kept from fading.
     for (const actor of [player, brute]) {
         giveBuff(content, actor, 'staticBuildUp', player.id, { stacks: 50 });
-        giveBuff(content, actor, 'staticFresh', player.id);
-        for (const buff of ['staticBuildUp', 'staticFresh']) {
-            const lasting = actor.buffs[buff];
-            if (lasting) lasting.ticksLeft = 60 * 60;
-        }
+        const lasting = actor.buffs.staticBuildUp;
+        if (lasting) lasting.ticksLeft = 60 * 60;
     }
     const tile = page.locator('.buff[data-buff="staticBuildUp"]');
     await tile.hover();
     const share = tile.locator('.tooltip .keyword.scaling[data-keyword="Attack Damage"]');
-    await expect(share).toHaveText('(60%)');
+    await expect(share).toHaveText('(30%)');
     await expect(share.locator('svg.inline-icon')).toHaveCount(1);
 
     // Straight above, 32 pixels to a unit, so the pointer is on its body.

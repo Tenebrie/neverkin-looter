@@ -1,10 +1,10 @@
 ---
 id: TASK-131
 title: 'Statuses that players see happen'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-26T17:28:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58131
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-26T17:28:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -37,4 +39,17 @@ Causes, from the code:
 - Every buildup is gone at once when its time is up, 8 s for control and harm. Hoofboop comes back too late to refresh Stunned Buildup (16-50-17).
 
 The user's wishes: buildups drain slowly rather than vanish, those of hard control perhaps never. The first full static bar gives a small zap on one target (17-03-56). Statuses should break out now and then on common enemies (16-16-18).
+
+Built on 2026-12-26, to be tried:
+
+- Every full static bar strikes. The first deals half, to that target alone, and shocks. Every static hit renews Shocked.
+- A plain static hit fills 14 + 30% of attack damage rather than 8 + 60%. The user likes that attack damage ends in very many strikes, so it stays, only flatter.
+- Buildups drain once their time is up: 5 a second for hard control, 20 for chill, 10 for the others.
+- Buildup affixes have five tiers, from 20–30% to 61–75%, at item levels 1, 6, 16, 26 and 41.
+
+Left:
+
+- Whether hits also renew Burning, Bleeding and hard control, which the user expected of every status. Each stack of the first two would deal more the longer it is kept up, and hard control would never end.
+- Chill on bosses.
+- Whether statuses break out often enough on common enemies.
 <!-- SECTION:DESCRIPTION:END -->

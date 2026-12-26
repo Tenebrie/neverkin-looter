@@ -10,12 +10,13 @@ import type { StaticNumbers } from './ailments.ts';
 import { defineStatic } from './ailments.ts';
 
 // Static and Shock in a fight, with numbers of their own: 5 + 2 × 10 attack damage is 25 a hit, so
-// the fourth hit shocks, and while shocked every second hit strikes.
+// the fourth hit zaps and shocks, and while shocked every second hit strikes.
 
 const numbers: StaticNumbers = {
     charge: { base: 5, attack: 2 },
     shockedRate: 2,
     titledRate: 0.5,
+    zap: 0.25,
     strike: { spell: 2, jumps: 0.4, radius: 2, radiusPerPower: 0.1, maxRadius: 4 },
     fresh: 3,
     drain: 50,
@@ -100,26 +101,30 @@ function setup() {
     };
     const strikes = () =>
         events.filter((event) => event.type === 'hit' && event.cause === 'strike');
-    return { world, add, run, sparkBy, events, strikes };
+    /** Those on someone who was shocked already. */
+    const fullStrikes = () => strikes().slice(1);
+    return { world, add, run, sparkBy, events, strikes, fullStrikes };
 }
 
 const stacksOf = (actor: Actor, buff: string) => actor.buffs[buff]?.stacks ?? 0;
 
 describe('static in a fight', () => {
-    it('shocks on the fourth hit, then strikes on every second', async () => {
-        const { add, sparkBy, strikes } = setup();
+    it('zaps and shocks on the fourth hit, then strikes on every second', async () => {
+        const { add, sparkBy, strikes, fullStrikes } = setup();
         const caster = add('caster', 0);
         const target = add('dummy', 1);
         await sparkBy(caster, caster, caster);
         expect(stacksOf(target, 'staticBuildUp')).toBe(75);
         await sparkBy(caster);
         expect(stacksOf(target, 'shocked')).toBe(1);
-        expect(strikes()).toEqual([]);
+        // A quarter of 200% of 10 spell power, and later all of it.
+        expect(strikes()).toEqual([
+            expect.objectContaining({ source: caster.id, target: target.id, amount: 5 }),
+        ]);
         await sparkBy(caster);
         expect(stacksOf(target, 'staticBuildUp')).toBe(50);
         await sparkBy(caster);
-        // 200% of 10 spell power.
-        expect(strikes()).toEqual([
+        expect(fullStrikes()).toEqual([
             expect.objectContaining({ source: caster.id, target: target.id, amount: 20 }),
         ]);
         expect(stacksOf(target, 'staticBuildUp')).toBe(0);
@@ -166,7 +171,7 @@ describe('static in a fight', () => {
         expect(stacksOf(target, 'shocked')).toBe(0);
     });
 
-    it('fades 3 s after the last static hit, over 2 s', async () => {
+    it('drains 3 s after the last static hit, over 2 s', async () => {
         const { add, run, sparkBy } = setup();
         const caster = add('caster', 0);
         const target = add('dummy', 1);
@@ -180,15 +185,42 @@ describe('static in a fight', () => {
         expect(stacksOf(target, 'staticBuildUp')).toBe(0);
     });
 
-    it('strikes the neighbours within its reach, and reaches further with more spell power', async () => {
+    it('zaps only the target, however close the others are', async () => {
         const { add, sparkBy, strikes } = setup();
+        const caster = add('caster', 0);
+        const target = add('dummy', 1);
+        add('dummy', 1, 2.1);
+        await sparkBy(caster, caster, caster, caster);
+        expect(strikes()).toEqual([expect.objectContaining({ target: target.id, amount: 5 })]);
+    });
+
+    it('stays shocked for as long as static hits keep coming, however slowly it fills', async () => {
+        const { add, run, sparkBy, strikes } = setup();
+        const caster = add('caster', 0);
+        const target = add('boss', 1);
+        await sparkBy(...Array.from({ length: 8 }, () => caster));
+        expect(stacksOf(target, 'shocked')).toBe(1);
+        // Longer than it lasts on its own, in all.
+        for (let hit = 0; hit < 3; hit++) {
+            await run(2.5 * TICK_RATE);
+            await sparkBy(caster);
+            expect(stacksOf(target, 'shocked')).toBe(1);
+        }
+        await sparkBy(caster);
+        expect(strikes().map((one) => one.type === 'hit' && one.amount)).toEqual([5, 20]);
+        await run(4.1 * TICK_RATE);
+        expect(stacksOf(target, 'shocked')).toBe(0);
+    });
+
+    it('strikes the neighbours within its reach, and reaches further with more spell power', async () => {
+        const { add, sparkBy, fullStrikes } = setup();
         const caster = add('caster', 0);
         const target = add('dummy', 1);
         // 2 m and 0.1 for each of 10 spell power, to the edge of their bodies.
         const near = add('dummy', 1, 3.4);
         const far = add('dummy', 1, 3.6);
         await sparkBy(caster, caster, caster, caster, caster, caster);
-        const struck = strikes().map((hit) => (hit.type === 'hit' ? hit.target : 0));
+        const struck = fullStrikes().map((hit) => (hit.type === 'hit' ? hit.target : 0));
         expect(struck.sort()).toEqual([target.id, near.id].sort());
         expect(far.health).toBe(1000);
         expect(caster.health).toBe(1000);
@@ -208,14 +240,14 @@ describe('what lightning deals', () => {
     ])(
         'is as much to a crowd as to one, for a %s with %i others near',
         async (kind, count, all) => {
-            const { add, sparkBy, strikes } = setup();
+            const { add, sparkBy, fullStrikes } = setup();
             const user = add(kind, 0);
             const target = add('dummy', 1);
             // Out of reach of the sparks, but not of the lightning.
             for (let at = 0; at < count; at++) add('dummy', 0.4 + at * 0.4, 3);
             await sparkBy(user, user, user, user, user, user);
             const amountTo = (isTarget: boolean) =>
-                strikes().flatMap((hit) =>
+                fullStrikes().flatMap((hit) =>
                     hit.type === 'hit' && (hit.target === target.id) === isTarget
                         ? [hit.amount]
                         : [],
@@ -229,13 +261,13 @@ describe('what lightning deals', () => {
 
 it('gives everyone their part of what their stats add to lightning, whoever comes last', async () => {
     for (const isLast of [true, false]) {
-        const { add, sparkBy, strikes } = setup();
+        const { add, sparkBy, fullStrikes } = setup();
         const [caster, rod] = [add('caster', 0), add('rod', 2)];
         const target = add('dummy', 1);
         await sparkBy(caster, caster, caster, caster);
         // Each fills half: half of 20, and half of 30.
         await sparkBy(...(isLast ? [caster, rod] : [rod, caster]));
-        expect(strikes()).toEqual([expect.objectContaining({ target: target.id, amount: 25 })]);
+        expect(fullStrikes()).toEqual([expect.objectContaining({ target: target.id, amount: 25 })]);
     }
 });
 

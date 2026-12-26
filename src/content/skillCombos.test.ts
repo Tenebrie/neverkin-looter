@@ -63,7 +63,10 @@ describe('someone judged', () => {
                 await run(1);
             }
         }
-        const explosions = events.filter(({ type }) => type === 'explosion');
+        // Not the lightning that it sets off, as it fills static buildup at once.
+        const explosions = events.filter(
+            (event) => event.type === 'explosion' && event.damageType !== 'static',
+        );
         return { lost: 1e5 - other.health, explosions: explosions.length, judged };
     }
 

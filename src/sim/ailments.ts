@@ -105,6 +105,7 @@ export function createAilments(
         const kind = world.actors.find(({ id }) => id === source)?.kind ?? target.kind;
         emit({ type: 'explosion', source, kind, damageType: type, position, radius });
         const struck = world.actors.filter((friend) => {
+            if (friend !== target && jumps <= 0) return false;
             if (friend.health <= 0 || getActorDef(content, friend).team !== team) return false;
             const [x, y] = [friend.position.x - position.x, friend.position.y - position.y];
             return Math.hypot(x, y) <= radius + getRadius(content, friend);

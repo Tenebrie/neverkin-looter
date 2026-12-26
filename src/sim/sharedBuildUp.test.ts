@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { buildUpTo, fillBuildUp, getHarmLeft, giveBuff, isLocked, takeBuff } from './buffs.ts';
+import {
+    buildUpTo,
+    fillBuildUp,
+    getHarmLeft,
+    giveBuff,
+    isLocked,
+    takeBuff,
+    updateBuffs,
+} from './buffs.ts';
+import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import type { SimEvent } from './events.ts';
 import { createSimulation } from './simulation.ts';
@@ -20,6 +29,7 @@ const content: Content = {
         warmth: { seconds: 8, maxStacks: 100, theme },
         blaze: { seconds: 2, maxStacks: 1000, stacksEndAlone: true, breaksOutOf: 'warmth' },
         plain: { seconds: 2 },
+        dew: { seconds: 2, drains: 10, maxStacks: 100, theme },
         cold: { seconds: 8, maxStacks: 100, theme },
         ice: { seconds: 2, builtUpBy: 'cold' },
     },
@@ -112,5 +122,38 @@ describe('what breaks out', () => {
 
     it('needs stacks that end on their own', () => {
         expect(() => giveBuff(content, spawn(), 'plain', ANN, { harm: 5 })).toThrow('plain');
+    });
+});
+
+describe('a buildup that drains', () => {
+    const wait = (rat: ReturnType<typeof spawn>, seconds: number) => {
+        for (let tick = 0; tick < seconds * TICK_RATE; tick++) updateBuffs(content, rat);
+    };
+
+    it('stays whole for its time, and then goes little by little, with what it gathered', () => {
+        const rat = spawn();
+        fillBuildUp(content, rat, 'dew', ANN, { amount: 50, full: { harm: 100 } });
+        wait(rat, 1.9);
+        expect(rat.buffs['dew']?.stacks).toBe(50);
+        wait(rat, 2.1);
+        const { stacks = 0, gathered } = rat.buffs['dew'] ?? {};
+        expect(stacks).toBeGreaterThanOrEqual(29);
+        expect(stacks).toBeLessThanOrEqual(31);
+        expect(gathered?.['harm']).toBeCloseTo(stacks);
+        wait(rat, 3.2);
+        expect(rat.buffs).not.toHaveProperty('dew');
+    });
+
+    it('starts its time over when more is added', () => {
+        const rat = spawn();
+        const add = () =>
+            fillBuildUp(content, rat, 'dew', ANN, { amount: 40, full: { harm: 100 } });
+        add();
+        wait(rat, 3);
+        const { stacks = 0 } = rat.buffs['dew'] ?? {};
+        expect(stacks).toBeLessThan(40);
+        add();
+        wait(rat, 1.9);
+        expect(rat.buffs['dew']?.stacks).toBe(stacks + 40);
     });
 });

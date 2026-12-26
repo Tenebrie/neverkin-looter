@@ -239,10 +239,7 @@ describe('Copper Antenna', () => {
     it('sets on fire whatever lightning strikes', async () => {
         const { enemies } = await fight(
             'copperAntenna',
-            [
-                { at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99, staticFresh: 1 } },
-                { at: BESIDE },
-            ],
+            [{ at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99 } }, { at: BESIDE }],
             thrust,
             { ticks: 20 },
         );

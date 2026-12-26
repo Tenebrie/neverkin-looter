@@ -138,7 +138,8 @@ whether the method works, before there is any system to regret.
 - Steps go by what is under them: each deck of the town and the ground of each tileset says its `surface`.
 - All effects are heard in one room, the same everywhere: `tune sound.room` sets how much of it, from 0 to 1. What is
   further away is quieter, duller, and has more of the room.
-- Everything fades out while the game is paused, at the card table, and before there is a character.
+- Everything fades out at the card table, and before there is a character. While the game is paused, only ambience and
+  music do, so that sounds the player asks for are heard, such as in the list of votes or from the terminal.
 - A place has an `ambience`, and `ambienceLayers.ts` says which loops that is. Each is the same everywhere, grows with
   the water around us or with how close a rift's boss is, or comes and goes by itself. `tune sound.ambience` makes
   them all louder or quieter. Together they are 15 to 20 dB under a fight.

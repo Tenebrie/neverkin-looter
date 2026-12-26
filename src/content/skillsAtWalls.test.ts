@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, ClassDef, Content, SkillDef } from '../sim/content.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import { createSimulation } from '../sim/simulation.ts';
+import { listChoosableSkills } from '../sim/skillChoice.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content as game } from './gameContent.ts';
@@ -41,14 +42,9 @@ function listUsers(skill: string): string[] {
                 variations.some((one) => all.skills[one]?.followUp?.skill === skill)
             );
         });
-    const users = [
-        ...Object.entries(all.classes ?? {}).filter(([, { skills, secondary, dodge }]) =>
-            isAmong([...skills, secondary, dodge]),
-        ),
-        ...Object.entries(all.actors).filter(([, { skills, secondary, dodge }]) =>
-            isAmong([...skills, secondary, dodge]),
-        ),
-    ].map(([kind]) => kind);
+    const users = [...Object.keys(all.classes ?? {}), ...Object.keys(all.actors)].filter((kind) =>
+        isAmong(listChoosableSkills(all, { kind })),
+    );
     return users.length > 0 ? users : ['dancer', 'brute'];
 }
 
@@ -132,6 +128,7 @@ const cases = Object.keys(all.skills).flatMap((skill) =>
 const HARMLESS: readonly string[] = [
     ...['charge', 'dodgeRoll', 'glideBack', 'glissade', 'houseOfCards', 'leap', 'recall', 'relief'],
     ...[
+        'refreshments',
         'sapflow',
         'shieldFriends',
         'splitApart',

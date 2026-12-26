@@ -3,6 +3,7 @@ import { abs, cos, normalView, positionGeometry, sin, vec3 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
 import type { Four } from '../instances.ts';
 import { createLayer, four, rgb } from '../instances.ts';
+import type { Looks } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
 
@@ -10,7 +11,7 @@ import { between, createStream, TAU } from '../stage.ts';
 
 /** Rime that forms at the feet, and motes of frost that drift down around whoever is chilled. */
 export const createFrost =
-    (stage: Stage): Effect =>
+    (stage: Stage, looks: Looks): Effect =>
     ({ theme }) => {
         const motes = createStream(30);
         const rime = createStream(14);
@@ -37,7 +38,7 @@ export const createFrost =
             for (let i = rime(seconds * cold); i > 0; i--) {
                 const angle = Math.random() * TAU;
                 const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-                stage.particles.emit('shards', {
+                looks.cold.fleck(theme, {
                     position: [x + dx * radius, 0.05, y + dz * radius],
                     velocity: [dx * 0.3, 0.15, dz * 0.3],
                     life: between(0.4, 0.7),

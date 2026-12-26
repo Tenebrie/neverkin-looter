@@ -44,6 +44,13 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
         // The sea that never quite left.
         { sound: 'ambience-waterHull', loudness: -19, swells: 71 },
     ],
+    // Indoors, so there is no wind, and the water is still. What is left are drops, and a building that settles.
+    drownedMall: [
+        { sound: 'ambience-caveDrips', loudness: -14 },
+        { sound: 'ambience-caveRumble', loudness: -18, grows: { with: 'depth', quieter: 10 } },
+        { sound: 'ambience-waterRipple', loudness: -23, swells: 59 },
+        { sound: 'ambience-waterHull', loudness: -22, swells: 83 },
+    ],
 };
 
 /** Every loop there is, once. */

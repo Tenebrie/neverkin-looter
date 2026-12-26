@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Content, SkillDef } from '../sim/content.ts';
 import { getSkillDef } from '../sim/content.ts';
 import { content as gameContent } from '../content/gameContent.ts';
+import { listChoosableSkills } from '../sim/skillChoice.ts';
 import { getVariations } from '../sim/skillVariations.ts';
 import { getGrowth } from '../sim/stats.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -88,11 +89,11 @@ it('tooltips say which weapon a skill needs, or any of its variations', () => {
 
 const classSkills = [
     ...new Set(
-        Object.values(gameContent.classes).flatMap(({ skills: own, secondary, dodge }) => {
-            return [...own, secondary, dodge]
-                .filter((name) => name !== undefined)
-                .flatMap((name) => getVariations(gameContent, name) as (typeof name)[]);
-        }),
+        Object.entries(gameContent.classes).flatMap(([kind, { bodies }]) =>
+            bodies
+                .flatMap((body) => listChoosableSkills(gameContent, { kind, body }))
+                .flatMap((name) => getVariations(gameContent, name)),
+        ),
     ),
 ];
 

@@ -3,7 +3,8 @@
 //
 // It can't get stuck, because it never takes a step without knowing a way to finish from there. That way is always the
 // same: on to the right, where nothing is yet, through rooms that also have space for a side room above or below. So a set
-// needs one room like that, see `listMissingRooms`, and all of its other rooms can have any doors.
+// needs one room like that, see `listMissingRooms`, and all of its other rooms can have any doors. Where rules leave
+// fewer rooms to choose from, it needs one for every place of the path that they are about.
 
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
@@ -21,18 +22,31 @@ import {
 import type { Door, DoorMark, Purpose, Room, RoomPlan } from './roomPlan.ts';
 import { listTurnings, SIDES } from './roomPlan.ts';
 
+/** What sets a drawn room apart from those that may come up anywhere and any number of times. */
+export type RoomRule =
+    /** Only ever this room of the path, counted from the entrance, which is 0. Nothing without this rule can be there. */
+    | { at: number }
+    /** On the path at most once. */
+    | 'once'
+    /** Never on the path, which rooms with a chest would otherwise be too. */
+    | 'beside'
+    /** A side room in every dungeon, once, whether or not it has a chest. Its weight means nothing. */
+    | 'alwaysBeside';
+
 /**
  * A room that a dungeon can have: a drawn one, or one that is rolled in this shape. Twice the weight is twice as
  * likely, where both fit. A drawing for the arrival or the boss is only used for that.
  */
-export type RoomChoice = { weight: number } & ({ drawn: RoomPlan } | { rolled: RoomShape });
+export type RoomChoice = { weight: number } & (
+    { drawn: RoomPlan; rule?: RoomRule } | { rolled: RoomShape }
+);
 
 export interface WalkOptions extends RolledSizes {
     /** How many rooms lead from the entrance to the end, including both. */
     path: number;
     /**
-     * How many rooms lie off that path. There is always space for one at every room of the path but the first and last, and
-     * more than that are left out if they fit nowhere.
+     * How many rooms lie off that path. There is always space for one at every room of the path but the first and last,
+     * unless a rule says which room that is and it has no space, and more than that are left out if they fit nowhere.
      */
     branches: number;
     /** Only boxes if missing. The first and last room are boxes too, unless one is drawn for them. */
@@ -81,8 +95,11 @@ function getTurnings(plan: RoomPlan) {
     return known;
 }
 
-const isDrawn = (choice: RoomChoice): choice is RoomChoice & { drawn: RoomPlan } =>
+const isDrawn = (choice: RoomChoice): choice is Extract<RoomChoice, { drawn: RoomPlan }> =>
     'drawn' in choice;
+/** What `Candidate.from` is for a choice. */
+const getSource = (choice: RoomChoice): RoomPlan | RoomShape =>
+    isDrawn(choice) ? choice.drawn : choice.rolled;
 
 const listCandidates = (choice: RoomChoice): Candidate[] =>
     isDrawn(choice)
@@ -98,12 +115,23 @@ const USED_FOR = {
     end: ['boss'],
 } satisfies Record<RolledFor, (Purpose['is'] | undefined)[]>;
 
-/** The rooms to choose from for this role. */
+const getRule = (choice: RoomChoice): RoomRule | undefined =>
+    isDrawn(choice) ? choice.rule : undefined;
+/** Which room of the path it always is, if a rule says so. */
+const getIndex = (choice: RoomChoice): number | undefined => {
+    const rule = getRule(choice);
+    return typeof rule === 'object' ? rule.at : undefined;
+};
+
+/** The rooms to choose from for this role, of the path those that can be anywhere. */
 function listChoices(rooms: readonly RoomChoice[], role: RolledFor): readonly RoomChoice[] {
     const uses: readonly (string | undefined)[] = USED_FOR[role];
     const fitting = rooms.filter(
         (choice) =>
-            !isDrawn(choice) || uses.includes(getTurnings(choice.drawn)[0]?.room.purpose?.is),
+            getRule(choice) !== 'alwaysBeside' &&
+            !(role === 'path' && getRule(choice) === 'beside') &&
+            getIndex(choice) === undefined &&
+            (!isDrawn(choice) || uses.includes(getTurnings(choice.drawn)[0]?.room.purpose?.is)),
     );
     if (role === 'path' || role === 'branch') return fitting;
     const drawn = fitting.filter(isDrawn);
@@ -148,10 +176,54 @@ const hasSpaceBeside = ({ footprint }: Candidate, sideRooms: readonly Candidate[
             ),
         );
 
-/** What these rooms lack, so that a dungeon of them might not work out. Empty for a set that always does. */
-export function listMissingRooms(rooms: readonly RoomChoice[]): string[] {
+const listAlways = (rooms: readonly RoomChoice[]) =>
+    rooms.filter((choice) => getRule(choice) === 'alwaysBeside');
+
+/** Whether the path can always go on through this room, and has space beside it for whatever may have to be there. */
+function isSafe(choice: RoomChoice, rooms: readonly RoomChoice[]): boolean {
+    const kinds = [
+        listChoices(rooms, 'branch').flatMap(listCandidates),
+        ...listAlways(rooms).map(listCandidates),
+    ];
+    return listCandidates(choice).some(
+        (one) =>
+            leadsRight(one) && !isQuiet(one) && kinds.every((kind) => hasSpaceBeside(one, kind)),
+    );
+}
+
+/** How many rooms a path of this length lacks, of those that come up once, where no others would always do. */
+function countMissingOnce(rooms: readonly RoomChoice[], path: number): number {
+    const onPath = listChoices(rooms, 'path');
+    const once = onPath.filter((choice) => getRule(choice) === 'once');
+    const isEndless = onPath.some(
+        (choice) => getRule(choice) === undefined && isSafe(choice, rooms),
+    );
+    if (once.length === 0 || isEndless) return 0;
+    const fixed = new Set(rooms.map(getIndex).filter((index) => index !== undefined));
+    const safe = once.filter((choice) => isSafe(choice, rooms));
+    return Math.max(0, path - 2 - fixed.size - safe.length);
+}
+
+/**
+ * What these rooms lack, so that a dungeon of them might not work out. Empty for a set that always does. `path` is as in
+ * `WalkOptions`, and only matters where rooms come up once.
+ */
+export function listMissingRooms(
+    rooms: readonly RoomChoice[],
+    { path = 3 }: Partial<Pick<WalkOptions, 'path'>> = {},
+): string[] {
     const listFor = (role: RolledFor) => listChoices(rooms, role).flatMap(listCandidates);
     const missing = [];
+    const fixed = rooms.filter((choice) => getIndex(choice) !== undefined);
+    if (fixed.some((choice) => !listCandidates(choice).some(leadsRight)))
+        missing.push(
+            'Doors for the main path at two opposite sides of every room that has its own place on it',
+        );
+    const more = countMissingOnce(rooms, path);
+    if (more > 0)
+        missing.push(
+            `${more} more on the way that lead on and have space for every side room, as those that are there come up only once`,
+        );
     const through = listFor('path').filter(
         (one) =>
             leadsRight(one) &&
@@ -161,6 +233,14 @@ export function listMissingRooms(rooms: readonly RoomChoice[]): string[] {
     if (through.length === 0)
         missing.push(
             'A room on the way with monsters, doors for the main path at two opposite sides, and a door for side paths at another side',
+        );
+    const always = listAlways(rooms).map(listCandidates);
+    if (
+        through.length > 0 &&
+        always.some((kind) => !through.some((one) => hasSpaceBeside(one, kind)))
+    )
+        missing.push(
+            'A room on the way with space above or below for every side room that is always there',
         );
     if (!listFor('start').some(({ footprint }) => footprint.doors.some(isOnRight)))
         missing.push('A room to arrive in with a door for the main path on the right');
@@ -238,8 +318,14 @@ type Spot = Candidate &
 interface Walk {
     /** The path in its order, and then the side rooms. */
     spots: readonly Spot[];
-    /** Side rooms that would fit all at once, in case that no others do. */
+    /** Side rooms that would fit all at once, in case that no others do. Those that always have to be there come first. */
     spare: readonly Spot[];
+}
+
+/** One of the rooms to choose from, in every way that it can be turned. */
+interface Option {
+    choice: RoomChoice;
+    candidates: readonly Candidate[];
 }
 
 const putSpot = (candidate: Candidate, role: RolledFor, place: Place, joint?: Joint): Spot => ({
@@ -298,12 +384,20 @@ function takeAny<T>(rng: Rng, list: T[], getWeight: (one: T) => number = () => 1
 
 /** Chooses every room and its place. */
 function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): readonly Spot[] {
-    const listFor = (role: RolledFor) =>
-        listChoices(rooms, role).map((choice) => ({ choice, candidates: listCandidates(choice) }));
+    const toOptions = (some: readonly RoomChoice[]): Option[] =>
+        some.map((choice) => ({ choice, candidates: listCandidates(choice) }));
+    const listFor = (role: RolledFor) => toOptions(listChoices(rooms, role));
     const choices = {
         ...{ start: listFor('start'), path: listFor('path') },
         ...{ branch: listFor('branch'), end: listFor('end') },
     };
+    /** By which room of the path they are. */
+    const fixed = Map.groupBy(
+        toOptions(rooms.filter((choice) => getIndex(choice) !== undefined)),
+        ({ choice }) => getIndex(choice),
+    );
+    /** Side rooms that have to be there. */
+    const always = toOptions(listAlways(rooms));
     // Only what fits elsewhere than the others, and the smallest first.
     const sideRooms = [
         ...new Map(
@@ -312,7 +406,21 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
                 .map((one) => [JSON.stringify(one.footprint), one]),
         ).values(),
     ].sort((a, b) => getArea(a.footprint) - getArea(b.footprint));
-    const promised = Math.min(branches, path - 2);
+    /** Whether a room of the path is sure to have space for any side room, should it come to that. */
+    const isSpacious = (index: number): boolean =>
+        fixed
+            .get(index)
+            ?.some(({ candidates }) =>
+                candidates.some(
+                    (one) =>
+                        leadsRight(one) &&
+                        [sideRooms, ...always.map((option) => option.candidates)].every((kind) =>
+                            hasSpaceBeside(one, kind),
+                        ),
+                ),
+            ) ?? true;
+    const spacious = Array.from({ length: path - 2 }, (_, index) => isSpacious(index + 1));
+    const promised = Math.min(branches, spacious.filter(Boolean).length);
 
     const count = ({ spots }: Walk, role: RolledFor) =>
         spots.filter((spot) => spot.role === role).length;
@@ -329,7 +437,15 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         );
     /** How many side rooms have to fit now, as every room that is still to come has space for one. */
     const countOwed = (walk: Walk) =>
-        promised - (path - 2 - count(walk, 'path')) - count(walk, 'branch');
+        promised -
+        spacious.slice(count(walk, 'path')).filter(Boolean).length -
+        count(walk, 'branch');
+    /** Those that always have to be there, and aren't yet. */
+    const listAwaited = (spots: readonly Spot[]) =>
+        always.filter(
+            ({ choice }) =>
+                !spots.some(({ role, from }) => role === 'branch' && from === getSource(choice)),
+        );
 
     /** Finds places for more side rooms, until there are enough or no more fit. */
     function reserve({ spots, spare }: Walk): Walk {
@@ -337,16 +453,34 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         const all = [...spare];
         // Further right, they could be in the way of the path.
         const right = spots.some(({ role }) => role === 'end') ? Infinity : getRight(spots);
-        const findSpare = (spot: Spot, door: PlacedDoor): Spot | undefined => {
+        const findSpare = (
+            spot: Spot,
+            door: PlacedDoor,
+            candidates: readonly Candidate[] = sideRooms,
+        ): Spot | undefined => {
             const taken = [...spots, ...all];
             if (!isFree(taken, { ...getFacedPlace(spot, door), columns: 1, rows: 1 }))
                 return undefined;
-            for (const candidate of sideRooms)
+            for (const candidate of candidates)
                 for (const area of listAreas(spot, door, candidate.footprint, 'side'))
                     if (area.x + area.columns <= right && isFree(taken, area))
                         return putSpot(candidate, 'branch', area, { spot, door });
             return undefined;
         };
+        for (const { candidates } of listAwaited([...spots, ...spare])) {
+            if (all.length >= wanted) return { spots, spare: all };
+            const found = spots
+                .filter(({ role }) => role === 'path')
+                .flatMap((spot) => spot.doors.map((door) => ({ spot, door })))
+                .filter(({ door }) => isFor(door, 'side'))
+                .reduce<Spot | undefined>(
+                    (last, { spot, door }) => last ?? findSpare(spot, door, candidates),
+                    undefined,
+                );
+            // Anything else in its place would only hide that it is missing.
+            if (!found) return { spots, spare: all };
+            all.push(found);
+        }
         for (const spot of spots) {
             if (spot.role !== 'path') continue;
             for (const door of spot.doors) {
@@ -357,10 +491,16 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         }
         return { spots, spare: all };
     }
+    const isAwaited = ({ from }: Spot) => always.some(({ choice }) => getSource(choice) === from);
     const add = ({ spots, spare }: Walk, spot: Spot): Walk =>
         reserve({
             spots: [...spots, spot],
-            spare: spare.filter((other) => !isSharing(other, spot)),
+            // One that is there now needs no place any more, and another might not fit in that.
+            spare: spare.filter(
+                (other) =>
+                    !isSharing(other, spot) &&
+                    !(spot.role === 'branch' && other.from === spot.from && isAwaited(other)),
+            ),
         });
 
     /** Every way to have this room next, through this door. */
@@ -380,12 +520,20 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
                 .filter((area) => isFree(spots, area))
                 .map((area) => putSpot(candidate, role, area, joint)),
         );
-    const isAllowed = (walk: Walk, role: RolledFor, [first]: readonly Candidate[]) =>
-        role !== 'path' ||
-        !first ||
-        !isQuiet(first) ||
-        walk.spots.filter((spot) => spot.role === 'path' && isQuiet(spot)).length < MOST_QUIET;
+    const isAllowed = (walk: Walk, role: RolledFor, { choice, candidates }: Option) => {
+        const [first] = candidates;
+        if (role !== 'path' || !first) return true;
+        const onPath = walk.spots.filter((spot) => spot.role === 'path');
+        if (getRule(choice) === 'once' && onPath.some(({ from }) => from === first.from))
+            return false;
+        return !isQuiet(first) || onPath.filter(isQuiet).length < MOST_QUIET;
+    };
     const getNextRole = (walk: Walk) => (count(walk, 'path') < path - 2 ? 'path' : 'end');
+    /** What could be next in this role. */
+    const listOptions = (walk: Walk, role: RolledFor): readonly Option[] => {
+        const own = role === 'path' ? fixed.get(count(walk, 'path') + 1) : undefined;
+        return own ?? choices[role].filter((option) => isAllowed(walk, role, option));
+    };
 
     /** Whether there is a way to finish from here. Rather no than wrong. */
     function canFinish(walk: Walk, ahead: number): boolean {
@@ -400,12 +548,10 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         if (ahead === 0) return false;
         const role = getNextRole(walk);
         return listFreeDoors(spots, last, isWayOn).some((door) =>
-            choices[role].some(
-                ({ candidates }) =>
-                    isAllowed(walk, role, candidates) &&
-                    listSpots(walk, { spot: last, door }, role, candidates).some((spot) =>
-                        canFinish(add(walk, spot), ahead - 1),
-                    ),
+            listOptions(walk, role).some(({ candidates }) =>
+                listSpots(walk, { spot: last, door }, role, candidates).some((spot) =>
+                    canFinish(add(walk, spot), ahead - 1),
+                ),
             ),
         );
     }
@@ -415,8 +561,9 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         walk: Walk,
         role: RolledFor,
         listFitting: (candidates: readonly Candidate[]) => readonly Spot[],
+        options = listOptions(walk, role),
     ): Walk | undefined {
-        const open = choices[role].filter(({ candidates }) => isAllowed(walk, role, candidates));
+        const open = [...options];
         const getWeight = ({ choice }: (typeof open)[number]) =>
             choice.weight *
             (isDrawn(choice)
@@ -439,11 +586,17 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
         walk: Walk,
         role: RolledFor,
         doors: (Joint & { weight: number })[],
+        options?: readonly Option[],
     ): Walk | undefined {
         const take = () => takeAny(rng, doors, ({ weight }) => weight);
         for (let one = take(); one; one = take()) {
             const { spot, door } = one;
-            const next = choose(walk, role, (some) => listSpots(walk, { spot, door }, role, some));
+            const next = choose(
+                walk,
+                role,
+                (some) => listSpots(walk, { spot, door }, role, some),
+                options,
+            );
             if (next) return next;
         }
         return undefined;
@@ -451,7 +604,9 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
 
     const raise = (role: RolledFor): never => {
         throw new Error(
-            [`No ${role} room fits any more`, ...listMissingRooms(rooms)].join('. Missing: '),
+            [`No ${role} room fits any more`, ...listMissingRooms(rooms, { path })].join(
+                '. Missing: ',
+            ),
         );
     };
     let walk =
@@ -468,6 +623,8 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
     }
     for (let index = 0; index < branches; index++) {
         const { spots } = walk;
+        // First those that have to be there.
+        const awaited = always[index];
         // A door is likelier the more free ones its room has, so that a hub is one.
         const doors = spots
             .filter(({ role }) => role === 'path')
@@ -475,7 +632,8 @@ function planWalk(rng: Rng, { path, branches, rooms = BOXES }: WalkOptions): rea
                 const free = listFreeDoors(spots, spot, (door) => isFor(door, 'side'));
                 return free.map((door) => ({ spot, door, weight: free.length }));
             });
-        const next = goOn(walk, 'branch', doors);
+        const next = goOn(walk, 'branch', doors, awaited && [awaited]);
+        if (!next && awaited) raise('branch');
         if (!next) break;
         walk = next;
     }

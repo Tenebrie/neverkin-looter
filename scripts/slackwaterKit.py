@@ -10,6 +10,7 @@ the camera. The top of a deck is at y = 0, where everyone walks, and the sea is 
 Bits that shine have a `_glow` attribute, read by src/client/render/three/modelFiles.ts. Steel has `_metal`. Bits that
 sway in the wind have `_sway` (how far, in radians), `_pace` (how fast), `_ripple` (0 if stiff) and `_pivot` (what they hang
 from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
+`_glass` is 1 for panes that one sees through.
 Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
 """
 
@@ -337,6 +338,10 @@ def export(piece, folder):
     if piece.metal:
         metal = mesh.attributes.new(name="_metal", type="FLOAT", domain="POINT")
         metal.data.foreach_set("value", [piece.metal] * len(mesh.vertices))
+    # Panes that one sees through, which the game draws apart from the rest.
+    panes = None
+    if any(info.get("glass") for info in piece.infos):
+        panes = mesh.attributes.new(name="_glass", type="FLOAT", domain="POINT")
     parts = [face[piece.layer] for face in piece.bm.faces]
     corner = 0
     for polygon, part in zip(mesh.polygons, parts):
@@ -350,12 +355,21 @@ def export(piece, folder):
             co = mesh.vertices[vertex].co
             at = Vector((co.x, co.z, -co.y))
             color = piece.colors[part]
+            fade = piece.infos[part].get("fade")
             if piece.paint and not lit:
                 color = piece.paint(piece, part, at, normal, color, middle)
             shade = 1 if lit else shades[corner] * shift
             corner += 1
             paint.data[loop].color_srgb = tuple(min(1, value * shade) for value in color) + (1.0,)
             glow.data[vertex].value = piece.glows[part]
+            if fade:
+                # A light on a wall, which is gone at its edge: how much of it is left here, and what is behind it.
+                left, behind = fade(at)
+                behind = piece.paint(piece, part, at, normal, behind, middle) if piece.paint else behind
+                paint.data[loop].color_srgb = (*mix(behind, piece.colors[part], left), 1.0)
+                glow.data[vertex].value = piece.glows[part] * left
+            if panes:
+                panes.data[vertex].value = 1 if piece.infos[part].get("glass") else 0
             if wet:
                 wet.data[loop].value = piece.wet(piece, part, at, normal)
             moves = piece.sways[part]

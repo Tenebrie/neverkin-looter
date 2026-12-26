@@ -29,6 +29,7 @@ export const riftstone = {
     },
     vfx: { use: { style: 'nova', theme: BLOOM_THEME, radius: 3 } },
     solid: 1.5,
+    isTall: true,
     reach: 3.2 * TOWN_SCALE,
     mindedBy: 'technician',
     prompt: (rift) => (rift ? describeRunning(rift).does : 'Open a rift'),

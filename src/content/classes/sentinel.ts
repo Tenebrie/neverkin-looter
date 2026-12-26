@@ -32,7 +32,6 @@ export const sentinel = defineClass({
     ],
     opensAt: { hindKick: 2, stampede: 3 },
     secondary: 'pinningSpear',
-    dodge: 'leap',
     recall: 'recall',
     respawnTime: 2,
     updateSelf: raiseSap,

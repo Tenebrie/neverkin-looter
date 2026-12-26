@@ -1,5 +1,6 @@
 import { content } from '../../src/content/gameContent.ts';
 import { CARDS } from '../../src/content/tarotCards.ts';
+import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, runCommand, test, untilFree } from './fixtures.ts';
 
@@ -86,6 +87,8 @@ for (const renderer of ['three', 'flat']) {
         await page.keyboard.press('KeyR');
         await gain('theWorld');
         await untilFree(page);
+        witch().chosenSkills = placeSkill(getSkillChoice(content, witch()), 'theFool', 'dodge');
+        await expect(page.locator('.slot[data-skill="theFool"]')).toBeVisible();
         await page.keyboard.press('Space');
         await expect
             .poll(() => game.world.actors.some(({ kind }) => kind.startsWith('fool')))

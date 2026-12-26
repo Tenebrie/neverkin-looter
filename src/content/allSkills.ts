@@ -1,8 +1,11 @@
 import type { SkillDef } from '../sim/api.ts';
+import { bagSwing } from './skills/bagSwing.ts';
 import { bite } from './skills/bite.ts';
 import { charge } from './skills/charge.ts';
+import { checkout } from './skills/checkout.ts';
 import { claw } from './skills/claw.ts';
 import { dodgeRoll } from './skills/dodgeRoll.ts';
+import { everythingMustGo } from './skills/everythingMustGo.ts';
 import { eruption } from './skills/eruption.ts';
 import { fabulousDraw } from './skills/fabulousDraw.ts';
 import { hindKick } from './skills/hindKick.ts';
@@ -27,6 +30,10 @@ import { glissade } from './skills/glissade.ts';
 import { glideBack } from './skills/glideBack.ts';
 import { sapflow } from './skills/sapflow.ts';
 import { shieldFriends } from './skills/shieldFriends.ts';
+import { unfold } from './skills/unfold.ts';
+import { refreshments } from './skills/refreshments.ts';
+import { standInShot } from './skills/standInShot.ts';
+import { shove } from './skills/shove.ts';
 import { slam } from './skills/slam.ts';
 import { smash } from './skills/smash.ts';
 import { aerialSlamFinish } from './skills/aerialSlamFinish.ts';
@@ -118,4 +125,11 @@ export const skills = {
     stormStrikes,
     wardFriends,
     relief,
+    bagSwing,
+    everythingMustGo,
+    shove,
+    checkout,
+    unfold,
+    refreshments,
+    standInShot,
 } satisfies Record<string, SkillDef>;

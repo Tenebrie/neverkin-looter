@@ -22,6 +22,7 @@ describe('the power of a rift', () => {
             [3, 2],
         ] as const) {
             const { monsters, boss } = rift.generate(createRng(1), 1, level);
+            if (!boss) throw new Error('No boss');
             for (const { buffs } of [...monsters, boss]) expect(buffs?.riftborn).toBe(stacks);
         }
     });

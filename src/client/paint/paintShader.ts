@@ -87,18 +87,22 @@ vec3 addRule(vec3 top, vec2 q, vec2 h, vec3 own) {
   return mix(top, own * (.20 + .34 * (1. - along)) * (.7 + .6 * hairs), on * .92);
 }
 
-/** Paints a thick bar of pale paint for the one thing to press: it stands out of the surface, and is lit from above. */
+// Paints a thick bar of pale paint for the one thing to press: it stands out of the surface, and is lit from above.
+// Pointed at, it stands out a little further and catches more light, and while it is pressed it lies flat.
 vec3 addButton(vec3 top, vec2 q, vec2 h, vec3 own, float held) {
   float hair = noise(vec3(q.x * .012, q.y * .46, uSeed + 3.)), broad = noise(vec3(q.x * .017, q.y * .13, uSeed + 8.));
   const float ROUND = 6.;
-  vec2 d = abs(q) - h + ROUND, under = abs(q + vec2(0., 4.)) - h + ROUND;
+  float push = ramp(.5, .95, held), lift = ramp(0., .4, held) * (1. - push);
+  vec2 d = abs(q) - h + ROUND, under = abs(q + vec2(0., 4. + 3. * lift - 3. * push)) - h + ROUND;
   float past = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - ROUND;
   // The brush was put down on the left, and lifted on the right.
   past += (hair - .4) * mix(1.5, q.x > 0. ? 7. : 4., ramp(h.x - 26., h.x, abs(q.x)));
   float shade = ramp(10., -4., length(max(under, 0.)) + min(max(under.x, under.y), 0.) - ROUND);
   float rim = ramp(-5., -.5, past), high = q.y / h.y;
-  vec3 body = own * (.84 + .34 * hair + .22 * broad + .10 * high) * (1. + rim * (high > 0. ? .30 : -.45)) * (1. + .55 * held);
-  return mix(top * (1. - .7 * shade), body, ramp(.8, -.8, past));
+  vec3 body = own * (.84 + .34 * hair + .22 * broad + .10 * high) * (1. + rim * (high > 0. ? .30 : -.45)) * (1. - .3 * push);
+  body = mix(body, vec3(1.25, 1.12, .86), .16 * lift);
+  vec3 around = top * (1. - .7 * shade) + own * exp(-max(past, 0.) / 4.) * ramp(16., 4., past) * .16 * lift;
+  return mix(around, body, ramp(.8, -.8, past));
 }
 
 /** Flakes, each lying at an angle of its own, so that they light up one by one. They gather as stars do. */

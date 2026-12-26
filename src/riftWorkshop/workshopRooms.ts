@@ -14,6 +14,7 @@ import {
     getChangeKey,
     isIdle,
     readWeights,
+    buildChoices,
 } from './roomDraft.ts';
 
 type Turns = RoomPlan['turns'];
@@ -180,15 +181,11 @@ export function createWorkshopRooms(
         },
         /** What the place would choose from, with the draft applied. */
         listChoices(): RoomChoice[] {
-            const rooms = getRooms();
-            return [
-                ...Object.entries(getWeights()).flatMap(([name, weight]) => {
-                    const drawn = rooms[name];
-                    return drawn ? [{ drawn, weight }] : [];
-                }),
-                ...getPlace().rooms.filter((choice) => 'rolled' in choice),
-            ];
+            const now = { rooms: base, choices: getPlace().rooms };
+            return buildChoices(now, getRooms(), getWeights());
         },
+        /** How many rooms a rift there has on the way. */
+        getPathLength: (): number => getPlace().layout.path,
         /** Takes back one change, whenever it was made. A new room is gone without its drawing, and so is all about it. */
         takeBack(change: RoomChange): void {
             const { room } = change;

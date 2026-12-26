@@ -17,10 +17,11 @@ import type {
     WornModel,
 } from '../../sim/models.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { Pose } from '../../sim/vfx.ts';
+import type { BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 
 export type {
+    ElementLook,
     ActorModel,
     FileModel,
     ModelLight,
@@ -142,6 +143,8 @@ export const EFFECT_SECONDS = {
     spear: 0.44,
     /** From the muzzle or the tip of a weapon to the end of its range. */
     thorn: 0.35,
+    /** The same, as the standard projectile of what it is made of. */
+    shot: 0.35,
     kick: 0.4,
     /** A hoof on a nose. */
     boop: 0.3,
@@ -178,6 +181,8 @@ export const EFFECT_SECONDS = {
     mend: 0.7,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
     orb: 0,
+    /** The same along the ground: it drops out, bounces and rolls. */
+    tin: 0,
     /** The same, but it lands early and waits there. */
     card: 0,
     /** One card from her hand to the end of its range, which has to last as long as those skills say. */
@@ -199,6 +204,8 @@ export const EFFECT_SECONDS = {
     spores: 1.2,
     /** A heavy blow on the ground, all around. */
     slam: 0.7,
+    /** Bags that fly to the edge of its radius, and lie there for a moment. */
+    strewn: 1.5,
     /** Thorny roots that shoot up out of the ground, and sink back. */
     roots: 0.9,
     /** Someone vanishing, or appearing out of nowhere. */
@@ -257,7 +264,7 @@ export type EffectStyle = keyof typeof EFFECT_SECONDS;
 /** As many as `quillVolley` shoots. */
 export const QUILL_SPINES = 5;
 
-/** How something flies that a wall stops: from where it is used straight to the end of its radius. */
+/** How something flies: straight from where it is used to the end of its radius, unless a wall stops it before. */
 export interface Flight {
     /** The part of its time that it takes to get there. */
     takes: number;
@@ -269,15 +276,58 @@ export interface Flight {
 
 const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
 
-/** The effects that fly. Those that are there at once only get shorter. */
-export const EFFECT_FLIGHTS: Partial<Record<EffectStyle, Flight | 'atOnce'>> = {
+/**
+ * The effects that fly. Those that are there at once only get shorter at a wall, and have all of their time to fade.
+ * Those that are thrown fly from `origin` to `position`, over everything. All others end softly, see `FlightView`.
+ */
+export const EFFECT_FLIGHTS = {
+    shot: { takes: 1 },
     thorn: { takes: 1 },
     thrownCard: { takes: 1 },
     spear: { takes: 0.8 },
     needle: 'atOnce',
     quills: { takes: 1, abreast: QUILL_SPINES },
     quillShot: { takes: SPINE_TAKES, starts: [0, 1 - SPINE_TAKES] },
-};
+    orb: 'thrown',
+    card: 'thrown',
+} as const satisfies Partial<Record<EffectStyle, Flight | 'atOnce' | 'thrown'>>;
+
+type Flights = typeof EFFECT_FLIGHTS;
+/** What has to show how it ends, rather than vanish. */
+export type FlyingStyle = {
+    [Style in keyof Flights]: Flights[Style] extends 'atOnce' ? never : Style;
+}[keyof Flights];
+
+export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
+    style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
+
+/** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
+export const END_SECONDS = 1.3;
+/** How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there. */
+export const COASTING = 1;
+
+/** One of those that fly in an effect. */
+export interface FlightView {
+    /** Tells them apart. The same from frame to frame. */
+    index: number;
+    /** In radians. */
+    heading: number;
+    /** How far it is along its way, from 0 to 1, and a little more where it slows down past the end of that. */
+    part: number;
+    ended?: FlightEnd;
+}
+
+export interface FlightEnd {
+    /** For how long. */
+    seconds: number;
+    /** `spent` at the end of its range or if it was called off, and `landed` in whoever or whatever it hit. */
+    how: 'spent' | 'landed';
+    /**
+     * Where, as a part of its way. That may be a little behind where it was last seen, as news of what it hit takes a
+     * while.
+     */
+    part: number;
+}
 
 /** Something that happens over a moment. How it looks is up to the renderer. */
 export interface EffectView {
@@ -285,6 +335,8 @@ export interface EffectView {
     id: number;
     style: EffectStyle;
     theme: Theme;
+    /** Of the damage type it is made of. Without one, only the theme tells types apart. */
+    look?: ElementLook;
     position: Vec2;
     origin?: Vec2;
     facing: number;
@@ -297,8 +349,8 @@ export interface EffectView {
     follows?: number;
     /** The full angle, in radians. */
     arc: number;
-    /** How far each of those gets that fly side by side in it, from left to right, before a wall stops it. */
-    stops?: readonly number[];
+    /** What flies in it, for those that do, see `FlyingStyle`. Those that have been gone for a while are left out. */
+    flights?: readonly FlightView[];
     /** The part of its radius from which on it is at its strongest, if any is. */
     edge?: number;
     /** From 0 to 1. */
@@ -345,6 +397,8 @@ export const DROP_SECONDS = 0.55;
 export interface ActorView {
     /** How much of its dress it still wears, from 0 to 1, if parts of that can go. */
     dress?: number;
+    /** What has become of its body, if anything has. */
+    state?: BodyState;
     id: number;
     kind: string;
     model: ActorModel;
@@ -407,13 +461,15 @@ export interface WornView extends WornModel {
     slot: string;
 }
 
-/** A glowing slice of a circle on the ground. */
-export interface AreaView {
+/** Ground that glows, in the shapes that areas have. */
+export type AreaView = {
     position: Vec2;
     facing: number;
+    /** How far it reaches. */
     radius: number;
-    /** The full angle, in radians. */
-    arc: number;
     color: number;
     opacity: number;
-}
+} & AreaOutline;
+
+/** The full angle of a slice of a circle, in radians, or how wide a lane is. */
+export type AreaOutline = { arc: number; width?: undefined } | { width: number; arc?: undefined };

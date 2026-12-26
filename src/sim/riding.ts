@@ -101,6 +101,8 @@ export function ride(content: Content, world: World, rider: Actor, wish: number 
     const mount = world.actors.find(({ id }) => id === wish);
     if (!mount || !canRide(content, world.actors, rider, mount) || !isInRideReach(rider, mount))
         return;
+    // Out of whatever has picked them up.
+    delete rider.carriedBy;
     rider.ridesOn = mount.id;
     followMount(content, world.actors, rider);
 }

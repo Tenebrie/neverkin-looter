@@ -3,7 +3,7 @@ import { listMissingRooms } from '../sim/roomWalk.ts';
 import type { Cell } from '../sim/roomPlan.ts';
 import { parseRoom } from '../sim/roomPlan.ts';
 import type { Drawing } from './drawing.ts';
-import { isFloor, listFloor } from './drawing.ts';
+import { isFloor, isSolid, listFloor } from './drawing.ts';
 import type { PlacedPlan } from './drawingPlan.ts';
 
 /** Something wrong with a drawing, and the cells to mark for it. */
@@ -23,7 +23,7 @@ const STEPS = [
 function listRegion(drawing: Drawing, from: Cell): Cell[] {
     const solid = new Set(
         drawing.things.flatMap((thing) => {
-            if (thing.kind !== 'pillar' && thing.kind !== 'piece') return [];
+            if (!isSolid(thing)) return [];
             return Array.from({ length: thing.columns * thing.rows }, (_, index) =>
                 [
                     thing.column + (index % thing.columns),
@@ -57,12 +57,13 @@ export function listDrawingProblems(drawing: Drawing, { plan, at }: PlacedPlan):
 }
 
 /** What a place still needs before rifts can be there, in a sentence each. */
-export const listPlaceProblems = (choices: readonly RoomChoice[]): string[] =>
+export const listPlaceProblems = (choices: readonly RoomChoice[], path: number): string[] =>
     // Those that are drawn wrong say so themselves.
     listMissingRooms(
         choices.filter(
             (choice) => !('drawn' in choice) || !parseRoom(choice.drawn).problems.length,
         ),
+        { path },
     ).map(
         (missing) => `The place still needs ${missing.charAt(0).toLowerCase()}${missing.slice(1)}`,
     );

@@ -1,6 +1,7 @@
 import type { Attack } from './combat.ts';
 import type { BuffName } from './names.ts';
 import type { Attempt } from './attempt.ts';
+import { getMaxHealth } from './actorStats.ts';
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
@@ -14,6 +15,8 @@ const FRIEND_DISTANCE = 20;
 /** What the hooks in an actor's definition can see and do. */
 export interface ActorContext<Memory extends object = object> {
     readonly self: Readonly<Actor>;
+    /** The part of its health that is left, from 0 to 1. */
+    readonly healthLeft: number;
     /** Seconds of game time. Only meaningful compared with other times. */
     readonly now: number;
     /** Starts out as `ActorDef.memory`, and is kept for as long as the actor exists. */
@@ -41,6 +44,7 @@ export interface TakenHit {
 export function createActorHooks(content: Content, world: World, attempt: Attempt) {
     const contextOf = (self: Actor): ActorContext => ({
         self,
+        healthLeft: self.health / getMaxHealth(content, self),
         now: world.tick / TICK_RATE,
         memory: (self.memory ??= { ...getActorDef(content, self).memory }),
         setLabel(text) {

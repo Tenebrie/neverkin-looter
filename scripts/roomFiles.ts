@@ -7,6 +7,7 @@ import type { Rooms } from '../src/riftWorkshop/roomDraft.ts';
 import {
     applyRoomChanges,
     applyWeights,
+    buildChoices,
     isSameRoom,
     readWeights,
 } from '../src/riftWorkshop/roomDraft.ts';
@@ -20,7 +21,7 @@ import { listTurnings, parseRoom } from '../src/sim/roomPlan.ts';
 /** What there is now. */
 export interface RoomSource {
     rooms: Rooms;
-    places: Readonly<Record<string, Pick<PlaceDef, 'rooms'>>>;
+    places: Readonly<Record<string, Pick<PlaceDef, 'rooms' | 'layout'>>>;
     /** Every prop that a piece can be. */
     props: readonly string[];
     /** A file of the repository, by its path from the root. */
@@ -81,20 +82,16 @@ export function listObstacles(
     if (said.length > 0) return said;
     for (const [name, place] of Object.entries(places)) {
         const weights = applyWeights(readWeights(rooms, place.rooms), name, changes);
-        const drawn = Object.entries(weights).flatMap(([room, weight]) => {
-            const plan = next[room];
-            return plan ? [{ drawn: plan, weight }] : [];
-        });
-        const rolled = place.rooms.filter((choice) => 'rolled' in choice);
-        for (const missing of listMissingRooms([...drawn, ...rolled]))
+        const choices = buildChoices({ rooms, choices: place.rooms }, next, weights);
+        for (const missing of listMissingRooms(choices, place.layout))
             said.push(`${name}: It would be missing a room. ${missing}`);
     }
     return said;
 }
 
 /** A turn as someone would write it, as long as that is exactly the same. */
-function writeTurn(turn: number | 'mixed'): string {
-    if (turn === 'mixed') return `'mixed'`;
+function writeTurn(turn: NonNullable<RoomPiece['turn']>): string {
+    if (typeof turn === 'string') return `'${turn}'`;
     const written: readonly [number, string][] = [
         [Math.PI / 2, 'Math.PI / 2'],
         [Math.PI, 'Math.PI'],
@@ -105,11 +102,13 @@ function writeTurn(turn: number | 'mixed'): string {
     return written.find(([value]) => value === turn)?.[1] ?? `${turn}`;
 }
 
-const writePiece = ({ prop, fills, turn, scale }: RoomPiece): string =>
+const writePiece = ({ prop, fills, turn, scale, ground, perPlayer }: RoomPiece): string =>
     [
         `{ prop: ${JSON.stringify(prop)}, fills: '${fills}'`,
         turn !== undefined && `, turn: ${writeTurn(turn)}`,
         scale !== undefined && `, scale: ${scale}`,
+        ground !== undefined && `, ground: '${ground}'`,
+        perPlayer !== undefined && `, perPlayer: ${JSON.stringify(perPlayer)}`,
         ' }',
     ]
         .filter(Boolean)

@@ -5,6 +5,7 @@ import type { BuildContext, BuildModel, BuiltModel } from './modelParts.ts';
 import { listener } from './models/listenerModel.ts';
 import { portal } from './models/portalModel.ts';
 import { statue } from './models/statueModel.ts';
+import { tin } from './models/tinModel.ts';
 import { townsperson } from './models/townspersonModel.ts';
 
 type Builders = {
@@ -15,6 +16,7 @@ type Builders = {
 const stillModels: Builders = {
     portal,
     statue,
+    tin,
     file,
     frog,
     listener,

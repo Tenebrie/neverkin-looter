@@ -13,7 +13,14 @@ import type { Vec2 } from '../../sim/world.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
-import { createPlainTheme, getActorColor, getSkillVfx } from './skillVfx.ts';
+import type { Dressed } from './skillVfx.ts';
+import {
+    createPlainTheme,
+    getActorColor,
+    getFanDress,
+    getSkillVfx,
+    getTypeDress,
+} from './skillVfx.ts';
 
 const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
 const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
@@ -26,7 +33,7 @@ const OUTFIT_THEME = { hot: 0xf4eeff, main: 0xb9a9d6, deep: 0x4a3a7a };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
-export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radius'> {
+export interface NewEffect extends Pick<EffectView, 'theme' | 'look' | 'position' | 'radius'> {
     style: EffectStyle;
     facing?: number;
     arc?: number;
@@ -44,18 +51,19 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'position' | 'radi
     origin?: EffectView['position'];
 }
 
-/** What every kind of event looks like. */
+/** What every kind of event looks like. `landed` is what flew into whoever a hit is about, if anything did. */
 export function describeEventEffects(
     content: Content,
     event: SimEvent,
     actors: ActorsById,
     hits: RecentHits,
+    landed?: Dressed,
 ): NewEffect[] {
     switch (event.type) {
         case 'skill':
             return describeSkill(content, event, actors);
         case 'hit':
-            return describeHit(content, event, actors, hits);
+            return describeHit(content, event, actors, hits, landed);
         case 'heal': {
             const target = actors.get(event.target);
             const theme = content.damageTypes?.[event.damageType].theme;
@@ -156,37 +164,48 @@ function describeSkill(
     actors: ActorsById,
 ): NewEffect[] {
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
-    const usual = getSkillVfx(content, skill, kind, '', actors.get(actor));
-    const buffs = actors.get(actor)?.buffs ?? {};
+    const user = actors.get(actor);
+    const usual = getSkillVfx(content, skill, kind, '', user);
+    const buffs = user?.buffs ?? {};
     // In the order of the skill, as on its tile.
     const changedBy = Object.keys(usual.withBuff ?? {}).find((buff) => buff in buffs) ?? '';
-    const vfx = { ...usual, ...usual.withBuff?.[changedBy] };
+    const changed = usual.withBuff?.[changedBy];
+    const vfx = { ...usual, ...changed };
 
-    // A shot at an ally looks like what it does to them, whatever else it is made of.
-    const { theme } = (healsWith && content.damageTypes?.[healsWith]) ?? vfx;
-    const shared = { theme, position, facing, radius: area.range * reach, arc: area.arc };
+    // What a shot at an ally does to them, or a card that comes next, says what it looks like, whatever else it is
+    // made of.
+    const own: Dressed | undefined =
+        (healsWith && getTypeDress(content, healsWith, kind)) ||
+        (changed?.theme && { theme: changed.theme });
+    const { theme, look } = own ?? usual;
+    const dress: Dressed = { theme, ...(look && { look }) };
+    // Whatever goes along a lane goes straight ahead.
+    const { arc = 0 } = area;
+    const shape = { position, facing, radius: area.range * reach, arc };
     const effects: NewEffect[] = [];
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery) };
-        const user = actors.get(actor);
         const height = user && getActorDef(content, user).model?.height;
         const cast = {
-            ...shared,
+            ...shape,
             style: vfx.cast,
             user: actor,
             ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         };
-        const { castFan = [theme] } = vfx;
-        const shots = spreadFan(facing, fan ?? { shots: castFan.length, arc: area.arc });
+        const { castFan } = vfx;
+        const shots = spreadFan(facing, fan ?? { shots: castFan?.length ?? 1, arc });
+        const dresses =
+            castFan?.map((one): Dressed => ({ theme: one })) ??
+            (own ? [] : getFanDress(content, skill, kind, user, shots.length));
         for (const [index, heading] of shots.entries())
-            effects.push({ ...cast, theme: castFan[index] ?? theme, facing: heading });
+            effects.push({ ...cast, ...(dresses[index] ?? dress), facing: heading });
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {
         const follow = { actor, ticks: toTicks(evades ?? recovery) };
-        effects.push({ ...shared, style: vfx.trail, follow });
+        effects.push({ ...shape, ...dress, style: vfx.trail, follow });
     }
     return effects;
 }
@@ -196,19 +215,24 @@ function describeHit(
     { source, target, critical, cause }: EventOf<'hit'>,
     actors: ActorsById,
     hits: RecentHits,
+    landed?: Dressed,
 ): NewEffect[] {
     const position = actors.get(target)?.position;
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
     const facing = hits.directionOf(target);
+    const at = { position, facing, radius };
     const hitter = actors.get(source);
     // What strikes by itself doesn't look like what they are doing meanwhile.
     const skill = cause === undefined ? hitter?.action?.skill : undefined;
-    if (hitter && skill !== undefined) {
-        const { impact, theme } = getSkillVfx(content, skill, hitter.kind, '', hitter);
-        if (impact) return [{ style: impact, theme, position, facing, radius }];
-    }
-    return [{ style: 'impact', theme: HIT_THEME, position, facing, radius }];
+    const vfx =
+        hitter && skill !== undefined
+            ? getSkillVfx(content, skill, hitter.kind, '', hitter)
+            : undefined;
+    // Of a fan of several types, each hit looks like the shot that it was.
+    const { theme, look } = landed ?? vfx ?? { theme: HIT_THEME };
+    if (look) return [{ ...at, style: vfx?.impact ?? 'impact', theme, look }];
+    return [{ ...at, style: vfx?.impact ?? 'impact', theme: vfx?.impact ? theme : HIT_THEME }];
 }
 
 function describeExplosion(
@@ -219,16 +243,20 @@ function describeExplosion(
     const { source, skill, kind, variant, damageType, item, vfx, position, radius } = event;
     const typeDef = damageType && content.damageTypes?.[damageType];
     // What a damage type or an item sets off looks like them, and the rest like their skill.
-    const { theme, explosion } = typeDef
+    const dress = damageType && getTypeDress(content, damageType, kind);
+    const { theme, look, explosion } = typeDef
         ? {
-              theme: (item !== undefined && getItemDef(content, item).theme) || typeDef.theme,
+              theme:
+                  (item !== undefined && getItemDef(content, item).theme) ||
+                  (dress ?? typeDef).theme,
+              look: dress?.look,
               explosion: vfx ?? typeDef.vfx?.explosion ?? 'burst',
           }
         : getSkillVfx(content, skill, kind, variant, actors.get(source));
     if (!explosion) return [];
     // A shatter is sized by what breaks, so that its ring covers what it hits.
     const size = explosion === 'shatter' ? radius / SHATTER_REACH : radius;
-    return [{ style: explosion, theme, position, radius: size }];
+    return [{ style: explosion, theme, position, radius: size, ...(look && { look }) }];
 }
 
 function describeDeath(

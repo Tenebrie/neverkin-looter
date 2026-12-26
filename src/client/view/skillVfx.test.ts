@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import type { Content, DamageTypeDef, SkillDef } from '../../sim/content.ts';
+import type { ItemDef } from '../../sim/items.ts';
+import type { DamageMix } from '../../sim/stats.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
+import { createWorld, spawnActor } from '../../sim/world.ts';
+import { getSkillVfx } from './skillVfx.ts';
+import { createViewBuilder } from './viewBuilder.ts';
+
+const color = (main: number) => ({ hot: main, main, deep: main });
+const [own, words, wine, fire, nature, card] = [1, 2, 3, 4, 5, 6].map(color) as [
+    ...[Theme, Theme, Theme, Theme, Theme, Theme],
+];
+type Theme = ReturnType<typeof color>;
+
+const types: Partial<Record<string, DamageTypeDef>> = {
+    physical: { name: 'Physical', theme: words, vfx: { look: 'physical', theme: wine } },
+    fire: { name: 'Fire', theme: fire, vfx: { look: 'fire' } },
+    nature: { name: 'Nature', theme: nature },
+};
+const skill = (vfx: SkillVfx, rest: Partial<SkillDef> = {}): SkillDef => ({
+    ...{ theme: own, vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 1 } },
+    values: { damage: 1 },
+    scales: { damage: 'attack' },
+    execute() {},
+    ...rest,
+});
+const body = {
+    ...{ radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] },
+    body: {
+        size: { width: 4, height: 4 },
+        slots: [
+            {
+                ...{ name: 'hands', label: 'Hands', takes: 'hands' as const },
+                ...{ at: { x: 0, y: 0 }, size: { width: 1, height: 1 } },
+            },
+        ],
+    },
+};
+const gloves = (mix: DamageMix): ItemDef => ({
+    ...{ name: 'Gloves', icon: '', wornOn: 'hands', shape: ['#'], types: mix },
+});
+const content: Content = {
+    room: { width: 10, height: 10 },
+    actors: {
+        hero: { ...body, team: 'players' },
+        beast: { ...body, team: 'monsters', types: { physical: 1 } },
+        imp: { ...body, team: 'monsters', types: { fire: 1 } },
+    },
+    skills: {
+        volley: skill({ cast: 'thorn', castLands: true }),
+        cards: skill({ cast: 'thrownCard', castFan: [card, card] }),
+        typed: skill({ cast: 'shot' }, { damageType: 'fire' }),
+        parted: skill({ cast: 'shot', variants: { late: { theme: card } } }),
+    },
+    items: {
+        fireGloves: gloves({ fire: 1 }),
+        leafGloves: gloves({ nature: 1 }),
+        mixedGloves: gloves({ fire: 1 / 3 }),
+    },
+    damageTypes: types as NonNullable<Content['damageTypes']>,
+};
+
+const spawn = (kind: string, glove?: string) => {
+    const world = createWorld(1);
+    const actor = spawnActor(world, content, kind, { x: 0, y: 0 });
+    if (glove) actor.inventory = { bag: [], worn: { hands: { id: 99, kind: glove } } };
+    return { world, actor };
+};
+const lookOf = (name: string, kind: string, glove?: string, variant = '') => {
+    const { theme, look } = getSkillVfx(content, name, kind, variant, spawn(kind, glove).actor);
+    return { theme, look };
+};
+
+describe('what a skill is made of', () => {
+    it('is the main type of its user, with its look and its colours for effects', () => {
+        expect(lookOf('volley', 'hero', 'fireGloves')).toEqual({ theme: fire, look: 'fire' });
+        expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
+    });
+
+    it('is only seen in the colours of a type without a look', () => {
+        expect(lookOf('volley', 'hero', 'leafGloves')).toEqual({ theme: nature, look: undefined });
+    });
+
+    it('does not matter to skills and parts with a type or a theme of their own', () => {
+        expect(lookOf('typed', 'hero')).toEqual({ theme: own, look: undefined });
+        expect(lookOf('parted', 'hero', 'fireGloves', 'late')).toEqual({
+            ...{ theme: card, look: undefined },
+        });
+    });
+
+    it('never gives enemies a look, nor the colours of what players do', () => {
+        expect(lookOf('volley', 'beast')).toEqual({ theme: own, look: undefined });
+        expect(lookOf('volley', 'imp')).toEqual({ theme: fire, look: undefined });
+    });
+});
+
+describe('a fan', () => {
+    const shoot = (name: string, glove?: string) => {
+        const { world, actor } = spawn('hero', glove);
+        const dummy = spawnActor(world, content, 'beast', { x: 2, y: 0 });
+        const builder = createViewBuilder(content);
+        const look = (time: number) => builder.view(world.actors, { x: 0, y: 0 }, time).effects;
+        look(0);
+        const used = { actor: actor.id, kind: 'hero', skill: name, position: actor.position };
+        const fan = { shots: name === 'cards' ? 2 : 3, arc: 1 };
+        builder.record([{ type: 'skill', ...used, facing: 0, fan }], 0);
+        return { builder, look, actor, dummy };
+    };
+
+    it('is shared out between the types of its user', () => {
+        const { look } = shoot('volley', 'mixedGloves');
+        expect(look(1).map((shot) => [shot.look, shot.theme])).toEqual([
+            ['physical', wine],
+            ['fire', fire],
+            ['physical', wine],
+        ]);
+    });
+
+    it('keeps the themes that it brings', () => {
+        const { look } = shoot('cards', 'mixedGloves');
+        expect(look(1).map((shot) => [shot.look, shot.theme])).toEqual([
+            [undefined, card],
+            [undefined, card],
+        ]);
+    });
+
+    it('hits with what the shot that hit was made of, whatever its user does by then', () => {
+        const { builder, look, actor, dummy } = shoot('volley', 'mixedGloves');
+        const hit = {
+            source: actor.id,
+            target: dummy.id,
+            amount: 1,
+            damageType: 'physical',
+        } as const;
+        // The one in the middle flies straight at it.
+        builder.record([{ type: 'hit', ...hit }], 4);
+        expect(look(4).filter(({ style }) => style === 'impact')).toMatchObject([
+            { look: 'fire', theme: fire },
+        ]);
+    });
+});

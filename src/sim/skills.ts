@@ -112,9 +112,11 @@ export function listVariationsInTurn(
 export const hasWeapon = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getWeaponsFor(content, actor, skill) !== undefined;
 
-/** Whether a skill is its user's dodge, in any variation. */
-export const isDodge = (content: Content, actor: Wielder, skill: SkillName): boolean =>
-    getListedOf(content, skill) === getActorDef(content, actor).dodge;
+/** Whether a skill is one of its user's dodges, in any variation. */
+export function isDodge(content: Content, actor: Wielder, skill: SkillName): boolean {
+    const { dodge, otherDodges = [] } = getActorDef(content, actor);
+    return [dodge, ...otherDodges].includes(getListedOf(content, skill));
+}
 
 /** How often a skill can be used before it cools down, and how long each time takes to come back. */
 export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>
@@ -216,6 +218,12 @@ export function hasNeeds(content: Content, actor: Actor, skill: SkillName): bool
     const def = getSkillDef(content, skill);
     if (!hasWeapon(content, actor, skill)) return false;
     return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
+}
+
+/** What someone without input goes by: the first of their skills that they have what it takes for, ready or not. */
+export function getMainSkill(content: Content, actor: Actor): SkillName | undefined {
+    const { skills } = getActorDef(content, actor);
+    return skills.find((name) => hasNeeds(content, actor, name)) ?? skills[0];
 }
 
 /** How close a skill's user is to having what it takes, from 0 to 1. */

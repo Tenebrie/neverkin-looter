@@ -24,6 +24,9 @@ import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, jolt: 0.45, fallPerSecond: 9 };
 
+/** How high above the ground someone is taken along by whoever picked them up. */
+const CARRIED_LIFT = 0.6;
+
 const MOVES: ReadonlySet<string> = new Set(ALL_MOVES);
 
 /** For actors that don't have their own. */
@@ -58,7 +61,10 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const health = actor.health / getMaxHealth(content, actor);
         const maxBarrier = getMaxBarrier(content, actor);
         const pose = getPose(content, actor);
-        const lift = lifts.update(actor, time) + getHop(content, actor, time);
+        const lift =
+            lifts.update(actor, time) +
+            getHop(content, actor, time) +
+            (actor.carriedBy === undefined ? 0 : CARRIED_LIFT);
         const size = getSize(content, actor);
         const tint = getTint(content, actor);
         const glow = getGlow(content, actor);
@@ -69,6 +75,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
         );
         const ghost = getGhost(content, actor);
         const dress = getDress(content, actor);
+        const state = getBodyState(content, actor);
         const worn = actor.inventory ? getWornModels(content, body, actor.inventory) : [];
         return {
             id,
@@ -93,6 +100,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(ghost !== undefined && { ghost }),
             ...(worn.length > 0 && { worn }),
             ...(dress !== undefined && { dress }),
+            ...(state && { state }),
         };
     };
 
@@ -168,6 +176,15 @@ function getDress(content: Content, actor: Actor): number | undefined {
     if (kept === undefined) return undefined;
     const { vfx, maxStacks = 1 } = getBuffDef(content, kept);
     return vfx?.dresses ? (buffs[kept]?.stacks ?? 0) / maxStacks : undefined;
+}
+
+/** What the first buff that says so has made of a body. */
+function getBodyState(content: Content, { buffs }: Actor): ActorView['state'] {
+    for (const buff in buffs) {
+        const { vfx } = getBuffDef(content, buff);
+        if (vfx?.body) return vfx.body;
+    }
+    return undefined;
 }
 
 /** How strongly buffs make a body glow, see `BuffVfx.glows`. The strongest one shows. */

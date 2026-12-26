@@ -3,7 +3,7 @@ import { getActorDefOfKind } from './content.ts';
 import type { Deck, Decks } from './decks.ts';
 import { createDecks } from './decks.ts';
 import type { Dungeon } from './dungeon.ts';
-import { isGround, isInside, isOpen } from './dungeon.ts';
+import { isInside, isOpen, isWall, isWater } from './dungeon.ts';
 import type { EntityDef, Prop, PropDef } from './entities.ts';
 import { getScale, getTurn } from './entities.ts';
 import type { Shape } from './linesOfSight.ts';
@@ -21,6 +21,11 @@ export interface Route {
     distance: number;
     /** Whether nothing is in between. */
     direct: boolean;
+    /**
+     * The straight line there, where only water is in between: nobody can walk it, but they see each other, and
+     * attacks that reach that far get there.
+     */
+    overWater?: { direction: Vec2; distance: number };
 }
 
 /** Where one can walk: the town, and the dungeon while there is one. */
@@ -167,7 +172,7 @@ export function createGround(
             const def = defs[thing.kind];
             if (def?.solid === undefined) return [];
             const scale = getScale(def, thing);
-            const isTall = 'isTall' in def && def.isTall;
+            const { isTall } = def;
             if (typeof def.solid === 'number')
                 return [{ position, radius: def.solid * scale, isTall }];
             const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
@@ -283,9 +288,10 @@ export function createGround(
         },
 
         stopsLeaps(position) {
-            return (
-                ground.isWalled(position) || (ground.isTown(position) && !ground.isOpen(position))
-            );
+            if (ground.isWalled(position)) return true;
+            return ground.isTown(position)
+                ? !ground.isOpen(position)
+                : maze?.isWater(position) === true;
         },
 
         isWalled(position) {
@@ -392,7 +398,8 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     const columnOf = (x: number) => Math.floor((x - origin.x) / cell);
     const rowOf = (y: number) => Math.floor((y - origin.y) / cell);
     const at = (column: number, row: number) => rows[row]?.[column] ?? '#';
-    const isWall = (column: number, row: number) => !isGround(at(column, row));
+    const isWallAt = (column: number, row: number) => isWall(at(column, row));
+    const hasWater = rows.some((line) => [...line].some(isWater));
     const isSolid = (column: number, row: number) => {
         const value = at(column, row);
         return value !== '.' && value !== 'o';
@@ -433,8 +440,13 @@ function createMaze({ origin, cell, rows }: Dungeon) {
         return field;
     };
 
-    /** Whether a body of this size can walk there in a straight line. */
-    const isClear = (from: Vec2, to: Vec2, radius: number): boolean => {
+    /** Whether a body of this size can go there in a straight line, over cells like these. */
+    const isClear = (
+        from: Vec2,
+        to: Vec2,
+        radius: number,
+        fits = (value: string): boolean => value === '.',
+    ): boolean => {
         const { direction, distance } = straight(from, to);
         const steps = Math.ceil(distance / LOOK_STEP);
         for (let i = 1; i <= steps; i++) {
@@ -442,7 +454,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
             for (const side of [-radius, 0, radius]) {
                 const x = from.x + direction.x * along - direction.y * side;
                 const y = from.y + direction.y * along + direction.x * side;
-                if (at(columnOf(x), rowOf(y)) !== '.') return false;
+                if (!fits(at(columnOf(x), rowOf(y)))) return false;
             }
         }
         return true;
@@ -473,10 +485,12 @@ function createMaze({ origin, cell, rows }: Dungeon) {
 
     return {
         /** Whether this is in a wall, rather than on the floor or in something that stands there. */
-        isWall: ({ x, y }: Vec2): boolean => isWall(columnOf(x), rowOf(y)),
+        isWall: ({ x, y }: Vec2): boolean => isWallAt(columnOf(x), rowOf(y)),
+
+        isWater: ({ x, y }: Vec2): boolean => isWater(at(columnOf(x), rowOf(y))),
 
         /** See `findWallEntry`. What stands on the floor is no wall: a prop with `isTall` says so itself. */
-        findWall: (from: Vec2, to: Vec2) => findWallEntry({ origin, cell }, isWall, from, to),
+        findWall: (from: Vec2, to: Vec2) => findWallEntry({ origin, cell }, isWallAt, from, to),
 
         pushFromWalls(body: { position: Vec2; velocity: Vec2 }, radius: number): void {
             const { position } = body;
@@ -535,10 +549,14 @@ function createMaze({ origin, cell, rows }: Dungeon) {
                 spot = center;
                 index = next;
             }
+            const isOverWater =
+                hasWater && isClear(from, to, radius, (value) => value === '.' || isWater(value));
+            const { direction, distance } = straight(from, to);
             return {
                 direction: straight(from, spot).direction,
                 distance: steps * cell,
                 direct: false,
+                ...(isOverWater && { overWater: { direction, distance } }),
             };
         },
     };

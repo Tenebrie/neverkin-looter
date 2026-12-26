@@ -7,7 +7,8 @@ import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 //   data-paint="left|right|"  a painted surface, which runs off that edge of the window, if any
 //   data-quick                 on a surface that is painted at once when it appears, or nearly
 //   data-spot="swipe|rule|button"    painted into the surface it is in. Brighter while pointed at, and most if chosen.
-//                              A button is for dark text, and there is one at most, for what a panel is there for
+//                              A button is for dark text, and there is one at most, for what a panel is there for.
+//                              It lies flat while pressed
 //   data-strength             how bright it is by itself, from 0 to 1
 //   data-calm                 a text that no stars get in the way of
 //   data-scrolls              what is in it is only painted where it can be seen
@@ -31,6 +32,7 @@ const UNSEEN = 500;
 const FAR = 99_999;
 const CHOSEN = '[data-held], :has(:checked)';
 const POINTED_AT = ':enabled:hover, :not(button):hover, :has(:focus-visible), :focus-visible';
+const PRESSED = '[data-spot="button"]:enabled:active';
 /** How much brighter something gets while pointed at. */
 const HINT = 0.4;
 
@@ -113,7 +115,9 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         const list = surface.querySelector('[data-scrolls]');
         const hues = spots.flatMap((spot) => {
             const own = spot.matches(CHOSEN) ? 1 : Number(spot.dataset.strength ?? 0);
-            const wanted = Math.min(1, own + (spot.matches(POINTED_AT) ? HINT : 0));
+            const wanted = spot.matches(PRESSED)
+                ? 1
+                : Math.min(1, own + (spot.matches(POINTED_AT) ? HINT : 0));
             const before = lit.get(spot) ?? wanted;
             const now = before + (wanted - before) * (1 - 0.000002 ** seconds);
             lit.set(spot, now);

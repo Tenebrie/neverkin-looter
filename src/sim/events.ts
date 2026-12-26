@@ -34,6 +34,8 @@ export type SimEvent =
           amount: number;
           damageType: DamageType;
           area: Area;
+          /** Whoever it touches is picked up by its source, see `carrying.ts`. */
+          picksUp?: true;
       }
     | {
           type: 'hit';
@@ -109,7 +111,7 @@ export type SimEvent =
           radius: number;
           seconds: number;
       }
-    /** A player used an entity. */
+    /** A player used an entity, or anyone took one, see `treats.ts`. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
     /** Something that tied its owner to others is let go, at these ends. */
     | { type: 'untie'; actor: number; kind: string; ends: Vec2[] }

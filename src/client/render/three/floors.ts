@@ -9,7 +9,10 @@ import { tint } from './instances.ts';
 import type { LightMap } from './lightMap.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { createPartsMaterial } from './modelParts.ts';
-import { chooseWallPieces, isFloor } from './wallPieces.ts';
+import type { PlacedLight } from './lightPool.ts';
+import { createMirrored, createWaterBuilder, findShores } from './stillWater.ts';
+import type { PlacedWall } from './wallPieces.ts';
+import { chooseWallPieces, isClear, isFloor, POOL_EDGE } from './wallPieces.ts';
 import { createWallMerger, groupByArea, WALL } from './wallShapes.ts';
 
 /**
@@ -18,19 +21,25 @@ import { createWallMerger, groupByArea, WALL } from './wallShapes.ts';
  */
 const CORE = { height: WALL.height - 0.06, inset: WALL.depth - 0.1 };
 
-/** How far a point in the world is from the closest wall, up to a cell's length. Negative inside. */
-export function distanceToWall(dungeon: Dungeon): (x: number, z: number) => number {
+/**
+ * How far a point in the world is from the closest wall, up to a cell's length. Negative inside. With `isFloor`, water
+ * is as solid as walls are.
+ */
+export function distanceToWall(
+    dungeon: Dungeon,
+    isFree: typeof isClear = isClear,
+): (x: number, z: number) => number {
     const { origin, cell } = dungeon;
     return (worldX, worldZ) => {
         const x = worldX - origin.x;
         const z = worldZ - origin.y;
         const column = Math.floor(x / cell);
         const row = Math.floor(z / cell);
-        const isInside = isFloor(dungeon, column, row);
+        const isInside = isFree(dungeon, column, row);
         let closest = cell;
         for (let r = row - 1; r <= row + 1; r++) {
             for (let c = column - 1; c <= column + 1; c++) {
-                if (isFloor(dungeon, c, r) === isInside) continue;
+                if (isFree(dungeon, c, r) === isInside) continue;
                 const toX = x - Math.min(Math.max(x, c * cell), (c + 1) * cell);
                 const toZ = z - Math.min(Math.max(z, r * cell), (r + 1) * cell);
                 closest = Math.min(closest, Math.hypot(toX, toZ));
@@ -40,8 +49,12 @@ export function distanceToWall(dungeon: Dungeon): (x: number, z: number) => numb
     };
 }
 
+const UP = new THREE.Vector3(0, 1, 0);
+
 export interface BuiltDungeon {
     object: THREE.Object3D;
+    /** What its walls shine on everything around them. */
+    lights: readonly PlacedLight[];
     /** Adds some more of its walls, and says whether any are left to add. */
     buildMore(): boolean;
     dispose(): void;
@@ -50,7 +63,7 @@ export interface BuiltDungeon {
 /** Draws dungeons in the look of one tileset. Their ground is there at once, and walls follow. */
 export function createDungeonBuilder(
     light: LightMap,
-    { walls, ground }: Pick<TilesetDef, 'walls' | 'ground'>,
+    { walls, ground, water }: Pick<TilesetDef, 'walls' | 'ground' | 'water'>,
     files: ModelFiles,
 ) {
     const { material: floorMaterial, entrance } = createGroundMaterial(light, ground);
@@ -71,6 +84,18 @@ export function createDungeonBuilder(
         },
     });
     const mergers = new Map<number, ReturnType<typeof createWallMerger>>();
+    const buildWater = water && createWaterBuilder(light, water);
+    /** Where each of these shines from, which its file marks. */
+    const listLights = (placed: readonly PlacedWall[], { origin }: Dungeon): PlacedLight[] =>
+        placed.flatMap(({ piece, x, z, quarters }) => {
+            if (!piece.light) return [];
+            const mark =
+                files.get(piece.file)?.marks.get('light') ?? new THREE.Vector3(0, 1.5, 0.5);
+            const at = mark.clone().applyAxisAngle(UP, (quarters * Math.PI) / 2);
+            return [
+                { ...piece.light, x: origin.x + x + at.x, height: at.y, z: origin.y + z + at.z },
+            ];
+        });
 
     const build = (dungeon: Dungeon): BuiltDungeon => {
         const { origin, cell, rows } = dungeon;
@@ -103,12 +128,13 @@ export function createDungeonBuilder(
                     );
                     continue;
                 }
+                if (isClear(dungeon, column, row)) continue;
                 // Two cells wide, or one could look under the edge from the side.
                 const isSeen = [-2, -1, 0, 1, 2].some((dy) =>
-                    [-2, -1, 0, 1, 2].some((dx) => isFloor(dungeon, column + dx, row + dy)),
+                    [-2, -1, 0, 1, 2].some((dx) => isClear(dungeon, column + dx, row + dy)),
                 );
                 if (!isSeen) continue;
-                const open = (x: number, z: number) => isFloor(dungeon, column + x, row + z);
+                const open = (x: number, z: number) => isClear(dungeon, column + x, row + z);
                 const left = column * cell + (open(-1, 0) ? inset : 0);
                 const right = (column + 1) * cell - (open(1, 0) ? inset : 0);
                 const back = row * cell + (open(0, -1) ? inset : 0);
@@ -135,15 +161,23 @@ export function createDungeonBuilder(
             for (const shape of shapes) shape.dispose();
         }
 
-        const areas = groupByArea(chooseWallPieces(dungeon, walls));
+        const edges = water ? chooseWallPieces(dungeon, water.edge, POOL_EDGE) : [];
+        for (const mesh of buildWater?.(dungeon, edges) ?? []) object.add(mesh);
+        const placed = [...chooseWallPieces(dungeon, walls), ...edges];
+        const isAtShore = findShores(dungeon);
+        const areas = groupByArea(placed);
         return {
             object,
+            lights: listLights(placed, dungeon),
             buildMore() {
                 const next = areas.pop();
                 if (next) {
                     const mesh = new THREE.Mesh(mergeWalls(next), wallMaterial);
                     mesh.receiveShadow = true;
                     object.add(mesh);
+                    const mirrored = isAtShore ? next.filter(({ x, z }) => isAtShore(x, z)) : [];
+                    if (mirrored.length > 0)
+                        object.add(createMirrored(mergeWalls(mirrored), wallMaterial));
                 }
                 return areas.length > 0;
             },

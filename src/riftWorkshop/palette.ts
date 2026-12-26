@@ -20,17 +20,19 @@ interface Offer {
     thing: Thing;
 }
 
-/** All that a room of this place can have. Water and landmarks would come here once places have them. */
-export function listOffers({ pieces }: Pick<PlaceDef, 'pieces'>): Offer[] {
+/** All that a room of this place can have. */
+export function listOffers({ tileset, pieces }: Pick<PlaceDef, 'tileset' | 'pieces'>): Offer[] {
     const start = { column: 0, row: 0 };
     return [
-        ...MARK_KINDS.map((kind): Offer => ({
-            look: MARK_LOOKS[kind],
-            thing:
-                kind === 'door'
-                    ? { kind, mark: 'any', ...start, columns: 2, rows: 1 }
-                    : { kind, ...start, columns: 1, rows: 1 },
-        })),
+        ...MARK_KINDS.filter((kind) => kind !== 'water' || tileset.water !== undefined).map(
+            (kind): Offer => ({
+                look: MARK_LOOKS[kind],
+                thing:
+                    kind === 'door'
+                        ? { kind, mark: 'any', ...start, columns: 2, rows: 1 }
+                        : { kind, ...start, columns: 1, rows: 1 },
+            }),
+        ),
         ...pieces.map(({ name, piece, columns, rows }): Offer => ({
             look: { name, icon: PIECE_ICONS[piece.fills], color: THING_COLORS.piece },
             thing: { kind: 'piece', piece, ...start, columns, rows },

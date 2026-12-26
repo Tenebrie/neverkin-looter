@@ -15,6 +15,7 @@ export interface PlacedPlan {
 const SIGNS = {
     pillar: 'o',
     clutter: 'c',
+    water: '~',
     chest: '$',
     arrival: '@',
     boss: '*',
@@ -26,7 +27,8 @@ const KINDS = new Map<string, keyof typeof SIGNS>(
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
 const isSamePiece = (a: RoomPiece, b: RoomPiece) =>
-    (['prop', 'fills', 'turn', 'scale'] as const).every((key) => a[key] === b[key]);
+    (['prop', 'fills', 'turn', 'scale', 'ground'] as const).every((key) => a[key] === b[key]) &&
+    String(a.perPlayer) === String(b.perPlayer);
 
 const touches = (a: Thing, b: Thing) => {
     const around = {
@@ -48,7 +50,7 @@ function giveLetters(things: readonly Thing[]) {
                 .every(
                     (other) =>
                         isSamePiece(other.piece, piece) &&
-                        (piece.fills === 'cell' || !touches(other.thing, thing)),
+                        (piece.fills !== 'block' || !touches(other.thing, thing)),
                 );
         // Those that have one already keep it, whichever comes first.
         const isMeant = (letter: string) =>
@@ -119,13 +121,14 @@ function centre({ plan }: RoomPlan, within = WHOLE_SPACE): Cell {
     };
 }
 
-/** Every block of one letter that is a rectangle as one thing, and those of another shape cell by cell. */
-function readPieces({ plan, pieces = {} }: RoomPlan): Thing[] {
+/** Every block of one letter or of water that is a rectangle as one thing, and those of another shape in parts. */
+function readBlocks({ plan, pieces = {} }: RoomPlan): Thing[] {
     const seen = new Set<string>();
     return plan.flatMap((line, top) =>
         [...line].flatMap((letter, left): Thing[] => {
             const piece = Object.hasOwn(pieces, letter) ? pieces[letter] : undefined;
-            if (!piece || seen.has(`${left},${top}`)) return [];
+            const isWater = letter === SIGNS.water;
+            if (!(piece || isWater) || seen.has(`${left},${top}`)) return [];
             const isSame = (column: number, row: number) =>
                 plan[row]?.[column] === letter && !seen.has(`${column},${row}`);
             let columns = 1;
@@ -136,7 +139,7 @@ function readPieces({ plan, pieces = {} }: RoomPlan): Thing[] {
             while (isFull(top + rows)) rows++;
             const area = { column: left, row: top, columns, rows };
             for (const { column, row } of listCells(area)) seen.add(`${column},${row}`);
-            return [{ kind: 'piece', piece, letter, ...area }];
+            return [piece ? { kind: 'piece', piece, letter, ...area } : { kind: 'water', ...area }];
         }),
     );
 }
@@ -164,10 +167,10 @@ export function fromPlan(plan: RoomPlan, at: Cell = centre(plan)): Drawing {
                 continue;
             }
             const kind = KINDS.get(sign);
-            if (kind) marks.push({ thing: { kind, ...cell }, order: 0 });
+            if (kind && kind !== 'water') marks.push({ thing: { kind, ...cell }, order: 0 });
         }
     const things = [
-        ...readPieces(plan),
+        ...readBlocks(plan),
         ...marks.sort((a, b) => a.order - b.order).map(({ thing }) => thing),
     ].map((thing) => ({ ...thing, column: thing.column + at.column, row: thing.row + at.row }));
     return { floor, things };
@@ -177,7 +180,7 @@ export function fromPlan(plan: RoomPlan, at: Cell = centre(plan)): Drawing {
 const tidyPieces = (plan: RoomPlan): RoomPlan => {
     if (!plan.pieces) return plan;
     const tidy = ({ turn, ...piece }: RoomPiece): RoomPiece => {
-        if (turn === undefined || turn === 'mixed')
+        if (turn === undefined || typeof turn === 'string')
             return { ...piece, ...(turn !== undefined && { turn }) };
         const quarters = (((turn / (Math.PI / 2)) % 4) + 4) % 4;
         const whole = Math.round(quarters);

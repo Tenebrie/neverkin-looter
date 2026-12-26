@@ -103,6 +103,31 @@ export function readWeights(rooms: Rooms, choices: readonly RoomChoice[]): Recor
     );
 }
 
+/**
+ * What a place would choose from if its drawn rooms were `next`, each as likely as `weights` says. Each keeps the rule
+ * that it has in the place now, as the workshop doesn't change those.
+ */
+export function buildChoices(
+    now: { rooms: Rooms; choices: readonly RoomChoice[] },
+    next: Rooms,
+    weights: Readonly<Record<string, number>>,
+): RoomChoice[] {
+    const rules = new Map(
+        now.choices.flatMap((choice) =>
+            'drawn' in choice && choice.rule ? [[choice.drawn, choice.rule] as const] : [],
+        ),
+    );
+    return [
+        ...Object.entries(weights).flatMap(([name, weight]) => {
+            const drawn = next[name];
+            const before = now.rooms[name];
+            const rule = before && rules.get(before);
+            return drawn ? [{ drawn, weight, ...(rule && { rule }) }] : [];
+        }),
+        ...now.choices.filter((choice) => 'rolled' in choice),
+    ];
+}
+
 /** The first of `name`, `name2`, `name3` and so on that is free. */
 export function findFreeName(name: string, isTaken: (name: string) => boolean): string {
     let free = name;

@@ -7,6 +7,7 @@ import type { AffixDef } from '../../src/sim/affixes.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { carveDungeon, isInside } from '../../src/sim/dungeon.ts';
 import type { BodyDef } from '../../src/sim/items.ts';
+import type { TilesetDef } from '../../src/sim/tileset.ts';
 import type { Actor, Vec2 } from '../../src/sim/world.ts';
 import { worldCommands } from '../../src/terminal/allWorldCommands.ts';
 import { CommandError } from '../../src/terminal/commandError.ts';
@@ -37,6 +38,23 @@ const isAnyFit = () => true;
 const piece = { icon: '', wornOn: 'head', shape: ['#'], drop: 1 } as const;
 
 /** Fixed content, so that the live game can change without these tests. */
+const tileset: TilesetDef = {
+    walls: {
+        pieces: [{ file: 'reeds', weight: 1 }],
+        repeat: 1,
+        top: { edge: 0, back: 0 },
+        shade: 0,
+    },
+    ground: { surface: 'stone', slabs: { width: 1, depth: 1, colors: [0, 0] } },
+    props: {
+        pillars: ['reed'],
+        wayLamp: 'reed',
+        sideLamp: 'reed',
+        growth: 'reed',
+        corners: ['reed'],
+    },
+};
+
 const content: Content = {
     room: { width: 40, height: 40 },
     actors: {
@@ -97,14 +115,16 @@ const content: Content = {
         closeDelay: 2,
         levels: { highest: 3 },
         getCrowdBuffs: (_players, level) => ({ grown: level }),
-        generate(rng) {
+        generate(rng, _players, _level, { asked } = { seen: [] }) {
             const { dungeon, rooms } = carveDungeon(rng, {
                 ...{ cell: 2, path: 6, branches: 3, room: [6, 9], end: 10 },
             });
             const end = rooms.find(({ role }) => role === 'end')?.center ?? { x: 0, y: 0 };
-            return { dungeon, props: [], monsters: [], boss: { kind: 'boss', position: end } };
+            const boss = { kind: 'boss', position: end };
+            return { dungeon, props: [], monsters: [], boss, tileset: asked ?? 'marsh' };
         },
     },
+    tilesets: { marsh: tileset, moor: tileset },
     entities: { gate: { reach: 1 }, exit: { reach: 1 } },
 };
 
@@ -558,6 +578,16 @@ describe('rifts', () => {
         client.run('home');
         expect(isInRift(client.getActor())).toBe(false);
         expect(game.world.rift?.level).toBe(3);
+    });
+
+    it('open in a place that is asked for, if there is such a place', () => {
+        client.run('rift --in marsh');
+        expect(game.world.rift?.tileset).toBe('marsh');
+        client.run('rift 2 --in moor');
+        expect([game.world.rift?.tileset, game.world.rift?.level]).toEqual(['moor', 2]);
+        expect(client.fail('rift --in nowhere')).toContain('nowhere');
+        client.run('rift');
+        expect(game.world.rift?.tileset).toBe('marsh');
     });
 });
 

@@ -1,8 +1,9 @@
 import { drownedHarbour } from './places/drownedHarbour.ts';
+import { wetfield } from './places/wetfield.ts';
 import type { PlaceDef } from './definePlace.ts';
 
 /** Where rifts can be. */
-export const places = { drownedHarbour } satisfies Record<string, PlaceDef>;
+export const places = { drownedHarbour, wetfield } satisfies Record<string, PlaceDef>;
 
 export type PlaceName = keyof typeof places;
 

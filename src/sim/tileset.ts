@@ -22,6 +22,8 @@ export interface WallPieceDef {
     facesCamera?: boolean;
     /** How many of them may stand next to each other. Any number unless told. */
     inRow?: number;
+    /** What it shines on the ground, from the `light` that its file marks. */
+    light?: { color: number; intensity: number; range: number };
 }
 
 export interface WallsDef {
@@ -42,6 +44,22 @@ interface Paving {
     width: number;
     depth: number;
     colors: readonly [number, number];
+    /** How far rows are pushed along at most, as a part of a stone. 0.7 unless told, and 0 for a grid of tiles. */
+    stagger?: number;
+}
+
+/**
+ * Still water, lower than the ground, which mirrors what stands around it. How deep it lies is up to the pieces that run
+ * along it, which reach down to it. See `stillWater.ts`.
+ */
+export interface WaterDef {
+    color: number;
+    /** Leaves and scum that lie on it, more of them along its edges. */
+    scum: Scattered;
+    /** What runs along it wherever there is floor beside it, chosen as walls are. Fronts face the water. */
+    edge: Pick<WallsDef, 'pieces' | 'repeat'>;
+    /** The panes of the railing that stands on that: how high they begin and end, and how far behind its front. */
+    glass: { color: number; bottom: number; top: number; behind: number };
 }
 
 /** Something that is only here and there. */
@@ -61,6 +79,12 @@ export interface GroundDef {
     tracks?: Scattered & { gauge: number };
     /** Worn paint that follows the walls, this far from them. */
     line?: Scattered & { fromWall: number };
+    /** Some slabs are cut across, and their halves differ by this much in brightness, from 0 to 1. */
+    cuts?: { share: number; contrast: number };
+    /** Large shards of slightly different brightness go over many slabs, about this wide. */
+    shards?: { width: number; contrast: number };
+    /** Darker slabs that follow the walls, up to this far from them. */
+    border?: { color: number; width: number };
     /** What grows where the walls meet the ground, more of it the further from the entrance. */
     growth?: { color: number; glow: number };
     /** How much of it is wet and mirrors the lamps, from 0 to 1. */
@@ -72,6 +96,10 @@ export interface TilesetDef {
     ambience?: Ambience;
     walls: WallsDef;
     ground: GroundDef;
+    /** Missing where no room has any. */
+    water?: WaterDef;
+    /** The colours of what light comes from everywhere and from the lamp above everyone's own character. Those of all rifts unless told. */
+    air?: { ambient: number; lamp: number };
     /** What stands around, as keys into `Content.props`. For whoever generates a dungeon. */
     props: {
         /** Each room has one kind. */

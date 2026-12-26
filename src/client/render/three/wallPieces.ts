@@ -1,4 +1,5 @@
 import type { Dungeon } from '../../../sim/dungeon.ts';
+import { isGround, isWall } from '../dungeonCells.ts';
 import type { WallPieceDef, WallsDef } from '../../../sim/tileset.ts';
 
 /** A piece of wall and where it goes, in the dungeon's own coordinates. */
@@ -22,10 +23,25 @@ const SIDES = [
     { x: 0, z: -1, quarters: 2 },
 ] as const;
 
-export const isFloor = ({ rows }: Pick<Dungeon, 'rows'>, column: number, row: number): boolean => {
-    const value = rows[row]?.[column];
-    return value === '.' || value === 'o' || value === 'x';
-};
+type Rows = Pick<Dungeon, 'rows'>;
+/** Whether there is anything but wall, so that light gets there and walls beside it are seen. */
+export const isClear = ({ rows }: Rows, column: number, row: number): boolean =>
+    !isWall(rows[row]?.[column]);
+/** Whether there is floor, whatever stands on it. */
+export const isFloor = ({ rows }: Rows, column: number, row: number): boolean =>
+    isGround(rows[row]?.[column]);
+/** Whether there is water with nothing in it. */
+const isOpenWater = ({ rows }: Rows, column: number, row: number): boolean =>
+    rows[row]?.[column] === '~';
+
+/** What a row of pieces is between: they stand on one, and face the other. */
+interface Edge {
+    on: (dungeon: Rows, column: number, row: number) => boolean;
+    before: (dungeon: Rows, column: number, row: number) => boolean;
+}
+const WALL_EDGE: Edge = { on: (...at) => !isClear(...at), before: isClear };
+/** Along the floor beside water. */
+export const POOL_EDGE: Edge = { on: isFloor, before: isOpenWater };
 
 /** From 0 to 1, always the same for the same numbers. */
 function rollAt(column: number, row: number, quarters: number, which: number): number {
@@ -42,12 +58,13 @@ function pickByWeight(pieces: readonly WallPieceDef[], roll: number): WallPieceD
 }
 
 /**
- * Covers every side of a solid cell that faces the floor with one piece. It goes only by the
- * dungeon, so every client gets the same walls.
+ * Covers every side of a solid cell that faces the floor or water with one piece, or every edge of
+ * another kind. It goes only by the dungeon, so every client gets the same walls.
  */
 export function chooseWallPieces(
     dungeon: Pick<Dungeon, 'rows' | 'cell'>,
     { pieces, repeat = 0 }: Pick<WallsDef, 'pieces' | 'repeat'>,
+    { on, before }: Edge = WALL_EDGE,
 ): PlacedWall[] {
     const { rows, cell } = dungeon;
     const fitsAnywhere = ({ cells = 1, apart, facesCamera = false, inRow }: WallPieceDef) =>
@@ -60,9 +77,9 @@ export function chooseWallPieces(
         const isAlongX = toX === 0;
         const at = (line: number, along: number) =>
             isAlongX ? ([along, line] as const) : ([line, along] as const);
-        const isWall = (line: number, along: number) => {
+        const isEdge = (line: number, along: number) => {
             const [column, row] = at(line, along);
-            return !isFloor(dungeon, column, row) && isFloor(dungeon, column + toX, row + toZ);
+            return on(dungeon, column, row) && before(dungeon, column + toX, row + toZ);
         };
         const [lines, length] = isAlongX ? [rows.length, columns] : [columns, rows.length];
         // One further on both sides, for floor at the very edge.
@@ -71,7 +88,7 @@ export function chooseWallPieces(
             let last: WallPieceDef | undefined;
             let same: { piece?: WallPieceDef; count: number } = { count: 0 };
             for (let along = 0; along < length;) {
-                if (!isWall(line, along)) {
+                if (!isEdge(line, along)) {
                     last = undefined;
                     same = { count: 0 };
                     along++;
@@ -88,7 +105,7 @@ export function chooseWallPieces(
                     const { cells = 1, apart, facesCamera = false, inRow = Infinity } = piece;
                     if (facesCamera && quarters !== 0) return false;
                     if (same.piece === piece && same.count >= inRow) return false;
-                    for (let i = 1; i < cells; i++) if (!isWall(line, along + i)) return false;
+                    for (let i = 1; i < cells; i++) if (!isEdge(line, along + i)) return false;
                     if (apart === undefined) return true;
                     const { x, z } = place(cells);
                     return placed.every(

@@ -16,7 +16,7 @@ const STEP = 0.75;
 /** Changes are slow, so it is enough to look again after this many seconds. */
 const LOOK_AGAIN = 0.2;
 
-type Place = Pick<Rift, 'dungeon' | 'tileset' | 'boss'> | null;
+type Place = Pick<Rift, 'dungeon' | 'tileset' | 'boss' | 'exit'> | null;
 
 /** Tells how close the water is to a place in town, from 0 out of earshot to about 1 at an edge. */
 export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>) => number {
@@ -44,10 +44,14 @@ export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>
     };
 }
 
-/** How far someone got from a rift's entrance to its boss, from 0 to 1. */
-export function getDepth({ dungeon, boss }: NonNullable<Place>, place: Readonly<Vec2>): number {
-    if (!boss) return 0;
-    const { x, y } = boss.home;
+/** How far someone got from a rift's entrance to its end, from 0 to 1. */
+export function getDepth(
+    { dungeon, boss, exit }: NonNullable<Place>,
+    place: Readonly<Vec2>,
+): number {
+    const end = boss?.home ?? exit;
+    if (!end) return 0;
+    const { x, y } = end;
     const whole = Math.hypot(dungeon.entrance.x - x, dungeon.entrance.y - y);
     const left = Math.hypot(place.x - x, place.y - y);
     return whole === 0 ? 1 : Math.min(1, Math.max(0, 1 - left / whole));

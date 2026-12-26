@@ -44,6 +44,8 @@ export interface Part {
 /** A model of something that stands still, ready to be put somewhere. */
 export interface BuiltModel {
     parts?: Part[];
+    /** Those of it that one sees through, as panes of glass. */
+    glass?: Part[];
     /**
      * What moves, if anything. `focus` is where our own character is, in the world, and `dropped` where things
      * have just been dropped.

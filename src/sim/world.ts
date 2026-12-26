@@ -69,6 +69,11 @@ export interface World {
     /** How many rifts have closed since the server started. None yet, if missing. */
     riftsClosed?: number;
     /**
+     * The places that rifts were in since the server started, as keys into `Content.tilesets`, each once and the latest
+     * last. Replaced, never changed. None yet, if missing.
+     */
+    riftPlaces?: readonly string[];
+    /**
      * What each player has in the town, see `Actor.account`. Replaced, never changed. Clients only hear
      * about their own. None yet, if missing.
      */

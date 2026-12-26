@@ -40,6 +40,19 @@ export interface ClothPlace {
     isLying: boolean;
 }
 
+/** A small light with four points that lies on the outside of a sheet and moves along with it. */
+export interface ClothStar {
+    /** The piece that it is on, as in `ClothSpec.paint`. */
+    column: number;
+    row: number;
+    /** Where on that piece, from 0 to 1. */
+    across: number;
+    down: number;
+    /** From its middle to its longest points, in metres. */
+    size: number;
+    color: THREE.Color;
+}
+
 /** A sheet of cloth around a body, such as a skirt or the tails of a coat. */
 export interface ClothSpec {
     /** From where to where it goes around, in radians from straight ahead to the right. */
@@ -61,6 +74,8 @@ export interface ClothSpec {
     legRoom?: number;
     /** The colour of a piece, by where it is, seen from outside or from inside. */
     paint: (column: number, row: number, isInside: boolean) => THREE.Color;
+    /** What shines on it. */
+    stars?: readonly ClothStar[];
 }
 
 export interface Cloth {
@@ -76,6 +91,71 @@ export interface Cloth {
         legs: readonly THREE.Vector3[],
         follow?: (point: THREE.Vector3) => void,
     ): void;
+    /** Takes it off for good. */
+    remove(): void;
+}
+
+/** How far stars are above their cloth, in metres, so that neither shows through the other. */
+const STAR_LIFT = 0.006;
+/** The outline of a star, by how far out its corners are: long and short in turns, and longest up and down. */
+const STAR_POINTS = [1, 0.24, 0.62, 0.24, 1, 0.24, 0.62, 0.24];
+/** What shines by itself, whatever light falls on it. */
+const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
+
+/** All stars of a sheet, and how to put them where the corners of their pieces are now. */
+function createStars(stars: readonly ClothStar[]) {
+    const points = STAR_POINTS.length;
+    const position = new THREE.BufferAttribute(new Float32Array(stars.length * points * 9), 3);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', position);
+    const colors = stars.flatMap(({ color: { r, g, b } }) =>
+        Array.from({ length: points * 3 }, () => [r, g, b]).flat(),
+    );
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
+    const mesh = new THREE.Mesh(geometry, bright);
+    mesh.userData['castsShadow'] = false;
+    const [middle, aside, along, out, tip] = Array.from(
+        { length: 5 },
+        () => new THREE.Vector3(),
+    ) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    /** `getCorner` finds the corner of a piece: its column and row, or the next ones. */
+    const write = (getCorner: (column: number, row: number) => THREE.Vector3 | undefined) => {
+        stars.forEach(({ column, row, across, down, size }, index) => {
+            const start = getCorner(column, row);
+            const end = getCorner(column + 1, row + 1);
+            // Each half of a piece is flat, and a star lies on the one that it is in.
+            const isUpper = across > down;
+            const turn = isUpper ? getCorner(column + 1, row) : getCorner(column, row + 1);
+            if (!start || !end || !turn) return;
+            const [toTurn, toEnd] = isUpper ? [across, down] : [down, across];
+            aside.subVectors(turn, start);
+            along.subVectors(end, turn);
+            middle.copy(start).addScaledVector(aside, toTurn).addScaledVector(along, toEnd);
+            if (isUpper) out.crossVectors(aside, along);
+            else out.crossVectors(along, aside);
+            out.normalize();
+            if (isUpper) along.crossVectors(aside.normalize(), out);
+            else aside.crossVectors(out, along.copy(aside).normalize());
+            middle.addScaledVector(out, STAR_LIFT);
+            const place = (corner: number, point: number) => {
+                const angle = (point / points) * Math.PI * 2;
+                const far = size * (STAR_POINTS[point % points] ?? 1);
+                tip.copy(middle)
+                    .addScaledVector(along, Math.cos(angle) * far)
+                    .addScaledVector(aside, Math.sin(angle) * far);
+                position.setXYZ(corner, tip.x, tip.y, tip.z);
+            };
+            for (let point = 0; point < points; point++) {
+                const corner = (index * points + point) * 3;
+                position.setXYZ(corner, middle.x, middle.y, middle.z);
+                place(corner + 1, point);
+                place(corner + 2, point + 1);
+            }
+        });
+        position.needsUpdate = true;
+    };
+    return { mesh, write };
 }
 
 /**
@@ -84,7 +164,18 @@ export interface Cloth {
  * above them, and not their neighbours.
  */
 export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
-    const { from, to, columns, rows, hem, stiffness = 1, legRoom = 0.1, paint, place } = spec;
+    const {
+        from,
+        to,
+        columns,
+        rows,
+        hem,
+        stiffness = 1,
+        legRoom = 0.1,
+        paint,
+        place,
+        stars = [],
+    } = spec;
     const top = rows[0]?.y ?? 0;
     const isClosed = to - from > Math.PI * 2 - 0.001;
     const spots = rows.flatMap((row, index) =>
@@ -155,7 +246,9 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         if (at) position.setXYZ(index, at.x, at.y, at.z);
         return at;
     };
+    const starry = stars.length > 0 ? createStars(stars) : undefined;
     const write = () => {
+        starry?.write((column, row) => spots[row * columns + (column % columns)]?.at);
         for (let index = 0; index < corners.length; index += 3) {
             const a = placeCorner(index);
             const b = placeCorner(index + 1);
@@ -173,6 +266,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     // It moves, so it is drawn wherever it could be.
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), place ? 2.6 : 1.6);
     const mesh = new THREE.Mesh(geometry, material);
+    if (starry) mesh.add(starry.mesh);
 
     const last = new THREE.Matrix4();
     const moved = new THREE.Matrix4();
@@ -271,5 +365,10 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     return {
         mesh,
         update: (...given) => profiler.time('cloth', () => move(...given)),
+        remove() {
+            mesh.removeFromParent();
+            geometry.dispose();
+            starry?.mesh.geometry.dispose();
+        },
     };
 }

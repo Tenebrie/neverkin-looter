@@ -150,8 +150,8 @@ function createHisHair(): Hair {
             createHairCap(COPPER, { low: -0.1 }),
             createBun(COPPER, [-0.165, 0.06, 0], 0.05),
             createBeard(COPPER_DARK, 0.015),
-            ...sweep.map((one) => paintShape(one, paintHair(COPPER), 0.07)),
         ],
+        crest: sweep.map((one) => paintShape(one, paintHair(COPPER), 0.07)),
     };
 }
 

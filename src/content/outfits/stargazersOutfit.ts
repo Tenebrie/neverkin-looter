@@ -1,0 +1,59 @@
+import { defineOutfit } from '../defineOutfit.ts';
+import { galaOutfit } from './galaOutfit.ts';
+
+/** From a planetarium that kept its shows going long after anyone remembered who paid for the power. */
+export const stargazersOutfit = defineOutfit({
+    name: 'Stargazer’s',
+    look: 'Midnight-blue velvet and thin silk scattered with tiny glowing points of light like stars, with fine brass rings and gilded edges.',
+    follows: galaOutfit,
+    pieces: {
+        stargazersOrrery: {
+            name: 'Orrery',
+            wornOn: 'head',
+            alt: 'A circlet of thin brass around which tilted brass rings carry small coloured planets of polished glass, like a little model of the solar system.',
+            wornModel: { name: 'orrery', color: 0xb8924a, trim: 0x6fb7d6 },
+        },
+        stargazersMantle: {
+            name: 'Mantle',
+            wornOn: 'torso',
+            alt: 'A fitted midnight-blue velvet bodice under a short capelet that covers the shoulders, scattered with tiny glowing stars, with gilded edges and a brass crescent moon for a clasp.',
+            wornModel: { name: 'starMantle', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersAstrolabeBelt: {
+            name: 'Astrolabe Belt',
+            wornOn: 'waist',
+            alt: 'A belt of midnight-blue velvet closed into a ring and seen straight from the front, with a large round brass astrolabe with engraved dials as its buckle.',
+            wornModel: { name: 'emitterBelt', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersGloves: {
+            name: 'Gloves',
+            wornOn: 'hands',
+            alt: 'A pair of long, slim midnight-blue silk gloves that reach over the elbow, with a gilded edge and fine lines of a star chart glowing on the back of each hand.',
+            wornModel: { name: 'operaGloves', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersSkirt: {
+            name: 'Skirt',
+            wornOn: 'legs',
+            alt: 'A long, flowing midnight-blue silk skirt, open at one side, with glowing stars that grow denser towards its gilded hem.',
+            wornModel: { name: 'starSkirt', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersCaparison: {
+            name: 'Caparison',
+            wornOn: 'back',
+            alt: 'A saddle cloth of midnight-blue velvet with a small padded saddle on top, its skirts falling in soft folds on both sides, scattered with glowing stars, with a wide gilded hem and brass tassels.',
+            wornModel: { name: 'starCaparison', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersSlippers: {
+            name: 'Slippers',
+            wornOn: 'feet',
+            alt: 'A pair of soft midnight-blue velvet ankle boots with gently pointed toes, gilded seams and a tiny brass star at each ankle.',
+            wornModel: { name: 'softBoots', color: 0x1a2348, trim: 0xb8924a },
+        },
+        stargazersHoofRings: {
+            name: 'Hoof Rings',
+            wornOn: 'hooves',
+            alt: 'Two brass anklets standing upright side by side, each of three thin tilted rings around one another with a small glass planet on the outer one, small enough for a deer’s slender ankles.',
+            wornModel: { name: 'hoofRibbons', color: 0x8f713c, trim: 0x6fb7d6 },
+        },
+    },
+});

@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const workGloves = defineItem({
@@ -11,6 +12,7 @@ export const workGloves = defineItem({
     wornOn: 'hands',
     shape: ['##', '##'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     wornModel: { name: 'workGloves', color: 0x7c7a72, trim: 0x5e4630 },
     icon:
         'M4 22 L4 10 L6 4 L8 10 L9 3 L11 10 L12 3 L14 10 L15 4 L17 11 L20 8 L21 10 L17 17 L16 22 Z ' +

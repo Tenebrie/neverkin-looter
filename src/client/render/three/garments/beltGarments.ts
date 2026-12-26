@@ -12,6 +12,7 @@ import {
     IRON,
     LEATHER,
     paintPlain,
+    SQUARE,
 } from './garmentShapes.ts';
 
 /** Around the waist, over whatever else is worn there. */
@@ -170,3 +171,121 @@ export const createFlaskBelt = ({ main, trim }: Dyes): Garment => ({
         ],
     },
 });
+
+/** Wide leather with a square buckle, and a lantern of brass that is lit, hanging ahead of the right hip. */
+export function createLanternBelt({ main, trim }: Dyes): Garment {
+    /** How far ahead of the side, in radians, so that a hand isn’t in the way. */
+    const AHEAD = 0.66;
+    /** Where it hangs, out of the way of a skirt. */
+    const hang = (shapes: THREE.BufferGeometry[]) =>
+        placeShape(mergeShapes(shapes), [0, 0.02, 0.232], [-0.16, 0, 0]).rotateY(AHEAD);
+    const dark = darken(trim, 0.62);
+    return {
+        slot: 'waist',
+        add: {
+            hips: [
+                createBand(0.157, 0.056, WAIST, main),
+                createBlock([0.15, 0.157, 0], [0.022, 0.07, 0.076], trim),
+                createBlock([0.157, 0.157, 0], [0.016, 0.042, 0.046], darken(main, 0.8)),
+                // The strap that it hangs from.
+                createBlock([0, 0.142, 0.184], [0.034, 0.09, 0.02], main, [-0.4, 0, 0]).rotateY(
+                    AHEAD,
+                ),
+                hang([
+                    createBlock([0, 0.084, 0], [0.012, 0.03, 0.036], dark),
+                    createTube(
+                        [
+                            [0.04, 0, 0.054, 0.054, 0.054],
+                            [0.05, 0, 0.054, 0.054, 0.054],
+                            [0.072, 0, 0.022, 0.022, 0.022],
+                        ],
+                        6,
+                        paintPlain(trim),
+                        { start: 0, end: 0.004 },
+                    ),
+                    createTube(
+                        [
+                            [-0.072, 0, 0.05, 0.05, 0.05],
+                            [-0.052, 0, 0.05, 0.05, 0.05],
+                            [-0.044, 0, 0.042, 0.042, 0.042],
+                        ],
+                        6,
+                        paintPlain(trim),
+                        { start: 0, end: 0 },
+                    ),
+                    // On every other corner, so that the glass shows between them.
+                    ...[0, 1, 2].map((index) => {
+                        const around = (index / 3) * Math.PI * 2;
+                        return createBlock(
+                            [Math.cos(around) * 0.043, -0.002, Math.sin(around) * 0.043],
+                            [0.01, 0.092, 0.01],
+                            dark,
+                            [0, -around, 0],
+                        );
+                    }),
+                ]),
+            ],
+        },
+        shine: {
+            hips: [
+                hang([
+                    createTube(
+                        [
+                            [-0.046, 0, 0.034, 0.034, 0.034],
+                            [-0.01, 0, 0.038, 0.038, 0.038],
+                            [0.042, 0, 0.03, 0.03, 0.03],
+                        ],
+                        6,
+                        // Brightest around the flame.
+                        (corner) =>
+                            color(0xffc070).lerp(color(0xff8a34), Math.abs(corner.y + 0.01) / 0.06),
+                    ),
+                ]),
+            ],
+        },
+    };
+}
+
+/** Rubber with thick blocks of lead strapped onto it, all the way around but for the buckle. */
+export function createWeightBelt({ main, trim }: Dyes): Garment {
+    const strap = darken(main, 0.8);
+    return {
+        slot: 'waist',
+        add: {
+            hips: [
+                createBand(0.157, 0.07, [0.156, 0.152, 0.187], main),
+                createBlock([0.152, 0.157, 0], [0.026, 0.074, 0.08], BRASS),
+                createBlock([0.16, 0.157, 0], [0.018, 0.04, 0.046], strap),
+                ...[0.62, 1.16, 1.7, 2.28, 2.86, -2.86, -2.28, -1.7, -1.16, -0.62].flatMap(
+                    (around, index) => {
+                        const at = [
+                            Math.cos(around) * 0.15,
+                            index % 2 ? 0.153 : 0.158,
+                            Math.sin(around) * 0.184,
+                        ] as const;
+                        // Which way is out there, on something wider than it is deep.
+                        const out = Math.atan2(at[2] / 0.184 ** 2, at[0] / 0.15 ** 2);
+                        // Cast, with sloping edges.
+                        const lead = createLoft(
+                            [
+                                { at: [-0.012, 0, 0], size: [0.066, 0.056] },
+                                { at: [0.024, 0, 0], size: [0.066, 0.056] },
+                                { at: [0.036, 0, 0], size: [0.052, 0.042] },
+                            ],
+                            { angles: SQUARE, start: 0, end: 0 },
+                        );
+                        const shade = darken(trim, [0.92, 1.08, 1][index % 3] ?? 1);
+                        return [
+                            placeShape(paintShape(lead, paintPlain(shade)), at, [0, -out, 0]),
+                            placeShape(
+                                createBlock([0.014, 0, 0], [0.056, 0.106, 0.02], strap),
+                                at,
+                                [0, -out, 0],
+                            ),
+                        ];
+                    },
+                ),
+            ],
+        },
+    };
+}

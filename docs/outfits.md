@@ -22,8 +22,8 @@ pieces exist.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
   both. Uniques and curios for the feet fit both. Hoof pieces take 2×2 cells in the bag, as shoes
   do.
-- **Later:** hat and belt, and more outfits with more striking looks towards level 50 and
-  beyond.
+- **From level 6:** hat and belt too. **Later:** more outfits with more striking looks towards level 50
+  and beyond.
 
 ## Numbers
 
@@ -42,7 +42,15 @@ two pairs, so she gets twice as much: that is part of the point of having four l
 on them always include move speed, and a player may give up some of it for another stat of
 equal worth, such as 10% speed, or 5% with some damage.
 
-## The first outfits, levels 1–10
+**Attack damage 8 is worth as much as spell power 4** (measured on 2026-12-26). Weapons for attacks bring damage of their own
+and no spell power, so each point of spell power is a larger part of what someone has. Compare them in the number workshop
+rather than by their numbers.
+
+**From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
+as in `defineHigherBase.ts`. Its hat gives another 20% of the whole outfit, and its belt 15%, on top. The first outfits and
+plain clothes stop dropping then. Those that give resistance or alignment go on, as neither grows with levels.
+
+## The first outfits, levels 1–5
 
 Each has a sentence about its look, which goes before every piece's `image.alt` when its picture is
 drawn, so that the pieces look like one outfit.
@@ -50,7 +58,7 @@ drawn, so that the pieces look like one outfit.
 ### Bartender's
 
 Smart, and able to handle trouble at closing time. **Armor and attack damage.** Whole outfit:
-armor 10, attack damage 3.
+armor 10, attack damage 8.
 
 Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
 mended.
@@ -132,7 +140,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 ### Gala
 
 What was left of the last great parties of the 2070s, worn by people who never stopped going.
-**Barrier, and spell power.** Whole outfit: barrier 30, spell power 10.
+**Barrier, and spell power.** Whole outfit: barrier 30, spell power 4.
 
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.
@@ -145,3 +153,19 @@ little frayed.
 - **Gala Caparison** (back): a velvet drape down to the knees, its hem embroidered in glowing
   thread. The deer's ball gown.
 - **Gala Hoof Ribbons** (hooves): velvet ribbons tied around the hooves, with tiny LED beads.
+
+## The outfits from level 6 on
+
+What each piece looks like is in its file in `src/content/outfits`. All have eight pieces: hat, chest, belt, gloves, legs or back, and
+feet or hooves.
+
+- **Tidewarden's** (after Bartender's: armor and attack damage): the guards of the Dykewall and the harbours. Navy wool, brass buttons, a lantern
+  at the hip, and signal flags on the saddle. The Tidewarden's Sabre was theirs already.
+- **Stargazer's** (after Gala: barrier and spell power): from a planetarium that kept its shows going. Midnight velvet with glowing stars,
+  and an orrery for a hat.
+- **Diver's** (after Dredger's: armor and health): those who patch the sea side of the Dykewall. Canvas, rubber and copper, a diving helmet, and
+  air tanks on the saddle.
+- **Stormchaser's** (after Courier's: light armor and haste): people who drive towards what everyone else drives away from, and sell the
+  weather report. Flying leather, sheepskin, goggles, and a weather station on the saddle.
+
+Lineworker's and Gardener's have nothing after them yet. An idea for the latter is **Beekeeper's**.

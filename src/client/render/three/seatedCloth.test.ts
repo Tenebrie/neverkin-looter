@@ -13,6 +13,7 @@ const WORN: readonly (readonly [GarmentName, string] | undefined)[] = [
     undefined,
     ['patchworkSkirt', 'legs'],
     ['kneeSkirt', 'legs'],
+    ['starSkirt', 'legs'],
     ['longCoat', 'torso'],
     ['smock', 'torso'],
 ];

@@ -4,6 +4,7 @@ import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
 import { createHoofCap } from './hoofGarments.ts';
 import {
+    BRASS,
     color,
     COPPER,
     createBand,
@@ -201,7 +202,7 @@ export function createClimbingBoots(dyes: Dyes): Garment {
                 ...(boots.add?.shin ?? []),
                 createBand(-0.33, 0.022, [0.057, 0.062, 0.057], IRON, 7),
                 createBand(-0.42, 0.022, [0.062, 0.064, 0.058], IRON, 7),
-                // On both sides, because both legs are alike.
+                // On both sides of each boot.
                 ...[1, -1].map((side) =>
                     paintShape(
                         createBlade(
@@ -259,3 +260,57 @@ export const createSneakers = ({ main, trim }: Dyes): Garment => ({
         ],
     },
 });
+
+/** Of a diver, to stay down: thick leather with straps, a cap of copper, and a slab of lead under it all. */
+export function createLeadBoots({ main, trim }: Dyes): Garment {
+    const [lead, strap] = [color(0x6d7278), darken(main, 0.6)];
+    return {
+        slot: 'feet',
+        add: {
+            shin: [
+                createTube(
+                    [
+                        [-0.17, 0, 0.081, 0.093, 0.082],
+                        [-0.3, 0, 0.076, 0.085, 0.076],
+                        [-0.38, 0.002, 0.074, 0.08, 0.073],
+                        [-0.435, 0.005, 0.074, 0.078, 0.07],
+                    ],
+                    8,
+                    (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
+                ),
+                createBand(-0.175, 0.045, [0.089, 0.101, 0.09], darken(main, 1.35), 8),
+                ...[-0.26, -0.35].flatMap((y) => [
+                    createBand(y, 0.026, [0.085, 0.095, 0.085], strap, 8),
+                    createBlock([0.034, y, 0.078], [0.036, 0.04, 0.016], BRASS, [0, 0.4, 0]),
+                ]),
+            ],
+            foot: [
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [-0.075, -0.43, 0], size: [0.04, 0.062] },
+                            { at: [0.03, -0.415, 0], size: [0.052, 0.072] },
+                            { at: [0.12, -0.43, 0], size: [0.04, 0.074] },
+                            { at: [0.18, -0.44, 0], size: [0.026, 0.06] },
+                        ],
+                        { sides: 8, start: 0.01, end: 0.012 },
+                    ),
+                    (_corner, normal) => paint.copy(main).multiplyScalar(0.95 + 0.25 * normal.y),
+                ),
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [0.115, -0.432, 0], size: [0.05, 0.08] },
+                            { at: [0.17, -0.438, 0], size: [0.038, 0.072] },
+                            { at: [0.205, -0.446, 0], size: [0.022, 0.05] },
+                        ],
+                        { sides: 8, start: 0, end: 0.008 },
+                    ),
+                    (_corner, normal) => paint.copy(trim).multiplyScalar(0.9 + 0.25 * normal.y),
+                ),
+                createSole(lead, -0.105, 0.215, 0.056, 0.086),
+                createSole(darken(lead, 0.7), -0.1, 0.21, 0.012, 0.09),
+            ],
+        },
+    };
+}

@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const ropeBelt = defineItem({
@@ -11,6 +12,7 @@ export const ropeBelt = defineItem({
     wornOn: 'waist',
     shape: ['###'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     wornModel: { name: 'ropeBelt', color: 0x9a8258 },
     icon:
         'M2 9 Q36 4 70 9 L70 14 Q36 9 2 14 Z M30 9 A6 6 0 1 0 42 9 A6 6 0 1 0 30 9 Z ' +

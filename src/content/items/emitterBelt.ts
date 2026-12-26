@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const emitterBelt = defineItem({
@@ -12,6 +13,7 @@ export const emitterBelt = defineItem({
     wornOn: 'waist',
     shape: ['###'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     wornModel: { name: 'emitterBelt', color: 0x26262a, trim: 0x6a6e74 },
     icon:
         'M2 9 L70 9 L70 15 L2 15 Z M27 4 L45 4 L45 20 L27 20 Z ' +

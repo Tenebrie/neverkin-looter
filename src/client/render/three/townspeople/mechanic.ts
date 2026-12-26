@@ -20,8 +20,8 @@ export const mechanic: Townsperson = {
             head: [
                 createHairCap(color(0x3a2a22), { low: -0.07 }),
                 createBeard(color(0x3a2a22), 0.03),
-                ...createGoggles(color(0x8a6a3a), color(0x7ab0a4)),
             ],
+            crest: [...createGoggles(color(0x8a6a3a), color(0x7ab0a4))],
         },
         clothes: [
             getGarment('waders', 0xa3602f, 0x4a3a30),

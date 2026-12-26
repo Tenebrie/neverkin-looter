@@ -20,7 +20,7 @@ import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { profiler } from '../../profiler/profiler.ts';
 import { tunable } from '../../tuning.ts';
-import type { BuiltWorn } from './wornModels.ts';
+import type { BuiltWorn } from './builtWorn.ts';
 import { dressActor, getWornKey } from './wornModels.ts';
 
 const cameraDistance = tunable('camera.distance', 23.854, {

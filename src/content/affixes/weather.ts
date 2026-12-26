@@ -16,7 +16,10 @@ const proof = (name: string, type: DamageType) =>
             feet: 'any',
             hooves: 'any',
         },
-        tiers: [{ level: 1, min: 15, max: 25 }],
+        tiers: [
+            { level: 1, min: 15, max: 25 },
+            { level: 6, min: 26, max: 35 },
+        ],
         stats: (value) => ({ [`${type}Resistance`]: value }),
     });
 
@@ -31,7 +34,10 @@ export const anatine = defineAffix({
     kind: 'prefix',
     family: 'weather',
     rollsOn: { torso: 'any', legs: 'any' },
-    tiers: [{ level: 1, min: 4, max: 6 }],
+    tiers: [
+        { level: 1, min: 4, max: 6 },
+        { level: 6, min: 7, max: 9 },
+    ],
     stats: (value) => ({
         staticResistance: value,
         fireResistance: value,

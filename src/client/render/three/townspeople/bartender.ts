@@ -72,7 +72,6 @@ export const bartender: Townsperson = {
         hair: {
             head: [
                 createHairCap(PEARL, { low: -0.09 }),
-                createWhelk(PEARL),
                 ...createFins(),
                 // Lipstick, on a small smile.
                 ...[-1, 1].map((side) =>
@@ -86,6 +85,7 @@ export const bartender: Townsperson = {
                 createBlock([0.153, 0.062, 0.058], [0.016, 0.014, 0.06], PEARL, [0.2, 0, 0]),
                 createBlock([0.153, 0.072, -0.058], [0.016, 0.014, 0.06], PEARL, [0.12, 0, 0]),
             ],
+            crest: [createWhelk(PEARL)],
             // Pearls, from when there were oysters.
             chest: [
                 createBand(0.572, 0.022, [0.078, 0.078, 0.082], PEARL),

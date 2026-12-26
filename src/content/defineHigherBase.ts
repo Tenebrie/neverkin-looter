@@ -2,15 +2,15 @@ import type { ItemDef, StatLine, StatName } from '../sim/api.ts';
 import { FLAT_STATS, getPowerFactor } from '../sim/api.ts';
 import type { BaseItemDef } from './defineItem.ts';
 
-// A weapon has one base for each stretch of item levels. What a base gives is the same at every level it
+// Weapons and clothes have one base for each stretch of item levels. What a base gives is the same at every level it
 // drops at, so that players don't have to look for the same thing one level higher all the time.
 
 // They are the only steps up in attack damage and spell power, which no affix gives, as anything without
 // them would be worthless then. So a player's power goes up in leaps, at the level where a new base begins.
 
-/** The levels of the first base of a weapon. The second takes over after them. */
+/** The levels of the first bases. The second ones take over after them. */
 export const FIRST_LEVELS = { from: 1, to: 5 } as const;
-const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
+export const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
 
 /**
  * How much more attack damage and spell power a base gives than the first one. Half of what a player starts
@@ -25,6 +25,9 @@ const isAmount = (name: StatName) => FLAT_STATS.has(name) && name !== 'barrierSo
 
 /** What each higher base was made from. Only for tools: in play, a base is a base. */
 const lowerBases = new WeakMap<object, object>();
+
+/** Remembers which one a higher base was worked out from. */
+export const setLowerBase = (def: object, lower: object): void => void lowerBases.set(def, lower);
 
 /** The definition that a higher base was worked out from, or undefined for any other item. */
 export const getLowerBase = (def: object): object | undefined => lowerBases.get(def);
@@ -77,6 +80,6 @@ export function defineHigherBase<Lower extends BaseItemDef>(lower: Lower, look: 
         dropLevels: HIGHER_LEVELS,
         ...growBase(lower, HIGHER_LEVELS.from),
     };
-    lowerBases.set(higher, lower);
+    setLowerBase(higher, lower);
     return higher;
 }

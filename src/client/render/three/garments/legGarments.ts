@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { createLoft, paintShape } from '../loftShapes.ts';
 import type { Cover, Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
 import {
@@ -9,6 +10,8 @@ import {
     darken,
     IRON,
     paintPlain,
+    SQUARE,
+    scatterStars,
 } from './garmentShapes.ts';
 
 const paint = new THREE.Color();
@@ -101,6 +104,128 @@ export function createPaddedTrousers(dyes: Dyes): Garment {
     };
 }
 
+/** Of a uniform: straight down to the boots, with a stripe along the outside of each leg. */
+export function createStripedTrousers({ main, trim }: Dyes): Garment {
+    /** On top of the wool, by height and how far out it is. */
+    const createStripe = (rows: readonly (readonly [y: number, z: number])[]) =>
+        paintShape(
+            createLoft(
+                rows.map(([y, z]) => ({ at: [0.006, y, z], size: [0.018, 0.008] })),
+                { up: [1, 0, 0], angles: SQUARE, start: 0, end: 0 },
+            ),
+            paintPlain(trim),
+        );
+    return {
+        slot: 'legs',
+        cover: {
+            hips: (_corner, _normal, middle) => (middle.y < 0.17 ? paint.copy(main) : undefined),
+            thigh: () => paint.copy(main),
+            shin: () => paint.copy(main),
+        },
+        add: {
+            thigh: [
+                createTube(
+                    [
+                        [0.02, 0, 0.097, 0.105, 0.09],
+                        [-0.17, 0.002, 0.087, 0.086, 0.081],
+                        [-0.44, 0.003, 0.068, 0.066, 0.064],
+                    ],
+                    8,
+                    paintPlain(main),
+                    { start: 0.02, end: 0.03 },
+                ),
+                createStripe([
+                    [0.01, 0.091],
+                    [-0.17, 0.082],
+                    [-0.44, 0.065],
+                ]),
+            ],
+            shin: [
+                createTube(
+                    [
+                        // As many sides as a leg has, and always inside of a boot.
+                        [0.02, 0.002, 0.062, 0.062, 0.06],
+                        [-0.12, -0.004, 0.053, 0.067, 0.057],
+                        [-0.22, -0.002, 0.045, 0.057, 0.047],
+                        [-0.33, 0, 0.039, 0.044, 0.039],
+                        [-0.42, 0, 0.039, 0.042, 0.038],
+                    ],
+                    7,
+                    paintPlain(main),
+                    { start: 0.02, end: 0 },
+                ),
+                createStripe([
+                    [0.02, 0.057],
+                    [-0.12, 0.054],
+                    [-0.22, 0.042],
+                    [-0.33, 0.033],
+                    [-0.42, 0.033],
+                ]),
+            ],
+        },
+    };
+}
+
+/** For riding: wide over the thighs, and tight from the knee down, with leather where they touch a saddle. */
+export function createJodhpurs({ main, trim }: Dyes): Garment {
+    const seam = darken(main, 0.72);
+    /** Leather on the inside of the leg. */
+    const paintPatched: Cover = (_corner, normal) =>
+        paint.copy(normal.z < -0.5 ? trim : main).multiplyScalar(1 - 0.25 * Math.max(0, -normal.y));
+    const paintAll = (corner: THREE.Vector3, normal: THREE.Vector3, middle: THREE.Vector3) =>
+        paintPatched(corner, normal, middle) ?? main;
+    return {
+        slot: 'legs',
+        cover: {
+            hips: (_corner, _normal, middle) => (middle.y < 0.17 ? paint.copy(main) : undefined),
+            thigh: () => paint.copy(main),
+            shin: () => paint.copy(main),
+        },
+        add: {
+            thigh: [
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [0, 0.03, 0.004], size: [0.096, 0.09], below: 0.106 },
+                            { at: [0, -0.07, 0.032], size: [0.112, 0.116], below: 0.126 },
+                            { at: [0, -0.17, 0.04], size: [0.112, 0.122], below: 0.124 },
+                            { at: [0, -0.28, 0.018], size: [0.089, 0.09], below: 0.091 },
+                            { at: [0.003, -0.38, 0.002], size: [0.067, 0.063], below: 0.063 },
+                            { at: [0.003, -0.44, 0], size: [0.062, 0.058], below: 0.058 },
+                        ],
+                        { up: [1, 0, 0], sides: 8, start: 0.02, end: 0.03 },
+                    ),
+                    paintAll,
+                ),
+            ],
+            shin: [
+                createTube(
+                    [
+                        [0.02, 0.002, 0.057, 0.057, 0.055],
+                        [-0.1, -0.004, 0.051, 0.066, 0.055],
+                        [-0.16, -0.006, 0.048, 0.066, 0.054],
+                        [-0.24, -0.002, 0.044, 0.054, 0.047],
+                        [-0.33, 0, 0.04, 0.044, 0.04],
+                        [-0.42, 0, 0.04, 0.042, 0.038],
+                    ],
+                    7,
+                    (corner, normal, middle) =>
+                        middle.y > -0.14 ? paintAll(corner, normal, middle) : paint.copy(main),
+                    { start: 0.02, end: 0 },
+                ),
+                createTube(
+                    [
+                        [-0.024, 0, 0.067, 0.073, 0.066],
+                        [-0.052, 0, 0.065, 0.074, 0.066],
+                    ],
+                    7,
+                    paintPlain(seam),
+                ),
+            ],
+        },
+    };
+}
+
 /** Rubber up to the chest, held up by braces, wide around the legs. */
 export function createWaders({ main, trim }: Dyes): Garment {
     const rubber = paintPlain(main);
@@ -178,6 +303,29 @@ export const createHitchedSkirt = ({ main, trim }: Dyes): Garment => ({
                 const fold = column % 3 === 0 ? 0.88 : 1;
                 return paint.copy(row > 3 ? trim : main).multiplyScalar(isInside ? 0.5 : fold);
             },
+        },
+    ],
+});
+
+/** Where a star skirt is open: ahead of the right leg, in radians from straight ahead, and how far to either side. */
+const SLIT = { at: 0.95, half: 0.2 };
+
+/** Long and flowing, open at one side, a night sky whose stars gather above a gilded hem. */
+export const createStarSkirt = ({ main, trim }: Dyes): Garment => ({
+    slot: 'legs',
+    cloth: [
+        {
+            ...{ from: SLIT.at + SLIT.half, to: SLIT.at - SLIT.half + Math.PI * 2, columns: 21 },
+            rows: createSkirtRows(0.78, 0.21),
+            // Its corners at the slit are cut round, and it is a little longer behind.
+            hem: (around) =>
+                -0.16 * Math.max(0, Math.cos(around - SLIT.at)) ** 6 - 0.03 * Math.cos(around),
+            stiffness: 0.8,
+            paint(column, row, isInside) {
+                const fold = column % 2 === 0 ? 1.12 : 0.8;
+                return paint.copy(row === 5 ? trim : main).multiplyScalar(isInside ? 0.5 : fold);
+            },
+            stars: scatterStars(20, 5),
         },
     ],
 });

@@ -248,11 +248,15 @@ const createDryadOf =
         const back = new THREE.Group();
         back.position.copy(DEER_BACK);
         deer.add(back);
-        add(head, shapes.head);
+        // Without her antlers, which come through any hat.
+        const face = new THREE.Group();
+        head.add(face);
+        add(face, shapes.head);
+        if (shapes.antlers) add(head, shapes.antlers);
         // It swings from the back of her head: swept back when she runs, and hanging when she stands.
         const hair = new THREE.Group();
         hair.position.set(...HAIR_ROOT);
-        head.add(hair);
+        face.add(hair);
         add(hair, shapes.hair);
 
         const createLimb = (part: 'upperArm' | 'lowerArm') => {
@@ -367,7 +371,8 @@ const createDryadOf =
         };
         const alongLegs = legs.flatMap(() => LEG_POINTS.map(() => new THREE.Vector3()));
         const wear = (garments: readonly Garment[]) => {
-            for (const mesh of [...extras, ...cloths.map((cloth) => cloth.mesh)]) {
+            for (const cloth of cloths) cloth.remove();
+            for (const mesh of extras) {
                 mesh.removeFromParent();
                 mesh.geometry.dispose();
             }
@@ -452,6 +457,7 @@ const createDryadOf =
             body,
             materials: [painted],
             anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
+            headParts: { all: face },
             getSweep: () => hands.mover.getSweep(),
             getFeetDown: () => treads.down,
             hold: hands.hold,

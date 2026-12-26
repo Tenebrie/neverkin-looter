@@ -4,9 +4,13 @@ import {
     createBaskets,
     createCableSaddle,
     createCaparison,
+    createStarCaparison,
     createPanniers,
     createPortableBar,
     createRidingSaddle,
+    createSignalSaddle,
+    createTankSaddle,
+    createWeatherSaddle,
 } from './beastGarments.ts';
 import {
     createHoofCovers,
@@ -21,14 +25,17 @@ import {
     createDeckBelt,
     createEmitterBelt,
     createFlaskBelt,
+    createLanternBelt,
     createPouchBelt,
     createRopeBelt,
+    createWeightBelt,
 } from './beltGarments.ts';
 import {
     createClimbingBoots,
     createClogs,
     createHeels,
     createLacedBoots,
+    createLeadBoots,
     createRubberBoots,
     createRunners,
     createShoes,
@@ -38,6 +45,7 @@ import {
 import type { Dyes } from './garmentShapes.ts';
 import { color, darken } from './garmentShapes.ts';
 import {
+    createDivingGloves,
     createFingerlessGloves,
     createGauntlets,
     createLongGloves,
@@ -48,13 +56,22 @@ import {
 } from './handGarments.ts';
 import {
     createHitchedSkirt,
+    createJodhpurs,
     createKneeSkirt,
     createPaddedTrousers,
     createPatchworkSkirt,
     createSplitSkirt,
+    createStarSkirt,
+    createStripedTrousers,
     createTrousers,
     createWaders,
 } from './legGarments.ts';
+import {
+    createDivingSuit,
+    createFlightJacket,
+    createStarMantle,
+    createUniformCoat,
+} from './laterTorsoGarments.ts';
 import {
     createApron,
     createCapedBodice,
@@ -119,6 +136,21 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     ridingSaddle: createRidingSaddle,
     barding: createBarding,
     caparison: createCaparison,
+    starCaparison: createStarCaparison,
+    divingGloves: createDivingGloves,
+    uniformCoat: createUniformCoat,
+    starMantle: createStarMantle,
+    divingSuit: createDivingSuit,
+    flightJacket: createFlightJacket,
+    stripedTrousers: createStripedTrousers,
+    starSkirt: createStarSkirt,
+    jodhpurs: createJodhpurs,
+    lanternBelt: createLanternBelt,
+    weightBelt: createWeightBelt,
+    leadBoots: createLeadBoots,
+    signalSaddle: createSignalSaddle,
+    tankSaddle: createTankSaddle,
+    weatherSaddle: createWeatherSaddle,
 };
 
 export const GARMENT_NAMES = Object.keys(GARMENTS) as GarmentName[];

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import {
     defineAffix,
+    findTier,
     getAffixDef,
     getRarity,
     getRollRange,
@@ -108,6 +109,23 @@ it('levels all other affixes with the chosen one, and leaves alone what always r
             expect(levelled.affixes?.find((one) => one.id === id)?.value).toBe(value);
             // Once is enough.
             expect(use('spiritLevel', levelled, id)).toBeUndefined();
+        }
+    }
+});
+
+it('takes every affix that grows to its best tier, one tier at a time', () => {
+    for (let seed = 0; seed < 50; seed++) {
+        const rolled = rollItem(content, 'quiltedVest', 10, 'legendary', createRng(seed));
+        for (const { id } of rolled.affixes ?? []) {
+            const def = getAffixDef(content, id);
+            let item: Item = { id: 1, ...rolled };
+            const rankOf = ({ affixes = [] }: Item) =>
+                findTier(def, 10, affixes.find((one) => one.id === id)?.value ?? 0)?.rank ?? 0;
+            for (let rank = rankOf(item); rank > 1; rank--) {
+                item = use('liftButton', item, id, seed) ?? item;
+                expect(rankOf(item), id).toBe(rank - 1);
+            }
+            expect(use('liftButton', item, id), id).toBeUndefined();
         }
     }
 });

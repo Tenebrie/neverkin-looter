@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const patchworkSkirt = defineItem({
@@ -5,6 +6,7 @@ export const patchworkSkirt = defineItem({
     wornOn: 'legs',
     shape: ['##', '##', '##'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     wornModel: { name: 'patchworkSkirt', color: 0x50607a, trim: 0x9a7358 },
     icon:
         'M12 4 L36 4 L38 10 L46 44 Q24 48 2 44 L10 10 Z M11 9 L37 9 L37 11 L11 11 Z ' +

@@ -195,7 +195,32 @@ export type GarmentName =
     | 'cableSaddle'
     | 'ridingSaddle'
     | 'barding'
-    | 'caparison';
+    | 'caparison'
+    | 'starCaparison'
+    | 'divingGloves'
+    | 'uniformCoat'
+    | 'starMantle'
+    | 'divingSuit'
+    | 'flightJacket'
+    | 'stripedTrousers'
+    | 'starSkirt'
+    | 'jodhpurs'
+    | 'lanternBelt'
+    | 'weightBelt'
+    | 'leadBoots'
+    | 'signalSaddle'
+    | 'tankSaddle'
+    | 'weatherSaddle';
+
+/** What goes on a head. */
+export type HatName =
+    | 'pointedHat'
+    | 'headband'
+    | 'crown'
+    | 'peakedCap'
+    | 'orrery'
+    | 'divingHelmet'
+    | 'aviatorGoggles';
 
 /** Weapons that can be seen in the hands of whoever holds them. */
 export const WEAPON_NAMES = [
@@ -223,7 +248,7 @@ export type WeaponName = (typeof WEAPON_NAMES)[number];
  * wear it shows nothing.
  */
 export interface WornModel extends Model {
-    name: 'pointedHat' | 'headband' | 'crown' | 'saddlebags' | GarmentName | WeaponName;
+    name: HatName | 'saddlebags' | GarmentName | WeaponName;
     /** For hems, cuffs and patches. A darker `color` unless told. */
     trim?: number;
 }

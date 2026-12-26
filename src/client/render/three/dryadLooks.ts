@@ -63,8 +63,10 @@ interface AnyLook {
 }
 
 interface PersonLook extends AnyLook {
-    /** What grows on the head: antlers, a cap of leaves, a beard. From the middle of the head, painted. */
+    /** What grows close to the head: a cap of leaves, a beard. From the middle of the head, painted. */
     crown: (foliage: Foliage) => THREE.BufferGeometry[];
+    /** The same for what no hat can hide, with whatever blooms on it. */
+    antlers: (foliage: Foliage) => THREE.BufferGeometry[];
     beast?: undefined;
 }
 
@@ -197,9 +199,9 @@ function createLeaf(
 /** Twig antlers, and long locks of leaves swept back. */
 export const HER_LOOK: DryadLook = {
     build: { size: 1, shoulders: 1, waist: 1, hips: 1, belly: 1 },
-    crown: (foliage) => [
-        createCap(foliage),
-        ...[-1, 1].map((side) =>
+    crown: (foliage) => [createCap(foliage)],
+    antlers: (foliage) =>
+        [-1, 1].map((side) =>
             placeShape(
                 mergeShapes(
                     createBranches(
@@ -236,7 +238,6 @@ export const HER_LOOK: DryadLook = {
                 [side * 0.45, 0, 0.25],
             ),
         ),
-    ],
     hair: (foliage) => [
         createLocks(
             [
@@ -254,8 +255,8 @@ export const HER_LOOK: DryadLook = {
 /** The wide antlers of a stag, a short mane, and a beard of leaves that comes to a point. */
 export const HIS_LOOK: DryadLook = {
     build: { size: 1, shoulders: 1.2, waist: 1.08, hips: 1, belly: 0.98 },
-    crown(foliage) {
-        const antlers = [-1, 1].flatMap((side) =>
+    antlers: (foliage) =>
+        [-1, 1].flatMap((side) =>
             createBranches(
                 (
                     [
@@ -299,7 +300,8 @@ export const HIS_LOOK: DryadLook = {
                 ]),
                 foliage,
             ),
-        );
+        ),
+    crown(foliage) {
         // In rows, each over the one behind it, close to the head and lifting at the points.
         const mane = (
             [
@@ -349,7 +351,7 @@ export const HIS_LOOK: DryadLook = {
                 0.9,
             ),
         );
-        return [createCap(foliage), ...antlers, ...mane, ...beard, ...lip];
+        return [createCap(foliage), ...mane, ...beard, ...lip];
     },
     hair: (foliage) => [
         createLocks(
@@ -392,7 +394,7 @@ function createBlossom(at: Three, out: Three, size: number, { cream, tip }: Foli
 /** Antlers that grew towards each other until they were a wreath, in bloom, over a bell of broad leaves. */
 export const THEIR_LOOK: DryadLook = {
     build: { size: 1, shoulders: 1.05, waist: 0.98, hips: 1, belly: 0.94 },
-    crown(foliage) {
+    antlers(foliage) {
         const place = ([x, y, z]: Three, side: number) => [x - 0.03, y + 0.15, side * z] as const;
         const antlers = [-1, 1].flatMap((side) =>
             createBranches(
@@ -445,18 +447,15 @@ export const THEIR_LOOK: DryadLook = {
                     : createBlossom(place(at, side), [x, y, side * z], size, foliage),
             ),
         );
-        // Two more behind an ear.
+        return [...antlers, ...blossoms];
+    },
+    crown(foliage) {
+        // Blossoms behind an ear, fallen from the wreath.
         const fallen = [
             createBlossom([-0.05, 0.075, 0.205], [-0.1, 0.5, 1], 0.045, foliage),
             createBlossom([-0.12, 0.03, 0.205], [-0.4, 0.3, 1], 0.034, foliage),
         ].flat();
-        return [
-            createCap(foliage),
-            ...antlers,
-            ...blossoms,
-            ...fallen,
-            ...createBell(foliage, false),
-        ];
+        return [createCap(foliage), ...fallen, ...createBell(foliage, false)];
     },
     hair: (foliage) =>
         // It is laid out as it hangs, and turned back to where it swings from.

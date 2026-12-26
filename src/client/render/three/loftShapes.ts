@@ -269,6 +269,23 @@ export function mergeShapes(shapes: readonly THREE.BufferGeometry[]): THREE.Buff
     return merged;
 }
 
+/** Turns what is made for the right side into its counterpart for the left one, in place. */
+export function mirrorShape(shape: THREE.BufferGeometry): THREE.BufferGeometry {
+    for (const [name, one] of Object.entries(shape.attributes)) {
+        const isWay = name === 'position' || name === 'normal';
+        const { array, itemSize } = one as THREE.BufferAttribute;
+        if (isWay) for (let index = 2; index < array.length; index += 3) array[index]! *= -1;
+        // The other way around, or else its faces would look inwards.
+        for (let face = 0; face < array.length; face += itemSize * 3) {
+            const [second, third] = [face + itemSize, face + itemSize * 2];
+            const kept = array.slice(second, third);
+            array.copyWithin(second, third, third + itemSize);
+            array.set(kept, third);
+        }
+    }
+    return shape;
+}
+
 /** A colour, less saturated and darker, in the way the eye sees it. */
 export function mute(hex: number, saturation: number, lightness: number): THREE.Color {
     const hsl = { h: 0, s: 0, l: 0 };

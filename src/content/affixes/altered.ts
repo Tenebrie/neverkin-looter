@@ -41,20 +41,20 @@ const worried = {
     },
 } as const satisfies AffixFamily;
 
-// A slot asks for one of several tags, never for two at once. So these name the kinds of weapon for
-// spells that take one hand and two.
 export const worriedOneHanded = defineAffix({
     ...worried,
-    rollsOn: { hands: 'any', weapon: ['tarotDeck'] },
+    rollsOn: { hands: 'any' },
     tiers: [
         { level: 1, min: 2, max: 4 },
         { level: 6, min: 5, max: 6 },
     ],
 });
 
+// A slot asks for one of several tags, never for two at once. So this names the kinds of weapon for
+// spells, all of which take two hands.
 export const worriedTwoHanded = defineAffix({
     ...worried,
-    rollsOn: { weapon: ['staff'] },
+    rollsOn: { weapon: ['staff', 'tarotDeck'] },
     tiers: [
         { level: 1, min: 4, max: 8 },
         { level: 6, min: 9, max: 12 },

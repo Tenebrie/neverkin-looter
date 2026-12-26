@@ -19,7 +19,10 @@ const sap = {
 export const resinous = defineAffix({
     ...sap,
     name: 'Resinous',
-    tiers: [{ level: 1, min: 10, max: 20 }],
+    tiers: [
+        { level: 1, min: 10, max: 20 },
+        { level: 6, min: 21, max: 30 },
+    ],
     stats: (value) => ({ resourceLimit: value }),
 });
 
@@ -27,6 +30,9 @@ export const resinous = defineAffix({
 export const sprouting = defineAffix({
     ...sap,
     name: 'Sprouting',
-    tiers: [{ level: 1, min: 2, max: 5 }],
+    tiers: [
+        { level: 1, min: 2, max: 5 },
+        { level: 6, min: 6, max: 8 },
+    ],
     stats: (value) => ({ resourceRecovery: value / 10 }),
 });

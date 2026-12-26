@@ -1,3 +1,4 @@
+import { FIRST_LEVELS } from '../defineHigherBase.ts';
 import { defineItem } from '../defineItem.ts';
 
 export const quiltedVest = defineItem({
@@ -11,6 +12,7 @@ export const quiltedVest = defineItem({
     wornOn: 'torso',
     shape: ['##', '##', '##'],
     drop: 1,
+    dropLevels: FIRST_LEVELS,
     wornModel: { name: 'vest', color: 0x7f4636, trim: 0x5b6472 },
     icon:
         'M12 4 L20 4 Q24 12 28 4 L36 4 L46 14 L42 26 L38 22 L40 68 L8 68 L10 22 L6 26 L2 14 Z ' +

@@ -10,6 +10,8 @@ export const tarotDeck = defineItem({
         size: 512,
     },
     wornOn: 'weapon',
+    // One hand holds it, and the other one deals.
+    fills: 2,
     shape: ['#', '#'],
     drop: 1,
     dropLevels: FIRST_LEVELS,

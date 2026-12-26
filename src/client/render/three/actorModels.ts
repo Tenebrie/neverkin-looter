@@ -15,6 +15,7 @@ import { createRat } from './ratModel.ts';
 import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { HeldWeapons } from './weaponHands.ts';
+import type { HeadParts } from './hatModels.ts';
 import type { Anchor } from './wornModels.ts';
 
 /** Where someone sits on another's back, in the world. */
@@ -32,6 +33,8 @@ export interface BuiltActor {
     materials: readonly THREE.MeshStandardNodeMaterial[];
     /** Where worn things go, on those that can wear them. They move along with the body. */
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
+    /** What hats can hide, on those whose heads don't fit into every hat. */
+    headParts?: HeadParts;
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
     /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
@@ -61,7 +64,16 @@ export interface BuiltActor {
 
 type Shape = Pick<
     BuiltActor,
-    'body' | 'materials' | 'sway' | 'sit' | 'wear' | 'hold' | 'getSweep' | 'getFeetDown' | 'anchors'
+    | 'body'
+    | 'materials'
+    | 'sway'
+    | 'sit'
+    | 'wear'
+    | 'hold'
+    | 'getSweep'
+    | 'getFeetDown'
+    | 'anchors'
+    | 'headParts'
 >;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
 export type CreateShape<Model extends ActorModel = ActorModel> = (

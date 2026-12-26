@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from '../cloth.ts';
 import { getDrapeHeight, layOnBack } from '../deerSurface.ts';
+import type { Ring } from '../loftShapes.ts';
 import { createBlade, createLoft, paintShape, ramp } from '../loftShapes.ts';
 import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
@@ -14,6 +15,7 @@ import {
     IRON,
     paintPlain,
     SQUARE,
+    scatterStars,
 } from './garmentShapes.ts';
 
 // For the back of a deer. The middle of the back is at 0, x runs along it, and the sides are 0.25 away.
@@ -208,24 +210,25 @@ const createGirth = (x: number, one: THREE.Color) =>
         paintPlain(one),
     );
 
+/** Leather or wool that hangs down at a side, by how far down, out and wide it is, all from the spine. */
+const createFlap = (
+    side: number,
+    rows: readonly (readonly [x: number, y: number, z: number, wide: number])[],
+    one: THREE.Color,
+    thick = 0.014,
+) =>
+    paintShape(
+        createLoft(
+            rows.map(([x, y, z, wide]) => ({ at: [x, y, side * z], size: [thick, wide] })),
+            { up: [0, 0.2, side], angles: FLAT, start: 0, end: 0 },
+        ),
+        paintPlain(one),
+    );
+
 /** A saddle to sit in, on a folded blanket: a deep seat, long flaps, and stirrups. */
 export function createRidingSaddle({ main, trim }: Dyes): Garment {
     const dark = darken(main, 0.58);
     const seam = main.clone().lerp(color(0xe8c89a), 0.35);
-    /** Leather or wool that hangs down at a side, by how far down, out and wide it is, all from the spine. */
-    const createFlap = (
-        side: number,
-        rows: readonly (readonly [x: number, y: number, z: number, wide: number])[],
-        one: THREE.Color,
-        thick = 0.014,
-    ) =>
-        paintShape(
-            createLoft(
-                rows.map(([x, y, z, wide]) => ({ at: [x, y, side * z], size: [thick, wide] })),
-                { up: [0, 0.2, side], angles: FLAT, start: 0, end: 0 },
-            ),
-            paintPlain(one),
-        );
     return {
         slot: 'back',
         add: {
@@ -334,7 +337,10 @@ function createDrape({
     /** How far out every other column stands at the hem, in metres, in folds that run down from the waist. */
     folds?: number;
     strip: { width: number; color: THREE.Color; shine?: THREE.Color };
-} & Pick<ClothSpec, 'columns' | 'stiffness' | 'paint'>): Pick<Garment, 'add' | 'shine' | 'cloth'> {
+} & Pick<ClothSpec, 'columns' | 'stiffness' | 'paint' | 'stars'>): Pick<
+    Garment,
+    'add' | 'shine' | 'cloth'
+> {
     /** Along the spine, on top of the cloth. */
     const createStrip = (width: number, thick: number, lift: number, one: THREE.Color) =>
         paintShape(
@@ -431,3 +437,337 @@ export const createCaparison = ({ main, trim }: Dyes): Garment => ({
                 .multiplyScalar(isInside ? 0.45 : column % 2 ? 0.82 : 1.05),
     }),
 });
+
+/** The same cut in a night sky, whose stars gather above a gilded hem. */
+export const createStarCaparison = ({ main, trim }: Dyes): Garment => ({
+    slot: 'back',
+    ...createDrape({
+        ...{ hem: { front: 1.05, back: 0.69 }, folds: 0.06, columns: 32, stiffness: 1.1 },
+        strip: { width: 0.05, color: trim },
+        paint: (column, row, isInside) =>
+            paint
+                .copy(row === 6 ? trim : main)
+                .multiplyScalar(isInside ? 0.45 : column % 2 ? 0.8 : 1.1),
+        stars: scatterStars(32, 6),
+    }),
+});
+
+/**
+ * A low saddle that things are fixed to, with an edge of metal or thread. Nobody sits on it. `thick` is how much
+ * further out it lies than on a plain pad, in metres.
+ */
+const createPackSaddle = (leather: THREE.Color, edge: THREE.Color, thick = 0) => {
+    const dark = darken(leather, 0.7);
+    return [
+        createGirth(0.02, darken(leather, 0.55)),
+        paintShape(
+            createLoft(
+                [
+                    { at: [-0.22, 0.15, 0], size: [0.024, 0.1], below: 0.09 },
+                    { at: [-0.17, 0.115, 0], size: [0.026, 0.15], below: 0.08 },
+                    { at: [-0.05, 0.085, 0], size: [0.028, 0.165], below: 0.07 },
+                    { at: [0.08, 0.095, 0], size: [0.028, 0.14], below: 0.07 },
+                    { at: [0.16, 0.14, 0], size: [0.024, 0.085], below: 0.09 },
+                ],
+                { sides: 10, start: 0.012, end: 0.012 },
+            ),
+            paintPlain(leather, 0.45),
+        ),
+        ...SIDES.flatMap((side) => [
+            createFlap(
+                side,
+                [
+                    [-0.01, 0.075 + thick, 0.13, 0.19],
+                    [-0.01, 0.02, 0.268 + thick, 0.19],
+                    [0, -0.09, 0.303 + thick, 0.175],
+                    [0.005, -0.18, 0.309 + thick, 0.14],
+                ],
+                edge,
+            ),
+            createFlap(
+                side,
+                [
+                    [-0.01, 0.085 + thick, 0.13, 0.172],
+                    [-0.01, 0.028, 0.278 + thick, 0.172],
+                    [0, -0.09, 0.314 + thick, 0.157],
+                    [0.005, -0.163, 0.32 + thick, 0.122],
+                ],
+                dark,
+            ),
+        ]),
+    ];
+};
+
+/** What the flags say, as they are flown from ships: a colour each, or two. */
+const SIGNALS = [
+    [0xa5443a, 0xa5443a],
+    [0xcfc6b0, 0x3d668c],
+    [0xc79a42, 0xc79a42],
+    [0x3d668c, 0xcfc6b0],
+    [0xc79a42, 0xa5443a],
+].map((pair) => pair.map(color));
+
+/** On a pad with piping, with a line of signal flags along each side. */
+export function createSignalSaddle({ main, trim }: Dyes): Garment {
+    const [piping, leather, cord] = [color(0xc9bfa6), color(0x4a3022), color(0x8d8064)];
+    /** How low the line hangs, from one end at -1 to the other at 1. */
+    const sag = (along: number) => -0.075 - 0.035 * (1 - along ** 2);
+    const createLine = (side: number) =>
+        paintShape(
+            createLoft(
+                [-1, -0.5, 0, 0.5, 1].map((along) => ({
+                    at: [along * 0.27, sag(along), side * 0.345] as const,
+                    size: [0.007, 0.007] as const,
+                })),
+                { sides: 4, start: 0, end: 0 },
+            ),
+            paintPlain(cord),
+        );
+    /** Square, and swung out a little at the bottom, each by its own. */
+    const createFlag = (side: number, index: number) => {
+        const x = (index - 2) * 0.104;
+        const out = 0.016 + 0.014 * ((index * 2) % 3);
+        const top = sag(x / 0.27);
+        const [upper = trim, lower = trim] = SIGNALS[(index + (side > 0 ? 0 : 2)) % 5] ?? [];
+        const half = (from: number, to: number, one: THREE.Color) =>
+            createFlap(
+                side,
+                [from, to].map((down) => [
+                    x + 0.006 * (index % 2 ? 1 : -1) * down,
+                    top - down * 0.115,
+                    0.347 + out * down,
+                    0.046,
+                ]),
+                one,
+                0.012,
+            );
+        return [half(0, 0.5, upper), half(0.5, 1, lower)];
+    };
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(main, 0.6),
+                ...createPackSaddle(leather, trim, 0.01),
+                ...SIDES.flatMap((side) => [
+                    // The pad hangs down behind the flags.
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.05, 0.17, 0.285],
+                            [0, 0.008, 0.266, 0.31],
+                            [0, -0.12, 0.292, 0.31],
+                            [0, -0.285, 0.296, 0.3],
+                        ],
+                        piping,
+                    ),
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.058, 0.17, 0.27],
+                            [0, 0.012, 0.274, 0.295],
+                            [0, -0.12, 0.3, 0.295],
+                            [0, -0.268, 0.304, 0.285],
+                        ],
+                        main,
+                    ),
+                    createLine(side),
+                    ...[0, 1, 2, 3, 4].flatMap((index) => createFlag(side, index)),
+                    // What the line is tied to.
+                    ...[-1, 1].map((end) =>
+                        createBlock([end * 0.272, -0.07, side * 0.327], [0.03, 0.03, 0.06], trim),
+                    ),
+                ]),
+            ],
+        },
+    };
+}
+
+/** Air for a dive: a tank of copper along each side, and a hose that arches from one to the other. */
+export function createTankSaddle({ main, trim }: Dyes): Garment {
+    const [strap, ribs] = [darken(main, 0.75), darken(main, 1.5)];
+    const TANK = { y: -0.1, z: 0.355, radius: 0.105 };
+    /** Along the hose, from the valve at one side to the one at the other. */
+    const hose = Array.from({ length: 27 }, (_, index): Ring => {
+        const thick = index % 2 ? 0.036 : 0.026;
+        const around = (index / 26) * Math.PI;
+        return {
+            at: [-0.17, 0.08 + 0.23 * Math.sin(around), -Math.cos(around) * TANK.z],
+            size: [thick, thick],
+        };
+    });
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(main, 0.56),
+                createGirth(0.14, strap),
+                createGirth(-0.14, strap),
+                paintShape(
+                    createLoft(hose, { up: [1, 0, 0], sides: 7, start: 0, end: 0 }),
+                    (_corner, normal) => paint.copy(ribs).multiplyScalar(0.8 + 0.35 * normal.y),
+                ),
+                ...SIDES.flatMap((side) => [
+                    // Round at both ends, and riveted together in the middle.
+                    paintShape(
+                        createLoft(
+                            [
+                                [-0.35, 0.05],
+                                [-0.32, 0.085],
+                                [-0.26, TANK.radius],
+                                [0.22, TANK.radius],
+                                [0.28, 0.085],
+                                [0.31, 0.05],
+                            ].map(([x = 0, wide = 0]) => ({
+                                at: [x, TANK.y, side * TANK.z] as const,
+                                size: [wide, wide] as const,
+                            })),
+                            { sides: 10, start: 0.012, end: 0.012 },
+                        ),
+                        paintPlain(trim, 0.4),
+                    ),
+                    ...[-0.14, 0.14].map((x) =>
+                        paintShape(
+                            createLoft(
+                                [-0.022, 0.022].map((along) => ({
+                                    at: [x + along, TANK.y, side * TANK.z] as const,
+                                    size: [TANK.radius + 0.009, TANK.radius + 0.009] as const,
+                                })),
+                                { sides: 10, start: 0, end: 0 },
+                            ),
+                            paintPlain(strap),
+                        ),
+                    ),
+                    // The valve, with a wheel to close it.
+                    createTube(
+                        [
+                            [-0.01, 0, 0.044, 0.044, 0.044],
+                            [0.03, 0, 0.044, 0.044, 0.044],
+                            [0.04, 0, 0.034, 0.034, 0.034],
+                            [0.085, 0, 0.034, 0.034, 0.034],
+                        ],
+                        8,
+                        paintPlain(BRASS),
+                    ).translate(-0.17, 0, side * TANK.z),
+                    createBlock([-0.235, 0.055, side * TANK.z], [0.09, 0.02, 0.02], BRASS),
+                    createTube(
+                        [
+                            [-0.009, 0, 0.042, 0.042, 0.042],
+                            [0.009, 0, 0.042, 0.042, 0.042],
+                        ],
+                        8,
+                        paintPlain(darken(BRASS, 0.8)),
+                    )
+                        .rotateZ(Math.PI / 2)
+                        .translate(-0.285, 0.055, side * TANK.z),
+                ]),
+            ],
+        },
+    };
+}
+
+/** On sheepskin, with a weather station behind: a vane, and a wheel of cups that catches the wind. */
+export function createWeatherSaddle({ main, trim }: Dyes): Garment {
+    const [fleece, iron] = [color(0xcdbfa2), darken(trim, 0.62)];
+    /** Where the pole stands, and how high the wheel and the vane are on it. */
+    const POLE = { x: -0.205, wheel: 0.43, vane: 0.6 };
+    const cups = [0.5, 0.5 + (Math.PI * 2) / 3, 0.5 + (Math.PI * 4) / 3].flatMap((around) => {
+        const [x, z] = [Math.cos(around), Math.sin(around)];
+        const at = [POLE.x + x * 0.125, POLE.wheel, z * 0.125] as const;
+        return [
+            createBlock([POLE.x + x * 0.06, POLE.wheel, z * 0.06], [0.12, 0.014, 0.014], iron, [
+                0,
+                -around,
+                0,
+            ]),
+            // Half a ball, open to where it turns away from.
+            paintShape(
+                createLoft(
+                    [
+                        [-0.004, 0.047],
+                        [0.018, 0.042],
+                        [0.036, 0.026],
+                    ].map(([along = 0, wide = 0]) => ({
+                        at: [at[0] - z * along, at[1], at[2] + x * along] as const,
+                        size: [wide, wide] as const,
+                    })),
+                    { sides: 8, start: -0.026, end: 0.007 },
+                ),
+                (_corner, normal) =>
+                    paint.copy(trim).multiplyScalar(normal.x * -z + normal.z * x < -0.3 ? 0.45 : 1),
+            ),
+        ];
+    });
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(fleece, 0.6),
+                ...createPackSaddle(main, darken(main, 1.5), 0.022),
+                ...SIDES.map((side) =>
+                    // Thick, and cut in the shape of a skin.
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.056, 0.17, 0.27],
+                            [0, 0.018, 0.268, 0.3],
+                            [0, -0.1, 0.29, 0.32],
+                            [0, -0.21, 0.29, 0.3],
+                            [0.01, -0.27, 0.288, 0.22],
+                        ],
+                        fleece,
+                        0.03,
+                    ),
+                ),
+                createTube(
+                    [
+                        [0.12, 0, 0.045, 0.045, 0.045],
+                        [0.165, 0, 0.045, 0.045, 0.045],
+                        [0.185, 0, 0.024, 0.024, 0.024],
+                    ],
+                    8,
+                    paintPlain(trim),
+                ).translate(POLE.x, 0, 0),
+                createTube(
+                    [
+                        [0.17, 0, 0.013, 0.013, 0.013],
+                        [POLE.vane + 0.03, 0, 0.011, 0.011, 0.011],
+                    ],
+                    6,
+                    paintPlain(trim),
+                ).translate(POLE.x, 0, 0),
+                createTube(
+                    [
+                        [POLE.wheel - 0.02, 0, 0.026, 0.026, 0.026],
+                        [POLE.wheel + 0.02, 0, 0.026, 0.026, 0.026],
+                    ],
+                    6,
+                    paintPlain(iron),
+                ).translate(POLE.x, 0, 0),
+                ...cups,
+                // The arrow, which points ahead.
+                createBlock([POLE.x, POLE.vane, 0], [0.26, 0.016, 0.016], trim),
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [POLE.x + 0.11, POLE.vane, 0], size: [0.052, 0.012] },
+                            { at: [POLE.x + 0.115, POLE.vane, 0], size: [0.052, 0.012] },
+                        ],
+                        { sides: 4, start: 0, end: 0.09 },
+                    ),
+                    paintPlain(trim),
+                ),
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [POLE.x - 0.17, POLE.vane, 0], size: [0.075, 0.008] },
+                            { at: [POLE.x - 0.07, POLE.vane, 0], size: [0.03, 0.008] },
+                        ],
+                        { angles: SQUARE, start: 0, end: 0 },
+                    ),
+                    paintPlain(trim),
+                ),
+            ],
+        },
+    };
+}

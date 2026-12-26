@@ -37,12 +37,14 @@ export type PersonPart =
     | 'chest'
     /** From the middle of the head. */
     | 'head'
+    /** From the middle of the head: what a hat that sits close has no room for, such as a knot of hair or one's own hat. */
+    | 'crest'
     /** Hangs from the back of the head, and swings. */
     | 'hair'
     /** Along y, centred, from the shoulder or the elbow at -y. */
     | 'upperArm'
     | 'lowerArm'
-    /** From the hip or the knee, down. */
+    /** From the hip or the knee, down. Made for the right leg, and mirrored for the left one. */
     | 'thigh'
     | 'shin'
     /** What turns around the ankle, measured from the knee as well. */
@@ -274,6 +276,7 @@ const PARTS: readonly PersonPart[] = [
     'hips',
     'chest',
     'head',
+    'crest',
     'hair',
     'upperArm',
     'lowerArm',

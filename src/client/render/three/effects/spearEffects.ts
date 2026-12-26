@@ -156,10 +156,11 @@ export const createThorn =
             // It flares up as it charges, and settles above what it was.
             const flare = isCharged ? Math.max(0, 1 - (progress - edge) / 0.15) : 0;
             const [length, thick] = isCharged ? [1.3, 0.15 + 0.1 * flare] : [0.9, 0.09];
-            stage.spears.add([...at, length], [facing, 0, thick, 1.7], hot, isCharged ? hot : main);
+            stage.spears.add([...at, length], [facing, 0, thick, 1.7], hot, main);
             stage.glows.add(
-                [...at, isCharged ? 0.8 + 0.7 * flare : 0.45],
-                rgb(isCharged ? theme.hot : theme.main, 0.9),
+                [...at, isCharged ? 0.6 + 0.6 * flare : 0.45],
+                // In its own colour, as that says what it deals.
+                rgb(theme.main, isCharged ? 1.5 + flare : 0.9),
             );
             if (progress < 0.18) {
                 const left = 1 - progress / 0.18;

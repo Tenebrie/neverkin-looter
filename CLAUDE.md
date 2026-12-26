@@ -55,7 +55,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
 - `npm run numbers`: plays thousands of rifts and fights through, and writes what they come to for the number workshop.
-  Run it after changing skills, items, monsters or loot on purpose. What changed in its file has changed in the game.
+  Run it after changing skills, items, monsters or loot
+  on purpose, also with `--gear`. What changed in its files has changed in the game.
 - `npm run format`: fixes the formatting.
 - `npm run rename -- <name> <new name>`: renames a symbol or a field, such as `SkillDef.windup`, wherever
   it is used, and lists the comments that name it. Use it rather than search and replace.

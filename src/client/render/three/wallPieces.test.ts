@@ -71,6 +71,16 @@ function listCovered({ piece: { cells = 1 }, x, z, quarters }: PlacedWall, cell:
 }
 
 describe('the walls of a dungeon', () => {
+    it('are not around something large that stands on the floor', () => {
+        const around = (inside: string) =>
+            chooseWallPieces(
+                { rows: ['#####', '#...#', `#.${inside}.#`, '#...#', '#####'], cell: 2 },
+                walls,
+            );
+        expect(around('x')).toEqual(around('.'));
+        expect(around('#').length).toBeGreaterThan(around('.').length);
+    });
+
     it.each(dungeons)('are the same for the same dungeon', (dungeon) => {
         expect(chooseWallPieces(dungeon, walls)).toEqual(
             chooseWallPieces(structuredClone(dungeon), walls),

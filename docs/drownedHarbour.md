@@ -38,8 +38,8 @@ Detail belongs on walls, in corners and along edges.
 
 ## What is settled
 
-- **The rules of the game don't change.** Rooms, passages, pillars and what is solid stay as
-  `src/sim/dungeon.ts` carves them, in cells of 2 m. This is only how they look.
+- **Rooms are drawn,** in cells of 2 m, see `RoomPlan` in `src/sim/roomPlan.ts`. The harbour's are listed below.
+  Doors and passages are 4 m wide.
 - **World metres, 1:1.** The town's scale of 1.3 doesn't apply here.
 - **Walls are pieces of the kit,** 2.3 m high and 2 m wide, or 4 m for two cells in a row, chosen by each
   client from the position, never sent. The front is at z = 0 and faces +z. It may stand out by up to
@@ -49,3 +49,21 @@ Detail belongs on walls, in corners and along edges.
 - **Pillars** fit a circle of 0.85 m: a crane's leg, a stack of drums, a mooring post as thick as a tree.
 - **The kit** is `scripts/harbour*.py`, built with `npm run models:harbour`, made of the shapes in
   `slackwaterKit.py`. Pieces of Slackwater Row may be used again where they fit.
+
+## Its rooms
+
+Each is a file in `src/content/rooms`, and `src/content/places/drownedHarbour.ts` says how likely it is. All may be
+turned and mirrored. Sizes are those of the inside.
+
+| Room            | Size      | How it plays                                                               |
+| --------------- | --------- | -------------------------------------------------------------------------- |
+| `bentQuay`      | 28 × 22 m | An L. Whoever is around the corner can't be seen, and a chest may be there |
+| `quayCrossing`  | 28 × 24 m | A cross. The middle is open to all sides                                   |
+| `warehouseRing` | 28 × 24 m | A ring around a warehouse, to run around or to be met from both sides      |
+| `longQuay`      | 40 × 10 m | A line. Everyone is ahead or behind, and shots go far                      |
+| `boatSheds`     | 36 × 22 m | A way along five sheds, each of which may hide someone, or a chest         |
+| `brokenWall`    | 32 × 18 m | Two halves with a gap of 6 m between them                                  |
+| `cargoYard`     | 36 × 22 m | Rows of crates, which one sees over but can't walk through                 |
+| `dryDock`       | 28 × 22 m | A U around a wall, with a wrecked boat at its bend and a chest at the end  |
+
+About a quarter of the rooms are rolled boxes, round rooms and halls, as are the first and the last one.

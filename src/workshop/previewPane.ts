@@ -10,8 +10,8 @@ import { fitsSlot } from '../sim/items.ts';
 import { createRng } from '../sim/rng.ts';
 import { getReach } from './reachableAffixes.ts';
 import { getPlaces, groupItems, LEVELS, listItems, listLevels, toTitle } from './catalogue.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make, makeChoices } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make, makeChoices } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findShown, getContentOf, getLevel } from './workshopState.ts';
 

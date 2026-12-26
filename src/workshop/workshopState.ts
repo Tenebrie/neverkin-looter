@@ -1,9 +1,17 @@
-import type { Change, FieldValue, NoteSubject, Subject } from '../net/workshopChanges.ts';
+import type {
+    Change,
+    FieldValue,
+    NoteSubject,
+    Subject,
+    WorkshopAnswers,
+    WorkshopRequest,
+} from '../net/workshopChanges.ts';
 import { getAffixName, toWords } from '../net/workshopChangeText.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import { getRollRange } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
+import type { AskServer } from '../workshopKit/pageConnection.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { applyDraft, listTemplatesOf } from './applyDraft.ts';
 import { findFamily, isOwnFamily } from './affixFamilies.ts';
@@ -15,9 +23,10 @@ import { getChangeKey } from './draft.ts';
 import { isAskedFor, listAffixesGiving, withoutGiven, withoutTag } from './tagCatalogue.ts';
 import type { Address } from './workshopAddress.ts';
 import { formatAddress } from './workshopAddress.ts';
-import type { Ask } from './workshopConnection.ts';
 
 type Added = Extract<Change, { type: 'add' }>;
+
+type Ask = AskServer<WorkshopRequest, WorkshopAnswers>;
 
 /** What every view goes by: the game, the draft of changes to it, and what is open. */
 export interface Workshop {

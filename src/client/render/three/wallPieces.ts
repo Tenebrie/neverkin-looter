@@ -24,7 +24,7 @@ const SIDES = [
 
 export const isFloor = ({ rows }: Pick<Dungeon, 'rows'>, column: number, row: number): boolean => {
     const value = rows[row]?.[column];
-    return value === '.' || value === 'o';
+    return value === '.' || value === 'o' || value === 'x';
 };
 
 /** From 0 to 1, always the same for the same numbers. */

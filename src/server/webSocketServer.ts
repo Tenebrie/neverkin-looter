@@ -2,14 +2,12 @@ import { once } from 'node:events';
 import type { IncomingHttpHeaders } from 'node:http';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { setImmediate } from 'node:timers/promises';
 import type { WebSocket } from 'ws';
 import { WebSocketServer } from 'ws';
 import type { Connection } from '../net/connection.ts';
 import { MAX_PLAYERS, PAGE_PARAM, PLAYER_PARAM, WINDOW_PARAM } from '../net/protocol.ts';
-import { createErrorLog } from './errorLog.ts';
 import type { Game, Monitor } from './game.ts';
-import { createPace } from './tickPace.ts';
+import { keepTicking } from './gameClock.ts';
 
 /** Reports carry a picture of the screen, which can take a few megabytes on a large one. */
 const MAX_MESSAGE_BYTES = 8 * 1024 * 1024;
@@ -24,13 +22,17 @@ const MAX_UNANSWERED = 3;
 /** Keys and ids are shorter than this. */
 const MAX_KEY = 64;
 
+type OnConnect = (connection: Connection, params: URLSearchParams) => void;
+
+type JoinedFrom = NonNullable<Parameters<Game['join']>[2]>;
+
 export interface RunningServer {
     port: number;
     /**
      * Takes connections at a path of its own, such as `/workshop`, which have nothing to do with the
-     * game. Only from our own pages, as any website could ask for one.
+     * game. Only from our own pages, as any website could ask for one. `params` are those of the address.
      */
-    open(path: string, onConnect: (connection: Connection) => void): void;
+    open(path: string, onConnect: OnConnect): void;
     close(): Promise<void>;
 }
 
@@ -62,70 +64,36 @@ export async function serve(
             }
         }
     }, heartbeatMs);
-    const doors = new Map<string, (connection: Connection) => void>();
+    const doors = new Map<string, OnConnect>();
     server.on('connection', (socket, { url = '/', headers }) => {
         // Not as a whole URL, as anyone can ask for one that is malformed.
         const [path = '/', search] = url.split(/\?(.*)/s);
+        const params = new URLSearchParams(search);
+        unanswered.set(socket, 0);
+        for (const sign of ['pong', 'message']) socket.on(sign, () => unanswered.set(socket, 0));
         const door = doors.get(path);
         if (door) {
-            if (isOwnPage(headers)) door(toConnection(socket));
+            if (isOwnPage(headers)) door(toConnection(socket), params);
             else socket.terminate();
             return;
         }
-        const searchParams = new URLSearchParams(search);
-        const key = searchParams.get(PLAYER_PARAM);
-        const window = Number(searchParams.get(WINDOW_PARAM));
-        const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
-        const page = searchParams.get(PAGE_PARAM)?.slice(0, MAX_KEY);
-        unanswered.set(socket, 0);
-        for (const sign of ['pong', 'message']) socket.on(sign, () => unanswered.set(socket, 0));
-        game.join(toConnection(socket), key?.slice(0, MAX_KEY), {
-            ...(isWindow && { window }),
-            ...(page !== undefined && { page }),
-        });
+        game.join(toConnection(socket), ...readIdentity(params));
     });
     web.listen(port, host);
     await once(web, 'listening');
 
-    const logError = createErrorLog();
-    const pace = createPace();
-    let busy = false;
-    const runDueTicks = async () => {
-        busy = true;
-        // With nobody there, there is nothing to learn, and the log would grow all night.
-        const watcher = server.clients.size > 0 ? monitor : undefined;
-        watcher?.record('ticksDue', pace.due);
-        while (pace.take()) {
-            const start = performance.now();
-            try {
-                await game.tick(pace.due);
-            } catch (error) {
-                // The game reports what goes wrong in it, so this is what even that couldn't handle.
-                logError('A tick failed:', error);
-            }
-            watcher?.record('tickMs', performance.now() - start);
-            // Let waiting inputs in, so that each tick can use its own.
-            if (pace.due > 0) await setImmediate();
-        }
-        busy = false;
-    };
-    let last = readClock();
-    const timer = setInterval(() => {
-        const now = readClock();
-        const skipped = pace.pass(((now - last) / 1000) * game.speed);
-        last = now;
-        if (skipped > 0) {
-            game.skip(skipped);
-            monitor?.record('ticksSkipped', skipped);
-        }
-        if (!busy && pace.due > 0) void runDueTicks();
-    }, 4);
+    // With nobody there, there is nothing to learn, and the log would grow all night.
+    const clock = keepTicking(
+        game,
+        () => (server.clients.size > 0 ? monitor : undefined),
+        readClock,
+    );
 
     return {
         port: (web.address() as AddressInfo).port,
         open: (path, onConnect) => void doors.set(path, onConnect),
         async close() {
-            clearInterval(timer);
+            clock.stop();
             clearInterval(heartbeat);
             for (const socket of server.clients) socket.terminate();
             server.close();
@@ -134,6 +102,17 @@ export async function serve(
             await once(web, 'close');
         },
     };
+}
+
+/** Who connects, as `identify` in the client says it, for `Game.join`. */
+export function readIdentity(params: URLSearchParams): [string | undefined, JoinedFrom] {
+    const window = Number(params.get(WINDOW_PARAM));
+    const isWindow = Number.isInteger(window) && window >= 1 && window <= MAX_PLAYERS;
+    const page = params.get(PAGE_PARAM)?.slice(0, MAX_KEY);
+    return [
+        params.get(PLAYER_PARAM)?.slice(0, MAX_KEY),
+        { ...(isWindow && { window }), ...(page !== undefined && { page }) },
+    ];
 }
 
 const LOCAL = ['localhost', '127.0.0.1', '[::1]'];

@@ -14,8 +14,8 @@ import {
 } from './fieldEditors.ts';
 import { describeRange, formatRange } from './itemDetail.ts';
 import { createLineEditors } from './lineEditors.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import { listItemsWith } from './previewPane.ts';
 import { createRollsOnField } from './rollsOnField.ts';
 import { createHeading, makeSection } from './subjectParts.ts';

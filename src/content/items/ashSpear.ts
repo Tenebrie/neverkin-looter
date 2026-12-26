@@ -22,6 +22,7 @@ export const ashSpear = defineItem({
         damage: { min: 4, max: 7 },
         speed: 0.95,
     },
-    weakType: 'physical',
+    // Every spear has it from this one: wood remembers that it was a tree.
+    weakType: 'nature',
     stats: { spellPower: 10 },
 });

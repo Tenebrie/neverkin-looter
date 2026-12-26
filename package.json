@@ -41,6 +41,7 @@
     "models:harbour": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/harbour",
     "fights": "node scripts/compareFights.ts",
     "rename": "node scripts/rename.ts",
+    "rooms:apply": "node --no-warnings scripts/roomsApply.ts",
     "numbers": "node --no-warnings scripts/measureNumbers.ts",
     "town:paths": "node scripts/townPaths.ts",
     "collection:pace": "node --no-warnings scripts/collectionPace.ts",

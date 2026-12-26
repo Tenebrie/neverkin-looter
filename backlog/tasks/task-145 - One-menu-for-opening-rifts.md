@@ -1,10 +1,10 @@
 ---
 id: TASK-145
 title: 'One menu for opening rifts'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T21:10:00Z'
-updated_date: '2026-12-26T21:10:00Z'
+updated_date: '2026-12-26T21:29:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58145
 workflow_history:
   - at: '2026-12-26T21:10:00Z'
     status: In Progress
+  - at: '2026-12-26T21:29:00Z'
+    status: Acceptance
 ---
 
 ## Description

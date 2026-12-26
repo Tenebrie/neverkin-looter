@@ -2,8 +2,8 @@ import { getItemPictureUrl } from '../client/itemPictures.ts';
 import type { Drawing, DrawingVerdict, Subject } from '../net/workshopChanges.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getChangeKey } from './draft.ts';
-import type { Part } from './pageParts.ts';
-import { fill, make } from './pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findShown } from './workshopState.ts';
 

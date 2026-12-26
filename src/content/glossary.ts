@@ -292,7 +292,7 @@ export const glossary = {
     weakAlignment: {
         name: 'Weak Alignment',
         description:
-            'What a weapon deals on its own. Alignment with other types replaces it: with 30% Fire alignment, a spear deals 70% physical, and with 100% none. Alignment with its own type adds to it.',
+            'What a weapon deals on its own. Alignment with other types replaces it: with 30% Fire alignment, a sword deals 70% physical, and with 100% none. Alignment with its own type adds to it.',
     },
     status: {
         name: 'Status',

@@ -131,13 +131,13 @@ function setup(seed = 1, played = content) {
 describe('a generated dungeon', () => {
     it.each(['round', 'hall'] as const)('can have %s rooms that can be walked through', (shape) => {
         for (let seed = 0; seed < 40; seed++) {
-            const { dungeon, rooms, pillars } = carveDungeon(createRng(seed), {
+            const { dungeon, rooms } = carveDungeon(createRng(seed), {
                 ...options,
-                shapes: [shape],
+                rooms: [{ rolled: shape, weight: 1 }],
             });
-            const shaped = rooms.filter((room) => room.shape === shape);
+            const shaped = rooms.filter(({ from }) => from === shape);
             expect(shaped.length).toBe(rooms.length - 2);
-            if (shape === 'hall') expect(pillars.length).toBeGreaterThan(shaped.length * 7);
+            if (shape === 'hall') for (const { pillars } of shaped) expect(pillars).toHaveLength(8);
             const ground = createGround(content, {
                 rift: { dungeon, props: [] },
                 plainEntities: [],

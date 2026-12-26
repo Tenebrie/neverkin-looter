@@ -8,8 +8,8 @@ import {
     SOUND_SETTINGS,
 } from '../net/soundChanges.ts';
 import type { SoundSetting } from '../net/soundChanges.ts';
-import type { Part } from '../workshop/pageParts.ts';
-import { fill, make } from '../workshop/pageParts.ts';
+import type { Part } from '../workshopKit/pageParts.ts';
+import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Library } from './libraryState.ts';
 import { getCueTitle } from './libraryState.ts';
 import { planSituation, SITUATIONS } from './situations.ts';

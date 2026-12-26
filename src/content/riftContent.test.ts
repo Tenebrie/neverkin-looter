@@ -4,11 +4,14 @@ import type { BuffDef } from '../sim/buffs.ts';
 import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import { getSkillMix } from '../sim/stats.ts';
+import type { Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
+import type { RoomPlan } from '../sim/roomPlan.ts';
+import { places } from './allPlaces.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { content } from './gameContent.ts';
 import { getCasts } from './riftCasts.ts';
-import { rift } from './riftContent.ts';
+import { generateRoomIn, rift } from './riftContent.ts';
 import { getAverageRares, SPECIAL_PLACES } from './specialPacks.ts';
 
 const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof content.buffs];
@@ -16,17 +19,44 @@ const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof co
 /** The kinds of props that stand on cells of their own. */
 const pillars: string[] = [...content.tilesets.drownedHarbour.props.pillars];
 
+/** What rooms can name that stands on cells of its own. */
+const large = new Set<string>(
+    Object.values(places).flatMap(({ pieces }) => pieces.map(({ piece }) => piece.prop)),
+);
+
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
+
+it.each(seeds)(
+    'has all the clutter that a room is drawn with, turned into the room (seed %i)',
+    (seed) => {
+        const plan: RoomPlan = {
+            turns: 'any',
+            plan: ['##++###', '#c...c#', '#..c..#', '###.###', '###c###', '#######'],
+        };
+        const drawn = { plan, at: { column: 0, row: 0 }, space: 10 };
+        const { props = [] } = generateRoomIn(createRng(seed), 'drownedHarbour', drawn, 1) ?? {};
+        expect(props.map(({ turn }) => turn)).toEqual([0.4, -0.4, 0, 0]);
+    },
+);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     const { dungeon, props, monsters, boss, entities = [] } = rift.generate(createRng(seed), 1);
-    const misplaced = [...props, ...monsters, boss, ...entities].filter(
-        ({ kind, position }) => !pillars.includes(kind) && !isOpen(dungeon, position),
-    );
+    const { origin, cell, rows } = dungeon;
+    /** Whether it is one of the large things that a room names, which lie on cells of their own. */
+    const isLarge = ({ kind, position: { x, y } }: { kind: string; position: Vec2 }) =>
+        large.has(kind) &&
+        rows[Math.floor((y - origin.y) / cell)]?.[Math.floor((x - origin.x) / cell)] === 'x';
+    const misplaced = [
+        ...props.filter((prop) => !isLarge(prop)),
+        ...[...monsters, boss, ...entities],
+    ].filter(({ kind, position }) => !pillars.includes(kind) && !isOpen(dungeon, position));
     expect(misplaced).toEqual([]);
     expect(props.some(({ kind }) => kind === 'wayLamp')).toBe(true);
-    // Two for every side room.
-    const sideRooms = props.filter(({ kind }) => kind === 'sideLamp').length / 2;
+    const sideRooms = entities.length;
+    // Two at every passage to one, of which there may be several side by side.
+    const lamps = props.filter(({ kind }) => kind === 'sideLamp').length;
+    expect(lamps % 2).toBe(0);
+    expect(lamps).toBeGreaterThanOrEqual(sideRooms * 2);
     expect(sideRooms).toBeGreaterThanOrEqual(3);
     expect(sideRooms).toBeLessThanOrEqual(6);
     // Each has a chest, with room to walk around it.
@@ -93,7 +123,7 @@ describe('who lives in a rift', () => {
 
     it('come at you and keep away, in every cast', () => {
         for (const level of [1, 2, 3, 4, 5, 9]) {
-            const casts = getCasts(level);
+            const casts = getCasts(places.drownedHarbour.monsters, level);
             expect(casts.length).toBeGreaterThan(0);
             for (const { melee, ranged } of casts) {
                 expect(melee.length).toBeGreaterThan(0);
@@ -266,7 +296,9 @@ describe('the monsters of a rift', () => {
                 };
                 return [casts?.skill ?? [], castsOnDeath ?? []].flat();
             });
-            const casts = getCasts(level).flatMap(({ melee, ranged }) => [...melee, ...ranged]);
+            const casts = getCasts(places.drownedHarbour.monsters, level).flatMap(
+                ({ melee, ranged }) => [...melee, ...ranged],
+            );
             const living = new Set<string>([...casts, 'unhugged']);
             let checked = 0;
             for (const [kind, { team, skills }] of Object.entries(content.actors)) {

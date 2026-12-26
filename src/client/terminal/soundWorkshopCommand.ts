@@ -1,8 +1,6 @@
+import { WORKSHOP_PAGES } from '../workshopPages.ts';
 import { openPage } from './openPage.ts';
 import { definePageCommand } from './pageCommand.ts';
-
-/** Where the sound workshop is, a page of its own, see `src/soundLibrary`. */
-const SOUNDS_ADDRESS = '/sounds';
 
 export const soundWorkshopCommand = definePageCommand({
     name: 'soundworkshop',
@@ -12,7 +10,7 @@ export const soundWorkshopCommand = definePageCommand({
     ],
     examples: ['soundworkshop'],
     run() {
-        openPage(SOUNDS_ADDRESS);
+        openPage(WORKSHOP_PAGES.sounds.address);
         return 'Opened the sound workshop in a new tab';
     },
 });

@@ -16,6 +16,9 @@ const VOLUMES = {
 } as const satisfies Partial<Record<VolumePart, { storedAs: string; usual: number }>>;
 export type OwnVolume = keyof typeof VOLUMES;
 
+/** Players can't set it yet. */
+const MUSIC_VOLUME = 1;
+
 /** How long everything takes to fade out and back in, in seconds. */
 const ASIDE_SECONDS = 0.5;
 
@@ -35,14 +38,26 @@ export interface VolumeControl {
     setVolume(part: OwnVolume, percent: number): void;
 }
 
+/**
+ * How much of the game has no part in what the player hears now: all of it, or only the `place`, which is what goes
+ * on by itself, while whatever the player asks to hear still sounds.
+ */
+export type Aside = 'nothing' | 'place' | 'all';
+
+const ASIDE_PARTS: Readonly<Record<Aside, readonly VolumePart[]>> = {
+    nothing: [],
+    place: ['ambience', 'music'],
+    all: ['all'],
+};
+
 export interface PageMixer extends VolumeControl {
     readonly mixer: Mixer;
     /** Every sound there is, by the names of their files. */
     readonly files: readonly string[];
     /** Whether there is a file for it. Where nobody listens, every sound counts as there. */
     isThere(sound: string): boolean;
-    /** Fades out for as long as the game has no part in what the player hears. May be called every frame. */
-    setAside(isAside: boolean): void;
+    /** Fades that much of the game out, and the rest back in. May be called every frame. */
+    setAside(aside: Aside): void;
 }
 
 /** The mixer of a page, with every sound of the game, as loud as the player wants it. */
@@ -52,7 +67,7 @@ export function createPageMixer(): PageMixer {
         effects: readVolume('effects'),
         ambience: readVolume('ambience'),
     };
-    let isAside = false;
+    let aside: Aside = 'nothing';
     // Nobody listens to a browser that a script controls, such as in tests and photo scenes.
     const isSilent = navigator.webdriver;
     const mixer = isSilent
@@ -63,11 +78,15 @@ export function createPageMixer(): PageMixer {
                   all: toLoudness(volumes.all),
                   effects: toLoudness(volumes.effects),
                   ambience: toLoudness(volumes.ambience),
-                  music: 1,
+                  music: MUSIC_VOLUME,
               },
           );
-    const applyVolume = (part: OwnVolume, seconds?: number) =>
-        mixer.setVolume(part, part === 'all' && isAside ? 0 : toLoudness(volumes[part]), seconds);
+    const getVolumeOf = (part: VolumePart) => {
+        if (ASIDE_PARTS[aside].includes(part)) return 0;
+        return part === 'music' ? MUSIC_VOLUME : toLoudness(volumes[part]);
+    };
+    const applyVolume = (part: VolumePart, seconds?: number) =>
+        mixer.setVolume(part, getVolumeOf(part), seconds);
 
     // Before anything that keeps presses to itself.
     for (const type of ['pointerdown', 'keydown'] as const)
@@ -83,10 +102,11 @@ export function createPageMixer(): PageMixer {
             localStorage.setItem(VOLUMES[part].storedAs, `${percent}`);
             applyVolume(part);
         },
-        setAside(isIt) {
-            if (isIt === isAside) return;
-            isAside = isIt;
-            applyVolume('all', ASIDE_SECONDS);
+        setAside(wanted) {
+            if (wanted === aside) return;
+            const changed = new Set([...ASIDE_PARTS[aside], ...ASIDE_PARTS[wanted]]);
+            aside = wanted;
+            for (const part of changed) applyVolume(part, ASIDE_SECONDS);
         },
     };
 }

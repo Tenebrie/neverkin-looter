@@ -30,7 +30,7 @@ import {
 import type { Action } from './skills.ts';
 import { findAllies, getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
-import { distanceToLine, getTouchPart } from './ties.ts';
+import { distanceToLine, getClosestPart, getTouchPart } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 
 /**
@@ -67,6 +67,9 @@ export type HitsWith = {
 /**
  * What skill code in content can see and do. Skills may only await what this returns. Anything
  * else would continue at an unpredictable moment, so using the context after that throws.
+ *
+ * Walls and whatever is tall stop attacks, which skills needn't think of: nobody is found or hit behind one, and
+ * a place behind one becomes the last one before it, see `getEnd`.
  */
 export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly user: Readonly<Actor>;
@@ -80,6 +83,12 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly range: number;
     /** Which way each of its shots flies, from left to right: only one, unless it has a `fanBy`. */
     readonly shots: readonly number[];
+    /**
+     * Where something ends that flies straight to a place from where the skill was used: there, or just before
+     * the first wall on its way. The very same object if nothing is in the way. Whatever goes on for a while
+     * after it lands asks this, and the rest is taken care of.
+     */
+    getEnd(place: Vec2): Vec2;
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
      * only the result of `damage` is certain. Say what it `hits` them with, if it does.
@@ -209,6 +218,8 @@ interface Ability {
     cancelled: boolean;
     /** The user's, as of this use. */
     luck: number;
+    /** Where it comes from, if not from its user: what goes off on someone else. */
+    from?: Vec2;
     /** Whose turn it was of the user's weapons, see `getTurn`. */
     turn: number;
     /** How often it has attacked each target so far. */
@@ -258,6 +269,8 @@ interface Waiting {
 const TINY = 1e-6;
 /** How close to its goal someone is dragged, in world units. */
 const DRAG_GAP = 0.6;
+/** How far round a corner something may still be placed, such as on someone who sticks out from behind it. */
+const PLACE_REACH = 0.5;
 
 /** A cancelled ability awaits this, and so never continues. */
 const never = <T>() => new Promise<T>(() => {});
@@ -293,6 +306,7 @@ export function createAbilities(
         buffs: Actor['buffs'];
         share: number;
         at?: Vec2 | undefined;
+        from?: Vec2 | undefined;
     }[] = [];
     let nextId = 1;
     /** The only ability whose code may be running. */
@@ -473,6 +487,17 @@ export function createAbilities(
             return hits.pierces ? opponents.filter((one) => (whenMet(one) ?? met) >= met) : [];
         };
 
+        /** Where the skill comes from, as walls go. One that carries its user goes round corners with them. */
+        const getOrigin = (): Vec2 =>
+            ability.from ??
+            (getSkillDef(content, skill).carries ? user.position : skillArea.position);
+        const getEnd = (place: Vec2): Vec2 => combat.findStop(getOrigin(), place);
+        /** Where something is that the skill puts there: not behind a wall, but before it. */
+        const placeAt = (place: Vec2): Vec2 =>
+            !combat.isWalled(place) && combat.hasSight(getOrigin(), place, PLACE_REACH)
+                ? place
+                : getEnd(place);
+
         const isInUse = () =>
             mayAct() && user.action?.executed === true && lastUses.get(user) === ability;
 
@@ -497,14 +522,14 @@ export function createAbilities(
             aim,
             range: skillArea.range,
             shots,
+            getEnd,
             targets(hits) {
                 if (!mayAct()) return [];
                 const { position } = skillArea;
                 return meetAllies(combat.targetsIn(user, skillArea), hits, (one) => {
+                    if (!combat.isReached(skillArea, one, user.id)) return undefined;
                     const at = combat.positionOf(one, user.id);
-                    return touches(skillArea, at, getRadius(content, one))
-                        ? Math.hypot(at.x - position.x, at.y - position.y)
-                        : undefined;
+                    return Math.hypot(at.x - position.x, at.y - position.y);
                 });
             },
             hasReachedAlly: () => hasReached,
@@ -516,8 +541,10 @@ export function createAbilities(
                     touches(area, actor.position, getRadius(content, actor)),
                 );
             },
-            opponents(point, usual, { from = point, hits } = {}) {
+            opponents(aimedPoint, usual, { from: cameFrom, hits } = {}) {
                 if (!mayAct()) return [];
+                const point = cameFrom ? aimedPoint : placeAt(aimedPoint);
+                const from = cameFrom ?? point;
                 const radius = usual * widening;
                 const [x, y] = [point.x - from.x, point.y - from.y];
                 const middle = { x: from.x + x / 2, y: from.y + y / 2 };
@@ -527,9 +554,15 @@ export function createAbilities(
                 const whenMet = (one: Actor) => {
                     const at = combat.positionOf(one, user.id);
                     const near = radius + getRadius(content, one);
-                    return distanceToLine(at, from, point) <= near
-                        ? getTouchPart(at, from, point, near)
-                        : undefined;
+                    if (distanceToLine(at, from, point) > near) return undefined;
+                    const met = getTouchPart(at, from, point, near);
+                    // As it touches them, or else as it is closest. A wall that stops it before that saves them.
+                    const isMet = [met, getClosestPart(at, from, point)].some((part) => {
+                        const there = { x: from.x + x * part, y: from.y + y * part };
+                        const isStopped = cameFrom && getEnd(there) !== there;
+                        return !isStopped && combat.sees(there, one, user.id);
+                    });
+                    return isMet ? met : undefined;
                 };
                 const found = combat
                     .touchedBy(user, area)
@@ -571,7 +604,7 @@ export function createAbilities(
                 const radius = usual * widening;
                 const { id, kind } = user;
                 const isActor = 'id' in center;
-                const shown = { ...(isActor ? center.position : center) };
+                const placed = isActor ? center.position : placeAt(center);
                 emit({
                     type: 'explosion',
                     source: id,
@@ -579,15 +612,15 @@ export function createAbilities(
                     skill,
                     ...(variant !== undefined && { variant }),
                     ...unforeseen,
-                    position: shown,
+                    position: { ...placed },
                     radius,
                 });
-                const position = { ...(isActor ? combat.positionOf(center, id) : center) };
+                const position = { ...(isActor ? combat.positionOf(center, id) : placed) };
                 const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
                 const targets = combat.targetsIn(user, area).filter((one) => one !== spares);
                 if (mends)
                     for (const ally of findAllies(world, content, user))
-                        if (touches(area, combat.positionOf(ally, id), getRadius(content, ally)))
+                        if (combat.isReached(area, ally, id))
                             mend(ally, amount, { ...(buildUp !== undefined && { buildUp }) });
                 return Promise.all(
                     targets.map((target) =>
@@ -616,7 +649,7 @@ export function createAbilities(
                     kind: user.kind,
                     skill,
                     ability: ability.id,
-                    position: { ...(followed ? followed.position : (center as Vec2)) },
+                    position: { ...(followed ? followed.position : placeAt(center as Vec2)) },
                     ...(followed && { follow: followed.id }),
                     ...(from && { from: { ...from } }),
                     ...(variant !== undefined && { variant }),
@@ -671,8 +704,11 @@ export function createAbilities(
                 });
             },
             tie(kind, from, to) {
-                const toEnd = (end: Actor | Vec2): TieEnd =>
-                    'id' in end ? { actor: end.id } : { spot: { x: end.x, y: end.y } };
+                const toEnd = (end: Actor | Vec2): TieEnd => {
+                    if ('id' in end) return { actor: end.id };
+                    const { x, y } = placeAt(end);
+                    return { spot: { x, y } };
+                };
                 if (mayAct()) ties.tie(user, kind, toEnd(from), toEnd(to));
             },
             ties: () => (mayAct() ? ties.of(user) : []),
@@ -718,8 +754,13 @@ export function createAbilities(
             ticksLate,
             used,
             share = 1,
+            from,
         }: Pick<Actor, 'luck' | 'buffs'> &
-            Pick<Ability, 'turn' | 'used'> & { ticksLate: number; share?: number },
+            Pick<Ability, 'turn' | 'used'> & {
+                ticksLate: number;
+                share?: number;
+                from?: Vec2 | undefined;
+            },
     ) => {
         const { skill, aim, ally, heading } = action;
         const def = getSkillDef(content, skill);
@@ -756,6 +797,7 @@ export function createAbilities(
             rolls: 0,
             used,
             share,
+            ...(from && { from }),
         };
         if (used && !isDodge(content, user, skill) && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
@@ -787,15 +829,15 @@ export function createAbilities(
         /**
          * Uses a skill on top of what its user is doing, the next time that abilities continue. Safe
          * to call at any moment, also in the middle of another ability. It deals and heals this share,
-         * and is aimed at its user unless told where.
+         * and is aimed at its user unless told where. `from` is where it comes from, if not from them.
          */
         cast(
             user: Actor,
             skill: SkillName,
             buffs: Actor['buffs'],
-            { share = 1, at }: { share?: number; at?: Vec2 } = {},
+            { share = 1, at, from }: { share?: number; at?: Vec2; from?: Vec2 } = {},
         ): void {
-            queued.push({ user, skill, buffs, share, at });
+            queued.push({ user, skill, buffs, share, at, from });
         },
 
         finishTurn,
@@ -816,11 +858,19 @@ export function createAbilities(
             }
             // What one sets off may set off more.
             for (let next = queued.shift(); next; next = queued.shift()) {
-                const { user, skill, buffs, share, at } = next;
+                const { user, skill, buffs, share, at, from } = next;
                 // Their own luck is for the skills that clients predict.
                 const aim = { ...(at ?? user.position) };
                 const { tick } = world;
-                const cast = { luck: tick, turn: tick, buffs, ticksLate: 0, used: false, share };
+                const cast = {
+                    luck: tick,
+                    turn: tick,
+                    buffs,
+                    ticksLate: 0,
+                    used: false,
+                    share,
+                    from,
+                };
                 begin(user, { skill, aim }, cast);
                 await finishTurn();
             }

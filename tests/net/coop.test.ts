@@ -730,6 +730,21 @@ describe.each([0, 100, 250])('with %i ms of lag', (lag) => {
         expect(a.behind).toBeLessThan(before + 3);
     });
 
+    it('shows at once that we were put elsewhere, however close', async () => {
+        const { game, join, run, onServer } = setup(lag);
+        const a = join();
+        await run(1);
+        const { x, y } = onServer(a).position;
+        a.drawn.clear();
+        game.change(({ interventions }) => {
+            interventions.send(onServer(a), { x: x + 2, y });
+        });
+        await run(1);
+        const moves = steps(a.drawn.get(idOf(a))).filter((step) => Math.abs(step) > 0.001);
+        expect(moves).toHaveLength(1);
+        expect(moves[0]).toBeCloseTo(2);
+    });
+
     it('blends in a small push from the server, but jumps when far away', async () => {
         const { join, run, onServer } = setup(lag);
         const a = join();

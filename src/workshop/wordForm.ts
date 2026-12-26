@@ -1,4 +1,4 @@
-import { make } from './pageParts.ts';
+import { make } from '../workshopKit/pageParts.ts';
 
 /**
  * Asks for the name and the meaning of something new that is little more than these, such as a tag. `add`

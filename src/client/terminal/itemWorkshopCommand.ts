@@ -1,8 +1,6 @@
+import { WORKSHOP_PAGES } from '../workshopPages.ts';
 import { openPage } from './openPage.ts';
 import { definePageCommand } from './pageCommand.ts';
-
-/** Where the item workshop is, a page of its own, see `src/workshop`. */
-const WORKSHOP_ADDRESS = '/workshop';
 
 export const itemWorkshopCommand = definePageCommand({
     name: 'itemworkshop',
@@ -12,7 +10,7 @@ export const itemWorkshopCommand = definePageCommand({
     ],
     examples: ['itemworkshop'],
     run() {
-        openPage(WORKSHOP_ADDRESS);
+        openPage(WORKSHOP_PAGES.items.address);
         return 'Opened the item workshop in a new tab';
     },
 });

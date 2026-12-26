@@ -47,6 +47,12 @@ export interface ItemContext {
     give(actor: Actor, buff: BuffName, stacks?: number): void;
     /** Takes away everything, unless told how much. */
     take(actor: Actor, buff: BuffName, stacks?: number): void;
+    /**
+     * Pulls someone a little towards a point: by this much, and at most half of the way until they would touch someone
+     * there, so that two who are pulled to each other only meet. It cancels nothing that they are about to do, and lets
+     * whatever moves them already go on. Otherwise as `SkillContext.push`, so those who are heavy move half as far.
+     */
+    tug(actor: Actor, to: Vec2, by: number): void;
     /** The wearer's opponents that touch a circle and aren't behind a wall, as seen from its middle. */
     opponentsNear(point: Vec2, radius: number): Actor[];
     /** Those on the wearer's side that touch a circle, the wearer too. */
@@ -91,7 +97,7 @@ export interface ItemReactions {
     /** The wearer hit someone, with a skill or with lightning they set off. */
     hit?(ctx: ItemContext, hit: LandedHit): void;
     /** A skill that the wearer used hit someone: once for each use, however many it hits. */
-    swing?(ctx: ItemContext): void;
+    swing?(ctx: ItemContext, swing: LandedSwing): void;
     /** Someone died whom the wearer hurt last, with the buffs they had. */
     kill?(ctx: ItemContext, death: { target: Actor; had: Actor['buffs'] }): void;
     /**
@@ -114,6 +120,13 @@ export interface ItemReactions {
     update?(ctx: ItemContext): void;
 }
 
+export interface LandedSwing {
+    /** The first one that it hit. */
+    target: Actor;
+    /** The buffs that made it stronger, and lost a stack for it, see `BuffDef.nextSwing`. */
+    spent: readonly BuffName[];
+}
+
 export interface LandedHit {
     target: Actor;
     amount: number;
@@ -122,6 +135,9 @@ export interface LandedHit {
     /** Set when it came from something other than a skill, such as a strike of lightning. */
     cause?: 'strike';
 }
+
+/** How long someone who is tugged takes to get there. */
+const TUG_SECONDS = 0.15;
 
 /** Lets items react to what their wearers do. */
 export function createItemReactions(
@@ -190,6 +206,15 @@ export function createItemReactions(
             isOnLowHealth: (actor) => isOnLowHealth(content, actor),
             recently: (content.words?.recently ?? 0) + getStats(content, wearer).recentlyLonger,
             take: (actor, buff, stacks) => takeBuff(actor, buff, stacks),
+            tug(actor, to, by) {
+                if (actor.drag) return;
+                const [x, y] = [to.x - actor.position.x, to.y - actor.position.y];
+                const distance = Math.hypot(x, y);
+                const room = distance / 2 - getRadius(content, actor);
+                if (room <= 0) return;
+                const part = Math.min(by, room) / distance;
+                combat().push(actor, { x: x * part, y: y * part }, TUG_SECONDS, false);
+            },
             opponentsNear,
             friendsNear: (point, radius) => near(point, radius, true),
             heal(actor, amount, { most } = {}) {
@@ -244,7 +269,7 @@ export function createItemReactions(
 
     return {
         hit: (source: number, hit: LandedHit) => react(source, 'hit', hit),
-        swing: (source: number) => react(source, 'swing'),
+        swing: (source: number, swing: LandedSwing) => react(source, 'swing', swing),
         kill: (killer: number, target: Actor, had: Actor['buffs']) =>
             react(killer, 'kill', { target, had }),
         killingBlow(source: number, target: Actor) {

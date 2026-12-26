@@ -543,6 +543,18 @@ export function getNextHit(
     return isSpent ? { stats: sum as unknown as Stats, damage } : undefined;
 }
 
+/** The buffs that strengthen its next swing, see `BuffDef.nextSwing`. */
+export const listNextSwing = (content: Content, { buffs }: Pick<Actor, 'buffs'>): BuffName[] =>
+    Object.keys(buffs).filter((name) => getBuffDef(content, name).nextSwing !== undefined);
+
+/** Its stats for a hit of a swing that used up a stack of each of these buffs. */
+export function getSwingStats(content: Content, stats: Stats, spent: readonly BuffName[]): Stats {
+    if (spent.length === 0) return stats;
+    const sum = copyStats(stats);
+    for (const name of spent) addStats(sum, getBuffDef(content, name).nextSwing);
+    return sum as unknown as Stats;
+}
+
 /** An item that is a weapon. */
 export type WeaponItemDef = ItemDef & { weapon: WeaponDef };
 

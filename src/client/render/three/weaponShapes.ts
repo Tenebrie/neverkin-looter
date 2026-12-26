@@ -11,6 +11,7 @@ import {
 } from './garments/garmentShapes.ts';
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
 import { createBoathook } from './weapons/boathookShape.ts';
+import { createFence } from './weapons/fenceShape.ts';
 import { createGildedArcana, createTarotDeck } from './weapons/deckShapes.ts';
 import { createSailNeedle, createSilverNeedle } from './weapons/needleShapes.ts';
 import { createPylonStaff } from './weapons/pylonStaffShape.ts';
@@ -274,6 +275,7 @@ export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     swordcane: { grip: 'blade', second: [-0.09, 0, 0], create: createSwordcane },
     overlock: { grip: 'blade', second: [-0.09, 0, 0], create: createOverlock },
     cleaver: { grip: 'blade', second: [-0.08, 0, 0], create: createCleaver },
+    fence: { grip: 'pole', second: [0.4, 0, 0], create: createFence },
     spear: { grip: 'pole', second: [0.62, 0, 0], create: createSpear },
     boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },
     handgun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createHandgun },

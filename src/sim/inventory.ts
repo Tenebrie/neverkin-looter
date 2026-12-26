@@ -70,6 +70,8 @@ export type ItemAction =
     | { type: 'stow' }
     /** Sells something from the bag or the hand to a shop, a key of `TradeTable.shops`. */
     | { type: 'sell'; item: number; shop: string }
+    /** Sells something from the bag or the hand to something worn that buys things, by its id, see `ItemDef.buys`. */
+    | { type: 'sellTo'; item: number; buyer: number }
     /**
      * Buys something from the shelf of a shop, or back. It goes where there is room in the bag, or where
      * the player puts it or wears it by hand.
@@ -328,13 +330,16 @@ export function wearIfFree(
 /**
  * The inventory after an action that stays within it, or undefined if the action isn't possible.
  * Picking up and dropping also involve the ground, see `createLoot`, others the locker, see
- * `changeLocker`, buying and selling a shop, see `trade`, handing in the tailor, see `handIn`, and crafting chance, see `craft`.
+ * `changeLocker`, buying and selling a shop, see `trade`, or something worn, see `sellToWorn`, handing in the tailor, see `handIn`, and crafting chance, see `craft`.
  */
 export function changeInventory(
     content: Content,
     body: BodyDef,
     inventory: Inventory,
-    action: Exclude<ItemAction, { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'buy' | 'craft' }>,
+    action: Exclude<
+        ItemAction,
+        { type: 'pickUp' | 'drop' | 'move' | 'sell' | 'sellTo' | 'buy' | 'craft' }
+    >,
 ): Inventory | undefined {
     const { held } = inventory;
     if (action.type === 'take') {

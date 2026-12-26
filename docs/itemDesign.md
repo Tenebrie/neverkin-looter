@@ -141,7 +141,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios, Overlock, Shelf Defense, High Horse and the Honse Mask for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock, Shelf Defense, The Fence, High Horse and the Honse Mask for now, with 5 or 6 affixes, as other legendaries. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells
@@ -169,7 +169,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   back when it is let go of anywhere else.
 - **Clicks:** a right click gets things to the player: it buys from a shelf, takes out of the locker, and
   puts on or uses what is in the bag. A click with Ctrl, or with Cmd on a Mac, sends things across: from the bag to
-  the shop or the locker that is open, or else onto the ground, and from there into the bag. What is worn has
+  the shop or the locker that is open, or else to something worn that buys things (see The Fence), or else onto the ground, and from there into the bag. What is worn has
   to be taken off first to be sold. The key for using things closes a shop or the locker.
 - **The gambler takes bets** on a kind of weapon, or on a place where clothes go. One pays 40 times what a
   common item is worth, as much as a rare costs in a shop, and gets one that is magic (75%), rare (21%) or
@@ -246,6 +246,12 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing
   that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
   itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
+- **The Fence** (the user, 2026-12-26) is a piece of fence in both hands, 5 by 3 cells large, and someone who buys
+  stolen goods. Its hits pull others nearby a little closer. While it is worn, anything can be sold to it anywhere, by dropping it on
+  its slot or with Ctrl and a click in the bag, for 80% of what a shop pays. It never sells anything back or refunds
+  anything, so uniques and what the collection lacks ask first. What could be worn in its slot is swapped with it instead. Each
+  sale, whatever it was, makes one swing that hits 50% stronger (`BuffDef.nextSwing`), for up to 10 of them. An item
+  buys things by declaring it (`ItemDef.buys`), see `sellToWorn` in `src/sim/trading.ts`.
 - **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
   the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
   mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.

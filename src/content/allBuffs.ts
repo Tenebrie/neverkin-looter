@@ -16,6 +16,7 @@ import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
 import { riding } from './items/highHorse.ts';
 import { nailed } from './items/shelfDefense.ts';
+import { hotGoods } from './items/theFence.ts';
 import { sparked } from './items/staticSneakers.ts';
 import { askedFor } from './skills/refreshments.ts';
 import { inTheWay, toppled } from './obstacles.ts';
@@ -54,6 +55,7 @@ export const buffs = {
     capacitor,
     sparked,
     nailed,
+    hotGoods,
     riding,
     lifeline,
     sharedBarrier,

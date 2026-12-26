@@ -11,6 +11,8 @@ import type { SimEvent } from './events.ts';
 import { getStyle } from './merchantClothes.ts';
 import { getOdds, rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
+import { giveBuff } from './buffs.ts';
+import type { BuffName } from './names.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import {
     addToBag,
@@ -27,7 +29,7 @@ import { getNextFloat } from './rng.ts';
 import type { Notice } from './stickyFingers.ts';
 import { noticeDrop } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
-import { planTrade, receive } from './trading.ts';
+import { planTrade, planWornSale, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -122,6 +124,8 @@ export interface ItemPlan {
     finished?: string;
     /** What they paid for that has yet to be made. */
     order?: PaidOrder;
+    /** A buff that they get a stack of. */
+    gives?: BuffName;
     /** What they use on an item, of which only the server can tell what comes. */
     craft?: CraftAction;
 }
@@ -174,6 +178,10 @@ function planChange(
     if (action.type === 'sell' || action.type === 'buy') {
         const traded = planTrade(content, world, actor, action);
         return typeof traded === 'string' ? undefined : traded;
+    }
+    if (action.type === 'sellTo') {
+        const sold = planWornSale(content, world, actor, action);
+        return typeof sold === 'string' ? undefined : sold;
     }
     if (action.type === 'handIn') {
         const plan = planHandIn(content, world, actor, action.item);
@@ -395,6 +403,7 @@ export function createLoot(
             if (!plan) return;
             carry(actor, plan);
             if (plan.account) setAccount(world, actor, plan.account);
+            if (plan.gives !== undefined) giveBuff(content, actor, plan.gives, actor.id);
             if (plan.finished !== undefined)
                 emit({
                     ...{ type: 'outfitFinished', actor: actor.id, outfit: plan.finished },

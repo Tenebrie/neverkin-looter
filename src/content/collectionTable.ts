@@ -27,6 +27,7 @@ export const collectionTable: CollectionDef = {
         staticSneakers: UNIQUE,
         bloodletterCleaver: UNIQUE,
         overlock: UNIQUE,
+        theFence: UNIQUE,
         thermos: UNIQUE,
         capacitorVest: UNIQUE,
         shelfDefense: UNIQUE,

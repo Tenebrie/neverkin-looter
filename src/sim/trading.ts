@@ -4,10 +4,12 @@ import type { Rarity } from './affixes.ts';
 import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
+import type { BuffName } from './names.ts';
 import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory } from './inventory.ts';
-import type { BodyDef, Item, ItemDef } from './items.ts';
+import { addToBag, changeInventory, getWornItems } from './inventory.ts';
+import type { BodyDef, BuyerDef, Item, ItemDef } from './items.ts';
+import { getItemDef } from './items.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
 import { getPowerFactor } from './powerCurve.ts';
@@ -164,6 +166,20 @@ export function receive(
     return changeInventory(content, body, { ...inventory, held: item }, to) ?? 'noPlace';
 }
 
+/** Takes something out of the bag or the hand, by its id. Undefined if it is in neither. */
+function takeOut(inventory: Inventory, id: number): { item: Item; left: Inventory } | undefined {
+    const { held, ...rest } = inventory;
+    if (held?.id === id) return { item: held, left: rest };
+    const item = inventory.bag.find((one) => one.item.id === id)?.item;
+    return (
+        item && { item, left: { ...inventory, bag: rest.bag.filter((one) => one.item !== item) } }
+    );
+}
+
+/** What someone paid for everything but this, which they no longer have. */
+const forgetPaid = ({ paid }: Pick<Account, 'paid'>, { id }: Item): Account['paid'] =>
+    Object.fromEntries(Object.entries(paid).filter(([bought]) => bought !== `${id}`));
+
 /**
  * Both after something was bought or sold, or why it can't be. The item and the scrap change hands in one
  * step, so that neither is ever lost or there twice.
@@ -202,14 +218,10 @@ export function trade(
             },
         };
     }
-    const { held, ...rest } = inventory;
-    const isHeld = held?.id === action.item;
-    const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
-    if (!sold) return 'gone';
+    const taken = takeOut(inventory, action.item);
+    if (!taken) return 'gone';
+    const { item: sold, left } = taken;
     const { price, isRefund } = getOffer(content, account, sold);
-    const paid = Object.fromEntries(
-        Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
-    );
     const added: ShelfItem = {
         item: sold,
         ...findSoldSpot(content, shelf, sold),
@@ -217,16 +229,86 @@ export function trade(
         from: isRefund ? 'returned' : 'player',
     };
     return {
-        inventory: isHeld
-            ? rest
-            : { ...inventory, bag: inventory.bag.filter(({ item }) => item !== sold) },
+        inventory: left,
         account: {
             ...account,
             scrap: scrap + price,
             shelves: putOnShelf([...shelf, added]),
-            paid,
+            paid: forgetPaid(account, sold),
         },
     };
+}
+
+/** Something worn that buys things, and what it gives for them. */
+export interface WornBuyer {
+    item: Item;
+    buys: BuyerDef;
+}
+
+/** Everything someone wears that they can sell things to, see `ItemDef.buys`. */
+export const listWornBuyers = (
+    content: Pick<Content, 'items'>,
+    inventory: Inventory,
+): WornBuyer[] =>
+    getWornItems(inventory).flatMap((item) => {
+        const { buys } = getItemDef(content, item.kind);
+        return buys ? [{ item, buys }] : [];
+    });
+
+/**
+ * What something worn pays for a thing: a share of its worth, and nothing for what no shop pays for either.
+ * What was just bought is no exception, so there is never a refund.
+ */
+export function getWornOffer(
+    content: Pick<Content, 'trade' | 'items'>,
+    { share }: Pick<BuyerDef, 'share'>,
+    item: Item,
+): Offer {
+    const worth = getSellingPrice(content, item);
+    return { price: worth > 0 ? toScrap(worth * share) : 0, isRefund: false };
+}
+
+export type WornSaleAction = Extract<ItemAction, { type: 'sellTo' }>;
+
+/** What someone has after selling something to what they wear, and the buff that they get a stack of. */
+export interface WornSale extends Fortune {
+    gives: BuffName;
+}
+
+/**
+ * Both after something was sold to something worn, or why it can't be. As in `trade`, the item goes and the scrap
+ * comes in one step. The item is gone for good.
+ */
+export function sellToWorn(
+    content: Pick<Content, 'trade' | 'items'>,
+    { inventory, account }: Fortune,
+    { item: id, buyer: buyerId }: WornSaleAction,
+): WornSale | TradeProblem {
+    const buyer = listWornBuyers(content, inventory).find(({ item }) => item.id === buyerId);
+    const taken = takeOut(inventory, id);
+    if (!buyer || !taken) return 'gone';
+    const { price } = getWornOffer(content, buyer.buys, taken.item);
+    return {
+        inventory: taken.left,
+        account: {
+            ...account,
+            scrap: account.scrap + price,
+            paid: forgetPaid(account, taken.item),
+        },
+        gives: buyer.buys.gives,
+    };
+}
+
+/** What selling something to something worn would do for someone, wherever they are, or why it can't be done. */
+export function planWornSale(
+    content: Pick<Content, 'trade' | 'items'>,
+    { accounts }: Pick<World, 'accounts'>,
+    { inventory, health, account: owner }: Pick<Actor, 'inventory' | 'health' | 'account'>,
+    action: WornSaleAction,
+): WornSale | TradeProblem {
+    const account = owner === undefined ? undefined : accounts?.[owner];
+    if (!inventory || !account || health <= 0) return 'outOfReach';
+    return sellToWorn(content, { inventory, account }, action);
 }
 
 /** What buying or selling would do for someone where they stand, or why it can't be done. */

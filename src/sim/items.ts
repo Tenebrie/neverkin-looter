@@ -126,6 +126,8 @@ export interface ItemDef {
     react?: ItemReactions;
     /** Someone can ride on its wearer. */
     seat?: SeatDef;
+    /** Its wearer can sell things to it, wherever they are. */
+    buys?: BuyerDef;
     /** What its wearer is as long as they wear it, as a key into `Content.forms`. It has to have a place there. */
     turnsInto?: string;
     /** What it needs of what is worn for `react` to do anything, as `AffixDef.needs`. */
@@ -152,6 +154,14 @@ export interface SeatDef {
     /** Whom it fits, by their body. */
     readonly fits: readonly string[];
     /** The buff that they have meanwhile. */
+    readonly gives: BuffName;
+}
+
+/** What an item that buys things gives for them, see `sellToWorn`. It never sells anything back. */
+export interface BuyerDef {
+    /** The share it pays of what the thing is worth in a shop. */
+    readonly share: number;
+    /** The buff that its wearer gets a stack of for each sale, whatever it was. */
     readonly gives: BuffName;
 }
 
@@ -185,6 +195,7 @@ export interface SlotDef {
     /**
      * Where it is drawn on the body's picture, and how large, in bag cells. At least as large as
      * anything it takes, as it lies in the bag or turned, so that what is worn shows at its bag size.
+     * Only something absurdly large may stick out a little.
      */
     at: Vec2;
     size: { width: number; height: number };
@@ -245,14 +256,14 @@ export function getSize(cells: readonly Cell[]): { width: number; height: number
 
 /**
  * How an item lies in a slot: as it does unturned in the bag, or else a quarter turn clockwise if
- * only that fits. Undefined if it fits neither way, which no body should allow.
+ * only that fits. Something huge fits neither way, and then sticks out over the edges as little as it can.
  */
 export function getTurnsInSlot(
     { shape }: Pick<ItemDef, 'shape'>,
     { size }: Pick<SlotDef, 'size'>,
-): Turns | undefined {
+): Turns {
     const { width, height } = getSize(getCells(shape));
-    if (width <= size.width && height <= size.height) return 0;
-    if (height <= size.width && width <= size.height) return 1;
-    return undefined;
+    const getExcess = (wide: number, tall: number) =>
+        Math.max(0, wide - size.width) + Math.max(0, tall - size.height);
+    return getExcess(width, height) <= getExcess(height, width) ? 0 : 1;
 }

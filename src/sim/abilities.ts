@@ -26,6 +26,8 @@ import {
     getSkillMix,
     getSkillValues,
     getStats,
+    getSwingStats,
+    listNextSwing,
 } from './stats.ts';
 import type { Action } from './skills.ts';
 import { findAllies, getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
@@ -393,18 +395,28 @@ export function createAbilities(
             return getAfterDodgeStats(content, user, to, seconds) ?? to;
         };
 
+        /** What buffs add to every hit of a swing. The first one to land uses up a stack of each, see `BuffDef.nextSwing`. */
+        const addToSwing = (to: Stats, swing: Swing): Stats => {
+            if (!swing.spent) {
+                swing.spent = listNextSwing(content, user);
+                for (const buff of swing.spent) takeBuff(user, buff, 1);
+            }
+            return getSwingStats(content, to, swing.spent);
+        };
+
         /**
          * What only this hit gets, decided as it lands: what it gets after a dodge, what affixes add
-         * against the target as it is then, and what buffs give the next hit. Whether it is critical
+         * against the target as it is then, and what buffs give its swing and the next hit. Whether it is critical
          * is decided after them, so that their precision and ferocity count. Skills that buffs cast
          * get none of them, and use none up.
          */
-        const land = (target: Actor, roll: number) => () => {
+        const land = (target: Actor, roll: number, swing: Swing) => () => {
             let hit = stats;
             if (ability.used) {
                 hit = addAfterDodge(hit);
                 const state = () => getTargetState(content, target);
                 hit = getAgainstStats(content, user, hit, state) ?? hit;
+                hit = addToSwing(hit, swing);
             }
             const next = ability.used
                 ? getNextHit(content, user, hit, (buff) => takeBuff(user, buff))
@@ -452,7 +464,7 @@ export function createAbilities(
                         ...(area && { area }),
                         ...(picksUp && { picksUp: true as const }),
                         ...(buildUp !== undefined && { buildUp }),
-                        boost: land(target, rollCritical(target.id)),
+                        boost: land(target, rollCritical(target.id), ability.swing),
                     },
                     (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
                 );

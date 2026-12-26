@@ -17,6 +17,7 @@ import type { Ground } from '../sim/ground.ts';
 import { createGroundSource } from '../sim/ground.ts';
 import { getRiftBase } from '../sim/rift.ts';
 import { setAccount } from '../sim/accounts.ts';
+import { giveBuff } from '../sim/buffs.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
 import { getFormName } from '../sim/forms.ts';
@@ -254,6 +255,7 @@ export function createSession(
         actor.inventory = plan.inventory;
         if (getFormName(content, actor) !== form) actor.action = null;
         if (plan.account) setAccount(world, actor, plan.account);
+        if (plan.gives !== undefined) giveBuff(content, actor, plan.gives, actor.id);
         const { pickedUp } = plan;
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
     };

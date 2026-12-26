@@ -144,6 +144,11 @@ export interface BuffDef {
      * and with a critical hit, but not with their weapon or the skill.
      */
     nextHitDamage?: DamageAmounts;
+    /**
+     * Added to the stats of every hit of their next swing that lands, as `nextHit` is to one. The first of them uses
+     * up a single stack, however many there are.
+     */
+    nextSwing?: StatLine;
     /** What their damage is made of while they have it, in place of `ActorDef.types`. */
     types?: DamageMix;
     /** Multiplies their armor, once for every stack. */

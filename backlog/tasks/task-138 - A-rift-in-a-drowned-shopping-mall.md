@@ -4,7 +4,7 @@ title: 'A rift in a drowned shopping mall'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T18:52:00Z'
-updated_date: '2026-12-26T22:40:00Z'
+updated_date: '2026-12-26T22:42:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -26,4 +26,5 @@ Decided by the user (2026-12-26): it is called **Wetfield**, and the sign reads 
 <!-- SECTION:DESCRIPTION:END -->
 
 The monsters are built on `wetfield-residents` and wait for the user. Open: the Vendling's attack, for which the user has a mechanic in
-mind, their sounds, and whether the Stray hits too hard in a crowd. The mall itself is being built on `wetfield`.
+mind, their sounds, and whether the Stray hits too hard in a crowd. The empty mall is built on `wetfield`
+and can be walked through with `rift --in wetfield`. Next its residents move in, then comes the boss.

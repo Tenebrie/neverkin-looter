@@ -16,12 +16,10 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
 
-(Decided on 2026-12-26, but not built yet: at level 1 the class and the first weapon each give half, see
-`docs/balance.md`.) **Weapons carry the attack damage.** A class has 2 of its own, for bare hands, so a better weapon is a
-better attack, and a quick one doesn't add a large flat amount more often. Weapons are balanced by
-damage times speed, with that 2 included.
+**Class and weapon share the first power.** A class has 5 attack damage and 5 spell power of its own, and the weapon it
+starts with about 5 of each on top, a little less for a quick one. Other weapons put about 10 into one of the two. Later gear carries nearly all of it, see `docs/balance.md`.
 
-**Before levels go much past 3,** health has to move from the classes into item bases in the same way,
+**Now that levels go to 10,** health has to move from the classes into item bases in the same way,
 and perhaps spell power: gear that doubles by level 11 adds little while the class gives most of it.
 
 ## Units

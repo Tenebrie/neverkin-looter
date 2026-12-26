@@ -33,7 +33,7 @@ export const judgement = definePlayerSkill({
     cooldown: 8,
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 1.5, blast: VERDICT.blast, maxThrow: 11, search: 4 },
+    values: { damage: 2.1, blast: VERDICT.blast, maxThrow: 11, search: 4 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, maxThrow, search } = ctx.values;

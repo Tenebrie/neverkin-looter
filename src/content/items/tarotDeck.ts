@@ -19,10 +19,10 @@ export const tarotDeck = defineItem({
     wornModel: { name: 'tarotDeck', color: 0x171b26, trim: 0x9a7350 },
     weapon: {
         ...{ kind: 'tarotDeck', fights: 'mixed', power: 'spell' },
-        damage: { min: 3, max: 4 },
+        damage: { min: 3, max: 6 },
         speed: 1.1,
     },
     // There is still something left in the glass.
     weakType: 'static',
-    stats: { spellPower: 4 },
+    stats: { spellPower: 5 },
 });

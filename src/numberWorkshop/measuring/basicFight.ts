@@ -111,7 +111,8 @@ export async function runBasicFight(
     const choose = () => {
         if (routine === 'builder') return false;
         if (routine === 'spender') return true;
-        if (me.action) return isSpending;
+        // What is held goes on until they let go.
+        if (me.action && !getSkillDef(content, me.action.skill).channel) return isSpending;
         if (waits) return isReady(content, me, spender);
         if (isSpending && !hasNeeds(content, me, spender)) {
             rounds.push(ticks.length);

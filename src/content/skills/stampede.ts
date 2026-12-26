@@ -35,7 +35,7 @@ export const stampede = definePlayerSkill({
     cooldown: 1,
     moveFactor: 1,
     area: { range: 1.7, arc: toRadians(360) },
-    values: { damage: 2, crash: 3, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
+    values: { damage: 2.4, crash: 3.55, width: 1.7, gap: 1.7, shove: 8, toss: 2.5 },
     ...costsSap(COST),
     channel: { every: UPKEEP.every, pay: paySap(UPKEEP.sap) },
     // Wide turns only. Once she runs, she mostly runs straight.

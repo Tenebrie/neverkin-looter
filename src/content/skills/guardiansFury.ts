@@ -30,13 +30,13 @@ export const guardiansFury = definePlayerSkill({
     },
 
     scales: { damage: 'attack', edge: 'spell' },
-    adds: { damage: { spell: 0.5 }, growth: { spell: 0.1 } },
+    adds: { damage: { spell: 0.4 }, growth: { spell: 0.06 } },
     windup: 0.16,
     recovery: 0.2,
     moveFactor: CAST_PACE,
     area: { range: 3.6, arc: toRadians(110) },
     // The growth is in percent.
-    values: { damage: 1.5, edge: 2.5, growth: 8 },
+    values: { damage: 0.6, edge: 0.7, growth: 8 },
     reachBy: ({ growth }, { stacksOf }) => 1 + (growth / 100) * stacksOf('fury'),
     canUse: (self) => self.stacksOf('sap') >= COST,
     getReadiness: (self) => Math.min(1, self.stacksOf('sap') / COST),

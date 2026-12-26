@@ -2,7 +2,7 @@
 
 What the numbers of the game should come to, how that is measured, and what is still open. Agreed with the user
 on 2026-12-26: the goals come first, then everything is measured against them, and only then do skills and loot change.
-No number of the game goes by the curve yet.
+Only the basic skills, classes and starting weapons go by the curve yet, at level 1.
 
 ## The ideal numbers
 
@@ -104,6 +104,21 @@ Measured before anything was changed for the curve. The workshop has the current
   25, as health grows far more slowly than it should.
 - **A rift gives about 30 items at every level,** of which a player wears 6 to 8 after the first, and about one from
   level 10 on. Rares go from 1 to 15 of them.
+
+## Level 1 since then
+
+`npm run numbers -- --start` prints it in seconds, for every pair of a builder and a spender.
+
+- **Against one enemy every pair deals 0.85 to 1.2 times what it should.** Against five it is 0.9 to 1.6 times for the
+  Sentinel, 2.2 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
+- **All basic skills grow with both powers,** each leaning towards the one that suits it.
+- **Static's lightning deals 100% of spell power instead of 200%.** Each of those who are shocked strikes everyone near
+  them, so five enemies in a heap took it 25 times.
+- **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
+  1.7 times.
+- **Later levels followed.** Up to level 10 everyone is now between 0.9 and 2.7 times the curve against one enemy, where it was up
+  to 7.6. Against five the worst is 9 times, where it was 33. From about level 20 on everyone still falls behind.
+- **Monsters haven't changed,** so fights take about twice as long.
 
 ## Open questions
 

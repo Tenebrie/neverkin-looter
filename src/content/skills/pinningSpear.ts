@@ -10,7 +10,7 @@ const COST = 10;
 /** Between two looks at what the spear touches. */
 const STEP = 0.05;
 
-const values = { damage: 2.9, speed: 32, width: 0.6, carry: 4, seconds: 0.25 };
+const values = { damage: 1.1, speed: 32, width: 0.6, carry: 4, seconds: 0.25 };
 
 async function impale(ctx: SkillContext<typeof values>, target: Actor, by: Vec2) {
     const { landed } = await ctx.damage(target, ctx.values.damage, { direct: true });
@@ -74,7 +74,7 @@ export const pinningSpear = definePlayerSkill({
     ...thrown,
     description: ({ damage }) => describe(damage),
     needs: 'spear',
-    adds: { damage: { attack: 1.4 } },
+    adds: { damage: { attack: 0.7 } },
     variations: ['conjuredSpear'],
 });
 

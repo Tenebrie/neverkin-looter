@@ -41,7 +41,7 @@ export const theDevil = definePlayerSkill({
     cooldown: 9,
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
-    values: { damage: 0.6, radius: 4.2, maxThrow: 11, delay: 0.6, pull: 0.25 },
+    values: { damage: 0.85, radius: 4.2, maxThrow: 11, delay: 0.6, pull: 0.25 },
     outlivesUser: true,
     async execute(ctx) {
         const { damage, radius, maxThrow, delay, pull } = ctx.values;

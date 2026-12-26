@@ -17,7 +17,7 @@ export const aerialVolleyFinish = definePlayerSkill({
 
     needs: 'ranged',
     scales: { damage: 'weapon' },
-    adds: { damage: { spell: 0.65 }, sap: { spell: 0.06 } },
+    adds: { damage: { spell: 0.5 }, sap: { spell: 0.036 } },
     windup: 0.44,
     recovery: 0.4,
     moveFactor: CAST_PACE,

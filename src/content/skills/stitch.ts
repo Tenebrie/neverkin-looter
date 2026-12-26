@@ -13,12 +13,13 @@ export const stitch = definePlayerSkill({
     category: 'secondary',
 
     scales: { damage: 'attack' },
+    adds: { damage: { spell: 0.2 } },
     windup: 0.1,
     recovery: 0.24,
     cooldown: 1,
     moveFactor: CAST_PACE,
     area: { range: 10, arc: toRadians(16) },
-    values: { damage: 1.4, reach: 6 },
+    values: { damage: 0.5, reach: 6 },
     execute(ctx) {
         const { damage, reach } = ctx.values;
         const { user } = ctx;

@@ -12,7 +12,7 @@ export const hexdealer = defineClass({
     vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
     bodies: ['human'],
     wears: ['pointedHat', 'tarotDeck'],
-    stats: { attackDamage: 2, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
+    stats: { attackDamage: 5, spellPower: 5, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: [
         'fabulousDraw',
         'judgement',

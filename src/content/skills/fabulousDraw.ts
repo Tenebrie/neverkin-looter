@@ -24,12 +24,12 @@ export const fabulousDraw = definePlayerSkill({
     category: 'basic',
 
     scales: { damage: 'spell', tower: 'spell' },
-    adds: { damage: { attack: 0.8 } },
+    adds: { damage: { attack: 0.4 } },
     windup: 0.38,
     recovery: 0.4,
     moveFactor: CAST_PACE,
     area: { range: 2.9, arc: toRadians(190) },
-    values: { damage: 1.2, tower: 0.9, radius: 2 },
+    values: { damage: 0.55, tower: 0.2, radius: 2 },
     async execute(ctx) {
         const { damage, tower, radius } = ctx.values;
         const card = getNextCard(ctx);

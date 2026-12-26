@@ -21,7 +21,7 @@ export const youFool = definePlayerSkill({
 
     // Whoever stands there to be hit wears what grows with this.
     scales: { damage: 'attack' },
-    adds: { damage: { spell: 0.5 } },
+    adds: { damage: { spell: 0.6 } },
     windup: 0,
     recovery: 0.16,
     cooldown: { seconds: 5, charges: CHARGES },
@@ -29,7 +29,7 @@ export const youFool = definePlayerSkill({
     interrupts: true,
     area: { range: 12, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 1.4, flight: 0.1 },
+    values: { damage: 0.9, flight: 0.1 },
     outlivesUser: true,
     canUse: (self) => self.stacksOf('provoked') > 0,
     shines: (self) => self.stacksOf('provoked') > 0,

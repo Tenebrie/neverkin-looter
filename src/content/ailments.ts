@@ -243,7 +243,7 @@ export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 8, attack: 0.6 },
     shockedRate: 2,
     titledRate: 0.5,
-    strike: { spell: 2, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
+    strike: { spell: 1, radius: 2, radiusPerPower: 0.05, maxRadius: 5 },
     fresh: 3,
     drain: 50,
     shockSeconds: 4,

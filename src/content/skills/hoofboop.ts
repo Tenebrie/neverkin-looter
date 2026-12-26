@@ -22,7 +22,7 @@ export const hoofboop = definePlayerSkill({
     cooldown: 7,
     moveFactor: 0.4,
     area: { range: 3.2, arc: toRadians(80) },
-    values: { damage: 2.4, push: 0.4, seconds: 0.1 },
+    values: { damage: 2.85, push: 0.4, seconds: 0.1 },
     async execute(ctx) {
         const { damage, push, seconds } = ctx.values;
         const target = findBoxed(ctx, damage);

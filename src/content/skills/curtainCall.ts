@@ -26,7 +26,7 @@ export const curtainCall = definePlayerSkill({
     moveFactor: 0.35,
     area: { range: 6, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 1.2, delay: 0.8 },
+    values: { damage: 0.73, delay: 0.8 },
     canUse: (self) => self.stacksOf('dressed') > 0,
     async execute(ctx) {
         const { damage, delay } = ctx.values;

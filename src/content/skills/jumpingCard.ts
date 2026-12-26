@@ -12,7 +12,7 @@ export const jumpingCard = defineMonsterSkill({
     recovery: 0,
     moveFactor: 1,
     area: { range: 1, arc: toRadians(360) },
-    values: { damage: 0.9, tower: 0.9, radius: 1.6, flight: 0.2, search: 1.2 },
+    values: { damage: 1, tower: 1.25, radius: 1.6, flight: 0.2, search: 1.2 },
     outlivesUser: true,
     async execute(ctx) {
         const card = getTopCard({ stacksOf: (buff) => ctx.stacks[buff] ?? 0 });

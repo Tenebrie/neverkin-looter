@@ -20,7 +20,7 @@ const STUCK_SECONDS = 7;
 export const HOUSE = { seconds: 8, softens: 0.1, every: 0.4 };
 export const WORLD_SECONDS = 6;
 /** What a card deals to everyone where it lands, once it goes off. */
-export const CARD_BLAST = { tower: 2.6, death: 1.4, moon: 1.4, radius: 2.1 };
+export const CARD_BLAST = { tower: 1.5, death: 0.95, moon: 0.95, radius: 2.1 };
 
 export const countCards = (self: Hand): number =>
     CARDS.reduce((sum, card) => sum + self.stacksOf(card), 0);

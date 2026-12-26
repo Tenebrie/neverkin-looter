@@ -1,5 +1,8 @@
 // Measures what players deal, wear and survive at each level, for the number workshop to show.
-// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>]
+// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start]
+//
+// `--start` only prints level 1, in seconds: every pair of a builder and a spender that a class has, with its
+// starting gear. For trying numbers out.
 //
 // Writes `src/numberWorkshop/measured.json`, which the page at /numbers draws next to the curve that the
 // game should follow. The same code always measures the same, so what changes in the file has changed in the
@@ -12,8 +15,8 @@ import { setImmediate } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { content as gameContent } from '../src/content/gameContent.ts';
-import type { Build } from '../src/numberWorkshop/expectedCurve.ts';
-import { BUILD_NAMES } from '../src/numberWorkshop/expectedCurve.ts';
+import type { Build, EnemyCount } from '../src/numberWorkshop/expectedCurve.ts';
+import { BUILD_NAMES, getExpectedDamage } from '../src/numberWorkshop/expectedCurve.ts';
 import type {
     MeasuredMonster,
     MeasuredRift,
@@ -35,8 +38,9 @@ import type { Rarity } from '../src/sim/affixes.ts';
 import { getRarity, isUnique, RARITIES } from '../src/sim/affixes.ts';
 import type { Content } from '../src/sim/content.ts';
 import { getItemDef } from '../src/sim/items.ts';
-import { getHighestLevel } from '../src/sim/levels.ts';
+import { getHighestLevel, getOpeningLevel } from '../src/sim/levels.ts';
 import { HIGHEST_ITEM_LEVEL } from '../src/sim/monsterDrops.ts';
+import type { SkillName } from '../src/sim/names.ts';
 import { createRng } from '../src/sim/rng.ts';
 import type { Host } from '../src/sim/simulation.ts';
 import { createWorld, spawnActor } from '../src/sim/world.ts';
@@ -56,14 +60,24 @@ const host: Host = {
 };
 const content: Content = createPlainContent(gameContent, HIGHEST_LEVEL + 1);
 
+interface Basics {
+    builder: SkillName;
+    spender: SkillName;
+}
+
 type Job =
     | ({ type: 'life' } & LifeSetup)
-    | { type: 'start'; kind: string }
+    | { type: 'start'; kind: string; basics?: Basics }
     | { type: 'monster'; kind: string };
 
 const runJob = (job: Job) => {
     if (job.type === 'life') return measureLife(content, job, workerData as RiftSurvey[][], host);
-    if (job.type === 'start') return measureStart(content, job.kind, host);
+    if (job.type === 'start')
+        return measureStart(
+            job.basics ? withBasics(job.kind, job.basics) : content,
+            job.kind,
+            host,
+        );
     return measureMonster(content, job.kind, 1, host);
 };
 
@@ -150,13 +164,59 @@ function format(value: unknown, indent = ''): string {
 const round = (_: string, value: unknown) =>
     typeof value === 'number' && !Number.isInteger(value) ? Number(value.toPrecision(3)) : value;
 
+/** A class that starts with other basic skills than usual. */
+function withBasics(kind: string, { builder, spender }: Basics): Content {
+    const def = content.classes?.[kind];
+    if (!def) throw new Error(`No class ${kind}`);
+    const others = def.skills.filter((skill) => skill !== builder && skill !== spender);
+    const changed = { ...def, skills: [builder, ...others], secondary: spender };
+    return { ...content, classes: { ...content.classes, [kind]: changed } };
+}
+
+/** Prints what each pair of basic skills deals at level 1, next to what it should. */
+async function printStart() {
+    const jobs = Object.entries(content.classes ?? {}).flatMap(([kind, def]) => {
+        const all = [...new Set([...def.skills, ...(def.secondary ? [def.secondary] : [])])];
+        const [builders, spenders] = ['basic', 'secondary'].map((category) =>
+            all.filter(
+                (skill) =>
+                    content.skills[skill]?.category === category &&
+                    getOpeningLevel(def, skill) === 1,
+            ),
+        );
+        return (builders ?? []).flatMap((builder) =>
+            (spenders ?? []).map((spender) => ({
+                ...{ type: 'start' as const, kind },
+                basics: { builder, spender },
+            })),
+        );
+    });
+    const results = (await runAll(jobs, [])) as MeasuredStart[];
+    results.forEach(({ damage, building, secondsToDie }, index) => {
+        const { kind, basics } = jobs[index]!;
+        const show = (enemies: EnemyCount) => {
+            const { builder, spender, both } = damage[enemies];
+            const share = both.average / getExpectedDamage(enemies, 1);
+            const numbers = [builder, spender, both.average, both.bestSecond, both.bestFive];
+            return `${numbers.map((one) => one.toFixed(0).padStart(5)).join('')} ${share.toFixed(2)}x`;
+        };
+        const name = `${kind}: ${basics.builder}, ${basics.spender}`;
+        console.log(
+            `${name.padEnd(42)} one${show(1)} | five${show(5)} | builds ${Math.round(building * 100)}%, dies in ${secondsToDie.toFixed(1)} s`,
+        );
+    });
+    console.log('Damage per second: builder, spender, both in turns, their best second, best 5 s.');
+}
+
 async function main() {
     const { values } = parseArgs({
         options: {
             lives: { type: 'string', default: '24' },
             fighting: { type: 'string', default: '8' },
+            start: { type: 'boolean', default: false },
         },
     });
+    if (values.start) return printStart();
     const [geared, fighting] = [Number(values.lives), Number(values.fighting)];
     if (!(geared >= 1 && fighting >= 1 && fighting <= geared))
         throw new Error('--lives has to be at least as many as --fighting, and both at least 1');

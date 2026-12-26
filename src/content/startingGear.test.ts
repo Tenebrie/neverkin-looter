@@ -15,11 +15,11 @@ it.each(Object.keys(content.classes))(
         const player = spawnActor(world, content, kind, { x: 0, y: 0 });
         const runt = spawnActor(world, content, 'runt', { x: 3, y: 0 });
         let ticks = 0;
-        for (; ticks < 300 && runt.health > 0; ticks++) {
+        for (; ticks < 400 && runt.health > 0; ticks++) {
             const aim = { ...runt.position };
             await simulation.step(new Map([[player.id, { move: { x: 0, y: 0 }, aim, skill: 0 }]]));
         }
-        expect(ticks).toBeLessThan(180);
+        expect(ticks).toBeLessThan(300);
         expect(player.health).toBeGreaterThan(0);
     },
 );

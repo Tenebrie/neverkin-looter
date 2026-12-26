@@ -5,7 +5,7 @@ import { ROSE_THEME, WALTZ } from '../ribbons.ts';
 
 /** How close to an ally one has to aim. */
 const ASKED_WITHIN = 2;
-export const CUT_DAMAGE = 0.6;
+export const CUT_DAMAGE = 0.37;
 
 const endWaltz = (ctx: SkillContext) => {
     for (const tie of ctx.ties()) if (tie.kind === 'waltz') ctx.untie(tie);

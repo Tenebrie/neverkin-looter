@@ -18,6 +18,11 @@ const getBuff = (name: string): BuffDef => content.buffs[name as keyof typeof co
 /** The kinds of props that stand on cells of their own. */
 const pillars: string[] = [...content.tilesets.drownedHarbour.props.pillars];
 
+/** What rooms can name that stands on cells of its own. */
+const large = new Set<string>(
+    Object.values(places).flatMap(({ pieces }) => pieces.map(({ piece }) => piece.prop)),
+);
+
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
@@ -25,7 +30,7 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
     const { origin, cell, rows } = dungeon;
     /** Whether it is one of the large things that a room names, which lie on cells of their own. */
     const isLarge = ({ kind, position: { x, y } }: { kind: string; position: Vec2 }) =>
-        ['cornerCrates', 'wreckedBoat'].includes(kind) &&
+        large.has(kind) &&
         rows[Math.floor((y - origin.y) / cell)]?.[Math.floor((x - origin.x) / cell)] === 'x';
     const misplaced = [
         ...props.filter((prop) => !isLarge(prop)),

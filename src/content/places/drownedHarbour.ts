@@ -100,6 +100,7 @@ export const drownedHarbour = {
         { drawn: rooms.brokenWall, weight: 1 },
         { drawn: rooms.cargoYard, weight: 1 },
         { drawn: rooms.dryDock, weight: 1 },
+        { drawn: rooms.bigHubLikeHallway, weight: 1 },
         { rolled: 'box', weight: 0.4 },
         { rolled: 'round', weight: 0.2 },
         { rolled: 'hall', weight: 0.2 },

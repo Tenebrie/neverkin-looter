@@ -141,7 +141,7 @@ Measured before anything was changed for the curve. The workshop has the current
   static deal 8% more than others like them, fire 4% more, and nature 6% less.
 - **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison is next to nothing, at
   about 1% of nature.
-- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 87% of players wear them. They go in both hands and each gives as much
+- **Needles and tarot decks are far too strong,** at about 1.4 to 2 times the average weapon, and 66% and 21% of players wear them. They go in both hands and each gives as much
   spell power as a two-handed spear, on top of its damage.
 - **Gala clothes are the strongest** in every place that has them, and about two thirds of players wear them, as they give more spell power than others give attack damage.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.

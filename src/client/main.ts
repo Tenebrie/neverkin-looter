@@ -10,9 +10,16 @@ import { getMaxHealth, getName, getRadius, getSize, getTitle } from '../sim/acto
 import type { Content } from '../sim/content.ts';
 import { getActorDef, isPlayer } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
-import type { Entity, Screen } from '../sim/entities.ts';
+import type { AnyEntityDef, Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
-import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
+import {
+    findMinded,
+    findMinder,
+    findUsable,
+    getEntityDef,
+    getPrompt,
+    getTalk,
+} from '../sim/entities.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { isInUse } from '../sim/skills.ts';
 import type { LevelRange } from '../sim/collection.ts';
@@ -110,7 +117,7 @@ import {
     getMountDestination,
 } from './walkToGoal.ts';
 import { getEntityMenu } from './entityMenu.ts';
-import { findPersonUnder, listPersonAreas } from './personUnder.ts';
+import { findClickableUnder, listClickAreas } from './clickableUnder.ts';
 import { openWebSocket } from './webSocketClient.ts';
 import { createSkillMenu } from './skillMenu.ts';
 import { getResourceMeter } from './buffMeters.ts';
@@ -176,7 +183,7 @@ const renderer = await createRenderer(document.body, { content, isWet: params.ha
 
 guardDoubleClicks();
 const input = createInput({
-    takesClick: () => approachPerson() || rideOnClick(),
+    takesClick: () => approachClicked() || rideOnClick(),
     onSkill: (slot) => rememberAim(slot, 'press'),
 });
 /** Where on the ground the pointer is, for our player, who may be drawn a little behind. */
@@ -398,7 +405,7 @@ function openSkills() {
     if (!skillMenu.isOpen) skillMenu.toggle();
 }
 type Goal =
-    { type: 'drop'; id: number; toHand: boolean } | { type: 'person' | 'mount'; id: number };
+    { type: 'drop'; id: number; toHand: boolean } | { type: 'entity' | 'mount'; id: number };
 /** Walks to what was clicked. */
 const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
     const { drops, plainEntities } = session.world;
@@ -410,8 +417,8 @@ const walkToGoal = createWalkToGoal<Goal>(({ type, id }) => {
         const mount = session.world.actors.find((other) => other.id === id);
         return mount && getMountDestination(mount);
     }
-    const person = plainEntities.find((other) => other.id === id);
-    return person && getEntityDestination(person, getEntityDef(content, person.kind).reach ?? 0);
+    const entity = plainEntities.find((other) => other.id === id);
+    return entity && getEntityDestination(entity, getEntityDef(content, entity.kind).reach ?? 0);
 });
 /** What we last tried to pick up, and when it had dropped then. */
 let askedFor: { id: number; droppedAt: number } | undefined;
@@ -573,30 +580,47 @@ function getMenu(player: Actor, id: number): EntityMenu | undefined {
     if (!entity || player.health <= 0) return undefined;
     const def = getEntityDef(content, entity.kind);
     const { x, y } = entity.position;
-    if (Math.hypot(x - player.position.x, y - player.position.y) > (def.reach ?? 0))
-        return undefined;
-    // What is chosen goes to the thing that the key would use, so nothing else may ask.
-    if (!getTalk(def) && findUsable(content, world, player)?.entity.id !== id) return undefined;
+    const isInReach = getTalk(def)
+        ? Math.hypot(x - player.position.x, y - player.position.y) <= (def.reach ?? 0)
+        : // What is chosen goes to the thing that the key would use, so nothing else may ask.
+          findUsable(content, world, player)?.entity.id === id;
+    if (!isInReach) return undefined;
     const openRiftLevel = getOpenRiftLevel(content, world);
+    const minding = findMinder(content, world, entity);
+    const minder = minding && getEntityDef(content, minding.kind);
     const account = world.accounts?.[player.account ?? -1];
-    const isDressedUp = getClothesSold(content, def, account).length > 0;
+    const isDressedUp = getClothesSold(content, minder ?? def, account).length > 0;
     const collection = account?.collection ?? EMPTY_COLLECTION;
     const getProgress = (rifts: LevelRange) => getTierProgress(content, collection, rifts);
-    return getEntityMenu(def, { rift: world.rift, openRiftLevel, isDressedUp, getProgress });
+    const { rift } = world;
+    return getEntityMenu(def, { rift, openRiftLevel, minder, isDressedUp, getProgress });
 }
-/** Opens what an entity asks. Returns whether it asks anything. */
+/** Opens what an entity asks, or what they mind if that is someone. Returns whether it asks anything. */
 function openMenu(id: number): boolean {
-    const asks = session.player && getMenu(session.player, id);
-    asking = asks && id;
-    const entity = session.world.plainEntities.find((other) => other.id === id);
+    const clicked = session.world.plainEntities.find((other) => other.id === id);
+    const entity = clicked && findMinded(content, session.world, clicked);
+    const asks = session.player && entity && getMenu(session.player, entity.id);
+    asking = asks && entity?.id;
     const isRight =
         entity && renderer.toScreen(entity.position, 0).x > window.innerWidth / 2 + AHEAD;
+    // Controls take both sides.
+    if (asks?.type === 'controls' && inventory.isOpen) inventory.toggle();
     // Across from whoever asks, so that both can be seen. The bag is on the right.
     choiceBox.open(asks, isRight || inventory.isOpen ? 'left' : 'right');
     if (asks) inventory.closeBeside();
     // One stays to talk, wherever one was going.
     if (asks) walkToGoal.cancel();
     return asks !== undefined;
+}
+
+/** What it says above who or what is pointed at: a name, or what one would do there, unless the prompt says that. */
+function getLabel(player: Actor, { id, kind }: Entity): string {
+    const { world } = session;
+    const def: AnyEntityDef = getEntityDef(content, kind);
+    const name = getTalk(def)?.name;
+    if (name !== undefined) return name;
+    if (findUsable(content, world, player)?.entity.id === id) return '';
+    return getPrompt(def, world.rift) ?? '';
 }
 
 /** How far to the side someone still counts as straight ahead, in pixels. */
@@ -612,25 +636,25 @@ function placeAbove(bounds: ScreenRect | undefined): Vec2 {
     };
 }
 
-/** The person under the pointer, if clicks are for the world. An opponent there goes first. */
-function findPerson(): Entity | undefined {
+/** Who or what under the pointer can be used with a click, if clicks are for the world. An opponent there goes first. */
+function findClickable(): Entity | undefined {
     const { player, world } = session;
     if (!player || player.health <= 0 || pointedAt) return undefined;
     if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
         return undefined;
-    const person = findPersonUnder(content, world.plainEntities, input.pointer(), (id) =>
+    const found = findClickableUnder(content, world.plainEntities, input.pointer(), (id) =>
         renderer.getScreenBounds(id),
     );
-    return person && !isPanelLike(document.elementFromPoint(input.pointer().x, input.pointer().y))
-        ? person
+    return found && !isPanelLike(document.elementFromPoint(input.pointer().x, input.pointer().y))
+        ? found
         : undefined;
 }
-/** Talks to the person who was clicked, and walks there first if needed. Returns whether there is one. */
-function approachPerson(): boolean {
+/** Uses who or what was clicked, and walks there first if needed. Returns whether there is any. */
+function approachClicked(): boolean {
     // A report still shows who is pointed at, but the game waits for it.
-    const person = reportBox.isOpen ? undefined : findPerson();
-    if (!person) return false;
-    if (!openMenu(person.id)) walkToGoal.start({ type: 'person', id: person.id });
+    const clicked = reportBox.isOpen ? undefined : findClickable();
+    if (!clicked) return false;
+    if (!openMenu(clicked.id)) walkToGoal.start({ type: 'entity', id: clicked.id });
     return true;
 }
 
@@ -1133,14 +1157,14 @@ function runFrame(time: number) {
                       ...([toScreen, getBounds, isHealable] as const),
                   )
                 : undefined;
-        const person = findPerson();
-        const mount = person ? undefined : findMountUnder();
+        const clickable = findClickable();
+        const mount = clickable ? undefined : findMountUnder();
         hitboxes.show([
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
             ),
-            ...listPersonAreas(content, plainEntities, getBounds).map(({ entity, area }) => ({
-                ...{ area, isPicked: entity.id === person?.id },
+            ...listClickAreas(content, plainEntities, getBounds).map(({ entity, area }) => ({
+                ...{ area, isPicked: entity.id === clickable?.id },
             })),
         ]);
         collisionOverlay.show(
@@ -1172,7 +1196,7 @@ function runFrame(time: number) {
                         : actor,
                 ),
             entities: describeEntities(content, plainEntities, {
-                pointedAt: person?.id,
+                pointedAt: clickable?.id,
                 account: session.world.accounts?.[player.account ?? -1],
                 stares,
             }),
@@ -1247,17 +1271,20 @@ function runFrame(time: number) {
         damageNumbers.show(viewBuilder.damageNumbers(shown.time));
         const talking = choiceBox.says === undefined ? undefined : asking;
         for (const [id, { until }] of remarks) if (until < shown.time) remarks.delete(id);
-        const people = plainEntities.filter(
-            ({ id }) => id === person?.id || id === talking || remarks.has(id),
+        const labelled = plainEntities.filter(
+            ({ id }) => id === clickable?.id || id === talking || remarks.has(id),
         );
         labels.show([
-            ...people.map(({ id, kind }) => ({
-                id,
-                // While they talk, it is in their menu.
-                text: id === talking ? '' : (getTalk(getEntityDef(content, kind))?.name ?? ''),
-                says: id === talking ? choiceBox.says : remarks.get(id)?.text,
-                at: placeAbove(renderer.getScreenBounds(id)),
-            })),
+            ...labelled.map((entity) => {
+                const { id } = entity;
+                return {
+                    id,
+                    // While they talk, it is in their menu.
+                    text: id === talking ? '' : getLabel(player, entity),
+                    says: id === talking ? choiceBox.says : remarks.get(id)?.text,
+                    at: placeAbove(renderer.getScreenBounds(id)),
+                };
+            }),
             ...(mount
                 ? [
                       {

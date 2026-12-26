@@ -286,9 +286,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A rift keeps the level it was opened at,** which decides who lives there, how strong they are and
   what drops. `World.openRiftLevel` is the highest that can be opened, for everyone, and the boss of
   that level opens the next.
-- **An entity can offer `choices`,** and the client asks when there are several. What was picked goes
-  along with the interaction, and the entity's own `interact` reads it, so neither the interface nor
-  the protocol knows about rifts. The server checks it again.
+- **An entity can have `controls`,** which the client shows before it is used. What was picked goes along with
+  the interaction, and the entity's own `interact` reads it, so neither the interface nor the protocol knows
+  about rifts. The server checks it again. Everything that can be picked has a value of its own, also closing a
+  rift and keeping it open, so nobody does something else than they meant because a friend was faster. The menu
+  closes once it would ask something else.
+- **A thing and the person who works at it are one to use:** the thing says who with `mindedBy`. `findUsable` then
+  finds the thing from near either, on the server too, and a click on either opens one menu with the controls on
+  the left and the talk on the right. What people say there is in the panel, as they may stand behind it.
 - **Returning to town is a skill** with its own key. Its wind-up is interrupted by moving or being
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
@@ -516,8 +521,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   once, also when outfits change. Handing in, and the terminal's `collection`, both go through `unlock`. Tiers, outfits and
   rewards are content, in `collectionTable.ts`. A missing unique isn't on the page at all, only its hint, see
   `collectionPages.ts`. Its texts are still in the client's code, as those of all items are.
-- **The riftstone always asks,** also when only one level is open, as the bars of the collection are there. Pressing the
-  key twice opens the highest level. An entity gives its levels as `tiers`, and the choice box draws them.
+- **The riftstone always asks,** also when only one level is open, as the bars of the collection are there, and
+  also about a rift that is open. Pressing the key twice opens the highest level, or does what there is to do about
+  the rift. One level is chosen in all tiers together, and only the button below them opens it.
 - **A place for items is a `Storage`,** with a size in `STORAGES` and an `ItemGrid` on screen: the bag, the
   locker and the shelf of a shop. Nothing can be put on a shelf by hand, only sold. What is carried off a
   shelf stays the shop's until it is put down: only the player's own client knows of it, and `buy` pays and

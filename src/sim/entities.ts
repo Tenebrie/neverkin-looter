@@ -52,7 +52,7 @@ export interface EntityContext {
     /** Whoever uses or touches it. */
     readonly user: Readonly<Actor>;
     readonly rift: Rift | null;
-    /** The `value` of the one of the levels of its `tiers` that the player wants, if they were asked. */
+    /** The `value` of what the player picked from its `controls`, if they were asked. */
     readonly choice: number | undefined;
     /**
      * Makes items, of these kinds as keys into `Content.items` or as rolled, and drops them around
@@ -84,6 +84,8 @@ export interface EntityTier {
     levels: readonly {
         /** Tells them apart, see `EntityContext.choice`. */
         value: number;
+        /** What choosing it does, such as "Open rift 5". */
+        does: string;
         /** What else to know about it. */
         note: string;
         isOpen: boolean;
@@ -91,6 +93,23 @@ export interface EntityTier {
     /** What opens the first of them. */
     opensBy: string;
 }
+
+/** What the interface shows of an entity before the player uses it. Using it is one button in each. */
+export type EntityControls =
+    | {
+          readonly asks: 'level';
+          /** The usual level is the highest that is open. */
+          readonly tiers: readonly EntityTier[];
+      }
+    | {
+          readonly asks: 'once';
+          /** What it is about, such as the rift that is open, and how that is doing. */
+          readonly title: string;
+          readonly note: string;
+          readonly does: string;
+          /** See `EntityContext.choice`. */
+          readonly value: number;
+      };
 
 /**
  * A screen that something in the world can open. The client knows what is on it. `shop` is a key of
@@ -140,14 +159,11 @@ export interface AnyEntityDef {
     reach?: number;
     /** What pressing the interaction key would do now. Undefined if nothing. */
     prompt?: (rift: Rift | null) => string | undefined;
-    /**
-     * What the player can choose from when using it now, the usual one being the highest that is open.
-     * `openRiftLevel` is as in `World`. With any, the interface asks first.
-     */
-    tiers?: (rift: Rift | null, openRiftLevel: number) => readonly EntityTier[];
+    /** What the player is asked before using it now. `openRiftLevel` is as in `World`. */
+    controls?: (rift: Rift | null, openRiftLevel: number) => EntityControls;
     /**
      * What pressing the interaction key next to it does: something in the world, or it talks to that player
-     * alone, which the world never hears of. Those who talk can be clicked, and need no `prompt`.
+     * alone, which the world never hears of. Those who talk need no `prompt`.
      */
     interact?: ((ctx: EntityContext) => void) | Talk;
     /**
@@ -164,6 +180,11 @@ export interface EntityDef extends AnyEntityDef {
     sound?: 'chest';
     /** The radius of the part that can't be walked through, before its model's scale. */
     solid?: number;
+    /**
+     * The kind of the entity that works at this one, and can be talked to. The two are one thing to use: from
+     * near either of them, and with a click on either. What they say is next to the `controls`.
+     */
+    mindedBy?: string;
 }
 
 /** Everything about a kind of prop. */
@@ -297,21 +318,58 @@ export const isOffered = (
             ) === true,
     ) !== undefined;
 
+type PlainEntities = Pick<World, 'plainEntities'>;
+
+const getDistance = (a: Readonly<Vec2>, b: Readonly<Vec2>) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Who works at this, see `EntityDef.mindedBy`. The closest, if there are several of their kind. */
+export function findMinder(
+    content: Content,
+    { plainEntities }: PlainEntities,
+    { kind, position }: Entity,
+): Entity | undefined {
+    const mindedBy = content.entities?.[kind]?.mindedBy;
+    if (mindedBy === undefined) return undefined;
+    return plainEntities
+        .filter((other) => other.kind === mindedBy)
+        .reduce<Entity | undefined>(
+            (best, other) =>
+                best &&
+                getDistance(best.position, position) <= getDistance(other.position, position)
+                    ? best
+                    : other,
+            undefined,
+        );
+}
+
+/** What someone works at, or the entity itself: what a click on it uses. */
+export const findMinded = (content: Content, world: PlainEntities, entity: Entity): Entity =>
+    world.plainEntities.find((other) => findMinder(content, world, other)?.id === entity.id) ??
+    entity;
+
+/** Whether a click uses it: people, and what they work at. */
+export const isClickable = (content: Content, kind: string): boolean =>
+    content.entities?.[kind]?.mindedBy !== undefined ||
+    getTalk(getEntityDef(content, kind)) !== undefined;
+
 /**
  * What the interaction key uses here: the closest thing that does something, or without one, the closest
- * person to talk to. Someone who works next to a thing never gets in its way.
+ * person to talk to. Someone who works next to a thing never gets in its way. What someone minds is as close
+ * as they are.
  */
 export function findUsable(
     content: Content,
     world: Pick<World, 'plainEntities' | 'actors'>,
     player: Pick<Actor, 'id' | 'position'>,
 ): { entity: Entity; def: AnyEntityDef } | undefined {
-    return (
-        findEntityInReach(
-            content,
-            world,
-            player,
-            ({ interact }) => typeof interact === 'function',
-        ) ?? findEntityInReach(content, world, player, (def) => getTalk(def) !== undefined)
-    );
+    const doesSomething = ({ interact }: AnyEntityDef) => typeof interact === 'function';
+    const thing = findEntityInReach(content, world, player, doesSomething);
+    const person = findEntityInReach(content, world, player, (def) => getTalk(def) !== undefined);
+    const minded = person && findMinded(content, world, person.entity);
+    if (!person || !minded || minded === person.entity) return thing ?? person;
+    const isThingCloser =
+        thing &&
+        getDistance(thing.entity.position, player.position) <=
+            getDistance(person.entity.position, player.position);
+    return isThingCloser ? thing : { entity: minded, def: getEntityDef(content, minded.kind) };
 }

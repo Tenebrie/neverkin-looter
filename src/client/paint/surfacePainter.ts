@@ -6,7 +6,8 @@ import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 // Paints what ordinary HTML lies on. An element says so with attributes:
 //   data-paint="left|right|"  a painted surface, which runs off that edge of the window, if any
 //   data-quick                 on a surface that is painted at once when it appears, or nearly
-//   data-spot="swipe|rule"    painted into the surface it is in. Brighter while pointed at, and most if chosen
+//   data-spot="swipe|rule|button"    painted into the surface it is in. Brighter while pointed at, and most if chosen.
+//                              A button is for dark text, and there is one at most, for what a panel is there for
 //   data-strength             how bright it is by itself, from 0 to 1
 //   data-calm                 a text that no stars get in the way of
 //   data-scrolls              what is in it is only painted where it can be seen
@@ -117,7 +118,8 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             const now = before + (wanted - before) * (1 - 0.000002 ** seconds);
             lit.set(spot, now);
             // The whole part says what it is.
-            const kind = SPOTS[spot.dataset.spot === 'rule' ? 'rule' : 'swipe'];
+            const named = Object.entries(SPOTS).find(([name]) => name === spot.dataset.spot);
+            const kind = named?.[1] ?? SPOTS.swipe;
             return [...readHue(spot), kind + now * 0.99];
         });
 

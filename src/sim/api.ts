@@ -65,6 +65,7 @@ export type { DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type {
     EntityTier,
     EntityContext,
+    EntityControls,
     EntityDef,
     Offer,
     SmallTalk,
@@ -77,7 +78,7 @@ export type { AffixState, BodyDef, Item, ItemDef, SlotDef } from './items.ts';
 export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.ts';
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
-export type { PlacedMonster, RiftDef } from './rift.ts';
+export type { PlacedMonster, Rift, RiftDef } from './rift.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { CollectionDef, CollectionTier, Reward } from './collection.ts';

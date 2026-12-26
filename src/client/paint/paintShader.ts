@@ -5,7 +5,7 @@ export const MOST_SPOTS = 32;
 export const MOST_CALM = 32;
 
 /** What can be painted into a surface. */
-export const SPOTS = { swipe: 1, rule: 2 } as const;
+export const SPOTS = { swipe: 1, rule: 2, button: 3 } as const;
 
 /**
  * Paint with flakes in it, on canvas: broad strokes that wear out through the weave, and swipes under
@@ -87,6 +87,20 @@ vec3 addRule(vec3 top, vec2 q, vec2 h, vec3 own) {
   return mix(top, own * (.20 + .34 * (1. - along)) * (.7 + .6 * hairs), on * .92);
 }
 
+/** Paints a thick bar of pale paint for the one thing to press: it stands out of the surface, and is lit from above. */
+vec3 addButton(vec3 top, vec2 q, vec2 h, vec3 own, float held) {
+  float hair = noise(vec3(q.x * .012, q.y * .46, uSeed + 3.)), broad = noise(vec3(q.x * .017, q.y * .13, uSeed + 8.));
+  const float ROUND = 6.;
+  vec2 d = abs(q) - h + ROUND, under = abs(q + vec2(0., 4.)) - h + ROUND;
+  float past = length(max(d, 0.)) + min(max(d.x, d.y), 0.) - ROUND;
+  // The brush was put down on the left, and lifted on the right.
+  past += (hair - .4) * mix(1.5, q.x > 0. ? 7. : 4., ramp(h.x - 26., h.x, abs(q.x)));
+  float shade = ramp(10., -4., length(max(under, 0.)) + min(max(under.x, under.y), 0.) - ROUND);
+  float rim = ramp(-5., -.5, past), high = q.y / h.y;
+  vec3 body = own * (.84 + .34 * hair + .22 * broad + .10 * high) * (1. + rim * (high > 0. ? .30 : -.45)) * (1. + .55 * held);
+  return mix(top * (1. - .7 * shade), body, ramp(.8, -.8, past));
+}
+
 /** Flakes, each lying at an angle of its own, so that they light up one by one. They gather as stars do. */
 vec3 addStars(vec2 page, vec2 p, vec2 lean, float hand, vec3 HAND) {
   float clear_ = 1.;
@@ -143,7 +157,8 @@ void main() {
     vec2 h = uSpot[i].zw, q = p - uSpot[i].xy;
     if (max(abs(q.x) - h.x, abs(q.y) - h.y) > 24. || p.y < uSpotClip[i].x || p.y > uSpotClip[i].y) continue;
     float held = fract(uSpotHue[i].w);
-    vec3 painted = uSpotHue[i].w < 2. ? addSwipe(top, q, h, uSpotHue[i].rgb, held, handOn) : addRule(top, q, h, uSpotHue[i].rgb);
+    vec3 own = uSpotHue[i].rgb;
+    vec3 painted = uSpotHue[i].w < 2. ? addSwipe(top, q, h, own, held, handOn) : uSpotHue[i].w < 3. ? addRule(top, q, h, own) : addButton(top, q, h, own, held);
     vec4 clip = uSpotClip[i];
     top = mix(top, painted, ramp(clip.x, clip.x + clip.z + .01, p.y) * ramp(clip.y, clip.y - clip.w - .01, p.y));
   }

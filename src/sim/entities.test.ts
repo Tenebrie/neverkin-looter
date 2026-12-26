@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { Content } from './content.ts';
-import { findEntityInReach, removeEntities, spawnEntity } from './entities.ts';
+import {
+    findEntityInReach,
+    findMinded,
+    findUsable,
+    isClickable,
+    removeEntities,
+    spawnEntity,
+} from './entities.ts';
 import { createGroundSource } from './ground.ts';
 import { createSimulation } from './simulation.ts';
 import { createWorld, populateRoom, spawnActor } from './world.ts';
@@ -82,4 +89,51 @@ it('blocks the way with solid props, and with solid entities for as long as they
     expect(pushedFrom(-9)).toBe(-8.5);
     removeEntities(world, ({ id }) => id === rock.id);
     expect(pushedFrom(-9)).toBe(-9);
+});
+
+it('makes one thing of what someone minds and them, for the key, a click and the server', async () => {
+    const pulled: (number | undefined)[] = [];
+    const talk = { name: 'Ada', greeting: 'Hello', offers: [] };
+    const town: Content = {
+        ...content,
+        room: { width: 40, height: 40 },
+        entities: {
+            press: { reach: 2, mindedBy: 'ada', interact: (ctx) => pulled.push(ctx.choice) },
+            ada: { reach: 2, interact: talk },
+            bob: { reach: 2, interact: talk },
+            chest: { reach: 2, interact: () => {} },
+        },
+    };
+    const world = createWorld(1);
+    const [press, ada, bob] = [
+        spawnEntity(world, { kind: 'press', position: { x: 0, y: 0 } }),
+        spawnEntity(world, { kind: 'ada', position: { x: 3, y: 0 } }),
+        spawnEntity(world, { kind: 'bob', position: { x: 10, y: 0 } }),
+    ];
+    const hero = spawnActor(world, town, 'hero', { x: 0, y: 0 });
+    const findAt = (x: number) => {
+        hero.position = { x, y: 0 };
+        return findUsable(town, world, hero)?.entity.id;
+    };
+    expect([-1, 4.5, 6, 9].map(findAt)).toEqual([press.id, press.id, undefined, bob.id]);
+    expect([press, ada, bob].map((one) => findMinded(town, world, one).id)).toEqual([
+        press.id,
+        press.id,
+        bob.id,
+    ]);
+    const kinds = ['press', 'ada', 'bob', 'chest'];
+    expect(kinds.map((kind) => isClickable(town, kind))).toEqual([true, true, true, false]);
+
+    // Out of reach of the press itself.
+    hero.position = { x: 4.5, y: 0 };
+    const still = { x: 0, y: 0 };
+    const input = { move: still, aim: still, interact: true, choice: 3 };
+    await createSimulation(town, world, strictHost).step(new Map([[hero.id, input]]));
+    expect(pulled).toEqual([3]);
+
+    // Something else that is closer than they are goes first, and without the press, they only talk.
+    const chest = spawnEntity(world, { kind: 'chest', position: { x: 5, y: 0 } });
+    expect(findAt(4.5)).toBe(chest.id);
+    removeEntities(world, ({ id }) => id === press.id || id === chest.id);
+    expect(findAt(4.5)).toBe(ada.id);
 });

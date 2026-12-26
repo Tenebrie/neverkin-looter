@@ -1,8 +1,14 @@
 import { expect, it } from 'vitest';
-import { getEntityMenu } from './entityMenu.ts';
+import type { AnyEntityDef } from '../sim/entities.ts';
+import type { MenuContext } from './entityMenu.ts';
+import { getEntityMenu, listValues } from './entityMenu.ts';
 
 const getProgress = ({ from }: { from: number }) => ({ have: from, all: 10 });
 const now = { rift: null, openRiftLevel: 3, getProgress };
+const getTalkMenu = (def: AnyEntityDef, more: Partial<MenuContext> = {}) => {
+    const menu = getEntityMenu(def, { ...now, ...more });
+    return menu?.type === 'talk' ? menu.talk : undefined;
+};
 
 it('lets everyone who talks also say goodbye', () => {
     const interact = {
@@ -13,7 +19,7 @@ it('lets everyone who talks also say goodbye', () => {
         ],
         offers: [{ label: 'My things', opens: 'locker' }],
     } as const;
-    expect(getEntityMenu({ interact }, now)).toEqual({
+    expect(getTalkMenu({ interact })).toEqual({
         speaker: { name: 'Ada', says: 'Hello' },
         smallTalk: [
             { label: 'Cards?', act: { type: 'open', screen: 'cards' } },
@@ -23,16 +29,15 @@ it('lets everyone who talks also say goodbye', () => {
             { label: 'My things', act: { type: 'open', screen: 'locker' } },
             { label: 'Goodbye', act: { type: 'leave' } },
         ],
-        usual: 0,
     });
-    expect(getEntityMenu({ interact: { ...interact, offers: [] } }, now)?.entries).toHaveLength(1);
+    expect(getTalkMenu({ interact: { ...interact, offers: [] } })?.entries).toHaveLength(1);
 });
 
 it('has them show off what they were sold, if they have words for it', () => {
     const ada = { name: 'Ada', greeting: 'Hello', offers: [] };
     const getWords = (interact: typeof ada & { showsOff?: string }) =>
         [false, true].map(
-            (isDressedUp) => getEntityMenu({ interact }, { ...now, isDressedUp })?.speaker?.says,
+            (isDressedUp) => getTalkMenu({ interact }, { isDressedUp })?.speaker.says,
         );
     expect(getWords({ ...ada, showsOff: 'Nice, no?' })).toEqual(['Hello', 'Nice, no?']);
     expect(getWords(ada)).toEqual(['Hello', 'Hello']);
@@ -40,32 +45,57 @@ it('has them show off what they were sold, if they have words for it', () => {
 
 it('opens the shop that someone offers', () => {
     const offers = [{ label: 'Hats?', opens: 'shop', shop: 'hatter' }] as const;
-    const menu = getEntityMenu({ interact: { name: 'Ada', greeting: 'Hello', offers } }, now);
+    const menu = getTalkMenu({ interact: { name: 'Ada', greeting: 'Hello', offers } });
     const act = { type: 'open', screen: 'shop', shop: 'hatter' };
     expect(menu?.entries[0]).toEqual({ label: 'Hats?', act });
 });
 
-it('asks for a level by tier, and takes the highest that is open unless told otherwise', () => {
-    const tiers = (_: unknown, open: number) =>
-        [1, 3].map((from) => ({
-            label: `From ${from}`,
-            collects: { from, to: from + 1 },
-            levels: [from, from + 1].map((value) => ({
-                ...{ value, note: `Note ${value}`, isOpen: value <= open },
-            })),
-            opensBy: 'Win',
-        }));
-    const interact = () => {};
-    const getMenu = (openRiftLevel: number) =>
-        getEntityMenu({ interact, tiers }, { ...now, openRiftLevel });
-    const all = getMenu(3);
-    expect(all?.usual).toBe(1);
-    expect(all?.entries[0]).toMatchObject({ start: { level: 1 }, progress: { have: 1, all: 10 } });
-    expect(all?.entries[1]).toMatchObject({ start: { level: 0 }, progress: { have: 3, all: 10 } });
+const interact = () => {};
+const controls = (_: unknown, open: number) => ({
+    asks: 'level' as const,
+    tiers: [1, 3].map((from) => ({
+        label: `From ${from}`,
+        collects: { from, to: from + 1 },
+        levels: [from, from + 1].map((value) => ({
+            ...{ value, does: `Go ${value}`, note: `Note ${value}`, isOpen: value <= open },
+        })),
+        opensBy: 'Win',
+    })),
+});
+
+it('asks for a level by tier, and begins with the highest that is open in any', () => {
+    const getControls = (openRiftLevel: number) => {
+        const menu = getEntityMenu({ interact, controls }, { ...now, openRiftLevel });
+        return menu?.type === 'controls' && menu.controls.asks === 'level' ? menu.controls : null;
+    };
+    const all = getControls(3);
+    expect(all?.start).toBe(3);
+    expect(all?.tiers).toMatchObject([
+        { progress: { have: 1, all: 10 } },
+        { progress: { have: 3, all: 10 } },
+    ]);
+    expect(all?.tiers.map(({ opensBy }) => opensBy)).toEqual([undefined, undefined]);
     // Also when there is only one, as the bars are worth seeing.
-    const first = getMenu(1);
-    expect(first?.usual).toBe(0);
-    expect(first?.entries).toMatchObject([{ start: { level: 0 } }, { start: { opensBy: 'Win' } }]);
-    expect(getEntityMenu({ interact, tiers: () => [] }, now)).toBeUndefined();
+    const first = getControls(1);
+    expect(first?.start).toBe(1);
+    expect(first?.tiers.map(({ opensBy }) => opensBy)).toEqual([undefined, 'Win']);
     expect(getEntityMenu({ interact }, now)).toBeUndefined();
+});
+
+it('has whoever minds a thing talk next to its controls', () => {
+    const minder = { interact: { name: 'Ada', greeting: 'Hello', offers: [] } };
+    const menu = getEntityMenu({ interact, controls }, { ...now, minder });
+    expect(menu).toMatchObject({ type: 'controls', minder: { speaker: { name: 'Ada' } } });
+    expect(getEntityMenu({ interact, controls }, now)).not.toHaveProperty('minder');
+});
+
+it('tells when a thing asks something else, but not when more of the same is open', () => {
+    const list = (def: AnyEntityDef, openRiftLevel = 1) => {
+        const menu = getEntityMenu(def, { ...now, openRiftLevel });
+        return menu && listValues(menu);
+    };
+    expect(list({ interact, controls })).toEqual([1, 2, 3, 4]);
+    expect(list({ interact, controls }, 3)).toEqual([1, 2, 3, 4]);
+    const once = { asks: 'once' as const, title: 'It', note: '', does: 'Stop', value: 9 };
+    expect(list({ interact, controls: () => once })).toEqual([9]);
 });

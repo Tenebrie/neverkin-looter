@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { getTownWays } from '../client/townWays.ts';
 import { createWalkToGoal, getEntityDestination } from '../client/walkToGoal.ts';
 import { getActorDef } from '../sim/content.ts';
-import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
+import { findUsable, getEntityDef, getTalk, isClickable } from '../sim/entities.ts';
 import { createGround } from '../sim/ground.ts';
 import { moveActor } from '../sim/movement.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -11,11 +11,9 @@ import { content } from './gameContent.ts';
 /** These try every spot in town, which takes a while on a busy machine, in milliseconds. */
 const EXHAUSTIVE = 20_000;
 
-const people = (content.room.entities ?? []).filter(({ kind }) =>
-    getTalk(getEntityDef(content, kind)),
-);
+const clickable = (content.room.entities ?? []).filter(({ kind }) => isClickable(content, kind));
 
-it.each(people)('a click walks from the start to where one can talk to the $kind', (person) => {
+it.each(clickable)('a click walks from the start to where one can use the $kind', (person) => {
     const world = createWorld();
     const ground = createGround(content, { rift: null, plainEntities: [] });
     const player = spawnActor(world, content, 'player', { x: 0, y: 0 });
@@ -29,6 +27,19 @@ it.each(people)('a click walks from the start to where one can talk to the $kind
         if (last?.type === 'walk') moveActor(player, last.move, def, ground);
     }
     expect(last?.type).toBe('arrive');
+});
+
+it('has whoever minds something stand in town, and talk', () => {
+    const kinds = (content.room.entities ?? []).map(({ kind }) => kind);
+    const minders = kinds.flatMap((kind) => {
+        const def = content.entities[kind as keyof typeof content.entities];
+        return 'mindedBy' in def ? [def.mindedBy] : [];
+    });
+    expect(minders).toEqual(['technician']);
+    for (const kind of minders) {
+        expect(kinds).toContain(kind);
+        expect(getTalk(getEntityDef(content, kind))).toBeDefined();
+    }
 });
 
 it('uses the conduit rather than talking to whoever works at it', () => {
@@ -58,7 +69,7 @@ it.each([
         const { width, height } = content.room;
         const stuck: string[] = [];
         let count = 0;
-        for (const [index, { kind, position }] of people.entries()) {
+        for (const [index, { kind, position }] of clickable.entries()) {
             const { reach = 0 } = getEntityDef(content, kind);
             const destination = getEntityDestination({ id: 0, kind, position }, reach);
             // Another part of the grid for everyone, which together is all of it.

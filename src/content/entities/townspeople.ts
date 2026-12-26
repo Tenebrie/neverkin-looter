@@ -139,10 +139,26 @@ export const townspeople = {
             showsOff: 'Won it off some poor soul. Lovely fit. Care to lose the rest?',
         },
     ),
-    /** Looks after the conduit. */
+    /** Looks after the conduit, whose controls are next to what she says. */
     technician: defineTownsperson(
         'technician',
         'The technician',
         'It hums. That’s good. If it stops humming, run.',
+        {
+            smallTalk: [
+                {
+                    label: 'How does it work?',
+                    answers: 'It makes a hole to somewhere worse. You go in, I put the kettle on.',
+                },
+                {
+                    label: 'Is it safe?',
+                    answers: 'Nobody’s fallen in this week. It’s Monday.',
+                },
+                {
+                    label: 'What does the duck say?',
+                    answers: 'That it’s fine. The duck’s never been down there.',
+                },
+            ],
+        },
     ),
 } satisfies Partial<Record<TownspersonName, EntityDef>>;

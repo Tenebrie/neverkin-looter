@@ -29,8 +29,8 @@ goal to fill in over a long time.
 ## Opening rifts
 
 The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. Each shows how much of what drops there has
-been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. It opens the highest level of the tier that is unlocked, and a small slider with five steps goes
-lower. The rules and the scaling of rifts stay as they are.
+been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. Each level is a step, one of which is chosen in all, at first the highest that is open. One button below opens it.
+The rules and the scaling of rifts stay as they are.
 
 This fits what drops where: of the 107 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
 other 19 drop anywhere: all 12 uniques, which have a track of their own, and 7 plain ones.

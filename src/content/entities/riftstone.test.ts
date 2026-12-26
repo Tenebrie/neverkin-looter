@@ -1,6 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import type { EntityContext } from '../../sim/api.ts';
-import type { Rift } from '../../sim/rift.ts';
+import type { EntityContext, EntityControls, Rift } from '../../sim/api.ts';
 import { riftstone } from './riftstone.ts';
 
 const open: Rift = {
@@ -14,23 +13,49 @@ function use(rift: Rift | null, choice?: number) {
     const [openRift, closeRift, keepRift] = [vi.fn(), vi.fn(), vi.fn()];
     const ctx: Partial<EntityContext> = { rift, choice, openRift, closeRift, keepRift };
     riftstone.interact(ctx as EntityContext);
-    return { opened: openRift.mock.calls, closed: closeRift.mock.calls.length };
+    return {
+        opened: openRift.mock.calls,
+        closed: closeRift.mock.calls.length,
+        kept: keepRift.mock.calls.length,
+    };
 }
+const getTiers = (highest: number) => {
+    const controls: EntityControls = riftstone.controls(null, highest);
+    return controls.asks === 'level' ? controls.tiers : [];
+};
+const getRunning = (rift: Rift) => {
+    const controls: EntityControls = riftstone.controls(rift, 3);
+    if (controls.asks !== 'once') throw new Error('It asks for a level');
+    return controls;
+};
+const [beaten, closing] = [
+    { ...open, completedAt: 5 },
+    { ...open, completedAt: 5, closesAt: 9 },
+];
 
-it('offers all levels in tiers, says which are open, and has none while there is a rift', () => {
-    const levels = (rift: Rift | null, highest: number) =>
-        riftstone
-            .tiers(rift, highest)
-            .map((tier) => tier.levels.filter(({ isOpen }) => isOpen).map(({ value }) => value));
-    expect(levels(null, 1)).toEqual([[1], []]);
-    expect(levels(null, 7)).toEqual([
+it('offers all levels in tiers, and says which are open', () => {
+    const levels = (highest: number) =>
+        getTiers(highest).map((tier) =>
+            tier.levels.filter(({ isOpen }) => isOpen).map(({ value }) => value),
+        );
+    expect(levels(1)).toEqual([[1], []]);
+    expect(levels(7)).toEqual([
         [1, 2, 3, 4, 5],
         [6, 7],
     ]);
-    expect(levels(open, 3)).toEqual([]);
-    const tiers = riftstone.tiers(null, 1);
+    const tiers = getTiers(1);
     expect(tiers.map(({ label }) => label)).toEqual(['Rifts 1–5', 'Rifts 6–10']);
     expect(tiers[1]?.opensBy).toBe('Beat the boss of rift 5 to open these');
+    expect(tiers[0]?.levels[2]?.does).toBe('Open rift 3');
+});
+
+it('says which rift is open, and what one can do about it, as the prompt does', () => {
+    expect(getRunning({ ...open, level: 4 }).title).toBe('Rift 4');
+    const does = [open, beaten, closing].map((rift) => getRunning(rift).does);
+    expect(does).toEqual(['Abandon the rift', 'Close the rift', 'Keep the rift open']);
+    expect([open, beaten, closing].map((rift) => riftstone.prompt(rift))).toEqual(does);
+    expect(use(open, getRunning(open).value)).toMatchObject({ closed: 1, kept: 0 });
+    expect(use(closing, getRunning(closing).value)).toMatchObject({ closed: 0, kept: 1 });
 });
 
 it('opens a rift at the chosen level, or at the usual one', () => {
@@ -41,4 +66,11 @@ it('opens a rift at the chosen level, or at the usual one', () => {
 it('never closes a rift that a friend opened while someone was choosing', () => {
     expect(use(open, 2).closed).toBe(0);
     expect(use(open).closed).toBe(1);
+});
+
+it('never opens a rift, or keeps one, for someone who wanted to close it as a friend did', () => {
+    const { value } = getRunning(open);
+    expect(use(null, value).opened).toEqual([]);
+    expect(use(closing, value).kept).toBe(0);
+    expect(use(null, getRunning(closing).value).opened).toEqual([]);
 });

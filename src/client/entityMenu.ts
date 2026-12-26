@@ -1,4 +1,11 @@
-import type { AnyEntityDef, Offer, Screen, SmallTalk } from '../sim/entities.ts';
+import type {
+    AnyEntityDef,
+    EntityControls,
+    Offer,
+    Screen,
+    SmallTalk,
+    Talk,
+} from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { LevelRange, Progress } from '../sim/collection.ts';
 import type { Rift } from '../sim/rift.ts';
@@ -13,31 +20,49 @@ export type MenuAct =
 
 export interface MenuEntry {
     label: string;
-    /** What else to know about it. */
-    note?: string | undefined;
     act: MenuAct;
 }
 
-/** An entry with several levels, of which the player picks one. */
+/** Some of the levels that the player picks one of. */
 export interface MenuTier {
     label: string;
     /** How much of what it is for the player has collected. */
     progress: Progress;
-    levels: readonly { value: number; note: string; isOpen: boolean }[];
-    /** Which of the `levels` is chosen to begin with, or what opens the first of them. */
-    start: { level: number } | { opensBy: string };
+    levels: readonly MenuLevel[];
+    /** What opens the first of them, unless that is open. */
+    opensBy?: string;
 }
 
-/** What an entity asks of whoever uses it. */
-export interface EntityMenu {
-    /** Who asks, and what they say. */
-    speaker?: { name: string; says: string };
-    /** What is only for fun, above the entries and without numbers, which so stay the same. */
-    smallTalk?: readonly MenuEntry[];
-    entries: readonly (MenuEntry | MenuTier)[];
-    /** Which of the `entries` pressing the interaction key twice takes. */
-    usual: number;
+export interface MenuLevel {
+    value: number;
+    note: string;
+    does: string;
+    isOpen: boolean;
 }
+
+/** What someone says, and what one can answer. */
+export interface TalkMenu {
+    speaker: { name: string; says: string };
+    /** What is only for fun, above the entries and without numbers, which so stay the same. */
+    smallTalk: readonly MenuEntry[];
+    /** The first of them is what pressing the interaction key twice takes. */
+    entries: readonly MenuEntry[];
+}
+
+/** What there is to do with a thing, which is one button. */
+export type MenuControls =
+    | {
+          asks: 'level';
+          tiers: readonly MenuTier[];
+          /** The `value` of the level that is chosen to begin with. */
+          start: number;
+      }
+    | Extract<EntityControls, { asks: 'once' }>;
+
+/** What an entity asks of whoever uses it: people talk, and a thing has controls, and maybe someone who minds it. */
+export type EntityMenu =
+    | { type: 'talk'; talk: TalkMenu }
+    | { type: 'controls'; controls: MenuControls; minder?: TalkMenu };
 
 function toAct(offer: Offer | SmallTalk): MenuAct {
     if (!('opens' in offer)) return { type: 'answer', text: offer.answers };
@@ -46,48 +71,63 @@ function toAct(offer: Offer | SmallTalk): MenuAct {
         : { type: 'open', screen: offer.opens };
 }
 
-/**
- * What to ask before this is used now. `isDressedUp` is whether they have something on that our player sold
- * them, see `getClothesSold`. Undefined if using it needs no question.
- */
-export function getEntityMenu(
-    def: AnyEntityDef,
-    {
-        rift,
-        openRiftLevel,
-        isDressedUp = false,
-        getProgress,
-    }: {
-        rift: Rift | null;
-        openRiftLevel: number;
-        isDressedUp?: boolean;
-        /** How much our player has of what counts for these rifts. */
-        getProgress: (rifts: LevelRange) => Progress;
-    },
-): EntityMenu | undefined {
-    const talk = getTalk(def);
-    if (talk) {
-        const { name, greeting, smallTalk = [], offers, showsOff } = talk;
-        const toEntry = (said: Offer | SmallTalk) => ({ label: said.label, act: toAct(said) });
-        return {
-            speaker: { name, says: (isDressedUp ? showsOff : undefined) ?? greeting },
-            smallTalk: smallTalk.map(toEntry),
-            entries: [...offers.map(toEntry), { label: 'Goodbye', act: { type: 'leave' } }],
-            usual: 0,
-        };
-    }
-    const tiers = def.tiers?.(rift, openRiftLevel) ?? [];
-    if (tiers.length === 0) return undefined;
-    const entries = tiers.map(({ label, collects, levels, opensBy }): MenuTier => {
-        const level = levels.findLastIndex(({ isOpen }) => isOpen);
-        const start = level < 0 ? { opensBy } : { level };
-        return { label, progress: getProgress(collects), levels, start };
-    });
+function getTalkMenu(talk: Talk, isDressedUp: boolean): TalkMenu {
+    const { name, greeting, smallTalk = [], offers, showsOff } = talk;
+    const toEntry = (said: Offer | SmallTalk) => ({ label: said.label, act: toAct(said) });
     return {
-        entries,
-        usual: Math.max(
-            0,
-            entries.findLastIndex(({ start }) => 'level' in start),
-        ),
+        speaker: { name, says: (isDressedUp ? showsOff : undefined) ?? greeting },
+        smallTalk: smallTalk.map(toEntry),
+        entries: [...offers.map(toEntry), { label: 'Goodbye', act: { type: 'leave' } }],
     };
 }
+
+function getMenuControls(
+    controls: EntityControls,
+    getProgress: (rifts: LevelRange) => Progress,
+): MenuControls {
+    if (controls.asks === 'once') return controls;
+    const isOpen = ({ isOpen }: MenuLevel) => isOpen;
+    const tiers = controls.tiers.map(({ label, collects, levels, opensBy }) => ({
+        ...{ label, progress: getProgress(collects), levels },
+        ...(!levels.some(isOpen) && { opensBy }),
+    }));
+    const start = tiers.flatMap(({ levels }) => levels).findLast(isOpen)?.value ?? 0;
+    return { asks: 'level', tiers, start };
+}
+
+/** What the player hears of the world and of themselves in a menu. */
+export interface MenuContext {
+    rift: Rift | null;
+    openRiftLevel: number;
+    /** Whoever minds it, see `EntityDef.mindedBy`. */
+    minder?: AnyEntityDef | undefined;
+    /** Whether whoever talks has something on that our player sold them, see `getClothesSold`. */
+    isDressedUp?: boolean;
+    /** How much our player has of what counts for these rifts. */
+    getProgress: (rifts: LevelRange) => Progress;
+}
+
+/** What to ask before this is used now. Undefined if using it needs no question. */
+export function getEntityMenu(
+    def: AnyEntityDef,
+    { rift, openRiftLevel, minder, isDressedUp = false, getProgress }: MenuContext,
+): EntityMenu | undefined {
+    const talk = getTalk(def);
+    if (talk) return { type: 'talk', talk: getTalkMenu(talk, isDressedUp) };
+    if (!def.controls) return undefined;
+    const controls = getMenuControls(def.controls(rift, openRiftLevel), getProgress);
+    const talker = minder && getTalk(minder);
+    return {
+        type: 'controls',
+        controls,
+        ...(talker && { minder: getTalkMenu(talker, isDressedUp) }),
+    };
+}
+
+/** What can be picked at its controls. Once that is something else, the menu asks another question. */
+export const listValues = (menu: EntityMenu): number[] =>
+    menu.type === 'talk'
+        ? []
+        : menu.controls.asks === 'once'
+          ? [menu.controls.value]
+          : menu.controls.tiers.flatMap(({ levels }) => levels.map(({ value }) => value));

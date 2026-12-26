@@ -55,7 +55,13 @@ export function createBodyOutline(color: number) {
             around = body;
             const parts: THREE.Mesh[] = [];
             body.traverseVisible((child) => {
-                if (child instanceof THREE.Mesh) parts.push(child as THREE.Mesh);
+                if (!(child instanceof THREE.Mesh)) return;
+                const part = child as THREE.Mesh<
+                    THREE.BufferGeometry,
+                    THREE.Material | THREE.Material[]
+                >;
+                // Light, such as the column of the conduit, hides nothing, so its copies would fill it.
+                if ([part.material].flat().every(({ depthWrite }) => depthWrite)) parts.push(part);
             });
             for (const part of parts)
                 for (const material of materials) {

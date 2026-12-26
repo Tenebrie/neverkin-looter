@@ -10,7 +10,7 @@ import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
-import { findEntityInReach, findTouched, removeEntities, spawnEntity } from './entities.ts';
+import { findTouched, findUsable, removeEntities, spawnEntity } from './entities.ts';
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
@@ -318,14 +318,9 @@ export function createRifts(
         /** Where the boss of the open rift lives, or lived. */
         getBossHome: (): Vec2 | undefined => world.rift?.boss?.home,
 
-        /** Uses the closest entity in reach, in the way the player chose if there are several. */
+        /** Uses what is in reach, see `findUsable`, in the way the player chose if they were asked. */
         interact(actor: Actor, choice?: number): void {
-            const found = findEntityInReach(
-                content,
-                world,
-                actor,
-                ({ interact: does }) => typeof does === 'function',
-            );
+            const found = findUsable(content, world, actor);
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;
             tellUse(actor, entity);

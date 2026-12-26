@@ -39,5 +39,5 @@ Built on `dev`, for the user's next test:
 - Rares by rift level, and about three blue packs in the first rift.
 - The ring under a target is red for enemies and green for allies, and stands still.
 
-Left: ranged enemies in corners, the rats themselves, sleeping enemies that wander, the bleeds of quill rats, and the user's mechanic.
+Left: ranged enemies in corners, the rats themselves, sleeping enemies that wander, the bleeds of quill rats, and the user's mechanic, which is TASK-141.
 <!-- SECTION:DESCRIPTION:END -->

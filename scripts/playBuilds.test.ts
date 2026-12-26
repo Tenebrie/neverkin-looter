@@ -117,11 +117,8 @@ it('has the tools at addresses of their own, in builds that know them', () => {
     expect(readPages({ dist }, 'go()').get('/workshop')).toBe(
         '<head><script>go()</script></head>workshop',
     );
-    writeFileSync(join(dist, 'sounds.html'), '<head></head>sounds');
-    writeFileSync(join(dist, 'numbers.html'), '<head></head>numbers');
-    writeFileSync(join(dist, 'rifts.html'), '<head></head>rifts');
-    writeFileSync(join(dist, 'riftGame.html'), '<head></head>the game in it');
-    expect([...readPages({ dist }, '').keys()]).toEqual(
-        ['', 'workshop', 'sounds', 'numbers', 'rifts', 'riftGame'].map((name) => `/${name}`),
-    );
+    // One that nothing here has heard of, as this script also plays newer commits than its own.
+    writeFileSync(join(dist, 'newTool.html'), '<head></head>new');
+    writeFileSync(join(dist, 'main.js'), '');
+    expect([...readPages({ dist }, '').keys()].sort()).toEqual(['/', '/newTool', '/workshop']);
 });

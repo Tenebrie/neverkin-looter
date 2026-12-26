@@ -1,7 +1,7 @@
 import type { Branch } from '../src/terminal/branches.ts';
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { existsSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { basename, extname, join, relative } from 'node:path';
 import { promisify } from 'node:util';
 
 // What `npm run play` does with commits: finds them, checks them out in a worktree of its own and
@@ -159,10 +159,11 @@ export function readPage({ dist }: Pick<Build, 'dist'>, script: string, name = '
     return page.replace('<head>', () => `<head><script>${script}</script>`);
 }
 
-/** The pages of a build by their address, where older ones only have the game's. */
+/** Every page that a build has, by its address. A new tool needs no line here. */
 export const readPages = (build: Pick<Build, 'dist'>, script: string): Map<string, string> =>
     new Map(
-        ['index', 'workshop', 'sounds', 'numbers', 'rifts', 'riftGame']
-            .filter((name) => existsSync(join(build.dist, `${name}.html`)))
+        readdirSync(build.dist)
+            .filter((file) => extname(file) === '.html')
+            .map((file) => basename(file, '.html'))
             .map((name) => [name === 'index' ? '/' : `/${name}`, readPage(build, script, name)]),
     );

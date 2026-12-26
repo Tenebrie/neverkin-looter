@@ -202,7 +202,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control
   restores it and adds more, also above 100%, so each time is harder until they are left alone for a while.
   Someone heavy starts with 100%. So nobody can be kept helpless, everyone can be made so, and no boss needs
-  an exception. Players are the only ones who never freeze.
+  an exception. Players are the only ones who never freeze. Cold fills by the health that a hit takes or by how hard it
+  is, whichever is more, so that both weak and tough enemies freeze (`CHILLS`).
 - **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and
   Static fill by how much damage of their type a hit deals next to the power of whoever dealt it
   (`AilmentContext.strength`), so by the skill and the alignment and not by better gear, except that Static

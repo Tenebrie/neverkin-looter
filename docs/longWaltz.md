@@ -416,14 +416,24 @@ On two legs it falls to the ankles, slit at one side, over whatever is on the le
 lies over withers and flanks as a train, above what is on the back. A Dancer keeps her ribbons, so there it is a short
 overskirt. A honse has no chest slot, and drops it like any other coat.
 
-It gives barrier, as the Gala Gown does, and one of these:
+It gives barrier, as the Gala Gown does. Its effect is the user's own (2026-12-26):
 
-1. **Your partner steps in.** _When you dodge, an empty tailcoat takes your place for 2 seconds. Enemies near it attack it
-   instead._ My favourite, as name, look and rule are one. A dodge becomes a way to protect a friend.
-2. **One, two, three.** _When you use three different skills in a row, the third recovers in half the time._ It asks for a round of
-   three rather than one good button.
-3. **Never sit down.** _Using skills doesn't slow you down._ Everyone else walks at half speed while using most of theirs. It
-   turns any class into one that circles.
+> Your skills are empowered when cast on [[rhythm]]. Changes your [[rhythm]] to 3/4.
+
+- **[[Rhythm]]:** "You hear the metronome counting the time." The gown shows it too: a small glow on the first two counts,
+  and bright red on the third.
+- A skill counts within a short window before and after the strong count.
+- With a boss that has a song, the count is the boss's, such as 4/4. The tempo is that of whatever music plays.
+- It empowers damage at least. **Empowered** may become a keyword, and rhythm a mechanic of its own if it works well.
+
+Proposed by the lead developer, not agreed on yet:
+
+- Empowered: 50% more damage, healing and buildup.
+- The strong count of the metronome is the first beat of the music's bar, where people hear it.
+- The client says when the skill was cast, as it does for hits, so that lag doesn't matter.
+- It ticks only in fights, and only its wearer hears it. All wearers share the same count.
+- Attack speed that fits the count lands on it every time, on purpose.
+- The game already has a buff called Rhythm, in `aerialSlam.ts`, which needs another name.
 
 ## What the game can't do yet
 
@@ -443,10 +453,11 @@ In the order in which it is needed. The first three are enough to walk through t
 
 ## Questions for the user
 
-1. **Is this Moiré's ballroom?** Hers is also a flooded ballroom, on the night of its last gala (`moire.md`). I would make it the
+1. **Is this Moiré's ballroom?** The same ship on another night, decided (2026-12-26). Hers is also a flooded ballroom, on the night of its last gala (`moire.md`). I would make it the
    same ship on another night, so that The Last Dance can happen here later. Or should they stay apart?
 2. **What is the song like?** One tempo of 120 is enough for everything above. Slow at 90, and double at 180 for the last phase,
    fit the ticks too. And is this the fight to your music that TASK-105 means, which you wanted to meet blind, or another one?
-3. **May the whale leave instead of dying?** I wrote it so, as the kinder end.
-4. **How does one get here:** by chance, by choice at the riftstone, or from a certain level on?
-5. **Which effect should the gown have?**
+3. **May the whale leave instead of dying?** Yes, after dropping its loot (2026-12-26). The user is open to a fight that is more
+   of a guardian's challenge than a big enemy.
+4. **How does one get here:** by chance. The first rifts show every place once, and no place comes twice in a row (2026-12-26).
+5. **Which effect should the gown have?** The user's own, see above.

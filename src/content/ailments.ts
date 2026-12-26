@@ -184,6 +184,15 @@ export function burn(ctx: AilmentContext, amount: number): void {
 
 /** As far as a player's chill goes. */
 const PLAYER_CHILL = 60;
+/**
+ * How much a hit chills monsters, whichever is more: for each share of maximum health that it takes, so that weak
+ * ones freeze before they die, or for a strength of 1, in percent, so that tough ones freeze as well. Players
+ * chill by their health alone. Guesses, to be tuned in play.
+ */
+const CHILLS = {
+    monsters: { byHealth: 4, byStrength: 35 },
+    players: { byHealth: 2.5, byStrength: 0 },
+};
 
 export const chilled: BuffDef = {
     condition: true,
@@ -215,15 +224,16 @@ export const frozen: BuffDef = {
 };
 
 export function chill(ctx: AilmentContext, amount: number): void {
-    const more = getBuildUp(ctx, amount, 2.5);
-    ctx.buildUpTo('frozen', more);
+    const { byHealth, byStrength } = ctx.isPlayer ? CHILLS.players : CHILLS.monsters;
+    const byHit = byStrength * ctx.strength * ctx.buildUp;
+    ctx.buildUpTo('frozen', Math.max(getBuildUp(ctx, amount, byHealth), byHit));
     if (!ctx.isPlayer) return;
     const surplus = ctx.stacksOf('chilled') - PLAYER_CHILL;
     if (surplus > 0) ctx.take('chilled', surplus);
 }
 
 // Static: every hit builds it up, and every time it fills, lightning strikes. The first strike is only a zap, which
-// shocks. While shocked, it fills twice as fast, and every static hit renews that. Attack damage helps to fill it, and
+// shocks. While shocked, every strike is a whole one, and every static hit renews that. Attack damage helps to fill it, and
 // spell power makes the strike: that of everyone who filled it, by their part. The lightning is whoever's hit
 // completes it.
 
@@ -234,8 +244,6 @@ const SHOCK_ICON =
 export interface StaticNumbers {
     /** What every static hit adds, for a strength of 1: a base, and a share of attack. */
     charge: { base: number; attack: number };
-    /** How much faster it fills while shocked. */
-    shockedRate: number;
     /** How much faster it fills for those with a title, such as bosses. */
     titledRate: number;
     /** What a strike on someone who isn't shocked yet deals, as a share of a whole one. It never jumps. */
@@ -261,7 +269,6 @@ const ZAP_RADIUS = 1;
 /** First guesses, to be tuned in play. */
 export const STATIC_NUMBERS: StaticNumbers = {
     charge: { base: 14, attack: 0.3 },
-    shockedRate: 2,
     titledRate: 0.5,
     zap: 0.5,
     strike: { spell: 0.5, jumps: 1 / 3, radius: 2, radiusPerPower: 0.025, maxRadius: 5 },
@@ -270,12 +277,11 @@ export const STATIC_NUMBERS: StaticNumbers = {
     shockSeconds: 4,
 };
 
-const describeRate = (rate: number) =>
-    rate === 2 ? 'twice as fast' : rate === 0.5 ? 'half as fast' : `${rate} times as fast`;
+const describeRate = (rate: number) => (rate === 0.5 ? 'half as fast' : `${rate} times as fast`);
 
 /** Static's effect and the buffs it gives, with these numbers. */
 export function defineStatic(numbers: StaticNumbers) {
-    const { charge, shockedRate, titledRate, zap, strike, fresh, drain, shockSeconds } = numbers;
+    const { charge, titledRate, zap, strike, fresh, drain, shockSeconds } = numbers;
 
     const staticBuildUp: BuffDef = {
         name: 'Static Buildup',
@@ -299,7 +305,7 @@ export function defineStatic(numbers: StaticNumbers) {
         name: 'Shocked',
         icon: SHOCK_ICON,
         description:
-            `Static Buildup fills ${describeRate(shockedRate)}. Every time it fills, lightning strikes for ` +
+            `Every time Static Buildup fills, lightning strikes for ` +
             `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
             `${strike.radius} m around, and further with more spell power. Every static hit renews Shocked.`,
         theme: STATIC,
@@ -312,7 +318,7 @@ export function defineStatic(numbers: StaticNumbers) {
     /** Whoever fills it last strikes, but as hard and as far as those who filled it would, each by their part. */
     const leaveStatic = (ctx: AilmentContext): void => {
         const isShocked = ctx.stacksOf('shocked') > 0;
-        const rate = (isShocked ? shockedRate : 1) * (ctx.isTitled ? titledRate : 1);
+        const rate = ctx.isTitled ? titledRate : 1;
         const added =
             (charge.base + charge.attack * ctx.power('attack')) * ctx.strength * rate * ctx.buildUp;
         const power = ctx.power('spell') * ctx.statusPower;

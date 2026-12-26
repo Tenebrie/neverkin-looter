@@ -172,7 +172,7 @@ export function createGround(
             const def = defs[thing.kind];
             if (def?.solid === undefined) return [];
             const scale = getScale(def, thing);
-            const isTall = 'isTall' in def && def.isTall;
+            const { isTall } = def;
             if (typeof def.solid === 'number')
                 return [{ position, radius: def.solid * scale, isTall }];
             const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];

@@ -21,15 +21,15 @@ export interface LayoutDef {
      * that every place comes to as many.
      */
     fights: number;
+    /** The same for its side rooms: the fewest and most fights and chests in all of them. One in each if missing. */
+    sides?: readonly [number, number];
     room: readonly [number, number];
     end: number;
 }
 
-/** Who lives in a place, and whether anyone comes there. */
-export type Residents =
+/** Who is at the end of the rifts in a place, and whether anyone comes there. */
+type Ending =
     | {
-          /** Who first shows up at each rift level, see `riftCasts.ts`. */
-          monsters: readonly (readonly Newcomer[])[];
           boss: Monster;
           /** What everyone is told once the boss is dead. */
           victory: string;
@@ -37,10 +37,12 @@ export type Residents =
           opens: 'byChance' | 'whenAsked';
       }
     /** Nobody yet, so one only gets there by asking. The way home stands where the boss would. */
-    | { monsters: 'none'; boss?: undefined; victory?: undefined; opens?: undefined };
+    | { boss?: undefined; victory?: undefined; opens?: undefined };
 
 /** A place that rifts can be: a memory of the Bloom, see docs/barges.md. All that sets it apart from the others is here. */
-export type PlaceDef = Residents & {
+export type PlaceDef = Ending & {
+    /** Who first shows up at each rift level, see `riftCasts.ts`. */
+    monsters: readonly (readonly Newcomer[])[];
     /** How it looks and sounds. */
     tileset: TilesetDef;
     /**

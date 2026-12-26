@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Dungeon } from '../sim/dungeon.ts';
+import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -32,29 +33,40 @@ function walkFrom({ origin, cell, rows }: Dungeon, from: Vec2) {
 describe('a rift in Wetfield', () => {
     it('leads past everything it has to show to the way home, in every one', () => {
         for (const seed of seeds) {
-            const { dungeon, props, exit, monsters } = open(seed);
+            const { dungeon, props, exit } = open(seed);
             if (!exit) throw new Error(`No way home in rift ${seed}`);
             const count = (kind: string) => props.filter((prop) => prop.kind === kind).length;
             // The landmark, the quiet room and the three rooms of which each comes up once.
             expect([count('moonlight'), count('teaWindow'), count('mallSign')]).toEqual([1, 1, 1]);
-            expect([count('counter'), count('tableIsland')]).toEqual([6, 4]);
+            expect([count('counter'), count('tableIsland')]).toEqual([10, 12]);
             expect(count('parkedTrolleysEnd')).toBe(4);
             expect(count('escalator')).toBe(2);
-            expect(monsters).toEqual([]);
             const { reaches, count: walked } = walkFrom(dungeon, dungeon.entrance);
             expect(reaches(exit), `the end of rift ${seed}`).toBe(true);
             expect(walked).toBe([...dungeon.rows.join('')].filter((value) => value === '.').length);
         }
     });
 
-    it('has a chest in every side room but the quiet one', () => {
+    it('has chests in every side room but the quiet one, where nobody and nothing stands in them', () => {
+        const [fewest, most] = places.wetfield.layout.sides;
+        const counts = new Set<number>();
         for (const seed of seeds) {
-            const { entities = [], props } = open(seed);
-            const low = props.filter(({ kind }) => kind === 'glassFront').length / 8;
-            expect(entities).toHaveLength(low);
-            expect(low).toBeGreaterThanOrEqual(1);
-            expect(low).toBeLessThanOrEqual(3);
+            const { entities = [], props, dungeon, monsters } = open(seed);
+            const shops = props.filter(({ kind }) => kind === 'glassFront').length / 8;
+            expect(shops).toBeGreaterThanOrEqual(2);
+            expect(shops).toBeLessThanOrEqual(4);
+            expect(entities.length).toBeGreaterThanOrEqual(Math.max(shops, fewest));
+            expect(entities.length).toBeLessThanOrEqual(most);
+            counts.add(entities.length);
+            for (const { position } of entities) {
+                const isNear = (one: { position: Vec2 }, away: number) =>
+                    Math.hypot(one.position.x - position.x, one.position.y - position.y) < away;
+                expect(isOpen(dungeon, position)).toBe(true);
+                expect(entities.filter((one) => isNear(one, 1.7))).toHaveLength(1);
+                expect(monsters.filter((one) => isNear(one, 1.5))).toEqual([]);
+            }
         }
+        expect(counts.size).toBe(most - fewest + 1);
     });
 
     it('has nobody in it who doesn’t look towards the end', () => {
@@ -76,14 +88,13 @@ describe('a rift in Wetfield', () => {
         }
     });
 
-    it('comes up only when asked for, as long as nobody lives there', () => {
-        const isEmpty = (places.wetfield as { monsters: unknown }).monsters === 'none';
+    it('comes up only when asked for, as long as it has no boss', () => {
         const drawn = new Set(
             seeds.map(
                 (seed) => rift.generate(createRng(seed), 1, 1, { seen: [] }).tileset as string,
             ),
         );
-        expect(drawn.has('wetfield')).toBe(!isEmpty);
+        expect(drawn.has('wetfield')).toBe('boss' in places.wetfield);
     });
 
     it('can be walked to its end and left, without a boss', () => {

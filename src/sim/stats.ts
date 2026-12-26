@@ -724,7 +724,7 @@ const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
 /** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
 export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
     const def = getSkillDef(content, skill);
-    const widening = def.area.arc > LINE ? getWidening(getStats(content, actor)) : 1;
+    const widening = (def.area.arc ?? 0) > LINE ? getWidening(getStats(content, actor)) : 1;
     const byWeapon = getReach(content, actor, skill, turn) * widening;
     if (!def.reachBy) return byWeapon;
     const values = getSkillValues(content, actor, skill, 0.5, turn);

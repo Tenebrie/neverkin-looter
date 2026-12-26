@@ -355,12 +355,19 @@ def export(piece, folder):
             co = mesh.vertices[vertex].co
             at = Vector((co.x, co.z, -co.y))
             color = piece.colors[part]
+            fade = piece.infos[part].get("fade")
             if piece.paint and not lit:
                 color = piece.paint(piece, part, at, normal, color, middle)
             shade = 1 if lit else shades[corner] * shift
             corner += 1
             paint.data[loop].color_srgb = tuple(min(1, value * shade) for value in color) + (1.0,)
             glow.data[vertex].value = piece.glows[part]
+            if fade:
+                # A light on a wall, which is gone at its edge: how much of it is left here, and what is behind it.
+                left, behind = fade(at)
+                behind = piece.paint(piece, part, at, normal, behind, middle) if piece.paint else behind
+                paint.data[loop].color_srgb = (*mix(behind, piece.colors[part], left), 1.0)
+                glow.data[vertex].value = piece.glows[part] * left
             if panes:
                 panes.data[vertex].value = 1 if piece.infos[part].get("glass") else 0
             if wet:

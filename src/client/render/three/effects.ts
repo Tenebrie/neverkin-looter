@@ -50,6 +50,7 @@ import { createNova } from './effects/novaEffect.ts';
 import { createPop } from './effects/popEffect.ts';
 import { createPartyHat } from './effects/partyHatMark.ts';
 import { createQuills, createQuillShot } from './effects/quillEffects.ts';
+import { createRollingTin } from './effects/rollingTinEffect.ts';
 import { createOrb } from './effects/orbEffect.ts';
 import {
     createCardHome,
@@ -73,6 +74,7 @@ import {
 } from './effects/ribbonEffects.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
+import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createSpearThrow, createThorn, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
@@ -80,7 +82,7 @@ import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createWindfall } from './effects/windfallEffect.ts';
 import { createReveal } from './effects/revealEffect.ts';
-import { createAreas, createLockOnMarks } from './groundMarks.ts';
+import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
@@ -130,6 +132,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         curse: createExplosion(stage, curse),
         moonburst: createExplosion(stage, moonburst),
         orb: createOrb(stage),
+        tin: createRollingTin(stage),
         card: createCard(stage),
         thrownCard: createThrownCard(stage),
         cardRing: createCardRing(stage),
@@ -180,6 +183,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         blow: createBlow(stage),
         death: createDeath(stage),
         slam: createSlam(stage),
+        strewn: createStrewn(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),
         heartBurst: createHeartBurst(stage),
@@ -202,8 +206,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     };
     let running = new Map<number, Draw | undefined>();
 
-    const showArea = ({ position, facing, radius, arc, color, opacity }: AreaView) =>
-        areaShapes.add([position.x, position.y, radius, facing], [arc, opacity, 0, 0], rgb(color));
+    const showArea = (area: AreaView) =>
+        areaShapes.add(...describeAreaShape(area), rgb(area.color));
 
     /** Closes in on them, turning, when the lock begins, then stays still. When it ends, it shrinks and fades. */
     const showLockOn = ({ position, radius, age, color, fade = 0 }: LockOnView) => {

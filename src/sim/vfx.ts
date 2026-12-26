@@ -85,6 +85,18 @@ export type Pose =
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */
     | 'bristle'
+    /** Whatever hangs from one arm, or the other, swung at someone. */
+    | 'bagSwing'
+    /** Both arms up, and then once around, letting go of everything. */
+    | 'throwAway'
+    /** Back, and then all of its weight forwards. */
+    | 'shove'
+    /** Its legs folded onto its wheels, then rolling, and at the end tipped over forwards. */
+    | 'freewheel'
+    /** Rears up, and comes down on its front at full length, which it then folds up again. */
+    | 'unfold'
+    /** Its eye shuts, it shakes, and something drops inside. */
+    | 'vend'
     | Move;
 
 /** What a body does with each kind of weapon, for skills that look like whatever is in hand. */
@@ -125,7 +137,9 @@ export interface SkillVfx {
         | 'needle'
         | 'pirouette'
         | 'glissade'
-        | 'thrownCard';
+        | 'thrownCard'
+        /** All that someone carried, thrown to the edge of the area. */
+        | 'strewn';
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
     /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */
@@ -140,6 +154,11 @@ export interface SkillVfx {
     beat?: number;
     /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
     strike?: SkillStrike;
+    /**
+     * What is heard as it takes effect, along with anything else: things that fall everywhere, loose metal on wheels,
+     * a tin that drops and rolls, or something that falls over. Also for a variant that is shown.
+     */
+    sound?: 'strewn' | 'rattle' | 'clunk' | 'crash';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
@@ -167,7 +186,7 @@ export interface SkillVfx {
     /** Changes to its cast while the user has a buff, by the name of the buff. */
     withBuff?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
-    flight?: 'orb' | 'card' | 'brambles';
+    flight?: 'orb' | 'card' | 'brambles' | 'tin';
     /** Shown while a warning follows someone. */
     link?: 'leech';
 }
@@ -183,6 +202,13 @@ export interface VesselDef {
     /** How many stacks of them fill it. */
     full: number;
 }
+
+/** What has become of a body, which its model shows in its own way, if it knows how. */
+export type BodyState =
+    /** It has nothing left of what it carried. */
+    | 'emptied'
+    /** It has fallen over. */
+    | 'toppled';
 
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
@@ -232,6 +258,8 @@ export interface BuffVfx {
     jolts?: boolean;
     /** Its stacks are parts of a dress that whoever has it still wears, all of them at `maxStacks`. */
     dresses?: boolean;
+    /** What has become of the body of whoever has it. */
+    body?: BodyState;
     /** Whoever has it hops to a beat, the same for everyone. */
     hops?: boolean;
 }

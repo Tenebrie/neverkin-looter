@@ -1,3 +1,4 @@
+import { seekTreat } from './treats.ts';
 import type { BuffName, SkillName } from './names.ts';
 import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
@@ -243,13 +244,16 @@ export interface BuffContext {
     wear(amount: number, buff: BuffName): void;
 }
 
-/** What someone without input does: what a buff makes them do, or else what they want to. */
+/** What someone without input does: what a buff makes them do, or go for a treat, or else what they want to. */
 export const decide: Think = (world, content, actor, ground, role) => {
     for (const buff in actor.buffs) {
         const input = getBuffDef(content, buff).think?.(world, content, actor, ground, role);
         if (input) return input;
     }
-    return getActorDef(content, actor).think?.(world, content, actor, ground, role);
+    return (
+        seekTreat(world, content, actor, ground) ??
+        getActorDef(content, actor).think?.(world, content, actor, ground, role)
+    );
 };
 
 /** Absorbs floating point error. */

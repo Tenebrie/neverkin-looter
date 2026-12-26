@@ -74,7 +74,10 @@ const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
     shake: 'mementoShake',
 };
 /** What is heard as something is used. */
-const ENTITY_CUES: Readonly<Record<NonNullable<EntityDef['sound']>, CueName>> = { chest: 'chest' };
+const ENTITY_CUES: Readonly<Record<NonNullable<EntityDef['sound']>, CueName>> = {
+    chest: 'chest',
+    tin: 'tin',
+};
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'legendary', unique: 'legendary' },
 };
@@ -174,6 +177,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             onCue('dodge', importance, position);
             return;
         }
+        const { sound } = getSkillVfx(content, skill, kind);
+        if (sound) onCue(sound, importance, position);
         const swing = getSwing(skill, kind, find(actor));
         if (!swing || (swing.isEarly && swung.delete(actor))) return;
         onCue(swing.cue, importance, position);
@@ -254,8 +259,14 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         else if (event.type === 'skill') hearSkill(event, self, find);
         else if (event.type === 'explosion') {
             // Heard also where nobody stands.
-            const { source, kind, skill, position } = event;
-            const look = event.vfx ?? getSkillVfx(content, skill, kind).explosion;
+            const { source, kind, skill, position, variant } = event;
+            const vfx = getSkillVfx(content, skill, kind, variant);
+            // What a variant sounds like is said by its skill, whoever uses it.
+            if (variant !== undefined && vfx.sound) {
+                onCue(vfx.sound, getImportance(source, kind, self), position);
+                return;
+            }
+            const look = event.vfx ?? vfx.explosion;
             const sound = look && EXPLOSION_SOUNDS[look];
             if (sound && !isMonster(kind))
                 onCue(sound.cue, getImportance(source, kind, self), position, sound.tone);

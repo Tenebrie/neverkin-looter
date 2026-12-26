@@ -16,6 +16,8 @@ import {
     vec2,
     vec3,
 } from 'three/tsl';
+import type { AreaView } from '../renderer.ts';
+import type { Four } from './instances.ts';
 import { createLayer, four, createGlowingMaterial } from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
@@ -56,7 +58,27 @@ function createGroundLayer(
     return createLayer(scene, shape, material, ['place', ...names], capacity);
 }
 
-/** Attack areas. `shape` is the angle and the opacity. */
+/** How far a lane's rim reaches, as that of a circle with this radius. */
+const LANE_RIM = 3;
+
+/** What `createAreas` wants to know about one: its place, and its `shape`. */
+export const describeAreaShape = ({
+    position,
+    radius,
+    facing,
+    arc = 0,
+    width = 0,
+    opacity,
+}: AreaView): [place: Four, shape: Four] => [
+    [position.x, position.y, radius, facing],
+    // A lane that has no length yet has no shape either.
+    [arc, opacity, width / 2 / Math.max(0.01, radius), radius / LANE_RIM],
+];
+
+/**
+ * Attack areas. `shape` is the angle of a slice, the opacity, and for a lane half its width and how much finer
+ * its rim is, both by its length.
+ */
 export const createAreas = (scene: THREE.Scene) =>
     createGroundLayer(
         scene,
@@ -77,9 +99,12 @@ export const createAreas = (scene: THREE.Scene) =>
                 ),
                 float(1),
             );
-            const inside = min(distance.oneMinus(), toSide);
+            const isLane = shape.z.greaterThan(0);
+            const toEdge = min(min(point.x, point.x.oneMinus()), shape.z.sub(abs(point.y)));
+            const inside = select(isLane, toEdge.mul(shape.w), min(distance.oneMinus(), toSide));
             const rim = ramp(0.07, 0.015, inside).mul(1.6);
-            const fill = mix(0.35, 1, distance.mul(distance));
+            const out = select(isLane, point.x, distance);
+            const fill = mix(0.35, 1, out.mul(out));
             return {
                 color: four('tint').xyz.mul(rim.add(1)),
                 opacity: shape.y.mul(fill.add(rim)).mul(ramp(0, 0.015, inside)),

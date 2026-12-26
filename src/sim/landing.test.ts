@@ -15,12 +15,15 @@ const content: Content = {
             { kind: 'barrel', position: { x: 3, y: 0 } },
             { kind: 'barrel', position: { x: 6, y: 10 } },
             { kind: 'house', position: { x: 4, y: 20 } },
+            { kind: 'bed', position: { x: 4, y: 28 } },
+            { kind: 'bed', position: { x: 6, y: -20 } },
             { kind: 'post', position: { x: 3, y: -10 } },
         ],
     },
     props: {
         barrel: { solid: 0.5 },
-        house: { solid: { width: 5, depth: 5 } },
+        house: { solid: { width: 5, depth: 5 }, isTall: true },
+        bed: { solid: { width: 4, depth: 4 } },
         post: { solid: 0.5, isTall: true },
     },
     actors: {
@@ -47,7 +50,7 @@ const land = (y: number, heading = 0, x = 0) => findLanding(ground, { x, y }, he
 
 describe('where a leap comes down', () => {
     it('is as far as it goes, also behind something low', () => {
-        expect(land(-20)).toEqual({ x: 6, y: -20 });
+        expect(land(-25)).toEqual({ x: 6, y: -25 });
         expect(land(0)).toEqual({ x: 6, y: 0 });
     });
     it('is the closest place with room if something is there', () => {
@@ -56,7 +59,17 @@ describe('where a leap comes down', () => {
         expect(Math.abs(x - 6)).toBeGreaterThan(1.08);
         expect(Math.abs(x - 6)).toBeLessThan(1.5);
     });
-    it('is never behind something tall or wide', () => {
+    it('is behind something low however wide it is, or before it, whichever is closer', () => {
+        // Past its far edge at 6, with room for a body.
+        const over = land(28, 0, -0.5);
+        expect(over.x).toBeGreaterThanOrEqual(6.6);
+        expect(over.x).toBeLessThan(6.9);
+        expect(over.y).toBe(28);
+        // It would come down on top, from 4 to 8, and closer to the front of it or to the back.
+        expect(land(-20, 0, -0.5).x).toBeCloseTo(3.25, 1);
+        expect(land(-20, 0, 0.75).x).toBeCloseTo(8.75, 1);
+    });
+    it('is never behind something tall', () => {
         for (const y of [20, -10]) {
             const { x, y: aside } = land(y);
             // In front of it, or past its side.

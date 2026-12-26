@@ -1,8 +1,8 @@
 """The props of Wetfield, the drowned shopping mall, see docs/lastSale.md: what stands on its floors, in its water, and in
 the one window that is lit. Built with the shapes of `slackwaterKit.py`, by `npm run models:wetfield`.
 
-Nothing here shines amber, blue or red, because those colours say something. The globe of the signpost is a neutral white,
-and the game gives it its colour. Parts with `glass` are drawn as panes that one sees through.
+Nothing but the signposts shines in their colours, or in red, because those say something. The tubes of the signposts are a
+neutral white, and the game gives them their colours. Parts with `glass` are drawn as panes that one sees through.
 """
 
 import math
@@ -34,6 +34,8 @@ DEAD = ((0.40, 0.33, 0.18), (0.33, 0.29, 0.17), (0.46, 0.37, 0.20), (0.27, 0.28,
 BARK = (0.34, 0.27, 0.23)
 TERRACOTTA = (0.50, 0.38, 0.34)
 STEP = 0xA6EC62
+TABLE = ((0.60, 0.57, 0.58), (0.55, 0.59, 0.57), (0.64, 0.60, 0.61), (0.58, 0.61, 0.59), (0.62, 0.58, 0.59), (0.53, 0.56, 0.55))
+BENCH = ((0.57, 0.50, 0.51), (0.51, 0.55, 0.53))
 
 
 def both(bm):
@@ -85,21 +87,34 @@ def limb(points, radii, sides=5):
 # The lamps.
 
 
-def build_signpost():
-    """What tells one where to go in a mall: a globe on a post, and two boards with nothing on them."""
-    piece = new_piece("signpost")
+def add_post(piece, high):
     piece.add(cylinder(0.24, 0.2, 0.1, 8), ROSE[2], at=(0, 0.05, 0))
-    piece.add(box(0.1, 1.55, 0.1, chamfer=0.015), SAGE[1], at=(0, 0.85, 0))
-    for y, side, color in ((1.42, 1, ROSE[1]), (1.17, -1, SAGE[0])):
-        tip = 0.62 * side
-        points = [(-0.12 * side, y - 0.1), (tip * 0.78, y - 0.1), (tip, y), (tip * 0.78, y + 0.1), (-0.12 * side, y + 0.1)]
-        for z, flip in ((0.075, side < 0), (0.035, side > 0)):
-            face = [(x, h, z) for x, h in points]
-            piece.add(polygon(face[::-1] if flip else face), color, vary=0)
-    piece.add(cylinder(0.09, 0.14, 0.07, 8, chamfer=0), STEEL, at=(0, 1.66, 0))
-    piece.add(ball(0.21), 0xFFFAF0, at=(0, 1.88, 0), glow=1.35)
-    piece.add(cylinder(0.09, 0.04, 0.05, 8, chamfer=0), COPPER, at=(0, 2.09, 0))
+    piece.add(box(0.1, high, 0.1, chamfer=0.015), SAGE[1], at=(0, high / 2 + 0.05, 0))
+    piece.add(cylinder(0.05, 0.12, 0.07, 8, chamfer=0), STEEL, at=(0, high + 0.07, 0))
+
+
+def build_signpost_way():
+    """This way: a tall post with two arrows of neon above each other, which are arrows from every side."""
+    piece = new_piece("signpostWay")
+    add_post(piece, 1.05)
+    for turn in (0, math.pi / 2):
+        nest = Nest(piece, turn=(turn, 0, 0))
+        for y in (1.5, 1.86):
+            nest.add(line([(-0.36, y - 0.26, 0), (0, y + 0.1, 0), (0.36, y - 0.26, 0)], 0.065, 5), 0xFFFAF0, glow=2.4, info=CLEAN)
+    piece.add(line([(0, 1.1, 0), (0, 1.94, 0)], 0.022, 4), STEEL)
     piece.mark("light", (0, 1.85, 0))
+    return piece
+
+
+def build_signpost_side():
+    """There is something in here: a low post with a ring of neon that lies on it, like the lid of a round bin."""
+    piece = new_piece("signpostSide")
+    add_post(piece, 0.8)
+    piece.add(ring(0.38, 0.065, 10, 5), 0xFFFAF0, at=(0, 1.12, 0), glow=2.4, info=CLEAN)
+    for i in range(3):
+        a = math.tau * i / 3 + 0.4
+        piece.add(line([(0, 0.92, 0), (math.cos(a) * 0.38, 1.1, math.sin(a) * 0.38)], 0.018, 3), STEEL)
+    piece.mark("light", (0, 1.4, 0))
     return piece
 
 
@@ -375,11 +390,11 @@ def add_trolley(piece, x, isFirst=False, z=0.0):
     # The basket is wider at the top and towards its back.
     back = [(-0.42, high, 0.31), (-0.42, high, -0.31), (-0.36, low, -0.24), (-0.36, low, 0.24)]
     tip = [(0.48, high - 0.06, 0.22), (0.48, high - 0.06, -0.22), (0.36, low + 0.04, -0.17), (0.36, low + 0.04, 0.17)]
-    nest.add(both(polygon([back[0], back[3], tip[3], tip[0]])), (0.33, 0.37, 0.38), vary=0.04)
-    nest.add(both(polygon([back[1], tip[1], tip[2], back[2]])), (0.33, 0.37, 0.38), vary=0.04)
-    nest.add(polygon([back[3], back[2], tip[2], tip[3]][::-1]), (0.22, 0.25, 0.26), vary=0)
+    nest.add(both(polygon([back[0], back[3], tip[3], tip[0]])), (0.56, 0.59, 0.60), vary=0.04)
+    nest.add(both(polygon([back[1], tip[1], tip[2], back[2]])), (0.56, 0.59, 0.60), vary=0.04)
+    nest.add(polygon([back[3], back[2], tip[2], tip[3]][::-1]), (0.46, 0.49, 0.50), vary=0)
     if isFirst:
-        nest.add(both(polygon([tip[0], tip[3], tip[2], tip[1]])), (0.36, 0.40, 0.41), vary=0)
+        nest.add(both(polygon([tip[0], tip[3], tip[2], tip[1]])), (0.60, 0.63, 0.64), vary=0)
     for side in (0, 1):
         nest.add(line([back[side], tip[side]], 0.022, 3), wire)
         a, b = (0, 3) if side == 0 else (1, 2)
@@ -414,26 +429,30 @@ def build_parked_trolleys_end():
 
 
 def build_table_island():
-    """A round table with five stools that are part of it. One of them faces away."""
+    """4 by 4 m of a canteen: two long tables with their benches, which are part of them. Two dozen people sat here."""
     piece = new_piece("tableIsland")
-    piece.add(lathe(((0.5, 0), (0.46, 0.06), (0.12, 0.1), (0.1, 0.66), (0.3, 0.71)), 8), STEEL, vary=0)
-    top = [(math.cos(math.tau * i / 10) * 0.95, math.sin(math.tau * i / 10) * 0.95) for i in range(10)]
-    piece.add(cylinder(0.95, 0.95, 0.07, 10, chamfer=0.015), ROSE[2], at=(0, 0.745, 0), vary=0)
-    # Its top is cut into shards, as the floor is.
-    for i, part in enumerate((top[:4] , [top[3], top[4], top[5], top[6]], [top[6], top[7], top[8], top[9]], [top[9], top[0], top[3], top[6]])):
-        face = [(x * 0.96, 0.785, z * 0.96) for x, z in part]
-        piece.add(polygon(face[::-1]), (LILAC[1], SAGE[1], LILAC[2], SAGE[3])[i], vary=0.02)
-    for i in range(5):
-        a = math.tau * i / 5 + 0.3
-        nest = Nest(piece, turn=(a, 0, 0))
-        nest.add(line([(0, 0.16, 0.1), (0, 0.16, 1.36), (0, 0.42, 1.42)], 0.04, 4), STEEL)
-        seat = Nest(piece)
-        # They face the table, but for one.
-        seat.matrix = nest.matrix @ Nest(piece, (0, 0.46, 1.42), (0 if i == 3 else math.pi, 0, 0)).matrix
-        seat.add(cylinder(0.23, 0.26, 0.09, 8, chamfer=0), SAGE[1] if i % 2 else ROSE[1], vary=0)
-        seat.add(box(0.4, 0.24, 0.05, chamfer=0), SAGE[2] if i % 2 else ROSE[2], at=(0, 0.26, -0.22), turn=(0, -0.15, 0), vary=0)
-    piece.add(box(0.34, 0.03, 0.24, chamfer=0), CREAM, at=(0.35, 0.8, 0.3), turn=(0.5, 0, 0), vary=0)
-    piece.add(cylinder(0.05, 0.065, 0.14, 6, chamfer=0), ROSE[1], at=(0.3, 0.87, 0.28), vary=0)
+    half, deep = 1.86, 0.42
+    for side, z in enumerate((-0.98, 0.98)):
+        nest = Nest(piece, (0, 0, z), (math.pi * side, 0, 0))
+        nest.add(box(half * 2, 0.07, deep * 2, chamfer=0.015), ROSE[2], at=(0, 0.745, 0), vary=0)
+        # Their tops are cut into shards, as the floor is.
+        edge = half - 0.02
+        cuts = ((-edge, -edge), (-0.9 + side * 0.4, -0.5 + side * 0.4), (0.75 - side * 0.3, 0.3 - side * 0.3), (edge, edge))
+        for i, ((a, c), (b, d)) in enumerate(zip(cuts, cuts[1:])):
+            face = [(a, 0.785, deep - 0.03), (b, 0.785, deep - 0.03), (d, 0.785, 0.03 - deep), (c, 0.785, 0.03 - deep)]
+            nest.add(polygon(face), TABLE[i + side * 3], vary=0.02)
+        for x in (-1.25, 1.25):
+            nest.add(box(0.12, 0.7, 0.5, chamfer=0), STEEL, at=(x, 0.36, 0), vary=0)
+            nest.add(box(0.08, 0.07, 1.5, chamfer=0), STEEL, at=(x, 0.16, 0), vary=0)
+            for out in (-0.7, 0.7):
+                nest.add(box(0.06, 0.28, 0.06, chamfer=0), STEEL, at=(x, 0.3, out), vary=0)
+        for i, out in enumerate((-0.74, 0.74)):
+            nest.add(box(half * 2 - 0.1, 0.07, 0.3, chamfer=0.012), BENCH[(i + side) % 2], at=(0, 0.46, out), vary=0)
+        # What was left on them.
+        x = -0.8 if side else 0.7
+        nest.add(box(0.42, 0.03, 0.3, chamfer=0), CREAM, at=(x, 0.8, 0.12), turn=(0.35, 0, 0), vary=0)
+        nest.add(cylinder(0.05, 0.065, 0.14, 6, chamfer=0), ROSE[1], at=(x - 0.08, 0.87, 0.1), vary=0)
+        nest.add(cylinder(0.05, 0.065, 0.14, 6, chamfer=0), CREAM, at=(-x * 1.4, 0.86, -0.2), vary=0)
     return piece
 
 
@@ -631,7 +650,7 @@ def build_tea_window():
             nest.add(cylinder(0.1, 0.09, 0.1, 7, chamfer=0), ROSE[2], at=(0, 1.89, 0), turn=(0, 0, 0.12), vary=0)
     # The tube on the wall above them, which goes over the middle in an arch.
     arch = [(-3.6, 2.12), (-1.15, 2.12), (-0.85, 2.38), (-0.35, 2.56), (0.35, 2.56), (0.85, 2.38), (1.15, 2.12), (3.6, 2.12)]
-    add_tube(Moved(piece, (0, 0, back)), arch, PINK, PINK_CORE)
+    add_tube(Moved(piece, (0, 0, back)), arch, PINK, PINK_CORE, halo=ROSE[0])
     add_ragged(Moved(piece, (0, 0, front + 0.02)), -4, -2.6, 0, 0.8, 0, 0.5, ends=(0.9, 0.05))
     add_ragged(Moved(piece, (0, 0, front + 0.02)), 2.7, 4, high + 0.12, -0.6, 0, 0.65, ends=(0.05, 0.9))
     piece.mark("light", (0, 1.5, 1.7))
@@ -699,7 +718,8 @@ def build_moonlight():
 
 
 PIECES = [
-    build_signpost,
+    build_signpost_way,
+    build_signpost_side,
     build_planter,
     build_upside_down_palm,
     build_mannequin_waiting,

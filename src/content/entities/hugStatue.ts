@@ -11,6 +11,7 @@ export const hugStatue: EntityDef = {
     },
     vfx: { use: { style: 'hearts', theme: pink, radius: 1.4 } },
     solid: 1.3,
+    isTall: true,
     reach: 2.8,
     prompt: () => 'Hug',
     interact() {},

@@ -54,6 +54,12 @@ test('a rift in Wetfield can be walked from its entrance to its end, and leads h
     await page.waitForTimeout(500);
     await page.screenshot({ path: testInfo.outputPath('entrance.png') });
 
+    // Someone lives there, and would be in the way of a walk.
+    const isDweller = ({ kind, asleep }: { kind: string; asleep?: boolean }) =>
+        asleep === true && ['browser', 'vendling'].includes(kind);
+    expect(game.world.actors.filter(isDweller).length).toBeGreaterThan(30);
+    game.world.actors = game.world.actors.filter((one) => !isDweller(one));
+
     const { exit } = rift;
     // The lamps stand at the edges of passages, which leaves enough room between them.
     const props = rift.props.filter(({ kind }) => !kind.startsWith('signpost'));

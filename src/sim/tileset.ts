@@ -91,6 +91,13 @@ export interface GroundDef {
     wet?: number;
 }
 
+/** A light that is everywhere. */
+interface AirLight {
+    color: number;
+    /** How many times as strong as in all rifts. */
+    strength: number;
+}
+
 export interface TilesetDef {
     /** What it sounds like when nothing happens. Silent if missing. */
     ambience?: Ambience;
@@ -98,8 +105,8 @@ export interface TilesetDef {
     ground: GroundDef;
     /** Missing where no room has any. */
     water?: WaterDef;
-    /** The colours of what light comes from everywhere and from the lamp above everyone's own character. Those of all rifts unless told. */
-    air?: { ambient: number; lamp: number };
+    /** What light comes from everywhere, and from the lamp above everyone's own character. That of all rifts unless told. */
+    air?: { ambient: AirLight; lamp: AirLight };
     /** What stands around, as keys into `Content.props`. For whoever generates a dungeon. */
     props: {
         /** Each room has one kind. */

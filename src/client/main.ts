@@ -12,6 +12,7 @@ import { isInside } from '../sim/dungeon.ts';
 import type { Entity, Screen } from '../sim/entities.ts';
 import type { EntityMenu } from './entityMenu.ts';
 import { findUsable, getEntityDef, getTalk } from '../sim/entities.ts';
+import { findRollEnd } from '../sim/movement.ts';
 import { getOpenRiftLevel } from '../sim/rift.ts';
 import { isInUse } from '../sim/skills.ts';
 import type { LevelRange } from '../sim/collection.ts';
@@ -496,9 +497,13 @@ let pointedAt: Actor | undefined;
 let pointedAlly: Actor | undefined;
 /** Leaves the game, and connects again at once. */
 let leaveSession = () => {};
-/** Shots end at the walls of wherever we are. */
+/** Shots end at the walls of wherever we are, and what rolls at anything solid. */
 const createView = () =>
-    createViewBuilder(content, (from, to) => session.ground.findStop(from, to));
+    createViewBuilder(
+        content,
+        (from, to) => session.ground.findStop(from, to),
+        (from, to, radius) => findRollEnd(session.ground, from, to, radius),
+    );
 let viewBuilder = createView();
 /** Why nothing is saved, as last shown. */
 let shownSaveProblem: string | undefined;

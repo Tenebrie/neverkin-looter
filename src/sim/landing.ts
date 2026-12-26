@@ -3,10 +3,11 @@ import type { Vec2 } from './world.ts';
 
 /** How closely to look for room along the way. */
 const LOOK_STEP = 0.25;
-/** The longest stretch without room that a leap gets over, as measured from the middle of who leaps. */
-const MOST_OVER = 3.2;
-/** How much further than usual a leap may go to land behind something. */
-const MOST_FURTHER = 1.2;
+/**
+ * How much further than usual a leap may go to land behind something. Half of what the largest low things take up,
+ * with a body on either side of them: whoever would come down in their middle gets to either side.
+ */
+const MOST_FURTHER = 2.6;
 /** Where there is no room straight ahead, a leap goes this far to either side, so it slides along walls. */
 const DETOURS = [15, 30, 45, 60].flatMap((degrees) => {
     const angle = (degrees * Math.PI) / 180;
@@ -25,16 +26,16 @@ function hasRoom(ground: Ground, { x, y }: Vec2, radius: number): boolean {
     return Math.hypot(body.position.x - x, body.position.y - y) <= TOUCH;
 }
 
-/** The spot with room that is closest to `distance` in one direction, with nothing tall or wide before it. */
+/** The spot with room that is closest to `distance` in one direction, with nothing tall before it. */
 function findRoomAlong(
     ground: Ground,
     from: Vec2,
     heading: number,
     distance: number,
     radius: number,
-): { spot: Vec2; distance: number } {
+): { spot: Vec2; distance: number; isStopped: boolean } {
     const [x, y] = [Math.cos(heading), Math.sin(heading)];
-    let best = { spot: { ...from }, distance: 0 };
+    let best = { spot: { ...from }, distance: 0, isStopped: false };
     const steps = Math.ceil((distance + MOST_FURTHER) / LOOK_STEP);
     for (let step = 1; step <= steps; step++) {
         const away = step * LOOK_STEP;
@@ -45,15 +46,16 @@ function findRoomAlong(
             const aside = part * radius;
             return ground.stopsLeaps({ x: spot.x - y * aside, y: spot.y + x * aside });
         });
-        if (isStopped || away - best.distance > MOST_OVER) break;
-        if (hasRoom(ground, spot, radius)) best = { spot, distance: away };
+        if (isStopped) return { ...best, isStopped };
+        if (hasRoom(ground, spot, radius)) best = { spot, distance: away, isStopped: false };
     }
     return best;
 }
 
 /**
- * Where a leap comes down: as far as it goes, or the closest place to that where a body has room. What is low
- * can be in the way, but nothing tall, and along a wall it goes to the side.
+ * Where a leap comes down: as far as it goes, or the closest place to that where a body has room, before what
+ * is there or behind it. What is low can be in the way, however wide it is, but nothing tall and no water, and along a
+ * wall it goes to the side.
  */
 export function findLanding(
     ground: Ground,
@@ -64,7 +66,9 @@ export function findLanding(
 ): Vec2 {
     const straight = findRoomAlong(ground, from, heading, distance, radius);
     let { spot, distance: most } = straight;
-    if (most >= distance * 0.75) return spot;
+    // In front of something low is where it should be, while one that a wall cuts short slides along it.
+    const enough = straight.isStopped ? distance * 0.75 : distance - MOST_FURTHER;
+    if (most >= enough) return spot;
     for (const detour of DETOURS) {
         const found = findRoomAlong(ground, from, heading + detour, distance, radius);
         const worth = found.distance * Math.cos(detour) - Math.abs(detour) * DETOUR_COST;

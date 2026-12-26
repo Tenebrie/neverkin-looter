@@ -1,7 +1,15 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
 export type { ItemTagDef } from './itemTags.ts';
 export type { AuctionDef } from './auction.ts';
-export { chase, hideBehindFriends, inBursts, keepDistance, surround } from './ai.ts';
+export {
+    chase,
+    flank,
+    hideBehindFriends,
+    inBursts,
+    keepDistance,
+    surround,
+    takeCareFirst,
+} from './ai.ts';
 export { carveDungeon, carveRoom, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { createRng, getNextFloat, getRandomInt } from './rng.ts';
@@ -90,6 +98,8 @@ export type { HitsWith, SkillContext } from './abilities.ts';
 export { rollUnitSize } from './units.ts';
 export type { UnitRankDef } from './units.ts';
 export type { Hit } from './combat.ts';
+export { getFacing } from './rectangles.ts';
+export { ROLL_STOPS_AT } from './movement.ts';
 export type { Actor, Vec2 } from './world.ts';
 export type { ActorContext, TakenHit } from './actorHooks.ts';
 export type { AilmentContext } from './ailments.ts';

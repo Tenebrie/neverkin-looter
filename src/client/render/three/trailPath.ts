@@ -5,10 +5,32 @@ export interface TrailPoint {
     born: number;
 }
 
-/** A stretch of the way, flown straight and at one speed. */
-export interface TrailPiece {
+/** A stretch of the way, flown nearly straight and at one speed. */
+interface TrailPiece {
     from: TrailPoint;
     to: TrailPoint;
+}
+
+/** A direction: around the vertical, and how far it points up. Both in radians. */
+export type Heading = readonly [yaw: number, pitch: number];
+
+/** A stretch of the way, and where it heads at both ends. It has that in common with the ones next to it. */
+export interface JoinedPiece extends TrailPiece {
+    leaves: Heading;
+    arrives: Heading;
+}
+
+const getWay = ({ from, to }: TrailPiece) => {
+    const [x, y, z] = [to.at[0] - from.at[0], to.at[1] - from.at[1], to.at[2] - from.at[2]];
+    const length = Math.hypot(x, y, z) || 1;
+    return [x / length, y / length, z / length] as const;
+};
+
+/** Where two pieces head as they meet, which is halfway between their own ways. */
+function getHeading(before: TrailPiece, after: TrailPiece): Heading {
+    const [a, b] = [getWay(before), getWay(after)];
+    const [x, y, z] = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+    return [Math.atan2(z, x), Math.atan2(y, Math.hypot(x, z))];
 }
 
 /** How far a spot may be off what its piece says, in seconds and in metres. Nobody sees less than that. */
@@ -59,15 +81,20 @@ export function createTrailPath(life: number) {
                 spots = [last, point];
             }
         },
-        /** What is left of it, the oldest first. */
-        getPieces(now: number): readonly TrailPiece[] {
+        /** What is left of it, the oldest first. Together they are one smooth curve. */
+        getPieces(now: number): readonly JoinedPiece[] {
             const oldest = now - life;
             pieces = pieces.filter(({ to }) => to.born > oldest);
-            return pieces.map(({ from, to }) =>
-                from.born >= oldest
-                    ? { from, to }
-                    : { from: mix(from, to, (oldest - from.born) / (to.born - from.born)), to },
-            );
+            return pieces.map((piece, index) => {
+                const { from, to } = piece;
+                const headings = {
+                    leaves: getHeading(pieces[index - 1] ?? piece, piece),
+                    arrives: getHeading(piece, pieces[index + 1] ?? piece),
+                };
+                if (from.born >= oldest) return { from, to, ...headings };
+                const left = mix(from, to, (oldest - from.born) / (to.born - from.born));
+                return { from: left, to, ...headings };
+            });
         },
     };
 }

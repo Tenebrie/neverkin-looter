@@ -99,6 +99,7 @@ import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
+import { createStarTrails } from './starTrails.ts';
 import type { Hands } from './stage.ts';
 import { createStage, easeOut } from './stage.ts';
 
@@ -135,6 +136,7 @@ interface Start {
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const stage = createStage(scene, camera);
     const looks = createLooks(stage);
+    const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));
     const silk = {
@@ -157,8 +159,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         moonburst: createExplosion(stage, looks, moonburst),
         orb: createOrb(stage),
         tin: createRollingTin(stage),
-        card: createCard(stage),
-        thrownCard: createThrownCard(stage),
+        card: createCard(stage, layStars),
+        thrownCard: createThrownCard(stage, layStars),
         cardRing: createCardRing(stage),
         stuckCards: createStuckCards(stage),
         lyingCard: createLyingCard(stage),

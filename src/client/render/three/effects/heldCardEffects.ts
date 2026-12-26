@@ -1,18 +1,22 @@
 import { rgb } from '../instances.ts';
 import type { Effect, FlyingEffect } from '../effects.ts';
-import { getBodyLeft, getLightLeft } from '../flightEnds.ts';
+import { getBodyLeft, getEmission, getLightLeft } from '../flightEnds.ts';
+import type { StarTrails } from '../starTrails.ts';
+import { getBow } from '../starTrails.ts';
 import type { Stage } from '../stage.ts';
-import { between, createStream, easeOut, TAU } from '../stage.ts';
+import { easeOut, TAU } from '../stage.ts';
 
 /** A card thrown flat from her hand, straight ahead to the end of its range. */
-export function createThrownCard(stage: Stage): FlyingEffect {
-    return ({ theme }, { seed }) => {
+export function createThrownCard(stage: Stage, layStars: StarTrails): FlyingEffect {
+    return ({ theme, radius: range }, { seed }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const sparks = createStream(60);
+        const drawStars = layStars({ theme, seed, range: range - 0.4 });
         return ({ part, ended }, { position, facing, radius }, seconds) => {
             const far = 0.4 + (radius - 0.4) * part;
-            const x = position.x + Math.cos(facing) * far;
-            const z = position.y + Math.sin(facing) * far;
+            // Only a little, as one aims with a certain card of a fan, and it hits what is straight ahead.
+            const aside = getBow(part, seed) * 0.25;
+            const x = position.x + Math.cos(facing) * far - Math.sin(facing) * aside;
+            const z = position.y + Math.sin(facing) * far + Math.cos(facing) * aside;
             const size = 0.75 * getBodyLeft(ended);
             if (size > 0)
                 stage.cards.add(
@@ -23,16 +27,7 @@ export function createThrownCard(stage: Stage): FlyingEffect {
                 );
             const light = getLightLeft(ended);
             if (light > 0) stage.glows.add([x, 1.05, z, 0.75], rgb(theme.main, 0.45 * light));
-            for (let i = sparks(seconds); i > 0; i--) {
-                stage.particles.emit('sparks', {
-                    position: [x, 1.05, z],
-                    velocity: [between(-0.6, 0.6), between(-0.3, 0.6), between(-0.6, 0.6)],
-                    life: between(0.12, 0.3),
-                    size: between(0.025, 0.05),
-                    color: rgb(theme.main, between(1.2, 2.4)),
-                    drag: 2,
-                });
-            }
+            drawStars(getEmission(ended) > 0 ? [x, 1.05, z] : undefined, seconds);
         };
     };
 }

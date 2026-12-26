@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { COASTING } from '../renderer.ts';
-import { mix, mx_noise_float, uv, vec3 } from 'three/tsl';
+import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
 import { createLayer, createSheerMaterial, four } from './instances.ts';
@@ -60,11 +60,34 @@ export interface TrailStart {
 const FADES = { in: 0.8, out: COASTING + 0.4 };
 
 /**
+ * The curve between two points that heads where it is told at both ends, so that the next one goes on from there
+ * without a corner or a seam. It is a straight line if both are along it. `headings` are two of `Heading`.
+ */
+function curveBetween(
+    from: THREE.Node<'vec3'>,
+    to: THREE.Node<'vec3'>,
+    headings: THREE.Node<'vec4'>,
+) {
+    const span = to.sub(from);
+    const point = (yaw: Value, pitch: Value) =>
+        vec3(cos(yaw).mul(cos(pitch)), sin(pitch), sin(yaw).mul(cos(pitch))).mul(span.length());
+    const [leaving, arriving] = [point(headings.x, headings.y), point(headings.z, headings.w)];
+    // A cubic Hermite spline.
+    const bend = leaving.add(arriving).sub(span.mul(2));
+    const lean = span.mul(3).sub(leaving.mul(2)).sub(arriving);
+    return (part: Value) => ({
+        at: from.add(leaving.add(lean.add(bend.mul(part)).mul(part)).mul(part)),
+        heading: leaving.add(lean.mul(2).add(bend.mul(part).mul(3)).mul(part)),
+    });
+}
+
+/**
  * Trails that are left behind. Everything about a spot follows from where it is and how old it is, so it is born, lives
  * and dies where it was laid, whatever becomes of what laid it.
  */
 export function createTrailRibbons(stage: Stage, look: TrailLook) {
-    const [from, to, state] = [four('from'), four('to'), four('state')];
+    const [from, to, state, headings] = [four('from'), four('to'), four('state'), four('headings')];
+    const wayAt = curveBetween(from.xyz, to.xyz, headings);
     const material = createSheerMaterial();
     const spotAt = (part: Value): TrailSpot => {
         const place = mix(state.x, state.y, part);
@@ -85,9 +108,9 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         };
     };
     material.vertexNode = createRibbon(
-        (part) => mix(from.xyz, to.xyz, part).add(look.drift(spotAt(part))),
+        (part) => wayAt(part).at.add(look.drift(spotAt(part))),
         (part) => look.half(spotAt(part)),
-        look.turns ? undefined : to.xyz.sub(from.xyz),
+        look.turns ? undefined : (part) => wayAt(part).heading,
     );
     const spot = spotAt(uv().x);
     const side = uv().y.mul(2).sub(1);
@@ -99,7 +122,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     material.colorNode = color.mul(shown);
     material.opacityNode = opacity.mul(shown).clamp(0, 1);
     const strip = new THREE.PlaneGeometry(1, 1, look.corners, 1);
-    const names = ['from', 'to', 'state', 'hot', 'main'];
+    const names = ['from', 'to', 'state', 'headings', 'hot', 'main'];
     const layer = stage.layer(createLayer(stage.scene, strip, material, names, 1536));
     layer.mesh.renderOrder = 4;
 
@@ -109,11 +132,12 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         const colors = [[hot[0], hot[1], hot[2], range], main] as const;
         return (now?: { at: readonly [number, number, number]; place: number }): void => {
             if (now) path.lay({ ...now, born: stage.clock });
-            for (const { from: start, to: end } of path.getPieces(stage.clock))
+            for (const { from: start, to: end, leaves, arrives } of path.getPieces(stage.clock))
                 layer.add(
                     [...start.at, stage.clock - start.born],
                     [...end.at, stage.clock - end.born],
                     [start.place, end.place, seed, Math.min(edge, 1e4)],
+                    [...leaves, ...arrives],
                     ...colors,
                 );
         };

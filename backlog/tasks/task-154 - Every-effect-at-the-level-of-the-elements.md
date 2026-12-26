@@ -25,3 +25,6 @@ material that behaves in its own way, what it leaves behind stays in the world a
    arrow. A list with pictures comes first, for the user to choose from.
 
 Done so far: the sides of Guardian's Fury fade instead of ending in straight lines.
+
+On the branch `card-trails`, for the user to try: the Hexdealer's flying cards leave starlight behind, and those thrown at a place fly in
+arcs of their own. Trails can follow any curve since then.

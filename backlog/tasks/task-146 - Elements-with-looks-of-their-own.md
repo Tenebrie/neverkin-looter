@@ -1,10 +1,10 @@
 ---
 id: TASK-146
 title: 'Elements with looks of their own'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T21:18:00Z'
-updated_date: '2026-12-26T21:18:00Z'
+updated_date: '2026-12-26T21:45:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58146
 workflow_history:
   - at: '2026-12-26T21:18:00Z'
     status: In Progress
+  - at: '2026-12-26T21:45:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -28,3 +30,6 @@ A damage type changes how a skill looks, not only its colours: fire burns, stati
 
 First fire, static, cold and physical, on Guardian's Fury, a plain projectile and a melee swing, for the user
 to try on the branch `element-looks`. The other types follow once the feel is right.
+
+The first four are built and wait for the user. Open: whether the Dancer's silk keeps its own colours, as her needle
+deals physical and turns all of it wine red. Frame times with many shots are not measured yet.

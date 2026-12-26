@@ -10,6 +10,7 @@ import {
     getRarity,
     canRollOn,
     findTier,
+    listAffixesFor,
     listTiers,
     rollValue,
     describeRollsOn,
@@ -419,6 +420,19 @@ describe('rolling', () => {
             level: 5,
         });
     });
+});
+
+it('gives an item the affixes of its own, which roll on nothing else and need no tag', () => {
+    const own = { ...affix('suffix'), family: 'own', rollsOn: {} };
+    const crown = { ...item('head'), inherent: ['own'] };
+    const affixes = { own };
+    expect(listAffixesFor({ affixes }, crown).map(([id]) => id)).toEqual(['own']);
+    expect(listAffixesFor({ affixes }, item('head'))).toEqual([]);
+    const items = { crown, hat: item('head') };
+    const roll = (kind: string) =>
+        rollItem({ ...content, items, affixes }, kind, 1, 'magic', createRng(1)).affixes;
+    expect(roll('crown')?.map(({ id }) => id)).toEqual(['own']);
+    expect(roll('hat')).toBeUndefined();
 });
 
 describe('tiers', () => {

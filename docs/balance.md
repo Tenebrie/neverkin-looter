@@ -123,13 +123,11 @@ Measured before anything was changed for the curve. The workshop has the current
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **With bases that carry the curve, everyone follows it up to level 50** against one enemy. Those who want only attack damage
-  are at 0.5 to 1.4 times it as a Sentinel or Hexdealer, and 2 to 3 as a Dancer. All others are at 2 to 4, and just after a new
-  base at up to 6. Of the Sidestep and second weapons are the first suspects for that.
-- **Against five enemies it is still too much:** up to 8 times the curve at level 10, and up to 20 later. Static Buildup fills by attack damage
-  without a limit, so late in the game every hit would strike with lightning.
-- **Two groups of affixes stand out at level 10.** Of the Sidestep adds 12%, about four times as much as a middling Mighty or Hasty, and every
-  simulated player wears it. Whatever makes hits static adds much more against five enemies: Electrified up to 24%, Galvanised and Sparking up to 11%. That was twice to three times as much while lightning dealt all of its damage to everyone near the shocked, instead of half.
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 those who want only attack damage are at 0.6 to 0.7 times it as a Sentinel or Hexdealer, and 1.4 as a Dancer, and all others at 1.6 to 1.9.
+- **Against five enemies it is up to 3.9 times the curve at level 10,** and up to 11 at level 50, for hybrids. Lightning dealt all of its
+  damage to everyone near the shocked before, and deals half now, which took off about a quarter.
+- **No affix stands out much at level 10 any more.** The most that one adds is about 5% against one enemy and 8% against five, by Flourishing and by
+  what makes hits static. It was 12% for of the Sidestep, and 51% for Electrified.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
 

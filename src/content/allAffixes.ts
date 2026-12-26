@@ -54,7 +54,7 @@ import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
 import { ofTheOpening } from './affixes/ofTheOpening.ts';
-import { ofTheSidestep } from './affixes/ofTheSidestep.ts';
+import { ofTheBananaPeel, ofThePirouette, ofTheSidestep } from './affixes/sidestepFamily.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
 import { bracing, steadfast } from './affixes/reprisal.ts';
 import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
@@ -154,6 +154,8 @@ export const affixes = {
     ofExpressDelivery,
     ofThePackMule,
     ofTheSidestep,
+    ofThePirouette,
+    ofTheBananaPeel,
     ofPlanting,
     ofTheOpening,
     ofNerve,

@@ -12,7 +12,10 @@ export function describeAffixes(content: Content): Record<string, string> {
         Object.entries(content.affixes ?? {}).map(([id, { name, kind, rollsOn }]) => {
             const lines = describeRange(content, { id: 0, kind: '', level: 1 }, id);
             const text = stripMarks(lines.join(', '));
-            return [id, `${text} · ${name}, ${kind} on ${describeRollsOn(rollsOn)}`];
+            return [
+                id,
+                `${text} · ${name}, ${kind} on ${describeRollsOn(rollsOn) || 'only what always has it'}`,
+            ];
         }),
     );
 }

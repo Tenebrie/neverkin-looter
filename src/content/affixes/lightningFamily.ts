@@ -1,8 +1,8 @@
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
 
-// Lightning: where it hits harder, on the one it strikes or on those around. Whoever's hit completes the
-// buildup makes the lightning, so theirs counts. Values are in percent.
+// Lightning: where it hits harder, on the one it strikes or on those around. Everyone who filled
+// the buildup counts by their part. Values are in percent.
 
 const lightning = {
     kind: 'suffix',

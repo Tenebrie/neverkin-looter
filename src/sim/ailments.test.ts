@@ -110,7 +110,7 @@ const content: Content = {
                 ctx.give('charged');
                 if (ctx.stacksOf('charged') < 2) return;
                 ctx.take('charged');
-                ctx.strike(2, 7, 1);
+                ctx.strike(2, { target: 7, nearby: 7 });
             },
         },
         nature: { name: 'Nature', theme: { hot: 0, main: 0, deep: 0 } },

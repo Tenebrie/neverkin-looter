@@ -1,7 +1,7 @@
 import {
     alterDef,
     altersNothing,
-    canRollOn,
+    canHave,
     describeRollsOn,
     getRarity,
     getRollRange,
@@ -54,7 +54,7 @@ export const giveCommand = defineWorldCommand({
         // As the item is with those that alter it, which roll first.
         const altered = affixes.reduce((one, id) => {
             const its = content.affixes?.[id];
-            return its && canRollOn(its, one) ? alterDef(one, its) : one;
+            return its && canHave(one, id, its) ? alterDef(one, its) : one;
         }, def);
         for (const id of affixes) {
             const its = content.affixes?.[id];
@@ -62,11 +62,11 @@ export const giveCommand = defineWorldCommand({
             if (its.onlyFor !== undefined && its.onlyFor !== player.kind)
                 throw new CommandError(`${id} is only for the class ${its.onlyFor}`);
             if (its.shelved) throw new CommandError(`${id} is shelved, so nothing rolls it`);
-            if (!canRollOn(its, altered)) {
+            if (!canHave(altered, id, its)) {
                 const tags = getItemTags(altered);
                 const has = tags.length > 0 ? ` and has the tags ${tags.join(', ')}` : '';
                 throw new CommandError(
-                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn)}`,
+                    `${id} doesn't go on ${kind}, which is worn on ${slots.join(' or ')}${has}. It goes on ${describeRollsOn(its.rollsOn) || 'only what always has it'}`,
                 );
             }
             if (altersNothing(its, def))

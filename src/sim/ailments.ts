@@ -1,6 +1,7 @@
 import type { BuffName } from './names.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getTitle } from './actorStats.ts';
 import type { Attempt } from './attempt.ts';
+import type { BuildUpOutcome } from './buffs.ts';
 import { buildUpTo, fillBuildUp, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
@@ -39,6 +40,8 @@ export interface AilmentContext {
      * see `StatusStat`. Harm multiplies by it, and what takes away control lasts by it.
      */
     readonly statusPower: number;
+    /** What multiplies the parts of a strike, for whoever dealt the hit: 1, and more by their stats. */
+    readonly strikePower: { readonly target: number; readonly nearby: number };
     /**
      * What one share of a power comes to for whoever dealt the hit, with what increases a hit of this
      * type, as for their skills. Nothing if they are gone.
@@ -47,10 +50,14 @@ export interface AilmentContext {
     /** Brings whoever was hit this much closer to a buff that has to be built up, see `BuffDef.builtUpBy`. */
     buildUpTo(buff: BuffName, amount: number): void;
     /**
-     * Fills a buildup that everyone's hits share, and returns what they gathered once it is full. `value` is what
-     * a hit like this one would bring if it filled all of it alone, see `fillBuildUp`.
+     * Fills a buildup that everyone's hits share, and returns what comes of it once it is full. `full` is what
+     * would if hits like this one filled all of it, of which this adds its portion, see `fillBuildUp`.
      */
-    fill(buff: BuffName, amount: number, value: number): number | undefined;
+    fill<Outcome extends BuildUpOutcome>(
+        buff: BuffName,
+        amount: number,
+        full: Outcome,
+    ): Outcome | undefined;
     /** Gives one that takes this much health in all, on top of any others. */
     harm(buff: BuffName, amount: number): void;
     stacksOf(buff: BuffName): number;
@@ -59,11 +66,10 @@ export interface AilmentContext {
     /** Takes away everything, unless told how much. */
     take(buff: BuffName, stacks?: number): void;
     /**
-     * Strikes the target with this type, for whoever dealt the hit, and its friends around it for a share of
-     * that. Both are more by the stats of the hitter. Leaves no effects of its own, and everyone sees the type's
-     * explosion.
+     * Strikes the target with this type, for whoever dealt the hit, and its friends around it. Leaves no effects
+     * of its own, so it fills no buildup, and everyone sees the type's explosion.
      */
-    strike(radius: number, amount: number, nearby: number): void;
+    strike(radius: number, amount: { target: number; nearby: number }): void;
 }
 
 /** Lets the damage types do what they do to those they hit. */
@@ -156,6 +162,10 @@ export function createAilments(
                     strength: plain > 0 ? amount / plain : share,
                     buildUp,
                     statusPower,
+                    strikePower: {
+                        target: 1 + (stats?.strikeOnTarget ?? 0),
+                        nearby: 1 + (stats?.strikeNearby ?? 0),
+                    },
                     power,
                     buildUpTo: (buff, amount) =>
                         buildUpTo(content, target, buff, source, {
@@ -163,19 +173,15 @@ export function createAilments(
                             kept,
                             power: statusPower,
                         }),
-                    fill: (buff, amount, value) =>
-                        fillBuildUp(content, target, buff, source, { amount, value, kept }),
+                    fill: (buff, amount, full) =>
+                        fillBuildUp(content, target, buff, source, { amount, full, kept }),
                     harm: (buff, amount) =>
                         giveBuff(content, target, buff, source, { harm: amount }),
                     stacksOf: (buff) => target.buffs[buff]?.stacks ?? 0,
                     give: (buff, stacks) =>
                         giveBuff(content, target, buff, source, { stacks, kept }),
                     take: (buff, stacks) => takeBuff(target, buff, stacks),
-                    strike: (radius, all, nearby) =>
-                        strike(target, source, type, radius, {
-                            target: all * (1 + (stats?.strikeOnTarget ?? 0)),
-                            nearby: all * nearby * (1 + (stats?.strikeNearby ?? 0)),
-                        }),
+                    strike: (radius, all) => strike(target, source, type, radius, all),
                 };
                 attempt(() => typeDef.onHit?.(ctx, amount));
             }

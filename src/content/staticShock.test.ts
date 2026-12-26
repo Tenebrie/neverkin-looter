@@ -218,6 +218,18 @@ describe('what lightning deals', () => {
     });
 });
 
+it('gives everyone their part of what their stats add to lightning, whoever comes last', async () => {
+    for (const isLast of [true, false]) {
+        const { add, sparkBy, strikes } = setup();
+        const [caster, rod] = [add('caster', 0), add('rod', 2)];
+        const target = add('dummy', 1);
+        await sparkBy(caster, caster, caster, caster);
+        // Each fills half: half of 20, and half of 30.
+        await sparkBy(...(isLast ? [caster, rod] : [rod, caster]));
+        expect(strikes()).toEqual([expect.objectContaining({ target: target.id, amount: 25 })]);
+    }
+});
+
 describe('static on players', () => {
     it('strikes friends near the shocked too', async () => {
         const { add, sparkBy, strikes } = setup();

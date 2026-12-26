@@ -131,7 +131,7 @@ export interface ItemDef {
     /** Buffs it gives its wearer that go as soon as it does nothing any more, as `AffixDef.ownBuffs`. */
     ownBuffs?: readonly BuffName[];
     /**
-     * Affixes that it always has, by id. They count towards its rarity, which is at least what they make of it, and
+     * Affixes that it always has, by id, wherever else they roll. They count towards its rarity, which is at least what they make of it, and
      * no memento changes them.
      */
     inherent?: readonly string[];

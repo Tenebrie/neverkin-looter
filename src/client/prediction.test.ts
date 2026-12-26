@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises';
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
+import { defineAffix } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
@@ -86,7 +86,16 @@ const content: Content = {
         roll: { ...skill, recovery: 0.1, cooldown: 1, moveFactor: 1, execute() {} },
     },
     items: { gloves: { name: 'gloves', wornOn: 'hands', shape: ['#'], icon: '' } },
-    affixes: { ofTheSidestep },
+    affixes: {
+        readied: defineAffix({
+            ...{ name: 'Readied', kind: 'suffix', family: 'readied', rollsOn: { hands: 'any' } },
+            tiers: [{ level: 1, min: 25, max: 25 }],
+            afterDodge: {
+                ...{ text: '', seconds: 1.5 },
+                stats: (value) => ({ moreDamage: value / 100 }),
+            },
+        }),
+    },
 };
 
 /** The same inputs on the server and in the client's prediction, and what each showed of its hits. */
@@ -97,7 +106,7 @@ async function play(inputs: (ActorInput['skill'] | undefined)[]) {
     const dummy = spawnActor(world, content, 'dummy', { x: 1.5, y: 0 });
     hero.inventory = {
         bag: [],
-        worn: { hands: { id: 500, kind: 'gloves', affixes: [{ id: 'ofTheSidestep', value: 25 }] } },
+        worn: { hands: { id: 500, kind: 'gloves', affixes: [{ id: 'readied', value: 25 }] } },
     };
     const served: number[] = [];
     const predicted: number[] = [];

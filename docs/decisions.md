@@ -187,8 +187,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   an exception. Players are the only ones who never freeze.
 - **What harms builds up too, and everyone fills the same buildup,** see `fillBuildUp`. Heat, Cuts, Toxin and Static fill by
   how much damage of their type a hit deals next to the power of whoever dealt it (`AilmentContext.strength`), so by
-  the skill and the alignment and not by better gear, except that Static also fills by attack damage. They gather that power times the part that it filled
-  (`Buff.gathered`). A full one breaks out (`BuffDef.breaksOutOf`) as strong as what it gathered. Harm always
+  the skill and the alignment and not by better gear, except that Static also fills by attack damage. Every hit gathers what would come of it if that hit filled all of it alone, with all stats of whoever dealt it, times the part that it filled (`Buff.gathered`; the user, 2026-12-26). A full one breaks out (`BuffDef.breaksOutOf`) as the sum of that, so it never matters who comes last. Lightning's damage to its target and to others nearby, and how long control is lost, are gathered the same way. Harm always
   stacks: each burn or bleed is a part of its buff with its own health to take, time and source (`BuffPart.harm`),
   and `harm` given directly, as by a skill, skips the buildup. Composure resists only what takes control away,
   whose buildup waits until it is over. Life's Regeneration is given at once, as it helps.

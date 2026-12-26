@@ -22,7 +22,7 @@ export type {
     WearerState,
     WornState,
 } from './affixes.ts';
-export type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
+export type { BuffContext, BuffDef, BuildUpOutcome, SelfContext } from './buffs.ts';
 export { getHarmLeft } from './buffs.ts';
 export type {
     ActorDef,

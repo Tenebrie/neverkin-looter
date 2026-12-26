@@ -146,7 +146,8 @@ export interface AffixDef<
     family: string;
     /**
      * What it rolls on, as in `ItemDef.wornOn`, and what it asks of an item there. Each slot stands for
-     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves.
+     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves. Empty for what
+     * only belongs to some item, such as a unique, which has it as `ItemDef.inherent`. That takes no tag.
      */
     rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
     /** On what it rolls on, the first prefix is always one of its family. */
@@ -392,6 +393,13 @@ export const canRollOn = (
             (rule === 'any' || rule.some((tag) => hasTag(def, tag))),
     );
 
+/** Whether a kind of item can have an affix: one that rolls on it, or one of its own, see `ItemDef.inherent`. */
+export const canHave = (
+    def: Pick<ItemDef, 'wornOn' | 'weapon' | 'tags' | 'weakType' | 'fills' | 'inherent'>,
+    id: string,
+    affix: Pick<AffixDef, 'rollsOn'>,
+): boolean => def.inherent?.includes(id) === true || canRollOn(affix, def);
+
 /** What an affix rolls on in words, such as `weapon (sword or rapier), hands`. */
 export const describeRollsOn = (
     rollsOn: AffixDef['rollsOn'],
@@ -417,7 +425,7 @@ export const listAffixesFor = (
     def: ItemDef,
 ): [id: string, affix: AffixDef][] =>
     Object.entries(affixes).filter(
-        ([, affix]) => !affix.shelved && canRollOn(affix, def) && !altersNothing(affix, def),
+        ([id, affix]) => !affix.shelved && canHave(def, id, affix) && !altersNothing(affix, def),
     );
 
 /** Those that can roll now. Those for one class only do in what `openFor` returns, so that none slips through. */

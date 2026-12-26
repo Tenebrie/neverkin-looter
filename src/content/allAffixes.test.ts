@@ -178,6 +178,7 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             ...['rhythmic', 'sturdy', 'humming', 'restless'],
             ...['ofExpressDelivery', 'ofTheOptimist', 'ofThePackMule'],
             ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
+            ...['ofTheSidestep', 'ofThePirouette', 'ofTheBananaPeel'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],

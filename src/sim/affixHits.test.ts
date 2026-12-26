@@ -6,7 +6,6 @@ import { vampiric } from '../content/affixes/vampiric.ts';
 import { ofLastOrders } from '../content/affixes/ofLastOrders.ts';
 import { lifeline, ofTheLifeline } from '../content/affixes/ofTheLifeline.ts';
 import { ofTheOpening } from '../content/affixes/ofTheOpening.ts';
-import { ofTheSidestep } from '../content/affixes/ofTheSidestep.ts';
 import { spiked } from '../content/affixes/guardFamily.ts';
 import { braced, bracing, steadfast, steadfastArmor } from '../content/affixes/reprisal.ts';
 import { retorting, sharedBarrier, sharing } from '../content/affixes/ward.ts';
@@ -179,7 +178,7 @@ const content: Content = {
             onHit(ctx, amount) {
                 builtUp.push(amount);
                 recordBuildUp('static', ctx.buildUp);
-                ctx.strike(0.5, 10, 1);
+                ctx.strike(0.5, { target: 10, nearby: 10 });
             },
         },
         physical: {
@@ -274,7 +273,14 @@ const content: Content = {
                 },
             },
         }),
-        ofTheSidestep,
+        readied: defineAffix({
+            ...{ name: 'Readied', kind: 'suffix', family: 'readied', rollsOn: { hands: 'any' } },
+            tiers: [{ level: 1, min: 25, max: 25 }],
+            afterDodge: {
+                ...{ text: '', seconds: 1.5 },
+                stats: (value) => ({ moreDamage: value / 100 }),
+            },
+        }),
         ofTheOpening,
         ofTheLifeline,
         ofTheHarvest,
@@ -367,8 +373,8 @@ function arena(affixes?: Item['affixes'], state?: Item['state']) {
     return { world, hero, dummy, gloves, hits, taken, skillHits, step, wait, order, addBrute };
 }
 
-describe('of the Sidestep: "Gain 25% more damage for 1.5 s after dodging."', () => {
-    const sidestep = [{ id: 'ofTheSidestep', value: 25 }];
+describe('what is 25% more damage for 1.5 s after dodging', () => {
+    const sidestep = [{ id: 'readied', value: 25 }];
 
     it('gives nothing to what was thrown before the dodge', async () => {
         const { hits, step, wait } = arena(sidestep);

@@ -64,7 +64,7 @@ Life heals 10% of the damage it would have been, and leaves Regeneration. Both a
 
 ### Lightning: where it hits harder
 
-The user's idea, 2026-12-26. A suffix on static weapons, gloves and hats. It counts for whoever's hit completes the buildup.
+The user's idea, 2026-12-26. A suffix on static weapons, gloves and hats. It counts by the part of the buildup that its wearer filled, whoever completes it.
 
 - **of the Lightning Rod:** 15–20%, from level 6 up to 30%, more damage to its main target.
 - **of the Extension Cord:** 30–40%, from level 6 up to 60%, more damage to others nearby, who take half of it.
@@ -133,16 +133,16 @@ They use the item reactions that the curios use, so most need nothing new in the
 
 ### Rhythm: what you do
 
-| Suffix                | Habit                                                                           |
-| --------------------- | ------------------------------------------------------------------------------- |
-| **of the Sidestep**   | Gain 25% more damage for 1.5 s after dodging.                                   |
-| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons. |
-| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                   |
-| **of Follow-through** | Every third hit on the same enemy deals 20% more.                               |
-| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                   |
-| **of Close Quarters** | +15% damage against enemies within 2 m.                                         |
-| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                           |
-| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.    |
+| Suffix                | Habit                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **of the Sidestep**   | Gain 6–9 Might for 2 s after dodging. **of the Pirouette** gives 4–6 Precision, **of the Banana Peel** 12–18 Ferocity. |
+| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons.                                        |
+| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                                                          |
+| **of Follow-through** | Every third hit on the same enemy deals 20% more.                                                                      |
+| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                                                          |
+| **of Close Quarters** | +15% damage against enemies within 2 m.                                                                                |
+| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                                                                  |
+| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.                                           |
 
 The pairs are meant: Long Reach and Close Quarters are the same worth for opposite players, as are
 Planting and Sidestep.

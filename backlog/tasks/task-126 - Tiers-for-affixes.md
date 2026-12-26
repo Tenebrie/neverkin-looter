@@ -37,7 +37,7 @@ Built, see `docs/itemDesign.md`: amounts have a new tier at every 5 item levels,
 Left to decide:
 
 - **How tiers are upgraded.**
-- **Tiers for percentages,** such as 5, 10, 15, 20 and 25% for of the Sidestep, which has one tier today. The user goes over conditional affixes in their own pass.
+- **Tiers for percentages,** which have one or two today. The user goes over conditional affixes in their own pass.
 - **Whether bosses and elites drop better tiers.**
 - **Whether better tiers should be rarer or more common** than half as likely.
 <!-- SECTION:DESCRIPTION:END -->

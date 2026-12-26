@@ -59,7 +59,7 @@ export const theFence = defineItem({
     },
     weakType: 'physical',
     effect: `Hits pull others nearby a little closer. Drop loot on it to sell it for ${PAYS * 100}% of what a shop pays: each sale makes one swing that hits deal ${STRONGER * 100}% more damage, up to ${MOST}.`,
-    flavor: 'No questions asked. No refunds, either.',
+    flavor: 'It fell off the back of a garden.',
     hint: 'It knows a guy. It is that guy.',
     buys: { share: PAYS, gives: 'hotGoods' },
     ownBuffs: ['hotGoods'],

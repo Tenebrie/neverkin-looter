@@ -15,6 +15,11 @@ logbook of Monster Train 2: a large goal to fill in over a long time.
 - **Uniques are used up like anything else,** and have rewards of their own, a good one for each. A unique is outclassed
   sooner or later, until the endgame, where duplicates are common.
 
+- **Outfits are those that the pictures were made in,** which the code knows (`src/content/allOutfits.ts`). There are ten: six
+  of six pieces in rifts 1 to 5, and four of eight from rift 6 on. An outfit is finished with all its pieces, for two legs
+  and for four: skirt and caparison, shoes and hoof pieces. Everything drops for everyone, whoever can wear it, so one
+  character can finish all of them.
+
 ## Opening rifts
 
 The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. Each shows how much of what drops there has
@@ -42,5 +47,4 @@ item is more likely to drop in it. The user hasn't thought this through yet. Ide
 
 - Which tier the 7 plain pieces count for that drop anywhere. The lead developer suggests rifts 1 to 5.
 - What uniques and milestones give.
-- What counts as an outfit.
 - Whether one mannequin at the tailor's shows the latest finished outfit. One for each would be far too many.

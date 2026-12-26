@@ -4,7 +4,7 @@ title: 'The Fence, a unique that sells stolen goods'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T23:16:00Z'
-updated_date: '2026-12-26T23:26:00Z'
+updated_date: '2026-12-26T23:36:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -27,7 +27,7 @@ ground still attached. It is also a fence in the other sense, someone who sells 
 - **One sells items to the weapon itself,** anywhere, also in the middle of a rift: drop one on it while it is worn. It pays scrap.
 - What it was sold gives a buff, up to a number of stacks. Each hit uses one up, is stronger for it, and rains scrap.
 
-**Agreed:** it pays less than a shop, as fences do, and never sells anything back. So stacks can't
+**Agreed:** it pays 80% of what a shop does, as fences take their share, and never sells anything back. So stacks can't
 be had for free, and there is a choice between scrap now and a better price in town.
 
 **To begin with:** up to 10 stacks, and one for each item, whatever it is worth, so that junk is the best ammunition.

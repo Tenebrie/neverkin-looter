@@ -159,8 +159,10 @@ export const createSweptGround = (scene: THREE.Scene) =>
         const angle = atan(point.y, point.x);
         // From 0 where the blade begins to 1 where it ends.
         const along = angle.mul(shape.z).div(max(shape.x, 0.01)).add(0.5);
-        const inside = ramp(0, 0.02, along)
-            .mul(ramp(1, 0.98, along))
+        // It fades towards both sides, so that no straight line shows where the slice ends. A whole circle has no sides.
+        const side = mix(0.3, 0.02, ramp(TAU * 0.75, TAU * 0.95, shape.x));
+        const inside = ramp(0, side, along)
+            .mul(ramp(1, side.oneMinus(), along))
             .mul(ramp(1, 0.985, distance));
         const head = state.x.mul(3).clamp(0, 1).oneMinus().max(0).pow(2).oneMinus().mul(1.1);
         const swept = ramp(0, 0.08, head.sub(along));

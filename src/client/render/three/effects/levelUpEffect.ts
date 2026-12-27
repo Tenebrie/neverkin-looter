@@ -1,18 +1,20 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import { createRisingStars } from '../risingStars.ts';
+import type { StarTrails } from '../starTrails.ts';
 import type { Stage } from '../stage.ts';
 import { between, easeOut, TAU } from '../stage.ts';
 
 /** How tall the column of light is, and how many glows it is made of. */
 const HEIGHT = 5.5;
-const PARTS = 9;
+const PARTS = 16;
 
 /**
- * Someone grew: light bursts out along the ground and a column of it rises around them, with sparks
- * circling up inside. It moves along with them, and lights up the friends around.
+ * Someone grew: light bursts out along the ground and a column of it rises around them, with stars
+ * winding up around it. It moves along with them, and lights up the friends around.
  */
 export const createLevelUp =
-    (stage: Stage): Effect =>
+    (stage: Stage, layStars: StarTrails): Effect =>
     (effect, { seed, share }) => {
         const { position, radius, theme } = effect;
         const { x, y } = position;
@@ -50,14 +52,20 @@ export const createLevelUp =
         stage.flash(effect, 110, 1.3, 13);
         stage.wave(effect, radius * 1.6);
 
+        const drawStars = createRisingStars(stage, layStars, {
+            ...{ theme, seed, count: 5, turns: 1.4, takes: 0.95 },
+            ...{ from: radius * 0.55, to: radius * 0.3, height: HEIGHT * 0.75 },
+        });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        return ({ position: now, progress }) => {
+        return ({ position: now, progress }, seconds) => {
+            drawStars(now, seconds);
             const left = 1 - progress;
             const rise = easeOut(Math.min(1, progress * 3.5));
             for (let i = 0; i < PARTS; i++) {
                 const along = (i + 0.5) / PARTS;
-                const size = 1.5 * left * (1 - along * 0.6);
-                const bright = 0.75 * left ** 2 * (1 - along * 0.8);
+                // Never so thin that there are gaps between them.
+                const size = Math.max(0.75, 1.5 * left * (1 - along * 0.6));
+                const bright = 0.45 * left ** 2.5 * (1 - along * 0.8);
                 stage.glows.add(
                     [now.x, HEIGHT * along * rise, now.y, size],
                     rgb(theme.main, bright, 1),

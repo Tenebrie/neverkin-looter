@@ -1,15 +1,17 @@
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
+import { createRisingStars } from '../risingStars.ts';
+import type { StarTrails } from '../starTrails.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, easeOut, TAU } from '../stage.ts';
 
 /**
  * Something never seen before is revealed in someone's hands: a fountain of sparks rises around
- * them and rains down, a sigil turns at their feet and a ring runs out, and they glow for a moment.
+ * them and rains down, stars circle at their feet and a ring runs out, and they glow for a moment.
  * Larger than a landing, so that the whole party notices, but bright rather than violent.
  */
 export const createReveal =
-    (stage: Stage): Effect =>
+    (stage: Stage, layStars: StarTrails): Effect =>
     (effect, { seed, share }) => {
         const { position, radius, theme } = effect;
         const { x, y } = position;
@@ -36,8 +38,14 @@ export const createReveal =
         stage.flash(effect, 70, 1.1, 9, 2);
         stage.wave(effect, radius * 1.2);
 
+        // They open up like the fountain does.
+        const drawStars = createRisingStars(stage, layStars, {
+            ...{ theme, seed, count: 3, turns: 1.1, takes: 0.7 },
+            ...{ from: 0.4, to: radius * 0.8, height: 2.4 },
+        });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        return ({ position: now, progress }) => {
+        return ({ position: now, progress }, seconds) => {
+            drawStars(now, seconds);
             const left = 1 - progress;
             const spin = seed + stage.clock * 1.6;
             const size = radius * (0.5 + 0.5 * easeOut(Math.min(1, progress * 3)));

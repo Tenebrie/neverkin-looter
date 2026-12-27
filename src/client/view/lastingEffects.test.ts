@@ -17,7 +17,7 @@ const content: Content = {
     buffs: {
         ablaze: { theme, vfx: { mark: 'flames', coat: 'embers', full: 4 } },
         singed: { theme, vfx: { coat: 'embers', full: 2 } },
-        crowned: { theme, vfx: { mark: 'halo' } },
+        crowned: { theme, vfx: { mark: 'partyHat' } },
     },
 };
 const spawnRat = () => spawnActor(createWorld(1), content, 'rat', { x: 1, y: 2 });

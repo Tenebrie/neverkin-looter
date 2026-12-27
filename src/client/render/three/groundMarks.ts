@@ -4,6 +4,7 @@ import {
     atan,
     cos,
     float,
+    fract,
     max,
     min,
     mix,
@@ -217,40 +218,52 @@ export const createSweptGround = (scene: THREE.Scene) =>
         };
     });
 
-/** Magic circles. `state` is how far it is drawn, rotation and brightness. */
+/** The orbits of a circle of stars: how far out, how many stars are on each, and how fast they go, also backwards. */
+const ORBITS = [
+    { out: 0.9, stars: 5, pace: 0.55 },
+    { out: 0.66, stars: 3, pace: -0.8 },
+    { out: 0.4, stars: 2, pace: 1.2 },
+] as const;
+
+/**
+ * Circles of stars, each of which draws its orbit behind it. `state` is how much of it is there, from the outside to the
+ * inside, where 1.5 is all of it, then how far it has turned, and brightness.
+ */
 export const createSigils = (scene: THREE.Scene) =>
     createGroundLayer(scene, 0.05, ['state', 'hot', 'main'], 128, (point) => {
         const state = four('state');
         const distance = point.length();
-        const line = (off: THREE.Node<'float'>, width: number) =>
-            ramp(width, width * 0.25, abs(off));
-        const angle = atan(point.y, point.x);
-        const triangle = (turn: THREE.Node<'float'>, size: number) => {
-            const third = TAU / 3;
-            const folded = angle
-                .add(turn)
-                .add(TAU * 4)
-                .mod(third)
-                .sub(third / 2);
-            return line(cos(folded).mul(distance).sub(size), 0.025);
-        };
-        const runes = ramp(0.1, 0.3, sin(angle.add(state.y.mul(1.5)).mul(14)))
-            .mul(ramp(0, 0.4, sin(angle.sub(state.y).mul(5)).add(0.6)))
-            .mul(line(distance.sub(0.83), 0.07));
-        const lines = line(distance.sub(0.95), 0.03)
-            .add(line(distance.sub(0.71), 0.02))
-            .add(triangle(state.y, 0.35))
-            .add(triangle(state.y.negate().add(Math.PI / 3), 0.35))
-            .add(runes);
-        const drawn = ramp(0, 0.05, state.x.mul(TAU * 1.05).sub(angle.add(Math.PI)));
-        const haze = ramp(1, 0.2, distance).mul(0.12);
+        const around = atan(point.y, point.x).div(TAU).add(0.5);
+        const dust = mx_noise_float(vec3(point.mul(2.6), state.y.mul(0.12)));
+        let light: THREE.Node<'float'> = float(0);
+        let heat: THREE.Node<'float'> = float(0);
+        for (const [index, { out, stars, pace }] of ORBITS.entries()) {
+            const way = Math.sign(pace);
+            const own = fract(
+                around.mul(stars * way).sub(state.y.mul((Math.abs(pace) * stars) / TAU)),
+            );
+            // It is at the front of its part, a little before the end, so that all of it fits in.
+            const ahead = own.sub(0.9).mul((TAU / stars) * out);
+            const off = distance.sub(out).add(dust.mul(0.012));
+            const behind = ramp(0.905, 0.895, own).mul(own.div(0.9).max(0).pow(1.8));
+            const tail = off.mul(off).mul(-5200).exp().mul(behind);
+            const haze = off.mul(off).mul(-240).exp().mul(behind);
+            const away = ahead.mul(ahead).add(off.mul(off)).sqrt();
+            const rays = float(0.0006)
+                .div(abs(ahead.mul(off)).add(0.0006))
+                .mul(ramp(0.13, 0.01, away).max(0).pow(2));
+            const shown = ramp(index * 0.4, index * 0.4 + 0.6, state.x);
+            const star = rays.add(away.mul(away).mul(-1500).exp());
+            light = light.add(tail.mul(0.8).add(haze.mul(0.2)).add(star.mul(1.5)).mul(shown));
+            heat = heat.add(tail.mul(behind).mul(0.6).add(star));
+        }
+        const cloud = ramp(1, 0.1, distance).mul(dust.mul(0.6).add(0.55).max(0)).mul(0.16);
         return {
-            color: mix(four('main').xyz, four('hot').xyz, lines.clamp(0, 1).mul(0.5)),
-            opacity: lines
-                .mul(drawn)
-                .add(haze)
+            color: mix(four('main').xyz, four('hot').xyz, heat.clamp(0, 1)),
+            opacity: light
+                .add(cloud.mul(ramp(0, 1, state.x)))
                 .mul(state.z)
-                .mul(ramp(1, 0.98, distance)),
+                .mul(ramp(1, 0.96, distance)),
         };
     });
 

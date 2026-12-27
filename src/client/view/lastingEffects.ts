@@ -87,7 +87,7 @@ const findCauses = (content: Content, actor: Actor, time: number): Cause[] => [
 
 function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
     if (actor.health <= 0) return [];
-    const { position } = actor;
+    const { position, facing } = actor;
     const tall = (getActorDef(content, actor).model?.height ?? 1) * getSize(content, actor);
     const height = tall + getHop(content, actor, time);
     const radius = getRadius(content, actor);
@@ -95,7 +95,7 @@ function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
         const { vfx, theme = createPlainTheme() } = getBuffDef(content, buff);
         const style = vfx?.mark;
         if (!style) return [];
-        const shape = { position, facing: 0, radius, height, arc: FULL_CIRCLE };
+        const shape = { position, facing, radius, height, arc: FULL_CIRCLE };
         const progress = getMarkStrength(vfx, stacks);
         return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress } }];
     });

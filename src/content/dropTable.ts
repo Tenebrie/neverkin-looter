@@ -6,9 +6,9 @@ import type { LootTable } from '../sim/api.ts';
  * legendaries come from the boss, and all uniques. Budgets are about what ranks dropped when they went by counts.
  */
 export const dropTable = {
-    ordinary: { chance: 0.18, mementos: { 1: 0.03, 4: 0.05, 7: 0.08 } },
+    ordinary: { chance: 0.18, mementos: { 1: 0.06, 4: 0.08, 7: 0.1 } },
     ranks: {
-        elite: { chance: 0.5, steps: 1, mementos: { 1: 0.1, 4: 0.17, 7: 0.25 } },
+        elite: { chance: 0.5, steps: 1, mementos: { 1: 0.2, 4: 0.27, 7: 0.33 } },
         titled: {
             steps: 1,
             budget: {
@@ -29,7 +29,7 @@ export const dropTable = {
                 },
                 first: { atLeast: 'common' },
                 most: { 1: 5 },
-                mementoShare: { 1: 0.1, 4: 0.22, 7: 0.33 },
+                mementoShare: { 1: 0.2, 4: 0.28, 7: 0.35 },
             },
             each: true,
         },
@@ -58,6 +58,8 @@ export const dropTable = {
         { level: 10, weights: { common: 0, magic: 70, rare: 27, legendary: 3 }, stepsUpTo: 'rare' },
     ],
     stepShare: 0.5,
+    // The second bases start at level 6, so that some are found from rift 4 on, and many in rift 5.
+    higherLevels: [0.2, 0.1],
 } satisfies LootTable;
 
 /** What a monster's kind or buff, or a chest, can say it drops, see `ActorDef.loot`. */

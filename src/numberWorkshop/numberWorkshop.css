@@ -320,22 +320,22 @@ h3 {
     font-weight: 400;
 }
 
-.tip div {
+.tip > .row {
     display: flex;
     gap: 8px;
     align-items: center;
 }
 
-.tip i {
+.tip > .row i {
     width: 12px;
     border-top: 2px solid var(--color);
 }
 
-.tip b {
+.tip > .row b {
     color: var(--bright);
 }
 
-.tip span {
+.tip > .row span {
     color: var(--quiet);
 }
 
@@ -353,4 +353,63 @@ h3 {
     height: 10px;
     margin-right: 8px;
     border-radius: 2px;
+}
+
+/* What an item, an affix or a skill is, as in the game. */
+
+.tip .tooltip {
+    position: static;
+    margin-top: 6px;
+    pointer-events: inherit;
+}
+
+.tip > strong:empty,
+.tip > small:empty {
+    display: none;
+}
+
+.tip > small {
+    display: block;
+    margin-top: 6px;
+    color: var(--quiet);
+}
+
+.tip[data-pinned] {
+    border-color: var(--quiet);
+    pointer-events: auto;
+}
+
+[data-card] {
+    cursor: pointer;
+}
+
+.known {
+    border-radius: 2px;
+    text-decoration: underline dotted #ffffff40;
+    text-underline-offset: 3px;
+}
+
+.known:hover {
+    color: var(--bright);
+}
+
+.known[data-rarity] {
+    color: var(--rarity, var(--ink));
+}
+
+.skills {
+    margin: 0 0 8px;
+}
+
+.builds td {
+    vertical-align: top;
+}
+
+.builds .worn {
+    padding: 1px 6px;
+    border-radius: 3px;
+}
+
+.builds .worn + .worn {
+    margin-top: 2px;
 }

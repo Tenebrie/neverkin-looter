@@ -242,6 +242,12 @@
         "page": "https://splice.com/sounds/sample/54a203410ae46851dacee31a1b4a67ec6831e7e16b9152fd8e6c3e61f6d49473/esm-fg-fx-one-shot-foley-footsteps-hooves-horse-4-wav",
         "id": "8cad164e-0e01-4dfd-97e4-459b244c632e"
     },
+    "humanSwallow": {
+        "file": "HumanSwallow_S08HU.496.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/b548b77eb60d38968ea47c1ae57e708c567e819c80e7c1a729746f9613bd5634/humanswallow-s08hu-496-wav",
+        "id": "b622ad04-e208-450d-a88c-de6e0317f16f"
+    },
     "kalimbaSoftC2": {
         "file": "TL_Kalimba_OneShots_C2_SoftTape_Kalimba_01.wav",
         "maker": "Touch Loops",
@@ -733,6 +739,12 @@
         "page": "https://splice.com/sounds/sample/1dcbb89ee1ffd36ec9d633da21df546360ede64faa471143a371363766263c58/snowglobeshake-s08fo-2356-wav",
         "id": "659fbc35-4d65-4ddf-be72-9e9c135a9687",
         "rejected": "Strangely squishy"
+    },
+    "sodaCanOpen": {
+        "file": "OpenSodaCan_Foley.wav",
+        "maker": "Prime Loops",
+        "page": "https://splice.com/sounds/sample/a3d224b6a3a36223655b2c27dcd216341b169de14222523280ad64a1a16f4211/opensodacan-foley-wav",
+        "id": "ff7d4a9e-f2e4-43a4-8450-fd15a77fcac8"
     },
     "sparkleCoin1": {
         "file": "ESM_Christmas_Magic_Positive_Coin_Treasure_Touch_1_Sparkle_Glitter_Game.wav",

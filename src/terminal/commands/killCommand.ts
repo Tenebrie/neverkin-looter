@@ -9,7 +9,7 @@ const ALL = 'all';
 export const killCommand = defineWorldCommand({
     name: 'kill',
     help: 'Kills the monsters around you, or all of a kind, or all there are',
-    details: ['They drop their loot and give experience as if you had fought them.'],
+    details: ['They drop their loot and give experience as if you had fought them'],
     examples: ['kill', 'kill all', 'kill swarmRat'],
     args: {
         which: optional(

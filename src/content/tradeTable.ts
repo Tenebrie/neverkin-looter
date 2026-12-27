@@ -17,6 +17,7 @@ const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGlov
  */
 export const tradeTable = {
     worth: { base: 4, affix: { worst: 1.5, average: 1.76, best: 2.25 }, unique: 15 },
+    early: 2,
     shops: {
         partsDealer: {
             name: 'Salvaged parts',
@@ -57,7 +58,7 @@ export const tradeTable = {
         },
         curioDealer: {
             name: 'Curiosities',
-            wish: 'Bring me patches, or something there’s only one of.',
+            wish: 'Bring me patches, or something there’s only one of',
             loves: (def, kind) => isUnique(def) || PATCHWORK.includes(kind),
             stock: {
                 sells: () => true,

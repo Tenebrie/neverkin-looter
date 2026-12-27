@@ -1,4 +1,8 @@
+import { content } from '../../content/gameContent.ts';
+import type { SkillName } from '../../sim/names.ts';
+import { getSkillDef } from '../../sim/content.ts';
 import { make, makeChoices } from '../../workshopKit/pageParts.ts';
+import { makeSkillCard } from '../cards.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
 import { formatAmount } from '../charts/chartParts.ts';
 import { makeHeatTable } from '../charts/heatTable.ts';
@@ -91,6 +95,10 @@ export function makeDamageSection(view: NumbersView): HTMLElement {
             const { both, ...alone } = damage[enemies];
             const ideal = (part: 'builder' | 'spender' | 'both') =>
                 getExpectedDamage(enemies, 1, part);
+            const nameSkill = (skill: SkillName) => ({
+                name: getSkillDef(content, skill).name ?? skill,
+                card: makeSkillCard(kind, skill),
+            });
             const more = [
                 { name: 'best 5 s', value: formatAmount(both.bestFive) },
                 { name: 'best 1 s', value: formatAmount(both.bestSecond) },
@@ -99,10 +107,15 @@ export function makeDamageSection(view: NumbersView): HTMLElement {
             ];
             return [
                 {
-                    ...{ group: nameOf(kind), name: builder, color },
+                    ...{ group: nameOf(kind), ...nameSkill(builder), color },
                     ...{ value: alone.builder, ideal: ideal('builder') },
                 },
-                { name: spender, color, value: alone.spender, ideal: ideal('spender') },
+                {
+                    ...nameSkill(spender),
+                    color,
+                    value: alone.spender,
+                    ideal: ideal('spender'),
+                },
                 { name: 'Both', color, value: both.average, ideal: ideal('both'), more },
             ];
         }),

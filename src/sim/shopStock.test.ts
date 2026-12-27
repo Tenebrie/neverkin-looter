@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Content } from './content.ts';
 import type { ItemDef } from './items.ts';
+import { getPowerFactor } from './powerCurve.ts';
 import { rollShelves } from './shopStock.ts';
 import type { ShopStock } from './trading.ts';
 import { createWorld } from './world.ts';
@@ -96,6 +97,69 @@ it('has every kind of weapon, and more of each than usual only if it needs that 
                 most,
             );
         }
+    }
+});
+
+it('has some of what only drops at higher levels, for more', () => {
+    const swords: Record<string, ItemDef> = {
+        stick: { ...weapon('sword'), dropLevels: { from: 1, to: 2 } },
+        sabre: { ...weapon('sword'), dropLevels: { from: 3 } },
+        hat: clothes('head'),
+    };
+    const rollAt = (openRiftLevel: number) =>
+        seeds.flatMap((seed) => {
+            const world = createWorld(seed);
+            const content: Content = {
+                ...{ room: { width: 10, height: 10 }, actors: {}, skills: {}, items: swords },
+                rift: {
+                    ...{
+                        portal: { kind: 'portal', position: { x: 0, y: 0 } },
+                        arrival: { x: 0, y: 0 },
+                    },
+                    ...{ exit: 'exit', closeDelay: 1, levels: { highest: 10 } },
+                    generate: () => {
+                        throw new Error('Nobody enters it');
+                    },
+                },
+                loot: {
+                    ...{ ordinary: {}, ranks: {}, stepShare: 0, higherLevels: [0.3, 0.2] },
+                    rarities: [
+                        {
+                            level: 1,
+                            weights: { common: 1, magic: 0, rare: 0, legendary: 0 },
+                            stepsUpTo: 'common',
+                        },
+                    ],
+                },
+                trade: {
+                    worth: { base: 100, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
+                    early: 3,
+                    shops: {
+                        shop: {
+                            name: 'Shop',
+                            stock: {
+                                ...{ sells: () => true, count: 4, markup: 1 },
+                                rarities: { common: 1, magic: 0, rare: 0, legendary: 0 },
+                            },
+                        },
+                    },
+                },
+            };
+            world.openRiftLevel = openRiftLevel;
+            return rollShelves(content, world, {}).shop ?? [];
+        });
+    const early = rollAt(1);
+    expect(new Set(early.map(({ item }) => item.kind))).toEqual(new Set(['stick', 'sabre', 'hat']));
+    for (const { item, price } of early) {
+        const { kind, level = 0 } = item;
+        expect(kind === 'sabre').toBe(kind !== 'hat' && level >= 3);
+        const usual = 100 * getPowerFactor(level);
+        expect(price).toBe(Math.round(usual * (kind === 'sabre' ? 3 : 1)));
+    }
+    // Once it drops there anyway, it costs what it is worth.
+    for (const { item, price } of rollAt(3)) {
+        expect(item.kind).not.toBe('stick');
+        expect(price).toBe(Math.round(100 * getPowerFactor(item.level ?? 1)));
     }
 });
 

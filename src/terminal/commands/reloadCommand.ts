@@ -5,9 +5,9 @@ export const reloadCommand = defineWorldCommand({
     name: 'reload',
     help: 'Gets the latest commit of what is being played, for everyone',
     details: [
-        'It builds first, which takes a few seconds, and the game goes on meanwhile.',
-        'Characters and what lies in the town are saved, but an open rift is lost.',
-        'If there is nothing new, nothing changes.',
+        'It builds first, which takes a few seconds, and the game goes on meanwhile',
+        'Characters and what lies in the town are saved, but an open rift is lost',
+        'If there is nothing new, nothing changes',
     ],
     isAvailable: ({ builds }) => builds !== undefined,
     async run({ builds, say }) {

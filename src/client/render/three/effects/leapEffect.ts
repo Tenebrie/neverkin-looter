@@ -9,13 +9,19 @@ const SPACING = 0.45;
 /** The part of the leap after which she is back on the ground. */
 const LANDED = 0.82;
 
-/** Leaves swirl up where she pushes off, stream behind her, and scatter in a ring where she lands. */
+/** Fresh ones and some that have been lying for a while. */
+const LEAVES = [0x6cc24a, 0x8fd14f, 0x4f9e3c, 0xd9b23c, 0xc97b2e] as const;
+/** Leaves that were lying there: they lift a little, float, and come down again. More of a wobble would make them race. */
+const FLOAT = { life: [0.8, 1.5], drag: 2.6, gravity: 1.5, swirl: 0.25 } as const;
+
+/** Out of one pile of leaves and into another: they puff up around her at both ends, and a few drop from her hooves. */
 export const createLeap =
     (stage: Stage): Effect =>
     (effect, { seed }) => {
         const { theme } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const leaf = () => rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(0.6, 1.3));
+        const leaf = () =>
+            rgb(LEAVES[Math.floor(Math.random() * LEAVES.length)]!, between(0.6, 1.1));
         const pushOff = { position: { ...effect.position }, facing: effect.facing + Math.PI };
         stage.burst('smoke', 12, pushOff, {
             speed: [1, 5],
@@ -27,18 +33,17 @@ export const createLeap =
             height: 0.15,
             drag: 4,
         });
-        stage.burst('shards', 26, pushOff, {
-            speed: [2, 8],
-            up: [2, 7],
-            color: leaf,
-            life: [0.5, 1],
-            size: [0.06, 0.15],
-            spread: 2.4,
-            height: 0.3,
-            drag: 2.5,
-            gravity: 8,
-            swirl: 2,
-        });
+        const puff = (position: { x: number; y: number }, count: number) =>
+            stage.burst(
+                'leaves',
+                count,
+                { position, facing: 0 },
+                {
+                    ...{ ...FLOAT, color: leaf, size: [0.09, 0.17] },
+                    ...{ speed: [0.3, 2.2], up: [0.5, 2], from: 0.8, height: 0.1 },
+                },
+            );
+        puff(pushOff.position, 44);
         stage.flash(effect, 40, 0.25, 7);
 
         let last = pushOff.position;
@@ -48,17 +53,10 @@ export const createLeap =
             if (!landing && Math.hypot(x - last.x, y - last.y) >= SPACING) {
                 const behind = { position, facing: Math.atan2(last.y - y, last.x - x) };
                 last = { x, y };
-                stage.burst('shards', 4, behind, {
-                    speed: [0.5, 3],
-                    up: [-0.5, 1.5],
-                    color: leaf,
-                    life: [0.4, 0.8],
-                    size: [0.05, 0.12],
-                    from: 0.4,
-                    height: between(0.5, 1.6),
-                    drag: 2,
-                    gravity: 4,
-                    swirl: 3,
+                stage.burst('leaves', 2, behind, {
+                    ...{ ...FLOAT, color: leaf, size: [0.08, 0.14] },
+                    ...{ speed: [0.1, 0.6], up: [-0.2, 0.4], from: 0.3 },
+                    height: between(0.4, 1),
                 });
             }
             if (!landing && progress >= LANDED) {
@@ -78,21 +76,7 @@ export const createLeap =
                         drag: 4,
                     },
                 );
-                stage.burst(
-                    'shards',
-                    14,
-                    { position, facing },
-                    {
-                        speed: [2, 6],
-                        up: [1.5, 4],
-                        color: leaf,
-                        life: [0.4, 0.8],
-                        size: [0.06, 0.13],
-                        height: 0.2,
-                        drag: 2,
-                        gravity: 9,
-                    },
-                );
+                puff(position, 48);
             }
             if (landing) {
                 const spread = (progress - landing.progress) / (1 - landing.progress);

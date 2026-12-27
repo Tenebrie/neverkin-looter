@@ -546,14 +546,30 @@ export function getNextHit(
 /** An item that is a weapon. */
 export type WeaponItemDef = ItemDef & { weapon: WeaponDef };
 
+/** Weapons that want the other hand empty, as they are while it isn't. Each stays one and the same definition. */
+const pairedWeapons = new WeakMap<WeaponItemDef, WeaponItemDef>();
+
+function getPaired(def: WeaponItemDef): WeaponItemDef {
+    const { pairedShare, damage } = def.weapon;
+    if (pairedShare === undefined) return def;
+    const known = pairedWeapons.get(def);
+    if (known) return known;
+    const left = { min: damage.min * pairedShare, max: damage.max * pairedShare };
+    const paired = { ...def, weapon: { ...def.weapon, damage: left } };
+    pairedWeapons.set(def, paired);
+    return paired;
+}
+
 /** The weapons it holds and in which slot, in the order of its body's slots: the main hand first. */
 function getHeldWeapons(content: Content, actor: Wielder) {
     const slots = getActorDef(content, actor).body?.slots ?? [];
     const placeOf = (item: Item) =>
         slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
+    const { isSingleWielding } = getWornState(content, actor);
     return getWorn(actor)
         .map((item) => ({ def: getItemDef(content, item.kind), place: placeOf(item) }))
         .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
+        .map((one) => (isSingleWielding ? one : { ...one, def: getPaired(one.def) }))
         .sort((a, b) => a.place - b.place)
         .map(({ def, place }) => ({
             ...{ def, weapon: def.weapon, slot: slots[place]?.name },

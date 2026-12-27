@@ -13,9 +13,10 @@ export const listClickAreas = (
     content: Content,
     entities: readonly Entity[],
     getBounds: GetScreenBounds,
+    isInFight = false,
 ): { entity: Entity; area: PickArea; isPerson: boolean }[] =>
     entities.flatMap((entity) => {
-        const bounds = isClickable(content, entity.kind) && getBounds(entity.id);
+        const bounds = isClickable(content, entity.kind, isInFight) && getBounds(entity.id);
         if (!bounds) return [];
         const isPerson = getTalk(getEntityDef(content, entity.kind)) !== undefined;
         return [{ entity, area: growBounds(bounds, isPerson ? SLACK : 0), isPerson }];
@@ -27,9 +28,15 @@ export function findClickableUnder(
     entities: readonly Entity[],
     { x, y }: Vec2,
     getBounds: GetScreenBounds,
+    isInFight = false,
 ): Entity | undefined {
     let found: { entity: Entity; isPerson: boolean; away: number } | undefined;
-    for (const { entity, area, isPerson } of listClickAreas(content, entities, getBounds)) {
+    for (const { entity, area, isPerson } of listClickAreas(
+        content,
+        entities,
+        getBounds,
+        isInFight,
+    )) {
         const isInside = x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
         if (!isInside || (found?.isPerson && !isPerson)) continue;
         // Areas may overlap, so it goes by who is closest.

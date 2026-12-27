@@ -23,9 +23,9 @@ export const copperAntenna = defineItem({
     },
     stats: { armor: 1, staticResistance: 15 },
     types: { static: 0.3 },
-    effect: 'Lightning you set off sets everything it strikes on fire.',
-    flavor: 'Pulled off a rooftop radio that only plays thunder now.',
-    hint: 'It would like the weather to be worse.',
+    effect: 'Lightning you set off sets everything it strikes on fire',
+    flavor: 'Pulled off a rooftop radio that only plays thunder now',
+    hint: 'It would like the weather to be worse',
     react: {
         hit(ctx, { target, amount, cause }) {
             if (cause === 'strike') ctx.afflict(target, { fire: amount * HEAT });

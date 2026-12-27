@@ -13,6 +13,7 @@ import { getItemWorth } from './itemWorth.ts';
 import {
     findFirstLevel,
     getItemLevel,
+    rollItemLevel,
     getLootRank,
     getRarityWeights,
     rollLoot,
@@ -381,6 +382,47 @@ describe('what a monster drops', () => {
         expect(getItemLevel({})).toBe(1);
         expect(getItemLevel({ level: 0 })).toBe(1);
         expect(getItemLevel({ level: 15 })).toBe(10);
+    });
+});
+
+describe('items of a higher level than usual', () => {
+    const higherLevels = [0.3, 0.1];
+    const shareOf = (levels: readonly number[], level: number) =>
+        levels.filter((one) => one === level).length / levels.length;
+
+    it('are one or two levels higher as often as the table says, but never above 10', () => {
+        const rng = createRng(3);
+        const rollAt = (level: number) =>
+            Array.from({ length: 4000 }, () => rollItemLevel({ higherLevels }, level, rng));
+        const levels = rollAt(4);
+        for (const [level, share] of [
+            [4, 0.6],
+            [5, 0.3],
+            [6, 0.1],
+        ] as const)
+            expect(shareOf(levels, level)).toBeCloseTo(share, 1);
+        expect(new Set(rollAt(9))).toEqual(new Set([9, 10]));
+        expect(new Set(rollAt(10))).toEqual(new Set([10]));
+        expect(rollItemLevel({}, 4, rng)).toBe(4);
+    });
+
+    it('drop as what takes over there, before its level', () => {
+        const items = {
+            stick: { ...item('Stick', { drop: 1 }), dropLevels: { from: 1, to: 5 } },
+            staff: { ...item('Staff', { drop: 1 }), dropLevels: { from: 6 } },
+        };
+        const rollAt = (level: number) =>
+            Array.from({ length: 300 }, (_, seed) =>
+                rollLoot(
+                    ...[{ ...content, items }, { ...table, higherLevels }, { sure: 1 }, level],
+                    createRng(seed),
+                ),
+            ).flat();
+        const kindsAt = (level: number) => new Set(rollAt(level).map(({ kind }) => kind));
+        expect(kindsAt(3)).toEqual(new Set(['stick']));
+        expect(kindsAt(4)).toEqual(new Set(['stick', 'staff']));
+        expect(kindsAt(6)).toEqual(new Set(['staff']));
+        for (const { kind, level = 1 } of rollAt(4)) expect(kind === 'staff').toBe(level >= 6);
     });
 });
 

@@ -37,7 +37,7 @@ export function createGlows(scene: THREE.Scene) {
         new THREE.PlaneGeometry(1, 1),
         material,
         ['place', 'shine'],
-        256,
+        512,
     );
     layer.mesh.renderOrder = 7;
     return layer;

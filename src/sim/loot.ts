@@ -27,7 +27,7 @@ import { getNextFloat } from './rng.ts';
 import type { Notice } from './stickyFingers.ts';
 import { noticeDrop } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
-import { planTrade, receive } from './trading.ts';
+import { planTrade, planItemSale, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -174,6 +174,10 @@ function planChange(
     if (action.type === 'sell' || action.type === 'buy') {
         const traded = planTrade(content, world, actor, action);
         return typeof traded === 'string' ? undefined : traded;
+    }
+    if (action.type === 'sellTo') {
+        const sold = planItemSale(content, world, actor, action);
+        return typeof sold === 'string' ? undefined : sold;
     }
     if (action.type === 'handIn') {
         const plan = planHandIn(content, world, actor, action.item);

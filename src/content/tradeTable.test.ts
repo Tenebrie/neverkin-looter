@@ -12,6 +12,7 @@ import { rollShelves } from '../sim/shopStock.ts';
 import { getBuyingPrice, getSellingPrice } from '../sim/trading.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { getTalk } from '../sim/entities.ts';
+import { dropTable } from './dropTable.ts';
 import { content } from './gameContent.ts';
 
 const { trade } = content;
@@ -52,11 +53,13 @@ it.each(RIFT_LEVELS)(
             for (const [name, shop] of shops) {
                 const shelf = shelves[name] ?? [];
                 const goods = shelf.filter(({ from }) => from !== 'supply');
-                for (const { item } of goods)
-                    expect(
-                        getDropWeight(getItemDef(content, item.kind), level),
-                        item.kind,
-                    ).toBeGreaterThan(0);
+                for (const { item } of goods) {
+                    const { kind, level: own = 0 } = item;
+                    const def = getItemDef(content, kind);
+                    expect(getDropWeight(def, own), kind).toBeGreaterThan(0);
+                    expect(own - level, kind).toBeGreaterThanOrEqual(0);
+                    expect(own - level, kind).toBeLessThanOrEqual(dropTable.higherLevels.length);
+                }
                 const count =
                     'bets' in shop ? listBets(content, level).length : (shop.stock?.count ?? 0);
                 const supplies = Object.keys('supplies' in shop ? shop.supplies : {});

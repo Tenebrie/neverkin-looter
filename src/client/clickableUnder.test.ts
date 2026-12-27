@@ -24,15 +24,21 @@ const bounds = [
     { left: 260, top: 200, right: 280, bottom: 280 },
     { left: 500, top: 0, right: 600, bottom: 100 },
 ];
-const findAt = (x: number, y: number) =>
-    findClickableUnder(content, entities, { x, y }, (id) => bounds[id])?.kind;
+const findAt = (x: number, y: number, isInFight = false) =>
+    findClickableUnder(content, entities, { x, y }, (id) => bounds[id], isInFight)?.kind;
 
-it('finds people first, a little beside them too, and else what they mind, but nothing else', () => {
+it('finds people first, a little beside them too, and else what they mind', () => {
     expect(findAt(150, 150)).toBe('machine');
     expect(findAt(190, 240)).toBe('ada');
     expect(findAt(235, 240)).toBe('ada');
     expect(findAt(245, 240)).toBe('bob');
     // Around something large, there is no need to be generous.
     expect(findAt(310, 100)).toBeUndefined();
-    expect(findAt(550, 50)).toBeUndefined();
+});
+
+it('finds what the interaction key uses, but not in a fight, where people still are', () => {
+    expect(findAt(550, 50)).toBe('chest');
+    expect(findAt(550, 50, true)).toBeUndefined();
+    expect(findAt(150, 150, true)).toBe('machine');
+    expect(findAt(190, 240, true)).toBe('ada');
 });

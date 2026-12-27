@@ -4,7 +4,7 @@ import { HAND_SIZE, shuffleCards } from '../tarotCards.ts';
 /** A witch whose spells are gestures, and whose cards are cut from dead screens. */
 export const hexdealer = defineClass({
     name: 'Hexdealer',
-    description: 'Deal the future, cheat a little, and walk away before it arrives.',
+    description: 'Deal the future, cheat a little, and walk away before it arrives',
     look: {
         color: 0xa868ff,
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },

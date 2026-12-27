@@ -34,8 +34,9 @@ import {
 import type { ItemAction } from '../sim/inventory.ts';
 import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
+import type { Item } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
-import { planTrade } from '../sim/trading.ts';
+import { planTrade, planItemSale } from '../sim/trading.ts';
 import { canRide, isInRideReach } from '../sim/riding.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
@@ -47,6 +48,7 @@ import { createCharacterSheet } from './characterSheet.ts';
 import { createCardTable } from './cardTable.ts';
 import { createChoiceBox } from './choiceBox.ts';
 import { createCollectionPanel } from './collectionPanel.ts';
+import type { Question } from './confirmBox.ts';
 import { createConfirmBox } from './confirmBox.ts';
 import { findLastCharacter, getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { createCharacterScreen } from './characterScreen.ts';
@@ -363,6 +365,10 @@ const inventory = createInventoryPanel(document.body, content, (wanted) => {
         handInOnce(player, action);
         return;
     }
+    if (action.type === 'sellTo' && player) {
+        sellOnce(player, action);
+        return;
+    }
     if (LIFTS.has(action.type) && player && planItemAction(content, world, player, action))
         sound.playOwn('pickUp');
     itemActions.push(action);
@@ -379,7 +385,7 @@ function handInOnce(player: Actor, action: Extract<ItemAction, { type: 'handIn' 
         if (text !== undefined) hud.say(text);
         return;
     }
-    const item = player.inventory?.bag.find((one) => one.item.id === action.item)?.item;
+    const item = findCarried(player, action.item);
     if (!item) return;
     const go = () => {
         // Finishing an outfit has a sound of its own.
@@ -390,16 +396,43 @@ function handInOnce(player: Actor, action: Extract<ItemAction, { type: 'handIn' 
         go();
         return;
     }
-    const question = {
-        about: {
-            name: getItemName(content, item).name,
-            rarity: getShownRarity(content, item),
-            isUnique: isUnique(getItemDef(content, item.kind)),
-        },
-        text: 'It is used up, and you can’t get it back.',
-        ...{ yes: 'Hand it in', no: 'Keep it' },
+    const text = 'It is used up, and you can’t get it back';
+    const isPossible = () => inventory.besideOpens === 'collection';
+    askAbout(item, { text, yes: 'Hand it in', isPossible }, go);
+}
+/**
+ * Sells something to an item of theirs, and asks first if it is unique. What the collection lacks has its mark, and asking
+ * about all of that would mean asking about nearly everything early on.
+ */
+function sellOnce(player: Actor, action: Extract<ItemAction, { type: 'sellTo' }>) {
+    const item = findCarried(player, action.item);
+    const isPossible = () => {
+        const now = session.player;
+        const plan = now && planItemSale(content, session.world, now, action);
+        return inventory.isOpen && typeof plan === 'object';
     };
-    confirmBox.ask(question, input.pointer(), go);
+    if (!item || !isPossible()) return;
+    const go = () => {
+        sound.playOwn('sell');
+        itemActions.push(action);
+    };
+    if (isUnique(getItemDef(content, item.kind)))
+        askAbout(item, { text: 'You can’t buy it back', yes: 'Sell it', isPossible }, go);
+    else go();
+}
+/** Something in their bag or hand, by its id. */
+const findCarried = ({ inventory }: Actor, id: number): Item | undefined =>
+    [inventory?.held, ...(inventory?.bag ?? []).map(({ item }) => item)].find(
+        (item) => item?.id === id,
+    );
+/** Asks before something that they have is gone for good. */
+function askAbout(item: Item, how: Omit<Question, 'about' | 'no'>, go: () => void) {
+    const about = {
+        name: getItemName(content, item).name,
+        rarity: getShownRarity(content, item),
+        isUnique: isUnique(getItemDef(content, item.kind)),
+    };
+    confirmBox.ask({ about, ...how, no: 'Keep it' }, input.pointer(), go);
 }
 /** Opens the skills in place of the inventory, as there is no room for both. */
 function openSkills() {
@@ -652,8 +685,12 @@ function findClickable(): Entity | undefined {
     if (!player || player.health <= 0 || pointedAt) return undefined;
     if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
         return undefined;
-    const found = findClickableUnder(content, world.plainEntities, input.pointer(), (id) =>
-        renderer.getScreenBounds(id),
+    const found = findClickableUnder(
+        content,
+        world.plainEntities,
+        input.pointer(),
+        (id) => renderer.getScreenBounds(id),
+        isInFight,
     );
     return found && !isPanelLike(document.elementFromPoint(input.pointer().x, input.pointer().y))
         ? found
@@ -779,11 +816,13 @@ const advance = createFixedStep(() => {
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
     sayIfNoRoom();
     const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
+    let isAtClicked = false;
     if (walk?.type === 'arrive') {
         const { goal } = walk;
         if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
         else if (goal.type === 'mount') rideWish = goal.id;
-        else openMenu(goal.id);
+        else if (!openMenu(goal.id))
+            isAtClicked = findUsable(content, session.world, player)?.entity.id === goal.id;
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
     const move = walk?.type === 'walk' ? walk.move : wanted;
@@ -849,7 +888,7 @@ const advance = createFixedStep(() => {
         aim: kept?.at ?? live,
         ...(typeof ally === 'number' && { ally }),
         ...(skill !== undefined && { skill }),
-        ...((interact || choice !== undefined) && { interact: true }),
+        ...((interact || isAtClicked || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
         ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),
@@ -1175,9 +1214,11 @@ function runFrame(time: number) {
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
             ),
-            ...listClickAreas(content, plainEntities, getBounds).map(({ entity, area }) => ({
-                ...{ area, isPicked: entity.id === clickable?.id },
-            })),
+            ...listClickAreas(content, plainEntities, getBounds, isInFight).map(
+                ({ entity, area }) => ({
+                    ...{ area, isPicked: entity.id === clickable?.id },
+                }),
+            ),
         ]);
         collisionOverlay.show(
             { ground: session.ground, radius: getRadius(content, player), from: focus },
@@ -1322,7 +1363,6 @@ function runFrame(time: number) {
             getAccountInReach(content, session.world, player, screen),
         );
         const isAtTailor = inventory.besideOpens === 'collection';
-        if (!isAtTailor) confirmBox.close();
         collectionPanel.show(isAtTailor ? collection : undefined, time);
         confirmBox.paint(time);
         // There is no room for it next to what else is open.

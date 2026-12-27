@@ -2,22 +2,20 @@ import { content } from '../../content/gameContent.ts';
 import { isUnique } from '../../sim/affixes.ts';
 import { getItemDef } from '../../sim/items.ts';
 import { make } from '../../workshopKit/pageParts.ts';
-import { toTitle } from '../../workshop/catalogue.ts';
+import { makeBaseCard, makeKnownName } from '../cards.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
-import type { Format } from '../charts/chartParts.ts';
 import { makeFigure } from '../charts/chartParts.ts';
 import { BUILDS } from '../expectedCurve.ts';
 import type { GearMeasurements } from '../measurements.ts';
 import type { NumbersView } from './sectionParts.ts';
 import { BUILD_COLORS, formatGain, formatShare, makeGainCell } from './sectionParts.ts';
 
-const PLACES: Readonly<Record<string, string>> = {
-    ...{ weapon: 'Weapons', head: 'Head', torso: 'Torso', hands: 'Hands', waist: 'Waist' },
+export const PLACES: Readonly<Record<string, string>> = {
+    ...{ head: 'Head', torso: 'Torso', hands: 'Hands', waist: 'Waist' },
     ...{ legs: 'Legs', back: 'Back', feet: 'Feet and hooves' },
 };
-const formatNext: Format = (value) => `${value.toFixed(2)}×`;
 
-/** What each base and each place to wear something is worth to the chosen players. */
+/** What each base, except weapons, and each place to wear something is worth to the chosen players. */
 export function makeItemSection(
     { address, nameOf }: NumbersView,
     { items, places, level, trying, lives }: GearMeasurements,
@@ -31,29 +29,10 @@ export function makeItemSection(
         .flatMap((item) => {
             const gain = item.gains[kind]?.[build];
             const def = getItemDef(content, item.kind);
-            const type = isUnique(def)
-                ? 'unique'
-                : def.weapon
-                  ? toTitle(def.weapon.kind).toLowerCase()
-                  : '';
+            const type = isUnique(def) ? 'unique' : '';
             return gain ? [{ item, gain, type, name: def.name }] : [];
         })
         .sort((a, b) => b.gain[enemies] - a.gain[enemies]);
-    const weapons = makeBarChart({
-        title: `Damage with each weapon, against ${against}, ${who}`,
-        note: `The same players in the same fights, with two of it if it takes one hand and works in pairs. Without affixes, next to the average of all weapons, which is 1.`,
-        idealName: 'Average weapon',
-        format: formatNext,
-        rows: known
-            .filter(({ item }) => item.place === 'weapon')
-            .map(({ item, gain, name, type }) => ({
-                ...{ name, color, value: 1 + gain[enemies], ideal: 1 },
-                more: [
-                    { name: 'kind', value: type },
-                    { name: 'of those who could wear it do', value: formatShare(item.wornBy) },
-                ],
-            })),
-    });
     const slots = makeBarChart({
         title: `What everything worn in one place adds, ${BUILDS[build].name.toLowerCase()} players`,
         note: `Damage against ${against}, with what they wear there and with nothing. Bases and affixes count together.`,
@@ -89,7 +68,7 @@ export function makeItemSection(
                 make(
                     'tr',
                     {},
-                    make('td', {}, name),
+                    make('td', {}, makeKnownName(name, makeBaseCard(item.kind, level))),
                     make('td', { className: 'part' }, type),
                     makeGainCell(gain[1], formatGain, color),
                     makeGainCell(gain[5], formatGain, color),
@@ -103,8 +82,7 @@ export function makeItemSection(
     return make(
         'section',
         { id: 'items' },
-        make('h2', {}, `Items at level ${level}`),
-        weapons,
+        make('h2', {}, `Clothes at level ${level}`),
         slots,
         makeFigure(
             `Every base, ${who}`,

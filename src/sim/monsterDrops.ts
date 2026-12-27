@@ -91,6 +91,11 @@ export interface LootTable {
     rarities: readonly [RarityStage, ...RarityStage[]];
     /** What one step of `LootRank.steps` does: each rarity gives this share of its weight to the next. */
     stepShare: number;
+    /**
+     * How often what drops, or what a shop has, is one level higher than usual, two levels, and so on, each from 0 to
+     * 1. So the next bases and tiers of affixes turn up now and then before their level. Never, if missing.
+     */
+    higherLevels?: readonly number[];
 }
 
 export interface RarityStage {
@@ -120,6 +125,18 @@ const ORDER = Object.keys(RARITIES) as Rarity[];
 /** What the items that a rift's monsters drop roll at: its level, within what items have. */
 export const getItemLevel = ({ level = 1 }: Pick<Rift, 'level'>): number =>
     Math.min(HIGHEST_ITEM_LEVEL, Math.max(1, Math.round(level)));
+
+/** The level of one item where they usually have this one, see `LootTable.higherLevels`. */
+export function rollItemLevel(
+    { higherLevels = [] }: Pick<LootTable, 'higherLevels'>,
+    level: number,
+    rng: Rng,
+): number {
+    if (higherLevels.length === 0) return level;
+    let left = getNextFloat(rng);
+    const above = higherLevels.findIndex((chance) => (left -= chance) < 0) + 1;
+    return getItemLevel({ level: level + above });
+}
 
 /** How much a unit of a kind drops, with these buffs. */
 export function getLootRank(
@@ -307,6 +324,19 @@ function rollPlanned(
     ];
 }
 
+/** The same for what drops in a rift of a level, where some items are of a higher one. */
+const rollDropped = (
+    content: Content,
+    table: LootTable,
+    planned: PlannedItem,
+    level: number,
+    rng: Rng,
+    canWear: CanWear,
+) => {
+    const own = planned === 'memento' ? level : rollItemLevel(table, level, rng);
+    return rollPlanned(content, planned, own, rng, canWear);
+};
+
 /** Whom something is for, which decides what it can be. */
 interface Receiver {
     /** With what is only for their class, see `openFor`. */
@@ -332,7 +362,7 @@ function fillBudget(
     const roll = (planned: PlannedItem) => {
         const { content, canWear } = getReceiver(items.length);
         if (!content.trade) throw new Error('A loot budget needs to know what items are worth');
-        const [item] = rollPlanned(content, planned, level, rng, canWear);
+        const [item] = rollDropped(content, table, planned, level, rng, canWear);
         return item && { item, worth: getItemWorth(content, item) };
     };
     type Rolled = ReturnType<typeof roll>;
@@ -394,7 +424,7 @@ function rollRank(
     const items: Omit<Item, 'id'>[] = [];
     for (const planned of planLoot(table, rank, level, rng, part)) {
         const { content, canWear } = getReceiver(items.length);
-        items.push(...rollPlanned(content, planned, level, rng, canWear));
+        items.push(...rollDropped(content, table, planned, level, rng, canWear));
     }
     return items;
 }

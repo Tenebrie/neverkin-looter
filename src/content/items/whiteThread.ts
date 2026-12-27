@@ -4,6 +4,6 @@ export const whiteThread = defineThread({
     on: 'common',
     worth: 3,
     drop: 5,
-    flavor: 'It wants to be part of something.',
+    flavor: 'It wants to be part of something',
     seed: 1,
 });

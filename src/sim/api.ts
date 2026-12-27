@@ -12,6 +12,7 @@ export {
 } from './ai.ts';
 export { carveDungeon, carveRoom, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
+export { joinSentences } from './sentences.ts';
 export { createRng, getNextFloat, getRandomInt } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
 export { COMPOSURE } from './composure.ts';

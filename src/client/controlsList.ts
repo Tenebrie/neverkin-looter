@@ -45,6 +45,6 @@ export function createControlsList(host: HTMLElement): HTMLElement {
         }
         control.append(use);
     }
-    create('tip', controls, 'Point at a skill at the bottom of the screen to read what it does.');
+    create('tip', controls, 'Point at a skill at the bottom of the screen to read what it does');
     return controls;
 }

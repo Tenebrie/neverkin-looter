@@ -33,8 +33,8 @@ export const createTuneCommand = (tuning: Tuning) =>
         help: 'Lists, prints or changes values of the picture, such as its light',
         details: [
             'A part of a name prints all that match. What you change stays after a reload.',
-            '--diff prints what differs from the code, ready to paste.',
-            '--reset puts one back as in the code, or all of them.',
+            '--diff prints what differs from the code, ready to paste',
+            '--reset puts one back as in the code, or all of them',
         ],
         examples: ['tune light', 'tune camera.angle 50', 'tune --diff', 'tune --reset'],
         args: {

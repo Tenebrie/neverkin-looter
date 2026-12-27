@@ -72,6 +72,24 @@ test('a chest in a side room opens once, with three items and a memento for the 
     await page.screenshot({ path: testInfo.outputPath('open.png') });
 });
 
+test('a click on a chest walks there and opens it', async ({ page, game }) => {
+    const player = await killInRift(page, game);
+    const chest = game.world.plainEntities.find(({ kind }) => kind === 'sideChest');
+    if (!chest) throw new Error('No chest');
+    game.world.actors = [player];
+    game.world.drops = [];
+    const { x, y } = chest.position;
+    // As far as the room goes.
+    player.position = { x, y: y + 4 };
+    await expect(page.getByText('Open the chest')).toBeHidden();
+    // It is above the player, at 32 pixels per metre. Until the fight is over, a click there is an attack.
+    await expect(async () => {
+        const middle = await page.evaluate(() => [innerWidth / 2, innerHeight / 2] as const);
+        await page.mouse.click(middle[0], middle[1] - (player.position.y - y) * 32);
+        await expect.poll(() => game.world.drops.length, { timeout: 1500 }).toBe(4);
+    }).toPass({ timeout: 20_000 });
+});
+
 test('the bag on the ground lights up with its name, and a click on it picks it up', async ({
     page,
     game,

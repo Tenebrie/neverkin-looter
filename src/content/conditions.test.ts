@@ -49,7 +49,7 @@ it('explain themselves as keywords, with how long they last', () => {
         const { description } = getKeyword(keywords, def.name ?? '') ?? {};
         expect(description).toBe(def.description);
         // Those without a time of their own last as long as what causes them.
-        if (def.seconds !== undefined) expect(description).toContain(`Lasts ${def.seconds} s.`);
+        if (def.seconds !== undefined) expect(description).toContain(`Lasts ${def.seconds} s`);
     }
 });
 

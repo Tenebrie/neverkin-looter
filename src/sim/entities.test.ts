@@ -122,7 +122,9 @@ it('makes one thing of what someone minds and them, for the key, a click and the
         bob.id,
     ]);
     const kinds = ['press', 'ada', 'bob', 'chest'];
-    expect(kinds.map((kind) => isClickable(town, kind))).toEqual([true, true, true, false]);
+    expect(kinds.map((kind) => isClickable(town, kind))).toEqual([true, true, true, true]);
+    const inFight = kinds.map((kind) => isClickable(town, kind, true));
+    expect(inFight).toEqual([true, true, true, false]);
 
     // Out of reach of the press itself.
     hero.position = { x: 4.5, y: 0 };

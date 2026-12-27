@@ -4,7 +4,7 @@ import { gainSapForFriend, gainSapWhenHurt, raiseSap, SAP_LIMIT } from '../treeS
 /** A dryad from the deep forests of Poland, with the patience of a tree. */
 export const sentinel = defineClass({
     name: 'Sentinel',
-    description: 'Hold the front, throw enemies around, and heal what they do to you.',
+    description: 'Hold the front, throw enemies around, and heal what they do to you',
     look: {
         color: 0x6fca4f,
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },

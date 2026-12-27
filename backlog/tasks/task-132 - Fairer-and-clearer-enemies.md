@@ -1,12 +1,12 @@
 ---
 id: TASK-132
 title: 'Fairer and clearer enemies'
-status: In Progress
+status: To Do
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T18:24:00Z'
+updated_date: '2026-12-27T04:18:00Z'
 labels: []
-milestone: m-1
+milestone: m-2
 dependencies: []
 priority: high
 type: feature
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T17:48:00Z'
     status: In Progress
+  - at: '2026-12-27T04:18:00Z'
+    status: To Do
 ---
 
 ## Description
@@ -39,5 +41,5 @@ Built on `dev`, for the user's next test:
 - Rares by rift level, and about three blue packs in the first rift.
 - The ring under a target is red for enemies and green for allies, and stands still.
 
-Left: ranged enemies in corners, the rats themselves, sleeping enemies that wander, the bleeds of quill rats, and the user's mechanic, which is TASK-141.
+What is left moved to MVP-4 (the user, 2026-12-27): ranged enemies in corners, the rats themselves, sleeping enemies that wander, the bleeds of quill rats, and the user's mechanic, which is TASK-141.
 <!-- SECTION:DESCRIPTION:END -->

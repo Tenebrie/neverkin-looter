@@ -1,7 +1,7 @@
 // Draws a planned run with a local image model, for the tools that plan one: `npm run images` and
 // `npm run concepts`. The only way to load an image model: it holds the lock that lets one run at a
 // time, from whichever worktree, and gives the worker its limits of memory, see imageStyles.ts.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import {
@@ -13,7 +13,7 @@ import {
 } from './imageStyles.ts';
 import { summarizeImageRun } from './itemImageJobs.ts';
 import { getMainCheckout } from './mainCheckout.ts';
-import { isProcessAlive, takeModelLock } from './modelGuards.ts';
+import { holdModelLock } from './modelGuards.ts';
 
 // Other worktrees use the models of the main checkout, rather than download them again.
 const MODELS = join(getMainCheckout(), 'models');
@@ -24,8 +24,8 @@ export const workerEnv = {
     U2NET_HOME: join(MODELS, 'rembg'),
     ...process.env,
 };
-/** In the main checkout, so that runs from every worktree know of each other. */
-const LOCK = join(MODELS, 'modelRun.lock');
+/** Held by whatever loads a model on this machine. */
+const LOCK = 'modelRun.lock';
 /** How the worker says that it ended the run early for memory, with what it drew kept. */
 const STOPPED_FOR_MEMORY = 4;
 
@@ -44,14 +44,7 @@ export function requirePython() {
  */
 export async function drawImages({ styleName, style, steps, size, out, jobs, spares }) {
     requirePython();
-    let releaseLock;
-    try {
-        releaseLock = takeModelLock(LOCK, process.pid, isProcessAlive);
-    } catch (error) {
-        console.error(error.message);
-        process.exit(2);
-    }
-    process.on('exit', releaseLock);
+    holdModelLock(LOCK);
 
     const model = imageModels[style.model];
     mkdirSync(out, { recursive: true });
@@ -96,4 +89,21 @@ export async function drawImages({ styleName, style, steps, size, out, jobs, spa
         console.error(`Ended early after ${seconds} s, to keep memory free.`);
     else console.error(`The image worker failed after ${seconds} s.`);
     return code === 0;
+}
+
+/**
+ * Draws a run elsewhere, with `draw`, and then cuts its pictures out here, also when it ended early. The
+ * background remover is a model too, so this machine's lock is held from the start: a run that can't be
+ * cut out isn't drawn either. Returns whether everything was drawn and cut out.
+ */
+export function drawAndCutOut(run, draw) {
+    requirePython();
+    holdModelLock(LOCK);
+    const finished = draw(run);
+    const runFile = join(run.out, 'run.json');
+    if (!existsSync(runFile)) return false;
+    const args = [WORKER, runFile, '--cut-out'];
+    const { status } = spawnSync(PYTHON, args, { stdio: 'inherit', env: workerEnv });
+    if (status !== 0) console.error('The image worker failed to cut the pictures out.');
+    return finished && status === 0;
 }

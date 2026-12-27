@@ -10,7 +10,7 @@ const EDGE = 0.7;
 /** How many slashes she has made in a row. It ends soon after the last one. */
 export const fury: BuffDef = {
     name: 'Guardian’s Fury',
-    description: 'Each slash reaches further than the last, and each volley spreads wider.',
+    description: 'Each slash reaches further than the last, and each volley spreads wider',
     onlyWhereMarked: true,
     icon: 'M3 3 C12 2 20 7 21 17 C17 10 11 7 3 7 Z M3 10 C9 10 13.5 13 15 20 C11.5 16 8 14 3 14 Z',
     theme: FOREST_THEMES.secondary,

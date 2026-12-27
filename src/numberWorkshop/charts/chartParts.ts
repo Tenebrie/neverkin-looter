@@ -93,40 +93,133 @@ export interface TipRow {
     color?: string;
 }
 
+/** What something is, as the game itself says it, and where the item workshop has it. */
+export interface Card {
+    draw: () => HTMLElement;
+    workshop?: string;
+}
+
+interface TipContent {
+    title: string;
+    rows: readonly TipRow[];
+    card?: Card | undefined;
+}
+
 const tip = make('div', { className: 'tip', attributes: { role: 'status' } });
 tip.hidden = true;
+/** A click keeps it open, so that what is in it can be clicked too. */
+let isPinned = false;
 
-export function showTip(title: string, rows: readonly TipRow[], at: { x: number; y: number }) {
-    if (!tip.isConnected) document.body.append(tip);
-    tip.replaceChildren(
-        make('strong', {}, title),
-        ...rows.map(({ name, value, color }) => {
-            const key = make('i');
-            key.style.setProperty('--color', color ?? 'transparent');
-            return make('div', {}, key, make('b', {}, value), make('span', {}, name));
-        }),
-    );
-    tip.hidden = false;
+function place(at: { x: number; y: number }): void {
     const { width, height } = tip.getBoundingClientRect();
     const fits = at.x + 16 + width < innerWidth;
-    tip.style.left = `${fits ? at.x + 16 : at.x - 16 - width}px`;
+    tip.style.left = `${Math.max(4, fits ? at.x + 16 : at.x - 16 - width)}px`;
     tip.style.top = `${Math.max(4, Math.min(innerHeight - height - 4, at.y - height / 2))}px`;
 }
 
+function fillTip({ title, rows, card }: TipContent): void {
+    if (!tip.isConnected) document.body.append(tip);
+    tip.replaceChildren(
+        ...(title === '' ? [] : [make('strong', {}, title)]),
+        ...rows.map(({ name, value, color }) => {
+            const key = make('i');
+            key.style.setProperty('--color', color ?? 'transparent');
+            return make(
+                'div',
+                { className: 'row' },
+                key,
+                make('b', {}, value),
+                make('span', {}, name),
+            );
+        }),
+        ...(card ? [card.draw(), make('small', {}, 'Click to keep it open')] : []),
+    );
+    tip.hidden = false;
+}
+
+/** What it shows now, which stays as long as that is the same. */
+let shown: Element | undefined;
+
+export function showTip(title: string, rows: readonly TipRow[], at: { x: number; y: number }) {
+    if (isPinned) return;
+    shown = undefined;
+    fillTip({ title, rows });
+    place(at);
+}
+
+/** Closes it, unless a click keeps it open. */
 export function hideTip(): void {
+    if (isPinned) return;
+    shown = undefined;
     tip.hidden = true;
 }
 
-/** Shows a tip for as long as the pointer or the focus is on an element. */
-export function addTip(element: SVGElement, title: string, rows: readonly TipRow[]) {
-    element.setAttribute('tabindex', '0');
-    element.addEventListener('pointermove', ({ clientX, clientY }) =>
-        showTip(title, rows, { x: clientX, y: clientY }),
+export function closeTip(): void {
+    isPinned = false;
+    delete tip.dataset.pinned;
+    hideTip();
+}
+
+function pinTip({ workshop }: Card): void {
+    isPinned = true;
+    tip.dataset.pinned = '';
+    tip.querySelector('small')?.replaceChildren(
+        ...(workshop === undefined
+            ? []
+            : [make('a', { href: workshop, target: '_blank' }, 'Open in the item workshop')]),
     );
-    element.addEventListener('focus', () => {
+}
+
+window.addEventListener(
+    'pointerdown',
+    ({ target }) => {
+        // Explanations of keywords that it opened stand beside it.
+        const isInside =
+            target instanceof Element && target.closest('.tip, #keyword-stack') !== null;
+        if (isPinned && !isInside) closeTip();
+    },
+    { capture: true },
+);
+window.addEventListener('keydown', ({ code }) => {
+    if (code === 'Escape') closeTip();
+});
+
+/** Shows a tip for as long as the pointer or the focus is on an element. A click keeps one with a card open. */
+export function addTip(
+    element: SVGElement | HTMLElement,
+    title: string,
+    rows: readonly TipRow[],
+    card?: Card,
+) {
+    const show = (at: { x: number; y: number }) => {
+        if (isPinned) return;
+        if (shown !== element) fillTip({ title, rows, card });
+        shown = element;
+        place(at);
+    };
+    const showBeside = () => {
         const { right, top, height } = element.getBoundingClientRect();
-        showTip(title, rows, { x: right, y: top + height / 2 });
+        show({ x: right, y: top + height / 2 });
+    };
+    element.setAttribute('tabindex', '0');
+    element.addEventListener('pointermove', (event) => {
+        const { clientX, clientY } = event as PointerEvent;
+        show({ x: clientX, y: clientY });
+    });
+    element.addEventListener('focus', () => {
+        // A click gives the focus too, and shows it where the pointer is.
+        if (element.matches(':focus-visible')) showBeside();
     });
     element.addEventListener('pointerleave', hideTip);
     element.addEventListener('blur', hideTip);
+    if (!card) return;
+    element.dataset.card = '';
+    element.addEventListener('click', () => pinTip(card));
+    element.addEventListener('keydown', (event) => {
+        const { code } = event as KeyboardEvent;
+        if (code !== 'Enter' && code !== 'Space') return;
+        event.preventDefault();
+        showBeside();
+        pinTip(card);
+    });
 }

@@ -153,7 +153,9 @@ Measured before anything was changed for the curve. The workshop has the current
 - **What someone can do with attack damage depends on their spender.** Pinning Spear grows with it only while they hold a spear, and The Spread
   never does. Guardian's Fury and 52 Pickup do. A Sentinel with two swords deals 0.8 times the curve with the first and 2 times with
   the third, in plain clothes for attack damage at level 10. `npm run numbers -- --builds` prints every pair.
-- **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base.
+- **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base. Its base damage is halved while the other hand
+  isn't empty (`WeaponDef.pairedShare`), so that with anything beside it it is worse than two swords, as the user designed it. Before 2026-12-27 it wasn't, and every
+  simulated player for attack damage held one next to a fast gun.
 - **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds up to 14% to its own build. A whole Bartender's outfit gives 8 attack damage, and a Gala one
   8 spell power. Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.

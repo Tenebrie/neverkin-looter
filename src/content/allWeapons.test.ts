@@ -4,6 +4,7 @@ import { isUnique } from '../sim/affixes.ts';
 import { listBets } from '../sim/gambling.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { getItemLevel } from '../sim/monsterDrops.ts';
+import { TWO_WEAPONS_SPEED } from '../sim/stats.ts';
 import { items } from './allItems.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { getLowerBase, growBase } from './defineHigherBase.ts';
@@ -98,4 +99,25 @@ it('drops everything in some rift that players can open', () => {
                 levels.some((level) => getDropWeight(def, level) > 0),
                 kind,
             ).toBe(true);
+});
+
+it('makes a rapier alone about as good as two swords, and worse than those with anything beside it', () => {
+    const own = content.classes.sentinel.stats?.attackDamage ?? 0;
+    const plain = (kind: string, level: number) => {
+        const found = weapons.find(
+            (def) => def.weapon.kind === kind && getDropWeight(def, level) > 0,
+        );
+        if (!found) throw new Error(`No ${kind} at level ${level}`);
+        return found.weapon;
+    };
+    const rate = ({ damage, speed = 1 }: (typeof weapons)[number]['weapon'], share = 1) =>
+        (((damage.min + damage.max) / 2) * share + own) * speed;
+    for (const level of levels) {
+        const [rapier, sword] = [plain('rapier', level), plain('sword', level)];
+        const twoSwords = rate(sword) * TWO_WEAPONS_SPEED;
+        expect(rate(rapier) / twoSwords, `level ${level}`).toBeCloseTo(1, 0);
+        expect(rate(rapier) / twoSwords, `level ${level}`).toBeGreaterThan(0.9);
+        const twoRapiers = rate(rapier, rapier.pairedShare) * TWO_WEAPONS_SPEED;
+        expect(twoRapiers, `level ${level}`).toBeLessThan(twoSwords * 0.95);
+    }
 });

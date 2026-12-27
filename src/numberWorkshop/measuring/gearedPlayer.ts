@@ -8,10 +8,11 @@ import { getItemDef } from '../../sim/items.ts';
 import { getExperienceAt } from '../../sim/levels.ts';
 import { getSkillIn, hasWeapon } from '../../sim/skills.ts';
 import { getCriticalChance, getCriticalDamage, getPointShare } from '../../sim/statPoints.ts';
-import { getPower, getPowerWorth, getStats, getWeaponSpeed } from '../../sim/stats.ts';
+import { getPower, getPowerWorth, getStats, getWeapons, getWeaponSpeed } from '../../sim/stats.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { Build } from '../expectedCurve.ts';
 import { getExpected, IDEAL_MOB } from '../expectedCurve.ts';
+import { average } from './gearedLife.ts';
 import { getFirstBase, listNewBases } from './plainContent.ts';
 
 // A player who wears whatever is best for what they want, and never thinks about anything else.
@@ -38,8 +39,13 @@ export function getSecondsToDie(content: Content, actor: Actor, level: number): 
 export function rateGear(content: Content, actor: Actor, level: number, build: Build): number {
     const stats = getStats(content, actor);
     const { attack, spell } = SKILLS[build];
+    // Two weapons take turns, so both count.
+    const turns = Math.max(1, getWeapons(content, actor).length);
+    const hits = Array.from({ length: turns }, (_, turn) =>
+        getPower(content, actor, 'attack', 0.5, turn),
+    );
     const damage =
-        (attack && attack * getPower(content, actor, 'attack')) +
+        (attack && attack * average(hits)) +
         (spell && spell * getPower(content, actor, 'spell') * getPowerWorth(content, 'spell'));
     const chance = Math.min(1, getCriticalChance(content, actor, stats));
     const offence =

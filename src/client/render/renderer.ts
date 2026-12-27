@@ -134,10 +134,11 @@ export const EFFECT_SECONDS = {
     charge: 0,
     // Skills taking effect.
     slash: 0.3,
-    claw: 0.3,
+    claw: 0.45,
     throw: 0.2,
     nova: 1.7,
-    flourish: 0.45,
+    /** The cards are gone by 0.45 s, and their stars after a while. */
+    flourish: 1.3,
     thrust: 0.2,
     lunge: 0.34,
     /** Flies for the first 0.35 s. */
@@ -212,16 +213,16 @@ export const EFFECT_SECONDS = {
     /** Thorny roots that burst out of the ground, and wither. */
     roots: 1.5,
     /** Someone vanishing, or appearing out of nowhere. */
-    warp: 0.8,
+    warp: 1.6,
     hearts: 1.8,
     /** A big heart that beats, and bursts into many. */
     heartBurst: 4,
     /** Something valuable that has just landed on the ground. */
     windfall: 0.9,
     /** Something nobody had seen before, revealed in someone's hands. */
-    reveal: 1.6,
+    reveal: 1.8,
     /** A player reached a new level. */
-    levelUp: 1.9,
+    levelUp: 2.1,
     /** A resistance that took all of every hit breaks. */
     /** Its radius is the body that breaks, and its ring reaches `SHATTER_REACH` times as far. */
     shatter: 0.7,
@@ -321,6 +322,12 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     pin: 0.35,
     spears: 0.35,
     boxing: 0.25,
+    embers: 0.5,
+    fumes: 0.4,
+    twins: 0.6,
+    halo: 0.5,
+    stones: 0.4,
+    bubble: 0.35,
 };
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */

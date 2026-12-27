@@ -139,7 +139,9 @@ boss sometimes a unique.
   it for all.
 - **The boss** gives every player in the rift one item, with 3 to 6 affixes by the level of the rift, or with a 30% chance a unique.
   Only mementos fill the rest of its budget, so an item that rolled poorly comes with more or better ones.
-- **Item level** is the rift's `level`, within 1 to 10.
+- **Item level** is the rift's `level`, within 1 to 10. One item in five is one level higher and one in ten two (the user, 2026-12-27),
+  also in shops, `LootTable.higherLevels`. So the bases that start at 6 turn up from rift 4 on. A shop asks twice as much for
+  one as long as no rift drops it at its own level.
 - **Whose:** what chests and the boss give is for each player, and any other item for the next one in
   turn. It is reserved for 20 s, then free for all, see `decisions.md`.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few

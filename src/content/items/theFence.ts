@@ -27,11 +27,14 @@ export const theFence = defineItem({
         alt:
             'A short piece of an old garden fence, seen from the front and lying across the picture, wider than it is ' +
             'tall. Five crooked wooden pickets with pointed tops and flaking white paint are nailed to two rails of ' +
-            'bare brown wood. The upper rail sticks out far to the left, worn smooth as a handle. The middle picket ' +
-            'has snapped off short, and the last one on the right hangs askew. Rusty nails hold them, and a loose ' +
+            'bare brown wood. The upper rail sticks out far to the left, worn smooth as a handle. The first picket ' +
+            'is short and has lost all its paint. Rusty nails hold them, and a loose ' +
             'steel wire winds from picket to picket and ends in a curl. The feet of the pickets are still stuck in a ' +
             'long clump of torn-out brown earth with green grass on top, one small yellow dandelion, and thin roots ' +
             'hanging out below.',
+        style: 'facetedFantasy',
+        seed: { pc: 2 },
+        size: 512,
     },
     wornModel: { name: 'fence', color: 0xc8c1b0, trim: 0x7a5a3c },
     weapon: {

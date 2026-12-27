@@ -68,7 +68,8 @@ test('a rift in Wetfield can be walked from its entrance to its end, and leads h
     const exit = rift.boss?.home;
     if (!exit) throw new Error('No way home');
     // The lamps stand at the edges of passages, which leaves enough room between them, and the grates lie in the floor.
-    const props = rift.props.filter(({ kind }) => !/^(signpost|grate)/.test(kind));
+    // Doorbusters leave stands behind, which are no obstacle.
+    const props = rift.props.filter(({ kind }) => !/^(signpost|grate|figureStand)/.test(kind));
     const way = findWay(rift.dungeon, props, [player.position, exit]);
     expect(way.length).toBeGreaterThan(40);
     // On foot, with the keys, always towards the cell that comes next.

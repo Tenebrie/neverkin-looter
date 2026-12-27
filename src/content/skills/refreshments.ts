@@ -18,7 +18,7 @@ const TIN = 0.2;
 export const refreshments = defineMonsterSkill({
     theme: { hot: 0xf4ffe6, main: 0xb8f08a, deep: 0x2f5a2a },
     // It hurts nobody, so nothing warns of it but its eye.
-    vfx: { flight: 'tin', pose: 'vend', sound: 'clunk', isSudden: true },
+    vfx: { flight: 'tin', pose: 'vend', sound: 'treat', isSudden: true },
 
     windup: 1,
     recovery: 0.6,

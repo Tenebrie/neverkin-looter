@@ -1,4 +1,10 @@
 {
+    "ambience-boilingSoup": {
+        "file": "ESM_Cooking_Game_Loop_Ambience_Boiling.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/23dc1beeb86eb72b120ef2446925aabe40e2da6a4b3f6a486cb9489e12c06d86/esm-cooking-game-loop-ambience-boiling-wav",
+        "id": "f1f80972-978a-42e4-b6c9-a09982361aca"
+    },
     "ambience-caveDrips": {
         "file": "ESM_PG_cinematic_fx_ambience_loop_cave_water_drips_waves_wind_reverb_01.wav",
         "maker": "Epic Stock Media",
@@ -17,6 +23,12 @@
         "page": "https://splice.com/sounds/sample/c02beccc35106fbef72bf426002d75bc2f529454add8dfc7865d42a9afa55fea/esm-fg-nature-loop-ambience-night-evening-crickets-calm-subtle-wav",
         "id": "59eda255-ff2e-4804-b636-3a3905aaf87f"
     },
+    "ambience-fireplace": {
+        "file": "ESM_Christmas_Loop_Fire_Place_Wood_Crackle_Only_Burning_1_All_123.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/a20f796daec215cfbc936b2649571201b4c4855d99c25a0ebd9e4c5f1a5c61b1/esm-christmas-loop-fire-place-wood-crackle-only-burning-1-all-123-wav",
+        "id": "efdc4e09-48df-48f8-8f4d-ad40d1afbc3e"
+    },
     "ambience-gustyWind": {
         "file": "ESM_FG_nature_loop_ambience_windy_gusty_day_atmosphere.wav",
         "maker": "Epic Stock Media",
@@ -28,6 +40,13 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/3c256dd6e7374c44f58bc7d6fc0e828feb946bccd9e64b2e28495b78ed1ed570/esm-psslp-cinematic-fx-summer-lake-dock-afteroon-evening-quiet-01-wav",
         "id": "9c1486a0-37ec-40ff-b6fd-46aa64225d28"
+    },
+    "ambience-machineHum": {
+        "file": "ESM_War_UI_Source_AMB_Room_Tone_Basement_Night_Furnace_Sporadic_Flickering_CFL_Light_1_Tone_Steady_Ambience_Industrial_Mechanical_Hum_Factory_Room.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/079dac3c05de20eb6ac18cf0d0ab05650bb0e82ef07d83d467efc4020f11bba2/esm-war-ui-source-amb-room-tone-basement-night-furnace-sporadic-flickering-cfl-light-1-tone-steady-ambience-industrial-mechanical-hum-factory-room-wav",
+        "id": "da1e3ce9-2c79-4a6e-a25c-181dea13f116",
+        "excerpt": "From 1:00 to 1:40 of almost nine minutes"
     },
     "ambience-waterHull": {
         "file": "ESM_PG_cinematic_fx_ship_loop_water_sail_waves_raft_canoe_travel_01.wav",
@@ -576,6 +595,12 @@
         "id": "f79adbd6-b707-4ec0-990a-11b48684100a",
         "rejected": "Has another texture than the one that was liked"
     },
+    "puzzlePortalClose": {
+        "file": "ESM_Ambient_Game_Puzzle_Portal_Close_2_Teleportation_Magic_Wizard_Technology.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c9173818347a74128b3bee6a70da1ce759936946de67f91fb6807f5c42ff8239/esm-ambient-game-puzzle-portal-close-2-teleportation-magic-wizard-technology-wav",
+        "id": "cc8b6099-b880-452a-bc9a-ebf28dd15d7b"
+    },
     "rare-bellGlitter": {
         "file": "ESM_Christmas_Magic_Bell_Chime_Crystal_Glitter_Sparkle_1_With_Impact_Bass_Game.wav",
         "maker": "Epic Stock Media",
@@ -614,6 +639,12 @@
         "page": "https://splice.com/sounds/sample/8d509195e230c12788e5c4f7c9bc6388b2845de23f49effbac24439851f9a390/ratsqueak-bw-2791-wav",
         "id": "4262142b-7e05-447b-9ca3-e90f96455182"
     },
+    "riftOpen-airyHit": {
+        "file": "ESM_Ancient_Game_Dark_Fantasty_Buff_2_Action_Hit_Tap_Impact_Airy_Magic_.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/a4dc2b0d46e03da8695ccf986aad1802529e9cdd19f15b9dfc89ccfefe8b28b4/esm-ancient-game-dark-fantasty-buff-2-action-hit-tap-impact-airy-magic-wav",
+        "id": "7bc70bd0-33ea-4753-91f6-1ac3508a30fa"
+    },
     "sell-coinPurse1": {
         "file": "ESM_SPG_fx_action_purchase_coin_purse_dense_jingle_01.wav",
         "maker": "Epic Stock Media",
@@ -625,6 +656,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/c1ffb359a5e0cbe0ebf51c7858e4dd54eb87ead84a6c2430172045305a08c48b/esm-spg-fx-action-transaction-cash-register-ding-coins-01-wav",
         "id": "be4f9c29-1578-4d54-964c-cece41cba3e7"
+    },
+    "shattered-plasticBox": {
+        "file": "ESM_GB_fx_foley_one_shot_plasimpt_smash_box_plastic_impact_destroy_scatter.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/7df699609c86ecaaa5183467837820e345bee6d63f7224969c75241dab56ef95/esm-gb-fx-foley-one-shot-plasimpt-smash-box-plastic-impact-destroy-scatter-wav",
+        "id": "44e699fe-aa81-4cb5-a90a-994035127105"
     },
     "shot-beefyClean1": {
         "file": "ESM_GW_gun_one_shot_pistol_beefy_punchy_aggressive_dry_clean_1.wav",
@@ -865,6 +902,12 @@
         "maker": "Big Room Sound",
         "page": "https://splice.com/sounds/sample/89f063fd122676f26c98b352cfa6e910ad0758eb1c6b7d61ac57e0b815682508/brs-punch-sub-07-wav",
         "id": "e3244919-07bc-4541-8e51-79a0176ea419"
+    },
+    "treat-gemDroplet": {
+        "file": "ESM_Ambient_Game_Pickup_Droplet_Gem_2_Magic_Elixer_Health_Mana_Inventory_Store.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/6505617d6e87fe220071bce12ed3bf311946b5cdcf3bda88dd0bf4c4baea077b/esm-ambient-game-pickup-droplet-gem-2-magic-elixer-health-mana-inventory-store-wav",
+        "id": "cebc7c1d-11ea-4df8-b81d-673b14ccec3f"
     },
     "vanishQuick6": {
         "file": "ESM_AG_Cinematic_FX_movement_one_shot_teleport_warp_vanish_quick_06.wav",

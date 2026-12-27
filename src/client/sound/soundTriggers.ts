@@ -415,9 +415,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     const hearGate = (isOpen: boolean) => {
         const gate = content.rift?.portal.position;
         if (gate && wasOpen !== undefined && isOpen !== wasOpen)
-            onCue(isOpen ? 'riftOpen' : 'riftClose', 'friend', gate, {
-                note: isOpen ? -3 : -5,
-            });
+            onCue(isOpen ? 'riftOpen' : 'riftClose', 'friend', gate);
         wasOpen = isOpen;
     };
 

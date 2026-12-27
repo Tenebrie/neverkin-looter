@@ -1,4 +1,4 @@
-import type { Ambience } from '../../sim/ambiences.ts';
+import type { Ambience, Hum } from '../../sim/ambiences.ts';
 
 /**
  * What makes something louder or quieter as we walk, each from 0 to 1: how close the water is, how far away it
@@ -54,10 +54,21 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
     ],
 };
 
+/** What hums like what, how loud it is right beside it, and from how far away it is heard, in world units. */
+export const HUMS: Readonly<
+    Record<Hum, { sound: AmbienceLayer['sound']; loudness: number; reach: number }>
+> = {
+    fire: { sound: 'ambience-fireplace', loudness: -14, reach: 11 },
+    soup: { sound: 'ambience-boilingSoup', loudness: -17, reach: 9 },
+    machine: { sound: 'ambience-machineHum', loudness: -18, reach: 13 },
+};
+
 /** Every loop there is, once. */
 export const AMBIENCE_SOUNDS: readonly string[] = [
     ...new Set(
-        Object.values(AMBIENCE_LAYERS).flatMap((layers) => layers.map(({ sound }) => sound)),
+        [...Object.values(AMBIENCE_LAYERS).flat(), ...Object.values(HUMS)].map(
+            ({ sound }) => sound,
+        ),
     ),
 ];
 
@@ -76,6 +87,18 @@ export function mixAmbience(
         const swell = swells ? (1 - Math.cos((2 * Math.PI * time) / swells)) / 2 : 1;
         const share = swell * 10 ** (-less / 20);
         mix.set(sound, share < SILENT ? 0 : share * 10 ** (loudness / 20));
+    }
+    return mix;
+}
+
+/** How loud each hum is from here, from 0 up, by the name of its loop. Of several alike, the closest is heard. */
+export function mixHums(distances: Iterable<readonly [Hum, number]>): Map<string, number> {
+    const mix = new Map<string, number>();
+    for (const [hum, distance] of distances) {
+        const { sound, loudness, reach } = HUMS[hum];
+        const share = Math.max(0, 1 - distance / reach) ** 2;
+        const loud = share < SILENT ? 0 : share * 10 ** (loudness / 20);
+        mix.set(sound, Math.max(mix.get(sound) ?? 0, loud));
     }
     return mix;
 }

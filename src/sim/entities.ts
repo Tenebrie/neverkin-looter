@@ -1,3 +1,4 @@
+import type { Hum } from './ambiences.ts';
 import type { Content } from './content.ts';
 import { findActorDefOfKind } from './content.ts';
 import type { LevelRange } from './collection.ts';
@@ -193,6 +194,7 @@ export interface EntityDef extends AnyEntityDef {
     model?: StillModel;
     /** What it sounds like to use it, if anything. */
     sound?: 'chest' | 'tin';
+    hum?: Hum;
     /** Something that lies there for whoever comes into its `reach` first, see `treats.ts`. */
     treat?: TreatDef;
     /** The radius of the part that can't be walked through, before its model's scale. */
@@ -234,6 +236,7 @@ type PropBody =
 
 export type PropDef = PropBody & {
     model?: StillModel;
+    hum?: Hum;
     /**
      * Drawn a little beside its place where its model would reach into the walls of a dungeon. Only
      * for what isn't solid, because the rules don't know about it.

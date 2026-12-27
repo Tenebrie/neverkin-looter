@@ -76,3 +76,26 @@ it('has quieter water in town than at first: 60% of it at an edge, and 20% away 
     expect(measure(1) / first).toBeCloseTo(0.6, 1);
     expect(measure(0) / first).toBeCloseTo(0.2, 1);
 });
+
+it('hears what hums, louder the closer it is, and only where we are', () => {
+    let loops: ReadonlyMap<string, number> = new Map();
+    const fire = (x: number, y: number) => ({ kind: 'fire', position: { x, y } });
+    const content = {
+        room: { ...room, props: [fire(0, 0), fire(30, 0)], entities: [] },
+        props: { fire: { hum: 'fire' } },
+    } as unknown as Parameters<typeof createAmbience>[0];
+    const ambience = createAmbience(content, (wanted) => (loops = wanted));
+    let time = 0;
+    const hear = (x: number, inside: Parameters<typeof ambience.update>[0] = null, y = 0) => {
+        ambience.update(inside, { x, y }, ++time);
+        return loops.get('ambience-fireplace') ?? 0;
+    };
+    const [beside, near, away] = [hear(1), hear(5), hear(15)];
+    expect(beside).toBeGreaterThan(near * 2);
+    expect(near).toBeGreaterThan(0);
+    expect(away).toBe(0);
+    expect(hear(29)).toBeCloseTo(beside);
+    const burning = { ...rift, props: [fire(1010, 1005)] };
+    expect(hear(1010, burning, 1005)).toBeGreaterThan(beside);
+    expect(hear(1010, rift, 1005)).toBe(0);
+});

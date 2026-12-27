@@ -186,9 +186,9 @@ export interface SkillVfx {
     strike?: SkillStrike;
     /**
      * What is heard as it takes effect, along with anything else: things that fall everywhere, loose metal on wheels,
-     * a tin that drops and rolls, or something that falls over. Also for a variant that is shown.
+     * something good that is handed out, or something that falls over. Also for a variant that is shown.
      */
-    sound?: 'strewn' | 'rattle' | 'clunk' | 'crash';
+    sound?: 'strewn' | 'rattle' | 'treat' | 'crash';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */

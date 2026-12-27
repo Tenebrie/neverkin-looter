@@ -13,6 +13,8 @@ export interface SoundPart {
     loudness?: number;
     /** How much louder its highs are, in dB. Less than 0 is duller. */
     highs?: number;
+    /** Whatever is higher than this many Hz is cut away, for what is harsh. */
+    below?: number;
     /** How much higher it is played, in semitones, and so also faster. */
     note?: number;
     /** How long it takes to fade out at its end, in seconds. */
@@ -143,6 +145,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     ],
     // The bright one is piercing on its own, so it is only the edge of a deep one.
     'portal-deepVanish': [{ raw: 'portal-slowDeep' }, { raw: 'vanishQuick6', loudness: -14 }],
+    // Without what is harsh in it.
+    'riftClose-puzzle': [{ raw: 'puzzlePortalClose', below: 3500 }],
     // The clearest steps of a horse that walks by.
     'hoofStone-cobble1': [{ raw: 'horseCobble', cut: { from: 2.67, seconds: 0.25 } }],
     'hoofStone-cobble2': [{ raw: 'horseCobble', cut: { from: 7.57, seconds: 0.25 } }],
@@ -181,18 +185,36 @@ export function changeHighs({ rate, channels }: Sound, decibels: number): Sound 
         2 * (down - up * cos),
         up - down * cos - slope,
     ];
-    return {
-        rate,
-        channels: channels.map((samples) => {
-            let [x1, x2, y1, y2] = [0, 0, 0, 0];
-            return samples.map((x) => {
-                const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
-                [x2, x1, y2, y1] = [x1, x, y1, y];
-                return y * gain;
-            });
-        }),
-    };
+    return applyFilter(
+        { rate, channels },
+        { b0: b0 * gain, b1: b1 * gain, b2: b2 * gain, a0, a1, a2 },
+    );
 }
+
+/** The usual filter that lets only what is lower than `hertz` through, a low pass: 12 dB less for each octave above. */
+export function cutAbove(sound: Sound, hertz: number): Sound {
+    const turn = (2 * Math.PI * hertz) / sound.rate;
+    const [cos, slope] = [Math.cos(turn), Math.sin(turn) * Math.SQRT1_2];
+    const b1 = 1 - cos;
+    return applyFilter(sound, {
+        ...{ b0: b1 / 2, b1, b2: b1 / 2 },
+        ...{ a0: 1 + slope, a1: -2 * cos, a2: 1 - slope },
+    });
+}
+
+type Filter = Readonly<Record<'b0' | 'b1' | 'b2' | 'a0' | 'a1' | 'a2', number>>;
+
+const applyFilter = ({ rate, channels }: Sound, { b0, b1, b2, a0, a1, a2 }: Filter): Sound => ({
+    rate,
+    channels: channels.map((samples) => {
+        let [x1, x2, y1, y2] = [0, 0, 0, 0];
+        return samples.map((x) => {
+            const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+            [x2, x1, y2, y1] = [x1, x, y1, y];
+            return y;
+        });
+    }),
+});
 
 /** As if it had been recorded at another rate. Whole hundreds, or else resampling it would take forever. */
 const changeNote = ({ rate, channels }: Sound, note: number): Sound => ({
@@ -211,10 +233,11 @@ export const getLoudness = (parts: readonly SoundPart[]): number =>
 
 /** Lays the parts over each other. Each begins when it is first heard, whatever silence its file has. */
 export function mixParts(parts: readonly SoundPart[], read: (raw: string) => Sound): Sound {
-    const layers = parts.map(({ raw, cut, at = 0, loudness = 0, highs, note, fade }) => {
+    const layers = parts.map(({ raw, cut, at = 0, loudness = 0, highs, below, note, fade }) => {
         const whole = read(raw);
         const piece = cut ? cutOut(whole, cut) : whole;
-        const toned = highs === undefined ? piece : changeHighs(piece, highs);
+        const dulled = below === undefined ? piece : cutAbove(piece, below);
+        const toned = highs === undefined ? dulled : changeHighs(dulled, highs);
         const ready = makeGameReady(note === undefined ? toned : changeNote(toned, note));
         const channels =
             fade === undefined

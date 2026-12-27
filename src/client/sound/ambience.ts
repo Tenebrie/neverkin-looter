@@ -1,10 +1,12 @@
 import type { Content } from '../../sim/content.ts';
 import { isInside } from '../../sim/dungeon.ts';
 import { toLocal, toOutline } from '../../sim/rectangles.ts';
+import type { Hum } from '../../sim/ambiences.ts';
+import type { Placement, Prop } from '../../sim/entities.ts';
 import type { Rift } from '../../sim/rift.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { Surroundings } from './ambienceLayers.ts';
-import { AMBIENCE_LAYERS, mixAmbience } from './ambienceLayers.ts';
+import { AMBIENCE_LAYERS, mixAmbience, mixHums } from './ambienceLayers.ts';
 
 /** Water is heard from this far away, in world units. The middle of town is about as far from it. */
 const EARSHOT = 10;
@@ -16,7 +18,8 @@ const STEP = 0.75;
 /** Changes are slow, so it is enough to look again after this many seconds. */
 const LOOK_AGAIN = 0.2;
 
-type Place = Pick<Rift, 'dungeon' | 'tileset' | 'boss' | 'exit'> | null;
+type Place =
+    (Pick<Rift, 'dungeon' | 'tileset' | 'boss' | 'exit'> & Partial<Pick<Rift, 'props'>>) | null;
 
 /** Tells how close the water is to a place in town, from 0 out of earshot to about 1 at an edge. */
 export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>) => number {
@@ -59,10 +62,24 @@ export function getDepth(
 
 /** Decides what is heard of the place itself, and hands it to whoever plays loops. */
 export function createAmbience(
-    { room, tilesets = {} }: Pick<Content, 'room' | 'tilesets'>,
+    {
+        room,
+        tilesets = {},
+        props = {},
+        entities = {},
+    }: Pick<Content, 'room' | 'tilesets' | 'props' | 'entities'>,
     setLoops: (loops: ReadonlyMap<string, number>) => void,
 ) {
     const findWater = createWaterFinder(room);
+    const listHums = (
+        placed: readonly (Prop | Placement)[] = [],
+        defs: Readonly<Record<string, { hum?: Hum } | undefined>>,
+    ) =>
+        placed.flatMap(({ kind, position }) => {
+            const hum = defs[kind]?.hum;
+            return hum ? [{ hum, position }] : [];
+        });
+    const inTown = [...listHums(room.props, props), ...listHums(room.entities, entities)];
     let lookedAt = -Infinity;
     return {
         /** Call once per frame, with where we are. `time` is in seconds. */
@@ -76,7 +93,17 @@ export function createAmbience(
             const water = inRift ? 0 : findWater(place);
             const depth = inRift ? getDepth(inRift, place) : 0;
             const around: Surroundings = { water, inland: 1 - water, depth };
-            setLoops(name ? mixAmbience(AMBIENCE_LAYERS[name], around, time) : new Map());
+            const hums = inRift ? listHums(inRift.props, props) : inTown;
+            const distances = hums.map(
+                ({ hum, position }) =>
+                    [hum, Math.hypot(position.x - place.x, position.y - place.y)] as const,
+            );
+            setLoops(
+                new Map([
+                    ...(name ? mixAmbience(AMBIENCE_LAYERS[name], around, time) : []),
+                    ...mixHums(distances),
+                ]),
+            );
         },
         /** Fades everything out until the next `update`. */
         rest(): void {

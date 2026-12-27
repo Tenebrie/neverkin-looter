@@ -36,6 +36,7 @@ export const slackwaterProps = {
     barrel: { solid: 0.35, model: kit('barrel') },
     fireBarrel: {
         solid: 0.45,
+        hum: 'fire',
         model: {
             ...kit('fireBarrel'),
             color: 0xff8a30,
@@ -102,6 +103,7 @@ export const slackwaterProps = {
     },
     marketStallFood: {
         isTall: true,
+        hum: 'soup',
         solid: STALL,
         model: { ...kit('marketStallFood'), light: { color: 0xffd09a, intensity: 35, range: 8 } },
     },

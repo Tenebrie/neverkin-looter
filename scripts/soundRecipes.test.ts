@@ -4,7 +4,7 @@ import { AMBIENCE_SOUNDS } from '../src/client/sound/ambienceLayers.ts';
 import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
 import type { Sound } from './soundFile.ts';
 import { GAME_RATE } from './soundFile.ts';
-import { changeHighs, getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
+import { changeHighs, cutAbove, getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
 const bought = JSON.parse(
     readFileSync(new URL('../docs/boughtSounds.json', import.meta.url), 'utf8'),
@@ -68,6 +68,18 @@ it('makes highs quieter and leaves lows alone', () => {
     };
     expect(measure(100)).toBeCloseTo(1, 1);
     expect(measure(10_000)).toBeCloseTo(0.5, 1);
+});
+
+it('cuts away what is higher than told', () => {
+    const measure = (hertz: number) => {
+        const samples = Float32Array.from({ length: 48_000 }, (_, index) =>
+            Math.sin((index / 48_000) * 2 * Math.PI * hertz),
+        );
+        const [cut = samples] = cutAbove({ rate: 48_000, channels: [samples] }, 3000).channels;
+        return Math.max(...cut.slice(24_000).map(Math.abs));
+    };
+    expect(measure(200)).toBeCloseTo(1, 1);
+    expect(measure(12_000)).toBeLessThan(0.06);
 });
 
 it('is as loud as its loudest part', () => {

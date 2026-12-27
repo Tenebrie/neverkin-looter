@@ -23,4 +23,7 @@ Chosen by the user and Nessa from the concept art of 2026-12-26 (`logs/concepts/
 
 First comes a design in `docs/longWaltz.md`: rooms, kit, mobs, the boss and the gown. The user sees it before anything is built.
 Decided by the user (2026-12-26): the whale is its boss, and swims away after dropping its loot. The fight may be less of a big enemy and more of a guardian's challenge. They play it blind, so its details stay out of reports and off the board.
+
+A sound for it, or for anything else with a rhythm: the user found it while choosing sounds on 2026-12-27, "kind of a sick beat". Not bought yet:
+[PylonPower, 110 BPM](https://splice.com/sounds/sample/bfa639ec3df56d43f49bab22c34f19a5ab4c8c16130634c7679de02300841ecb/ma-met-110-texture-loop-pylonpower-wav).
 <!-- SECTION:DESCRIPTION:END -->

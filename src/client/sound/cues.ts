@@ -282,16 +282,15 @@ const OTHER_CUES = defineCues({
         candidates: ['mementoShake-marbles5'],
         ...{ loudness: 2, pitch: 4, variation: 2, voices: 2 },
     },
-    /** A tin drops inside a machine, and rolls out. */
-    clunk: {
-        candidates: ['dice-hardSurface'],
-        ...{ loudness: 0, pitch: 4, variation: 2, voices: 2 },
-        layers: [{ cue: 'thump', loudness: -10 }],
+    /** Something that heals drops, for whoever gets there first. Soft, as it comes often. */
+    treat: {
+        candidates: ['treat-gemDroplet'],
+        ...{ loudness: -8, pitch: 2, variation: 1.5, voices: 2 },
     },
-    /** A display figure hits the floor and comes apart. A stand-in. */
+    /** A display figure hits the floor and comes apart. */
     shattered: {
-        candidates: ['hoofWood-thunk2', 'hoofWood-thunk3', 'hoofWood-thunk4'],
-        ...{ loudness: 4, pitch: 4, variation: 2, voices: 5 },
+        candidates: ['shattered-plasticBox'],
+        ...{ loudness: 0, pitch: 4, variation: 2, voices: 5 },
         layers: [{ cue: 'rattle', loudness: -3 }],
     },
     /** Something of metal falls over. */
@@ -366,13 +365,13 @@ const OTHER_CUES = defineCues({
         candidates: ['portal-deepVanish', 'portal-slowDeep'],
         ...{ loudness: -2, pitch: 0.5, variation: 0, voices: 2 },
     },
-    /** A rift opens in its gate. A stand-in, as is the next. */
+    /** A rift opens in its gate, and closes. */
     riftOpen: {
-        candidates: ['portal-slowDeep'],
+        candidates: ['riftOpen-airyHit'],
         ...{ loudness: 0, pitch: 2, variation: 0, voices: 1 },
     },
     riftClose: {
-        candidates: ['portal-deepVanish'],
+        candidates: ['riftClose-puzzle'],
         ...{ loudness: -2, pitch: 2, variation: 0, voices: 1 },
     },
     levelUp: {

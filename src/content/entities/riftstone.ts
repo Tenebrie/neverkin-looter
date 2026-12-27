@@ -28,6 +28,7 @@ export const riftstone = {
         light: { color: 0xa8ffc0, intensity: 60, range: 12 },
     },
     vfx: { use: { style: 'nova', theme: BLOOM_THEME, radius: 3 } },
+    hum: 'machine',
     solid: 1.5,
     isTall: true,
     reach: 3.2 * TOWN_SCALE,

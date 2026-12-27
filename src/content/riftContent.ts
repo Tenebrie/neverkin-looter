@@ -323,9 +323,13 @@ const decorate = (
 const BOSS_MODIFIER_COUNT = 2;
 
 /** What makes the boss of this rift different from the last one: a type of damage, and modifiers. */
-function rollBossBuffs(rng: Rng): Record<string, number> {
+function rollBossBuffs(
+    rng: Rng,
+    { bossNever = [] }: Pick<PlaceDef, 'bossNever'>,
+): Record<string, number> {
     const alignment = pick(rng, BOSS_ALIGNMENTS);
-    const modifiers = shuffle(rng, BOSS_MODIFIERS).slice(0, BOSS_MODIFIER_COUNT);
+    const fitting = BOSS_MODIFIERS.filter((name) => !bossNever.includes(name));
+    const modifiers = shuffle(rng, fitting).slice(0, BOSS_MODIFIER_COUNT);
     return Object.fromEntries([alignment, ...modifiers].map((name) => [name, 1]));
 }
 
@@ -398,7 +402,7 @@ const placeChests = (chests: ReadonlyMap<DungeonRoom, Spot[]>): Placement[] =>
 /** A rift in this place. `players` and `level` are as in `RiftDef.generate`. */
 export function generateRift(
     rng: Rng,
-    { tileset, rooms: choices, layout: sizes, monsters: newcomers, boss }: PlaceDef,
+    { tileset, rooms: choices, layout: sizes, monsters: newcomers, boss, bossNever = [] }: PlaceDef,
     players: number,
     level: number,
 ): RiftPlan {
@@ -426,7 +430,7 @@ export function generateRift(
 
     // First who there is, and only then where, as that takes as many rolls as the rooms need.
     const cast = rollCast(monsters, newcomers, level);
-    const bossBuffs = rollBossBuffs(monsters);
+    const bossBuffs = rollBossBuffs(monsters, { bossNever });
     const dwellers = rollDwellers(monsters, cast, level, {
         path: sizes.fights,
         // One that is there for something else than a chest has no fight either.
@@ -467,7 +471,7 @@ export type RiftRoom = Pick<RiftPlan, 'dungeon' | 'props' | 'monsters' | 'entiti
  */
 export function generateRoom(
     rng: Rng,
-    { tileset, monsters: newcomers, boss }: PlaceDef,
+    { tileset, monsters: newcomers, boss, bossNever = [] }: PlaceDef,
     { plan: drawn, at, space }: { plan: RoomPlan; at: Cell; space: number },
     level: number,
 ): RiftRoom | undefined {
@@ -483,7 +487,7 @@ export function generateRoom(
         entities: placeChests(chests),
     };
     const cast = rollCast(monsters, newcomers, level);
-    const bossBuffs = rollBossBuffs(monsters);
+    const bossBuffs = rollBossBuffs(monsters, { bossNever });
     const { first, path, branches } = rollDwellers(monsters, cast, level, USUAL_ROOMS);
     const fights = room.role === 'branch' ? branches : [first, ...path];
     // However many spots the room has, the same fight is in it.

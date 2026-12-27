@@ -41,6 +41,8 @@ const EXPLOSION_SOUNDS: Readonly<
     ...{ slam: { cue: 'slam' }, roots: { cue: 'slam', tone: { softer: 4 } } },
     ...{ fire: { cue: 'blast' }, void: { cue: 'blast' }, burst: { cue: 'blast' } },
     ...{ curtain: { cue: 'blast' }, airburst: { cue: 'blast' } },
+    geyser: { cue: 'blast', tone: { note: 7, softer: 6 } },
+    blare: { cue: 'blast' },
     pop: { cue: 'blast', tone: { note: 5, softer: 9 } },
     curse: { cue: 'blast', tone: { note: 4, softer: 5 } },
     moonburst: { cue: 'blast', tone: { note: 6, softer: 5 } },

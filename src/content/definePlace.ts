@@ -1,4 +1,5 @@
 import type { RoomChoice, RoomPiece, TilesetDef } from '../sim/api.ts';
+import type { Modifier } from './eliteModifiers.ts';
 import type { Monster, Newcomer } from './riftCasts.ts';
 
 /** Something large that can stand in the rooms of a place, as the rift workshop offers it. */
@@ -31,13 +32,15 @@ export interface LayoutDef {
 type Ending =
     | {
           boss: Monster;
+          /** Modifiers that don't suit the way it fights. */
+          bossNever?: readonly Modifier[];
           /** What everyone is told once the boss is dead. */
           victory: string;
           /** Whether rifts are here by chance, or only when somebody asks for this place, as while it is unfinished. */
           opens: 'byChance' | 'whenAsked';
       }
     /** Nobody yet, so one only gets there by asking. The way home stands where the boss would. */
-    | { boss?: undefined; victory?: undefined; opens?: undefined };
+    | { boss?: undefined; bossNever?: undefined; victory?: undefined; opens?: undefined };
 
 /** A place that rifts can be: a memory of the Bloom, see docs/barges.md. All that sets it apart from the others is here. */
 export type PlaceDef = Ending & {

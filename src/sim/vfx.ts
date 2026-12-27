@@ -89,6 +89,9 @@ export type Pose =
     | 'bagSwing'
     /** Both arms up, and then once around, letting go of everything. */
     | 'throwAway'
+    | 'conduct'
+    | 'sing'
+    | 'dance'
     /** Back, and then all of its weight forwards. */
     | 'shove'
     /** Its legs folded onto its wheels, then rolling, and at the end tipped over forwards. */
@@ -197,6 +200,10 @@ export interface SkillVfx {
         | 'slam'
         /** As heavy as a slam, but in the air. */
         | 'airburst'
+        /** Water that shoots up out of the ground. */
+        | 'geyser'
+        /** Sound, loud enough to see, across a part of a circle. */
+        | 'blare'
         | 'curtain'
         | 'unravel'
         | 'snip'
@@ -235,6 +242,7 @@ export interface VesselDef {
 export type BodyState =
     /** It has nothing left of what it carried. */
     | 'emptied'
+    | 'dancing'
     /** It has fallen over. */
     | 'toppled';
 

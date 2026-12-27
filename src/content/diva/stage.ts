@@ -1,0 +1,73 @@
+import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
+
+// Where everything is on the Fountain Diva's stage, in metres from where she stands at first. The fountain is behind her,
+// towards -y, and everyone else in front of her.
+
+/** Fields of the fountain: every other one is round, and the rest are stars. */
+export type FieldKind = 'round' | 'star';
+
+/** How far apart the middles of two fields are, how far each reaches, and how many there are to each side in every row. */
+const FIELD_GAP = 4;
+export const FIELD_RADIUS = 2.1;
+const ROWS = [4, 4, 3, 2] as const;
+
+export const FIELDS: readonly { kind: FieldKind; x: number; y: number }[] = ROWS.flatMap(
+    (aside, row) =>
+        Array.from({ length: aside * 2 + 1 }, (_, index) => index - aside)
+            // She stands on the one in the middle of the first row.
+            .filter((column) => row > 0 || column !== 0)
+            .map((column) => ({
+                kind: (column + row) % 2 === 0 ? ('round' as const) : ('star' as const),
+                x: column * FIELD_GAP,
+                y: row * FIELD_GAP,
+            })),
+);
+
+/** Each loudspeaker sings to a third of everything in front of her. */
+export const VOICES = ['left', 'middle', 'right'] as const;
+export type Voice = (typeof VOICES)[number];
+const THIRD = Math.PI / 3;
+/** How far she can be heard. */
+export const EARSHOT = 19;
+/** Which way each looks. Down the screen is +y, so the left of the screen is behind the other two, as angles go. */
+export const CONES: Readonly<Record<Voice, { facing: number; arc: number }>> = {
+    right: { facing: THIRD / 2, arc: THIRD },
+    middle: { facing: THIRD * 1.5, arc: THIRD },
+    left: { facing: THIRD * 2.5, arc: THIRD },
+};
+/** How far from her they stand. */
+const SPEAKERS_AT = 3.4;
+
+/** What she remembers. */
+export interface DivaMemory {
+    home?: Vec2;
+}
+
+/** Where the middle of the stage is, wherever she has danced to. */
+export const getHome = ({ position, memory }: Pick<Actor, 'position' | 'memory'>): Vec2 =>
+    (memory as DivaMemory | undefined)?.home ?? position;
+
+export function getSpeakerSpot(home: Vec2, voice: Voice): Vec2 {
+    const { facing } = CONES[voice];
+    return {
+        x: home.x + Math.cos(facing) * SPEAKERS_AT,
+        y: home.y + Math.sin(facing) * SPEAKERS_AT,
+    };
+}
+
+/** All fields of a kind warn for this long, and then water shoots out of them. */
+export async function playFields(
+    ctx: Pick<SkillContext, 'user' | 'telegraph' | 'explode'>,
+    kind: FieldKind,
+    seconds: number,
+    damage: number,
+): Promise<void> {
+    const home = getHome(ctx.user);
+    const spots = FIELDS.filter((field) => field.kind === kind).map(({ x, y }) => ({
+        x: home.x + x,
+        y: home.y + y,
+    }));
+    const how = { variant: kind };
+    await Promise.all(spots.map((spot) => ctx.telegraph(spot, FIELD_RADIUS, seconds, how)));
+    for (const spot of spots) ctx.explode(spot, FIELD_RADIUS, damage, how);
+}

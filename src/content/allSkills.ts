@@ -1,4 +1,7 @@
 import type { SkillDef } from '../sim/api.ts';
+import { lastDance } from './skills/lastDance.ts';
+import { callAndAnswer } from './skills/callAndAnswer.ts';
+import { fountainShow } from './skills/fountainShow.ts';
 import { bagBump } from './skills/bagBump.ts';
 import { bagSwing } from './skills/bagSwing.ts';
 import { bite } from './skills/bite.ts';
@@ -67,6 +70,9 @@ import { theFool } from './skills/theFool.ts';
 import { youFool } from './skills/youFool.ts';
 
 export const skills = {
+    lastDance,
+    callAndAnswer,
+    fountainShow,
     youFool,
     strike,
     jumpingGrenade,

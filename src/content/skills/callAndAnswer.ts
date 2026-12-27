@@ -1,0 +1,57 @@
+import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
+import { getPart, PHRASE } from '../diva/parts.ts';
+import type { Voice } from '../diva/stage.ts';
+import { CONES, EARSHOT, getHome, getSpeakerSpot, VOICES } from '../diva/stage.ts';
+import { defineMonsterSkill } from '../defineSkill.ts';
+
+const NOTES = 4;
+
+/** The same voice again or one next to it, so that the next safe place is always one step away. */
+export function composeCall(random: () => number): Voice[] {
+    let at = Math.floor(random() * VOICES.length);
+    return Array.from({ length: NOTES }, (_, note) => {
+        if (note > 0) {
+            const steps = [-1, 0, 1].filter((step) => VOICES[at + step] !== undefined);
+            at += steps[Math.floor(random() * steps.length)] ?? 0;
+        }
+        return VOICES[at] ?? 'middle';
+    });
+}
+
+/**
+ * The chorus of the diva. In one bar she sings four notes, each to one of her loudspeakers, and in the next they answer in
+ * the same order and fill their thirds of the stage. Then there are two bars to fight in. A broken one doesn't answer.
+ */
+export const callAndAnswer = defineMonsterSkill({
+    theme: { hot: 0xfff0fb, main: 0xff5cc0, deep: 0x5a1a8a },
+    vfx: { pose: 'sing', explosion: 'blare' },
+
+    ...PHRASE,
+    moveFactor: 0,
+    area: { range: EARSHOT, arc: Math.PI * 2 },
+    hitsAllAround: true,
+    values: { damage: 20 },
+    canUse: (self) => getPart(self) === 'chorus',
+    async execute(ctx) {
+        const { user } = ctx;
+        const home = getHome(user);
+        if ((ctx.stacks['divaSpeakersUp'] ?? 0) === 0) {
+            for (const voice of VOICES) ctx.summon('loudspeaker', getSpeakerSpot(home, voice));
+            ctx.give(user, 'divaSpeakersUp');
+        }
+        const isThere = (voice: Voice) =>
+            ctx
+                .friends(getSpeakerSpot(home, voice), 0.5)
+                .some(({ kind }) => kind === 'loudspeaker');
+        const answer = async (voice: Voice) => {
+            const slice = CONES[voice];
+            await ctx.telegraph(home, EARSHOT, BEAT * BEATS_IN_BAR, { slice });
+            if (isThere(voice)) ctx.explode(home, EARSHOT, ctx.values.damage, { slice });
+        };
+        await ctx.waitForBeat(BEATS_IN_BAR);
+        for (const voice of composeCall(() => ctx.random())) {
+            if (isThere(voice)) void answer(voice);
+            await ctx.wait(BEAT);
+        }
+    },
+});

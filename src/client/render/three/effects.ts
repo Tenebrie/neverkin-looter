@@ -83,6 +83,8 @@ import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
+import { createBlare } from './effects/blareEffect.ts';
+import { createGeyser } from './effects/geyserEffect.ts';
 import { createAirburst } from './effects/airburstEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
@@ -212,6 +214,8 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         death: createDeath(stage),
         slam: createSlam(stage, looks),
         airburst: createAirburst(stage, looks),
+        geyser: createGeyser(stage),
+        blare: createBlare(stage),
         strewn: createStrewn(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),

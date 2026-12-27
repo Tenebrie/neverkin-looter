@@ -236,7 +236,6 @@ export const wetfield = {
         },
         { name: 'Tea window', columns: 4, rows: 1, piece: { prop: 'teaWindow', fills: 'block' } },
     ],
-    // It has no boss yet, so one only gets here by asking.
     monsters: [
         [
             { kind: 'browser', role: 'melee', standsAmong: FIGURES },
@@ -248,4 +247,10 @@ export const wetfield = {
         [],
         [{ kind: 'floorModel', role: 'melee' }],
     ],
+    boss: 'fountainDiva',
+    // She would get faster than her song.
+    bossNever: ['frenzied'],
+    victory: 'The show is over, and somebody claps',
+    // Until she looks and sounds as she should.
+    opens: 'whenAsked',
 } as const satisfies PlaceDef;

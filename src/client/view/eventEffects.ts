@@ -240,7 +240,7 @@ function describeExplosion(
     event: EventOf<'explosion'>,
     actors: ActorsById,
 ): NewEffect[] {
-    const { source, skill, kind, variant, damageType, item, vfx, position, radius } = event;
+    const { source, skill, kind, variant, damageType, item, vfx, position, radius, slice } = event;
     const typeDef = damageType && content.damageTypes?.[damageType];
     // What a damage type or an item sets off looks like them, and the rest like their skill.
     const dress = damageType && getTypeDress(content, damageType, kind);
@@ -256,7 +256,7 @@ function describeExplosion(
     if (!explosion) return [];
     // A shatter is sized by what breaks, so that its ring covers what it hits.
     const size = explosion === 'shatter' ? radius / SHATTER_REACH : radius;
-    return [{ style: explosion, theme, position, radius: size, ...(look && { look }) }];
+    return [{ style: explosion, theme, position, radius: size, ...slice, ...(look && { look }) }];
 }
 
 function describeDeath(

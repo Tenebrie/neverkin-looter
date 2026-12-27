@@ -15,7 +15,7 @@ export { turnBy } from './rectangles.ts';
 export { joinSentences } from './sentences.ts';
 export { createRng, getNextFloat, getRandomInt } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
-export { BEAT, BEATS_IN_BAR } from './beat.ts';
+export { BEAT, BEATS_IN_BAR, TICKS_PER_BEAT } from './beat.ts';
 export { COMPOSURE } from './composure.ts';
 export { MELEE_REACH } from './thorns.ts';
 export { FLAT_STATS } from './stats.ts';

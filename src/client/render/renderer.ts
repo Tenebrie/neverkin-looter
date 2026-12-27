@@ -225,6 +225,10 @@ export const EFFECT_SECONDS = {
     slam: 2.1,
     /** Something that goes off in the air, all around. */
     airburst: 2.1,
+    /** Water that shoots up out of the ground. */
+    geyser: 1.8,
+    /** Sound that rolls out across its arc. */
+    blare: 1,
     /** Bags that fly to the edge of its radius, and lie there for a moment. */
     strewn: 1.5,
     /** Thorny roots that burst out of the ground, and wither. */

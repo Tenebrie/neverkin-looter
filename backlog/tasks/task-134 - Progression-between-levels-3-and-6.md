@@ -29,5 +29,5 @@ From the playtester of 2026-12-26, a Hexdealer who reached level 5, and the user
 - The boss took the playtester 53, 45, 26, 36 and 10 s in rifts 1 to 5. It took the user 67 s in rift 2 and 88 s in rift 3, at 22 and 18 damage per second.
 - The witch begins with a melee attack. The Sentinel's first spender scales with spell power only (16-19-19).
 
-The user (2026-12-27): "Levels 4 and 5 can unlock other skills." In `dev`: Natural Nuisance and Nature Reserve for the Sentinel, 52 Pickup and The Devil for the Hexdealer. Left: new bases before rift 6.
+The user (2026-12-27): "Levels 4 and 5 can unlock other skills." In `dev`: Natural Nuisance and Nature Reserve for the Sentinel, 52 Pickup and The Devil for the Hexdealer. The bases starting at 6 are intended (the user, 2026-12-27), and TASK-158 smooths that step.
 <!-- SECTION:DESCRIPTION:END -->

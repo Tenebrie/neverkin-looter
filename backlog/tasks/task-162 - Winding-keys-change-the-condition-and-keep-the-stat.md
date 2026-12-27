@@ -1,10 +1,10 @@
 ---
 id: TASK-162
 title: 'Winding keys change the condition and keep the stat'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-27T15:30:00Z'
-updated_date: '2026-12-27T15:44:00Z'
+updated_date: '2026-12-27T15:58:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T15:44:00Z'
     status: Acceptance
+  - at: '2026-12-27T15:58:00Z'
+    status: Done
 ---
 
 ## Description
@@ -28,7 +30,7 @@ Might against enemies with a status, and some don't.
 Agreed and built on the branch `affix-slots`: each stat is a family, and every slot has conditions of one theme, see `docs/affixes.md`. Belts have
 recovery and the class's resource. Damage and survival stay within a few percent at most levels.
 
-For the user to judge: the names of the new affixes, of the Harvest on belts only, and Vampiric, which stayed on weapons, gloves and hats.
+The user accepted all of it (2026-12-27). Vampiric stays on weapons, gloves and hats. It is in `dev`.
 
 From report 16-43-48 of 2026-12-26.
 <!-- SECTION:DESCRIPTION:END -->

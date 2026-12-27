@@ -24,7 +24,7 @@ use the weapon itself, with a melee and a ranged variation. "The hexdealer gun c
 
 What there is, counted on 2026-12-27:
 
-- **Sentinel:** Aerial Slam (builder) and Guardian's Fury (spender). An offense skill is missing.
+- **Warden** (once Sentinel): Aerial Slam (builder) and Guardian's Fury (spender). An offense skill is missing.
 - **Hexdealer:** none. Fabulous Draw only moves with the weapon. All three are missing.
 - **Dancer:** none. Ribbon Lash only moves with the weapon, and so do Chassé and Fan Dance on the branch `dancer`. All three are missing.
 

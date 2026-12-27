@@ -1,6 +1,6 @@
 ---
 id: TASK-100
-title: 'Sentinel’s healing kit, with Blooming'
+title: 'Warden’s healing kit, with Blooming'
 status: Ideas
 assignee: []
 created_date: '2026-12-24T05:10:00Z'

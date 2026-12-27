@@ -1,10 +1,10 @@
 ---
 id: TASK-158
 title: 'Higher item levels by chance'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-27T04:37:00Z'
-updated_date: '2026-12-27T05:48:00Z'
+updated_date: '2026-12-27T20:21:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T05:48:00Z'
     status: Acceptance
+  - at: '2026-12-27T20:21:00Z'
+    status: Done
 ---
 
 ## Description

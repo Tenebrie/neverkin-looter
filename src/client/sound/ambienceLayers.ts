@@ -30,12 +30,13 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
     harbourTown: [
         { sound: 'ambience-lakeDock', loudness: -16 },
         {
-            ...{ sound: 'ambience-waterRipple', loudness: -13 },
-            grows: { with: 'water', quieter: 24 },
+            // At an edge the water is 60% as loud as it first was, and 20% away from it, as the user asked.
+            ...{ sound: 'ambience-waterRipple', loudness: -17.4 },
+            grows: { with: 'water', quieter: 7 },
         },
         // Against the hulls, only right at an edge.
-        { sound: 'ambience-waterHull', loudness: -14, grows: { with: 'water', quieter: 45 } },
-        { sound: 'ambience-crickets', loudness: -24, grows: { with: 'inland', quieter: 14 } },
+        { sound: 'ambience-waterHull', loudness: -18.4, grows: { with: 'water', quieter: 24 } },
+        { sound: 'ambience-crickets', loudness: -29, grows: { with: 'inland', quieter: 9 } },
     ],
     sunkenHarbour: [
         { sound: 'ambience-caveRumble', loudness: -13, grows: { with: 'depth', quieter: 8 } },

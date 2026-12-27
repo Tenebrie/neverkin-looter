@@ -103,7 +103,15 @@ const PALM = { x: 0.34, y: 0.28, z: -0.27 };
 
 /** What she tips around in the air, ahead of the middle of `body`, and from how high up. */
 const MIDDLE = -0.1;
-const LEVEL_AT = 0.2;
+const LEVEL_AT = 0.65;
+/** How high up all of her hooves are off the ground, in metres before `SIZE`. */
+const OFF_AT = 0.1;
+/** The part of her stride at which she comes down, just before her front hooves do. */
+const LANDS_AT = 0.46;
+/** How her front legs are bent in a leap: as she goes up, and as she comes down. She turns from one to the other as her front does. */
+const FOLDED = { ahead: 0.85, knee: 1.9 };
+const REACHING = { ahead: 0.5, knee: 0.15 };
+const REACHES = { from: -0.14, to: 0.2 };
 /** Further than this from where she stands, as she gathers herself or flies, in metres, her stride no longer bounces her. */
 const LEAPS_AT = 0.07;
 /** How soon it stops to and begins again, per second. */
@@ -472,6 +480,8 @@ export const createDryadOf =
             winded: 0,
             /** How much her stride moves the rest of her, from 0 in the air to 1. */
             bounces: 1,
+            /** Whether she has been off the ground in the leap that goes on. */
+            hasFlown: false,
             breath: 0,
         };
         return {
@@ -544,6 +554,13 @@ export const createDryadOf =
                 motion.bounces +=
                     (Number(!isLeaping) - motion.bounces) * (1 - Math.exp(-step * CALMS));
                 const onGround = motion.bounces;
+                const isFlying = stance.rise > OFF_AT;
+                if (isFlying) motion.hasFlown = true;
+                else if (!isLeaping) motion.hasFlown = false;
+                /** She pushes off from hooves that stand still, rather than running on. */
+                const isPushing = isLeaping && !motion.hasFlown;
+                // Her front hooves are the next to land, and from there she runs on.
+                if (isFlying) stride = LANDS_AT;
                 const motionOfBody = moveBody(stride, pace, run);
                 bendTo(motionOfBody.bend * onGround * (cloths.length > 0 ? BEND_UNDER_CLOTH : 1));
                 const rear = getRearing(stance);
@@ -628,8 +645,11 @@ export const createDryadOf =
                         const along = gait.along / Math.max(0.01, pace);
                         strides.x = spot.x + ahead * along;
                         strides.z = spot.z + aside * along;
-                        strides.lift = gait.lift;
-                        strides.swing = gait.swing;
+                        strides.lift = isPushing ? 0 : gait.lift;
+                        strides.swing = isPushing ? undefined : gait.swing;
+                        if (isPushing) [strides.x, strides.z] = [spot.x, spot.z];
+                        // They come along through the air, and begin where they are once she is down.
+                        if (isFlying) striding.release(index);
                         const {
                             x: toX,
                             z: toZ,
@@ -637,7 +657,7 @@ export const createDryadOf =
                         } = striding.update(...([index, strides, at, stand, step] as const));
                         runningTo.set(toX, lift, toZ).multiplyScalar(SIZE).applyMatrix4(fromGround);
                         lifted = lift;
-                        hoof.lerp(runningTo, isPlanted ? 0 : 1 - ramp(stance.rise, 0, 0.1));
+                        hoof.lerp(runningTo, isPlanted ? 0 : 1 - ramp(stance.rise, 0, OFF_AT));
                     }
                     // However suddenly she starts, stops or turns around.
                     const furthest = (HOOF_SPEED.least + HOOF_SPEED.perSpeed * speed) * step;
@@ -656,6 +676,12 @@ export const createDryadOf =
                         Object.assign(other, { aside: 0, ahead: rear * 2.4 * higher });
                         other.knee = rear * 3.2 * higher;
                         mixBends(bent, other, rearing);
+                        // In the air they are folded under her on the way up, and reach for the ground after that.
+                        const reaching = 1 - ramp(rear, REACHES.from, REACHES.to);
+                        other.ahead = FOLDED.ahead + (REACHING.ahead - FOLDED.ahead) * reaching;
+                        other.knee =
+                            (FOLDED.knee + (REACHING.knee - FOLDED.knee) * reaching) * higher;
+                        mixBends(bent, other, ramp(stance.rise, OFF_AT, 0.45));
                         // Straight out from the shoulder, while the other one stays tucked in.
                         const pawing = Math.max(0, stance.paw * Math.sign(leg.z)) * rearing;
                         Object.assign(other, { aside: 0, ahead: PAW.ahead, knee: PAW.knee });

@@ -39,7 +39,7 @@ export async function drawMove({ body, weapon, offWeapon, parts, moments, lasts,
                 isLast,
             }));
         const made = [];
-        let progress = part.from ?? -1;
+        let progress = part.from ?? (lasts.windup > 0 ? -1 : 0);
         while (progress < (part.to ?? 1)) {
             made.push({
                 pose: { name: part.move, progress },
@@ -60,7 +60,10 @@ export async function drawMove({ body, weapon, offWeapon, parts, moments, lasts,
         if (moment > 1) return frames.length + Math.round((moment - 1) / STEP);
         const isPast = all.map(
             ({ pose, isLast }) =>
-                isLast && pose && pose.progress > moment - STEP / lasts.windup / 2,
+                isLast &&
+                pose &&
+                pose.progress >
+                    moment - STEP / (moment > 0 ? lasts.recovery : lasts.windup || STEP) / 2,
         );
         return isPast.includes(true) ? isPast.indexOf(true) : frames.length - 1;
     });

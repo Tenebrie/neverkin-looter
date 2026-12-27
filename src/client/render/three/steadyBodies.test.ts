@@ -57,15 +57,15 @@ it.each(['dryad', 'witch', 'dancer'] as const)(
 );
 
 it.each([0, 7])('leaps up once and is caught softly, from %s m/s', (speed) => {
-    const lasts = { windup: 0, recovery: 0.42 };
-    const rises = listRises('dryad', { from: 1, to: 1.5 }, (time) => {
+    const lasts = { windup: 0, recovery: 0.54 };
+    const rises = listRises('dryad', { from: 1, to: 1.6 }, (time) => {
         const progress = (time - 1) / lasts.recovery;
         if (progress < 0 || progress >= 1) return { speed };
-        return { speed: 6 / lasts.recovery, pose: { name: 'leap', progress, lasts } };
+        return { speed: 7.2 / lasts.recovery, pose: { name: 'leap', progress, lasts } };
     });
-    // Down to gather herself, up, and down again, whatever is slower than a walk.
+    // Up and down again, whatever is slower than a walk.
     const ways = rises.filter((rise) => Math.abs(rise) > 2).map(Math.sign);
     const changes = ways.filter((way, index) => index === 0 || way !== ways[index - 1]);
-    expect(changes).toEqual([-1, 1, -1]);
-    expect(Math.min(...rises)).toBeGreaterThan(-16);
+    expect(changes).toEqual([1, -1]);
+    expect(Math.min(...rises)).toBeGreaterThan(-12);
 });

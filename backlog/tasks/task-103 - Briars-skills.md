@@ -1,10 +1,10 @@
 ---
 id: TASK-103
 title: 'Briar’s skills'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-24T16:57:00Z'
-updated_date: '2026-12-26T00:26:00Z'
+updated_date: '2026-12-27T20:21:00Z'
 labels: []
 milestone: m-1
 dependencies:
@@ -19,6 +19,8 @@ workflow_history:
     status: Acceptance
   - at: '2026-12-25T15:55:00Z'
     status: In Progress
+  - at: '2026-12-27T20:21:00Z'
+    status: Done
 ---
 
 ## Description

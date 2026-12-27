@@ -1,10 +1,10 @@
 ---
 id: TASK-134
 title: 'Progression between levels 3 and 6'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-27T05:55:00Z'
+updated_date: '2026-12-27T20:21:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -18,6 +18,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T05:55:00Z'
     status: Acceptance
+  - at: '2026-12-27T20:21:00Z'
+    status: Done
 ---
 
 ## Description

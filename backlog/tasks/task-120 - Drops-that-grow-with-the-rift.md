@@ -1,10 +1,10 @@
 ---
 id: TASK-120
 title: 'Drops that grow with the rift'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T23:17:00Z'
-updated_date: '2026-12-25T23:17:00Z'
+updated_date: '2026-12-27T20:21:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58120
 workflow_history:
   - at: '2026-12-25T23:17:00Z'
     status: Acceptance
+  - at: '2026-12-27T20:21:00Z'
+    status: Done
 ---
 
 ## Description

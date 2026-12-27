@@ -12,6 +12,8 @@ export const MOVE_SHEET_USAGE =
 
 /** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
 const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
+/** The same for one that takes effect at once, so that all of it comes after its start. */
+const AT_ONCE = [0, 0.11, 0.22, 0.38, 0.55, 0.75, 0.94, 1.12];
 /** The same for a transition, as a part of the time that the move takes. */
 const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
 
@@ -64,7 +66,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
     const moves = positionals.flatMap(split);
     if (moves.length === 0) throw new Error(MOVE_SHEET_USAGE);
     const [windup = NaN, recovery = NaN] = split(values.lasts).map(Number);
-    if (!(windup > 0 && recovery > 0)) throw new Error(`Not two times: ${values.lasts}`);
+    if (!(windup >= 0 && recovery > 0)) throw new Error(`Not two times: ${values.lasts}`);
     const { from, running: isRunning } = values;
     // Another commit may have had others.
     if (!values.commit) {
@@ -87,7 +89,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                     ...(main && { weapon: main }),
                     ...(off && { offWeapon: off }),
                     parts: [...getStart(from, isRunning), { move, isRunning }],
-                    moments: from ? TRANSITION : MOMENTS,
+                    moments: from ? TRANSITION : windup === 0 ? AT_ONCE : MOMENTS,
                     lasts: { windup, recovery },
                     isTransition: from !== undefined,
                 };

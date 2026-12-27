@@ -1,10 +1,10 @@
 ---
 id: TASK-44
 title: Move power from the classes into item bases
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-22T12:18:46Z'
-updated_date: '2026-12-27T05:55:00Z'
+updated_date: '2026-12-27T20:21:00Z'
 field_updated_at:
   content: '2026-12-23T12:06:54.669Z'
 labels:
@@ -18,6 +18,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T05:55:00Z'
     status: Acceptance
+  - at: '2026-12-27T20:21:00Z'
+    status: Done
 ---
 
 ## Description

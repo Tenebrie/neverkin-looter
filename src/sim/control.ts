@@ -63,16 +63,21 @@ function updateSpin(content: Content, actor: Actor, before: number): void {
     giveBuff(content, actor, dizzyFrom, actor.id);
 }
 
-/** The part of a leap in which they gather themselves, and how fast they are as it begins, next to the rest. */
-const GATHERS = { until: 0.18, from: 0.35 };
+/**
+ * The part of a leap in which they gather themselves, hardly moving, and by when they have pushed off. How fast
+ * they are as they gather, next to the rest of it.
+ */
+const GATHERS = { until: 0.11, off: 0.22, speed: 0.15 };
 
-/** How much of a leap is behind them, by how much of its time is: faster and faster, and then evenly. */
+/** How much of a leap is behind them, by how much of its time is: gathering, pushing off, and then evenly. */
 const getLeapt = (part: number): number => {
-    const { until, from } = GATHERS;
-    const reached = Math.min(1, part);
-    const gathered = Math.min(until, reached);
-    const speedingUp = gathered * (from + ((1 - from) * gathered) / (2 * until));
-    return (speedingUp + reached - gathered) / (1 - (until * (1 - from)) / 2);
+    const { until, off, speed } = GATHERS;
+    const goFor = (time: number) => {
+        const pushing = Math.min(off - until, Math.max(0, time - until));
+        const pushed = pushing * (speed + ((1 - speed) * pushing) / (2 * (off - until)));
+        return Math.min(until, time) * speed + pushed + Math.max(0, time - off);
+    };
+    return goFor(Math.min(1, part)) / goFor(1);
 };
 
 /** Settles where a leap that has just begun comes down. */

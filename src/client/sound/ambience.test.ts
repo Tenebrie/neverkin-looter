@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createAmbience, createWaterFinder, getDepth } from './ambience.ts';
-import { mixAmbience } from './ambienceLayers.ts';
+import { AMBIENCE_LAYERS, mixAmbience } from './ambienceLayers.ts';
 
 const deck = { position: { x: 0, y: 0 }, width: 30, depth: 30, surface: 'wood' } as const;
 const room = { width: 60, height: 60, decks: [deck] };
@@ -17,7 +17,8 @@ it('hears more water the closer it is, from far away and without a jump', () => 
     for (const [index, water] of way.entries()) {
         const before = way[index - 1] ?? water;
         expect(water).toBeGreaterThanOrEqual(before - 0.001);
-        expect(water - before).toBeLessThan(0.05);
+        // Of the 7 dB that the ripples have in town, this is less than anyone hears.
+        expect(water - before).toBeLessThan(0.09);
     }
     expect(createWaterFinder({ width: 9, height: 9 })({ x: 0, y: 0 })).toBe(0);
 });
@@ -60,4 +61,18 @@ it('changes with the place, and is silent where nothing says otherwise', () => {
     expect(loops).not.toContain('ambience-waterRipple');
     ambience.update({ ...rift, tileset: 'quiet' }, { x: 1010, y: 1005 }, 4);
     expect(loops).toEqual([]);
+});
+
+it('has quieter water in town than at first: 60% of it at an edge, and 20% away from it', () => {
+    const measure = (water: number) => {
+        const mix = mixAmbience(
+            AMBIENCE_LAYERS.harbourTown,
+            { water, inland: 1 - water, depth: 0 },
+            0,
+        );
+        return Math.hypot(mix.get('ambience-waterRipple') ?? 0, mix.get('ambience-waterHull') ?? 0);
+    };
+    const first = Math.hypot(10 ** (-13 / 20), 10 ** (-14 / 20));
+    expect(measure(1) / first).toBeCloseTo(0.6, 1);
+    expect(measure(0) / first).toBeCloseTo(0.2, 1);
 });

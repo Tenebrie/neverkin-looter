@@ -366,6 +366,15 @@ const OTHER_CUES = defineCues({
         candidates: ['portal-deepVanish', 'portal-slowDeep'],
         ...{ loudness: -2, pitch: 0.5, variation: 0, voices: 2 },
     },
+    /** A rift opens in its gate. A stand-in, as is the next. */
+    riftOpen: {
+        candidates: ['portal-slowDeep'],
+        ...{ loudness: 0, pitch: 2, variation: 0, voices: 1 },
+    },
+    riftClose: {
+        candidates: ['portal-deepVanish'],
+        ...{ loudness: -2, pitch: 2, variation: 0, voices: 1 },
+    },
     levelUp: {
         candidates: ['levelUp-frogChoir'],
         ...{ loudness: 0, pitch: 0, variation: 0, voices: 1 },

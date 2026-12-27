@@ -39,7 +39,7 @@ describe('parseMoveSheetArgs', () => {
         expect(() => parseMoveSheetArgs(['slosh'])).toThrow('There is no move slosh');
         expect(() => parseMoveSheetArgs(['slash', '--weapons', 'wand'])).toThrow('no weapon wand');
         expect(() => parseMoveSheetArgs(['slash', '--from', 'slash:3'])).toThrow('Not a moment');
-        expect(() => parseMoveSheetArgs(['slash', '--lasts', '0,1'])).toThrow('Not two times');
+        expect(() => parseMoveSheetArgs(['slash', '--lasts', '1,0'])).toThrow('Not two times');
         // Another commit may have had others.
         expect(parseMoveSheetArgs(['slosh', '--commit', 'main']).commit).toBe('main');
     });

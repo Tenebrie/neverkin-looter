@@ -6,8 +6,8 @@ import type { Vec2 } from '../../sim/world.ts';
 import type { Surroundings } from './ambienceLayers.ts';
 import { AMBIENCE_LAYERS, mixAmbience } from './ambienceLayers.ts';
 
-/** Water is heard from this far away, in world units, which is more than half of the screen. */
-const EARSHOT = 18;
+/** Water is heard from this far away, in world units. The middle of town is about as far from it. */
+const EARSHOT = 10;
 /** It is looked for in this many directions, and what the closest of them find counts. */
 const DIRECTIONS = 16;
 const CLOSEST = 5;

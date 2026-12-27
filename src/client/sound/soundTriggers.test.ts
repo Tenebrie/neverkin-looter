@@ -283,6 +283,28 @@ it('hears levels and travels', () => {
     expect(hearEvents(...events)).toEqual(['levelUp own', 'portal friend', 'portal own']);
 });
 
+it('hears a rift open and close, but not one that was open already', () => {
+    const portal = { kind: 'portal', position: { x: 5, y: 0 } };
+    const heardCues: string[] = [];
+    const gated = createSoundTriggers(
+        { ...content, rift: { portal } } as unknown as Content,
+        (cue, importance, { x }) => heardCues.push(`${cue} ${importance} ${x}`),
+        cues,
+    );
+    const nothing = { events: [], drops: [], items: [], riftsClosed: 0, time: 0 };
+    const show = (rift: unknown) =>
+        gated.update({
+            ...{ ...nothing, actors: world.actors, self: self.id },
+            rift: rift as HeardFrame['rift'],
+        });
+    const rift = { dungeon: { origin: { x: 900, y: 900 }, cell: 1, rows: [] } };
+    for (const one of [rift, rift, null, null, rift]) show(one);
+    expect(heardCues.filter((cue) => cue.startsWith('rift'))).toEqual([
+        'riftClose friend 5',
+        'riftOpen friend 5',
+    ]);
+});
+
 describe('warnings', () => {
     const telegraph = (kind: string, x: number, seconds = 1): SimEvent => ({
         ...{ type: 'telegraph', source: 9, kind, ability: 1, position: { x, y: 0 } },

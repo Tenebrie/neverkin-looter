@@ -64,20 +64,33 @@ const FLIGHT: readonly Moment[] = [
 ];
 
 /**
- * The same on four legs, which are long enough to push for a while and to catch her softly: down as she gathers
- * herself, up and over in one arc, and down into her legs again. She is where she stands at 0.
+ * The same on four legs. They push for a while, nothing holds her in between, and they catch her again:
+ * `legs` is the part of it for either. In between she is as high as `high`, and in bent legs at both ends.
  */
-const BOUND = { from: 0.14, to: 0.93, deep: 0.1, high: 0.92, parts: 10 };
+const BOUND = { from: 0.11, to: 0.94, legs: 0.2, deep: 0.17, caught: 0.12, high: 0.68, parts: 14 };
+
+/** How high she is, from 0 to 1, when `part` of it is over. */
+function getBoundHeight(part: number): number {
+    const { legs } = BOUND;
+    const early = Math.min(part, 1 - part);
+    // As fast as it gets at the end of the push, and then slower and slower until the middle.
+    const pushed = Math.min(early, legs) ** 2 / (2 * legs);
+    const flying = Math.max(0, early - legs);
+    const risen = pushed + flying - flying ** 2 / (1 - 2 * legs);
+    return risen / (legs / 2 + (1 - 2 * legs) / 4);
+}
+
 const FLIGHT_ON_FOUR: readonly Moment[] = [
     { at: 0, rise: 0 },
     ...Array.from({ length: BOUND.parts + 1 }, (_, index) => {
         const part = index / BOUND.parts;
+        const low = part < 0.5 ? BOUND.deep : BOUND.caught;
         return {
             at: BOUND.from + (BOUND.to - BOUND.from) * part,
-            rise: (BOUND.high + BOUND.deep) * Math.sin(part * Math.PI) ** 2 - BOUND.deep,
+            rise: (BOUND.high + low) * getBoundHeight(part) - low,
         };
     }),
-    { at: 1, rise: -BOUND.deep * 0.8 },
+    { at: 1, rise: -BOUND.caught * 0.8 },
 ];
 
 /**
@@ -87,21 +100,22 @@ const FLIGHT_ON_FOUR: readonly Moment[] = [
 export const leap: FreeMove = {
     onFourLegs: [
         ...FLIGHT_ON_FOUR,
-        // Her arms come back as she gathers herself, and are carried up, out and down again by the rest of her.
-        { at: 0, hand: [0.06, 0.16, 0.36], other: [0.06, 0.16, -0.36], lean: 0.1 },
-        { at: 0.16, hand: [0, 0.14, 0.38], other: [0, 0.14, -0.38], lean: 0.24 },
-        { at: 0.38, hand: [0.26, 0.4, 0.38], other: [0.3, 0.42, -0.38], lean: 0.2 },
-        { at: 0.62, hand: [0.18, 0.46, 0.44], other: [0.2, 0.48, -0.44], lean: 0.06 },
-        { at: 0.84, hand: [0.08, 0.34, 0.44], other: [0.1, 0.34, -0.44], lean: 0 },
+        // She sits back into her haunches with her front up, and is thrown ahead by them.
+        { at: 0, hand: [0.1, 0.18, 0.36], other: [0.1, 0.18, -0.36], lean: 0 },
+        { at: 0.11, hand: [0.04, 0.2, 0.38], other: [0.04, 0.2, -0.38], lean: 0.12 },
+        { at: 0.26, hand: [0.16, 0.26, 0.38], other: [0.18, 0.28, -0.38], lean: 0.3 },
+        { at: 0.52, hand: [0.18, 0.34, 0.42], other: [0.2, 0.36, -0.42], lean: 0.14 },
+        { at: 0.8, hand: [0.1, 0.28, 0.42], other: [0.12, 0.28, -0.42], lean: -0.02 },
         { at: 1, hand: [0.12, 0.2, 0.38], other: [0.12, 0.2, -0.38], lean: 0.12 },
         ...[
             { at: 0, rear: 0, legs: 1, raise: 0, knee: 0, flare: 0 },
-            { at: 0.12, rear: -0.03 },
-            { at: 0.34, rear: 0.3, raise: -0.35, knee: 0.1, flare: 0.1 },
-            { at: 0.56, rear: 0.02, raise: -0.6, knee: 0.55, flare: 0.35 },
-            { at: 0.76, rear: -0.2, raise: -0.6, knee: 0.7, flare: 0.45 },
-            { at: 0.9, rear: -0.05, raise: -0.15, knee: 0.4, flare: 0.3 },
-            { at: 0.96, rear: 0 },
+            { at: 0.11, rear: 0.3 },
+            { at: 0.2, rear: 0.34, raise: 0, knee: 0.1 },
+            { at: 0.34, rear: 0.22, raise: -0.6, knee: 0.05, flare: 0.1 },
+            { at: 0.52, rear: 0.02, raise: -0.5, knee: 0.5, flare: 0.3 },
+            { at: 0.74, rear: -0.14, raise: -0.05, knee: 0.9, flare: 0.4 },
+            { at: 0.9, rear: -0.06, raise: 0.3, knee: 0.7, flare: 0.25 },
+            { at: 0.97, rear: 0 },
             { at: 1, rear: 0, raise: 0, knee: 0, legs: 0.8 },
         ],
     ],

@@ -137,6 +137,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** When falls were last listened for, in ticks. */
     let heardUpTo = Infinity;
 
+    /** Whether a rift was open when last seen. Unknown at first, so that one that is open already is not heard. */
+    let wasOpen: boolean | undefined;
+
     /** Who has been heard to swing for the skill that they are about to use. */
     const swung = new Set<number>();
     /** How many swings of a flurry have been heard, by who is at it. */
@@ -408,6 +411,16 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         }
     };
 
+    /** A rift opens and closes in its gate, wherever we are. */
+    const hearGate = (isOpen: boolean) => {
+        const gate = content.rift?.portal.position;
+        if (gate && wasOpen !== undefined && isOpen !== wasOpen)
+            onCue(isOpen ? 'riftOpen' : 'riftClose', 'friend', gate, {
+                note: isOpen ? -3 : -5,
+            });
+        wasOpen = isOpen;
+    };
+
     /** What was knocked over breaks as it hits the ground. */
     const hearFalls = (toppled: readonly ToppledView[], time: number) => {
         for (const { since, lands, position } of toppled) {
@@ -446,6 +459,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
                 for (const id of windups.keys()) if (!find(id)) windups.delete(id);
             hearLanding(drops, items, self);
             hearFalls(frame.toppled ?? [], time);
+            hearGate(rift !== null);
             before = actors;
         },
     };

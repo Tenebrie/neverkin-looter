@@ -263,7 +263,7 @@ export const EFFECT_SECONDS = {
     /** Many hits at once, for as long as it is shown. */
     boxing: 0,
     /** Its first part follows whoever leaps, and the rest is their landing. */
-    leap: 0.6,
+    leap: 0.72,
     /** A ribbon between `origin` and `position`, whose height is `height`. */
     ribbon: 0,
     /** An empty suit, dancing. */

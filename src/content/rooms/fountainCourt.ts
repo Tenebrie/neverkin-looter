@@ -22,7 +22,7 @@ export const fountainCourt = defineRoom({
         '#########++#########',
     ],
     pieces: {
-        F: { prop: 'dryFountain', fills: 'block', ground: 'water' },
+        F: { prop: 'dryFountain', fills: 'block', turn: 0, ground: 'water' },
         R: { prop: 'grateRound', fills: 'spot' },
         S: { prop: 'grateStar', fills: 'spot' },
     },

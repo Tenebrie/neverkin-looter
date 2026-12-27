@@ -189,6 +189,8 @@ export const wetfield = {
                     piece: { prop: `mannequin${pose}`, fills: 'spot', turn: 'end' },
                 }) as const,
         ),
+        { name: 'Grate, round', columns: 1, rows: 1, piece: { prop: 'grateRound', fills: 'spot' } },
+        { name: 'Grate, star', columns: 1, rows: 1, piece: { prop: 'grateStar', fills: 'spot' } },
         { name: 'Planter', columns: 1, rows: 1, piece: { prop: 'planter', fills: 'cell' } },
         {
             name: 'Clothes rack',
@@ -218,6 +220,7 @@ export const wetfield = {
                 ['Narrow stairs into the water', 'escalatorNarrow', 1, 2, 0],
                 ['Moonlight', 'moonlight', 2, 1, 0],
                 ['Palm, upside down', 'upsideDownPalm', 1, 1, 0],
+                ['Fountain', 'dryFountain', 5, 3, 0],
             ] as const
         ).map(
             ([name, prop, columns, rows, turn]) =>

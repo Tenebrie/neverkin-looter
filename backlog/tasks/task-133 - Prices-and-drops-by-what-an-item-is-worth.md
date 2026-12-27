@@ -1,10 +1,10 @@
 ---
 id: TASK-133
 title: 'Prices and drops by what an item is worth'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-27T02:31:00Z'
+updated_date: '2026-12-27T02:47:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T02:31:00Z'
     status: In Progress
+  - at: '2026-12-27T02:47:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -36,4 +38,6 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 Prices and the value that rares drop are one feature, for the user and the lead developer to design together (the user, 2026-12-26). Shops that have something for every slot or kind of weapon come before it, on their own.
 
 Designed on 2026-12-27, being built on the branch `prices-and-drops`. The user: "make the item prices more varied without being random". Every affix multiplies what an item is worth, by its tier first and its roll second. Rares, side chests and bosses have an amount of worth to drop, which items and mementos fill.
+
+Built on `prices-and-drops`, for the user to try. A rare of level 1 costs 67 to 210 in a shop, mostly about 113, where all cost 160. The boss still gives one item, and drops about a third less worth in rifts 1, 4 and 5. Left before it goes into `dev`: `npm run numbers` and `npm run collection:pace`. Open: lower markups in shops, 3 instead of 4 and 6 instead of 8.
 <!-- SECTION:DESCRIPTION:END -->

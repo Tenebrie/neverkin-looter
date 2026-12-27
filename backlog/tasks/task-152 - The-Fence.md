@@ -4,7 +4,7 @@ title: 'The Fence, a unique that sells stolen goods'
 status: Acceptance
 assignee: []
 created_date: '2026-12-26T23:16:00Z'
-updated_date: '2026-12-26T23:51:00Z'
+updated_date: '2026-12-27T02:47:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -36,3 +36,5 @@ be had for free, and there is a choice between scrap now and a better price in t
 
 Built on the branch `the-fence`, where the user can try it. It asks before it takes a unique, and nothing else. Left before it goes
 into `dev`: the user's choice of flavour line, its picture, `npm run numbers` and `npm run collection:pace`.
+
+Changed after the user tried it (2026-12-27): it buys whatever is dropped on it, weapons too, and also from inside the bag, where it pays but gives no stacks. A right click on a weapon swaps it. The user: "The model is absolute art." Its picture is drawn once the graphics card is free.

@@ -58,8 +58,8 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
 export const HUMS: Readonly<
     Record<Hum, { sound: AmbienceLayer['sound']; loudness: number; near: number; reach: number }>
 > = {
-    fire: { sound: 'ambience-fireplace', loudness: -9, near: 2, reach: 12 },
-    soup: { sound: 'ambience-boilingSoup', loudness: -8, near: 3.5, reach: 11 },
+    fire: { sound: 'ambience-fireplace', loudness: -9.9, near: 2, reach: 12 },
+    soup: { sound: 'ambience-boilingSoup', loudness: -9.9, near: 3.5, reach: 11 },
     machine: { sound: 'ambience-machineHum', loudness: -9, near: 4, reach: 15 },
 };
 

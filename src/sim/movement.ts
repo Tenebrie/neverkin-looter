@@ -144,6 +144,27 @@ export function flyActor(actor: Actor, by: Vec2): void {
     actor.velocity = { x: by.x / SECONDS_PER_TICK, y: by.y / SECONDS_PER_TICK };
 }
 
+/** How long someone who has landed may take to run out their speed, in ticks. */
+export const RUN_OUT_TICKS = 40;
+/** How much of its speed is lost each second, as a multiple of it, and the least, in world units per second. */
+const RUN_OUT = { share: 7, least: 14 };
+
+/** How hard someone brakes who has landed: softer the slower they already are, so that they come to rest. */
+export const getRunOutBraking = ({ velocity: { x, y } }: Pick<Actor, 'velocity'>): number =>
+    Math.max(RUN_OUT.least, Math.hypot(x, y) * RUN_OUT.share);
+
+/** One more tick of it. False once it is over, also as soon as they want to go elsewhere. */
+export function runOut(actor: Actor, move: Vec2 | undefined): boolean {
+    const left = (actor.runOut ?? 0) - 1;
+    const { x, y } = actor.velocity;
+    const isMoving = move !== undefined && (move.x !== 0 || move.y !== 0);
+    // More than about 60 degrees aside.
+    const goesElsewhere =
+        isMoving && move.x * x + move.y * y < 0.5 * Math.hypot(move.x, move.y) * Math.hypot(x, y);
+    actor.runOut = left;
+    return left > 0 && !goesElsewhere;
+}
+
 /** Moves one actor by one tick of being dragged. It stops where the drag ends, without sliding on. */
 export function dragActor(
     actor: Actor,

@@ -1,8 +1,8 @@
 import { defineBodyDodge, toRadians } from '../defineSkill.ts';
 
-const SECONDS = 0.54;
+const SECONDS = 0.5;
 const EVADE_SECONDS = 0.24;
-const DISTANCE = 7.2;
+const DISTANCE = 6.6;
 
 /** A dodge for someone with four legs. Longer than a roll, over anything low, and nobody steers in the air. */
 export const leap = defineBodyDodge({

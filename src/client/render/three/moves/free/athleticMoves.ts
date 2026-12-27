@@ -67,7 +67,7 @@ const FLIGHT: readonly Moment[] = [
  * The same on four legs. They push for a while, nothing holds her in between, and they catch her again:
  * `legs` is the part of it for either. In between she is as high as `high`, and in bent legs at both ends.
  */
-const BOUND = { from: 0.11, to: 0.94, legs: 0.2, deep: 0.17, caught: 0.12, high: 0.68, parts: 14 };
+const BOUND = { from: 0.05, to: 0.94, legs: 0.2, deep: 0.17, caught: 0.12, high: 0.68, parts: 14 };
 
 /** How high she is, from 0 to 1, when `part` of it is over. */
 function getBoundHeight(part: number): number {
@@ -102,16 +102,16 @@ export const leap: FreeMove = {
         ...FLIGHT_ON_FOUR,
         // She sits back into her haunches with her front up, and is thrown ahead by them.
         { at: 0, hand: [0.1, 0.18, 0.36], other: [0.1, 0.18, -0.36], lean: 0 },
-        { at: 0.11, hand: [0.04, 0.2, 0.38], other: [0.04, 0.2, -0.38], lean: 0.12 },
-        { at: 0.26, hand: [0.16, 0.26, 0.38], other: [0.18, 0.28, -0.38], lean: 0.3 },
+        { at: 0.07, hand: [0.04, 0.2, 0.38], other: [0.04, 0.2, -0.38], lean: 0.12 },
+        { at: 0.22, hand: [0.16, 0.26, 0.38], other: [0.18, 0.28, -0.38], lean: 0.3 },
         { at: 0.52, hand: [0.18, 0.34, 0.42], other: [0.2, 0.36, -0.42], lean: 0.14 },
         { at: 0.8, hand: [0.1, 0.28, 0.42], other: [0.12, 0.28, -0.42], lean: -0.02 },
         { at: 1, hand: [0.12, 0.2, 0.38], other: [0.12, 0.2, -0.38], lean: 0.12 },
         ...[
             { at: 0, rear: 0, legs: 1, raise: 0, knee: 0, flare: 0 },
-            { at: 0.11, rear: 0.3 },
-            { at: 0.2, rear: 0.34, raise: 0, knee: 0.1 },
-            { at: 0.34, rear: 0.22, raise: -0.6, knee: 0.05, flare: 0.1 },
+            { at: 0.07, rear: 0.3 },
+            { at: 0.16, rear: 0.34, raise: 0, knee: 0.1 },
+            { at: 0.31, rear: 0.22, raise: -0.6, knee: 0.05, flare: 0.1 },
             { at: 0.52, rear: 0.02, raise: -0.5, knee: 0.5, flare: 0.3 },
             { at: 0.74, rear: -0.14, raise: -0.05, knee: 0.9, flare: 0.4 },
             { at: 0.9, rear: -0.06, raise: 0.3, knee: 0.7, flare: 0.25 },

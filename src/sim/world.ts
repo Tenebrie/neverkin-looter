@@ -117,6 +117,8 @@ export interface Actor extends Entity {
         /** Only dragged along with someone else, see `TieDef.dragsAlong`. */
         along?: true;
     };
+    /** Has just landed from a leap, and runs out their speed for up to this many more ticks. */
+    runOut?: number;
     /** The fraction of a tick by which the last skill ended late, if it ended on the last tick. */
     leftover: number;
     /** Changes with every skill use, and decides which of its hits are critical. */

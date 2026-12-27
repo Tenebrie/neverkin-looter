@@ -43,7 +43,8 @@ interface Coated {
     stand: THREE.Vector4;
 }
 const createCoated = (): Coated => ({
-    coats: new THREE.Vector4(),
+    // Told in full, as the last of a new vector is 1.
+    coats: new THREE.Vector4(0, 0, 0, 0),
     stand: new THREE.Vector4(0, 1, 0, 0),
 });
 const NOTHING = createCoated();

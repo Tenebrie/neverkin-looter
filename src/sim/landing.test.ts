@@ -128,10 +128,35 @@ describe('a leap', () => {
     it('passes over what stands in the way, lands where it said, and goes on at a run', async () => {
         const { deer, ticks } = await leapOver({ x: 20, y: 20 });
         // The tick that ends it is already one of walking on.
-        expect(Math.hypot(deer.position.x - 6, deer.position.y)).toBeLessThan(0.13);
+        expect(Math.hypot(deer.position.x - 6, deer.position.y)).toBeLessThan(0.25);
         expect(ticks).toBeGreaterThan(20);
         expect(ticks).toBeLessThan(28);
-        expect(Math.hypot(deer.velocity.x, deer.velocity.y)).toBeLessThanOrEqual(7.001);
+        // Steering elsewhere takes over at once.
+        expect(Math.hypot(deer.velocity.x, deer.velocity.y)).toBeLessThan(14.3);
+        expect(deer.runOut).toBeUndefined();
+    });
+    it('runs out its speed smoothly, whether someone stops or goes on', async () => {
+        for (const x of [0, 1]) {
+            const world = createWorld(1);
+            const simulation = createSimulation(content, world, strictHost);
+            const deer = spawnActor(world, content, 'deer', { x: -10, y: -27 });
+            const begin: ActorInput = { move: { x: 1, y: 0 }, aim: { x: 0, y: 9 } };
+            await simulation.step(new Map([[deer.id, { ...begin, skill: 'dodge' }]]));
+            const speeds: number[] = [];
+            for (let tick = 0; tick < 80; tick++) {
+                await simulation.step(new Map([[deer.id, { ...begin, move: { x, y: 0 } }]]));
+                speeds.push(deer.velocity.x);
+            }
+            const landed = speeds.slice(speeds.findIndex((speed) => speed < 14));
+            // Never slower by more than an eighth of the leap's speed in a tick, nor faster again.
+            for (const [index, speed] of landed.entries()) {
+                const before = landed[index - 1] ?? 14.3;
+                expect(speed).toBeLessThanOrEqual(before + 1e-6);
+                expect(before - speed).toBeLessThan(1.8);
+            }
+            expect(landed.at(-1)).toBeCloseTo(7 * x);
+            expect(deer.runOut).toBeUndefined();
+        }
     });
     it('has whoever stands there make room, unless they are heavy', async () => {
         const at = { x: 6.2, y: 0.1 };

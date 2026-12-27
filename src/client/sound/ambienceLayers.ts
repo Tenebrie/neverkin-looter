@@ -30,12 +30,12 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
     harbourTown: [
         { sound: 'ambience-lakeDock', loudness: -16 },
         {
-            // At an edge the water is 60% as loud as it first was, and 20% away from it, as the user asked.
-            ...{ sound: 'ambience-waterRipple', loudness: -17.4 },
-            grows: { with: 'water', quieter: 7 },
+            // At an edge the water is 40% as loud as it first was, and 20% away from it, as the user asked.
+            ...{ sound: 'ambience-waterRipple', loudness: -20.9 },
+            grows: { with: 'water', quieter: 3.5 },
         },
         // Against the hulls, only right at an edge.
-        { sound: 'ambience-waterHull', loudness: -18.4, grows: { with: 'water', quieter: 24 } },
+        { sound: 'ambience-waterHull', loudness: -21.9, grows: { with: 'water', quieter: 24 } },
         { sound: 'ambience-crickets', loudness: -29, grows: { with: 'inland', quieter: 9 } },
     ],
     sunkenHarbour: [
@@ -54,13 +54,13 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
     ],
 };
 
-/** What hums like what, how loud it is right beside it, and from how far away it is heard, in world units. */
+/** What hums like what, how loud it is within `near` of its middle, and from how far away it is heard, in world units. */
 export const HUMS: Readonly<
-    Record<Hum, { sound: AmbienceLayer['sound']; loudness: number; reach: number }>
+    Record<Hum, { sound: AmbienceLayer['sound']; loudness: number; near: number; reach: number }>
 > = {
-    fire: { sound: 'ambience-fireplace', loudness: -14, reach: 11 },
-    soup: { sound: 'ambience-boilingSoup', loudness: -17, reach: 9 },
-    machine: { sound: 'ambience-machineHum', loudness: -18, reach: 13 },
+    fire: { sound: 'ambience-fireplace', loudness: -9, near: 2, reach: 12 },
+    soup: { sound: 'ambience-boilingSoup', loudness: -8, near: 3.5, reach: 11 },
+    machine: { sound: 'ambience-machineHum', loudness: -9, near: 4, reach: 15 },
 };
 
 /** Every loop there is, once. */
@@ -95,8 +95,8 @@ export function mixAmbience(
 export function mixHums(distances: Iterable<readonly [Hum, number]>): Map<string, number> {
     const mix = new Map<string, number>();
     for (const [hum, distance] of distances) {
-        const { sound, loudness, reach } = HUMS[hum];
-        const share = Math.max(0, 1 - distance / reach) ** 2;
+        const { sound, loudness, near, reach } = HUMS[hum];
+        const share = Math.min(1, Math.max(0, (reach - distance) / (reach - near))) ** 2;
         const loud = share < SILENT ? 0 : share * 10 ** (loudness / 20);
         mix.set(sound, Math.max(mix.get(sound) ?? 0, loud));
     }

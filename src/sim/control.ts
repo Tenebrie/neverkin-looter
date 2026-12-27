@@ -14,6 +14,9 @@ import {
     dragActor,
     flyActor,
     moveActor,
+    getRunOutBraking,
+    RUN_OUT_TICKS,
+    runOut,
     toHeading,
     turnActor,
 } from './movement.ts';
@@ -62,23 +65,6 @@ function updateSpin(content: Content, actor: Actor, before: number): void {
     actor.spin = 0;
     giveBuff(content, actor, dizzyFrom, actor.id);
 }
-
-/**
- * The part of a leap in which they gather themselves, hardly moving, and by when they have pushed off. How fast
- * they are as they gather, next to the rest of it.
- */
-const GATHERS = { until: 0.11, off: 0.22, speed: 0.15 };
-
-/** How much of a leap is behind them, by how much of its time is: gathering, pushing off, and then evenly. */
-const getLeapt = (part: number): number => {
-    const { until, off, speed } = GATHERS;
-    const goFor = (time: number) => {
-        const pushing = Math.min(off - until, Math.max(0, time - until));
-        const pushed = pushing * (speed + ((1 - speed) * pushing) / (2 * (off - until)));
-        return Math.min(until, time) * speed + pushed + Math.max(0, time - off);
-    };
-    return goFor(Math.min(1, part)) / goFor(1);
-};
 
 /** Settles where a leap that has just begun comes down. */
 function planLeap(
@@ -157,6 +143,10 @@ function act(
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 
+    const isTaken =
+        actor.action?.executed === true &&
+        getSkillDef(content, actor.action.skill).carries !== undefined;
+    if (actor.drag || isTaken) delete actor.runOut;
     if (actor.drag) {
         dragActor(actor, actor.drag, def, ground);
         return;
@@ -179,15 +169,17 @@ function act(
         const pace = getSkillSpeed(content, actor, actor.action.skill);
         const ticks = skill.recovery * TICK_RATE;
         const since = elapsed - skill.windup * TICK_RATE;
-        const before = getLeapt(Math.max(0, since - pace) / ticks);
+        const before = Math.min(1, Math.max(0, since - pace) / ticks);
         // The turn after which it is over is the one that lands.
-        const after = since + pace >= ticks ? 1 : getLeapt(since / ticks);
+        const after = Math.min(1, (since + pace) / ticks) < 1 ? since / ticks : 1;
         const part = before < 1 ? (after - before) / (1 - before) : 1;
         const { x, y } = actor.position;
+        const flown = actor.velocity;
         flyActor(actor, { x: (aim.x - x) * part, y: (aim.y - y) * part });
         if (after < 1) return;
-        // On the ground again, they go on as fast as they walk.
-        slowToWalk(content, actor, def);
+        // The last turn may be a short one, and they come down as fast as they flew.
+        if (before > 0) actor.velocity = flown;
+        actor.runOut = RUN_OUT_TICKS;
         ground.confine(actor, def.radius);
     } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.
@@ -208,6 +200,8 @@ function act(
     } else {
         const speed = getWalkPace(content, actor);
         const handling = isPlayer(content, actor) ? ground.handling : undefined;
-        moveActor(actor, input?.move, def, ground, speed, handling);
+        if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
+        const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
+        moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });
     }
 }

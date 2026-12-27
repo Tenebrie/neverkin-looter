@@ -57,11 +57,11 @@ it.each(['dryad', 'witch', 'dancer'] as const)(
 );
 
 it.each([0, 7])('leaps up once and is caught softly, from %s m/s', (speed) => {
-    const lasts = { windup: 0, recovery: 0.54 };
+    const lasts = { windup: 0, recovery: 0.5 };
     const rises = listRises('dryad', { from: 1, to: 1.6 }, (time) => {
         const progress = (time - 1) / lasts.recovery;
         if (progress < 0 || progress >= 1) return { speed };
-        return { speed: 7.2 / lasts.recovery, pose: { name: 'leap', progress, lasts } };
+        return { speed: 6.6 / lasts.recovery, pose: { name: 'leap', progress, lasts } };
     });
     // Up and down again, whatever is slower than a walk.
     const ways = rises.filter((rise) => Math.abs(rise) > 2).map(Math.sign);

@@ -87,13 +87,13 @@ it('a leap on two legs leaves the ground at once, and flies as if thrown', () =>
 it('a leap on four legs is pushed off from bent legs, and caught by them', () => {
     const rise = getClip('leap', 'fist', 4)?.tracks.rise;
     if (!rise) throw new Error('Never leaves the ground');
-    const read = (at: number) => sampleTrack(rise, at, { windup: 0, recovery: 0.54 });
+    const read = (at: number) => sampleTrack(rise, at, { windup: 0, recovery: 0.5 });
     expect(read(0)).toBeCloseTo(0);
-    expect(read(0.11)).toBeLessThan(-0.12);
+    expect(read(0.05)).toBeLessThan(-0.12);
     expect(read(0.94)).toBeLessThan(-0.08);
     // It takes her a while to push, and in between she flies as if thrown.
-    expect(read(0.16)).toBeLessThan(0);
-    const highest = read(0.525);
+    expect(read(0.1)).toBeLessThan(0);
+    const highest = read(0.495);
     expect(highest).toBeGreaterThan(0.6);
-    expect(highest - read(0.525 + 0.2)).toBeCloseTo((highest - read(0.525 + 0.1)) * 4, 1);
+    expect(highest - read(0.495 + 0.2)).toBeCloseTo((highest - read(0.495 + 0.1)) * 4, 1);
 });

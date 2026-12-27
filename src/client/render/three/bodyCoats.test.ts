@@ -21,6 +21,10 @@ function setup() {
     };
 }
 
+it('leaves nothing on a body that no status ever touched, such as a frog', () => {
+    expect(readCoats(setup().material)).toEqual([0, 0, 0, 0]);
+});
+
 it('covers a body softly, and lets it go more slowly', () => {
     const { coat } = setup();
     const [, begun = 0] = coat(1, 0.05);

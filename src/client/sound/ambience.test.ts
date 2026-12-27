@@ -63,7 +63,7 @@ it('changes with the place, and is silent where nothing says otherwise', () => {
     expect(loops).toEqual([]);
 });
 
-it('has quieter water in town than at first: 60% of it at an edge, and 20% away from it', () => {
+it('has quieter water in town than at first: 40% of it at an edge, and 20% away from it', () => {
     const measure = (water: number) => {
         const mix = mixAmbience(
             AMBIENCE_LAYERS.harbourTown,
@@ -73,7 +73,7 @@ it('has quieter water in town than at first: 60% of it at an edge, and 20% away 
         return Math.hypot(mix.get('ambience-waterRipple') ?? 0, mix.get('ambience-waterHull') ?? 0);
     };
     const first = Math.hypot(10 ** (-13 / 20), 10 ** (-14 / 20));
-    expect(measure(1) / first).toBeCloseTo(0.6, 1);
+    expect(measure(1) / first).toBeCloseTo(0.4, 1);
     expect(measure(0) / first).toBeCloseTo(0.2, 1);
 });
 
@@ -90,12 +90,12 @@ it('hears what hums, louder the closer it is, and only where we are', () => {
         ambience.update(inside, { x, y }, ++time);
         return loops.get('ambience-fireplace') ?? 0;
     };
-    const [beside, near, away] = [hear(1), hear(5), hear(15)];
+    const [beside, near, away] = [hear(1), hear(6), hear(15)];
     expect(beside).toBeGreaterThan(near * 2);
     expect(near).toBeGreaterThan(0);
     expect(away).toBe(0);
     expect(hear(29)).toBeCloseTo(beside);
     const burning = { ...rift, props: [fire(1010, 1005)] };
-    expect(hear(1010, burning, 1005)).toBeGreaterThan(beside);
+    expect(hear(1010, burning, 1005)).toBeCloseTo(beside);
     expect(hear(1010, rift, 1005)).toBe(0);
 });

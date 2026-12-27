@@ -1,10 +1,10 @@
 ---
 id: TASK-90
 title: Measure performance before MVP-3 is released
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-23T21:40:00Z'
-updated_date: '2026-12-27T20:21:00Z'
+updated_date: '2026-12-27T20:38:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T06:07:00Z'
     status: Acceptance
+  - at: '2026-12-27T20:38:00Z'
+    status: Done
 ---
 
 ## Description
@@ -36,5 +38,5 @@ Measured again the same evening with everything that came from the branch `dance
 - One frame of 625 ms in the first rift of the Hexdealer. It didn't happen again in three more runs (11 to 25 ms at worst).
 - Chassé and Fan Dance aren't measured by themselves, as `perf` only takes skills that are on the bar at first.
 
-The user decides whether that is enough, as such a crowd is an extreme moment.
+The user found that good enough for MVP-3 on 2026-12-27.
 <!-- SECTION:DESCRIPTION:END -->

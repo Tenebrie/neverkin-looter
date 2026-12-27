@@ -70,6 +70,7 @@ export const ACTOR_FIELDS = {
         restart: fresh,
         restoring: kept,
     },
+    runOut: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     drag: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     leftover: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
     luck: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },

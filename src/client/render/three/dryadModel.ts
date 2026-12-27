@@ -10,6 +10,7 @@ import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { HONSE_LOOK } from './honseLook.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
+import { createFloatingCards } from './floatingCards.ts';
 import { createArmMover } from './arms.ts';
 import type { Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
@@ -97,6 +98,9 @@ const DRUM = { ahead: 1.3, up: 0.16, knee: 1.25 };
  */
 const FOOTWORK = { ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
 
+/** Where a Hexdealer's left hand is, under their cards, as seen from the waist. */
+const PALM = { x: 0.34, y: 0.28, z: -0.27 };
+
 /** Standing still for longer than this is a stop, in seconds. */
 const PAUSE = 0.03;
 /** How quickly her hooves go from the order of a walk to that of a run, per second. */
@@ -114,8 +118,8 @@ const LEGS = [
  * A person's upper body on that of a deer, with a spear. The legs follow where they walk. What is said
  * of her here goes for all of them, and `look` is what differs.
  */
-const createDryadOf =
-    (look: DryadLook): CreateShape =>
+export const createDryadOf =
+    (look: DryadLook, { hasCards = false } = {}): CreateShape =>
     (model, _radius, createMaterial) => {
         const body = new THREE.Group();
         const deer = new THREE.Group();
@@ -257,7 +261,7 @@ const createDryadOf =
         const hair = new THREE.Group();
         hair.position.set(...HAIR_ROOT);
         face.add(hair);
-        add(hair, shapes.hair);
+        if (shapes.hair) add(hair, shapes.hair);
 
         const createLimb = (part: 'upperArm' | 'lowerArm') => {
             const mesh = add(aboveWaist, shapes[part]);
@@ -299,6 +303,8 @@ const createDryadOf =
             },
         });
         const { stance } = hands;
+        const cards = hasCards ? createFloatingCards(createMaterial) : undefined;
+        if (cards) aboveWaist.add(cards.object);
         const [idleRight, idleLeft] = [new THREE.Vector3(), new THREE.Vector3()];
         const ends = [new THREE.Vector3(), new THREE.Vector3()] as const;
         /** Puts her hands where her weapons are, or else to her sides. */
@@ -370,7 +376,10 @@ const createDryadOf =
             if (hold > 0) point.lerp(held, hold);
         };
         const alongLegs = legs.flatMap(() => LEG_POINTS.map(() => new THREE.Vector3()));
-        const wear = (garments: readonly Garment[]) => {
+        const ownClothes = look.beast ? [] : (look.clothes ?? []);
+        const wear = (worn: readonly Garment[]) => {
+            const isFree = ({ slot }: Garment) => !worn.some((one) => one.slot === slot);
+            const garments = [...worn, ...ownClothes.filter(isFree)];
             for (const cloth of cloths) cloth.remove();
             for (const mesh of extras) {
                 mesh.removeFromParent();
@@ -455,7 +464,7 @@ const createDryadOf =
         };
         return {
             body,
-            materials: [painted],
+            materials: [painted, ...(cards?.materials ?? [])],
             anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
             headParts: { all: face },
             getSweep: () => hands.mover.getSweep(),
@@ -514,6 +523,11 @@ const createDryadOf =
                         0.02 + 0.16 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                         side * 0.36 * look.build.shoulders,
                     );
+                if (cards) {
+                    // The open palm that they float over, see `PALM`.
+                    cards.palm.set(PALM.x - pace * 0.03, PALM.y + 0.1 * pace, PALM.z);
+                    idleLeft.copy(cards.palm);
+                }
                 hands.update(pose, step, idleRight, idleLeft, -facing);
                 const rear = getRearing(stance);
                 const spun = stance.spin * Math.PI * 2;
@@ -692,6 +706,7 @@ const createDryadOf =
                 chest.rotation.y = twist + turning.twist * (1 - SPINE.waist);
                 hands.stick(step);
                 holdWeapons();
+                cards?.update({ clock, step, pose, left: hands.left, hands });
                 // Her head keeps steadier than her body, so that she can see where she goes.
                 head.rotation.y = -stance.turn - twist * 0.8 - Math.sin(spun) * 0.8 + turning.look;
                 head.rotation.z =

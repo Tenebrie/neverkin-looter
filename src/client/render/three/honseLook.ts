@@ -230,7 +230,7 @@ export const HONSE_LOOK: DryadLook = {
         createLocks([[0, 0.3]], { ...foliage, leaf: maneLight, leafDark: mane, tip: maneLight }),
     ],
     beast: {
-        coat: { fur, dark, under: dark, rump: fur, socks: white, isSpotted: false },
+        coat: { fur, dark, under: dark, rump: fur, socks: [white], isSpotted: false },
         breast: createBreast,
         neck: createNeck,
         head: createHead,

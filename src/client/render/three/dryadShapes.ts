@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { DEER_RINGS, WAIST_RINGS } from './deerSurface.ts';
 import { reshapePart } from './dryadClothes.ts';
-import type { Coat, DryadLook } from './dryadLooks.ts';
+import type { Coat, DryadLook, Hide } from './dryadLooks.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -62,7 +62,8 @@ export interface DryadShapes<Leg extends Spot = Spot> {
     head: THREE.BufferGeometry;
     /** From the middle of the head, as the head is. An animal has none. */
     antlers: THREE.BufferGeometry | undefined;
-    hair: THREE.BufferGeometry;
+    /** Short hair has nothing that swings. */
+    hair: THREE.BufferGeometry | undefined;
     spear: THREE.BufferGeometry;
     /** Along y, centred, from the shoulder or the elbow at -y. */
     upperArm: THREE.BufferGeometry;
@@ -70,18 +71,14 @@ export interface DryadShapes<Leg extends Spot = Spot> {
 }
 
 const color = (hex: number) => new THREE.Color(hex);
-const [cream, white, hoof, bark, skin, tip] = [
-    color(CREAM),
-    color(WHITE),
-    color(HOOF),
-    color(BARK),
-    color(SKIN),
-    color(TIP),
-] as const;
+const [cream, white, hoof] = [color(CREAM), color(WHITE), color(HOOF)] as const;
 /** A warm fawn, a little less saturated than a cartoon deer's, so it stays brown at night. */
 const fur = mute(0xa8683a, 0.85, 1);
 const furDark = mute(0xa8683a, 0.8, 0.62);
 const DEER_COAT: Coat = { fur, dark: furDark, under: cream, rump: white, isSpotted: true };
+const DRYAD_HIDE: Hide = { coat: DEER_COAT, skin: color(SKIN), bark: color(BARK), tip: color(TIP) };
+/** How tall each band of a striped sock is. */
+const SOCK = 0.07;
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
 
@@ -107,7 +104,9 @@ function createDryadShapes<Leg extends Spot>(
     { leaf: leafColor, legs, waist, limb }: DryadFrame<Leg>,
 ): DryadShapes<Leg> {
     const leaf = mute(leafColor, 0.6, 0.8);
-    const coat = look.beast?.coat ?? DEER_COAT;
+    const { coat, skin, bark, tip } = look.beast
+        ? { ...DRYAD_HIDE, coat: look.beast.coat }
+        : (look.hide ?? DRYAD_HIDE);
     const foliage = { leaf, leafDark: mute(leafColor, 0.6, 0.55), bark, tip, cream };
     const top = new THREE.Vector3(waist.x, 1.34, 0);
 
@@ -178,9 +177,9 @@ function createDryadShapes<Leg extends Spot>(
             ),
             (corner, normal) =>
                 normal.x > 0
-                    ? paint.copy(furDark)
+                    ? paint.copy(coat.dark)
                     : // White under the root, fading to fur towards the tip, so it isn't a pale spike.
-                      paint.copy(fur).lerp(white, 0.75 * ramp(corner.y, 0.24, 0.04)),
+                      paint.copy(coat.fur).lerp(coat.rump, 0.75 * ramp(corner.y, 0.24, 0.04)),
         );
 
     // Legs that taper to a knee or a hock, slender cannons, and split hooves.
@@ -192,7 +191,9 @@ function createDryadShapes<Leg extends Spot>(
             paint.copy(coat.fur);
             if (isShin) paint.lerp(coat.dark, ramp(corner.y, -0.1, -0.38) * 0.75);
             paint.lerp(coat.under, inner * (isShin ? 0.3 : 0.6));
-            if (isShin && coat.socks && middle.y < -0.2) paint.copy(coat.socks);
+            const socks = coat.socks ?? [];
+            const sock = socks[Math.floor((-0.2 - middle.y) / SOCK) % socks.length];
+            if (isShin && sock && middle.y < -0.2) paint.copy(sock);
             if (isShin && middle.y < -0.415) paint.copy(hoof).multiplyScalar(1 + normal.y * 0.4);
             // Under the deer.
             const under = isShin ? 0 : ramp(corner.y, -0.12, 0.05);
@@ -260,7 +261,7 @@ function createDryadShapes<Leg extends Spot>(
         look.beast?.breast() ??
         paintShape(createUpright(WAIST_RINGS, 8, { start: 0, end: 0 }), (corner) =>
             paint
-                .copy(fur)
+                .copy(coat.fur)
                 .lerp(skin, ramp(corner.y, 0.25, 0.31))
                 .multiplyScalar(1 - 0.25 * ramp(corner.y, 0.24, 0.14)),
         );
@@ -352,14 +353,15 @@ function createDryadShapes<Leg extends Spot>(
               paintShape(face, paintFace),
               ...ears.map((ear) =>
                   paintShape(ear, (_corner, normal) =>
-                      paint.copy(fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),
+                      paint.copy(coat.fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),
                   ),
               ),
               ...look.crown(foliage),
           ]);
 
     const antlers = look.beast ? undefined : mergeShapes(look.antlers(foliage));
-    const hair = mergeShapes(look.hair(foliage));
+    const locks = look.hair(foliage);
+    const hair = locks.length > 0 ? mergeShapes(locks) : undefined;
 
     // A shaft of wood bound with leaves under a leaf-shaped point.
     const spear = mergeShapes([

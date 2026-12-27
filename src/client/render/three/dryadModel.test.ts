@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import type { ActorModel } from '../renderer.ts';
 import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
+import { createWitchDeer, createWitchDeerEnby, createWitchDeerMan } from './witchDeer.ts';
 import { getGarment } from './garments/allGarments.ts';
 
 const MODEL: ActorModel = { name: 'dryad', color: 0x6fca4f, height: 3.1 };
@@ -39,6 +40,26 @@ it.each(LOOKS)('is low-poly, a few meshes with one painted material: %s', (_name
     for (const mesh of meshes) {
         expect(mesh.material).toBe(materials[0]);
         expect(mesh.geometry.getAttribute('color')).toBeDefined();
+    }
+});
+
+it.each([
+    ['hers', createWitchDeer],
+    ['his', createWitchDeerMan],
+    ['theirs', createWitchDeerEnby],
+] as const)('has cards that follow the hand of a Hexdealer on four legs: %s', (_name, create) => {
+    const { body, sway } = createBody(create);
+    for (let frame = 0; frame < 60; frame++) sway?.(frame / 60, 1 / 60, 0, undefined);
+    body.updateMatrixWorld(true);
+    const cards = getMeshes(body).filter(({ userData }) => userData['castsShadow'] === false);
+    expect(cards.length).toBeGreaterThanOrEqual(3);
+    for (const card of cards) {
+        const { x, y, z } = card.getWorldPosition(new THREE.Vector3());
+        // In front of them, to their left, and between their waist and their eyes.
+        expect(x).toBeGreaterThan(0.4);
+        expect(z).toBeLessThan(0);
+        expect(y).toBeGreaterThan(1.7);
+        expect(y).toBeLessThan(3);
     }
 });
 

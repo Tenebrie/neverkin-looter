@@ -39,7 +39,8 @@ describe('a person', () => {
         expect(Math.abs(min.y)).toBeLessThan(0.05);
         expect(max.y).toBeGreaterThan(1.8);
         expect(max.y).toBeLessThan(2.3);
-        expect(countTriangles(body)).toBeLessThan(4500);
+        // Their curls take the most, and the cards that float over their hand are as detailed as a deck.
+        expect(countTriangles(body)).toBeLessThan(5000);
     });
 
     it('stands on the whole of its soles, from the heels to the toes', () => {

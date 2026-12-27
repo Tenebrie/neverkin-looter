@@ -11,6 +11,7 @@ import {
     ramp,
 } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
+import type { Garment } from './personShapes.ts';
 
 // What makes one dryad look unlike another: the build of the upper body, the antlers and the leaves.
 
@@ -19,7 +20,7 @@ type Three = readonly [number, number, number];
 /** Where the hair grows from, on the head. */
 export const HAIR_ROOT = [-0.12, 0.02, 0] as const;
 /** How far the hair is turned while standing still. Running takes it further back. */
-const HANGING = 0.55;
+export const HANGING = 0.55;
 
 /** What grows on a dryad. */
 interface Foliage {
@@ -39,8 +40,8 @@ export interface Coat {
     /** Underneath, and inside the legs. */
     under: THREE.Color;
     rump: THREE.Color;
-    /** Just above the hooves, if they differ from the rest. */
-    socks?: THREE.Color;
+    /** From just above the hooves up, one band over the other, if they differ from the rest. */
+    socks?: readonly THREE.Color[];
     isSpotted: boolean;
 }
 
@@ -56,13 +57,27 @@ export interface Beast {
     tail: () => THREE.BufferGeometry;
 }
 
+/** What someone on a deer's legs is made of. */
+export interface Hide {
+    coat: Coat;
+    skin: THREE.Color;
+    /** The bodice and the bracers that they have on under everything else, and their antlers. */
+    bark: THREE.Color;
+    /** Of the antlers' buds. */
+    tip: THREE.Color;
+}
+
 interface AnyLook {
     build: PersonBuild;
     /** What swings, from `HAIR_ROOT`, painted. */
     hair: (foliage: Foliage) => THREE.BufferGeometry[];
 }
 
-interface PersonLook extends AnyLook {
+export interface AntleredLook extends AnyLook {
+    /** Unless they are a dryad. */
+    hide?: Hide;
+    /** Their own clothes, wherever they wear nothing else. */
+    clothes?: readonly Garment[];
     /** What grows close to the head: a cap of leaves, a beard. From the middle of the head, painted. */
     crown: (foliage: Foliage) => THREE.BufferGeometry[];
     /** The same for what no hat can hide, with whatever blooms on it. */
@@ -70,7 +85,7 @@ interface PersonLook extends AnyLook {
     beast?: undefined;
 }
 
-export type DryadLook = PersonLook | (AnyLook & { beast: Beast });
+export type DryadLook = AntleredLook | (AnyLook & { beast: Beast });
 
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
@@ -197,7 +212,7 @@ function createLeaf(
 }
 
 /** Twig antlers, and long locks of leaves swept back. */
-export const HER_LOOK: DryadLook = {
+export const HER_LOOK: AntleredLook = {
     build: { size: 1, shoulders: 1, waist: 1, hips: 1, belly: 1 },
     crown: (foliage) => [createCap(foliage)],
     antlers: (foliage) =>
@@ -253,7 +268,7 @@ export const HER_LOOK: DryadLook = {
 };
 
 /** The wide antlers of a stag, a short mane, and a beard of leaves that comes to a point. */
-export const HIS_LOOK: DryadLook = {
+export const HIS_LOOK: AntleredLook = {
     build: { size: 1, shoulders: 1.2, waist: 1.08, hips: 1, belly: 0.98 },
     antlers: (foliage) =>
         [-1, 1].flatMap((side) =>
@@ -392,7 +407,7 @@ function createBlossom(at: Three, out: Three, size: number, { cream, tip }: Foli
 }
 
 /** Antlers that grew towards each other until they were a wreath, in bloom, over a bell of broad leaves. */
-export const THEIR_LOOK: DryadLook = {
+export const THEIR_LOOK: AntleredLook = {
     build: { size: 1, shoulders: 1.05, waist: 0.98, hips: 1, belly: 0.94 },
     antlers(foliage) {
         const place = ([x, y, z]: Three, side: number) => [x - 0.03, y + 0.15, side * z] as const;

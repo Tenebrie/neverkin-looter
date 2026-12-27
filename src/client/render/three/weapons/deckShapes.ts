@@ -56,6 +56,47 @@ const createMark = (
         0,
     );
 
+/**
+ * One card of a dead screen by itself, as in a tarot deck, but with a light of its own. It stands along y, around its
+ * middle, with a face to either side along x.
+ */
+export function createScreenCard(hex: number): {
+    body: THREE.BufferGeometry;
+    shine: THREE.BufferGeometry;
+} {
+    const [light, glass] = [color(hex), color(0x1b2030)];
+    const middle = (CARD.from + CARD.to) / 2;
+    const [top, bottom] = [CARD.to - 0.04, CARD.from + 0.04];
+    const stand = (shape: THREE.BufferGeometry) =>
+        shape
+            .translate(-middle, 0, 0)
+            .rotateZ(Math.PI / 2)
+            .rotateY(Math.PI / 2)
+            .scale(1, 0.84, 0.84);
+    return {
+        body: stand(
+            mergeShapes([
+                createCardPlate(0, 0.0036, color(0x9a7350)),
+                createCardPlate(0.011, 0.005, glass),
+                // A pane within the pane, where the sign is.
+                createCardPlate(0.024, 0.0056, darken(glass, 1.7)),
+            ]),
+        ),
+        shine: stand(
+            mergeShapes([
+                createMark([middle, 0], [0.052, 0.034], light),
+                createMark([middle + 0.075, 0], [0.018, 0.012], light),
+                createMark([middle - 0.075, 0], [0.018, 0.012], light),
+                ...[top, bottom].flatMap((x) =>
+                    [-1, 1].map((side) =>
+                        createMark([x, side * 0.045], [0.009, 0.009], darken(light, 0.7)),
+                    ),
+                ),
+            ]),
+        ),
+    };
+}
+
 interface DeckLook {
     glass: THREE.Color;
     edge: THREE.Color;

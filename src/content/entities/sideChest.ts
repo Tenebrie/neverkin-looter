@@ -20,6 +20,7 @@ export const sideChest: EntityDef = {
     solid,
     reach: 2.4,
     prompt: () => 'Open the chest',
+    isPlain: true,
     interact(ctx) {
         ctx.dropLoot('sideChest' satisfies LootRankName);
         ctx.replaceWith('openedSideChest');

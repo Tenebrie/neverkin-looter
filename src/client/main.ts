@@ -666,6 +666,7 @@ function getLabel(player: Actor, { id, kind }: Entity): string {
     const def: AnyEntityDef = getEntityDef(content, kind);
     const name = getTalk(def)?.name;
     if (name !== undefined) return name;
+    if (def.isPlain) return '';
     if (findUsable(content, world, player)?.entity.id === id) return '';
     return getPrompt(def, world.rift) ?? '';
 }

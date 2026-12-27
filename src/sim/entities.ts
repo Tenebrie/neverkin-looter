@@ -177,6 +177,8 @@ export interface AnyEntityDef {
     prompt?: (rift: Rift | null) => string | undefined;
     /** What the player is asked before using it now. `openRiftLevel` is as in `World`. */
     controls?: (rift: Rift | null, openRiftLevel: number) => EntityControls;
+    /** What a click does is plain to see, so that the pointer on it brings its outline but no words. */
+    isPlain?: true;
     /**
      * What pressing the interaction key next to it does: something in the world, or it talks to that player
      * alone, which the world never hears of. Those who talk need no `prompt`.

@@ -40,6 +40,15 @@ function setup() {
 }
 
 describe('telegraphs', () => {
+    it('give way to a later one that replaces them, but only those of the same ability', () => {
+        const { builder, areasAt } = setup();
+        const at = (x: number) => ({ ...telegraph, position: { x, y: 0 } });
+        builder.record([at(10), { ...at(50), ability: 2 }, { ...at(60), source: 8 }], 100);
+        builder.record([{ ...at(90), replaces: true }], 101);
+        const places = new Set(areasAt(102).map(({ position }) => position.x));
+        expect([...places].sort()).toEqual([50, 60, 90]);
+    });
+
     it('fill up and then disappear', () => {
         const { builder, areasAt } = setup();
         builder.record([telegraph], 100);

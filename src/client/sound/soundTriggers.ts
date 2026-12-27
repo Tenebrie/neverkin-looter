@@ -283,8 +283,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             if (model?.name === 'rat') onCue('ratDeath', 'friend', event.position);
         } else if (event.type === 'telegraph') {
             const { position, radius, seconds } = event;
+            if (event.replaces)
+                coming = coming.filter(
+                    ({ event: { source, ability } }) =>
+                        source !== event.source || ability !== event.ability,
+                );
             if (!isMonster(event.kind) || seconds < SHORTEST_WARNING) return;
-            if (getSkillVfx(content, event.skill, event.kind).isSudden) return;
+            if (getSkillVfx(content, event.skill, event.kind, event.variant).isSudden) return;
             onCue('warning', getDanger(position, radius, player), position, { lasts: seconds });
             coming.push({ event, at: time + seconds * TICK_RATE });
         } else if (event.type === 'cancel') {

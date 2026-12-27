@@ -127,8 +127,8 @@ export function createWarnings(
         actors: ActorsById,
         time: number,
     ): AreaView[] => {
-        const { kind, skill, position, radius, slice } = telegraph;
-        if (getSkillVfx(content, skill, kind).isSudden) return [];
+        const { kind, skill, variant, position, radius, slice } = telegraph;
+        if (getSkillVfx(content, skill, kind, variant).isSudden) return [];
         const area = { position, radius, ...(slice ?? { facing: 0, arc: FULL_CIRCLE }) };
         const user = actors.get(telegraph.source);
         return describeArea(telegraph, area, progressOf(telegraph, time), user);
@@ -183,6 +183,14 @@ export function createWarnings(
     return {
         record(event: SimEvent, time: number): void {
             if (event.type === 'telegraph') {
+                if (event.replaces) {
+                    const isReplaced = ({ source, ability }: Telegraph) =>
+                        source === event.source && ability === event.ability;
+                    const gone = new Set(telegraphs.filter(isReplaced).map(({ id }) => id));
+                    telegraphs = telegraphs.filter(({ id }) => !gone.has(id));
+                    // What flew goes on as part of the new one.
+                    flown = flown.filter(({ view }) => !gone.has(view.id));
+                }
                 telegraphs.push({ ...event, id: createEffectId(), startedAt: time });
             } else if (event.type === 'cancel') {
                 telegraphs = telegraphs.filter(

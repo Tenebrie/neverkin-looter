@@ -119,6 +119,8 @@ export type SimEvent =
           radius: number;
           /** Only this part of the circle, if not all of it. */
           slice?: Wedge;
+          /** It takes the place of all others of this ability. */
+          replaces?: boolean;
           seconds: number;
       }
     /** A player used an entity, or anyone took one, see `treats.ts`. */

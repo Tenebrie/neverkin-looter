@@ -204,6 +204,8 @@ export const EFFECT_SECONDS = {
     orb: 0,
     /** The same along the ground: it drops out, bounces and rolls. */
     tin: 0,
+    /** The same through the air. */
+    tossedTin: 0,
     /** The same, but it lands early and waits there. */
     card: 0,
     /** One card from her hand to the end of its range, which has to last as long as those skills say. */

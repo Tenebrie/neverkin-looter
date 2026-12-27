@@ -213,7 +213,7 @@ export interface SkillVfx {
     /** Changes to its cast while the user has a buff, by the name of the buff. */
     withBuff?: Readonly<Record<string, Themed<SkillVfx>>>;
     /** Shown until a warned spot is hit. */
-    flight?: 'orb' | 'card' | 'brambles' | 'tin';
+    flight?: 'orb' | 'card' | 'brambles' | 'tin' | 'tossedTin';
     /** Shown while a warning follows someone. */
     link?: 'leech';
 }

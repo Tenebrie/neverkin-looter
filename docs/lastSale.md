@@ -401,8 +401,9 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 
 - **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 6 m away, is slow, and is nearly helpless
   when someone reaches it. Across water it is safe from swords, which is why every room with a ranged group behind water has a way around.
-- **Attack: open, for the lead developer** (the user, 2026-12-27: the mechanic they had in mind for ranged enemies was the auction, which is
-  built). Until then it lobs a plain stand-in, `standInShot.ts`, for 5.
+- **Attack, the shaken can:** it rolls a can to about 1.5 m in front of someone, where it hisses for 0.9 s and bursts, for 7 within
+  1.8 m. Whoever walks into it first kicks it 4.5 m away from themselves, and there it knocks monsters back by 2 m and interrupts them,
+  without hurting anyone. As it stops short, walking on kicks it back to where it came from. Over water and railings it is tossed.
 - **Special, Refreshments:** it is not an attack, and only comes after someone near it was hurt. Its eye shuts for 1 s, something clunks,
   and a tin rolls out 2 m in front of it, or to the first railing. The closest monster that has lost a tenth of its health walks over and drinks it for a
   quarter of its health. A player who steps on the tin first gets the drink instead. At most one tin per Vendling, every 8 s, and

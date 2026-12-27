@@ -51,7 +51,10 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
     if (effect.left !== undefined || effect.flights?.every(({ ended }) => ended)) return;
     context.fillStyle = context.strokeStyle = css(theme.main);
     context.beginPath();
-    if ((style === 'orb' || style === 'card' || style === 'tin') && origin) {
+    if (
+        (style === 'orb' || style === 'card' || style === 'tin' || style === 'tossedTin') &&
+        origin
+    ) {
         const x = origin.x + (position.x - origin.x) * progress;
         const y = origin.y + (position.y - origin.y) * progress;
         context.globalAlpha = 1;

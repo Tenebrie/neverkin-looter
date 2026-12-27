@@ -36,7 +36,7 @@ import { sapflow } from './skills/sapflow.ts';
 import { shieldFriends } from './skills/shieldFriends.ts';
 import { unfold } from './skills/unfold.ts';
 import { refreshments } from './skills/refreshments.ts';
-import { standInShot } from './skills/standInShot.ts';
+import { shakenCan } from './skills/shakenCan.ts';
 import { shove } from './skills/shove.ts';
 import { slam } from './skills/slam.ts';
 import { smash } from './skills/smash.ts';
@@ -139,5 +139,5 @@ export const skills = {
     checkout,
     unfold,
     refreshments,
-    standInShot,
+    shakenCan,
 } satisfies Record<string, SkillDef>;

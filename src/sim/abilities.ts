@@ -94,7 +94,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * The same for something of this radius that rolls there along the ground, which water stops as well, and anything
      * low that is solid.
      */
-    getRollEnd(place: Vec2, radius: number): Vec2;
+    getRollEnd(place: Vec2, radius: number, from?: Vec2): Vec2;
     /**
      * Opponents the skill's area may be touching. Players decide for themselves whether it did, so
      * only the result of `damage` is certain. Say what it `hits` them with, if it does.
@@ -133,13 +133,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     goHome(): void;
     /**
      * Warns that something is about to happen in a circle, and continues when it should. Given an
-     * actor, the warning moves along with it. With `from`, something flies there from that point.
+     * actor, the warning moves along with it. With `from`, something flies there from that point. With `replaces`, it takes
+     * the place of everything that this use of the skill has warned of before.
      */
     telegraph(
         center: Vec2 | Actor,
         radius: number,
         seconds: number,
-        options?: { from?: Vec2; variant?: string; slice?: Wedge },
+        options?: { from?: Vec2; variant?: string; slice?: Wedge; replaces?: boolean },
     ): Promise<void>;
     /** Whether something that flies has reached the ally it was aimed at, see `HitsWith`. */
     hasReachedAlly(): boolean;
@@ -569,7 +570,8 @@ export function createAbilities(
             range: skillArea.range,
             shots,
             getEnd,
-            getRollEnd: (place, radius) => combat.findRollEnd(getOrigin(), place, radius),
+            getRollEnd: (place, radius, from = getOrigin()) =>
+                combat.findRollEnd(from, place, radius),
             targets(hits) {
                 if (!mayAct()) return [];
                 const { position } = skillArea;
@@ -688,7 +690,7 @@ export function createAbilities(
                 if (mayAct()) summon(kind, position, traits);
             },
             random: () => hashToFloat(ability.luck, user.id, -1, ability.rolls++),
-            telegraph(center, usual, seconds, { from, variant, slice } = {}) {
+            telegraph(center, usual, seconds, { from, variant, slice, replaces } = {}) {
                 if (!mayAct()) return never();
                 const radius = usual * widening;
                 const followed = 'id' in center ? center : undefined;
@@ -703,6 +705,7 @@ export function createAbilities(
                     ...(from && { from: { ...from } }),
                     ...(variant !== undefined && { variant }),
                     ...(slice && { slice }),
+                    ...(replaces && { replaces }),
                     radius,
                     seconds,
                 });

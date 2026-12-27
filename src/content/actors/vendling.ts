@@ -2,8 +2,8 @@ import { keepDistance, takeCareFirst } from '../../sim/api.ts';
 import { defineActor } from '../defineActor.ts';
 
 /**
- * A vending machine that has grown an eye. It keeps out of the fight and hands out drinks to those in it. Slow, and
- * with hardly anything to say for itself once someone gets to it.
+ * A vending machine that has grown an eye. It keeps out of the fight, hands out drinks to those in it, and rolls
+ * shaken ones at everyone else. Slow, and with hardly anything to say for itself once someone gets to it.
  */
 export const vendling = defineActor({
     name: 'Vendling',
@@ -14,7 +14,7 @@ export const vendling = defineActor({
     moveSpeed: 2.9,
     acceleration: 20,
     maxHealth: 65,
-    skills: ['standInShot', 'refreshments'],
+    skills: ['shakenCan', 'refreshments'],
     spreads: true,
     think: takeCareFirst('refreshments', keepDistance(6)),
     onFriendHurt: (ctx) => ctx.give('askedFor'),

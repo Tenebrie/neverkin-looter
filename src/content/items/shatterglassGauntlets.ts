@@ -1,9 +1,8 @@
 import { defineItem } from '../defineItem.ts';
+import { HIGHER_LEVELS } from '../defineHigherBase.ts';
 
-/** The most of a frozen enemy's health that the shards can deal. */
-const SHARE = 1 / 7;
-/** So that a frozen boss doesn't take the room with it. */
-const MOST = 60;
+/** What the shards deal to everyone near, whatever it was that shattered. */
+const DAMAGE = 15;
 const RADIUS = 2.6;
 
 /** Knuckles of old windscreen glass. Ice breaks on them the way it should break on a road. */
@@ -13,6 +12,7 @@ export const shatterglassGauntlets = defineItem({
     shape: ['##', '##'],
     // As a unique, among uniques.
     drop: 1,
+    dropLevels: HIGHER_LEVELS,
     wornModel: { name: 'gauntlets', color: 0x3a312c, trim: 0x7fae9c },
     icon:
         'M3 22 L3 9 L6 5 L18 5 L20 9 L20 22 Z M7 5 L9 1 L11 5 Z M13 5 L16 1.5 L16 5 Z ' +
@@ -26,15 +26,14 @@ export const shatterglassGauntlets = defineItem({
     },
     stats: { armor: 2, coldResistance: 10 },
     types: { cold: 0.4 },
-    effect: `Hitting a frozen enemy shatters it. It thaws at once, and the shards deal cold damage around it, worth a seventh of its health, up to ${MOST}.`,
+    effect: `Hitting a frozen enemy shatters it. It thaws at once, and the shards deal ${DAMAGE} cold damage around it.`,
     flavor: 'A glassblower’s oven gloves, from the night the furnace froze over',
     hint: 'For hands that finish what the frost began',
     react: {
         hit(ctx, { target }) {
             if (ctx.stacksOf(target, 'frozen') === 0) return;
             ctx.take(target, 'frozen');
-            const amount = Math.min(MOST, ctx.maxHealthOf(target) * SHARE);
-            ctx.explode(target.position, RADIUS, amount, { cold: 1 }, 'shatter');
+            ctx.explode(target.position, RADIUS, DAMAGE, { cold: 1 }, 'shatter');
         },
     },
 });

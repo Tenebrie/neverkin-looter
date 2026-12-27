@@ -2,7 +2,7 @@ import type { BuffName } from './names.ts';
 import type { AffixContext } from './affixes.ts';
 import { changeAffixState } from './affixes.ts';
 import type { Attempt } from './attempt.ts';
-import { getMaxHealth, getRadius, getTitle } from './actorStats.ts';
+import { getRadius, getTitle } from './actorStats.ts';
 import { getHarmLeft, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
 import type { Combat, TypePart } from './combat.ts';
 import type { Content } from './content.ts';
@@ -31,7 +31,6 @@ export interface ItemContext {
     readonly wearer: Actor;
     /** Seconds since the world began. */
     readonly now: number;
-    maxHealthOf(actor: Actor): number;
     isOnLowHealth(actor: Actor): boolean;
     /** How long ago counts as recent for the wearer, in seconds. */
     readonly recently: number;
@@ -174,7 +173,6 @@ export function createItemReactions(
         return {
             wearer,
             now: world.tick / TICK_RATE,
-            maxHealthOf: (actor) => getMaxHealth(content, actor),
             statsOf: (actor) => getStats(content, actor),
             canBeLockedDown: (actor) =>
                 getActorDef(content, actor).team !== 'players' &&

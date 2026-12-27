@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { defineItem } from '../defineItem.ts';
+import { HIGHER_LEVELS } from '../defineHigherBase.ts';
 import { words } from '../gameWords.ts';
 
 /** Attack speed for each swing that hits, in percent, and how many of them count at once. */
@@ -29,6 +30,7 @@ export const overlock = defineItem({
     shape: ['#', '#', '#'],
     // As a unique, among uniques.
     drop: 1,
+    dropLevels: HIGHER_LEVELS,
     icon:
         'M11 46 L11 10 L12 3 L13 10 L13 46 Q17 46 19 49 L19 52 L5 52 L5 49 Q7 46 11 46 Z ' +
         'M10 52 L14 52 L14 66 L15 66 L15 69 L9 69 L9 66 L10 66 Z',

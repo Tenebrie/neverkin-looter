@@ -98,7 +98,7 @@ describe('Shatterglass Gauntlets', () => {
         const plain = await fight('shatterglassGauntlets', [{ at: [1.2, 0] }], thrust, options);
         const thrustTook = 1000 - plain.enemies[0]!.health;
         expect(thrustTook).toBeGreaterThan(0);
-        // Lives through the thrust, but not through the shards, worth about 6 of a grunt's 42.
+        // Lives through the thrust, but not through the shards.
         const { enemies, events } = await fight(
             'shatterglassGauntlets',
             [{ at: [1.2, 0], buffs: { frozen: 1 }, health: thrustTook + 2 }],

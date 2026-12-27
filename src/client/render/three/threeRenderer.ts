@@ -160,7 +160,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const pointer = new THREE.Vector2();
     const hit = new THREE.Vector3();
     const inPlace = new THREE.Matrix4();
-    const corner = new THREE.Vector3();
+    const corner = new THREE.Vector4();
+    const onScreen = new THREE.Matrix4();
 
     await renderer.init();
     const effects = createEffects(scene, camera);
@@ -399,20 +400,24 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             if (!extent || extent.isEmpty()) return undefined;
             const { min, max } = extent;
             const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+            const { innerWidth, innerHeight } = window;
+            // That of an entity is in the world already.
+            onScreen
+                .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+                .multiply(model?.body.matrixWorld ?? inPlace);
             for (let index = 0; index < 8; index++) {
                 corner
                     .set(
                         index & 1 ? max.x : min.x,
                         index & 2 ? max.y : min.y,
                         index & 4 ? max.z : min.z,
+                        1,
                     )
-                    // That of an entity is in the world already.
-                    .applyMatrix4(model?.body.matrixWorld ?? inPlace)
-                    .applyMatrix4(camera.matrixWorldInverse);
-                if (corner.z > -camera.near) continue;
-                corner.applyMatrix4(camera.projectionMatrix);
-                const x = ((corner.x + 1) / 2) * window.innerWidth;
-                const y = ((1 - corner.y) / 2) * window.innerHeight;
+                    .applyMatrix4(onScreen);
+                // How far it is in front of the camera.
+                if (corner.w < camera.near) continue;
+                const x = ((corner.x / corner.w + 1) / 2) * innerWidth;
+                const y = ((1 - corner.y / corner.w) / 2) * innerHeight;
                 bounds.left = Math.min(bounds.left, x);
                 bounds.right = Math.max(bounds.right, x);
                 bounds.top = Math.min(bounds.top, y);

@@ -45,13 +45,13 @@ workflow_history:
 - "Beast Back" becomes "Barding".
 - More threads drop.
 
-**To decide with the user**
+**To decide with the user**, who wants to do so later. Suggestions of the lead developer follow each
 
-- Sapflow is aimed at an ally or oneself instead of the ground, as it is hard to hit someone who zooms around.
-- A memento that rolls an item anew, for when its first affixes are bad.
+- Sapflow is aimed at an ally or oneself instead of the ground, as it is hard to hit someone who zooms around. Suggested: it goes to the ally nearest to the cursor and follows them, or to oneself if nobody is near.
+- A memento that rolls an item anew, for when its first affixes are bad. Suggested: it rolls all of them anew and keeps the rarity.
 - Clothes give secondary stats instead of primary ones, see TASK-180.
 - Perks such as "while at least N% of your damage is fire", see TASK-161 and TASK-166.
 - More hats.
-- Fabulous Draw feels weak for how close one has to be.
-- With The World, one keeps throwing the same card.
+- Fabulous Draw feels weak for how close one has to be. Suggested: more reach, and clearly more damage than Pick a Card.
+- With The World, one keeps throwing the same card. Suggested: every card that is played comes back as a random one.
 <!-- SECTION:DESCRIPTION:END -->

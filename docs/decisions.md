@@ -158,8 +158,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A place is one file,** in `src/content/places`: its look, rooms, monsters, boss and victory line. Nothing else
   names a place. `Rift.tileset` keeps which one it is.
 - **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
-  that were seen. It isn't saved, so after a restart the first rifts show every place again. A place without
-  a boss comes up only when someone asks for it, with `rift --in <place>`.
+  that were seen. It isn't saved, so after a restart the first rifts show every place again. Only
+  places that open `byChance` take part. Others come up when someone asks for them, with `rift --in <place>`.
 - **A rift has a boss or a way home,** as one union, `RiftEnd`. Without a boss the way home is open from the start, and the rift never counts
   as completed.
 - **Rooms may have rules, which are data of their place:** `'once'` on the way, `{ at: 3 }` as the fourth, `'beside'` only as a side room, or

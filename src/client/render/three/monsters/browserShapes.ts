@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
-import type { Paint, Ring } from '../loftShapes.ts';
+import type { Paint } from '../loftShapes.ts';
 import { createLoft, createUpright, mirrorShape, mute, placeShape, ramp } from '../loftShapes.ts';
+import { createBag, down, GRIME, JOINT, plain, plastic } from './figureShapes.ts';
 import type { BonePart, BoneSpot } from './dockRig.ts';
 import { finishShape, joinParts } from './dockRig.ts';
 import type { Place } from './monsterShapes.ts';
@@ -50,9 +51,6 @@ export const BROWSER_BONES: Record<BrowserBone, BoneSpot<BrowserBone>> = {
 export const BROWSER_BAGS = ['rightBag', 'rightPurse', 'leftBag'] as const;
 
 const paint = new THREE.Color();
-const PLASTIC = mute(0xe9dcc4, 1, 0.98);
-const GRIME = mute(0x8d8a72, 0.8, 0.95);
-const JOINT = new THREE.Color(0x1d1c20);
 const IRON = new THREE.Color(0x2b2b31);
 const HOLLOW = new THREE.Color(0x08080a);
 const CRACK = new THREE.Color(0x3c3630);
@@ -61,25 +59,6 @@ const TAN = mute(0xb08458, 0.85, 1);
 const LEATHER = mute(0x6b3c30, 0.85, 1);
 const COAL = new THREE.Color(0x2e2a30);
 const BRASS = mute(0xc9a45a, 0.9, 1);
-
-/** Its plastic: darker where it looks down, and grimy towards the hem, where the water stood. */
-const plastic: Paint = (_corner, normal) =>
-    paint
-        .copy(PLASTIC)
-        .lerp(GRIME, 0.35 * ramp(normal.y, 0.2, -1))
-        .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
-
-const plain =
-    (color: THREE.Color, dark = 0.3): Paint =>
-    (_corner, normal) =>
-        paint.copy(color).multiplyScalar(1 - dark * ramp(normal.y, 0.1, -0.9));
-
-/** Corners of a box as a ring of a loft, a little off square so that it looks filled. */
-const BOX = [0.66, Math.PI - 0.66, Math.PI + 0.66, -0.66] as const;
-
-/** Rings straight down an arm: how far down, and how thick. */
-const down = (rings: readonly (readonly [y: number, thick: number, wide?: number])[]): Ring[] =>
-    rings.map(([y, thick, wide = thick]) => ({ at: [0, y, 0], size: [thick, wide] }));
 
 /** A thin crack, as a line through these points, just above the plastic. */
 const createCrack = (points: readonly Place[], out: Place): THREE.BufferGeometry =>
@@ -90,41 +69,6 @@ const createCrack = (points: readonly Place[], out: Place): THREE.BufferGeometry
         })),
         { up: out, sides: 4 },
     );
-
-/** A bag that hangs from the origin by two handles. */
-function createBag(
-    {
-        top,
-        height,
-        depth,
-        width,
-        slack,
-    }: Readonly<Record<'top' | 'height' | 'depth' | 'width' | 'slack', number>>,
-    body: Paint,
-    strap: Paint,
-): THREE.BufferGeometry[] {
-    const sack = createLoft(
-        [
-            { at: [0, -top - height, 0], size: [depth * 1.15, width * 1.1] },
-            { at: [0, -top - height * 0.35, 0], size: [depth * 1.05, width * 1.04] },
-            { at: [0, -top, 0], size: [depth * slack, width] },
-        ],
-        { up: [0, 0, 1], angles: BOX, start: 0, end: -0.02 },
-    );
-    const handles = [-1, 1].map((side) =>
-        createLoft(
-            [
-                { at: [-width * 0.42, -top - 0.03, side * depth * 0.6], size: [0.008, 0.013] },
-                { at: [-width * 0.2, -top * 0.3, side * 0.012], size: [0.008, 0.013] },
-                { at: [0, 0.03, 0], size: [0.008, 0.013] },
-                { at: [width * 0.2, -top * 0.3, side * 0.012], size: [0.008, 0.013] },
-                { at: [width * 0.42, -top - 0.03, side * depth * 0.6], size: [0.008, 0.013] },
-            ],
-            { up: [0, 0, 1], sides: 3 },
-        ),
-    );
-    return [finishShape(sack, body), ...handles.map((handle) => finishShape(handle, strap))];
-}
 
 let shapes: { body: THREE.BufferGeometry; small: THREE.BufferGeometry } | undefined;
 

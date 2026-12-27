@@ -1,4 +1,5 @@
 import type { SkillDef } from '../sim/api.ts';
+import { bagBump } from './skills/bagBump.ts';
 import { bagSwing } from './skills/bagSwing.ts';
 import { bite } from './skills/bite.ts';
 import { charge } from './skills/charge.ts';
@@ -125,6 +126,7 @@ export const skills = {
     stormStrikes,
     wardFriends,
     relief,
+    bagBump,
     bagSwing,
     everythingMustGo,
     shove,

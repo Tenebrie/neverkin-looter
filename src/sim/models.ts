@@ -36,6 +36,7 @@ export interface PlainActorModel extends ActorModelBase {
         | 'dryadEnby'
         | 'honse'
         | 'browser'
+        | 'doorbuster'
         | 'stray'
         | 'floorModel'
         | 'vendling'

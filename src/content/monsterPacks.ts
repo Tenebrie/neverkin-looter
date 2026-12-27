@@ -4,6 +4,7 @@ import { actors } from './allActors.ts';
 import type { eliteBuffs, Modifier } from './eliteModifiers.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast, Monster } from './riftCasts.ts';
+import { isSwarm } from './riftCasts.ts';
 import { getFitting, isFitting, LEADER_MODIFIERS, PACK_MODIFIERS } from './eliteModifiers.ts';
 
 /** A unit of one kind before it has a place, see `ActorDef.unitSize`. The first member leads. */
@@ -68,7 +69,8 @@ export const createMixedPack = (rng: Rng, cast: Cast): Pack => [
 /** Far too many of the smallest, or else a crowd of whoever comes at you. */
 export function createCrowd(rng: Rng, cast: Cast): Pack {
     const { melee } = cast;
-    if (melee.includes('swarmRat')) return group(rng, 'swarmRat');
+    const swarm = melee.find(isSwarm);
+    if (swarm) return group(rng, swarm);
     const kind = pick(rng, melee);
     return group(rng, ...pairUp(rng, cast, kind, melee));
 }
@@ -76,7 +78,7 @@ export function createCrowd(rng: Rng, cast: Cast): Pack {
 /** One swarm, or two units of something larger, all with the same modifier. */
 export function createMagicPack(rng: Rng, cast: Cast): Pack {
     const kind = pick(rng, everyone(cast));
-    const kinds = kind === 'swarmRat' ? [kind] : pairUp(rng, cast, kind, everyone(cast));
+    const kinds = isSwarm(kind) ? [kind] : pairUp(rng, cast, kind, everyone(cast));
     const units = kinds.map((one) => ({ kind: one, size: rollUnitSize(rng, actors[one]) }));
     const fitting = getFitting(PACK_MODIFIERS, Math.max(...units.map(({ size }) => size)));
     const [modifier = 'volatile'] = shuffle(rng, fitting);
@@ -85,9 +87,7 @@ export function createMagicPack(rng: Rng, cast: Cast): Pack {
 
 /** Something to meet in a passage, where a swarm would be too much. */
 export function createStragglers(rng: Rng, cast: Cast): Unit {
-    const [first = cast.ranged[0], ...others] = everyone(cast).filter(
-        (kind) => kind !== 'swarmRat',
-    );
+    const [first = cast.ranged[0], ...others] = everyone(cast).filter((kind) => !isSwarm(kind));
     return unit(rng, pick(rng, [first, ...others]));
 }
 
@@ -120,11 +120,11 @@ export const unitRanks = {
 
 /**
  * Someone with a name, and a few followers. They stand alone, so that they stand out, except for the
- * rats of a swarm, whose leader carries the name.
+ * members of a swarm, whose leader carries the name.
  */
 export function createRarePack(rng: Rng, cast: Cast): Pack {
     const kind = pick(rng, everyone(cast));
-    const size = kind === 'swarmRat' ? rollUnitSize(rng, actors[kind]) : 1;
+    const size = isSwarm(kind) ? rollUnitSize(rng, actors[kind]) : 1;
     const modifiers: Modifier[] = shuffle(rng, getFitting(LEADER_MODIFIERS, size)).slice(
         0,
         getRandomInt(rng, ...RARE_MODIFIERS),
@@ -138,6 +138,6 @@ export function createRarePack(rng: Rng, cast: Cast): Pack {
     if (!cast.ranged.includes(kind))
         return [named, ...group(rng, pick(rng, cast.ranged)), ...rollHelpers(rng, cast)];
     // Among a swarm, nobody would notice them.
-    const [first = cast.melee[0], ...others] = cast.melee.filter((one) => one !== 'swarmRat');
+    const [first = cast.melee[0], ...others] = cast.melee.filter((one) => !isSwarm(one));
     return [named, ...group(rng, pick(rng, [first, ...others])), ...rollHelpers(rng, cast)];
 }

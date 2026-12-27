@@ -288,6 +288,12 @@ const OTHER_CUES = defineCues({
         ...{ loudness: 0, pitch: 4, variation: 2, voices: 2 },
         layers: [{ cue: 'thump', loudness: -10 }],
     },
+    /** A display figure hits the floor and comes apart. A stand-in. */
+    shattered: {
+        candidates: ['hoofWood-thunk2', 'hoofWood-thunk3', 'hoofWood-thunk4'],
+        ...{ loudness: 4, pitch: 4, variation: 2, voices: 5 },
+        layers: [{ cue: 'rattle', loudness: -3 }],
+    },
     /** Something of metal falls over. */
     crash: {
         candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'],

@@ -30,7 +30,7 @@ const lamp = (file: string, color: number, intensity: number) => ({
 const corner = (file: string) => ({ avoidsWalls: true, model: kit(file) });
 
 /** They face the boss, wherever that is, and their hands are empty. Nobody needs to say what that means. */
-const mannequin = (file: string) => ({ solid: 0.3, model: kit(file) });
+const mannequin = (file: string) => ({ topples: 0.3, model: kit(file) });
 
 const PILLAR = 0.75;
 
@@ -46,9 +46,9 @@ export const wetfieldProps = {
         model: { ...kit('columnMint'), light: neon(MINT, 9, 10) },
     },
     /** Stand where the way to the boss goes on. */
-    signpostWay: { model: lamp('signpostWay', 0xffe45a, 55) },
+    signpostWay: { model: lamp('signpostWay', 0xff3d9a, 58) },
     /** Stand where a side room is. Darker, lower and of another shape, for whoever doesn't see their colours. */
-    signpostSide: { model: lamp('signpostSide', 0x8a5cff, 48) },
+    signpostSide: { model: lamp('signpostSide', 0x5a4dff, 60) },
     fallenBags: corner('fallenBags'),
     fallenPalm: corner('fallenPalm'),
     mannequinWaiting: mannequin('mannequinWaiting'),
@@ -152,6 +152,8 @@ const tileset = {
     },
 } as const satisfies TilesetDef;
 
+const FIGURES = ['mannequinWaiting', 'mannequinListening', 'mannequinLonging'];
+
 export const wetfield = {
     tileset,
     rooms: [
@@ -236,10 +238,8 @@ export const wetfield = {
     // It has no boss yet, so one only gets here by asking.
     monsters: [
         [
-            {
-                ...{ kind: 'browser', role: 'melee' },
-                standsAmong: ['mannequinWaiting', 'mannequinListening', 'mannequinLonging'],
-            },
+            { kind: 'browser', role: 'melee', standsAmong: FIGURES },
+            { kind: 'doorbuster', role: 'melee', standsAmong: FIGURES },
             { kind: 'vendling', role: 'ranged' },
         ],
         // Two lanes should rarely cross.

@@ -103,6 +103,24 @@ export interface View {
     effects: readonly EffectView[];
     /** The opponent our aim is locked on to, if any. */
     lockOn?: LockOnView;
+    /** What has been knocked over in the rift, from the first on. All the rest still stands. */
+    toppled?: readonly ToppledView[];
+}
+
+/** Something that stood around until somebody knocked it over, see `PropDef.topples`. */
+export interface ToppledView {
+    /** Which of the rift's props, by its place in the list. */
+    prop: number;
+    /** Where it stood. */
+    position: Readonly<Vec2>;
+    /** Which way it falls, in radians. */
+    heading: number;
+    /** How hard it was pushed, in metres per second. */
+    speed: number;
+    /** When, in ticks. */
+    since: number;
+    /** After how many seconds it hits the ground and breaks. */
+    lands: number;
 }
 
 export interface ViewCamera {

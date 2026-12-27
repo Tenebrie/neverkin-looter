@@ -10,7 +10,7 @@ import type { StrikeMaterial } from '../../sim/strikes.ts';
 import { createSurfaceFinder } from '../../sim/surfaces.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
-import type { DropView } from '../render/renderer.ts';
+import type { DropView, ToppledView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
 import { getSkillVfx } from '../view/skillVfx.ts';
 import { TICK_RATE } from '../../sim/config.ts';
@@ -96,6 +96,8 @@ export interface HeardFrame {
     time: number;
     /** Our own player. */
     self: number;
+    /** See `View.toppled`. */
+    toppled?: readonly ToppledView[];
     /** See `Renderer.getFeetDown`. Without it, footfalls go by how far someone gets. */
     getFeetDown?: ((actor: number) => readonly boolean[] | undefined) | undefined;
 }
@@ -129,6 +131,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     const windups = new Map<number, { skill: string; elapsed: number; isWarned: boolean }>();
     /** Areas that monsters are about to hit, and when. */
     let coming: { event: EventOf<'telegraph'>; at: number }[] = [];
+
+    /** When falls were last listened for, in ticks. */
+    let heardUpTo = Infinity;
 
     /** Who has been heard to swing for the skill that they are about to use. */
     const swung = new Set<number>();
@@ -396,6 +401,15 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         }
     };
 
+    /** What was knocked over breaks as it hits the ground. */
+    const hearFalls = (toppled: readonly ToppledView[], time: number) => {
+        for (const { since, lands, position } of toppled) {
+            const at = since + lands * TICK_RATE;
+            if (at > heardUpTo && at <= time) onCue('shattered', 'rest', position);
+        }
+        heardUpTo = time;
+    };
+
     return {
         /** Call once for every frame that is shown. */
         update(frame: HeardFrame): void {
@@ -424,6 +438,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             if (windups.size > actors.length)
                 for (const id of windups.keys()) if (!find(id)) windups.delete(id);
             hearLanding(drops, items, self);
+            hearFalls(frame.toppled ?? [], time);
             before = actors;
         },
     };

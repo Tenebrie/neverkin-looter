@@ -12,7 +12,7 @@ import {
     createMixedPack,
     createRarePack,
 } from './monsterPacks.ts';
-import { getCasts } from './riftCasts.ts';
+import { getCasts, isSwarm } from './riftCasts.ts';
 import { rift } from './riftContent.ts';
 
 const seeds = Array.from({ length: 60 }, (_, seed) => seed);
@@ -22,7 +22,7 @@ const open = (seed: number, level: number, asked = 'wetfield') =>
 
 describe('who lives in Wetfield', () => {
     it('is nobody from elsewhere, each from their level on, and at most three kinds at once', () => {
-        const from = { browser: 1, vendling: 1, stray: 2, floorModel: 4 };
+        const from = { browser: 1, doorbuster: 1, vendling: 1, stray: 2, floorModel: 4 };
         for (const level of levels) {
             const seen = new Set<string>();
             for (const seed of seeds) {
@@ -55,7 +55,9 @@ describe('who lives in Wetfield', () => {
                         createRarePack(rng, cast),
                         addEasyPack(rng, cast, createMixedPack(rng, cast)),
                     ]) {
-                        expect(pack.length).toBeGreaterThan(1);
+                        // One swarm is enough.
+                        const isCrowd = pack.some((unit) => isSwarm(unit[0]!.kind));
+                        expect(pack.length).toBeGreaterThan(isCrowd ? 0 : 1);
                         most = Math.max(most, countStrays(pack).length);
                     }
                 }

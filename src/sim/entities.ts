@@ -207,24 +207,39 @@ export interface EntityDef extends AnyEntityDef {
 }
 
 /** Everything about a kind of prop. */
-export interface PropDef {
+/** What of a prop holds people up, if anything. */
+type PropBody =
+    | {
+          /**
+           * The part that can't be walked through: the radius of a circle, or a rectangle around its middle,
+           * along x and y as the model was made. It follows the turn of the model and of the prop.
+           */
+          solid?: number | Readonly<{ width: number; depth: number }>;
+          /**
+           * Nobody can leap over its solid part, and it stops attacks, such as a wall. For whatever is taller than a person,
+           * which a test checks. Everything else can be leapt over.
+           */
+          isTall?: boolean;
+          topples?: undefined;
+      }
+    | {
+          /**
+           * How far around its middle someone knocks it over, who walks into it or strikes there. It falls away from them and
+           * breaks. Only for the eye: the rules don't know of it, and everyone breaks their own.
+           */
+          topples: number;
+          solid?: undefined;
+          isTall?: undefined;
+      };
+
+export type PropDef = PropBody & {
     model?: StillModel;
-    /**
-     * The part that can't be walked through: the radius of a circle, or a rectangle around its middle,
-     * along x and y as the model was made. It follows the turn of the model and of the prop.
-     */
-    solid?: number | Readonly<{ width: number; depth: number }>;
-    /**
-     * Nobody can leap over its solid part, and it stops attacks, such as a wall. For whatever is taller than a person,
-     * which a test checks. Everything else can be leapt over.
-     */
-    isTall?: boolean;
     /**
      * Drawn a little beside its place where its model would reach into the walls of a dungeon. Only
      * for what isn't solid, because the rules don't know about it.
      */
     avoidsWalls?: boolean;
-}
+};
 
 /** How many times larger than it was made something is, together with its model's own scale. */
 export const getScale = (

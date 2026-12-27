@@ -6,6 +6,7 @@ import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../rend
 import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
+import { createDoorbuster } from './monsters/doorbusterModel.ts';
 import { createBrowser } from './monsters/browserModel.ts';
 import { createBrute } from './monsters/bruteModel.ts';
 import { createDockworker } from './monsters/dockworkerModel.ts';
@@ -200,6 +201,7 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     honse: createHonse,
     spitter: createSpitter,
     browser: createBrowser,
+    doorbuster: createDoorbuster,
     stray: createStray,
     floorModel: createFloorModel,
     vendling: createVendling,

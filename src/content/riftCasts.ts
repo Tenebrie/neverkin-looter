@@ -1,8 +1,15 @@
-import type { Rng } from '../sim/api.ts';
-import type { actors } from './allActors.ts';
+import type { ActorDef, Rng } from '../sim/api.ts';
+import { actors } from './allActors.ts';
 import { pick } from './randomPicks.ts';
 
 export type Monster = keyof typeof actors;
+
+/** Of a unit this large or larger, one is a whole pack, and nobody notices a single one of them. */
+const SWARM_SIZE = 6;
+export function isSwarm(kind: Monster): boolean {
+    const { unitSize = 1 }: ActorDef = actors[kind];
+    return (typeof unitSize === 'number' ? unitSize : unitSize[0]) >= SWARM_SIZE;
+}
 
 /** Coming at you, shooting from a distance, or only helping others, and so never alone. */
 type Role = 'melee' | 'ranged' | 'support';
@@ -65,10 +72,9 @@ export function getCasts(newcomers: Newcomers, level: number): Cast[] {
             chosen.filter(({ role }) => role === wanted).map(({ kind }) => kind);
         const [melee, ranged, support] = [kindsOf('melee'), kindsOf('ranged'), kindsOf('support')];
         const hasNews =
-            !latest?.length ||
-            chosen.some((one) => latest.includes(one) && one.kind !== 'swarmRat');
+            !latest?.length || chosen.some((one) => latest.includes(one) && !isSwarm(one.kind));
         // Alone in front, the swarm would be in nearly every pack.
-        const hasFighter = melee.some((kind) => kind !== 'swarmRat');
+        const hasFighter = melee.some((kind) => !isSwarm(kind));
         const alone = chosen.filter(({ isAlone }) => isAlone).map(({ kind }) => kind);
         return hasNews && hasFighter && isFilled(melee) && isFilled(ranged)
             ? [{ melee, ranged, support, ...(alone.length > 0 && { alone }) }]

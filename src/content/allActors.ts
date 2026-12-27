@@ -1,5 +1,6 @@
 import type { ActorDef } from '../sim/api.ts';
 import { browser } from './actors/browser.ts';
+import { doorbuster } from './actors/doorbuster.ts';
 import { brute } from './actors/brute.ts';
 import { emberSpitter } from './actors/emberSpitter.ts';
 import { fools } from './actors/fools.ts';
@@ -33,6 +34,7 @@ export const actors = {
     mender,
     unhugged,
     browser,
+    doorbuster,
     stray,
     floorModel,
     vendling,

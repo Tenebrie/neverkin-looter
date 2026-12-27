@@ -13,12 +13,15 @@ import { isFloor } from './wallPieces.ts';
 import { createGlassMaterial, GLASS_ORDER } from './glass.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
+import type { ToWall } from './fallingApart.ts';
 import type { PlacedLight } from './lightPool.ts';
 import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import { createSea } from './sea.ts';
 import { createSight } from './sight.ts';
+import type { FragileProp } from './fragileProps.ts';
+import { createFragileProp } from './fragileProps.ts';
 import { buildStillModel } from './stillModels.ts';
 import { tunable, tunableColor } from '../../tuning.ts';
 import { findOutline, moveClear } from './wallClearance.ts';
@@ -299,6 +302,9 @@ export function createPlaces(
 
     let shown: View['rift'] = null;
     let riftProps: Group | undefined;
+    /** What can be knocked over in the rift, by its place among the props. */
+    let fragile = new Map<number, FragileProp>();
+    let toWall: ToWall = () => Infinity;
     let dungeon: { look: string; built: BuiltDungeon; lit: LitArea } | undefined;
     const entities = new Map<number, Group & PlacedModel & { wearing: string }>();
 
@@ -342,6 +348,56 @@ export function createPlaces(
     /** The walls go up area by area. */
     const showWalls = () => {
         if (dungeon?.built.buildMore()) pending.unshift(showWalls);
+    };
+
+    /** Puts something up that stands until it is knocked over. */
+    const setUp = (
+        index: number,
+        { kind, position, turn = 0, scale: ownScale = 1 }: Prop,
+        { origin }: Dungeon,
+        isAtShore: ReturnType<typeof findShores>,
+    ) => {
+        const { model } = props[kind] ?? {};
+        if (!model) return;
+        const { parts = [] } = buildStillModel(model, randomAt(position.x, position.y), {
+            files,
+            createMaterial,
+        });
+        const place = createPlace(
+            position,
+            (model.turn ?? 0) + turn,
+            (model.scale ?? 1) * ownScale,
+        );
+        const shape = mergeParts(parts.map((part) => ({ part, place })));
+        const isMirrored = isAtShore?.(position.x - origin.x, position.y - origin.y);
+        const one = createFragileProp(
+            shape,
+            position,
+            material,
+            isMirrored ? (image) => createMirrored(image, material) : undefined,
+        );
+        fragile.set(index, one);
+        scene.add(one.object);
+    };
+
+    /** Where everyone was in the last frame, to tell how fast they are. */
+    let lastSeen = new Map<number, Vec2>();
+    const showFragile = (
+        toppled: View['toppled'] = [],
+        actors: View['actors'],
+        focus: Vec2,
+        seconds: number,
+    ) => {
+        const walkers = actors.map(({ id, position, radius = 0 }) => {
+            const { x, y } = lastSeen.get(id) ?? position;
+            const pace = seconds > 0 ? 1 / seconds : 0;
+            const velocity = { x: (position.x - x) * pace, y: (position.y - y) * pace };
+            return { position, velocity, radius };
+        });
+        lastSeen = new Map(actors.map(({ id, position }) => [id, { ...position }]));
+        const byProp = new Map(toppled.map((one) => [one.prop, one]));
+        for (const [index, one] of fragile)
+            one.show(byProp.get(index), seconds, { focus, walkers, toWall });
     };
 
     /** Around where each entity was built, which is where it stays. */
@@ -391,7 +447,19 @@ export function createPlaces(
             pending = [
                 () => {
                     riftProps?.dispose();
-                    riftProps = next ? buildProps(next.props, next.dungeon) : undefined;
+                    riftProps = undefined;
+                    for (const one of fragile.values()) one.dispose();
+                    fragile = new Map();
+                    if (!next) return;
+                    const isFragile = ({ kind }: Prop) => props[kind]?.topples !== undefined;
+                    riftProps = buildProps(
+                        next.props.filter((prop) => !isFragile(prop)),
+                        next.dungeon,
+                    );
+                    toWall = distanceToWall(next.dungeon, isFloor);
+                    const isAtShore = findShores(next.dungeon);
+                    for (const [index, prop] of next.props.entries())
+                        if (isFragile(prop)) setUp(index, prop, next.dungeon, isAtShore);
                 },
                 () => showDungeon(next),
                 showWalls,
@@ -440,8 +508,14 @@ export function createPlaces(
                 entities: nextEntities,
                 focus,
                 drops,
-            }: Pick<View, 'rift' | 'isInRift' | 'entities' | 'focus' | 'drops'>,
+                toppled,
+                actors,
+            }: Pick<
+                View,
+                'rift' | 'isInRift' | 'entities' | 'focus' | 'drops' | 'toppled' | 'actors'
+            >,
             clock: number,
+            seconds: number,
             camera: THREE.Camera,
         ): void {
             // In the scene, their matrices would be worked out every frame, though nobody sees them.
@@ -467,12 +541,15 @@ export function createPlaces(
             if (!isFirstFrame)
                 for (const { pieces } of getGroups())
                     for (const { object, extent } of pieces) object.visible = sight.canSee(extent);
+            for (const { object, extent } of fragile.values())
+                object.visible = sight.canSee(extent);
             isFirstFrame = false;
             update(next, nextEntities);
             // Whoever is already inside, such as after a refresh, needs floor and walls right away.
             do pending.shift()?.();
             while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
             light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
+            if (isInRift) showFragile(toppled, actors, focus, seconds);
             const dropped = drops.flatMap(({ age, position }) =>
                 age < GLANCE_SECONDS ? [position] : [],
             );

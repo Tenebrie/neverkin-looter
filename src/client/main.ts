@@ -111,6 +111,7 @@ import { describeTuned } from './terminal/tuneCommand.ts';
 import { shownPose } from './shownPose.ts';
 import { tuning } from './tuning.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
+import { createToppling } from './view/toppling.ts';
 import { createEditMode } from './editMode/editMode.ts';
 import { describeHandInProblem, describeProblem } from './tradeText.ts';
 import {
@@ -608,6 +609,7 @@ setInterval(goBack, 1000);
 
 const lockOn = createLockOn();
 const fight = createFight(content);
+const toppling = createToppling(content);
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
 /** Where the pointer is for the world, which it leaves as it is while the terminal dims it. */
@@ -1164,9 +1166,10 @@ function runFrame(time: number) {
         );
         const { rift, tick } = session.world;
         const isInRift = rift !== null && isInside(rift.dungeon, focus);
-        const { view, dropViews } = profiler.time('view', () => {
+        const { view, toppled, dropViews } = profiler.time('view', () => {
             const view = viewBuilder.view(shown.actors, focus, shown.time, ties);
-            return { view, dropViews: describeDrops(content, drops, shown.time) };
+            const toppled = toppling.update(rift, shown.actors, shown.events, shown.time);
+            return { view, toppled, dropViews: describeDrops(content, drops, shown.time) };
         });
         const { events, actors, time: shownTime } = shown;
         const heard = {
@@ -1177,6 +1180,7 @@ function runFrame(time: number) {
             rift,
             riftsClosed: session.world.riftsClosed ?? 0,
             time: shownTime,
+            toppled,
         };
         // As they were drawn last, a frame ago.
         const getFeetDown = (id: number) => renderer.getFeetDown?.(id);
@@ -1259,6 +1263,7 @@ function runFrame(time: number) {
             effects: [...view.effects, ...dropViews.effects],
             rift,
             isInRift,
+            toppled,
             ...(mark && { lockOn: mark }),
         });
         profiler.begin('labels');

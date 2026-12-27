@@ -7,8 +7,8 @@ import { defineAffix } from '../defineAffix.ts';
 const resource = {
     kind: 'prefix',
     family: 'resource',
-    // Whatever body they have, so on what every body wears.
-    rollsOn: { torso: 'any' },
+    // On belts, as all that one recovers with is. Every body wears one.
+    rollsOn: { waist: 'any' },
 } as const satisfies AffixFamily;
 const sap = {
     ...resource,

@@ -12,12 +12,12 @@ import { createRng } from '../sim/rng.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
-/** Briar with these affixes on her chest, and so much sap. */
+/** Briar with these affixes on her belt, and so much sap. */
 function setUp(affixes: readonly RolledAffix[], sap = 0) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
-    briar.inventory = { bag: [], worn: { torso: { id: 1, kind: 'quiltedVest', affixes } } };
+    briar.inventory = { bag: [], worn: { waist: { id: 1, kind: 'ropeBelt', affixes } } };
     if (sap > 0) giveBuff(content, briar, 'sap', briar.id, { stacks: sap });
     const wait = async (seconds: number) => {
         for (let i = 0; i < seconds * 60; i++) await simulation.step(new Map());
@@ -41,10 +41,10 @@ it('lets sap rise faster, in whole ones', async () => {
     expect(faster.sapOf() / plain.sapOf()).toBeCloseTo(1.5, 1);
 });
 
-/** Every affix that comes up on many legendary vests. */
+/** Every affix that comes up on many legendary belts. */
 function listRolled(from: typeof content): Set<string> {
     const rolls = Array.from({ length: 300 }, (_, seed) =>
-        rollItem(from, 'quiltedVest', 1, 'legendary', createRng(seed)),
+        rollItem(from, 'ropeBelt', 1, 'legendary', createRng(seed)),
     );
     return new Set(rolls.flatMap(({ affixes = [] }) => affixes.map(({ id }) => id)));
 }
@@ -55,9 +55,9 @@ const bound = Object.entries<AffixDef>(content.affixes).flatMap(([id, { onlyFor 
 
 it.each(bound)('rolls and crafts %s only for the class %s', (id, onlyFor) => {
     expect(Object.keys(content.classes)).toContain(onlyFor);
-    const vest = { id: 1, kind: 'quiltedVest', level: 1 };
+    const belt = { id: 1, kind: 'ropeBelt', level: 1 };
     const canAdd = (from: typeof content) =>
-        listAdditions(from, vest).some(({ affixes }) => affixes.some((one) => one.id === id));
+        listAdditions(from, belt).some(({ affixes }) => affixes.some((one) => one.id === id));
     for (const who of [undefined, ...Object.keys(content.classes)]) {
         const from = who === undefined ? content : (openFor(content, who) as typeof content);
         expect(listRolled(from).has(id), who).toBe(who === onlyFor);
@@ -69,7 +69,7 @@ it('does nothing for another class', () => {
     const wear = (kind: string) => {
         const actor = spawnActor(createWorld(1), content, kind, { x: 0, y: 0 });
         const affixes = [{ id: 'resinous', value: 20 }];
-        actor.inventory = { bag: [], worn: { torso: { id: 1, kind: 'quiltedVest', affixes } } };
+        actor.inventory = { bag: [], worn: { waist: { id: 1, kind: 'ropeBelt', affixes } } };
         return getStats(content, actor).resourceLimit;
     };
     expect([wear('sentinel'), wear('dancer')]).toEqual([20, 0]);

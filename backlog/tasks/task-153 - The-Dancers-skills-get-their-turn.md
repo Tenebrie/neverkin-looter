@@ -4,7 +4,7 @@ title: "The Dancer's skills get their turn"
 status: Acceptance
 assignee: []
 created_date: '2026-12-26T23:36:00Z'
-updated_date: '2026-12-27T06:54:00Z'
+updated_date: '2026-12-27T17:52:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -40,3 +40,7 @@ Known and left:
 - Someone who has chosen their skills before may still have Stitch on the right button, and then has to place Heartstrings themselves.
 - Frame times of Chassé, Fan Dance and Costume Change aren't measured, as `npm run perf` only uses what is on the bar. Heartstrings was
   only measured without ribbons out.
+- Since the evening of 2026-12-27 `dancer` also has: ribbons that swing with her arm and take the element's colours, bodies that come
+  apart when they die, stands under Doorbusters, and shops that only loved clothes make better. The bodies' shader changed for that, so run
+  `npm run perf` before it goes into `dev`.
+- Chassé and Fan Dance don't bend like the lashes yet.

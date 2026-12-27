@@ -26,7 +26,7 @@ The user's design (2026-12-27). The name is open; "birb" until then.
 from Monster Train 2. Ours is a design of its own.
 Decided after the first concept art: a full bird head, as "these are birds that happened to have mildly humanoid shape, not
 half-bird-hybrids". Raptors, with a short hooked beak, are the favourite, then birds with a short thick beak, such as finches. No long thin
-beaks. Arms and wings are separate: the first pictures mixed them up.
+beaks. The second set of concept art has them (`logs/concepts/2026-12-27_17-28-08-scenes`, only on the Mac). Arms and wings are separate: the first pictures mixed them up.
 
 **Slots:** those of a human, and one for wings.
 

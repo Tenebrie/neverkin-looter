@@ -53,6 +53,11 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'stepMetal-plate5': [{ raw: 'metalBoot5', highs: 6 }],
     'stepMetal-plate9': [{ raw: 'stepMetal-plate9', highs: -6 }],
     'stepStone-cobble16': [{ raw: 'stepStone-cobble16', highs: 3 }],
+    // A can is cracked open, and gone in one gulp.
+    'drink-canGulp': [
+        { raw: 'sodaCanOpen', cut: { from: 0, seconds: 0.17 }, fade: 0.05 },
+        { raw: 'humanSwallow', at: 0.18, loudness: -1 },
+    ],
     // The first half of a long roll, without its sharpest highs.
     'dice-hardSurface': [
         { raw: 'diceHardSurface', cut: { from: 0, seconds: 0.72 }, fade: 0.2, highs: -5 },

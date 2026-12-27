@@ -299,9 +299,8 @@ const OTHER_CUES = defineCues({
     },
     /** Somebody opens a tin and drinks it. */
     tin: {
-        candidates: ['loot-coinSingle'],
-        ...{ loudness: 0, pitch: 4, variation: 1.5, voices: 2 },
-        layers: [{ cue: 'pickUp', loudness: 0 }],
+        candidates: ['drink-canGulp'],
+        ...{ loudness: 0, pitch: 3, variation: 1.5, voices: 2 },
     },
     /** A memento lands, unlike any gear. */
     memento: {

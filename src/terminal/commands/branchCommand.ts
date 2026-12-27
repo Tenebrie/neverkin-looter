@@ -1,9 +1,9 @@
 import { describeAge } from '../branches.ts';
 import { CommandError } from '../commandError.ts';
-import { defineWorldCommand, optional } from '../defineCommand.ts';
+import { defineGameCommand, optional } from '../defineCommand.ts';
 import { isSet } from '../argumentTypes.ts';
 
-export const branchCommand = defineWorldCommand({
+export const branchCommand = defineGameCommand({
     name: 'branch',
     help: 'Switches the game to another branch or commit, for everyone',
     details: [

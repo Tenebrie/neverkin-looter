@@ -1,5 +1,5 @@
 import { REPORT } from './bindings.ts';
-import { create, markAsTool, markAsPrivate } from './elements.ts';
+import { borrowFocus, create, markAsTool, markAsPrivate } from './elements.ts';
 
 export interface ReportBox {
     readonly isOpen: boolean;
@@ -42,13 +42,14 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
     mentioned.hidden = true;
     create('keys', box, 'Enter sends · Esc cancels');
     let send: ((note: string) => void) | undefined;
+    let giveFocusBack = () => {};
 
     const close = () => {
         box.hidden = true;
         mentioned.hidden = true;
         send = undefined;
         sessionStorage.removeItem(DRAFT_KEY);
-        field.blur();
+        giveFocusBack();
         onClose();
     };
     field.addEventListener('input', () => sessionStorage.setItem(DRAFT_KEY, field.value));
@@ -56,6 +57,8 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
         event.stopPropagation();
         if (event.repeat) return;
         if (event.code === 'Enter' || event.code === 'NumpadEnter') {
+            // Or it would also press the button that gets the focus back.
+            event.preventDefault();
             // Before closing, which may let the game go on.
             send?.(field.value.trim());
             close();
@@ -81,7 +84,7 @@ export function createReportBox(host: HTMLElement, onClose: () => void): ReportB
             // Kept from the start, so that a reload brings the box back even before anything is typed.
             sessionStorage.setItem(DRAFT_KEY, field.value);
             box.hidden = false;
-            field.focus();
+            giveFocusBack = borrowFocus(field);
         },
         mention(text) {
             if (box.hidden) return;

@@ -1,7 +1,7 @@
 import { savedGame } from '../argumentTypes.ts';
-import { defineWorldCommand } from '../defineCommand.ts';
+import { defineGameCommand } from '../defineCommand.ts';
 
-export const loadCommand = defineWorldCommand({
+export const loadCommand = defineGameCommand({
     name: 'load',
     help: 'Goes back to a copy of the game, for everyone',
     details: [

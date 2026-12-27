@@ -221,6 +221,7 @@ const sound = createGameSound(content, {
 // Before everything else that listens to keys, so that nothing typed into it reaches them.
 const terminal = createTerminal(document.body, content, {
     getAccess: () => session?.terminal,
+    hasCharacter: () => session?.player !== undefined,
     getEditMode: () => editMode,
     getSound: () => sound,
     getDebugViews: () => ({ collision: collisionOverlay, hitbox: hitboxes }),
@@ -231,7 +232,7 @@ const terminal = createTerminal(document.body, content, {
     },
     isAside: () => reportBox.isOpen || editMode.isTyping,
     onReport: () => {
-        if (session.player && !reportBox.isOpen) startReport();
+        if (canReport()) startReport();
     },
     onToggle() {
         updateMenu();
@@ -250,7 +251,7 @@ const cardTable = createCardTable(document.body, {
 const editMode = createEditMode(document.body, {
     isAside: () => reportBox.isOpen,
     onReport: () => {
-        if (session.player && !reportBox.isOpen) startReport();
+        if (canReport()) startReport();
     },
     onToggle(isOn) {
         // It works on what is behind the terminal, as it does without it.
@@ -955,6 +956,11 @@ let lastDraw = -Infinity;
 /** The picture of the report being written, which may still be taken when the next one starts. */
 let reportPicture: Promise<unknown> | undefined;
 
+/** Whether there is anything to report: the game, or the choice of a character. */
+const canReport = () =>
+    (session.player !== undefined || (session.choice !== undefined && !isGoingBack)) &&
+    !reportBox.isOpen;
+
 /** Takes a picture of the game and the interface at once, then asks what happened. */
 function startReport() {
     const ui = describeInterface(content, {
@@ -963,6 +969,7 @@ function startReport() {
             ...{ inventory: inventory.isOpen, menu: menu.isOpen, choice: choiceBox.isOpen },
             skills: skillMenu.isOpen,
             terminal: terminal.isOpen,
+            characters: session.choice !== undefined,
         },
         pointedAt,
         lockedOn,
@@ -1030,6 +1037,7 @@ function runFrame(time: number) {
     const { choice } = session;
     // Then it has to be chosen after all.
     if (choice?.refused) isGoingBack = false;
+    const wantsReport = input.report();
     // What was pressed while choosing a character, or without a connection, isn't meant for the game.
     if (!player || !wasPlaying) input.forget();
     if (player && !wasPlaying) characterScreen.clear(session.character);
@@ -1070,10 +1078,10 @@ function runFrame(time: number) {
                 : `Item names hidden. Hold ${PEEK_ITEM_NAMES.label} to see them`,
         );
     }
-    if (input.report() && player && !reportBox.isOpen) startReport();
+    if (wantsReport && canReport()) startReport();
     // A report that was being written when the page reloaded goes on, with a new picture.
-    else if (player && !resumedReport && reportBox.hasDraft) startReport();
-    resumedReport ||= player !== undefined;
+    else if (!resumedReport && reportBox.hasDraft && canReport()) startReport();
+    resumedReport ||= canReport() || reportBox.isOpen;
     // The world waits meanwhile, but what is arranged there shows at once.
     if (paused && skillMenu.isOpen) {
         const skillChoice = skillMenu.takeChoice();

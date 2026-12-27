@@ -118,7 +118,9 @@ describe('someone who connects', () => {
     it('gets their list, and has no actor until they create a character', () => {
         const game = start();
         const me = connect(game, 'me');
-        expect(me.told).toEqual([{ type: 'characters', list: [], canCreate: true }]);
+        expect(me.told.filter(({ type }) => type !== 'terminal')).toEqual([
+            { type: 'characters', list: [], canCreate: true },
+        ]);
         expect(game.world.actors).toEqual([]);
 
         me.create({ ...wren, name: '  Wren ' });
@@ -283,7 +285,8 @@ describe('messages', () => {
         const game = start();
         const me = connect(game, 'me');
         me.create(character);
-        expect(me.told).toHaveLength(1);
+        expect(me.told.filter(({ type }) => type === 'characters')).toHaveLength(1);
+        expect(me.told.map(({ type }) => type)).not.toContain('welcome');
         expect(game.world.actors).toEqual([]);
     });
 

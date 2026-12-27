@@ -1,7 +1,7 @@
 import type { Vec2 } from '../../sim/world.ts';
 import type { Completion } from '../../terminal/completion.ts';
 import { HITBOXES, REPORT } from '../bindings.ts';
-import { create, markAsPanel, markAsTool, markAsPrivate } from '../elements.ts';
+import { borrowFocus, create, markAsPanel, markAsTool, markAsPrivate } from '../elements.ts';
 import type { EditorKey, LineEditor } from './lineEditor.ts';
 import { isTerminalKey } from './terminalKey.ts';
 
@@ -172,13 +172,14 @@ export function createTerminalWindow(
     // The line being typed keeps the focus.
     shade.addEventListener('mousedown', (event) => event.preventDefault());
 
+    let giveFocusBack = () => {};
     const toggle = () => {
         panel.hidden = !panel.hidden;
         updateShade();
         sessionStorage.setItem(OPEN_KEY, `${!panel.hidden}`);
-        if (panel.hidden) field.blur();
+        if (panel.hidden) giveFocusBack();
         else {
-            field.focus();
+            giveFocusBack = borrowFocus(field);
             scrollDown();
             draw();
         }

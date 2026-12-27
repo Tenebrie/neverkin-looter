@@ -1,7 +1,7 @@
 import type { Branch } from '../../terminal/branches.ts';
 import type { Content } from '../../sim/content.ts';
 import type { Vec2 } from '../../sim/world.ts';
-import { worldCommands } from '../../terminal/allWorldCommands.ts';
+import { gameCommands, worldCommands } from '../../terminal/allWorldCommands.ts';
 import { splitLine } from '../../terminal/commandLine.ts';
 import { complete } from '../../terminal/completion.ts';
 import type { Command, Vocabulary } from '../../terminal/defineCommand.ts';
@@ -53,6 +53,7 @@ export function createTerminal(
     content: Content,
     {
         getAccess,
+        hasCharacter,
         getEditMode,
         getSound,
         getDebugViews,
@@ -62,6 +63,8 @@ export function createTerminal(
     }: {
         /** What the server allows. Without it, the terminal doesn't open. */
         getAccess: () => { builds?: readonly Branch[]; saves?: readonly string[] } | undefined;
+        /** Whether there is one yet, without which most commands do nothing. */
+        hasCharacter: () => boolean;
         getEditMode: () => EditCommands;
         getSound: () => VolumeControl;
         getDebugViews: () => DebugViews;
@@ -97,7 +100,10 @@ export function createTerminal(
         clearCommand,
     ];
     const getAll = (): readonly Command<never>[] =>
-        getAvailable<never>([...worldCommands, ...pageCommands], getKnown());
+        getAvailable<never>(
+            [...(hasCharacter() ? worldCommands : gameCommands), ...pageCommands],
+            getKnown(),
+        );
     const isPageCommand = (line: string) => {
         const name = splitLine(line).words[0]?.text.toLowerCase();
         return pageCommands.some((command) => command.name === name);

@@ -3,8 +3,22 @@ import type { Content } from '../sim/content.ts';
 import type { Simulation } from '../sim/simulation.ts';
 import type { Actor, Vec2, World } from '../sim/world.ts';
 
-/** What commands about the world can use. */
-export interface WorldContext {
+/** What commands about the game as a whole can use, which also work while choosing a character. */
+export interface GameContext {
+    /**
+     * Starts a new world, with everyone back at the start. Returns the name of the copy that was kept
+     * of the last, unless nothing is saved.
+     */
+    reset: () => string | undefined;
+    readonly savedGames: SavedGames;
+    /** Tells whoever sent the command something before it is done. */
+    say: (line: string) => void;
+    /** Switches what is being played. Missing where that isn't possible. */
+    readonly builds?: BuildSwitch | undefined;
+}
+
+/** What commands about the world can use, for which one has to be in it. */
+export interface WorldContext extends GameContext {
     readonly content: Content;
     readonly world: World;
     /** Whoever sent the command. */
@@ -12,20 +26,10 @@ export interface WorldContext {
     /** Where on the ground they point. */
     readonly aim: Vec2;
     readonly simulation: Pick<Simulation, 'interventions' | 'changeKind'>;
-    /**
-     * Starts a new world, with everyone back at the start. Returns the name of the copy that was kept
-     * of the last, unless nothing is saved.
-     */
-    reset: () => string | undefined;
-    readonly savedGames: SavedGames;
     /** Makes time pass faster or slower for everyone. 1 is as usual. */
     setSpeed: (speed: number) => void;
     /** Records how they play from now on, or no longer. Returns the file. Missing where that isn't possible. */
     readonly record?: ((isWanted: boolean) => string) | undefined;
-    /** Tells them something before the command is done. */
-    say: (line: string) => void;
-    /** Switches what is being played. Missing where that isn't possible. */
-    readonly builds?: BuildSwitch | undefined;
 }
 
 /** Copies of the game. All of these throw a `CommandError` where nothing is saved. */

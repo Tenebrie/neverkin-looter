@@ -1,6 +1,6 @@
-import { defineWorldCommand } from '../defineCommand.ts';
+import { defineGameCommand } from '../defineCommand.ts';
 
-export const resetCommand = defineWorldCommand({
+export const resetCommand = defineGameCommand({
     name: 'reset',
     help: 'Starts a new world, with everyone back at the start',
     details: [

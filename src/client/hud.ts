@@ -58,7 +58,7 @@ export interface Hud {
         /** Whether the key for using things is for closing a shop or the locker now. */
         isBesideOpen: boolean;
     }): void;
-    /** Shows a short message for a moment, such as why something can't be done. */
+    /** Shows a short message for a moment, such as why something can't be done. Also works without a player. */
     say(text: string, seconds?: number): void;
     /** Tells everyone that a kind of unique has been discovered, by its name. */
     announceDiscovery(name: string): void;
@@ -108,7 +108,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     document.getElementById('victory')?.append(victoryTime);
     const showFallen = createLine('fallen');
     const showMessage = createLine('message');
-    let message: { text: string; until: number } | undefined;
+    let forgetMessage: number | undefined;
     const showDiscovery = createLine('discovery');
     let discovery: { text: string; until: number } | undefined;
     const bar = document.createElement('div');
@@ -141,8 +141,6 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             const prompt = pickUp ?? (usable ? getPrompt(usable.def, rift) : undefined);
             showPrompt(isBesideOpen ? undefined : prompt);
             const now = performance.now();
-            if (message && now > message.until) message = undefined;
-            showMessage(message?.text);
             if (discovery && now > discovery.until) discovery = undefined;
             showDiscovery(discovery?.text);
 
@@ -199,7 +197,9 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             }
         },
         say(text, seconds = MESSAGE_SECONDS) {
-            message = { text, until: performance.now() + seconds * 1000 };
+            window.clearTimeout(forgetMessage);
+            showMessage(text);
+            forgetMessage = window.setTimeout(() => showMessage(undefined), seconds * 1000);
         },
         announceDiscovery(name) {
             const text = `Discovered: ${name}`;

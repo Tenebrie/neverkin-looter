@@ -84,6 +84,8 @@ export interface WeaponHandsOptions {
     reach?: Reach;
     /** What they have in the right hand when it is empty, which their own model draws. */
     own?: Held;
+    /** Whether their left hand has something of its own to do at rest, such as to hold up what their model draws. */
+    isLeftBusy?: boolean;
     /** See `createMover`. */
     mostTurns?: number;
     legs?: LegCount;
@@ -105,6 +107,7 @@ export function createWeaponHands(
     {
         reach = PERSON,
         own,
+        isLeftBusy = false,
         createSpear,
         getTip,
         mostTurns = Infinity,
@@ -252,6 +255,10 @@ export function createWeaponHands(
         const front = getFront(PERSON.shoulder + (y - reach.shoulder) / size, z / size);
         return Math.max(0, front * size - x);
     };
+    const getRest = ({ grip }: Held): Rest => {
+        const rest = RESTS[grip];
+        return isLeftBusy && rest.alone ? { ...rest, ...rest.alone, both: 0 } : rest;
+    };
     const takeIdle = (rest: Rest | undefined, hand: THREE.Vector3, side: 'right' | 'left') => {
         const sign = side === 'right' ? 1 : -1;
         const [x, y, z] = rest?.hand ?? [
@@ -311,13 +318,14 @@ export function createWeaponHands(
             idleLeft: THREE.Vector3,
             facing = 0,
         ): void => {
-            takeIdle(held.main && RESTS[held.main.grip], idleRight, 'right');
+            const rest = held.main && getRest(held.main);
+            takeIdle(rest, idleRight, 'right');
             takeIdle(held.off && RESTS[held.off.grip], idleLeft, 'left');
             if (!held.main && own) {
                 const { yaw, pitch, roll } = RESTS[own.grip];
                 Object.assign(idle, { rightYaw: yaw, rightPitch: pitch, rightRoll: roll });
             }
-            idle.both = held.off ? 0 : held.main ? RESTS[held.main.grip].both : 0;
+            idle.both = held.off ? 0 : (rest?.both ?? 0);
             const now = mover.update(pose, step, idle, facing);
             // The chest leans and turns with the move, but the weapon goes on pointing where it should.
             bend.setFromAxisAngle(ASIDE, now.lean - (getTip?.(now) ?? 0)).multiply(

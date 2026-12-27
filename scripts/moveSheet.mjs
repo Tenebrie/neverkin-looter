@@ -6,6 +6,7 @@
 //   npm run moves:sheet -- slash --weapons sword --from run           out of a run
 //   npm run moves:sheet -- slash --weapons sword --running            while running
 //   npm run moves:sheet -- lash --commit main --out logs/moves/before.png     as it was there
+//   npm run moves:sheet -- stand,run --weapons spear                  carried, without any move
 // Weapons are the names in WEAPON_NAMES of src/sim/models.ts, or none, which is the default. Two of them
 // are written as sword+handgun. Bodies are names of models, such as witchMan. `--lasts 0.05,0.13` is how
 // many seconds the wind-up and the recovery take, for how it looks at a higher attack speed. `--lasts 0,0.54`

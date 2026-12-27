@@ -17,6 +17,11 @@ const AT_ONCE = [0, 0.11, 0.22, 0.38, 0.55, 0.75, 0.94, 1.12];
 /** The same for a transition, as a part of the time that the move takes. */
 const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
 
+/** What is drawn like a move, and is none: someone who stands there, or runs. */
+const WITHOUT_MOVE = { stand: { seconds: 1 }, run: { seconds: 1, isRunning: true } } as const;
+const isWithoutMove = (name: string): name is keyof typeof WITHOUT_MOVE =>
+    Object.hasOwn(WITHOUT_MOVE, name);
+
 /** One thing after another, as `drawMove` in moveSheetPage.mjs takes it. */
 export type MovePart =
     | { move: string; from?: number; to?: number; isRunning?: boolean }
@@ -71,7 +76,8 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
     // Another commit may have had others.
     if (!values.commit) {
         const before = from === undefined || from === 'run' ? [] : [from.split(':')[0] ?? ''];
-        for (const move of [...moves, ...before]) checkName('move', move, ALL_MOVES);
+        for (const move of [...moves.filter((one) => !isWithoutMove(one)), ...before])
+            checkName('move', move, ALL_MOVES);
         for (const held of split(values.weapons))
             for (const one of held.split('+'))
                 if (one !== '') checkName('weapon', one, ['none', ...WEAPON_NAMES]);
@@ -88,10 +94,14 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                     body,
                     ...(main && { weapon: main }),
                     ...(off && { offWeapon: off }),
-                    parts: [...getStart(from, isRunning), { move, isRunning }],
-                    moments: from ? TRANSITION : windup === 0 ? AT_ONCE : MOMENTS,
+                    parts: [
+                        ...getStart(from, isRunning),
+                        isWithoutMove(move) ? WITHOUT_MOVE[move] : { move, isRunning },
+                    ],
+                    moments:
+                        from || isWithoutMove(move) ? TRANSITION : windup === 0 ? AT_ONCE : MOMENTS,
                     lasts: { windup, recovery },
-                    isTransition: from !== undefined,
+                    isTransition: from !== undefined || isWithoutMove(move),
                 };
             }),
         ),

@@ -64,7 +64,7 @@ export function createMoveScene(room) {
     };
 }
 
-export const isDeer = (body) => body.startsWith('dryad');
+export const isDeer = (body) => body.startsWith('dryad') || body.startsWith('witchDeer');
 
 /** A body by the name of its model, with these weapons in hand, or none. */
 export function createMovingBody(scene, body, weapon, offWeapon) {

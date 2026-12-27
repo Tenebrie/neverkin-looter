@@ -216,7 +216,8 @@ type PropBody =
     | {
           /**
            * The part that can't be walked through: the radius of a circle, or a rectangle around its middle,
-           * along x and y as the model was made. It follows the turn of the model and of the prop.
+           * along x and y as the model was made. It follows the turn of the model and of the prop. What stands on
+           * cells of a room is in the way with all of them, unless this is told and leaves room beside it.
            */
           solid?: number | Readonly<{ width: number; depth: number }>;
           /**

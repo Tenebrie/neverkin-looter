@@ -57,6 +57,38 @@ describe.each(KNOWN)('%s with a %s', (name, grip) => {
     });
 });
 
+describe('a left hand that is busy', () => {
+    const PALM = new THREE.Vector3(0.27, 0.27, -0.2);
+    const createBusy = (grip: Grip) => {
+        const hands = createWeaponHands(new THREE.Group(), { isLeftBusy: true });
+        hands.hold({ main: hold(grip) });
+        hands.update(undefined, STEP, RIGHT, PALM);
+        return hands;
+    };
+
+    it.each(Object.keys(GRIPS) as Grip[])('is left alone by a %s that is only carried', (grip) => {
+        const { update, left, right, places } = createBusy(grip);
+        expect(left.distanceTo(PALM)).toBeLessThan(1e-6);
+        const along = new THREE.Vector3(1, 0, 0).applyQuaternion(places.mainHand.quaternion);
+        for (let far = -0.6; far <= 1; far += 0.05)
+            expect(left.distanceTo(right.clone().addScaledVector(along, far))).toBeGreaterThan(0.2);
+        // And once a move is over.
+        for (let at = 0; at < 1; at += 0.05)
+            update({ name: 'cast', progress: at }, STEP, RIGHT, PALM);
+        for (let time = 0; time < 2; time += STEP) update(undefined, STEP, RIGHT, PALM);
+        expect(left.distanceTo(PALM)).toBeLessThan(1e-3);
+    });
+
+    it('helps with a long weapon as soon as that is used, like anyone’s', () => {
+        const [busy, free] = [createBusy('pole'), createHands({ main: hold('pole') })];
+        for (const { update } of [busy, free])
+            for (let at = -1; at < 0; at += STEP / 0.12)
+                update({ name: 'thrust', progress: at }, STEP, RIGHT, PALM);
+        expect(busy.left.distanceTo(free.left)).toBeLessThan(0.05);
+        expect(busy.right.distanceTo(free.right)).toBeLessThan(0.05);
+    });
+});
+
 describe('two hands', () => {
     const use = (held: HeldWeapons, name: Pose, isLeft: boolean) => {
         const { update, left, right } = createHands(held);

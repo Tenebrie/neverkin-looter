@@ -87,7 +87,7 @@ export const wetfieldProps = {
     teaCupSecond: { model: kit('teaCupSecond') },
     teaCupThird: { model: kit('teaCupThird') },
     teaCupFourth: { model: kit('teaCupFourth') },
-    shopBench: { model: kit('shopBench') },
+    shopBench: { solid: { width: 2.3, depth: 0.8 }, model: kit('shopBench') },
     dryFountain: { model: { ...kit('dryFountain'), light: neon(PINK, 40, 13) } },
     /** Where the water comes up, see `diva/stage.ts`. */
     grateRound: { model: kit('grateRound') },

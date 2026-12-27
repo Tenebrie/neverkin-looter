@@ -142,6 +142,10 @@ function createClip(move: AnyMove, grip: Grip, legs: LegCount): Clip | undefined
         for (const channel of ['yaw', 'pitch', 'roll', 'both'] as const)
             if (isLong || !found.has(channel)) found.set(channel, [[0, rests[channel] ?? 0]]);
     }
+    // Used as it is usually held, also by those who carry it another way, see `Rest.alone`.
+    if (usesWeapon)
+        for (const channel of ['yaw', 'pitch', 'roll', 'both'] as const)
+            if (!found.has(channel)) found.set(channel, [[0, rests[channel] ?? 0]]);
     const tracks: Partial<Record<Channel, Track>> = {};
     for (const [channel, moments] of found)
         tracks[channel] = createTrack(channel, moments, rests[channel] ?? 0);

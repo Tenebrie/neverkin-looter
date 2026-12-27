@@ -34,6 +34,21 @@ describe('parseMoveSheetArgs', () => {
         expect(getParts('run')).toMatchObject([{ seconds: 1, isRunning: true }, {}]);
     });
 
+    it('draws how a weapon is carried by whoever stands or runs', () => {
+        const { rows } = parseMoveSheetArgs([
+            'stand,run',
+            '--weapons',
+            'spear',
+            '--bodies',
+            'witch',
+        ]);
+        expect(rows.map(({ parts }) => parts)).toEqual([
+            [{ seconds: 1 }],
+            [{ seconds: 1, isRunning: true }],
+        ]);
+        expect(rows.every(({ isTransition }) => isTransition)).toBe(true);
+    });
+
     it('says what is wrong instead of drawing someone who does nothing', () => {
         expect(() => parseMoveSheetArgs([])).toThrow(MOVE_SHEET_USAGE);
         expect(() => parseMoveSheetArgs(['slosh'])).toThrow('There is no move slosh');

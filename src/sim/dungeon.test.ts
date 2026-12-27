@@ -8,7 +8,15 @@ import {
     twoDoors,
 } from '../../tests/support/roomSets.ts';
 import type { Dungeon, DungeonOptions, DungeonPlan, DungeonRoom } from './dungeon.ts';
-import { carveDungeon, carveRoom, hasStraightWay, isGround, isOpen } from './dungeon.ts';
+import {
+    carveDungeon,
+    carveRoom,
+    hasStraightWay,
+    isGround,
+    isOpen,
+    LONGEST_PASSAGE,
+    measureStraight,
+} from './dungeon.ts';
 import { createRng } from './rng.ts';
 import type { RoomPlan } from './roomPlan.ts';
 import type { RoomChoice } from './roomWalk.ts';
@@ -294,6 +302,24 @@ describe('a dungeon of drawn rooms', () => {
         expect(plans[8]).not.toEqual(plans[7]);
     });
 });
+
+// Sets of rooms that nobody chose may have none that ever come close enough.
+it.each(Object.entries({ usual: rooms, ...roomSets }))(
+    'has no passage that one walks along for long: %s',
+    (_, some) => {
+        for (const seed of seeds.slice(0, 100)) {
+            const { dungeon, passages } = carve(some, seed);
+            for (const { role, points } of passages) {
+                const way = points.map((point) => {
+                    const [column, row] = cellAt(dungeon, point);
+                    return { column, row };
+                });
+                expect(measureStraight(way)).toBeLessThanOrEqual(LONGEST_PASSAGE);
+                if (role !== 'loop') expect(way.length).toBeLessThanOrEqual(LONGEST_PASSAGE);
+            }
+        }
+    },
+);
 
 describe('drawings for the first and last room', () => {
     const hall = (sign: string): RoomPlan => ({

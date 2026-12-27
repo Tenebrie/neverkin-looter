@@ -133,14 +133,14 @@ Measured before anything was changed for the curve. The workshop has the current
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Warden is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Warden with attack damage goes a little above the band, at 3.3 where the second bases begin.
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. Where each class stands at every level is in the number workshop.
 - **Against five enemies it is up to 4 times the curve at level 10,** for a Warden with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer deals 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
-- **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
-  12% for of the Sidestep, and 51% for Electrified.
-- **What makes hits static adds almost nothing now** at level 10: about 2% for Sparking, and nothing measurable for Electrified, Galvanised and both
-  lightning suffixes.
+- **Affixes that turn a weapon into another type are the strongest by far** (measured at level 10): Kindled adds up to 34%, Honed 26% and Electrified 26%, and
+  30% alignment up to 17%, as Barbed does. The status that comes with the type is what deals it. Everything else adds 5% at most, plain Might
+  under 3%, Precision 1% and Ferocity 0.3%.
+- **More static buildup adds little,** up to 3% for Sparking. Being static at all is what counts.
 - **Types of damage are close to each other** at level 10. A third of all players each use static, fire and kinetic, and more than half physical. Those who use
   static deal 8% more than others like them, fire 4% more, and nature 6% less.
 - **Lightning isn't weaker than other statuses.** It is about a fifth of what static deals, as bleeding is of physical and burning of fire. Poison takes

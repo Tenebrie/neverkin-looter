@@ -31,7 +31,7 @@ One word for each thing, explained in the glossary and marked in the text.
 | health           | life. Life is the alignment that heals                            |
 | killing blow     | kill, on kill. Assists count                                      |
 | in your presence | within 8 m                                                        |
-| low health       | below 30% or 50% health                                           |
+| low health       | below 35% health                                                  |
 | recently         | in the last 4 s                                                   |
 | hit in melee     | Revenge (Melee), when a monster hits you up close                 |
 | Swashbuckling    | single-wielding, for the state. Items are still tagged with that  |

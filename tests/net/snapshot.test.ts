@@ -186,7 +186,7 @@ describe('snapshots', () => {
         // Make sure this covered actors coming and going.
         expect(deaths).toBeGreaterThan(20);
         expect(most).toBeGreaterThan(100);
-    }, 20_000);
+    });
 
     it('stay small with 150 monsters around', async () => {
         const sizes: number[] = [];
@@ -196,7 +196,7 @@ describe('snapshots', () => {
         expect(sizes.length).toBeGreaterThan(100);
         // At 30 snapshots per second, this is 60 kB/s.
         expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
-    }, 20_000);
+    });
 
     it('say which way a dodge goes, our own and those of others, also as it bends and ends', () => {
         const world = createWorld();

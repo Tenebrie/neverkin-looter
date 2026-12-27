@@ -16,7 +16,7 @@ The user's rule: **power doubles every 10 levels.** One function gives it for ev
 - **Percentages, durations and distances don't scale.** They already grow with what they multiply, and
   would make power more than double.
 
-**Class and weapon share the first power.** A class has 5 attack damage and 5 spell power of its own, and the weapon it
+**Class and weapon share the first power.** A class has 5 attack damage and 10 spell power of its own, and the weapon it
 starts with about 5 of each on top, a little less for a quick one. Other weapons put about 10 into one of the two. Later gear carries nearly all of it, see `docs/balance.md`.
 
 **Now that levels go to 10,** health has to move from the classes into item bases in the same way:
@@ -72,7 +72,7 @@ numbers between are first guesses, all in `dropTable.ts`.
   rest of its budget. An item with 3 or 5 affixes is worth less than others of its rarity, so it gives less in rifts 1, 4 and 5.
 - **Mementos** are occasional in rift 1, where the boss has none, and most common from rift 7 on. Valuable ones start later.
 - **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
-- **The gear chests in the town go away.** Everything worn comes from rifts.
+- **The gear chests in the town go away.** Everything worn comes from rifts, shops and the gambler.
 
 ## The pace of levels
 

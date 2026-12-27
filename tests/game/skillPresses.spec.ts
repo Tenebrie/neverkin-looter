@@ -90,6 +90,5 @@ test('walks to an item that was clicked just after a skill was pressed', async (
     await page.keyboard.press('KeyQ');
     const { x } = player.position;
     await label.click();
-    await page.waitForTimeout(1000);
-    expect(player.position.x - x).toBeGreaterThan(1);
+    await expect.poll(() => player.position.x - x).toBeGreaterThan(1);
 });

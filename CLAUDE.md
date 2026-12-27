@@ -17,27 +17,16 @@ What each is for. Its options are in the comment at the top of its script, which
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
-- `itemworkshop` in the game's terminal, or `/workshop`: the item workshop, for browsing and editing items,
-  affixes, tags and keywords. F8 works there too, and its reports have the draft instead of a world.
-- `soundworkshop` in the game's terminal, or `/sounds`: the sound library, for hearing and adjusting every sound.
-- `riftworkshop` in the game's terminal, or `/rifts`: the rift workshop, for drawing rooms, and walking and fighting in
-  them beside the drawing. What the user sends becomes a folder in `logs/rooms/`. Apply it with
-  `npm run rooms:apply -- <folder>`, which refuses rooms that have problems. The wheel button or scrolling moves the
-  drawing, and a tap of it or T puts the character where the pointer is.
-- No workshop changes source files. What the user sends becomes a folder in `logs/workshop/` or
-  `logs/sounds/`, whose `changes.json` is exact and `changes.md` readable. Apply it at the source, which for
-  sounds is `src/client/sound/cues.ts`.
-- `numberworkshop` in the game's terminal, or `/numbers`: the number workshop, with graphs of what players deal, wear
-  and survive at each level next to what they should, see `docs/balance.md`. It shows what `npm run numbers` measured
-  last.
+- `itemworkshop` (`/workshop`), `soundworkshop` (`/sounds`), `riftworkshop` (`/rifts`) and `numberworkshop` (`/numbers`) in the
+  game's terminal: pages for items and affixes, for sounds, for drawing and trying rooms, and for graphs of what
+  `npm run numbers` measured last, see `docs/balance.md`. F8 works there too. In the item workshop, its reports have the draft instead of a world.
+- No workshop changes source files. What the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or
+  `logs/rooms/`. Apply rooms with `npm run rooms:apply -- <folder>`, which refuses those that have problems, and the others at
+  the source, from `changes.json`, which is exact, or `changes.md`, which is readable. For sounds that is `src/client/sound/cues.ts`.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
-- `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
-  for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
-- `profiler` in the game's terminal: where the time of each frame goes, on the CPU and the GPU. In code,
-  `profiler.time` gives something a line of its own.
-- `collection` in the game's terminal: adds items to your collection or takes them out, such as `collection unlock all`.
-- `analytics` in the game's terminal: collects how that player plays and what they look at, in `logs/analytics/`,
-  one JSON object per line. The oldest go once they take 500 MB.
+- `debug`, `profiler`, `collection` and `analytics` in the game's terminal: overlays such as `debug collision`, where the
+  time of each frame goes, changing your collection, and logging how that player plays to `logs/analytics/`. `help <command>`
+  explains each. In code, `profiler.time` gives something a line of its own.
 - `logs/stats.jsonl`: what the server and every client measured during `dev` and `play`.
 - `sounds/` in the main checkout: bought sounds and the user's music. Never commit them, as the sounds'
   licence forbids passing them on. See `docs/soundPlan.md`.

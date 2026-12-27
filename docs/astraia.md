@@ -36,7 +36,7 @@ turn them into anything.
 
 ## Statuses she uses
 
-She is the first class built around **Delirium**, spirit's status (see `statDraft.md`), and leans on
+She is the first class built around **Delirium**, spirit's status (see `stats.md`), and leans on
 **Burning**. Both follow shock's model of two halves: the attack half builds, the spell half pays off.
 
 - **Delirium, as an enchantress has it: Enthralled.** Delirium does nothing until it fills; then the

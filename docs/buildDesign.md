@@ -32,8 +32,8 @@ mechanic should have things that use it.
 ## Power comes from the baseline
 
 Raw power comes from the class, levels and item bases: a weapon's damage, attack and spell power,
-armor. Affixes don't add general power, because an affix of "more damage" would always be the best
-one. They are situational ("your burns deal more damage") or mechanical ("your burns have a 10%
+armor. Affixes add next to no general power, because an affix of "more damage" would always be the best
+one: Might, which does, stays at a few percent. They are situational ("your burns deal more damage") or mechanical ("your burns have a 10%
 chance to spread"), the more interesting the better.
 
 ## Every class reaches much of the vocabulary

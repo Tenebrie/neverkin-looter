@@ -1,28 +1,38 @@
 import { expect, it } from 'vitest';
 import { getDrift, getSideways } from './drift.ts';
 
-const way = { seconds: 0.35, reach: 12 };
+const pace = 34;
 
-it('sets off as fast as whoever fired it, stays close to its way, and ends on it', () => {
-    const speed = 7;
-    const at = (part: number) => getDrift(speed, { ...way, part });
-    expect(at(0).aside).toBe(0);
-    expect(at(0.01).aside / (0.01 * way.seconds)).toBeCloseTo(speed, 0);
-    const all = Array.from({ length: 101 }, (_, index) => at(index / 100).aside);
-    expect(Math.max(...all)).toBeLessThan(0.4);
-    expect(Math.min(...all)).toBeGreaterThanOrEqual(0);
-    expect(at(1).aside).toBe(0);
-    expect(at(1).turn).toBeCloseTo(0);
-    // Also past its end, where it only fades.
-    expect(at(1.2).aside).toBe(0);
+it('is thrown along with whoever fired it, and back on its way where it hits', () => {
+    for (const home of [3, 12]) {
+        const at = (part: number) => getDrift(3.5, { pace, home, flown: part * home });
+        const all = Array.from({ length: 101 }, (_, index) => at(index / 100).aside);
+        expect(all[0]).toBe(0);
+        // Far enough to be seen, but never far off.
+        expect(Math.max(...all) / home).toBeGreaterThan(0.05);
+        expect(Math.max(...all) / home).toBeLessThan(0.1);
+        expect(Math.min(...all)).toBeGreaterThanOrEqual(0);
+        // Also beyond, where it flies on.
+        for (const part of [1, 1.5]) {
+            expect(at(part).aside).toBe(0);
+            expect(at(part).turn).toBeCloseTo(0);
+        }
+    }
+});
+
+it('goes no further aside for whoever is very fast', () => {
+    const at = (speed: number) => getDrift(speed, { pace, home: 12, flown: 4 }).aside;
+    expect(at(50)).toBe(at(20));
+    expect(at(-50)).toBe(-at(50));
 });
 
 it('points where it goes', () => {
     const step = 1e-4;
-    for (const part of [0, 0.2, 0.5, 0.9]) {
-        const [one, next] = [part, part + step].map((now) => getDrift(-7, { ...way, part: now }));
-        const slope = (next!.aside - one!.aside) / (step * way.reach);
-        expect(Math.tan(one!.turn)).toBeCloseTo(slope, 2);
+    for (const flown of [0, 2, 6, 11]) {
+        const [one, next] = [flown, flown + step].map((now) =>
+            getDrift(-3.5, { pace, home: 12, flown: now }),
+        );
+        expect(Math.tan(one!.turn)).toBeCloseTo((next!.aside - one!.aside) / step, 2);
     }
 });
 

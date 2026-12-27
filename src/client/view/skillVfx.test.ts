@@ -96,6 +96,42 @@ describe('what a skill is made of', () => {
     });
 });
 
+describe('a shot of someone who walks sideways', () => {
+    /** How far beside its way it is, at the most and where it meets whoever stands at `x`. */
+    const measure = (velocity: { x: number; y: number }, x: number, kind = 'hero') => {
+        const { world, actor } = spawn(kind);
+        actor.velocity = velocity;
+        spawnActor(world, content, 'beast', { x, y: 0 });
+        const builder = createViewBuilder(content);
+        const look = (time: number) => builder.view(world.actors, { x: 0, y: 0 }, time).effects;
+        look(0);
+        const used = { actor: actor.id, kind, skill: 'typed', position: actor.position };
+        builder.record([{ type: 'skill', ...used, facing: 0 }], 0);
+        const seen = Array.from({ length: 80 }, (_, step) => look(step / 4)).flatMap(
+            ([shot]) => shot?.flights?.filter(({ ended }) => !ended) ?? [],
+        );
+        const asides = seen.map(({ part, drift }) => ({ at: part * 10, aside: drift?.aside ?? 0 }));
+        return {
+            most: Math.max(...asides.map(({ aside }) => aside)),
+            there: asides.find(({ at }) => at >= x)?.aside,
+        };
+    };
+
+    it('bends aside, and is back on its way where it meets the first enemy', () => {
+        for (const x of [4, 7]) {
+            const { most, there } = measure({ x: 0, y: 3.5 }, x);
+            expect(most).toBeGreaterThan(0.2);
+            expect(there).toBe(0);
+        }
+    });
+
+    it('flies straight if they stand still or walk where they aim, and if they are an enemy', () => {
+        expect(measure({ x: 0, y: 0 }, 4).most).toBe(0);
+        expect(measure({ x: 5, y: 0 }, 4).most).toBe(0);
+        expect(measure({ x: 0, y: 3.5 }, 4, 'imp').most).toBe(0);
+    });
+});
+
 describe('a fan', () => {
     const shoot = (name: string, glove?: string) => {
         const { world, actor } = spawn('hero', glove);
@@ -174,6 +210,7 @@ describe('what is made of two types', () => {
             hardly: gloves({ fire: 0.81, cold: 0.19 }),
             glowing: gloves({ fire: 0.3 }),
             unlisted: gloves({ fire: 0.5, nature: 0.5 }),
+            special: gloves({ cold: 0.5, nature: 0.5 }),
         },
         damageTypes: {
             ...types,
@@ -181,6 +218,7 @@ describe('what is made of two types', () => {
         } as NonNullable<Content['damageTypes']>,
         pairShapes: {
             ...{ physical: { fire: 'physical' }, fire: { cold: 'fire' } },
+            cold: { nature: { shape: 'cold', theme: card } },
         } as unknown as NonNullable<Content['pairShapes']>,
     };
     const see = (glove: string, kind = 'hero') => {
@@ -193,6 +231,10 @@ describe('what is made of two types', () => {
         expect(see('half')).toEqual(blueFlame);
         expect(see('colder')).toEqual(blueFlame);
         expect(see('glowing')).toEqual({ look: 'physical', theme: fire });
+    });
+
+    it('has colours of its own if the pair names some', () => {
+        expect(see('special')).toEqual({ look: 'cold', theme: card });
     });
 
     it('looks like one of them if there is hardly any of the other, or nothing is said', () => {

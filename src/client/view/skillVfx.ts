@@ -1,7 +1,7 @@
 import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
-import type { DamageMix, DamageType } from '../../sim/stats.ts';
+import type { DamageMix, DamageType, PairLook } from '../../sim/stats.ts';
 import { getMainPair, getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
 import type { BuffVfx, ElementLook, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, ActorIdentity } from '../../sim/world.ts';
@@ -63,21 +63,23 @@ function getMixDress(content: Content, mix: DamageMix, kind: string): Dressed | 
     const main = getTypeDress(content, getMainType(mix), kind);
     if (isEnemy(content, kind)) return main;
     const pair = getMainPair(shownElement.applyToMix(mix));
-    const shape = pair && findPairShape(content, pair);
-    if (!shape) return main;
+    const found = pair && findPairLook(content, pair);
+    if (!found) return main;
+    const { shape, theme: own } =
+        typeof found === 'object' ? found : { shape: found, theme: undefined };
     const color = pair[0] === shape ? pair[1] : pair[0];
     const look = content.damageTypes?.[shape].vfx?.look;
     const { theme, vfx } = content.damageTypes?.[color] ?? {};
-    const colors = vfx?.theme ?? theme;
+    const colors = own ?? vfx?.theme ?? theme;
     return look && colors ? { look, theme: colors } : main;
 }
 
 /** Each pair is only listed once, below the type that comes first. */
-function findPairShape(
+function findPairLook(
     { pairShapes }: Content,
     [one, other]: readonly [DamageType, DamageType],
-): DamageType | undefined {
-    const shapes: Partial<Record<DamageType, Partial<Record<DamageType, DamageType>>>> =
+): PairLook | undefined {
+    const shapes: Partial<Record<DamageType, Partial<Record<DamageType, PairLook>>>> =
         pairShapes ?? {};
     return shapes[one]?.[other] ?? shapes[other]?.[one];
 }

@@ -48,8 +48,11 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'look' | 'position
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
     landsFor?: number;
-    /** How fast whoever fires it moves to the right of where it flies, in metres per second, see `getDrift`. */
-    sideways?: number;
+    /**
+     * Set if whoever fires it is moving: how fast to the right of where it flies, in metres per second, and how far away
+     * the first one is that it may hit, if anyone. See `getDrift`.
+     */
+    momentum?: { sideways: number; target: number | undefined };
     /** Where it comes from, if it flies. */
     origin?: EffectView['position'];
 }
@@ -160,6 +163,24 @@ export function describeEventEffects(
     }
 }
 
+/** How far the first enemy is that something hits on its way. */
+function findFirstOnWay(
+    content: Content,
+    actors: ActorsById,
+    { position, radius }: Pick<NewEffect, 'position' | 'radius'>,
+    heading: number,
+): number | undefined {
+    const [ahead, aside] = [Math.cos(heading), Math.sin(heading)];
+    const hit = [...actors.values()].flatMap((actor) => {
+        if (actor.health <= 0 || getActorDef(content, actor).team !== 'monsters') return [];
+        const [x, y] = [actor.position.x - position.x, actor.position.y - position.y];
+        const along = x * ahead + y * aside;
+        const isOnWay = Math.abs(y * ahead - x * aside) < getRadius(content, actor);
+        return isOnWay && along > 0 && along < radius ? [along] : [];
+    });
+    return hit.length > 0 ? Math.min(...hit) : undefined;
+}
+
 function describeSkill(
     content: Content,
     { actor, kind, skill, position, facing, reach = 1, fan, healsWith }: EventOf<'skill'>,
@@ -206,7 +227,9 @@ function describeSkill(
             const sideways = velocity && getSideways(velocity, heading);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
-                ...(sideways && { sideways }),
+                ...(sideways && {
+                    momentum: { sideways, target: findFirstOnWay(content, actors, shape, heading) },
+                }),
             });
         }
     }

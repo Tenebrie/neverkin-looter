@@ -1,18 +1,23 @@
+/** How many times as fast aside as whoever fired it something sets off, as the real speed can hardly be seen. */
+const EXAGGERATED = 4;
+/** In metres per second, so that nobody who is very fast shoots around corners. */
+const FASTEST = 18;
+
 /**
  * Where something is beside its way that was fired while moving sideways at `speed`, in metres per second and to the
- * right. It sets off as fast as whoever fired it, so that it seems to come from them, and is back on its way at the end.
- * What it hits doesn't go by this, and it is never further off than about a third of a metre at a run. `part` is how much of
- * its way is behind it, which takes it this many `seconds` and is `reach` long.
+ * right. It sets off aside, so that it seems to be thrown along, and is back on its way after `home` metres, where it hits
+ * someone. `flown` is how far it is by now, in metres, and `pace` how fast it flies. Only for the eye.
  */
 export function getDrift(
     speed: number,
-    { part, seconds, reach }: { part: number; seconds: number; reach: number },
+    { flown, home, pace }: { flown: number; home: number; pace: number },
 ): { aside: number; turn: number } {
-    const left = 1 - Math.min(1, Math.max(0, part));
-    const far = speed * seconds;
+    const part = Math.min(1, Math.max(0, flown / home));
+    const left = 1 - part;
+    const slope = Math.max(-FASTEST, Math.min(FASTEST, speed * EXAGGERATED)) / pace;
     return {
-        aside: far * (1 - left) * left ** 2,
-        turn: Math.atan((far * left * (3 * left - 2)) / reach),
+        aside: slope * home * part * left ** 2,
+        turn: Math.atan(slope * left * (3 * left - 2)),
     };
 }
 

@@ -66,16 +66,18 @@ const coast = (speed: number, room: number, seconds: number): number =>
 /** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
 function listFlights(effect: Playing, time: number): FlightView[] {
     const { style, facing = 0, arc = 0, radius, ways, startedAt, ticks, landed } = effect;
-    const { sideways } = effect;
+    const { momentum } = effect;
     const flight = findFlight(style);
     if (!flight || flight === 'atOnce') return [];
     const { takes, abreast = 1, starts = [0] } = flight;
     const headings = spreadFan(facing, { shots: abreast, arc });
-    const whole = { seconds: (takes * ticks) / TICK_RATE, reach: radius };
-    const place = (part: number) => ({
-        part,
-        ...(sideways && { drift: getDrift(sideways, { ...whole, part }) }),
-    });
+    const pace = radius / ((takes * ticks) / TICK_RATE);
+    /** Something this part of the way along, which ends after so many metres at the latest. */
+    const place = (part: number, stop: number) => {
+        if (!momentum) return { part };
+        const home = Math.max(0.1, Math.min(stop, momentum.target ?? stop));
+        return { part, drift: getDrift(momentum.sideways, { flown: part * radius, home, pace }) };
+    };
     return starts.flatMap((start, wave) =>
         headings.flatMap((heading, way) => {
             const one = { index: wave * abreast + way, heading };
@@ -89,12 +91,11 @@ function listFlights(effect: Playing, time: number): FlightView[] {
             };
             const end = landed ? { ...landed, how: 'landed' as const } : own;
             const seconds = (time - end.at) / TICK_RATE;
-            if (seconds < 0) return [{ ...one, ...place(part) }];
+            if (seconds < 0) return [{ ...one, ...place(part, stop) }];
             if (seconds >= END_SECONDS) return [];
-            const speed = radius / ((takes * ticks) / TICK_RATE);
-            const further = end.how === 'spent' ? coast(speed, room, seconds) / radius : 0;
+            const further = end.how === 'spent' ? coast(pace, room, seconds) / radius : 0;
             const ended = { seconds, how: end.how, part: end.part };
-            return [{ ...one, ...place(end.shown + further), ended }];
+            return [{ ...one, ...place(end.shown + further, stop), ended }];
         }),
     );
 }

@@ -18,6 +18,7 @@ import { getWornItems } from './inventory.ts';
 import { getPressedAs, getVariations } from './skillVariations.ts';
 import type { Points, PointStat } from './statPoints.ts';
 import { getPointShare } from './statPoints.ts';
+import type { Theme } from './theme.ts';
 import type { WeaponDef } from './weapons.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
@@ -54,10 +55,13 @@ type TypesAfter<Type, All = typeof DAMAGE_TYPES> = All extends readonly [infer F
         : TypesAfter<Type, Rest>
     : never;
 
-/** For each pair of types, once: which of them something made of both has the shape of. */
+/** What something made of two types has the shape of. It has the colours of the other, unless it has its own. */
+export type PairLook<Type extends DamageType = DamageType> = Type | { shape: Type; theme: Theme };
+
+/** What each pair of types looks like together, once for each. */
 export type PairShapes = {
     readonly [One in Exclude<DamageType, 'life'>]: {
-        readonly [Other in TypesAfter<One>]: One | Other;
+        readonly [Other in TypesAfter<One>]: PairLook<One | Other>;
     };
 };
 

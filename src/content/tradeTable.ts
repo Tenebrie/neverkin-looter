@@ -57,7 +57,7 @@ export const tradeTable = {
         },
         curioDealer: {
             name: 'Curiosities',
-            wish: 'Bring me patches, or something there’s only one of.',
+            wish: 'Bring me patches, or something there’s only one of',
             loves: (def, kind) => isUnique(def) || PATCHWORK.includes(kind),
             stock: {
                 sells: () => true,

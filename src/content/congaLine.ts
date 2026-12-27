@@ -41,7 +41,7 @@ const followTheLine: Think = (world, content, actor, ground) => {
 export const conga: BuffDef = {
     name: 'Conga',
     icon: 'M12 1.5 L18.5 19 Q12 22.5 5.5 19 Z M12 0 A1.8 1.8 0 1 0 12.01 0 Z',
-    description: 'Dances along behind whoever started it.',
+    description: 'Dances along behind whoever started it',
     theme: { hot: 0xfff0a0, main: 0xff5cb8, deep: 0x7a1060 },
     vfx: { mark: 'partyHat', hops: true },
     // The slow ones have to keep up too.

@@ -161,6 +161,8 @@ export interface SeatDef {
 export interface BuyerDef {
     /** The share it pays of what the thing is worth in a shop. */
     readonly share: number;
+    /** What it does for that price, before it, such as `Fences for`. */
+    readonly action: string;
 }
 
 /** How often this kind of item drops at an item level, as a weight, see `ItemDef.drop`. */

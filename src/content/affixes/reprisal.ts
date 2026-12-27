@@ -14,7 +14,7 @@ const reprisal = {
 
 export const braced: BuffDef = {
     name: 'Braced',
-    description: 'The next hit of a skill deals that much more Physical damage.',
+    description: 'The next hit of a skill deals that much more Physical damage',
     icon: 'M4 20 L10 14 L8 12 L14 6 L12 4 L20 4 L20 12 L18 10 L12 16 L10 14 L6 20 Z',
     theme: { hot: 0xfff2d0, main: 0xffb84a, deep: 0x7a4a10 },
     // A stack for each point, so that the affix's value decides how much.
@@ -47,7 +47,7 @@ const STEADFAST_ARMOR = 6;
 
 export const steadfastArmor: BuffDef = {
     name: 'Steadfast',
-    description: `Armor from standing up to blows, for ${STEADFAST_SECONDS} s after the last one.`,
+    description: `Armor from standing up to blows, for ${STEADFAST_SECONDS} s after the last one`,
     icon: 'M12 2 L20 6 V12 C20 17 16 21 12 22 C8 21 4 17 4 12 V6 Z M9 8 V16 H15 V14 H11 V8 Z',
     theme: { hot: 0xf4f0e8, main: 0xc8bca8, deep: 0x5a5040 },
     seconds: STEADFAST_SECONDS,

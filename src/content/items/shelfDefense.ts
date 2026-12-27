@@ -52,8 +52,8 @@ export const shelfDefense = defineItem({
     weakType: 'kinetic',
     stats: { haste: 5 },
     effect: `Your hits leave a nail in the enemy, and the ${ENOUGH}th one nails them to the floor: they are [[Immobilized]]. When an enemy dies, their nails fly into the others around them.`,
-    flavor: 'Holds shelves up and visitors off.',
-    hint: 'Home improvement, for unwanted guests.',
+    flavor: 'Holds shelves up and visitors off',
+    hint: 'Home improvement, for unwanted guests',
     react: {
         hit(ctx, { target }) {
             if (target.health > 0) nail(ctx, target);

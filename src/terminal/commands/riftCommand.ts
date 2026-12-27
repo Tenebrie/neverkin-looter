@@ -8,7 +8,7 @@ export const riftCommand = defineWorldCommand({
     help: 'Opens a rift in place of the one that is open, and enters it',
     details: [
         'The level is the highest that is open, if left out. Others can be opened all the same.',
-        'Whoever was in the old rift goes home.',
+        'Whoever was in the old rift goes home',
         'With --in, it is in that place, also in one that is unfinished. Otherwise it is in any other than the last.',
     ],
     examples: ['rift 3', 'rift --in drownedHarbour'],

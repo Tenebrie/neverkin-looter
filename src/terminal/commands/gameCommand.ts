@@ -82,10 +82,10 @@ export const gameCommand = defineWorldCommand({
     details: [
         ...Object.entries<GameRule>(RULES).map(([name, rule]) =>
             rule.by === 'switch'
-                ? `${name}: ${rule.help}, on or off.`
-                : `${name}: ${rule.help}, from ${rule.least} to ${rule.most}.`,
+                ? `${name}: ${rule.help}, on or off`
+                : `${name}: ${rule.help}, from ${rule.least} to ${rule.most}`,
         ),
-        'Without a value, it is as usual again.',
+        'Without a value, it is as usual again',
     ],
     examples: ['game speed 0.2', 'game acceleration 30', 'game acceleration', 'game auction off'],
     args: {

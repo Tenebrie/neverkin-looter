@@ -4,7 +4,7 @@ import { tarotBuffs, WORLD_SECONDS } from '../tarotCards.ts';
 /** The last card of the deck, after which there are always more. */
 export const theWorld = definePlayerSkill({
     name: 'The World',
-    description: () => `For ${WORLD_SECONDS} s, cards you play stay in your hand.`,
+    description: () => `For ${WORLD_SECONDS} s, cards you play stay in your hand`,
     icon: tarotBuffs.theWorld.icon,
     theme: tarotBuffs.theWorld.theme,
     vfx: { cast: 'nova', pose: 'raise' },

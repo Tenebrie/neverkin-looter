@@ -110,8 +110,8 @@ export interface Offer {
     price: number;
     /** Whether they only just bought it, and get back what they paid. */
     isRefund: boolean;
-    /** What a shop would pay, where this is only a share of it. */
-    fullPrice?: number;
+    /** An item that pays it instead of a shop: what it does for that, and what a shop would pay. */
+    by?: { action: string; fullPrice: number };
 }
 
 /** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
@@ -262,11 +262,15 @@ export const listBuyers = (content: Pick<Content, 'items'>, inventory: Inventory
  */
 export function getBuyerOffer(
     content: Pick<Content, 'trade' | 'items'>,
-    { share }: Pick<BuyerDef, 'share'>,
+    { share, action }: BuyerDef,
     item: Item,
 ): Offer {
     const fullPrice = getSellingPrice(content, item);
-    return { price: fullPrice > 0 ? toScrap(fullPrice * share) : 0, isRefund: false, fullPrice };
+    return {
+        price: fullPrice > 0 ? toScrap(fullPrice * share) : 0,
+        isRefund: false,
+        by: { action, fullPrice },
+    };
 }
 
 export type ItemSaleAction = Extract<ItemAction, { type: 'sellTo' }>;

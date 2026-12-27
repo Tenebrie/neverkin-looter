@@ -30,9 +30,9 @@ export const describeTag = (price: number): string =>
     price < ROUNDED_FROM ? `${price}` : `${Math.floor(price / 1000)}k`;
 
 /** What someone would get for something of theirs. */
-export const describeOffer = ({ price, isRefund, fullPrice = price }: Offer): PriceText => ({
-    ...(fullPrice > price && { fullPrice }),
-    ...{ action: isRefund ? 'Give back for' : 'Sells for', price, isDeal: true },
+export const describeOffer = ({ price, isRefund, by }: Offer): PriceText => ({
+    ...(by && by.fullPrice > price && { fullPrice: by.fullPrice }),
+    ...{ action: by?.action ?? (isRefund ? 'Give back for' : 'Sells for'), price, isDeal: true },
 });
 
 /** What handing something in gives, if it can be. */

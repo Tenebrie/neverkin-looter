@@ -1,3 +1,4 @@
+import { joinSentences } from '../sim/sentences.ts';
 import type { Content } from '../sim/content.ts';
 import type { IconPath } from '../sim/iconPath.ts';
 import type { DamageType } from '../sim/stats.ts';
@@ -132,11 +133,11 @@ export function collectKeywords(content: Content): Keyword[] {
         const buildUp = getBuildUpName(content, type);
         const heals = isHealingType(type);
         const leaves = left
-            ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]].`
-            : 'It leaves nothing behind.';
-        const description = [def.description, leaves].filter(Boolean).join(' ');
+            ? `${heals ? 'It leaves' : 'Hits leave'} [[${left}]]`
+            : 'It leaves nothing behind';
+        const description = joinSentences(def.description, leaves);
         // What a type that heals does is unlike all others, so it says so itself.
-        const healing = heals && def.description ? ` ${def.description}` : '';
+        const healing = heals ? def.description : undefined;
         // It looks like the status that it is named after.
         const leftBuff = def.ailment && content.buffs?.[def.ailment];
         const leftLook = leftBuff
@@ -154,20 +155,26 @@ export function collectKeywords(content: Content): Keyword[] {
                 : [
                       {
                           name: getResistanceName(def.name),
-                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down.`,
+                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down`,
                           ...look,
                           onlyWhereMarked: true,
                       },
                   ]),
             {
                 name: getAlignmentName(def.name),
-                description: `An [[Alignment]] that makes its share of what you deal [[${def.name}]].${healing}`,
+                description: joinSentences(
+                    `An [[Alignment]] that makes its share of what you deal [[${def.name}]]`,
+                    healing,
+                ),
                 ...look,
                 onlyWhereMarked: true,
             },
             {
                 name: getWeakAlignmentName(def.name),
-                description: `A [[Weak Alignment]] that deals [[${def.name}]], as far as your other alignment leaves room for it.${healing}`,
+                description: joinSentences(
+                    `A [[Weak Alignment]] that deals [[${def.name}]], as far as your other alignment leaves room for it`,
+                    healing,
+                ),
                 ...look,
                 onlyWhereMarked: true,
             },
@@ -176,7 +183,7 @@ export function collectKeywords(content: Content): Keyword[] {
                 ? [
                       {
                           name: buildUp,
-                          description: `A [[Status Buildup]]: how much [[${left}]] your [[${def.name}]] ${heals ? 'healing leaves' : 'hits leave'}.`,
+                          description: `A [[Status Buildup]]: how much [[${left}]] your [[${def.name}]] ${heals ? 'healing leaves' : 'hits leave'}`,
                           ...leftLook,
                           onlyWhereMarked: true,
                       },

@@ -12,11 +12,11 @@ export type WeaponTag =
 export const itemTags = {
     singleWielding: {
         name: 'single-wielding',
-        description: 'Wants the other hand empty.',
+        description: 'Wants the other hand empty',
     },
     supporting: {
         name: 'supporting',
-        description: 'For those who look after others.',
+        description: 'For those who look after others',
     },
 } as const satisfies Record<string, ItemTagDef> & { [Tag in WeaponTag]?: never };
 

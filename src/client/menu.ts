@@ -1,3 +1,4 @@
+import { joinSentences } from '../sim/sentences.ts';
 import { createControlsList } from './controlsList.ts';
 import { create } from './elements.ts';
 import { isTyping } from './input.ts';
@@ -161,8 +162,8 @@ export function createMenu(
             for (const button of [resume, skills, ...Object.values(toPages)])
                 button.hidden = !connected;
             leave.hidden = !connected || !canLeave;
-            const others = connected && !paused ? 'The others are still playing.' : '';
-            setText(note, isReplaced ? '' : [others, saveProblem].filter(Boolean).join(' '));
+            const others = connected && !paused ? 'The others are still playing' : '';
+            setText(note, isReplaced ? '' : joinSentences(others, saveProblem));
             // Without a connection, what lies under it is only what was there last.
             overlay.toggleAttribute('data-shaded', !connected);
             overlay.hidden = isChoosing || (connected && !isOpen);

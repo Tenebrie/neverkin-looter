@@ -396,7 +396,7 @@ function handInOnce(player: Actor, action: Extract<ItemAction, { type: 'handIn' 
         go();
         return;
     }
-    const text = 'It is used up, and you can’t get it back.';
+    const text = 'It is used up, and you can’t get it back';
     const isPossible = () => inventory.besideOpens === 'collection';
     askAbout(item, { text, yes: 'Hand it in', isPossible }, go);
 }
@@ -417,7 +417,7 @@ function sellOnce(player: Actor, action: Extract<ItemAction, { type: 'sellTo' }>
         itemActions.push(action);
     };
     if (isUnique(getItemDef(content, item.kind)))
-        askAbout(item, { text: 'You can’t buy it back.', yes: 'Sell it', isPossible }, go);
+        askAbout(item, { text: 'You can’t buy it back', yes: 'Sell it', isPossible }, go);
     else go();
 }
 /** Something in their bag or hand, by its id. */

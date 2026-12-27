@@ -30,7 +30,7 @@ const content: Content = {
         // Pays a quarter.
         dealer: {
             ...{ ...piece, name: 'Dealer', shape: ['#'] },
-            buys: { share: 0.25 },
+            buys: { share: 0.25, action: 'Pawns for' },
         },
         coin: {
             ...{ ...piece, name: 'Coin', shape: ['#'], wornOn: [] },

@@ -19,6 +19,6 @@ function strikeOut(text: string): HTMLElement {
 export const createPriceText = ({ action, price, fullPrice }: PriceText): (Node | string)[] => [
     ...(action === undefined ? [] : [`${action} `]),
     createScrapIcon(),
+    ...(fullPrice === undefined ? [] : [strikeOut(`${fullPrice}`), ' ']),
     `${price} scrap`,
-    ...(fullPrice === undefined ? [] : [' ', strikeOut(`${fullPrice}`)]),
 ];

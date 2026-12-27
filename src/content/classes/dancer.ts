@@ -4,7 +4,7 @@ import { RIBBONS } from '../ribbons.ts';
 /** What the Bloom remembers of a ballroom's last night: the dress perfectly, and not her face. */
 export const dancer = defineClass({
     name: 'Dancer',
-    description: 'Unwind your dress to tie the fight together, and then pull.',
+    description: 'Unwind your dress to tie the fight together, and then pull',
     look: {
         color: 0xc4ccff,
         light: { color: 0xcdd6ff, intensity: 13, range: 9 },

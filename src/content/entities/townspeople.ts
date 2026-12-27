@@ -56,11 +56,11 @@ export const townspeople = {
         {
             offers: [trade('partsDealer')],
             drops: {
-                takes: 'Look at that, it fell off someone.',
+                takes: 'Look at that, it fell off someone',
                 scorns: (def, item) => !def.weapon && isPlain(def, item),
                 complaints: [
                     'That’s not parts. That’s laundry.',
-                    'Things fall off for a reason, you know.',
+                    'Things fall off for a reason, you know',
                 ],
             },
             showsOff: 'What, this? Fell off someone. You wouldn’t know them.',
@@ -70,11 +70,11 @@ export const townspeople = {
     gardener: defineTownsperson(
         'gardener',
         'The gardener',
-        'They only bite if you’re rude to them.',
+        'They only bite if you’re rude to them',
         {
             offers: [trade('gardener')],
             drops: {
-                takes: 'If it’s on the ground, it’s compost.',
+                takes: 'If it’s on the ground, it’s compost',
                 scorns: ({ weapon }) => weapon !== undefined,
                 complaints: [
                     'And what’s that supposed to grow into?',
@@ -115,9 +115,9 @@ export const townspeople = {
         smallTalk: [{ label: 'Fancy a round of Gwent?', opens: 'cards' }],
         offers: [trade('bartender')],
         drops: {
-            takes: 'The tip jar’s over there, but thanks.',
+            takes: 'The tip jar’s over there, but thanks',
             scorns: isPlain,
-            complaints: ['I just mopped there.', 'That’s not a tip. That’s littering.'],
+            complaints: ['I just mopped there', 'That’s not a tip. That’s littering.'],
         },
         showsOff: 'Don’t look at me like that. You sold it. It’s mine, and I look fantastic.',
     }),
@@ -133,7 +133,7 @@ export const townspeople = {
                 scorns: isPlain,
                 complaints: [
                     'Is that your whole stake? I’m embarrassed for both of us.',
-                    'I’ll fold.',
+                    'I’ll fold',
                 ],
             },
             showsOff: 'Won it off some poor soul. Lovely fit. Care to lose the rest?',

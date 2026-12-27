@@ -8,7 +8,7 @@ const IN_STEP_WITHIN = 7;
 /** What the ribbon between two partners does, again and again. Nobody uses it themselves. */
 export const waltzCut = definePlayerSkill({
     name: 'Waltz',
-    description: () => 'Cuts whoever comes between two partners.',
+    description: () => 'Cuts whoever comes between two partners',
     icon: pasDeDeux.icon,
     theme: ROSE_THEME,
     vfx: { explosion: 'snip' },

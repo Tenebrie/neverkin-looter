@@ -4,13 +4,11 @@ title: 'A bird body, with Talons'
 status: To Do
 assignee: []
 created_date: '2026-12-27T17:01:00Z'
-updated_date: '2026-12-27T17:01:00Z'
+updated_date: '2026-12-27T17:29:00Z'
 labels: []
 milestone: m-2
 dependencies:
-  - TASK-1
-  - TASK-6
-  - TASK-4
+  - TASK-164
 priority: medium
 type: feature
 ordinal: 58165
@@ -26,6 +24,9 @@ The user's design (2026-12-27). The name is open; "birb" until then.
 
 **Looks:** sleek, elegant and slender, with wings that are subtle behind her, and talons instead of feet. The inspiration is the Reaper of Suffering
 from Monster Train 2. Ours is a design of its own.
+Decided after the first concept art: a full bird head, as "these are birds that happened to have mildly humanoid shape, not
+half-bird-hybrids". Raptors, with a short hooked beak, are the favourite, then birds with a short thick beak, such as finches. No long thin
+beaks. Arms and wings are separate: the first pictures mixed them up.
 
 **Slots:** those of a human, and one for wings.
 
@@ -39,5 +40,5 @@ from Monster Train 2. Ours is a design of its own.
 **Talonts,** her part of the talents, are in TASK-166.
 
 Ideas of the lead developer, not agreed: the dodge is a flutter that glides while Space is held, and each class has the plumage of another
-bird, such as a magpie for the Hexdealer, a heron for the Sentinel and a crane for the Dancer.
+raptor, such as a falcon for the Hexdealer, a goshawk for the Sentinel and a white gyrfalcon for the Dancer.
 <!-- SECTION:DESCRIPTION:END -->

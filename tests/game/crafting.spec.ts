@@ -33,7 +33,7 @@ test('a key from the bag turns the affix that the player chooses, again and agai
         ...{ id: 9001, kind: 'quiltedVest', level: 1, name: 'Grim Vest' },
         affixes: [
             { id: 'insulated', value: 20 },
-            { id: 'ofPlanting', value: 5 },
+            { id: 'healthy', value: 10 },
             { id: 'ofNerve', value: 9 },
         ],
     };
@@ -59,13 +59,11 @@ test('a key from the bag turns the affix that the player chooses, again and agai
     await page.mouse.click(...(await findCell(page, 2, 0)));
     const list = page.locator('#craft-picker');
     // The only one of its family can't be turned.
-    await expect(list.locator('[data-affix=ofPlanting]')).toBeDisabled();
+    await expect(list.locator('[data-affix=healthy]')).toBeDisabled();
     // Clicks right after the list opened are those of a double click.
     await page.waitForTimeout(250);
     await list.locator('[data-affix=insulated]').click();
-    await expect
-        .poll(() => listAffixes(game, 9001))
-        .toEqual(['fireproof', 'ofPlanting', 'ofNerve']);
+    await expect.poll(() => listAffixes(game, 9001)).toEqual(['fireproof', 'healthy', 'ofNerve']);
     // The list goes on with what it is now, until there are no more keys.
     await expect(list.locator('[data-affix=fireproof]')).toBeVisible();
     await page.waitForTimeout(250);

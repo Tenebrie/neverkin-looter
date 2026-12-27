@@ -142,7 +142,8 @@ it('a tin stops at a railing, and stays on the floor', async () => {
         for (const { x, y } of [...tins.map(({ position }) => position), ...landings]) {
             expect(isOpen(dungeon, { x, y })).toBe(true);
             // Where it is seen to roll is where it lies, on this side.
-            expect(Math.hypot(x - edge.from.x, y - edge.from.y)).toBeLessThan(1.2);
+            const ahead = (x - edge.from.x) * edge.ahead.x + (y - edge.from.y) * edge.ahead.y;
+            expect(ahead).toBeLessThan(1.2);
         }
         simulation.interventions.dismiss(machine.id);
         world.plainEntities = world.plainEntities.filter(({ kind }) => kind !== 'tin');

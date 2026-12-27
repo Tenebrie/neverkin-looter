@@ -33,7 +33,9 @@ describe('a rift in Wetfield', () => {
             if (!boss) throw new Error(`Nobody at the end of rift ${seed}`);
             const count = (kind: string) => props.filter((prop) => prop.kind === kind).length;
             // The landmark, the quiet room and the three rooms of which each comes up once.
-            expect([count('moonlight'), count('teaWindow'), count('mallSign')]).toEqual([1, 1, 1]);
+            expect([count('moonlight'), count('teaCupFirst'), count('mallSign')]).toEqual([
+                1, 1, 1,
+            ]);
             expect([count('counter'), count('tableIsland')]).toEqual([10, 12]);
             expect(count('parkedTrolleysEnd')).toBe(4);
             expect(count('escalator')).toBe(2);
@@ -49,7 +51,9 @@ describe('a rift in Wetfield', () => {
         for (const seed of seeds) {
             const { entities = [], props, dungeon, monsters } = open(seed);
             const shops = props.filter(({ kind }) => kind === 'glassFront').length / 8;
-            expect(shops).toBeGreaterThanOrEqual(2);
+            // A tea parlor may be where another shop would have been. The quiet room has such a window too.
+            const parlors = props.filter(({ kind }) => kind === 'teaWindow').length - 1;
+            expect(shops + parlors).toBeGreaterThanOrEqual(2);
             expect(shops).toBeLessThanOrEqual(4);
             expect(entities.length).toBeGreaterThanOrEqual(Math.max(shops, fewest));
             expect(entities.length).toBeLessThanOrEqual(most);

@@ -49,6 +49,9 @@ The user's second part, also of 2026-12-23.
 - **Two variations go to whichever skills they make sense for,** builders and spenders above all. Others
   may need one kind, or even one weapon, where that is fun and fits. The requirement must not limit
   creativity.
+- **Every class has at least three weapon skills** (the user, 2026-12-27): a builder, a spender, and one more elsewhere, probably
+  an offense skill. A weapon skill uses the weapon itself, so it swings the sword and fires the gun, and has a melee and a ranged variation.
+  Another animation alone isn't enough. What comes out may be the class's own: a Hexdealer's gun can shoot cards.
 - **Many skills need only one version for any weapon.** A skill that doesn't care about the weapon, such
   as the dancer pulling her threads, plays the animation that corresponds to the one in hand.
 - **MVP-3 builds a few weapons,** which the lead developer may choose, or invent.

@@ -11,9 +11,9 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run dev`: the game server and client, which restart as code changes. Add `?lag=100` to the
   address to simulate 100 ms of lag.
 - `npm run play -- [commit]`: a commit of the game that stays as it is, for playing while someone works.
-- The key left of 1 in game: a terminal, whose `help` lists its commands. Game tests and photo scenes run
-  the same lines, with `runCommand(page, line)` and `run(line)`.
-- F8 in game: the user reports a problem, which becomes a folder in `logs/reports/`.
+- The key left of 1, also while choosing a character: a terminal, whose `help` lists its commands. Game tests and
+  photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
+- F8, there too: the user reports a problem, which becomes a folder in `logs/reports/`.
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
@@ -29,7 +29,7 @@ What each is for. Its options are in the comment at the top of its script, which
   sounds is `src/client/sound/cues.ts`.
 - `numberworkshop` in the game's terminal, or `/numbers`: the number workshop, with graphs of what players deal, wear
   and survive at each level next to what they should, see `docs/balance.md`. It shows what `npm run numbers` measured
-  last, and changes nothing.
+  last.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.
 - `debug` in the game's terminal: draws what the game goes by over the picture, such as `debug collision`
   for where one can walk in town, and `debug hitbox` (or F9) for where a click picks each enemy.
@@ -50,7 +50,7 @@ What each is for. Its options are in the comment at the top of its script, which
 ### Checking
 
 - `npm run check`: every fast check: lint, types, unit tests, formatting and the build.
-- `npm run verify`: `check` plus all the game tests in `tests/game`. Only before `dev` goes into `main`, see the rules.
+- `npm run verify`: `check` plus all the game tests in `tests/game`. The rules say when to run it.
 - `npx playwright test tests/game/<name>.spec.ts`: single game tests.
 - `npm run remote -- <command>`: runs a command with this code on the user's PC, such as all game tests while
   the checks run here. It ends with 3 when the PC isn't there.

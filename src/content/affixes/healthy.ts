@@ -1,0 +1,12 @@
+import { defineAffix } from '../defineAffix.ts';
+
+/** Vigor: more health. What gives it back is on belts, see `recovery.ts`. */
+export const healthy = defineAffix({
+    name: 'Healthy',
+    kind: 'prefix',
+    family: 'vigor',
+    rollsOn: { torso: 'any', legs: 'any', back: 'any' },
+    tiers: [{ level: 1, min: 8, max: 12 }],
+    grows: true,
+    stats: (value) => ({ health: value }),
+});

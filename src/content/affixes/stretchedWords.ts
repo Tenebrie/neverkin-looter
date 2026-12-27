@@ -33,7 +33,7 @@ export const ofTheLateHare = defineAffix({
 export const ofSlowUptake = defineAffix({
     ...stretched,
     name: 'of Slow Uptake',
-    rollsOn: { head: 'any', torso: 'any', back: 'any' },
+    rollsOn: { head: 'any', torso: 'any' },
     tiers: [
         { level: 1, min: 5, max: 5 },
         { level: 6, min: 6, max: 10 },
@@ -45,7 +45,7 @@ export const ofSlowUptake = defineAffix({
 export const ofDelicateFrame = defineAffix({
     ...stretched,
     name: 'of Delicate Frame',
-    rollsOn: { torso: 'any', legs: 'any', waist: 'any' },
+    rollsOn: { torso: 'any', waist: 'any' },
     tiers: [
         { level: 1, min: 15, max: 15 },
         { level: 6, min: 16, max: 25 },

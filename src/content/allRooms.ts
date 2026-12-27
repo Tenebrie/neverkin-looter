@@ -14,6 +14,7 @@ import { longQuay } from './rooms/longQuay.ts';
 import { promenade } from './rooms/promenade.ts';
 import { quayCrossing } from './rooms/quayCrossing.ts';
 import { showroom } from './rooms/showroom.ts';
+import { teaParlor } from './rooms/teaParlor.ts';
 import { teaWindow } from './rooms/teaWindow.ts';
 import { trolleyBay } from './rooms/trolleyBay.ts';
 import { warehouseRing } from './rooms/warehouseRing.ts';
@@ -37,6 +38,7 @@ export const rooms = {
     promenade,
     quayCrossing,
     showroom,
+    teaParlor,
     teaWindow,
     trolleyBay,
     warehouseRing,

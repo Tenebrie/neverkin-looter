@@ -42,6 +42,9 @@ The designs are locked in (the user, 2026-12-27), one for each class. All pictur
   `2026-12-27_18-21-37-scenes/ladywhole-kite-21.png`, face in `2026-12-27_17-54-22-scenes/ladybird-kite-11.png`. The user locked in
   the picture, and the class is what was left.
 
+Every bird has a long tail that shimmers and swings behind, as the magpie of TASK-167 does in its pictures. It is only cosmetic, and each kind has
+colours of its own.
+
 The bird walks in its own way, as birds do. Its legs are far longer than a human's, with the ankle where a knee would be, so trousers need shapes of
 their own.
 

@@ -85,6 +85,22 @@ it('keeps a choice that was made while the server was silent for a moment', asyn
     expect(actor()?.chosenSkills).toEqual(swapped);
 });
 
+it('keeps a choice of someone who leaves before the game goes on', async () => {
+    const game = createGame(content, 'hero', () => 1, strictHost);
+    const { session, actor } = join(game, 'a');
+    for (let i = 0; i < 10; i++) {
+        session.tick(still);
+        await game.tick();
+    }
+    session.setMenu(true);
+    for (let i = 0; i < 5; i++) await game.tick();
+    expect(session.paused).toBe(true);
+    session.tick({ ...still, skillChoice: swapped });
+    await game.tick();
+    expect(session.paused).toBe(true);
+    expect(actor()?.chosenSkills).toEqual(swapped);
+});
+
 it('takes nothing but names in slots from a message', () => {
     const parse = (skillChoice: unknown) =>
         parseClientMessage(

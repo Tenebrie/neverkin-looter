@@ -1,3 +1,4 @@
+import { applySkillChoice } from '../sim/skillChoice.ts';
 import { randomUUID } from 'node:crypto';
 import type { AnalyticsLog } from './analyticsLog.ts';
 import { setImmediate } from 'node:timers/promises';
@@ -1129,6 +1130,13 @@ export function createGame(
                     message.type === 'delete'
                 ) {
                     // They play one already.
+                } else if (message.type === 'skills') {
+                    const { id } = player;
+                    betweenTicks(() => {
+                        const actor = simulation.world.actors.find((other) => other.id === id);
+                        if (actor) applySkillChoice(content, actor, message.choice);
+                        changed = true;
+                    });
                 } else if (message.type === 'class') {
                     if (playerKind === undefined) return;
                     const { id } = player;

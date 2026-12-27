@@ -30,14 +30,14 @@ export interface RunningServer {
     port: number;
     /**
      * Takes connections at a path of its own, such as `/workshop`, which have nothing to do with the
-     * game. Only from our own pages, as any website could ask for one. `params` are those of the address.
+     * game. `params` are those of the address.
      */
     open(path: string, onConnect: OnConnect): void;
     close(): Promise<void>;
 }
 
 /**
- * Runs a game in real time and lets players join over WebSockets. Port 0 picks a free one. With another
+ * Runs a game in real time and lets players join over WebSockets, from our own pages alone. Port 0 picks a free one. With another
  * clock than the computer's, in milliseconds, the game goes as fast as that one does, or stands still.
  */
 export async function serve(
@@ -71,12 +71,10 @@ export async function serve(
         const params = new URLSearchParams(search);
         unanswered.set(socket, 0);
         for (const sign of ['pong', 'message']) socket.on(sign, () => unanswered.set(socket, 0));
+        // Any website that someone has open can ask this computer for a connection, and would get the terminal.
+        if (!isOwnPage(headers)) return socket.terminate();
         const door = doors.get(path);
-        if (door) {
-            if (isOwnPage(headers)) door(toConnection(socket), params);
-            else socket.terminate();
-            return;
-        }
+        if (door) return door(toConnection(socket), params);
         game.join(toConnection(socket), ...readIdentity(params));
     });
     web.listen(port, host);

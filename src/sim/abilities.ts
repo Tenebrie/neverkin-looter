@@ -7,7 +7,8 @@ import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
 import { getBuffDef, getSkillDef } from './content.ts';
-import type { SimEvent } from './events.ts';
+import { findNextBeat } from './beat.ts';
+import type { SimEvent, Wedge } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
 import { countHealing, countMendings } from './healing.ts';
@@ -115,13 +116,13 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Damages every opponent touching a circle, or a circle around an actor, and heals every ally there,
      * the user too, by what of their damage does that. Everyone sees it. Here
      * and in `telegraph`, `variant` picks one of `SkillVfx.variants`. `buildUp` is as in `damage`.
-     * `spares` is someone whom it leaves alone, such as whoever a shot that bursts has hit already.
+     * With `slice`, only those in that part of the circle. `spares` is someone whom it leaves alone, such as whoever a shot that bursts has hit already.
      */
     explode(
         center: Vec2 | Actor,
         radius: number,
         amount: number,
-        options?: { variant?: string; buildUp?: number; spares?: Actor },
+        options?: { variant?: string; buildUp?: number; spares?: Actor; slice?: Wedge },
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
     /** Adds an actor, who is awake right away. */
@@ -138,7 +139,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         center: Vec2 | Actor,
         radius: number,
         seconds: number,
-        options?: { from?: Vec2; variant?: string },
+        options?: { from?: Vec2; variant?: string; slice?: Wedge },
     ): Promise<void>;
     /** Whether something that flies has reached the ally it was aimed at, see `HitsWith`. */
     hasReachedAlly(): boolean;
@@ -222,6 +223,10 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     endUse(): void;
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
+    /**
+     * Continues with the next group of so many beats, see `beat.ts`, or at once if one begins right now.
+     */
+    waitForBeat(group?: number): Promise<void>;
     /**
      * Waits for the next of several attacks that one long use consists of: as much sooner as the user is faster
      * with this skill, but never within one tick. It comes from where the user is by then, and is a swing of its own.
@@ -641,7 +646,7 @@ export function createAbilities(
                     isUnforeseen,
                 );
             },
-            explode(center, usual, amount, { variant, buildUp, spares } = {}) {
+            explode(center, usual, amount, { variant, buildUp, spares, slice } = {}) {
                 if (!mayAct()) return never();
                 const radius = usual * widening;
                 const { id, kind } = user;
@@ -656,9 +661,11 @@ export function createAbilities(
                     ...unforeseen,
                     position: { ...placed },
                     radius,
+                    ...(slice && { slice }),
                 });
                 const position = { ...(isActor ? combat.positionOf(center, id) : placed) };
-                const area = { position, facing: 0, range: radius, arc: Math.PI * 2 };
+                const { facing, arc } = slice ?? { facing: 0, arc: Math.PI * 2 };
+                const area = { position, facing, range: radius, arc };
                 const targets = combat.targetsIn(user, area).filter((one) => one !== spares);
                 if (mends)
                     for (const ally of findAllies(world, content, user))
@@ -681,7 +688,7 @@ export function createAbilities(
                 if (mayAct()) summon(kind, position, traits);
             },
             random: () => hashToFloat(ability.luck, user.id, -1, ability.rolls++),
-            telegraph(center, usual, seconds, { from, variant } = {}) {
+            telegraph(center, usual, seconds, { from, variant, slice } = {}) {
                 if (!mayAct()) return never();
                 const radius = usual * widening;
                 const followed = 'id' in center ? center : undefined;
@@ -695,6 +702,7 @@ export function createAbilities(
                     ...(followed && { follow: followed.id }),
                     ...(from && { from: { ...from } }),
                     ...(variant !== undefined && { variant }),
+                    ...(slice && { slice }),
                     radius,
                     seconds,
                 });
@@ -807,6 +815,8 @@ export function createAbilities(
                 const left = Math.max(getCooldown(content, user, skill), toTicks(seconds));
                 if (left > 0) setCooldown(content, user, skill, left);
             },
+            waitForBeat: (group) =>
+                wait((findNextBeat(ability.now, group) - ability.now) / TICK_RATE),
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
             async waitForNextAttack(seconds) {
                 const sooner = seconds / getSkillSpeed(content, user, skill);

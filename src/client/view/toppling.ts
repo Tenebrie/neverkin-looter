@@ -48,7 +48,10 @@ export function createToppling(content: Content) {
     /** What ground a skill or an explosion strikes, if it hurts anyone. */
     const findStruck = (event: SimEvent): Area | undefined => {
         if (event.type === 'explosion')
-            return { position: event.position, facing: 0, range: event.radius, arc: Math.PI * 2 };
+            return {
+                ...{ position: event.position, range: event.radius },
+                ...(event.slice ?? { facing: 0, arc: Math.PI * 2 }),
+            };
         if (event.type !== 'skill') return undefined;
         const { area, values } = getSkillDef(content, event.skill);
         if (values?.['damage'] === undefined) return undefined;

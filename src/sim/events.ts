@@ -10,6 +10,12 @@ import type { Vec2 } from './world.ts';
 export type EventOf<Type extends SimEvent['type']> = Extract<SimEvent, { type: Type }>;
 
 /** Things that happened during a tick. */
+/** A part of a circle: its middle direction, and its full angle, in radians. */
+export interface Wedge {
+    facing: number;
+    arc: number;
+}
+
 export type SimEvent =
     | {
           type: 'skill';
@@ -91,6 +97,8 @@ export type SimEvent =
           unforeseen?: true;
           position: Vec2;
           radius: number;
+          /** Only this part of the circle, if not all of it. */
+          slice?: Wedge;
       }
     /** Something will happen here soon, unless the ability is cancelled. */
     | {
@@ -109,6 +117,8 @@ export type SimEvent =
           /** Where something flies here from. */
           from?: Vec2;
           radius: number;
+          /** Only this part of the circle, if not all of it. */
+          slice?: Wedge;
           seconds: number;
       }
     /** A player used an entity, or anyone took one, see `treats.ts`. */

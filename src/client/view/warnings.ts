@@ -127,9 +127,9 @@ export function createWarnings(
         actors: ActorsById,
         time: number,
     ): AreaView[] => {
-        const { kind, skill, position, radius } = telegraph;
+        const { kind, skill, position, radius, slice } = telegraph;
         if (getSkillVfx(content, skill, kind).isSudden) return [];
-        const area = { position, facing: 0, radius, arc: FULL_CIRCLE };
+        const area = { position, radius, ...(slice ?? { facing: 0, arc: FULL_CIRCLE }) };
         const user = actors.get(telegraph.source);
         return describeArea(telegraph, area, progressOf(telegraph, time), user);
     };

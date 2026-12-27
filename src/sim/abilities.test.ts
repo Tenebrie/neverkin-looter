@@ -2,6 +2,7 @@ import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { SkillContext } from './abilities.ts';
+import { TICKS_PER_BEAT } from './beat.ts';
 import { TICK_RATE } from './config.ts';
 import type { ActorDef, Content, SkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -312,5 +313,34 @@ describe('timing', () => {
             'before the previous one finished',
         );
         await first;
+    });
+});
+
+describe('fighting to a beat', () => {
+    it('goes on when the next group of beats begins, and at once if it begins right now', async () => {
+        const seen: number[] = [];
+        const { world, run } = setup(async (ctx) => {
+            await ctx.waitForBeat();
+            seen.push(world.tick);
+            await ctx.waitForBeat(4);
+            seen.push(world.tick);
+            await ctx.waitForBeat(4);
+            seen.push(world.tick);
+        });
+        await run(TICKS_PER_BEAT * 5);
+        expect(seen).toEqual([TICKS_PER_BEAT, TICKS_PER_BEAT * 4, TICKS_PER_BEAT * 4]);
+    });
+
+    it('can fill only a part of a circle, and warns of just that', async () => {
+        const slice = { facing: 0, arc: Math.PI / 2 };
+        const { add, run, hits, events } = setup(async (ctx) => {
+            await ctx.telegraph({ x: 0, y: 0 }, 8, 0.1, { slice });
+            ctx.explode({ x: 0, y: 0 }, 8, 10, { slice });
+        });
+        const [ahead] = [add(5), add(-5)];
+        await run(10);
+        expect(hits().map(({ target }) => target)).toEqual([ahead?.id]);
+        const shown = events.flatMap(({ event }) => ('slice' in event ? [event.slice] : []));
+        expect(shown).toEqual([slice, slice]);
     });
 });

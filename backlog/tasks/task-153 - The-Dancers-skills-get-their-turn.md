@@ -1,24 +1,33 @@
 ---
 id: TASK-153
 title: "The Dancer's skills get their turn"
-status: Ideas
+status: In Progress
 assignee: []
 created_date: '2026-12-26T23:36:00Z'
-updated_date: '2026-12-26T23:36:00Z'
+updated_date: '2026-12-27T06:45:00Z'
 labels: []
 dependencies: []
-priority: low
+priority: high
 type: feature
 ordinal: 58153
 workflow_history:
   - at: '2026-12-26T23:36:00Z'
     status: Ideas
+  - at: '2026-12-27T06:45:00Z'
+    status: In Progress
 ---
 
 ## Description
 
-She is still a work in progress, and not a focus of MVP-3 (the user, 2026-12-26). When it is her turn:
+The user asked for this on the night of 2026-12-27: bring her up to the other two classes, in balance, skills and everything.
+Built on the branch `dancer`, which also has everything of `shaken-cans`. The design is in `docs/moire.md`.
 
-- She has no Support skill, and only one Offense skill.
-- With the looks of elements all of her silk is wine red, as her needle deals physical, and steel white since physical is steel. The user finds it "not that bad". Decide then
-  whether she gets her pale silk back, with red only where she hits.
+- What she spends is a ribbon that is out. Basic skills send them out, and secondary ones call them home.
+- New: Chassé (basic), Heartstrings and Fan Dance (secondary), Costume Change (support).
+- Changed: Stitch is a utility skill on 1 with three charges, Pas de Deux heals and deals little, every third lash ties two ribbons,
+  Pirouette deals more and has a cooldown of 8 s, and ribbons stay out for 10 s.
+- Her silk is pearl again while she deals physical damage, with steel only where she cuts.
+- The simulated players count her now, and she is close to the curve at level 1.
+
+For the user to judge: whether filling up by undressing feels good, and both ways to play her, bare or dressed. The new skills
+have sounds of older ones.

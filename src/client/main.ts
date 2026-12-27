@@ -685,8 +685,12 @@ function findClickable(): Entity | undefined {
     if (!player || player.health <= 0 || pointedAt) return undefined;
     if (menu.isOpen || terminal.isOpen || editMode.isOn || cardTable.isOpen || voteList.isOpen)
         return undefined;
-    const found = findClickableUnder(content, world.plainEntities, input.pointer(), (id) =>
-        renderer.getScreenBounds(id),
+    const found = findClickableUnder(
+        content,
+        world.plainEntities,
+        input.pointer(),
+        (id) => renderer.getScreenBounds(id),
+        isInFight,
     );
     return found && !isPanelLike(document.elementFromPoint(input.pointer().x, input.pointer().y))
         ? found
@@ -812,11 +816,13 @@ const advance = createFixedStep(() => {
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
     sayIfNoRoom();
     const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
+    let isAtClicked = false;
     if (walk?.type === 'arrive') {
         const { goal } = walk;
         if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
         else if (goal.type === 'mount') rideWish = goal.id;
-        else openMenu(goal.id);
+        else if (!openMenu(goal.id))
+            isAtClicked = findUsable(content, session.world, player)?.entity.id === goal.id;
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
     const move = walk?.type === 'walk' ? walk.move : wanted;
@@ -882,7 +888,7 @@ const advance = createFixedStep(() => {
         aim: kept?.at ?? live,
         ...(typeof ally === 'number' && { ally }),
         ...(skill !== undefined && { skill }),
-        ...((interact || choice !== undefined) && { interact: true }),
+        ...((interact || isAtClicked || choice !== undefined) && { interact: true }),
         ...(choice !== undefined && { choice }),
         ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),
@@ -1208,9 +1214,11 @@ function runFrame(time: number) {
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
             ),
-            ...listClickAreas(content, plainEntities, getBounds).map(({ entity, area }) => ({
-                ...{ area, isPicked: entity.id === clickable?.id },
-            })),
+            ...listClickAreas(content, plainEntities, getBounds, isInFight).map(
+                ({ entity, area }) => ({
+                    ...{ area, isPicked: entity.id === clickable?.id },
+                }),
+            ),
         ]);
         collisionOverlay.show(
             { ground: session.ground, radius: getRadius(content, player), from: focus },

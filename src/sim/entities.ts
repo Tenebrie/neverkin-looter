@@ -369,10 +369,15 @@ export const findMinded = (content: Content, world: PlainEntities, entity: Entit
     world.plainEntities.find((other) => findMinder(content, world, other)?.id === entity.id) ??
     entity;
 
-/** Whether a click uses it: people, and what they work at. */
-export const isClickable = (content: Content, kind: string): boolean =>
-    content.entities?.[kind]?.mindedBy !== undefined ||
-    getTalk(getEntityDef(content, kind)) !== undefined;
+/**
+ * Whether a click uses it: people and what they work at, and outside of fights all that the interaction key does. In a
+ * fight, a click next to a chest is meant for an opponent.
+ */
+export function isClickable(content: Content, kind: string, isInFight = false): boolean {
+    const def = getEntityDef(content, kind);
+    if (content.entities?.[kind]?.mindedBy !== undefined || getTalk(def) !== undefined) return true;
+    return !isInFight && typeof def.interact === 'function';
+}
 
 /**
  * What the interaction key uses here: the closest thing that does something, or without one, the closest

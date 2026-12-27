@@ -32,14 +32,18 @@ Decided from the concept art, which is only on the Mac:
 - Arms and wings are separate.
 - Women get a softer and less angry face than the first pictures, which all looked male. The head stays small, as large ones look childish.
 
-"That also gives us 3 base looks for the three classes! I.e. three birb types." The user's favourites, each with the class that the lead
-developer suggests, which isn't agreed:
+The designs are locked in (the user, 2026-12-27), one for each class. All pictures are in `logs/concepts`:
 
-- **Pearl gyrfalcon,** pearl and lilac with a crescent circlet, for the Dancer: `2026-12-27_18-12-25-scenes/ladyfalcon-pearl-11.png` in `logs/concepts`.
-- **Secretary bird,** with loose black quills and peach eyeshadow, for the Sentinel, as real ones hunt by stomping:
-  `2026-12-27_17-54-22-scenes/ladybird-lashes-11.png`.
-- **Dark-capped raptor,** with a smooth slate grey cap, white cheeks and a tiny black beak, for the Hexdealer:
-  `2026-12-27_17-54-22-scenes/ladybird-kite-11.png`.
+- **Dancer: a secretary bird,** with loose black quills, peach eyeshadow, black feathered thighs and long bare orange shins:
+  `2026-12-27_18-21-37-scenes/ladywhole-secretary-21.png`, face in `2026-12-27_17-54-22-scenes/ladybird-lashes-11.png`.
+- **Hexdealer: a gyrfalcon,** pearl and lilac with a crescent circlet, as she "does read like a witch":
+  `2026-12-27_18-12-25-scenes/ladyfalcon-pearl-11.png`, with a smaller head.
+- **Sentinel: a dark-capped raptor,** with a smooth slate grey cap, white cheeks and a tiny black beak:
+  `2026-12-27_18-21-37-scenes/ladywhole-kite-21.png`, face in `2026-12-27_17-54-22-scenes/ladybird-kite-11.png`. The user locked in
+  the picture, and the class is what was left.
+
+The bird walks in its own way, as birds do. Its legs are far longer than a human's, with the ankle where a knee would be, so trousers need shapes of
+their own.
 
 The male looks are in `2026-12-27_17-28-08-scenes`.
 

@@ -90,7 +90,9 @@ function listVariationsInHand(content: Content, actor: Wielder, listed: SkillNam
     const hands = weapons.length > 0 ? weapons.map((weapon) => [weapon]) : [[]];
     return hands.flatMap(
         (hand) =>
-            variations.find((skill) => pickWeapons(hand, getSkillDef(content, skill).needs)) ?? [],
+            variations.find((skill) =>
+                pickWeapons(content, hand, getSkillDef(content, skill).needs),
+            ) ?? [],
     );
 }
 

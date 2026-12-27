@@ -6,9 +6,9 @@ import type { LootTable } from '../sim/api.ts';
  * legendaries come from the boss, and all uniques. Budgets are about what ranks dropped when they went by counts.
  */
 export const dropTable = {
-    ordinary: { chance: 0.18, mementos: { 1: 0.06, 4: 0.08, 7: 0.1 } },
+    ordinary: { chance: 0.18, mementos: { 1: 0.11, 4: 0.15, 7: 0.185 } },
     ranks: {
-        elite: { chance: 0.5, steps: 1, mementos: { 1: 0.2, 4: 0.27, 7: 0.33 } },
+        elite: { chance: 0.5, steps: 1, mementos: { 1: 0.37, 4: 0.5, 7: 0.61 } },
         titled: {
             steps: 1,
             budget: {

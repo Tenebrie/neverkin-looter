@@ -97,6 +97,7 @@ export type { TradeTable } from './trading.ts';
 export type { CollectionDef, CollectionTier, Reward } from './collection.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
+export type { StrikeMaterial } from './strikes.ts';
 export type { WeaponKindDef } from './weapons.ts';
 export type { HitsWith, SkillContext } from './abilities.ts';
 export { rollUnitSize } from './units.ts';

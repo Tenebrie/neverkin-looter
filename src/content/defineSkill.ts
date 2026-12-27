@@ -1,10 +1,10 @@
-import type { SkillDef, SkillValues } from '../sim/api.ts';
+import type { SkillDef, SkillValues, StrikeMaterial } from '../sim/api.ts';
 import type { ItemTag } from './itemTags.ts';
 
 /** What the skill bar needs, on top of the rules. */
 type PlayerSkillDef<Values extends SkillValues> = SkillDef<Values> &
     Required<Pick<SkillDef<Values>, 'name' | 'description' | 'icon' | 'theme' | 'vfx'>> & {
-        needs?: ItemTag;
+        needs?: ItemTag | StrikeMaterial;
     };
 
 /**

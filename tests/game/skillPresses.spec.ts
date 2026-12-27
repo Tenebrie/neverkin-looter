@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
+import { spawnActor } from '../../src/sim/world.ts';
 import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
@@ -51,6 +52,33 @@ test('a channelled skill ends when its key is up, also if it was tapped twice', 
     const twice = await run(2);
     // What a press was remembered for before is 18 ticks.
     expect(twice).toBeLessThan(once + 25);
+});
+
+test('Stampede follows the pointer, not whoever it began on', async ({ page, game }) => {
+    const briar = await start(page, game, 'warden');
+    briar.chosenSkills = placeSkill(getSkillChoice(content, briar), 'stampede', 'dodge');
+    briar.position = { x: -8, y: 0 };
+    giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
+    // She pushes them along, so they stay right in front of her.
+    const grunt = spawnActor(game.world, content, 'grunt', { x: -4.5, y: 0 });
+    grunt.health = 1e6;
+    await page.waitForTimeout(500);
+    await untilFree(page);
+    // 32 pixels to a unit, with her in the middle, and the pointer on their body.
+    const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+    const away = grunt.position.x - briar.position.x;
+    await page.mouse.move(width / 2 + away * 32, height / 2 - 10);
+    await expect(page.locator('#target')).toBeVisible();
+    await page.keyboard.down('Space');
+    await expect.poll(() => briar.action?.executed, { intervals: [5] }).toBe(true);
+    expect(briar.action?.skill).toBe('stampede');
+    await page.mouse.move(width / 2, height - 20);
+    const { tick } = game.world;
+    // She turns by about 90 degrees each second.
+    await expect.poll(() => briar.facing, { intervals: [5] }).toBeGreaterThan(0.6);
+    // Soon, and not only once they have slipped off to the side.
+    expect(game.world.tick - tick).toBeLessThan(50);
+    await page.keyboard.up('Space');
 });
 
 for (const lag of [0, 100])

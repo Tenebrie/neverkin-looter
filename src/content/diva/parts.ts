@@ -8,7 +8,13 @@ export const CHORUS_BELOW = 0.65;
 export const ENCORE_BELOW = 0.3;
 
 type DivaBuff =
-    'divaAwake' | 'divaSilenced' | 'divaOverture' | 'divaChorus' | 'divaSpeakersUp' | 'divaEncore';
+    | 'divaAwake'
+    | 'divaSilenced'
+    | 'divaOverture'
+    | 'divaChorus'
+    | 'divaSpeakersUp'
+    | 'divaAlone'
+    | 'divaEncore';
 
 export const divaBuffs: Record<DivaBuff, BuffDef> = {
     /** Somebody came. */
@@ -19,6 +25,8 @@ export const divaBuffs: Record<DivaBuff, BuffDef> = {
     divaChorus: {},
     /** They have come up once. */
     divaSpeakersUp: {},
+    /** All of them are broken, so nothing answers her. */
+    divaAlone: {},
     /** On her loudspeakers once she is gone: they burst. */
     divaSilenced: { wear: 20_000 },
     /** She has stepped down from the fountain, and dances. */
@@ -32,6 +40,10 @@ export function getPart({ stacksOf }: Pick<SelfContext, 'stacksOf'>): Part {
     if (stacksOf('divaEncore') > 0) return 'encore';
     return stacksOf('divaChorus') > 0 ? 'chorus' : 'verse';
 }
+
+/** Whether she lets the fountain play: in the verse, and in what is left of the chorus once nothing answers her. */
+export const playsFountain = (self: Pick<SelfContext, 'stacksOf'>): boolean =>
+    getPart(self) === 'verse' || (getPart(self) === 'chorus' && self.stacksOf('divaAlone') > 0);
 
 /**
  * How long she goes on with a skill, in seconds, so that one takes a phrase of four bars with its wind-up. What it does

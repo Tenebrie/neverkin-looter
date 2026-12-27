@@ -1,5 +1,6 @@
 import { getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
+import { getSkillDef } from '../sim/content.ts';
 import type { Actor, ActorIdentity, Vec2 } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import type { LockOnView } from './render/renderer.ts';
@@ -46,6 +47,15 @@ export function createLockOn(): LockOn {
             return find();
         },
     };
+}
+
+/**
+ * Whether a skill carries someone wherever they aim. Then only the pointer steers it: whoever they aimed at may be
+ * pushed along in front of them, and they would never turn away.
+ */
+export function isSteering(content: Content, { action }: Pick<Actor, 'action'>): boolean {
+    const carries = action?.executed ? getSkillDef(content, action.skill).carries : undefined;
+    return carries?.by === 'dash' && carries.steering !== 'none' && carries.steering.by === 'aim';
 }
 
 /** Around an opponent that one aims at, and under them. Lamps in rifts are amber and blue instead. */

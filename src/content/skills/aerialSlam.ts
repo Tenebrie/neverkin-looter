@@ -1,4 +1,4 @@
-import type { BuffDef } from '../../sim/api.ts';
+import type { BuffDef, SelfContext, SkillContext } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { gainSap } from '../treeSap.ts';
@@ -20,27 +20,19 @@ export const SPEAR_ICON = 'M2 20.5 L14 8.5 L12.5 7 L22 2 L17 11.5 L15.5 10 L3.5 
 export const rhythm: BuffDef = { seconds: 1.6, maxStacks: STRIKES };
 export const everyThirdIs = (skill: string) => ({ skill, buff: 'rhythm', stacks: STRIKES });
 
-/** Two quick strikes, and then a slam that throws everyone up. */
-export const aerialSlam = definePlayerSkill({
-    name: 'Aerial Slam',
-    description: ({ damage, sap }) =>
-        `Strike for ${damage} damage. Every third strike is a slam that deals ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that around where it lands, and throws enemies up: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the slam.`,
-    icon: SPEAR_ICON,
-    ...forBriar('basic'),
-    vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
-
-    needs: 'melee',
-    variations: ['aerialVolley'],
+/** What Aerial Slam has in common with every weapon that isn't shot. */
+export const describeStrike = (strike: string, damage: number, sap: number) =>
+    `${strike} for ${damage} damage. Every third strike is a slam that deals ${Math.round((FINISH.damage / STRIKE.damage) * 100)}% of that around where it lands, and throws enemies up: they are Airborne.\nHitting anyone gives ${sap} sap, or ${FINISH.sap / STRIKE.sap} times as much with the slam.`;
+export const MELEE_STRIKE = {
     scales: { damage: 'weapon' },
     adds: STRIKE.adds,
     windup: 0.26,
     recovery: 0.28,
     moveFactor: CAST_PACE,
-    area: { range: 4.4, arc: toRadians(34) },
     values: { damage: STRIKE.damage, sap: STRIKE.sap, push: 0.3, seconds: 0.08 },
     followUp: everyThirdIs('aerialSlamFinish'),
-    changeSelf: (self) => self.give('rhythm'),
-    async execute(ctx) {
+    changeSelf: (self: SelfContext) => self.give('rhythm'),
+    async execute(ctx: SkillContext<Record<'damage' | 'sap' | 'push' | 'seconds', number>>) {
         const { damage, sap, push, seconds } = ctx.values;
         const by = toVector(ctx.user.facing, push);
         const hits = await Promise.all(
@@ -52,4 +44,18 @@ export const aerialSlam = definePlayerSkill({
         );
         gainSap(ctx, sap, hits);
     },
+} as const;
+
+/** Two quick thrusts, and then a slam that throws everyone up. */
+export const aerialSlam = definePlayerSkill({
+    name: 'Aerial Slam',
+    description: ({ damage, sap }) => describeStrike('Thrust ahead', damage, sap),
+    icon: SPEAR_ICON,
+    ...forBriar('basic'),
+    vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
+
+    needs: 'point',
+    variations: ['aerialCut', 'aerialVolley'],
+    ...MELEE_STRIKE,
+    area: { range: 4.4, arc: toRadians(34) },
 });

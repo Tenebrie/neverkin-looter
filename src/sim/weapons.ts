@@ -1,3 +1,4 @@
+import type { Content } from './content.ts';
 import type { ItemDef } from './items.ts';
 import { hasTag } from './itemTags.ts';
 import type { Power } from './stats.ts';
@@ -9,7 +10,10 @@ import type { StrikeMaterial } from './strikes.ts';
 export interface WeaponKindDef {
     /** What it is called in the middle of a sentence. */
     name: string;
-    /** What it sounds like when it strikes, unless a skill says otherwise, see `SkillVfx.strike`. */
+    /**
+     * What it strikes with, which skills can need. It sounds like that too, unless a skill says otherwise, see
+     * `SkillVfx.strike`.
+     */
     strikes: StrikeMaterial;
 }
 
@@ -35,9 +39,15 @@ export interface WeaponDef {
  */
 export function pickWeapons<
     Held extends Pick<ItemDef, 'tags' | 'weakType' | 'fills'> & { weapon: WeaponDef },
->(held: readonly Held[], needs: string | undefined): readonly Held[] | undefined {
+>(
+    { weaponKinds }: Pick<Content, 'weaponKinds'>,
+    held: readonly Held[],
+    needs: string | undefined,
+): readonly Held[] | undefined {
     if (needs === undefined) return held;
     if (held.length === 0) return needs === 'melee' ? held : undefined;
-    const fitting = held.filter((item) => hasTag(item, needs));
+    const fitting = held.filter(
+        (item) => hasTag(item, needs) || weaponKinds?.[item.weapon.kind]?.strikes === needs,
+    );
     return fitting.length > 0 ? fitting : undefined;
 }

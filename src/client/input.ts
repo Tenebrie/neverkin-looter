@@ -119,7 +119,9 @@ export function createInput({
 
     window.addEventListener('keydown', (event) => {
         // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
-        if (event.metaKey || event.ctrlKey || event.repeat || isTyping(event)) return;
+        if (event.metaKey || event.ctrlKey || event.repeat) return;
+        // Reporting a problem types nothing, so it works from a text field as well.
+        if (isTyping(event) && event.code !== REPORT.code) return;
         // Held in play, Alt would open the browser's menus, and with a letter do other things there.
         if (event.altKey) event.preventDefault();
         press(event.code);

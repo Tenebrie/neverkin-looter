@@ -1,7 +1,7 @@
 import { CommandError } from '../commandError.ts';
-import { defineWorldCommand } from '../defineCommand.ts';
+import { defineGameCommand } from '../defineCommand.ts';
 
-export const reloadCommand = defineWorldCommand({
+export const reloadCommand = defineGameCommand({
     name: 'reload',
     help: 'Gets the latest commit of what is being played, for everyone',
     details: [

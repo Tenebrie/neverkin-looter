@@ -1,7 +1,7 @@
-import { defineWorldCommand } from '../defineCommand.ts';
+import { defineGameCommand } from '../defineCommand.ts';
 import { isSet } from '../argumentTypes.ts';
 
-export const saveCommand = defineWorldCommand({
+export const saveCommand = defineGameCommand({
     name: 'save',
     help: 'Keeps a copy of the game under a name, to load later',
     details: [

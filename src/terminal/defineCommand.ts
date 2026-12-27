@@ -1,7 +1,7 @@
 import type { Content } from '../sim/content.ts';
 import type { Branch } from './branches.ts';
 import type { Suggestion } from './matching.ts';
-import type { WorldContext } from './worldContext.ts';
+import type { GameContext, WorldContext } from './worldContext.ts';
 
 /** What names are looked up in. Client and server know the same names, but only the client has texts. */
 export interface Vocabulary {
@@ -98,3 +98,6 @@ export const createDefiner =
 
 /** Defines a command about the world, which the server runs between two ticks. */
 export const defineWorldCommand = createDefiner<WorldContext>();
+
+/** Defines a command about the game as a whole, which also works while choosing a character. */
+export const defineGameCommand = createDefiner<GameContext>();

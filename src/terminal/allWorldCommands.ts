@@ -27,8 +27,20 @@ import { skillCommand } from './commands/skillCommand.ts';
 import { spawnCommand } from './commands/spawnCommand.ts';
 import { teleportCommand } from './commands/teleportCommand.ts';
 import { unlockCommand } from './commands/unlockCommand.ts';
-import type { Command } from './defineCommand.ts';
-import type { WorldContext } from './worldContext.ts';
+import { CommandError } from './commandError.ts';
+import { splitLine } from './commandLine.ts';
+import type { Command, Vocabulary } from './defineCommand.ts';
+import { readName, runLine } from './runCommand.ts';
+import type { GameContext, WorldContext } from './worldContext.ts';
+
+/** Those that also work while choosing a character. */
+export const gameCommands: readonly Command<GameContext>[] = [
+    saveCommand,
+    loadCommand,
+    resetCommand,
+    branchCommand,
+    reloadCommand,
+];
 
 /**
  * Every command about the world, in the order that `help` lists them. The server runs them, and
@@ -56,12 +68,17 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     buffCommand,
     classCommand,
     skillCommand,
-    saveCommand,
-    loadCommand,
-    resetCommand,
-    branchCommand,
-    reloadCommand,
+    ...gameCommands,
     gameCommand,
     congaCommand,
     analyticsCommand,
 ];
+
+/** Runs a line of someone who is choosing a character, see `runLine`. */
+export function runGameLine(line: string, context: GameContext, known: Vocabulary) {
+    const name = readName(splitLine(line).words[0]?.text ?? '');
+    const isIn = (commands: readonly Command<never>[]) => commands.some((one) => one.name === name);
+    if (isIn(worldCommands) && !isIn(gameCommands))
+        throw new CommandError(`You need a character for ${name}. Step into town first`);
+    return runLine(line, gameCommands, context, known);
+}

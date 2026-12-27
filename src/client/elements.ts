@@ -101,3 +101,13 @@ export function createIcon(path: IconPath): SVGElement {
     icon.append(shape);
     return icon;
 }
+
+/** Gives a field the focus. Call what it returns to give it back to whatever had it. */
+export function borrowFocus(field: HTMLElement): () => void {
+    const before = document.activeElement;
+    field.focus();
+    return () => {
+        field.blur();
+        if (before instanceof HTMLElement && before !== field && before.isConnected) before.focus();
+    };
+}

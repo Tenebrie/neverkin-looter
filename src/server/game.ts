@@ -30,10 +30,15 @@ import type { Rift } from '../sim/rift.ts';
 import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
-import { worldCommands } from '../terminal/allWorldCommands.ts';
+import { runGameLine, worldCommands } from '../terminal/allWorldCommands.ts';
 import { CommandError } from '../terminal/commandError.ts';
 import { runLine } from '../terminal/runCommand.ts';
-import type { BuildSwitch, SavedGames } from '../terminal/worldContext.ts';
+import type {
+    BuildSwitch,
+    GameContext,
+    SavedGames,
+    WorldContext,
+} from '../terminal/worldContext.ts';
 import { createErrorLog } from './errorLog.ts';
 import { createGameRecord } from './gameRecord.ts';
 import type { SaveFile } from './saveFile.ts';
@@ -109,7 +114,8 @@ export interface TerminalAccess {
 /** A command that someone used. */
 export interface UsedCommand {
     tick: number;
-    player: number;
+    /** Missing if they were choosing a character. */
+    player?: number;
     line: string;
 }
 
@@ -146,8 +152,11 @@ export interface IssueReport {
     client: Record<string, unknown>;
     /** What the interface showed, such as open panels and the text of tooltips. */
     ui?: Record<string, unknown>;
-    /** The kind is missing if the player has no actor, which shouldn't happen. */
-    player: { id: number; kind: string | undefined };
+    /**
+     * Missing if they were choosing a character. The kind is missing if the player has no actor, which
+     * shouldn't happen.
+     */
+    player?: { id: number; kind: string | undefined };
     tick: number;
     /** What happened in the last `REPORTED_SECONDS`, oldest first. */
     events: readonly TimedEvent[];
@@ -353,6 +362,14 @@ export function createGame(
 
     const sendJson = (player: Player, message: ServerMessage) =>
         send(player, JSON.stringify(message));
+
+    /** Everyone there is, also those who are choosing a character. */
+    const listEveryone = (): readonly (Player | Visitor)[] => [...players, ...visitors];
+    /** Tells someone, if they are still there. They may have chosen a character meanwhile. */
+    const tell = ({ connection }: Player | Visitor, message: ServerMessage) => {
+        if (listEveryone().some((one) => one.connection === connection))
+            connection.send(JSON.stringify(message));
+    };
 
     const receiveInput = (player: Player, input: ActorInput, seq: number) => {
         if (player.inbox.length >= MAX_INBOX) return;
@@ -577,7 +594,7 @@ export function createGame(
         record = newRecord();
         replaceWorld({ startsOver: true });
         saveGame();
-        for (const player of players) offerSaves(player);
+        for (const one of listEveryone()) offerSaves(one);
         return copy;
     };
 
@@ -586,7 +603,7 @@ export function createGame(
         save(name, { replace }) {
             const { file: to, record: from } = getSaved();
             to.keep(name, from.toData(), { replace });
-            for (const player of players) offerSaves(player);
+            for (const one of listEveryone()) offerSaves(one);
         },
         load(name) {
             const { file: from, record: replaced } = getSaved();
@@ -596,16 +613,18 @@ export function createGame(
             record = newRecord(data);
             replaceWorld({ startsOver: playerKind !== undefined });
             saveGame();
-            for (const player of players) offerSaves(player);
+            for (const one of listEveryone()) offerSaves(one);
             return { copy, ...(aside !== undefined && { aside }) };
         },
     };
 
-    /** Runs a line from the terminal, between two ticks, and answers whoever sent it. */
-    const runCommand = (player: Player, id: number, line: string, aim: Vec2) => {
-        const answer = (lines: readonly string[], end: { failed?: true; done?: true }) => {
-            if (players.has(player)) sendJson(player, { type: 'answer', id, lines, ...end });
-        };
+    /**
+     * Runs a line from the terminal, between two ticks, and answers whoever sent it. Those who are
+     * choosing a character can only use the commands that need none.
+     */
+    const runCommand = (sender: Player | Visitor, id: number, line: string, aim: Vec2) => {
+        const answer = (lines: readonly string[], end: { failed?: true; done?: true }) =>
+            tell(sender, { type: 'answer', id, lines, ...end });
         const fail = (error: unknown) => {
             if (!(error instanceof CommandError)) console.error('A command failed:', error);
             answer([error instanceof Error ? error.message : String(error)], {
@@ -616,37 +635,18 @@ export function createGame(
         try {
             if (!terminal) throw new CommandError('Commands are for development only');
             const { world } = simulation;
-            const actor = world.actors.find((other) => other.id === player.id);
-            if (!actor) throw new CommandError('You have no character');
             const builds = terminal.builds && {
                 ...terminal.builds,
-                list: () => listBuilds(player, terminal.builds),
+                list: () => listBuilds(sender, terminal.builds),
             };
-            const { analytics } = monitor;
-            const { account } = actor;
-            const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
-            const said = runLine(
-                line,
-                worldCommands,
-                {
-                    ...{ content, world, player: actor, aim: pointed, simulation, reset, builds },
-                    savedGames,
-                    setSpeed: (wanted) => (speed = wanted),
-                    record:
-                        analytics && account !== undefined
-                            ? (isWanted) => {
-                                  if (player.owner !== undefined && isWanted)
-                                      recorded.add(player.owner);
-                                  else if (player.owner !== undefined)
-                                      recorded.delete(player.owner);
-                                  return analytics.follow(account, isWanted);
-                              }
-                            : undefined,
-                    say: (text) => answer([text], {}),
-                },
-                { content, ...(builds && { builds: [] }), saves: savedGames.getNames() },
-            );
-            usedCommands.push({ tick: world.tick, player: player.id, line });
+            const known = { content, ...(builds && { builds: [] }), saves: savedGames.getNames() };
+            const say = (text: string) => answer([text], {});
+            const about: GameContext = { reset, builds, savedGames, say };
+            const player = 'id' in sender ? sender : undefined;
+            const said = player
+                ? runLine(line, worldCommands, describeWorldTo(player, aim, about), known)
+                : runGameLine(line, about, known);
+            usedCommands.push({ tick: world.tick, ...(player && { player: player.id }), line });
             if (usedCommands.length > MAX_COMMANDS) usedCommands.shift();
             changed = true;
             if (said instanceof Promise)
@@ -657,26 +657,73 @@ export function createGame(
         }
     };
 
+    const receiveCommand = (
+        sender: Player | Visitor,
+        { id, line, aim }: Extract<ClientMessage, { type: 'command' }>,
+    ) => betweenTicks(() => runCommand(sender, id, line, aim));
+
+    /** Keeps a report with the world as it was after a whole tick. */
+    const receiveReport = (
+        reporter: Player | Visitor,
+        { note, image, client, ui }: Extract<ClientMessage, { type: 'report' }>,
+    ) =>
+        betweenTicks(() => {
+            const { world } = simulation;
+            const id = 'id' in reporter ? reporter.id : undefined;
+            const kind = world.actors.find((actor) => actor.id === id)?.kind;
+            const name = monitor.saveReport?.({
+                ...{ note, image, client, ...(ui && { ui }) },
+                ...(id !== undefined && { player: { id, kind } }),
+                ...{ tick: world.tick, events: recentEvents, world },
+                ...(usedCommands.length > 0 && { commands: usedCommands }),
+            });
+            tell(reporter, { type: 'reportSaved', name: name ?? null });
+        });
+
+    /** What a command can use of the world, sent by someone in it. */
+    const describeWorldTo = (player: Player, aim: Vec2, about: GameContext): WorldContext => {
+        const { world } = simulation;
+        const actor = world.actors.find((other) => other.id === player.id);
+        if (!actor) throw new CommandError('You have no character');
+        const { analytics } = monitor;
+        const { account } = actor;
+        const { owner } = player;
+        const pointed = { x: actor.position.x + aim.x, y: actor.position.y + aim.y };
+        return {
+            ...about,
+            ...{ content, world, player: actor, aim: pointed, simulation },
+            setSpeed: (wanted) => (speed = wanted),
+            record:
+                analytics && account !== undefined
+                    ? (isWanted) => {
+                          if (owner !== undefined && isWanted) recorded.add(owner);
+                          else if (owner !== undefined) recorded.delete(owner);
+                          return analytics.follow(account, isWanted);
+                      }
+                    : undefined,
+        };
+    };
+
     /** Tells a client what `load` can go back to. */
-    const offerSaves = (player: Player) => {
-        if (terminal && file) sendJson(player, { type: 'terminal', saves: file.getNames() });
+    const offerSaves = (to: Player | Visitor) => {
+        if (terminal && file) tell(to, { type: 'terminal', saves: file.getNames() });
     };
 
     /** Tells a client that it can use the terminal. */
-    const offerTerminal = (player: Player) => {
+    const offerTerminal = (to: Player | Visitor) => {
         if (!terminal) return;
         const { game } = terminal;
-        sendJson(player, { type: 'terminal', ...(game !== undefined && { game }) });
-        offerSaves(player);
-        listBuilds(player, terminal.builds).catch((error: unknown) =>
+        tell(to, { type: 'terminal', ...(game !== undefined && { game }) });
+        offerSaves(to);
+        listBuilds(to, terminal.builds).catch((error: unknown) =>
             console.warn('Could not list what to play:', error),
         );
     };
 
-    /** What the game can be switched to by now, which the player's terminal suggests from then on. */
-    const listBuilds = async (player: Player, from: BuildSwitch | undefined) => {
+    /** What the game can be switched to by now, which their terminal suggests from then on. */
+    const listBuilds = async (to: Player | Visitor, from: BuildSwitch | undefined) => {
         const builds = await from?.list();
-        if (builds && players.has(player)) sendJson(player, { type: 'terminal', builds });
+        if (builds) tell(to, { type: 'terminal', builds });
         return builds ?? [];
     };
 
@@ -856,6 +903,7 @@ export function createGame(
         // With nothing to choose from, they should know why.
         if (toldProblem !== undefined) tellProblem(visitor);
         tellCharacters(browser);
+        offerTerminal(visitor);
         return visitor;
     };
 
@@ -902,7 +950,7 @@ export function createGame(
         const seat = nameSeat({ owner, character });
         if (seat !== undefined && absent.delete(seat)) hasDeleted = true;
         tellCharacters(owner);
-        for (const player of players) offerSaves(player);
+        for (const one of listEveryone()) offerSaves(one);
     };
 
     /** Lets a visitor play what they ask for, or tells them why not. */
@@ -1063,6 +1111,8 @@ export function createGame(
                         betweenTicks(() => (player = choose(chooser, message) ?? player));
                     if (message?.type === 'delete')
                         betweenTicks(() => deleteCharacter(chooser, message.id));
+                    if (message?.type === 'command') receiveCommand(chooser, message);
+                    if (message?.type === 'report') receiveReport(chooser, message);
                     return;
                 }
                 if (!player || !players.has(player)) return;
@@ -1089,26 +1139,11 @@ export function createGame(
                         changed = true;
                     });
                 } else if (message.type === 'command') {
-                    const sender = player;
-                    const { id, line, aim } = message;
-                    betweenTicks(() => runCommand(sender, id, line, aim));
+                    receiveCommand(player, message);
                 } else if (message.type === 'ping') {
                     sendJson(player, { type: 'pong', at: message.at });
                 } else if (message.type === 'report') {
-                    const reporter = player;
-                    const { note, image, client, ui } = message;
-                    // As the world was after a whole tick.
-                    betweenTicks(() => {
-                        const { world } = simulation;
-                        const { id } = reporter;
-                        const kind = world.actors.find((actor) => actor.id === id)?.kind;
-                        const name = monitor.saveReport?.({
-                            ...{ note, image, client, ...(ui && { ui }), player: { id, kind } },
-                            ...{ tick: world.tick, events: recentEvents, world },
-                            ...(usedCommands.length > 0 && { commands: usedCommands }),
-                        });
-                        sendJson(reporter, { type: 'reportSaved', name: name ?? null });
-                    });
+                    receiveReport(player, message);
                 } else if (message.type === 'attention') {
                     const { attention } = message;
                     monitor.analytics?.attend(simulation.world, player.id, attention);

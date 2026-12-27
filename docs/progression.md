@@ -95,6 +95,8 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
   support, one of movement and one of utility, on top of the body's dodge. Level 1 has both basics, a secondary, a
   utility and one of offense or support. Level 2 brings the other of those and the movement skill, level 3 the one for R, level 4 the
   second secondary, and level 5 the last one. You Fool! is in the code and hidden from the game.
+  The Warden has Stampede on R, though it is her movement skill, as it feels like an ultimate (the user, 2026-12-27). So level 2
+  brings her Nature Reserve instead, and level 5 Natural Nuisance.
 - **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
   for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
   Each skill has a slight shade of its own, see `shadeTheme.ts`, and a test holds that no two are the same.

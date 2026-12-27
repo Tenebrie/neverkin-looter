@@ -39,7 +39,7 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     await page.screenshot({ path: testInfo.outputPath('levelUp.png') });
     await expect(page.locator('#experience')).toHaveAttribute('data-level', '2');
     await expect(kick).toHaveAttribute('data-state', 'ready');
-    await expect(page.locator('.slot[data-skill="naturalNuisance"]')).toHaveAttribute(
+    await expect(page.locator('.slot[data-skill="stampede"]')).toHaveAttribute(
         'data-state',
         'locked',
     );

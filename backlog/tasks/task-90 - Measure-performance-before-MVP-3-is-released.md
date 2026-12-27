@@ -1,9 +1,10 @@
 ---
 id: TASK-90
 title: Measure performance before MVP-3 is released
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-23T21:40:00Z'
+updated_date: '2026-12-27T06:07:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -13,6 +14,8 @@ ordinal: 52900
 workflow_history:
   - at: '2026-12-23T21:40:00Z'
     status: To Do
+  - at: '2026-12-27T06:07:00Z'
+    status: Acceptance
 ---
 
 ## Description

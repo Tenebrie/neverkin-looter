@@ -317,7 +317,7 @@ describe('timing', () => {
 });
 
 describe('fighting to a beat', () => {
-    it('goes on when the next group of beats begins, and at once if it begins right now', async () => {
+    it('goes on when the next group of beats begins, never the one that begins right now', async () => {
         const seen: number[] = [];
         const { world, run } = setup(async (ctx) => {
             await ctx.waitForBeat();
@@ -327,8 +327,8 @@ describe('fighting to a beat', () => {
             await ctx.waitForBeat(4);
             seen.push(world.tick);
         });
-        await run(TICKS_PER_BEAT * 5);
-        expect(seen).toEqual([TICKS_PER_BEAT, TICKS_PER_BEAT * 4, TICKS_PER_BEAT * 4]);
+        await run(TICKS_PER_BEAT * 9);
+        expect(seen).toEqual([1, 4, 8].map((beats) => beats * TICKS_PER_BEAT));
     });
 
     it('can fill only a part of a circle, and warns of just that', async () => {

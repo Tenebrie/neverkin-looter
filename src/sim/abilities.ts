@@ -224,7 +224,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     /** Continues after this many seconds. Never continues if the user dies first. */
     wait(seconds: number): Promise<void>;
     /**
-     * Continues with the next group of so many beats, see `beat.ts`, or at once if one begins right now.
+     * Continues with the next group of so many beats, see `beat.ts`: always a later one, even if one begins right now.
      */
     waitForBeat(group?: number): Promise<void>;
     /**

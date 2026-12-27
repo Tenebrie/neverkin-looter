@@ -53,7 +53,7 @@ export function createCharacterStage(content: Content): CharacterStage {
     const entities = describeEntities(content, world.plainEntities).map((one) =>
         one.kind === 'tailor' ? { ...one, position: TAILOR } : one,
     );
-    const viewBuilder = createViewBuilder(content);
+    let viewBuilder = createViewBuilder(content);
     let shown = '';
     /** Below 0, so that none is ever that of someone in the game. */
     let lastId = 0;
@@ -63,6 +63,8 @@ export function createCharacterStage(content: Content): CharacterStage {
             const wanted = JSON.stringify(figure);
             if (wanted !== shown) {
                 shown = wanted;
+                // It remembers whom it saw, and would take whoever was here before for dead.
+                viewBuilder = createViewBuilder(content);
                 world.actors = [];
                 dressUp(world, content, figure, --lastId);
             }

@@ -59,6 +59,14 @@ describe('the figure of a character', () => {
         expect(new Set(ids).size).toBe(3);
         expect(ids.every((id) => (id ?? 0) < 0)).toBe(true);
     });
+    it('leaves nobody behind when another is shown, however long either was there', () => {
+        const stage = createCharacterStage(content);
+        for (let time = 0; time < 6; time += 0.5) {
+            const gender = time % 2 < 1 ? 'female' : 'male';
+            const isNew = time < 3;
+            expect(stage.view({ isNew, class: 'mage', gender }, 0, time).actors).toHaveLength(1);
+        }
+    });
     it('shows everyone whole, such as in all of a dress', () => {
         const stage = createCharacterStage(gameContent);
         for (const kind of Object.keys(gameContent.classes)) {

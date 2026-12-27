@@ -215,7 +215,7 @@ export const createLash: CreateSilkEffect =
         const began = stage.clock;
         const turn = stage.getSweep(start);
         const cloth: SwungCloth = {
-            ...{ facing, radius, turn, lag: 0.05, held: 0.22 },
+            ...{ facing, radius, turn, lag: 0.05, swung: 0.22 },
             swing: { from: 1.15, past: 0.36, speed: 34 },
         };
         const findEnd = stage.watchWeaponEnd();
@@ -260,7 +260,7 @@ export const createWideLash: CreateSilkEffect =
         const cloths = [0, 1, 2].map((layer): SwungCloth => ({
             ...{ facing, turn, radius: radius * (1 - layer * 0.1), lag: 0.09 + layer * 0.015 },
             swing: { from: 2.5 + layer * 0.5, past: 0.75 - layer * 0.55, speed: 17 },
-            held: 0.4,
+            swung: 0.4,
         }));
         const findEnd = stage.watchWeaponEnd();
         const threads = createStream(170);

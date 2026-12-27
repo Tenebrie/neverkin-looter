@@ -6,7 +6,7 @@ const at = { position: { x: 3, y: -2 }, hand: [3.4, 1.1, -2] } as const;
 const create = (turn: 1 | -1): SwungCloth => ({
     ...{ facing: 0, radius: 5, turn, lag: 0.08 },
     swing: { from: 1.2, past: 0.4, speed: 34 },
-    held: 0.25,
+    swung: 0.25,
 });
 /** How far to the right of the aim a part of it is, in metres. */
 const getAside = (cloth: SwungCloth, part: number, seconds: number) =>
@@ -34,16 +34,18 @@ it('bends, as its tip comes after its middle', () => {
     );
 });
 
-it('is let go, reaches its full length and keeps it, wherever the hand goes', () => {
+it('stays in the hand wherever that goes, while its tip keeps its full length', () => {
     const cloth = create(1);
-    const root = getClothPoint(cloth, at, 0, 0);
-    for (const axis of [0, 1, 2] as const) expect(root[axis]).toBeCloseTo(at.hand[axis]);
-    const away = { ...at, hand: [1, 0.2, 5] as const };
-    for (const seconds of [0.3, 0.6]) {
-        expect(getTipDistance(cloth, seconds)).toBeGreaterThan(4.7);
-        expect(getClothPoint(cloth, away, 0.4, seconds)).toEqual(
-            getClothPoint(cloth, at, 0.4, seconds),
-        );
+    const away = { ...at, hand: [1, 0.6, 5] as const };
+    for (const seconds of [0, 0.3, 0.6]) {
+        for (const from of [at, away]) {
+            const root = getClothPoint(cloth, from, 0, seconds);
+            for (const axis of [0, 1, 2] as const) expect(root[axis]).toBeCloseTo(from.hand[axis]);
+        }
+        const [tip, usual] = [away, at].map((from) => getClothPoint(cloth, from, 1, seconds));
+        for (const axis of [0, 1, 2] as const)
+            expect(tip?.[axis]).toBeCloseTo(usual?.[axis] ?? NaN);
+        if (seconds > 0) expect(getTipDistance(cloth, seconds)).toBeGreaterThan(4.7);
     }
 });
 

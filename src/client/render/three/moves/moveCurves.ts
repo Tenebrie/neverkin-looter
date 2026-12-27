@@ -98,7 +98,7 @@ function getSpeedAt(before: number, after: number, untilIt: number, fromIt: numb
 
 /**
  * Where a track is at `progress`. The halves of a move take different times, so `lasts` says what a smooth
- * speed is as it hits.
+ * speed is as it hits. For every track of everyone in every frame, so nothing is made along the way.
  */
 export function sampleTrack({ ats, values }: Track, progress: number, lasts: Lasts): number {
     const last = ats.length - 1;
@@ -106,14 +106,16 @@ export function sampleTrack({ ats, values }: Track, progress: number, lasts: Las
     while (index < last - 1 && progress > (ats[index + 1] ?? 1)) index++;
     /** How long a part takes, and how fast it goes on average. */
     const getSeconds = (part: number) => {
-        const [from = 0, to = 1] = [ats[part], ats[part + 1]];
+        const from = ats[part] ?? 0;
+        const to = ats[part + 1] ?? 1;
         return (to - from) * Math.max(1e-4, from < 0 ? lasts.windup : lasts.recovery);
     };
     const getSpeed = (part: number, seconds: number) =>
         ((values[part + 1] ?? 0) - (values[part] ?? 0)) / seconds;
     const seconds = getSeconds(index);
     const speed = getSpeed(index, seconds);
-    let [start, end] = [0, speed];
+    let start = 0;
+    let end = speed;
     if (index > 0) {
         const before = getSeconds(index - 1);
         start = getSpeedAt(getSpeed(index - 1, before), speed, before, seconds);
@@ -122,7 +124,8 @@ export function sampleTrack({ ats, values }: Track, progress: number, lasts: Las
         const after = getSeconds(index + 1);
         end = getSpeedAt(speed, getSpeed(index + 1, after), seconds, after);
     }
-    const [from = 0, to = 1] = [ats[index], ats[index + 1]];
+    const from = ats[index] ?? 0;
+    const to = ats[index + 1] ?? 1;
     const part = Math.min(1, Math.max(0, (progress - from) / (to - from)));
     const left = 1 - part;
     const value = values[index] ?? 0;

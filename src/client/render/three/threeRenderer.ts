@@ -5,12 +5,13 @@ import type { BuiltActor, Seat } from './actorModels.ts';
 import { SADDLE_SEAT } from './garments/beastGarments.ts';
 import type { Hands } from './stage.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
-import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
+import { createActorModel, measureBody, placeBody } from './actorModels.ts';
 import { createActorBars } from './actorBars.ts';
 import type { CoatAmounts } from './bodyCoats.ts';
 import { advanceCoats, coatBody, createCoatAmounts, takeApart } from './bodyCoats.ts';
 import { createBodyGhosts } from './bodyGhosts.ts';
 import { createBodyOutline } from './bodyOutline.ts';
+import { discardObject, setAside } from './discardObject.ts';
 import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
@@ -172,10 +173,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     // Preparing a shader takes long enough to notice, so one of every actor is drawn while loading, as
     // `places.ts` does with everything else. They stay around, or the shaders would be thrown away.
     const samples = new THREE.Group();
-    const sampleModels = Object.values(content.actors).flatMap(({ model, radius }) =>
-        model ? [createActorModel(model, radius, glow)] : [],
-    );
-    for (const { body } of sampleModels) samples.add(body);
+    for (const { model, radius } of Object.values(content.actors))
+        if (model) samples.add(createActorModel(model, radius, glow).body);
+    outline.prepare(samples);
+    friendlyOutline.prepare(places.samples);
     samples.position.y = -50;
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
@@ -267,7 +268,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 // Players can change their class.
                 if (model && model.source !== source) {
                     outline.forget(model.body);
-                    disposeActorModel(model);
+                    discardObject(model.body);
                     model = undefined;
                 }
                 if (!model) {
@@ -353,15 +354,15 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 const model = models.get(id);
                 if (model) {
                     outline.forget(model.body);
-                    disposeActorModel(model);
+                    discardObject(model.body);
                 }
                 models.delete(id);
                 ghosts.forget(id);
             }
 
             bars.flush();
-            if (!isFirstFrame) samples.removeFromParent();
-            outline.show(isFirstFrame ? sampleModels[0]?.body : outlined?.body, outlined?.color);
+            if (!isFirstFrame) setAside(samples);
+            outline.show(outlined?.body, outlined?.color);
             const pointedAt = entities.find((entity) => entity.isPointedAt);
             friendlyOutline.show(pointedAt && places.find(pointedAt.id)?.object);
             isFirstFrame = false;

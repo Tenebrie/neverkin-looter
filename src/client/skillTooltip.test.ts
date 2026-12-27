@@ -6,7 +6,13 @@ import { listChoosableSkills } from '../sim/skillChoice.ts';
 import { getVariations } from '../sim/skillVariations.ts';
 import { getGrowth } from '../sim/stats.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
-import { describeNeeds, formatShare, getSkillStats, getSkillText } from './skillTooltip.ts';
+import {
+    describeNeeds,
+    describeSkillState,
+    formatShare,
+    getSkillStats,
+    getSkillText,
+} from './skillTooltip.ts';
 
 const skill: SkillDef = {
     windup: 0.1,
@@ -120,4 +126,25 @@ it('every skill of a class that always deals one type says so, as its tooltip ha
         const type = gameContent.damageTypes[def.damageType].name.toLowerCase();
         expect(def.description?.(def.values ?? {}).toLowerCase(), name).toContain(type);
     }
+});
+
+it('what texts depend on follows what someone wears, their buffs and their level', () => {
+    const content: Content = {
+        room: { width: 10, height: 10 },
+        skills: {},
+        actors: {
+            hero: { team: 'players', maxHealth: 100, radius: 0.4, moveSpeed: 5, skills: [] },
+        },
+        buffs: { strong: { duration: 5, stats: { attackDamage: 3 } } },
+        levels: { thresholds: [100] },
+    } as unknown as Content;
+    const hero = spawnActor(createWorld(), content, 'hero', { x: 0, y: 0 });
+    const states = [
+        hero,
+        { ...hero, experience: 100 },
+        { ...hero, buffs: { strong: { stacks: 1, until: 100 } } },
+        { ...hero, inventory: { ...hero.inventory, worn: {} } },
+    ].map((one) => describeSkillState(content, one as typeof hero));
+    expect(new Set(states).size).toBe(3);
+    expect(describeSkillState(content, hero)).toBe(states[0]);
 });

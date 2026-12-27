@@ -36,6 +36,13 @@ function getHeading(before: TrailPiece, after: TrailPiece): Heading {
     return [Math.atan2(z, x), Math.atan2(along(1), Math.hypot(x, z))];
 }
 
+/** A piece as it goes on into the ones next to it, for as long as those stay the same. */
+interface Joint {
+    before: TrailPiece;
+    after: TrailPiece;
+    joined: JoinedPiece;
+}
+
 /** How far a spot may be off what its piece says, in seconds and in metres. Nobody sees less than that. */
 const TOLERANCE = { seconds: 0.012, metres: 0.02 };
 
@@ -57,13 +64,31 @@ export function createTrailPath(life: number) {
     let pieces: TrailPiece[] = [];
     /** Every spot of the last piece, which still grows. */
     let spots: TrailPoint[] = [];
+    const joints = new WeakMap<TrailPiece, Joint>();
 
+    // For every spot in every frame, so nothing is made along the way.
     const fits = (from: TrailPoint, to: TrailPoint) =>
         spots.every((spot) => {
-            const { at, born } = mix(from, to, (spot.place - from.place) / (to.place - from.place));
-            const off = Math.hypot(at[0] - spot.at[0], at[1] - spot.at[1], at[2] - spot.at[2]);
-            return Math.abs(born - spot.born) < TOLERANCE.seconds && off < TOLERANCE.metres;
+            const part = (spot.place - from.place) / (to.place - from.place);
+            const getOff = (axis: 0 | 1 | 2) =>
+                from.at[axis] + (to.at[axis] - from.at[axis]) * part - spot.at[axis];
+            const late = from.born + (to.born - from.born) * part - spot.born;
+            const off = getOff(0) ** 2 + getOff(1) ** 2 + getOff(2) ** 2;
+            return Math.abs(late) < TOLERANCE.seconds && off < TOLERANCE.metres ** 2;
         });
+
+    /** The same as in the last frame, unless a piece next to it has changed. */
+    const join = (piece: TrailPiece, before: TrailPiece, after: TrailPiece): JoinedPiece => {
+        const known = joints.get(piece);
+        if (known?.before === before && known.after === after) return known.joined;
+        const joined = {
+            ...piece,
+            leaves: getHeading(before, piece),
+            arrives: getHeading(piece, after),
+        };
+        joints.set(piece, { before, after, joined });
+        return joined;
+    };
 
     return {
         /** Adds where it is now. Nothing is added while it stands still. */
@@ -87,16 +112,14 @@ export function createTrailPath(life: number) {
         /** What is left of it, the oldest first. Together they are one smooth curve. */
         getPieces(now: number): readonly JoinedPiece[] {
             const oldest = now - life;
-            pieces = pieces.filter(({ to }) => to.born > oldest);
+            if (pieces.some(({ to }) => to.born <= oldest))
+                pieces = pieces.filter(({ to }) => to.born > oldest);
             return pieces.map((piece, index) => {
                 const { from, to } = piece;
-                const headings = {
-                    leaves: getHeading(pieces[index - 1] ?? piece, piece),
-                    arrives: getHeading(piece, pieces[index + 1] ?? piece),
-                };
-                if (from.born >= oldest) return { from, to, ...headings };
+                const joined = join(piece, pieces[index - 1] ?? piece, pieces[index + 1] ?? piece);
+                if (from.born >= oldest) return joined;
                 const left = mix(from, to, (oldest - from.born) / (to.born - from.born));
-                return { from: left, to, ...headings };
+                return { ...joined, from: left };
             });
         },
     };

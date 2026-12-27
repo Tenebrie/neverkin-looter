@@ -10,7 +10,15 @@ import {
     vec3,
 } from 'three/tsl';
 import type { Effect } from '../effects.ts';
-import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
+import {
+    createFour,
+    createGlowingMaterial,
+    createLayer,
+    four,
+    rgb,
+    setFour,
+    setRgb,
+} from '../instances.ts';
 import { followPresence } from '../markPresence.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
@@ -143,6 +151,7 @@ export const createHalo =
     ({ theme }, { seed }) => {
         const follow = followPresence(stage);
         const sparks = createStream(16);
+        const [place, shine] = [createFour(), createFour()];
         return (effect, seconds) => {
             const { position, radius, height = 1 } = effect;
             const { x, y } = position;
@@ -157,14 +166,15 @@ export const createHalo =
                 const [dx, dz] = [Math.cos(angle + turn), Math.sin(angle + turn)];
                 const point = pointAt(angle);
                 stage.glows.add(
-                    [x + dx * out, floats, y + dz * out, 0.1],
-                    rgb(theme.main, 0.42 * flicker * shown),
+                    setFour(place, x + dx * out, floats, y + dz * out, 0.1),
+                    setRgb(shine, theme.main, 0.42 * flicker * shown),
                 );
                 if (point < 0.2) continue;
                 const tall = 0.24 * point * flicker;
+                const high = out + tall * 0.2;
                 stage.glows.add(
-                    [x + dx * (out + tall * 0.2), floats + tall, y + dz * (out + tall * 0.2), 0.06],
-                    rgb(theme.hot, 1.1 * point * shown),
+                    setFour(place, x + dx * high, floats + tall, y + dz * high, 0.06),
+                    setRgb(shine, theme.hot, 1.1 * point * shown),
                 );
             }
             for (let i = sparks(seconds * shown); i > 0; i--) {

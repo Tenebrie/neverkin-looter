@@ -70,7 +70,6 @@ function createMotes(color: number, time: THREE.UniformNode<'float', number>): T
         );
         seeds[i] = Math.floor(i / each);
     }
-    bit.dispose();
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     shape.setAttribute('seed', new THREE.BufferAttribute(seeds, 1));

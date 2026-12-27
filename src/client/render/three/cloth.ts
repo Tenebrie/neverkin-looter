@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { profiler } from '../../profiler/profiler.ts';
+import { discardObject } from './discardObject.ts';
 
 /** The longest step it takes at once, so that it stays steady when frames are slow. */
 const MAX_STEP = 1 / 90;
@@ -381,10 +382,6 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     return {
         mesh,
         update: (...given) => profiler.time('cloth', () => move(...given)),
-        remove() {
-            mesh.removeFromParent();
-            geometry.dispose();
-            starry?.mesh.geometry.dispose();
-        },
+        remove: () => discardObject(mesh),
     };
 }

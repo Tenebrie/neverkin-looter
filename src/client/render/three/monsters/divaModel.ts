@@ -35,12 +35,13 @@ const RAISED: ArmTurn = { out: 2.1, ahead: 0.35, elbow: 0.55, wrist: -0.5 };
 const LOWERED: ArmTurn = { out: 1.05, ahead: 0.3, elbow: 0.25, wrist: -0.6 };
 const GIVING: ArmTurn = { out: 1.25, ahead: 1.05, elbow: 0.35, wrist: -0.3 };
 
-const blend = (from: ArmTurn, to: ArmTurn, part: number): ArmTurn => ({
-    out: mix(from.out, to.out, part),
-    ahead: mix(from.ahead, to.ahead, part),
-    elbow: mix(from.elbow, to.elbow, part),
-    wrist: mix(from.wrist, to.wrist, part),
-});
+/** Makes `out` what is between the two, of which it may be one. In every frame, so nothing is made anew. */
+function setBlend(out: ArmTurn, from: ArmTurn, to: ArmTurn, part: number): void {
+    out.out = mix(from.out, to.out, part);
+    out.ahead = mix(from.ahead, to.ahead, part);
+    out.elbow = mix(from.elbow, to.elbow, part);
+    out.wrist = mix(from.wrist, to.wrist, part);
+}
 
 /** Goes from 0 to 1 and back within a beat, sharply at first. */
 const pulse = (clock: number, every: number) => {
@@ -81,6 +82,11 @@ export const createDiva: CreateShape<PlainActorModel> = (model, _radius, createM
     /** How much she does each of these, so that one flows into the next. */
     const share = { conduct: 0, sing: 0, dance: 0, risen: 0 };
     let turned = 0;
+    const arms = [
+        { side: 1, arm: bones.rightArm, elbow: bones.rightElbow, hand: bones.rightHand },
+        { side: -1, arm: bones.leftArm, elbow: bones.leftElbow, hand: bones.leftHand },
+    ];
+    const [turn, high] = [{ ...HELD }, { ...HELD }];
     return {
         body,
         materials: [material],
@@ -124,25 +130,23 @@ export const createDiva: CreateShape<PlainActorModel> = (model, _radius, createM
             crown.rotation.set(0.06 * Math.sin(clock * 0.9), 0, 0);
             crown.scale.setScalar(1 + 0.05 * beat);
 
-            for (const [side, arm, elbow, hand] of [
-                [1, bones.rightArm, bones.rightElbow, bones.rightHand],
-                [-1, bones.leftArm, bones.leftElbow, bones.leftHand],
-            ] as const) {
+            for (const { side, arm, elbow, hand } of arms) {
                 // One hand up and the other down, from one bar to the next.
                 const up = 0.5 + 0.5 * side * Math.sin((clock / (BAR * 2)) * Math.PI * 2);
-                let turn = blend(HELD, blend(LOWERED, RAISED, smooth(up)), conduct);
-                turn = blend(turn, GIVING, sing);
-                turn = blend(turn, blend(LOWERED, RAISED, smooth(up)), dance);
-                turn = blend(turn, RAISED, opened * 0.8);
+                setBlend(high, LOWERED, RAISED, smooth(up));
+                setBlend(turn, HELD, high, conduct);
+                setBlend(turn, turn, GIVING, sing);
+                setBlend(turn, turn, high, dance);
+                setBlend(turn, turn, RAISED, opened * 0.8);
                 arm.rotation.set(-side * turn.out, 0, turn.ahead + 0.05 * calm);
                 elbow.rotation.set(-side * 0.1, 0, turn.elbow + 0.08 * beat * conduct);
                 hand.rotation.set(0, 0, turn.wrist + 0.12 * Math.sin(clock * 1.9 + side));
             }
 
-            for (const [index, { bone, rest, turn }] of hem.entries()) {
+            for (const [index, { bone, rest, turn: way }] of hem.entries()) {
                 // They walk like the legs of something with twelve of them, and otherwise drum the floor by turns.
                 const walking = Math.max(0, Math.sin(phase + index * Math.PI * 0.83)) * gait;
-                const drumming = Math.max(0, Math.sin(clock * 2.1 + turn * 3)) ** 4 * 0.12;
+                const drumming = Math.max(0, Math.sin(clock * 2.1 + way * 3)) ** 4 * 0.12;
                 const raised = 0.42 * walking + drumming + 1.25 * opened;
                 bone.quaternion.copy(rest).multiply(lift.setFromAxisAngle(axis, raised));
             }

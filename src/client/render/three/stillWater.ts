@@ -102,9 +102,7 @@ function buildSurface(dungeon: Pick<Dungeon, 'rows' | 'cell'>): THREE.BufferGeom
             tiles.push(tile);
         }
     if (tiles.length === 0) return undefined;
-    const surface = mergeGeometries(tiles);
-    for (const tile of tiles) tile.dispose();
-    return surface;
+    return mergeGeometries(tiles);
 }
 
 /** One pane of glass on every edge that these pieces run along. */
@@ -121,7 +119,6 @@ function buildPanes(
             .translate(x, 0, z),
     );
     const merged = mergeGeometries(panes);
-    for (const pane of panes) pane.dispose();
     const { r, g, b } = new THREE.Color(color);
     const colors = Array.from({ length: merged.getAttribute('position').count }, () => [r, g, b]);
     merged.setAttribute('color', new THREE.Float32BufferAttribute(colors.flat(), 3));

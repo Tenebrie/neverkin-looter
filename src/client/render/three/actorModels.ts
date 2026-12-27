@@ -318,14 +318,3 @@ export function measureBody(body: THREE.Object3D, box = new THREE.Box3()): THREE
     });
     return box;
 }
-
-export function disposeActorModel({ body }: Pick<BuiltActor, 'body'>) {
-    body.removeFromParent();
-    body.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-        if (child instanceof THREE.SkinnedMesh) (child as THREE.SkinnedMesh).skeleton.dispose();
-    });
-}

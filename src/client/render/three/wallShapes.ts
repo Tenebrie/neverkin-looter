@@ -51,7 +51,6 @@ function turnPiece({ shape }: Pick<ModelFile, 'shape'>, quarters: number): Turne
             surface: toFloats(turned, 'surface'),
         },
     };
-    turned.dispose();
     for (let i = 0; i < piece.count; i++) {
         const isTop = (piece.position[i * 3 + 1] ?? 0) > TOP.from;
         if (!isTop || (piece.normal[i * 3 + 1] ?? 0) < 0.7) continue;

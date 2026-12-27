@@ -7,6 +7,7 @@ import {
     positionGeometry,
     uniform,
 } from 'three/tsl';
+import { discardShape } from './discardObject.ts';
 import { createGlowingMaterial } from './instances.ts';
 
 /** Between two ghosts, in world units. */
@@ -54,7 +55,7 @@ export function createBodyGhosts(scene: THREE.Scene) {
     const makeRoom = ({ mesh }: Ghost, corners: number) => {
         const known = mesh.geometry.getAttribute('position') as THREE.BufferAttribute | undefined;
         if (known && known.count >= corners) return;
-        mesh.geometry.dispose();
+        discardShape(mesh.geometry);
         mesh.geometry = new THREE.BufferGeometry();
         for (const name of ['position', 'normal'])
             mesh.geometry.setAttribute(

@@ -288,13 +288,28 @@ export function showSkill(
     appendDescription(tooltip, content, otherDef, getSkillTurns(content, player, other));
 }
 
-/** What texts about someone's skills depend on: what they wear, buffs that change stats, and their level. */
-export const describeSkillState = (content: Content, player: Actor): string =>
-    JSON.stringify([
-        player.inventory?.worn ?? {},
-        getStats(content, player),
-        getLevel(content, player),
-    ]);
+interface SkillState {
+    worn: object | undefined;
+    level: number;
+    text: string;
+}
+/** The last one with these stats. */
+const skillStates = new WeakMap<object, SkillState>();
+
+/**
+ * What texts about someone's skills depend on: what they wear, buffs that change stats, and their level. Cheap to
+ * call every frame: what they wear and their stats are replaced rather than changed, so the same ones say the same.
+ */
+export function describeSkillState(content: Content, player: Actor): string {
+    const worn = player.inventory?.worn;
+    const stats = getStats(content, player);
+    const level = getLevel(content, player);
+    const known = skillStates.get(stats);
+    if (known && known.worn === worn && known.level === level) return known.text;
+    const text = JSON.stringify([worn ?? {}, stats, level]);
+    skillStates.set(stats, { worn, level, text });
+    return text;
+}
 
 /** Says at which level a skill opens, if it has yet to. */
 export function getLock(content: Content, player: Actor, listed: SkillName): string[] {

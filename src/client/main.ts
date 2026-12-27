@@ -1224,7 +1224,7 @@ function runFrame(time: number) {
                 : undefined;
         const clickable = findClickable();
         const mount = clickable ? undefined : findMountUnder();
-        hitboxes.show([
+        hitboxes.show(() => [
             ...listPickAreas(content, player, shown.actors, toScreen, getBounds).map(
                 ({ actor, area }) => ({ area, isPicked: actor === pointedAt }),
             ),

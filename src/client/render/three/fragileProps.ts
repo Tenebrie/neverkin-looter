@@ -5,6 +5,7 @@ import type { FallingThing, ToWall, Walker } from './fallingApart.ts';
 import { createFall } from './fallingApart.ts';
 import type { BrokenShape } from './brokenShapes.ts';
 import { breakShape } from './brokenShapes.ts';
+import { discardObject, discardShape } from './discardObject.ts';
 
 /** How far pieces can get from where something stood, for whether they are in view. */
 const SPREAD = 6;
@@ -27,7 +28,6 @@ export interface FragileProp {
         seconds: number,
         around: { focus: Vec2; walkers: readonly Walker[]; toWall: ToWall },
     ): void;
-    dispose(): void;
 }
 
 const [corner, way] = [new THREE.Vector3(), new THREE.Vector3()];
@@ -56,14 +56,13 @@ export function createFragileProp(
         const fall = createFall(pieces, { foot, heading, speed, lands });
         for (const name of ['position', 'normal'])
             (shape.getAttribute(name) as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
-        whole.dispose();
+        discardShape(whole);
         mesh.geometry = shape;
         // It is only looked at from the box below, as measuring it anew all the time would be slow.
         mesh.frustumCulled = false;
         extent.expandByVector(way.set(SPREAD, 0, SPREAD));
         // The mirror only has whole things.
-        image?.geometry.dispose();
-        image?.removeFromParent();
+        if (image) discardObject(image);
         image = undefined;
         broken = { shape, pieces, fall, own };
         lay(broken);
@@ -95,11 +94,6 @@ export function createFragileProp(
             if (toppled && !broken) topple(toppled);
             if (!broken || Math.hypot(foot.x - focus.x, foot.y - focus.y) > FAR) return;
             if (broken.fall.advance(seconds, walkers, toWall)) lay(broken);
-        },
-        dispose() {
-            group.removeFromParent();
-            mesh.geometry.dispose();
-            image?.geometry.dispose();
         },
     };
 }

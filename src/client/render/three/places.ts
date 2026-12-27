@@ -11,6 +11,7 @@ import { createDungeonBuilder, distanceToWall } from './floors.ts';
 import { createMirrored, findShores } from './stillWater.ts';
 import { isFloor } from './wallPieces.ts';
 import { createGlassMaterial, GLASS_ORDER } from './glass.ts';
+import { discardObject, setAside } from './discardObject.ts';
 import type { LitArea } from './lightMap.ts';
 import { createLightMap, createLitArea } from './lightMap.ts';
 import type { ToWall } from './fallingApart.ts';
@@ -117,7 +118,6 @@ interface Group {
     pieces: Piece[];
     moving: NonNullable<BuiltModel['moving']>[];
     lights: PlacedLight[];
-    dispose(): void;
 }
 
 /** Numbers from 0 to 1 that depend only on the position, so nothing ever changes its shape. */
@@ -232,7 +232,6 @@ export function createPlaces(
                 group.add(image);
                 pieces.push({ object: image, extent: new THREE.Box3().setFromObject(image) });
             }
-            for (const { part } of parts) part.shape.dispose();
         }
         for (const parts of panes.values()) {
             const mesh = new THREE.Mesh(mergeParts(parts), glassMaterial);
@@ -246,12 +245,6 @@ export function createPlaces(
             pieces,
             moving,
             lights,
-            dispose() {
-                group.removeFromParent();
-                group.traverse((child) => {
-                    if (child instanceof THREE.Mesh) (child as THREE.Mesh).geometry.dispose();
-                });
-            },
         };
     };
 
@@ -330,9 +323,8 @@ export function createPlaces(
         // Compared by content, because a new connection brings a new object.
         const look = JSON.stringify([rift?.dungeon, rift?.tileset]);
         if (dungeon && rift && dungeon.look === look) return;
-        dungeon?.built.object.removeFromParent();
-        dungeon?.built.dispose();
-        dungeon?.lit.dispose();
+        if (dungeon) discardObject(dungeon.built.object);
+        dungeon?.lit.discard();
         dungeon = undefined;
         const [first] = builders.values();
         const builder = builders.get(rift?.tileset ?? '') ?? first;
@@ -415,8 +407,10 @@ export function createPlaces(
         const remove = (id: number) => {
             const old = entities.get(id);
             changed ||= Boolean(old && old.lights.length > 0);
-            if (old) onChange(old.object);
-            old?.dispose();
+            if (old) {
+                onChange(old.object);
+                discardObject(old.object);
+            }
             entities.delete(id);
         };
         for (const { id, model, position, turn, worn = [] } of next) {
@@ -451,9 +445,9 @@ export function createPlaces(
         if (isOther) {
             pending = [
                 () => {
-                    riftProps?.dispose();
+                    if (riftProps) discardObject(riftProps.object);
                     riftProps = undefined;
-                    for (const one of fragile.values()) one.dispose();
+                    for (const { object } of fragile.values()) discardObject(object);
                     fragile = new Map();
                     if (!next) return;
                     const isFragile = ({ kind }: Prop) => props[kind]?.topples !== undefined;
@@ -498,6 +492,8 @@ export function createPlaces(
     return {
         glow,
         createMaterial,
+        /** One of everything, which stays around. */
+        samples,
         /** What was built for an entity, and the box around it in the world. */
         find(id: number): { object: THREE.Object3D; extent: THREE.Box3 } | undefined {
             const group = entities.get(id);
@@ -532,7 +528,7 @@ export function createPlaces(
             camera: THREE.Camera,
         ): void {
             // In the scene, their matrices would be worked out every frame, though nobody sees them.
-            if (!isFirstFrame) samples.removeFromParent();
+            if (!isFirstFrame) setAside(samples);
             lightLeft += (dimmed - lightLeft) * (1 - Math.exp(-seconds * DIMMING));
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.

@@ -57,7 +57,6 @@ export interface BuiltDungeon {
     lights: readonly PlacedLight[];
     /** Adds some more of its walls, and says whether any are left to add. */
     buildMore(): boolean;
-    dispose(): void;
 }
 
 /** Draws dungeons in the look of one tileset. Their ground is there at once, and walls follow. */
@@ -146,7 +145,6 @@ export function createDungeonBuilder(
                 if (open(-1, 0)) addSide(left, back, left, front);
             }
         }
-        tile.dispose();
 
         const object = new THREE.Group();
         object.position.set(origin.x, 0, origin.y);
@@ -158,7 +156,6 @@ export function createDungeonBuilder(
             mesh.castShadow = material === coreMaterial;
             mesh.receiveShadow = true;
             object.add(mesh);
-            for (const shape of shapes) shape.dispose();
         }
 
         const edges = water ? chooseWallPieces(dungeon, water.edge, POOL_EDGE) : [];
@@ -180,9 +177,6 @@ export function createDungeonBuilder(
                         object.add(createMirrored(mergeWalls(mirrored), wallMaterial));
                 }
                 return areas.length > 0;
-            },
-            dispose() {
-                for (const child of object.children) (child as THREE.Mesh).geometry.dispose();
             },
         };
     };

@@ -42,6 +42,24 @@ const deterministic = {
     ],
 };
 
+const safePowers = [
+    "CallExpression[callee.name='pow']",
+    "CallExpression[callee.property.name='pow'][callee.object.name!='Math']:not([callee.object.callee.property.name='max'])",
+].map((selector) => ({
+    selector,
+    message:
+        'In a shader, a power of less than 0 is invalid, and the glow spreads it into a black square. Write `x.max(0).pow(y)`.',
+}));
+const throughDiscard = [
+    'CallExpression[callee.property.name=/^(dispose|removeFromParent)$/]',
+    // Without anything to remove, it is a `remove` of our own.
+    "CallExpression[callee.property.name='remove'][arguments.length>0]",
+].map((selector) => ({
+    selector,
+    message:
+        'three.js remembers what it has drawn until it is told that it is gone. Use `discardObject`, or `setAside` for what comes back, see `discardObject.ts`.',
+}));
+
 const fileNames = {
     rules: {
         'no-index': {
@@ -217,19 +235,11 @@ export default defineConfig(
     { files: ['src/client/render/three/**/*.ts'], rules: restrictImports(drawOnly) },
     {
         files: ['src/client/render/three/**/*.ts'],
-        rules: {
-            'no-restricted-syntax': [
-                'error',
-                ...[
-                    "CallExpression[callee.name='pow']",
-                    "CallExpression[callee.property.name='pow'][callee.object.name!='Math']:not([callee.object.callee.property.name='max'])",
-                ].map((selector) => ({
-                    selector,
-                    message:
-                        'In a shader, a power of less than 0 is invalid, and the glow spreads it into a black square. Write `x.max(0).pow(y)`.',
-                })),
-            ],
-        },
+        rules: { 'no-restricted-syntax': ['error', ...safePowers, ...throughDiscard] },
+    },
+    {
+        files: ['src/client/render/three/discardObject.ts'],
+        rules: { 'no-restricted-syntax': ['error', ...safePowers] },
     },
     {
         files: ['src/sim/**/*.ts'],

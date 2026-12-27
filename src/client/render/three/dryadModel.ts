@@ -3,6 +3,7 @@ import { createSpring } from './spring.ts';
 import type { CreateShape } from './actorModels.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { discardObject, discardShape } from './discardObject.ts';
 import { DEER_BACK, DEER_WAIST, getWaistHold } from './deerSurface.ts';
 import { dressPart, getDeerCloth } from './dryadClothes.ts';
 import type { DryadLook } from './dryadLooks.ts';
@@ -400,10 +401,7 @@ export const createDryadOf =
             const isFree = ({ slot }: Garment) => !worn.some((one) => one.slot === slot);
             const garments = [...worn, ...ownClothes.filter(isFree)];
             for (const cloth of cloths) cloth.remove();
-            for (const mesh of extras) {
-                mesh.removeFromParent();
-                mesh.geometry.dispose();
-            }
+            for (const mesh of extras) discardObject(mesh);
             extras = [];
             const addExtra = (
                 parent: THREE.Object3D,
@@ -420,7 +418,7 @@ export const createDryadOf =
             for (const { part, mesh, own, place } of dressable) {
                 const dressed = dressPart(part, own, garments, look.build, place);
                 if (!dressed) continue;
-                mesh.geometry.dispose();
+                discardShape(mesh.geometry);
                 mesh.geometry = dressed.shape;
                 addExtra(mesh, dressed.shine, bright);
             }

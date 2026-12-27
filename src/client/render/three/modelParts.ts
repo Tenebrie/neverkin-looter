@@ -233,7 +233,5 @@ export function mergeParts(
         shape.setAttribute('surface', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
         return shape;
     });
-    const merged = mergeGeometries(shapes);
-    for (const shape of shapes) shape.dispose();
-    return merged;
+    return mergeGeometries(shapes);
 }

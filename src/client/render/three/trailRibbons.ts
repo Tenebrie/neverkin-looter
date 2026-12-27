@@ -4,7 +4,7 @@ import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
 import { createBentAir, getPush } from './bentAir.ts';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
-import { createLayer, createSheerMaterial, four } from './instances.ts';
+import { createFour, createLayer, createSheerMaterial, four, setFour } from './instances.ts';
 import { createRibbon } from './ribbon.ts';
 import type { Stage } from './stage.ts';
 import { createTrailPath } from './trailPath.ts';
@@ -138,6 +138,11 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         stage.bend(layer, createBentAir(vertex, push));
     }
 
+    const written = {
+        ...{ from: createFour(), to: createFour(), state: createFour(), headings: createFour() },
+        ...{ hot: createFour(), main: createFour() },
+    };
+
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
     return ({ hot, main, seed, edge, range, begins }: TrailStart) => {
         const path = createTrailPath(look.life);
@@ -147,17 +152,16 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
                 start ??= now.place;
                 path.lay({ ...now, born: stage.clock });
             }
-            const colors = [
-                [hot[0], hot[1], hot[2], range],
-                [main[0], main[1], main[2], start ?? 0],
-            ] as const;
-            for (const { from, to, leaves, arrives } of path.getPieces(stage.clock))
+            const { clock } = stage;
+            const far = Math.min(edge, 1e4);
+            for (const { from, to, leaves, arrives } of path.getPieces(clock))
                 layer.add(
-                    [...from.at, stage.clock - from.born],
-                    [...to.at, stage.clock - to.born],
-                    [from.place, to.place, seed, Math.min(edge, 1e4)],
-                    [...leaves, ...arrives],
-                    ...colors,
+                    setFour(written.from, from.at[0], from.at[1], from.at[2], clock - from.born),
+                    setFour(written.to, to.at[0], to.at[1], to.at[2], clock - to.born),
+                    setFour(written.state, from.place, to.place, seed, far),
+                    setFour(written.headings, leaves[0], leaves[1], arrives[0], arrives[1]),
+                    setFour(written.hot, hot[0], hot[1], hot[2], range),
+                    setFour(written.main, main[0], main[1], main[2], start ?? 0),
                 );
         };
     };

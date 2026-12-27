@@ -70,7 +70,7 @@ describe('experience', () => {
         const [own, friend, mob] = ['hero', 'hero', 'mob'].map((kind) =>
             spawnActor(world, content, kind, { x: 0, y: 0 }),
         ) as [Actor, Actor, Actor];
-        const encode = createSnapshotEncoder(content, own.id);
+        const encode = createSnapshotEncoder(own.id);
         const decode = createSnapshotDecoder();
         const send = () => {
             const { tick, actors, plainEntities, drops } = world;

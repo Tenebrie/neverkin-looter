@@ -59,8 +59,6 @@ const createPerson = (characters: Json[] = []): Person => ({
     ...{ clothes: [], waitingClothes: [] },
 });
 
-export type GameRecord = ReturnType<typeof createGameRecord>;
-
 /** A character, if the game has its class and its body. */
 function readKnown(content: Content, value: Json): SavedCharacter | undefined {
     if (!isRecord(value) || readClass(value) === undefined) return undefined;

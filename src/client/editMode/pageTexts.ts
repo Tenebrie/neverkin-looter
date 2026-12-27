@@ -214,5 +214,3 @@ export function createPageTexts(getContent: (key: string) => Content | undefined
         },
     };
 }
-
-export type PageTexts = ReturnType<typeof createPageTexts>;

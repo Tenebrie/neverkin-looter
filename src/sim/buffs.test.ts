@@ -31,7 +31,7 @@ const content: Content = {
             ...body,
             team: 'players',
             skills: [
-                ...['poison', 'slow', 'hit', 'mark', 'pull', 'draw', 'spend'],
+                ...['poison', 'slow', 'hit', 'pull', 'draw', 'spend'],
                 ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop', 'locked', 'follower'],
                 'cutShort',
             ],
@@ -95,15 +95,6 @@ const content: Content = {
             ...basics,
             execute(ctx) {
                 for (const target of ctx.targets()) ctx.damage(target, 1);
-            },
-        },
-        mark: {
-            ...basics,
-            async execute(ctx) {
-                const [target] = ctx.targets();
-                if (!target) return;
-                await ctx.untilDeath(target, 1);
-                ctx.explode(target, 3, 20);
             },
         },
         pull: {
@@ -285,28 +276,6 @@ describe('skills', () => {
         expect(hero.buffs).toEqual({});
         await use('spend');
         expect(monster.health).toBe(96);
-    });
-
-    it.each([
-        ['as soon as it dies', 0.3],
-        ['after a while if it lives', 1.2],
-    ])('can wait for a death, and go on %s', async (_name, seconds) => {
-        const { add, run, use } = setup();
-        const marked = add('monster', 2);
-        const neighbour = add('monster', 5);
-        await use('mark');
-        expect(neighbour.health).toBe(100);
-        if (seconds < 1) {
-            marked.health = 1;
-            await use('hit');
-            await run(1 / TICK_RATE);
-        } else {
-            await run(seconds);
-            expect(marked.health).toBe(80);
-        }
-        expect(neighbour.health).toBe(80);
-        await run(2);
-        expect(neighbour.health).toBe(80);
     });
 
     it('drag others close', async () => {

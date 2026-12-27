@@ -838,7 +838,7 @@ export function createGame(
             ...seat,
             ...{ window, doubted: new Set(doubted) },
             connection,
-            encodeSnapshot: createSnapshotEncoder(content, id),
+            encodeSnapshot: createSnapshotEncoder(id),
             inbox: [],
             ack: 0,
             unused: 0,

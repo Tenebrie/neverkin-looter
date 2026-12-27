@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { chase, flank, inBursts, surround, takeCareFirst } from './ai.ts';
+import { chase, flank, inBursts, surround, takeCareFirst, wakeMonsters } from './ai.ts';
 import { createGround } from './ground.ts';
 import type { ActorDef, Content } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -137,4 +137,16 @@ it('takes care of others also while it waits for its turn to attack', () => {
     expect(decide()?.skill).toBe(1);
     one.cooldowns['help'] = 99;
     expect(decide()?.skill).toBeUndefined();
+});
+
+it('wakes only those who have an opponent close by, whichever sides sleep next to each other', () => {
+    const world = createWorld(1);
+    const actors = { ...content.actors, guest: { ...body, team: 'players' as const } };
+    const known: Content = { ...content, actors };
+    const add = (kind: string, x: number) =>
+        Object.assign(spawnActor(world, known, kind, { x, y: 0 }), { asleep: true });
+    const [near, far] = [add('chaser', -30), add('chaser', 30)];
+    const [guest, lonely] = [add('guest', -28), add('guest', 0)];
+    expect(wakeMonsters(world, known, createGround(known, world))).toEqual([near, guest]);
+    expect([far.asleep, lonely.asleep]).toEqual([true, true]);
 });

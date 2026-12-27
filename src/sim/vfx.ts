@@ -66,7 +66,6 @@ export const MOVES = {
         'guard',
     ],
 } as const;
-export type MoveKind = keyof typeof MOVES;
 export type MeleeMove = (typeof MOVES.melee)[number];
 export type RangedMove = (typeof MOVES.ranged)[number];
 export type FreeMove = (typeof MOVES.free)[number];

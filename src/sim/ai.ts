@@ -2,7 +2,7 @@ import type { Wish } from './auction.ts';
 import type { SkillName } from './names.ts';
 import { getMaxHealth, getMoveFactor, getRadius } from './actorStats.ts';
 import { toTicks } from './config.ts';
-import type { Content, Think } from './content.ts';
+import type { ActorDef, Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
 import { hashToFloat } from './rng.ts';
@@ -350,11 +350,15 @@ export const hideBehindFriends = (gap: number): Think => {
 export function wakeMonsters(world: World, content: Content, ground: Ground): Actor[] {
     const sleeping = world.actors.filter(({ asleep }) => asleep);
     if (sleeping.length === 0) return [];
+    /** By team, as everyone in it has the same. */
+    const opponents = new Map<ActorDef['team'], Actor[]>();
     const woken = sleeping.filter((actor) => {
-        const { wakeDistance = WAKE_DISTANCE } = getActorDef(content, actor);
+        const { wakeDistance = WAKE_DISTANCE, team } = getActorDef(content, actor);
         const radius = getRadius(content, actor);
         if (actor.health < getMaxHealth(content, actor)) return true;
-        return findOpponents(world, content, actor).some((other) => {
+        const against = opponents.get(team) ?? findOpponents(world, content, actor);
+        opponents.set(team, against);
+        return against.some((other) => {
             if (between(actor, other) > wakeDistance) return false;
             const noticed = wakeDistance * Math.max(0, 1 - getStats(content, other).stealth);
             if (between(actor, other) > noticed) return false;

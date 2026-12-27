@@ -348,3 +348,14 @@ describe('using skills with stats', () => {
         expect(TICK_RATE - quick).toBeCloseTo(waited * 2);
     });
 });
+
+it('takes nothing new to add up for buffs that give no stats, and all that others give', () => {
+    const buffs = { plain: {}, strong: { maxStacks: 5, stats: { armor: 3 } } };
+    const known: Content = { ...content, buffs };
+    const actor = spawnActor(createWorld(1), known, 'hero', { x: 0, y: 0 });
+    const bare = getStats(known, actor);
+    actor.buffs = { plain: { stacks: 1, ticksLeft: 9, source: 1 } };
+    expect(getStats(known, actor)).toBe(bare);
+    actor.buffs = { ...actor.buffs, strong: { stacks: 2, ticksLeft: 9, source: 1 } };
+    expect(getStats(known, actor).armor).toBe(bare.armor + 6);
+});

@@ -14,23 +14,32 @@ import type { Actor, ActorIdentity } from './world.ts';
 /** What decides which weapons someone holds. */
 export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory' | 'chosenSkills'>>;
 
-/** Whether it holds one weapon in one hand, and nothing in the other. */
-function isSingleWielding(content: Content, actor: Wielder): boolean {
+const EMPTY_HANDED: WornState = { isSingleWielding: false };
+/** What was found for something worn, which never changes: whoever changes gear gets another object. */
+const wornStates = new WeakMap<object, { content: Content; body: unknown; state: WornState }>();
+
+export function getWornState(content: Content, actor: Wielder): WornState {
     const { inventory } = actor;
-    if (!inventory) return false;
+    if (!inventory) return EMPTY_HANDED;
+    const { body } = getActorDef(content, actor);
+    const known = wornStates.get(inventory.worn);
+    if (known?.content === content && known.body === body) return known.state;
+    const state = { isSingleWielding: isSingleWielding(content, body, inventory) };
+    wornStates.set(inventory.worn, { content, body, state });
+    return state;
+}
+
+/** Whether they hold one weapon in one hand, and nothing in the other. */
+function isSingleWielding(content: Content, body: ActorDef['body'], inventory: Inventory): boolean {
     const [held, ...others] = getWornItems(inventory)
         .map(({ kind }) => getItemDef(content, kind))
         .filter(({ weapon }) => weapon);
     if (!held || others.length > 0) return false;
-    const { slots = [] } = getActorDef(content, actor).body ?? {};
+    const { slots = [] } = body ?? {};
     const hands = slots.filter(({ takes }) => [held.wornOn].flat().includes(takes));
     // What fills both hands is in both, and what isn't a weapon, such as a shield, is in the other.
     return hands.filter(({ name }) => inventory.worn[name]).length === 1;
 }
-
-export const getWornState = (content: Content, actor: Wielder): WornState => ({
-    isSingleWielding: isSingleWielding(content, actor),
-});
 
 /** An affix of something worn. */
 export interface WornAffix {

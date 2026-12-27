@@ -216,15 +216,9 @@ export interface AffixDef<
     /**
      * What it remembers, with the values it starts from: plain values, which the engine keeps on
      * the item and saves with the world. Stats that read it are worked out again whenever it
-     * changes. Only `react` changes it.
+     * changes. Only `react` changes it, and only the server knows it.
      */
     state?: State;
-    /**
-     * The fields of what it remembers that whoever carries it hears about, for its stats, conditions
-     * and tooltip, which clients work out too. The others stay on the server, and clients lack them.
-     * None, unless listed.
-     */
-    shown?: readonly (keyof State & string)[];
     /**
      * What it remembers is forgotten when the item is taken off, when what it needs is gone, see `needs`,
      * when its wearer dies, and when a world is loaded.
@@ -795,27 +789,6 @@ export function changeAffixState(
         if (before) item.state = before;
         else delete item.state;
     }
-}
-
-/**
- * What whoever carries an item hears of what its affixes remember: the fields that each of them
- * shows. Nothing if none of it is shown.
- */
-export function getShownState(
-    content: Content,
-    state: ItemState | undefined,
-): ItemState | undefined {
-    if (!state) return undefined;
-    const affixes = Object.entries(state.affixes).flatMap(([id, remembered]) => {
-        const fields = (findAffixDef(content, id)?.shown ?? []).filter(
-            (field) => field in remembered,
-        );
-        if (fields.length === 0) return [];
-        return [[id, Object.fromEntries(fields.map((field) => [field, remembered[field]]))]];
-    });
-    return affixes.length > 0
-        ? { version: state.version, affixes: Object.fromEntries(affixes) as ItemState['affixes'] }
-        : undefined;
 }
 
 /** Forgets what its affixes remember only while they do something, but for those that still do. */

@@ -1,5 +1,6 @@
 import { shadeTheme } from '../shadeTheme.ts';
 import type { Actor, SkillContext } from '../../sim/api.ts';
+import { getHarmLeft } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
 import { ARCANA_THEME } from '../tarotCards.ts';
@@ -9,21 +10,17 @@ import { ARCANA_THEME } from '../tarotCards.ts';
  * stops someone altogether, or one frozen enemy would stop a whole room.
  */
 function shareConditions(
-    ctx: Pick<SkillContext, 'give' | 'isCondition' | 'isFromTie' | 'isStun'>,
+    ctx: Pick<SkillContext, 'copyBuff' | 'isCondition' | 'isFromTie' | 'isStun'>,
     all: Actor[],
 ) {
-    const worst = new Map<string, number>();
-    for (const { buffs } of all) {
-        for (const [name, { stacks }] of Object.entries(buffs)) {
-            if (!ctx.isCondition(name) || ctx.isStun(name) || ctx.isFromTie(name)) continue;
-            worst.set(name, Math.max(stacks, worst.get(name) ?? 0));
-        }
-    }
-    for (const target of all) {
-        for (const [name, most] of worst) {
-            const stacks = most - (target.buffs[name]?.stacks ?? 0);
-            if (stacks > 0) ctx.give(target, name, { stacks });
-        }
+    const isShared = (name: string) =>
+        ctx.isCondition(name) && !ctx.isStun(name) && !ctx.isFromTie(name);
+    for (const name of new Set(all.flatMap(({ buffs }) => Object.keys(buffs)).filter(isShared))) {
+        const [worst] = all.toSorted(
+            ({ buffs: { [name]: a } }, { buffs: { [name]: b } }) =>
+                getHarmLeft(b) - getHarmLeft(a) || (b?.stacks ?? 0) - (a?.stacks ?? 0),
+        );
+        for (const target of all) if (worst && target !== worst) ctx.copyBuff(worst, target, name);
     }
 }
 

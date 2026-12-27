@@ -1,10 +1,10 @@
 ---
 id: TASK-153
 title: "The Dancer's skills get their turn"
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T23:36:00Z'
-updated_date: '2026-12-27T17:52:00Z'
+updated_date: '2026-12-27T19:56:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -17,6 +17,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T06:54:00Z'
     status: Acceptance
+  - at: '2026-12-27T19:56:00Z'
+    status: Done
 ---
 
 ## Description

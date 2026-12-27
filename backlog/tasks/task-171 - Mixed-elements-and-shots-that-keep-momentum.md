@@ -1,10 +1,10 @@
 ---
 id: TASK-171
 title: 'Mixed elements, and shots that keep momentum'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-27T21:00:00Z'
-updated_date: '2026-12-27T21:00:00Z'
+updated_date: '2026-12-27T21:12:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -13,12 +13,14 @@ ordinal: 58171
 workflow_history:
   - at: '2026-12-27T21:00:00Z'
     status: Acceptance
+  - at: '2026-12-27T21:12:00Z'
+    status: Done
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Two explorations by the user (2026-12-27), both on the branch `better-trails`. MVP-3 does not wait for them.
+Two explorations by the user (2026-12-27), both accepted that evening.
 
 - When two elements each make up at least 20% of what someone deals, their effects have the shape of one and the colours of the
   other. Each pair has one look, some with colours of their own, listed in `src/content/pairShapes.ts`. Fans still share their shots out between the elements.

@@ -252,15 +252,26 @@ function settle(rng: Rng, plan: DungeonPlan, dwellers: Dwellers, setting: Settin
     const add = (room: DungeonRoom | undefined, fight: Fight) => {
         if (room) fights.set(room, [...(fights.get(room) ?? []), ...fight]);
     };
-    const share = (rooms: readonly DungeonRoom[], list: readonly Fight[]) => {
-        // Those with a swarm first, so that each has a room of its own as long as there are enough.
-        const crowdedFirst = list.toSorted((a, b) => Number(hasSwarm(b)) - Number(hasSwarm(a)));
-        for (const [index, fight] of crowdedFirst.entries())
-            add(rooms[index % rooms.length], fight);
+    const count = (room: DungeonRoom) => fights.get(room)?.flat(2).length ?? 0;
+    const countSwarms = (room: DungeonRoom) =>
+        fights.get(room)?.filter((pack) => hasSwarm([pack])).length ?? 0;
+    /** Each goes where the fewest are by then, those with a swarm first, and apart from each other. */
+    const share = (list: readonly Fight[], getRooms: () => readonly DungeonRoom[]) => {
+        for (const fight of list.toSorted((a, b) => Number(hasSwarm(b)) - Number(hasSwarm(a)))) {
+            const [emptiest] = getRooms().toSorted(
+                (a, b) =>
+                    (hasSwarm(fight) ? countSwarms(a) - countSwarms(b) : 0) || count(a) - count(b),
+            );
+            add(emptiest, fight);
+        }
     };
     add(firstRoom, dwellers.first);
-    share(path, dwellers.path);
-    share(branches.length > 0 ? branches : path, dwellers.branches);
+    share(dwellers.path, () => path);
+    // There may be fewer side rooms with a place for a fight than fights. The others are on the way then.
+    share(dwellers.branches, () => {
+        const free = branches.filter((room) => !fights.has(room));
+        return free.length > 0 ? free : [...path, ...branches];
+    });
     return [...fights].flatMap(([room, fight]) => populate(rng, setting, fight, room));
 }
 

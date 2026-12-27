@@ -82,7 +82,7 @@ function setup() {
         Actor,
     ];
     const still = { x: 0, y: 0 };
-    const act = (actor: Actor, wanted: { item?: ItemAction; interact?: boolean }) =>
+    const act = (actor: Actor, wanted: { item?: ItemAction; interact?: true }) =>
         simulation.step(new Map([[actor.id, { move: still, aim: still, ...wanted }]]));
     const wait = async (seconds: number) => {
         for (let tick = 0; tick < seconds * TICK_RATE; tick++) await simulation.step(new Map());

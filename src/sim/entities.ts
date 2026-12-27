@@ -307,6 +307,19 @@ export function findEntityInReach(
     return best;
 }
 
+/** What has this id, if a player is close enough to use it. */
+export function findInReachById(
+    content: Content,
+    { plainEntities }: Pick<World, 'plainEntities'>,
+    { position }: Pick<Actor, 'position'>,
+    id: number,
+): { entity: Entity; def: AnyEntityDef } | undefined {
+    const entity = plainEntities.find((other) => other.id === id);
+    const def = entity && getEntityDef(content, entity.kind);
+    if (!entity || def?.reach === undefined) return undefined;
+    return getDistance(entity.position, position) <= def.reach ? { entity, def } : undefined;
+}
+
 /** Whether a point, as seen from what a rectangle belongs to, is in it. */
 export const isInRect = ({ at, width, depth }: GroundRect, x: number, y: number): boolean =>
     Math.abs(x - at.x) <= width / 2 && Math.abs(y - at.y) <= depth / 2;

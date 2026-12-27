@@ -820,13 +820,12 @@ const advance = createFixedStep(() => {
     if (wanted.x !== 0 || wanted.y !== 0 || skill !== undefined) walkToGoal.cancel();
     sayIfNoRoom();
     const walk = walkToGoal.step(player, session.ground, getRadius(content, player));
-    let isAtClicked = false;
+    let clicked: number | undefined;
     if (walk?.type === 'arrive') {
         const { goal } = walk;
         if (goal.type === 'drop') pickUp(goal.id, goal.toHand);
         else if (goal.type === 'mount') rideWish = goal.id;
-        else if (!openMenu(goal.id))
-            isAtClicked = findUsable(content, session.world, player)?.entity.id === goal.id;
+        else if (!openMenu(goal.id)) clicked = goal.id;
     }
     if (walk?.type === 'giveUp') hud.say("Can't get there");
     const move = walk?.type === 'walk' ? walk.move : wanted;
@@ -892,7 +891,8 @@ const advance = createFixedStep(() => {
         aim: kept?.at ?? live,
         ...(typeof ally === 'number' && { ally }),
         ...(skill !== undefined && { skill }),
-        ...((interact || isAtClicked || choice !== undefined) && { interact: true }),
+        ...((interact || choice !== undefined) && { interact: true }),
+        ...(clicked !== undefined && { interact: clicked }),
         ...(choice !== undefined && { choice }),
         ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),

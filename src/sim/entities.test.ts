@@ -58,7 +58,9 @@ it('lets players use any entity in reach, whether it is an actor or not, but nev
     const still = { x: 0, y: 0 };
     for (const x of [0, -3, 3]) {
         hero.position = { x, y: 0 };
-        await simulation.step(new Map([[hero.id, { move: still, aim: still, interact: true }]]));
+        await simulation.step(
+            new Map([[hero.id, { move: still, aim: still, interact: true as const }]]),
+        );
     }
     expect(used).toEqual(['lever', 'keeper']);
 });
@@ -129,7 +131,7 @@ it('makes one thing of what someone minds and them, for the key, a click and the
     // Out of reach of the press itself.
     hero.position = { x: 4.5, y: 0 };
     const still = { x: 0, y: 0 };
-    const input = { move: still, aim: still, interact: true, choice: 3 };
+    const input = { move: still, aim: still, interact: true as const, choice: 3 };
     await createSimulation(town, world, strictHost).step(new Map([[hero.id, input]]));
     expect(pulled).toEqual([3]);
 
@@ -138,4 +140,29 @@ it('makes one thing of what someone minds and them, for the key, a click and the
     expect(findAt(4.5)).toBe(chest.id);
     removeEntities(world, ({ id }) => id === press.id || id === chest.id);
     expect(findAt(4.5)).toBe(ada.id);
+});
+
+it('uses the one that was asked for, not the closest, if it is in reach', async () => {
+    const opened: string[] = [];
+    const chest = (name: string) => ({ reach: 2.4, interact: () => opened.push(name) });
+    const town: Content = {
+        ...content,
+        room: { width: 40, height: 40 },
+        entities: { near: chest('near'), far: chest('far') },
+    };
+    const world = createWorld(1);
+    spawnEntity(world, { kind: 'near', position: { x: 1, y: 0 } });
+    const far = spawnEntity(world, { kind: 'far', position: { x: 2, y: 0 } });
+    const hero = spawnActor(world, town, 'hero', { x: 0, y: 0 });
+    const simulation = createSimulation(town, world, strictHost);
+    const still = { x: 0, y: 0 };
+    const use = (interact: number | true) =>
+        simulation.step(new Map([[hero.id, { move: still, aim: still, interact }]]));
+    await use(true);
+    await use(far.id);
+    expect(opened).toEqual(['near', 'far']);
+    hero.position = { x: -1, y: 0 };
+    await use(far.id);
+    await use(12345);
+    expect(opened).toHaveLength(2);
 });

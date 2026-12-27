@@ -10,7 +10,13 @@ import { endRefunds } from './accounts.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { Entity, EntityContext, Placement, Prop } from './entities.ts';
-import { findTouched, findUsable, removeEntities, spawnEntity } from './entities.ts';
+import {
+    findTouched,
+    findInReachById,
+    findUsable,
+    removeEntities,
+    spawnEntity,
+} from './entities.ts';
 import type { Ground } from './ground.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
@@ -351,8 +357,12 @@ export function createRifts(
         getEnd: (): Vec2 | undefined => world.rift?.boss?.home ?? world.rift?.exit,
 
         /** Uses what is in reach, see `findUsable`, in the way the player chose if they were asked. */
-        interact(actor: Actor, choice?: number): void {
-            const found = findUsable(content, world, actor);
+        /** With what has this id, or with whatever is closest. */
+        interact(actor: Actor, what: number | true, choice?: number): void {
+            const found =
+                what === true
+                    ? findUsable(content, world, actor)
+                    : findInReachById(content, world, actor, what);
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;
             tellUse(actor, entity);

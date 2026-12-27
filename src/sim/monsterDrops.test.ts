@@ -577,7 +577,7 @@ describe('drops in play', () => {
         };
         const interact = (...actors: Actor[]) => {
             const still = { x: 0, y: 0 };
-            const input = { move: still, aim: still, interact: true };
+            const input = { move: still, aim: still, interact: true as const };
             return simulation.step(new Map(actors.map(({ id }) => [id, input])));
         };
         const openRift = () => {

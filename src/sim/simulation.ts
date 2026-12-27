@@ -302,7 +302,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             // Taking off what gave health takes it away.
             actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
-        if (interact) rifts.interact(actor, choice);
+        if (interact !== undefined) rifts.interact(actor, interact, choice);
         if (wish !== undefined) ride(content, world, actor, wish);
         // Riders go through with their mount. Whoever is carried isn't walking anywhere.
         if (actor.ridesOn === undefined && actor.carriedBy === undefined) rifts.touch(actor);

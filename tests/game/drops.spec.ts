@@ -3,6 +3,7 @@ import { dropTable } from '../../src/content/dropTable.ts';
 import { getRarity } from '../../src/sim/affixes.ts';
 import { getActorDef } from '../../src/sim/content.ts';
 import { addToBag } from '../../src/sim/inventory.ts';
+import { isOpen } from '../../src/sim/dungeon.ts';
 import { expect, killInRift, layOut, listCarried, test, untilFree, untilUsed } from './fixtures.ts';
 
 // Every monster drops one rare, whatever its rank.
@@ -79,13 +80,29 @@ test('a click on a chest walks there and opens it', async ({ page, game }) => {
     game.world.actors = [player];
     game.world.drops = [];
     const { x, y } = chest.position;
-    // As far as the room goes.
-    player.position = { x, y: y + 4 };
+    // Somewhere free, out of reach of it and of any other chest. Of all rooms, this one may have water beside it.
+    const { rift, plainEntities } = game.world;
+    const isFree = (spot: { x: number; y: number }) =>
+        rift &&
+        isOpen(rift.dungeon, spot) &&
+        plainEntities.every(
+            ({ position }) => Math.hypot(position.x - spot.x, position.y - spot.y) > 3,
+        );
+    const spot = Array.from({ length: 24 }, (_, turn) => ({
+        x: x + Math.cos((turn / 12) * Math.PI) * 4,
+        y: y + Math.sin((turn / 12) * Math.PI) * 4,
+    })).find(isFree);
+    if (!spot) throw new Error('No room to stand');
+    player.position = spot;
     await expect(page.getByText('Open the chest')).toBeHidden();
-    // It is above the player, at 32 pixels per metre. Until the fight is over, a click there is an attack.
+    // At 32 pixels per metre from the player, who is in the middle. Until the fight is over, a click there is an attack.
     await expect(async () => {
         const middle = await page.evaluate(() => [innerWidth / 2, innerHeight / 2] as const);
-        await page.mouse.click(middle[0], middle[1] - (player.position.y - y) * 32);
+        const { position } = player;
+        await page.mouse.click(
+            middle[0] + (x - position.x) * 32,
+            middle[1] + (y - position.y) * 32,
+        );
         await expect.poll(() => game.world.drops.length, { timeout: 1500 }).toBe(4);
     }).toPass({ timeout: 20_000 });
 });

@@ -234,7 +234,12 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
                 actor.carriedBy === undefined &&
                 getActorDef(content, actor).spreads,
         )
-        .map((actor) => ({ actor, radius: getRadius(content, actor) }));
+        .map((actor) => ({
+            actor,
+            radius: getRadius(content, actor),
+            // Whom nobody can push has the others make room.
+            isFirm: getActorDef(content, actor).pushedBy === 0,
+        }));
 
     /** Where those who are in the air come down. */
     const landings = world.actors.flatMap((actor) => {
@@ -255,7 +260,10 @@ export function spreadActors(world: World, content: Content, ground: Ground): vo
             // Actors on exactly the same spot have no direction to part in, so pick one.
             const pushX = (distance > 0 ? x / distance : 1) * overlap;
             const pushY = (distance > 0 ? y / distance : 0) * overlap;
-            const share = b.radius ** 2 / (a.radius ** 2 + b.radius ** 2);
+            const share =
+                a.isFirm === b.isFirm
+                    ? b.radius ** 2 / (a.radius ** 2 + b.radius ** 2)
+                    : Number(b.isFirm);
             a.actor.position.x -= pushX * share;
             a.actor.position.y -= pushY * share;
             b.actor.position.x += pushX * (1 - share);

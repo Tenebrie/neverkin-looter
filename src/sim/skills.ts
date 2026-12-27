@@ -266,11 +266,13 @@ function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
     const rate = getCooldownRate(content, actor);
-    const { dodge } = getActorDef(content, actor);
     const dodgeRate = rate + Math.max(0, getStats(content, actor).dodgeRecovery);
     actor.cooldowns = Object.fromEntries(
         cooling
-            .map(([skill, ticks]) => [skill, ticks - (skill === dodge ? dodgeRate : rate)] as const)
+            .map(
+                ([skill, ticks]) =>
+                    [skill, ticks - (isDodge(content, actor, skill) ? dodgeRate : rate)] as const,
+            )
             .filter(([, ticks]) => ticks > TINY),
     );
 }

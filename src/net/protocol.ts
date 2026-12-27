@@ -256,6 +256,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         if (ally !== undefined && !isCount(ally)) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (choice !== undefined && !isCount(choice)) return undefined;
+        if (interact !== undefined && interact !== true && !isCount(interact)) return undefined;
         if (ride !== undefined && ride !== 'off' && !isCount(ride)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
         if (verdicts !== undefined && !isVerdicts(verdicts)) return undefined;
@@ -267,7 +268,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 aim,
                 ...(ally !== undefined && { ally }),
                 ...(skill !== undefined && { skill }),
-                ...(interact === true && { interact }),
+                ...(interact !== undefined && { interact }),
                 ...(choice !== undefined && { choice }),
                 ...(ride !== undefined && { ride }),
                 ...(action && { item: action }),

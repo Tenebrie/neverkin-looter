@@ -411,10 +411,25 @@ function createMaze({ origin, cell, rows }: Dungeon) {
     });
     const neighbours = [1, -1, width, -width];
 
-    /** For each goal, how many cells every other cell is away from it, or -1. */
+    /** Whether someone wider than a cell can go from one to the one beside it: both are in a free square of four. */
+    const isWide = (index: number, offset: number): boolean => {
+        const sides = Math.abs(offset) === 1 ? [width, -width] : [1, -1];
+        const isFree = (cellAt: number) => at(cellAt % width, Math.floor(cellAt / width)) === '.';
+        return (
+            isFree(index) &&
+            isFree(index + offset) &&
+            sides.some((side) => isFree(index + side) && isFree(index + offset + side))
+        );
+    };
+
+    /**
+     * For each goal, how many cells every other cell is away from it, or -1. Those for someone wider than a cell are kept
+     * below their goal in the negative, less 1.
+     */
     const fields = new Map<number, Int16Array>();
-    const fieldTo = (goal: number): Int16Array => {
-        const known = fields.get(goal);
+    const fieldTo = (goal: number, wide = false): Int16Array => {
+        const key = wide ? -goal - 1 : goal;
+        const known = fields.get(key);
         if (known) return known;
         const field = new Int16Array(width * rows.length).fill(-1);
         field[goal] = 0;
@@ -429,6 +444,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
                     const other = index + offset;
                     if (field[other] !== -1) continue;
                     if (isSolid(other % width, Math.floor(other / width))) continue;
+                    if (wide && !isWide(index, offset)) continue;
                     field[other] = steps;
                     next.push(other);
                 }
@@ -436,7 +452,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
             edge = next;
         }
         if (fields.size >= FIELDS_KEPT) fields.clear();
-        fields.set(goal, field);
+        fields.set(key, field);
         return field;
     };
 
@@ -525,8 +541,11 @@ function createMaze({ origin, cell, rows }: Dungeon) {
 
         route(from: Vec2, to: Vec2, radius: number): Route | undefined {
             const goal = indexAt(to);
-            const field = fieldTo(goal);
             let index = indexAt(from);
+            // Where there is no way that is wide enough, they squeeze through as far as they can.
+            const wideField = radius > cell / 2 ? fieldTo(goal, true) : undefined;
+            const isWideWay = wideField !== undefined && (wideField[index] ?? -1) >= 0;
+            const field = isWideWay ? wideField : fieldTo(goal);
             const steps = field[index] ?? -1;
             if (steps < 0) return undefined;
             if (steps === 0 || isClear(from, to, radius)) return straight(from, to);
@@ -540,6 +559,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
                     .find(
                         (other) =>
                             field[other] === left - 1 &&
+                            (!isWideWay || isWide(index, other - index)) &&
                             (other === goal ||
                                 at(other % width, Math.floor(other / width)) === '.'),
                     );

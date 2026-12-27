@@ -221,8 +221,8 @@ export interface ActorInput {
     ally?: number;
     /** The skill to use. */
     skill?: SkillSlot;
-    /** Use the closest entity that can be used. */
-    interact?: boolean;
+    /** Use the entity with this id, if it is in reach, or the closest one that can be used. */
+    interact?: number | true;
     /** Which level of its `tiers` the player wants from what they use, by its `value`. */
     choice?: number;
     /** Whom the player wants to ride on, by id, or that they want to hop off. */

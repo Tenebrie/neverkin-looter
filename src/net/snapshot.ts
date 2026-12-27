@@ -330,6 +330,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
             actor.pace?.sinceRest ?? 0,
             actor.ridesOn ?? -1,
             actor.carriedBy ?? -1,
+            actor.runOut ?? -1,
         ];
     };
 
@@ -680,6 +681,7 @@ export function createSnapshotDecoder() {
             ...(at(24) === 1 && { inGroup: true }),
             ...((exact[27] ?? -1) >= 0 && { ridesOn: at(27) }),
             ...((exact[28] ?? -1) >= 0 && { carriedBy: at(28) }),
+            ...((exact[29] ?? -1) >= 0 && { runOut: at(29) }),
             ...(ablation && { ablation }),
             action:
                 skill > 0

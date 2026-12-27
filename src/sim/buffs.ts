@@ -752,6 +752,8 @@ export function createBuffEffects(
                 if (actor.health > 0) attempt(() => def.update?.(contextOf(actor, name)));
             }
             for (const [name, buff] of Object.entries(actor.buffs)) {
+                // One of these may have just killed them, and that took all the others.
+                if (actor.health <= 0) break;
                 const { stacks, source, healing = 0, ticksLeft } = buff;
                 if (healing > 0) {
                     const now = healing * Math.min(1, WEAR_TICKS / ticksLeft);

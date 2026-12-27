@@ -476,8 +476,10 @@ describe('a copy of a world with an open rift', () => {
         if (!boss || !user) throw new Error('Lost on the way');
         put(boss, { x: den.x + 1, y: den.y });
         boss.health = 0;
-        const step = (interact = false) =>
-            simulation.step(new Map([[user.id, { move: still, aim: ahead, interact }]]));
+        const step = (interact = false) => {
+            const input = { move: still, aim: ahead, ...(interact && { interact: true as const }) };
+            return simulation.step(new Map([[user.id, input]]));
+        };
         await step();
         return { copy, den, step };
     }

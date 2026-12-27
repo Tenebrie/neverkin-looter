@@ -50,6 +50,12 @@ export interface Cast {
 
 const isFilled = <T>(list: readonly T[]): list is readonly [T, ...T[]] => list.length > 0;
 
+/** The same cast without its swarm. Every cast has someone else who comes at you, see `getCasts`. */
+export function leaveOutSwarm(cast: Cast): Cast {
+    const melee = cast.melee.filter((kind) => !isSwarm(kind));
+    return isFilled(melee) ? { ...cast, melee } : cast;
+}
+
 /** Every way to choose this many of a list, in its order. */
 function choose<T>(list: readonly T[], count: number): T[][] {
     if (count === 0) return [[]];

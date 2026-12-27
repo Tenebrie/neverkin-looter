@@ -84,30 +84,66 @@ const paintScales =
 function createLimbs(): Anatomy['limbs'] {
     const drumstick = createUpright(
         [
-            [0.04, 0, 0.1, 0.11, 0.09],
-            [-0.06, 0.02, 0.115, 0.105, 0.092],
-            [-0.15, 0.022, 0.108, 0.095, 0.084],
-            [-0.25, 0.012, 0.084, 0.075, 0.068],
-            [-0.34, 0.002, 0.055, 0.054, 0.05],
-            [-0.41, 0, 0.034, 0.038, 0.034],
+            [0.04, 0, 0.078, 0.084, 0.066],
+            [-0.06, 0.016, 0.09, 0.08, 0.068],
+            [-0.15, 0.018, 0.083, 0.072, 0.062],
+            [-0.25, 0.01, 0.063, 0.057, 0.05],
+            [-0.34, 0.002, 0.042, 0.042, 0.038],
+            [-0.41, 0, 0.026, 0.03, 0.027],
         ],
         8,
         { start: 0.01, end: 0.02 },
     );
     const shank = createUpright(
         [
-            [0.02, 0, 0.026, 0.034, 0.028],
-            [-0.06, 0.002, 0.024, 0.026, 0.023],
-            [-0.13, 0.002, 0.022, 0.023, 0.021],
-            [-0.2, 0.002, 0.021, 0.022, 0.02],
-            [-0.27, 0.002, 0.021, 0.022, 0.02],
-            [-0.34, 0.002, 0.022, 0.024, 0.021],
-            [-JOINTS.leg, 0.004, 0.028, 0.03, 0.027],
+            [0.02, 0, 0.021, 0.028, 0.023],
+            [-0.06, 0.002, 0.019, 0.021, 0.018],
+            [-0.2, 0.002, 0.016, 0.018, 0.016],
+            [-0.34, 0.002, 0.018, 0.02, 0.017],
+            [-JOINTS.leg, 0.004, 0.024, 0.026, 0.023],
         ],
         6,
         { start: 0.02, end: 0.02 },
     );
-    return { thigh: drumstick, shin: shank };
+    const half = JOINTS.arm / 2;
+    const upperArm = createUpright(
+        [
+            [-half + 0.005, 0, 0.032, 0.032, 0.03],
+            [-half + 0.045, 0, 0.041, 0.041, 0.04],
+            [0.04, 0, 0.03, 0.03, 0.029],
+            [half, 0, 0.024, 0.024, 0.024],
+        ],
+        7,
+        { start: 0.02, end: 0.02 },
+    );
+    const finger = (z: number, x: number, long: number) =>
+        createLoft(
+            [
+                { at: [x, half + 0.035, z], size: [0.009, 0.009] },
+                { at: [x + 0.008, half + 0.035 + long * 0.6, z * 1.3], size: [0.008, 0.008] },
+                { at: [x + 0.002, half + 0.035 + long, z * 1.35], size: [0.005, 0.005] },
+            ],
+            { up: [1, 0, 0], sides: 5, start: 0, end: 0.02 },
+        );
+    const lowerArm = mergeShapes([
+        createUpright(
+            [
+                [-half, 0, 0.026, 0.026, 0.026],
+                [-0.07, 0, 0.029, 0.03, 0.028],
+                [0.04, 0, 0.022, 0.022, 0.021],
+                [half - 0.02, 0, 0.017, 0.017, 0.016],
+                [half + 0.01, 0, 0.024, 0.022, 0.017],
+                [half + 0.045, 0, 0.022, 0.019, 0.014],
+            ],
+            7,
+            { start: 0.02, end: 0.01 },
+        ),
+        finger(-0.011, 0.012, 0.06),
+        finger(0, 0.014, 0.066),
+        finger(0.011, 0.012, 0.06),
+        finger(0.004, 0.034, 0.035),
+    ]);
+    return { thigh: drumstick, shin: shank, upperArm, lowerArm };
 }
 
 /** Feathers in a ring, which hide where the feathered part of a leg ends and the bare one begins. */
@@ -117,7 +153,7 @@ const createCuff = (thighs: THREE.Color): THREE.BufferGeometry[] =>
         const [x, z] = [Math.cos(around), Math.sin(around)];
         const long = 0.44 + (index % 2) * 0.03;
         return paintShape(
-            createBlade([x * 0.045, -0.31, z * 0.042], [x * 0.05, -long, z * 0.046], 0.026, [
+            createBlade([x * 0.035, -0.31, z * 0.032], [x * 0.04, -long, z * 0.036], 0.026, [
                 x,
                 0,
                 z,
@@ -298,10 +334,11 @@ function createHead(plumage: Plumage): THREE.BufferGeometry {
 function createNeck({ pale, main }: Plumage): THREE.BufferGeometry[] {
     const neck = createUpright(
         [
-            [0.5, 0, 0.1, 0.108, 0.135],
-            [0.56, 0, 0.084, 0.092, 0.1],
-            [0.63, 0.002, 0.072, 0.082, 0.078],
-            [0.7, 0.003, 0.068, 0.084, 0.074],
+            [0.5, 0, 0.078, 0.084, 0.1],
+            [0.56, 0, 0.064, 0.07, 0.074],
+            [0.63, 0.002, 0.054, 0.062, 0.058],
+            [0.7, 0.003, 0.051, 0.06, 0.055],
+            [0.7 + NECK, 0.003, 0.056, 0.07, 0.062],
         ],
         10,
         { start: 0, end: 0 },
@@ -315,12 +352,12 @@ function createNeck({ pale, main }: Plumage): THREE.BufferGeometry[] {
             const around = ((index + row * 0.5) / 13) * Math.PI * 2;
             const [x, z] = [Math.cos(around), Math.sin(around)];
             const out = row === 0 ? 1.12 : 0.9;
-            const top = row === 0 ? 0.56 : 0.61;
+            const top = row === 0 ? 0.57 : 0.63;
             const long = 0.1 + 0.05 * Math.max(0, x) + (index % 3) * 0.012;
             return paintShape(
                 createBlade(
-                    [x * 0.078 * out, top, z * 0.088 * out],
-                    [x * 0.132 * out, top - long, z * 0.16 * out],
+                    [x * 0.06 * out, top, z * 0.066 * out],
+                    [x * 0.1 * out, top - long, z * 0.122 * out],
                     0.03,
                     [x, 0.5, z],
                 ),
@@ -339,7 +376,7 @@ function createSleeve(plumage: Plumage, isLower: boolean): THREE.BufferGeometry[
         Array.from({ length: 6 }, (_, index) => {
             const around = ((index + (row % 2) * 0.5) / 6) * Math.PI * 2;
             const [x, z] = [Math.cos(around), Math.sin(around)];
-            const reach = isLower ? 0.036 - row * 0.002 : 0.05 - row * 0.005;
+            const reach = isLower ? 0.027 - row * 0.002 : 0.037 - row * 0.004;
             // Those behind the arm are longer, as in the edge of a wing.
             const long = 0.1 + 0.05 * Math.max(0, -x);
             return paintShape(
@@ -456,7 +493,7 @@ const growPlumage =
         const wingShape = createWing(plumage);
         const wings = [-1, 1].map((side) => {
             const wing = new THREE.Group();
-            wing.position.set(-0.1, 0.5, side * 0.09);
+            wing.position.set(-0.08, 0.5, side * 0.065);
             wing.add(
                 new THREE.Mesh(side < 0 ? mirrorShape(wingShape.clone()) : wingShape, material),
             );
@@ -466,7 +503,7 @@ const growPlumage =
         const parts: THREE.Group[] = [];
         for (let index = 0; index < TAIL.parts; index++) {
             const part = new THREE.Group();
-            if (index === 0) part.position.set(-0.12, 0.06, 0);
+            if (index === 0) part.position.set(-0.09, 0.06, 0);
             else part.position.y = -TAIL.long;
             part.add(new THREE.Mesh(createTailPart(plumage, index), material));
             (parts[index - 1] ?? pelvis).add(part);
@@ -602,7 +639,13 @@ const HAWK: Plumage = {
     crest: createNape(color(0x474a60)),
 };
 
-const HER_BUILD: PersonBuild = { size: 1.12, shoulders: 0.9, waist: 0.94, hips: 0.95, belly: 0.94 };
+/** A head taller than a human, and narrower all over. */
+const HER_BUILD: PersonBuild = {
+    ...{ size: 1.24, shoulders: 0.72, waist: 0.72, hips: 0.72 },
+    ...{ belly: 0.95, depth: 0.76 },
+};
+/** How much longer her neck is than a human's, in metres. */
+const NECK = 0.07;
 
 function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
     const { pale, main, thighs, legs, hands, crest } = plumage;
@@ -619,6 +662,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 thigh: createCuff(thighs),
             },
             crouch: 0.075,
+            neck: NECK,
             grow: growPlumage(plumage),
         },
         under: {
@@ -645,7 +689,9 @@ const share = (create: () => PersonLook) => {
 };
 
 export const createBirdDancer: CreateShape = createDancerOf(
-    share(() => createLook(SECRETARY, [createBodice()])),
+    share(() => createLook(SECRETARY, [{ ...createBodice(0.009), isUsual: true }])),
+    // Short enough for everyone to see what she stands on.
+    { waist: [0.092, 0.112], length: 0.74 },
 );
 export const createBirdHexdealer: CreateShape = createWitchOf(
     share(() =>

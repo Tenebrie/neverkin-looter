@@ -177,7 +177,7 @@ export function createPerson(
     /** Above the bend of the back, in the space of the hips. */
     const chest = group(midBack, 0, -JOINTS.midBack);
     add(chest, 'chest');
-    const head = group(chest, 0, JOINTS.head);
+    const head = group(chest, 0, JOINTS.head + (anatomy?.neck ?? 0));
     const face = group(head);
     add(face, 'head');
     const crest = group(face);

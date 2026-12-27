@@ -6,6 +6,8 @@ export interface PersonBuild {
     hips: number;
     /** How far the belly reaches forward. */
     belly: number;
+    /** How far the whole body reaches forward and back. The usual, if missing. */
+    depth?: number;
 }
 
 export type Ring = readonly [y: number, x: number, front: number, back: number, side: number];
@@ -16,11 +18,12 @@ export function getTorso({
     waist,
     hips,
     belly,
+    depth = 1,
 }: PersonBuild): Record<'hips' | 'chest', Ring[]> {
     const front = (reach: number) => reach + (belly - 1) * 0.12;
     /** Slimmer or wider all around. */
     const slim = (reach: number) => reach + (waist - 1) * 0.06;
-    return {
+    const shape: Record<'hips' | 'chest', Ring[]> = {
         hips: [
             [-0.1, 0, 0.1, 0.11, 0.13 * hips],
             [-0.02, -0.005, front(0.125), 0.14, 0.175 * hips],
@@ -40,6 +43,14 @@ export function getTorso({
             [0.7, 0.005, 0.047, 0.05, 0.05],
         ],
     };
+    const flatten = ([y, x, ahead, behind, side]: Ring): Ring => [
+        y,
+        x,
+        ahead * depth,
+        behind * depth,
+        side,
+    ];
+    return { hips: shape.hips.map(flatten), chest: shape.chest.map(flatten) };
 }
 
 /** From the widest of the hips up to the neck, for what is worn around it. */

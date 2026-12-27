@@ -114,6 +114,8 @@ export interface Anatomy {
      * as those of birds seem to: what looks like a knee is a heel.
      */
     crouch: number;
+    /** How much further up their head is than a human's, in metres, before `PersonBuild.size`. */
+    neck: number;
     /** Adds what else grows on them, and returns what moves it. */
     grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
 }

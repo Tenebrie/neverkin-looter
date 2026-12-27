@@ -1,6 +1,7 @@
 import type { DressView } from '../renderer.ts';
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
+import type { DressCut } from './dancerDress.ts';
 import { createDress, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
 import { getGarment } from './garments/allGarments.ts';
 import { createBand, createTube } from './garments/garmentShapes.ts';
@@ -384,7 +385,7 @@ function waltz(now: AtRest): void {
 
 /** Moiré: someone without a face, in a dress of six ribbons that come and go. */
 export const createDancerOf =
-    (getLook: () => PersonLook): CreateShape =>
+    (getLook: () => PersonLook, cut?: DressCut): CreateShape =>
     (_model, _radius, createMaterial) => {
         const painted = createMaterial(0xffffff);
         painted.vertexColors = true;
@@ -423,7 +424,7 @@ export const createDancerOf =
             ...[0, 0.5, 1].map((down) => ({ part: shin, down, at: new THREE.Vector3() })),
         ]);
         const points = along.map((leg) => leg.map(({ at }) => at));
-        const dress = createDress(hips, { sheer: silk, dense: denseSilk });
+        const dress = createDress(hips, { sheer: silk, dense: denseSilk }, cut);
 
         return {
             body,

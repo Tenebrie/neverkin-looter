@@ -103,6 +103,15 @@ export function weaveSilk(
     addSharedShine(material, 'silk', createGlow);
 }
 
+/** What a dress is cut to. */
+export interface DressCut {
+    /** How far its waist reaches ahead and back, and to the sides, in metres. */
+    waist: readonly [ahead: number, aside: number];
+    /** How long it is, as a share of what reaches a human's ankles. */
+    length: number;
+}
+const USUAL_CUT: DressCut = { waist: [0.125, 0.155], length: 1 };
+
 /** A row of petals around her skirt. */
 interface Tier {
     /** How far its petals are turned against those of the long ones, as a share of one. */
@@ -140,6 +149,7 @@ function hang(
     v: number,
     { flare, rolled, clock, changed }: Shape,
     { turned, length, above, apart, wide: widened }: Tier,
+    { waist, length: cut }: DressCut,
 ): THREE.Vector3 {
     const middle = ((petal + 0.5 + turned) / PETALS) * Math.PI * 2;
     // Wide over the hips, and coming to a soft tip.
@@ -147,7 +157,7 @@ function hang(
     const pointed = 1.04 - 0.86 * v ** 2.4;
     const half = 0.74 * widened * (round + (pointed - round) * changed);
     const around = middle + u * half;
-    const down = v * (1 - (0.17 - 0.09 * changed) * u * u + 0.05 * changed) * rolled * length;
+    const down = v * (1 - (0.17 - 0.09 * changed) * u * u + 0.05 * changed) * rolled * length * cut;
     const over = Math.min(1, down / 0.22);
     const fold = Math.sin(around * 11 + petal * 1.7) * 0.026 * down;
     const air = Math.sin(clock * 1.25 + petal * 1.05 + down * 2) * 0.03 * down;
@@ -160,9 +170,9 @@ function hang(
         above[0] +
         above[1] * down;
     return out.set(
-        Math.cos(around) * (0.125 + wide),
+        Math.cos(around) * (waist[0] + wide),
         TOP - LENGTH * down * (1 - 0.4 * flare),
-        Math.sin(around) * (0.155 + wide),
+        Math.sin(around) * (waist[1] + wide),
     );
 }
 
@@ -222,7 +232,7 @@ function getDrape(at: THREE.Vector3, leg: DressLeg): number {
 const soften = (part: number) => part * part * (3 - 2 * part);
 
 /** One petal of silk, whose spots each keep their own way through the world, and are pulled home. */
-function createPetal(petal: number, material: THREE.Material, tier: Tier) {
+function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: DressCut) {
     const geometry = new THREE.BufferGeometry();
     const position = new THREE.BufferAttribute(new Float32Array(SPOTS * 3), 3);
     const normal = new THREE.BufferAttribute(new Float32Array(SPOTS * 3), 3);
@@ -244,6 +254,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier) {
                 changed: 0,
             },
             tier,
+            cut,
         );
         position.setXYZ(index, at.x, at.y, at.z);
         return {
@@ -344,7 +355,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier) {
             const part = Math.min(step, steps * MAX_STEP) / steps;
             for (const spot of spots) {
                 const { u, v, at, home, velocity } = spot;
-                hang(wanted, petal, u, v, shape, tier).applyMatrix4(toWorld);
+                hang(wanted, petal, u, v, shape, tier, cut).applyMatrix4(toWorld);
                 moved.subVectors(wanted, home);
                 home.copy(wanted);
                 if (!isPlaced || moved.length() > TELEPORT || v === 0 || step <= 0) {
@@ -421,9 +432,10 @@ interface Around {
 export function createDress(
     hips: THREE.Object3D,
     { sheer, dense }: Record<'sheer' | 'dense', THREE.Material>,
+    cut: DressCut = USUAL_CUT,
 ) {
     const create = (tier: Tier, silk: THREE.Material) =>
-        Array.from({ length: PETALS }, (_, index) => createPetal(index, silk, tier));
+        Array.from({ length: PETALS }, (_, index) => createPetal(index, silk, tier, cut));
     const petals = create(LONG, sheer);
     const over = create(OVER, dense);
     for (const { mesh } of [...petals, ...over]) hips.add(mesh);

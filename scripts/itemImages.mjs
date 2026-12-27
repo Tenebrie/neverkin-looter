@@ -1,6 +1,6 @@
 // Generates images of items with a local image model, to compare styles and later to show in the bag.
 //   node scripts/itemImages.mjs [kinds...] [--style facetedFantasy] [--seeds 4] [--first-seed 1]
-//                               [--size 768] [--steps n]
+//                               [--size 768] [--steps n] [--pc]
 //   node scripts/itemImages.mjs --keep logs/images/<run> <kind>-<seed>...
 //   node scripts/itemImages.mjs --refinish [kinds...]
 // --size is the long side of each image in pixels; the other side follows the item's shape.
@@ -9,6 +9,11 @@
 // logs/images/<date-time>-<style>/: for each item and seed the raw PNG and a cut-out WebP, and
 // sheet.png with every cut-out on the bag's colours. The model and LoRA load once, in
 // scripts/itemImageWorker.py, which runs in .venv.
+//
+// --pc draws on the user's other computer, in a few seconds an image, see scripts/drawOnPc.mjs. Cutting out,
+// lifting and the sheet stay here, and take far less memory than drawing. The same seed gives another picture
+// there, so an item says of its seed where it was drawn: `seed: 6` here, `seed: { pc: 6 }` there. --keep
+// writes it so, and the run's folder is <date-time>-pc-<style>. It only has Krea 2, and of the LoRAs only those copied there.
 //
 // An image that comes out black is drawn again with the next seed after those planned, at most
 // twice an item, and left off the sheet. run.json then lists the images drawn, each with whether it
@@ -43,6 +48,7 @@ import { parseArgs } from 'node:util';
 import { ITEM_PICTURE_FOLDER } from '../src/client/itemPictures.ts';
 import { items } from '../src/content/allItems.ts';
 import { getCells, getSize } from '../src/sim/items.ts';
+import { drawOnPc } from './drawOnPc.mjs';
 import { imageModels, imageStyles } from './imageStyles.ts';
 import {
     DEFAULT_IMAGE_SIZE,
@@ -53,7 +59,14 @@ import {
     planImageJobs,
     planSpareJobs,
 } from './itemImageJobs.ts';
-import { drawImages, PYTHON, requirePython, WORKER, workerEnv } from './runImageModel.mjs';
+import {
+    drawAndCutOut,
+    drawImages,
+    PYTHON,
+    requirePython,
+    WORKER,
+    workerEnv,
+} from './runImageModel.mjs';
 
 const RUNS = resolve('logs/images');
 
@@ -65,6 +78,7 @@ const { values, positionals } = parseArgs({
         'first-seed': { type: 'string', default: '1' },
         size: { type: 'string', default: `${DEFAULT_IMAGE_SIZE}` },
         steps: { type: 'string' },
+        pc: { type: 'boolean', default: false },
         keep: { type: 'string' },
         refinish: { type: 'boolean' },
     },
@@ -103,19 +117,21 @@ const jobs = planImageJobs(items, kinds, style, seeds, size, firstSeed);
 const spares = planSpareJobs(items, kinds, style, seeds, size, firstSeed);
 
 console.log(`${jobs.length} images of ${kinds.length} items in ${values.style}, ${steps} steps.`);
-const out = resolve(RUNS, nameImageRun(new Date(), values.style));
-const finished = await drawImages({
-    styleName: values.style,
-    style,
-    steps,
-    size,
-    out,
-    jobs,
-    spares,
-});
+const out = resolve(
+    RUNS,
+    nameImageRun(new Date(), values.pc ? `pc-${values.style}` : values.style),
+);
+const run = { styleName: values.style, style, steps, size, out, jobs, spares };
+const finished = values.pc ? drawAndCutOut(run, drawOnPc) : await drawImages(run);
 const sheet = join(out, 'sheet.png');
 if (existsSync(sheet)) console.log(relative(process.cwd(), sheet));
 process.exit(finished ? 0 : 1);
+
+/** A value of an item's `image`, as its file has it. */
+function writeValue(value) {
+    if (typeof value === 'string') return `'${value}'`;
+    return typeof value === 'object' ? `{ pc: ${value.pc} }` : `${value}`;
+}
 
 /** Copies the cut-outs named as `<kind>-<seed>` from a run into the game. */
 function keepImages(runFolder, names) {
@@ -141,7 +157,7 @@ function keepImages(runFolder, names) {
         const to = join(folder, `${kept.kind}.webp`);
         copyFileSync(join(runFolder, kept.cutout), to);
         const fields = Object.entries(kept.image).map(
-            ([key, value]) => `${key}: ${typeof value === 'string' ? `'${value}'` : value}`,
+            ([key, value]) => `${key}: ${writeValue(value)}`,
         );
         console.log(
             `${relative(process.cwd(), to)}: add to the image of ${kept.kind}: ${fields.join(', ')}`,
@@ -186,7 +202,7 @@ function refinishImages(kinds) {
         return {
             kind,
             name: def.name,
-            seed: def.image.seed,
+            seed: def.image.seed?.pc ?? def.image.seed,
             cells: getSize(getCells(def.shape)),
             source,
             cutout: `${kind}.webp`,

@@ -149,11 +149,13 @@ export function applyDraft(base: Content, changes: readonly Change[]): DraftedCo
         }
         if (change.type === 'drawing' && change.verdict === 'choose') {
             const { style, seed } = (def as ItemDef).image ?? {};
-            // Drawings are named by their seed, and runs end with their style.
+            if (seed === undefined) return 'open';
+            // Drawings are named by their seed. Runs end with their style, after `pc` if drawn there.
+            const isFromPc = typeof seed === 'object';
             const isShown =
-                seed !== undefined &&
-                change.file === `${about.id}-${seed}.webp` &&
-                change.run.endsWith(`-${style}`);
+                change.file === `${about.id}-${isFromPc ? seed.pc : seed}.webp` &&
+                change.run.endsWith(`-${style}`) &&
+                change.run.endsWith(`-pc-${style}`) === isFromPc;
             return isShown ? 'done' : 'open';
         }
         return 'open';

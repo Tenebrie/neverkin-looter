@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ItemDef } from '../src/sim/items.ts';
+import type { ItemDef, PictureSeed } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
 import type { ImageJob } from './itemImageJobs.ts';
 import {
@@ -197,6 +197,15 @@ describe('findKeptImage', () => {
         });
     });
 
+    it('says of a picture drawn on the PC that its seed is from there', () => {
+        const pcRun = { ...run, on: 'pc' as const };
+        expect(findKeptImage(pcRun, 'boot-2').image).toEqual({
+            style: 'inkWash',
+            seed: { pc: 2 },
+            size: 512,
+        });
+    });
+
     it('leaves out the default size, also when only the jobs have it', () => {
         const jobs = planImageJobs(items, ['rod'], style, 1, 768);
         expect(findKeptImage({ style: 'inkWash', size: 768, jobs }, 'rod-1').image).toEqual({
@@ -257,6 +266,21 @@ describe('findPictureSources', () => {
             { folder: '2026-01-02_10-00-00-inkWash', cutout: 'rod-1.webp' },
             { folder: '2026-01-01_10-00-00-inkWash', cutout: 'rod-1.webp' },
         ]);
+    });
+
+    it('tells the seeds of the PC from those of this machine', () => {
+        const onPc = {
+            folder: '2026-01-06_10-00-00-inkWash',
+            run: { style: 'inkWash', size: 512, on: 'pc' as const, jobs: rods(512) },
+        };
+        const find = (seed: PictureSeed) =>
+            findPictureSources([...runs, onPc], 'boot', { style: 'inkWash', seed, size: 512 }).map(
+                ({ folder }) => folder,
+            );
+        expect(find({ pc: 1 })).toEqual([onPc.folder]);
+        expect(find({ pc: 3 })).toEqual([]);
+        expect(find(1)).not.toContain(onPc.folder);
+        expect(find(1)).toHaveLength(3);
     });
 
     it('takes the default size when the item gives none', () => {

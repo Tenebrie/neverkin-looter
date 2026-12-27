@@ -4,7 +4,7 @@ import { createFlyingCards } from './flyingCards.ts';
 import { createBlurStreaks } from './blurStreaks.ts';
 import { createFlyingSpears } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
-import { createRings, createSigils } from './groundMarks.ts';
+import { createRings, createSigils, createWells } from './groundMarks.ts';
 import type { Four } from './instances.ts';
 import { createLightBodies } from './lightBodies.ts';
 import { createFlashes } from './lights.ts';
@@ -159,6 +159,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         burst,
         sigils: layer(createSigils(scene)),
         rings: layer(createRings(scene)),
+        wells: layer(createWells(scene)),
         glows: layer(createGlows(scene)),
         cards: layer(createFlyingCards(scene)),
         spears: layer(createFlyingSpears(scene)),

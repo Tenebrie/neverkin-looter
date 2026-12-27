@@ -113,9 +113,14 @@ export const createAreas = (scene: THREE.Scene) =>
         THREE.NormalBlending,
     );
 
+/** How far the light of a shockwave reaches back from its front at most, and how soft that front is, by its radius. */
+const WAKE = 0.55;
+const FRONT = 0.07;
+
 /**
- * Shockwaves. `state` is progress, a seed and brightness. Many may overlap, so only the glowing band
- * is drawn, and its noise is worked out at the corners of its triangles instead of at every pixel.
+ * Shockwaves: light that rolls outwards, in rays of different lengths that trail behind its front. `state` is progress,
+ * a seed and brightness. Many may overlap, so only the glowing band is drawn, and its noise is worked out at the
+ * corners of its triangles instead of at every pixel.
  */
 export function createRings(scene: THREE.Scene) {
     const place = four('place');
@@ -125,28 +130,55 @@ export function createRings(scene: THREE.Scene) {
     const turn = positionGeometry.x.add(0.5).mul(TAU);
     const direction = vec2(cos(turn), sin(turn));
     const front = state.x.oneMinus().max(0).pow(3).oneMinus().mul(0.95);
-    const uneven = mx_noise_float(vec3(direction.mul(5), state.y.add(front.mul(2)))).mul(0.06);
-    const outside = front.add(uneven);
-    const distance = max(outside.sub(mix(0.32, -0.03, positionGeometry.y.add(0.5))), 0);
+    const noise = (fine: number, shift: number) =>
+        mx_noise_float(vec3(direction.mul(fine), state.y.add(shift).add(front)));
+    // It bulges here and there, but never further than its radius.
+    const outside = front.mul(noise(1.6, 0).mul(0.09).add(noise(5, 7).mul(0.06)).add(0.94));
+    const distance = max(outside.sub(mix(WAKE, -FRONT, positionGeometry.y.add(0.5))), 0);
     const at = direction.mul(distance).mul(place.z);
     material.positionNode = vec3(place.x.add(at.x), 0.06, place.y.add(at.y));
 
     const behind = varying(outside.sub(distance));
-    const streaks = varying(
-        mx_noise_float(vec3(direction.mul(16), state.y))
-            .mul(0.5)
-            .add(0.6),
-    );
-    const band = ramp(-0.03, 0.01, behind).mul(ramp(0.32, 0, behind));
-    material.colorNode = mix(four('main').xyz, four('hot').xyz, band.max(0).pow(4));
+    const ray = varying(noise(9, 3).mul(0.55).add(0.5).clamp(0, 1));
+    const patch = varying(noise(1.3, 11).mul(0.8).add(0.75).clamp(0.2, 1));
+    const wake = ramp(mix(0.14, WAKE, ray), 0, behind)
+        .max(0)
+        .pow(2);
+    const band = ramp(-FRONT, FRONT * 0.6, behind).mul(wake);
+    material.colorNode = mix(four('main').xyz, four('hot').xyz, band.mul(ray).max(0).pow(2));
     material.opacityNode = band
-        .mul(band.add(streaks))
+        .mul(ray.mul(0.9).add(0.35))
+        .mul(patch)
         .mul(state.x.oneMinus().max(0).pow(1.5))
         .mul(state.z);
 
     const strip = new THREE.PlaneGeometry(1, 1, 256, 1);
     return createLayer(scene, strip, material, ['place', 'state', 'hot', 'main'], 256);
 }
+
+/**
+ * Light that wells up out of the ground and soaks back into it, in veins that flow towards the middle. `state` is
+ * progress, a seed and brightness.
+ */
+export const createWells = (scene: THREE.Scene) =>
+    createGroundLayer(scene, 0.05, ['state', 'hot', 'main'], 32, (point) => {
+        const state = four('state');
+        const [progress, seed] = [state.x, state.y];
+        const inward = point.mul(progress.mul(0.7).add(1));
+        const warp = mx_noise_float(vec3(inward.mul(2.2), seed.add(progress)));
+        const flowing = vec3(inward.mul(3.6).add(warp.mul(1.3)), seed.sub(progress.mul(1.4)));
+        const veins = abs(mx_noise_float(flowing)).mul(1.5).oneMinus().max(0).pow(4);
+        const uneven = point.length().add(warp.mul(0.16));
+        const opened = progress.mul(5).clamp(0, 1).oneMinus().max(0).pow(3).oneMinus();
+        const pool = ramp(opened, opened.mul(0.45), uneven).mul(ramp(1, 0.9, point.length()));
+        // The veins stay a little longer than the light between them.
+        const left = progress.oneMinus();
+        const light = veins.mul(left.max(0).pow(1.2)).add(left.max(0).pow(2.5).mul(0.28));
+        return {
+            color: mix(four('main').xyz, four('hot').xyz, veins.mul(0.7)),
+            opacity: light.mul(pool).mul(state.z),
+        };
+    });
 
 /**
  * The ground under a blade that swings: all of its slice, brightest where it is strongest. `shape` is the angle, the

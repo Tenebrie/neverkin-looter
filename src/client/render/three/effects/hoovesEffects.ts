@@ -197,16 +197,16 @@ export const createHooves =
                 height: 0.15,
                 drag: 4,
             });
-            stage.burst('shards', 3, behind, {
+            stage.burst('leaves', 6, behind, {
                 speed: [1, 4],
                 up: [1.5, 4],
                 color: () => rgb(theme.main, between(0.5, 1)),
-                life: [0.3, 0.7],
+                life: [0.45, 0.95],
                 size: [0.05, 0.1],
                 spread: 2.2,
                 height: 0.2,
-                drag: 2,
-                gravity: 9,
+                drag: 2.4,
+                gravity: 2.5,
             });
         };
     };

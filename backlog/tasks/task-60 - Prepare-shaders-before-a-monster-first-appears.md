@@ -30,5 +30,5 @@ From the playtest on 2026-12-22: frames drop the first time that enemies are sho
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Every actor is drawn once while loading, and monsters of a kind share a shader. Merged in ac0ebe5.
+Every actor is drawn once while loading, and monsters of a kind share a shader. Merged in d551a05.
 <!-- SECTION:NOTES:END -->

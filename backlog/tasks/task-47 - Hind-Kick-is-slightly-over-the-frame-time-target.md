@@ -29,5 +29,5 @@ npm run perf -- --only hindKick: 95% of frames within 10.7-11.4 ms, target 10.4,
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-8.8 ms (WebGPU) and 10.2 ms (WebGL 2) for 95% of frames, against 10.4, after ac0ebe5.
+8.8 ms (WebGPU) and 10.2 ms (WebGL 2) for 95% of frames, against 10.4, after d551a05.
 <!-- SECTION:NOTES:END -->

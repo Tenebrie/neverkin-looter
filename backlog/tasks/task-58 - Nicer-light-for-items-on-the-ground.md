@@ -30,5 +30,5 @@ From an F8 report on 2026-12-22: the cones over bags look basic.
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-Parcels with ribbons, winding light by rarity. Merged in ac0ebe5.
+Parcels with ribbons, winding light by rarity. Merged in d551a05.
 <!-- SECTION:NOTES:END -->

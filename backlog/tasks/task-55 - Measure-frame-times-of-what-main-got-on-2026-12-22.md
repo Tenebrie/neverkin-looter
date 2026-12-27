@@ -33,5 +33,5 @@ The witch, outfits, townspeople and the drowned harbour were merged at the user'
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-22, 4K, WebGPU, M4 Pro, after the lights were fixed: town 2.8 ms median (was 5.8); 150 monsters 7-9 ms median, 8.3-11.7 ms at 95% (was 9-11 and 10.6-16), so a few skills are still a little over the 10.4 ms target. Rift 2.2-2.7 ms.
 
-perf passes in every scene with WebGPU and WebGL 2 after ac0ebe5.
+perf passes in every scene with WebGPU and WebGL 2 after d551a05.
 <!-- SECTION:NOTES:END -->

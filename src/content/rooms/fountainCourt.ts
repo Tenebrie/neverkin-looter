@@ -1,24 +1,29 @@
 import { defineRoom } from '../defineRoom.ts';
 
 /**
- * A half-round floor in front of black water, where the way ends. The middle of the water is kept free for a fountain of
- * 8 m, which isn't there yet. The water has to stay at the top.
+ * The stage of the Fountain Diva, in front of black water, where the way ends. Her fountain stands behind her, and its grates
+ * lie where `diva/stage.ts` has the water come up. The water has to stay at the top.
  */
 export const fountainCourt = defineRoom({
     turns: 'mirrored',
     plan: [
         '####################',
         '###~~~~~~~~~~~~~~###',
-        '##~~~~~~~~~~~~~~~~##',
-        '#~~~~~~~~~~~~~~~~~~#',
-        '#.......~~~~.......#',
-        '#........*.........#',
+        '##~~~~~FFFFF~~~~~~##',
+        '#~~~~~~FFFFF~~~~~~~#',
+        '#......FFFFF.......#',
+        '#R.S.R.S.*.S.R.S.R.#',
         '#..................#',
+        '+S.R.S.R.S.R.S.R.S.+',
         '+..................+',
-        '+..................+',
+        '##.S.R.S.R.S.R.S..##',
         '##................##',
-        '##................##',
-        '###c............c###',
+        '###c.S.R.S.R.S..c###',
         '#########++#########',
     ],
+    pieces: {
+        F: { prop: 'dryFountain', fills: 'block', ground: 'water' },
+        R: { prop: 'grateRound', fills: 'spot' },
+        S: { prop: 'grateStar', fills: 'spot' },
+    },
 });

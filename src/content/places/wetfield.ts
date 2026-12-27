@@ -86,6 +86,10 @@ export const wetfieldProps = {
     teaCupThird: { model: kit('teaCupThird') },
     teaCupFourth: { model: kit('teaCupFourth') },
     shopBench: { model: kit('shopBench') },
+    dryFountain: { model: { ...kit('dryFountain'), light: neon(PINK, 40, 13) } },
+    /** Where the water comes up, see `diva/stage.ts`. */
+    grateRound: { model: kit('grateRound') },
+    grateStar: { model: kit('grateStar') },
 } satisfies Record<string, PropDef>;
 
 const tileset = {

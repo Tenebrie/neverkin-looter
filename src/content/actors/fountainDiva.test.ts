@@ -9,6 +9,7 @@ import { ENCORE_BELOW } from '../diva/parts.ts';
 import type { Voice } from '../diva/stage.ts';
 import { CONES, EARSHOT, FIELD_RADIUS, FIELDS, getSpeakerSpot, VOICES } from '../diva/stage.ts';
 import { content } from '../gameContent.ts';
+import { fountainCourt } from '../rooms/fountainCourt.ts';
 import { composeCall } from '../skills/callAndAnswer.ts';
 
 const still = { x: 0, y: 0 };
@@ -63,6 +64,21 @@ describe('the Fountain Diva', () => {
         const bars = [...new Set(blasts.map(({ tick }) => Math.round(tick / TICKS_PER_BEAT / 4)))];
         for (const [index, bar] of bars.entries())
             if (index > 0) expect(bar - (bars[index - 1] ?? 0)).toBeLessThanOrEqual(2);
+    });
+
+    it('has a grate in the floor wherever water comes up, and nowhere else', () => {
+        const { plan } = fountainCourt;
+        const row = plan.findIndex((line) => line.includes('*'));
+        const column = plan[row]?.indexOf('*') ?? 0;
+        // Cells are 2 m wide.
+        const grates = plan.flatMap((line, y) =>
+            [...line].flatMap((letter, x) =>
+                letter === 'R' || letter === 'S'
+                    ? [`${letter === 'R' ? 'round' : 'star'} ${(x - column) * 2} ${(y - row) * 2}`]
+                    : [],
+            ),
+        );
+        expect(grates.sort()).toEqual(FIELDS.map(({ kind, x, y }) => `${kind} ${x} ${y}`).sort());
     });
 
     it('leaves somewhere safe in every bar', () => {

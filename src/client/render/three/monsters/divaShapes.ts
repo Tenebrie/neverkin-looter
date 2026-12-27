@@ -114,20 +114,34 @@ function createDivaShapes() {
     const add = (bone: DivaBone, shape: THREE.BufferGeometry, by: Paint = plastic) =>
         body.push({ bone, shape: finishShape(shape, by) });
 
-    // What holds the gown together, dark behind its arms.
+    // What holds the gown together, dark behind its arms, on the pole of a stand that nobody was meant to see.
     add(
         'gown',
         createUpright(
             [
-                [-2.35, 0, 0.6, 0.6, 0.6],
+                [-1.55, 0, 0.5, 0.5, 0.5],
                 [-1.3, 0, 0.62, 0.62, 0.66],
                 [-0.4, 0, 0.4, 0.4, 0.46],
                 [0.02, 0, 0.24, 0.24, 0.29],
             ],
             10,
-            { start: 0, end: 0 },
+            { start: -0.3, end: 0 },
         ),
         () => paint.copy(WINE).multiplyScalar(0.45),
+    );
+    add(
+        'gown',
+        createUpright(
+            [
+                [-WAIST, 0, 0.75, 0.75, 0.75],
+                [-WAIST + 0.07, 0, 0.7, 0.7, 0.7],
+                [-WAIST + 0.12, 0, 0.08, 0.08, 0.08],
+                [-1.3, 0, 0.07, 0.07, 0.07],
+            ],
+            10,
+            { start: 0 },
+        ),
+        plain(JOINT, 0),
     );
     for (let index = 0; index < HEM_ARMS; index++)
         for (const shape of createGownArm(HEM_TOP - 0.13, 0.5, 0.13))

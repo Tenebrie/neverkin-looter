@@ -248,8 +248,8 @@ export const wetfield = {
         [{ kind: 'floorModel', role: 'melee' }],
     ],
     boss: 'fountainDiva',
-    // She would get faster than her song.
-    bossNever: ['frenzied'],
+    // She would get faster than her song, or lightning would strike off its beat.
+    bossNever: ['frenzied', 'stormbound'],
     victory: 'The show is over, and somebody claps',
     // Until she looks and sounds as she should.
     opens: 'whenAsked',

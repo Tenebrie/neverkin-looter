@@ -14,8 +14,8 @@ export const fountainDiva = defineActor<DivaMemory>({
     model: {
         name: 'fountainDiva',
         color: 0xff5cae,
-        height: 5,
-        light: { color: 0xff7dc0, intensity: 45, range: 14 },
+        height: 4.3,
+        light: { color: 0xff7dc0, intensity: 16, range: 14 },
     },
     team: 'monsters',
     unitSize: 1,

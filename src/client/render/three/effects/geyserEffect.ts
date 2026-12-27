@@ -10,7 +10,7 @@ const FASTEST = Math.sqrt(2 * GRAVITY * HEIGHT);
 /** For how long it shoots, in seconds. */
 const LASTS = 0.4;
 /** Drops a second, for a single one. */
-const FLOW = 210;
+const FLOW = 420;
 
 /** Water that shoots up out of the ground, lit from below, and rains down again. Many go off at once, so each is light. */
 export const createGeyser =
@@ -18,7 +18,7 @@ export const createGeyser =
     (effect, { share }) => {
         const { position, radius, theme } = effect;
         const { x, y } = position;
-        const light = Math.max(0.35, share);
+        const light = Math.max(0.5, share);
         stage.flash(effect, 60 * share, 0.45, 9, 1.2);
         stage.shake(effect, 0.16 * share);
         stage.burst('wisps', Math.ceil(16 * light), effect, {
@@ -43,12 +43,15 @@ export const createGeyser =
                     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
                     // Those in the middle go the highest.
                     const fast = FASTEST * (1.02 - (out / radius) * 0.9) * between(0.75, 1);
-                    stage.particles.emit('dew', {
+                    stage.particles.emit('sparks', {
                         position: [x + dx * out, 0.05, y + dz * out],
                         velocity: [dx * between(0.2, 1.5), fast, dz * between(0.2, 1.5)],
                         life: between(0.8, 1.35),
-                        size: between(0.05, 0.12),
-                        color: rgb(Math.random() < 0.35 ? theme.hot : theme.main, between(0.9, 2)),
+                        size: between(0.05, 0.11),
+                        color: rgb(
+                            Math.random() < 0.35 ? theme.hot : theme.main,
+                            between(1.2, 2.8),
+                        ),
                         gravity: GRAVITY,
                         stretch: 0.045,
                         drag: 0.15,
@@ -66,7 +69,7 @@ export const createGeyser =
                 const height = 0.2 + HEIGHT * part * Math.min(1, age * 5);
                 stage.glows.add(
                     [x, height, y, radius * size],
-                    rgb(theme.main, 0.75 * swell * light, 1),
+                    rgb(theme.main, 1.7 * swell * light, 1),
                 );
             }
         };

@@ -33,7 +33,7 @@ function roll(seed: number, stock: Partial<ShopStock> & Pick<ShopStock, 'count'>
     const content: Content = {
         ...{ room: { width: 10, height: 10 }, actors: {}, skills: {}, items },
         trade: {
-            worth: { common: 1, magic: 1, rare: 1, legendary: 1 },
+            worth: { base: 1, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
             shops: {
                 shop: {
                     name: 'Shop',

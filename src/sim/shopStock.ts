@@ -84,7 +84,7 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
         if (rarity === undefined) continue;
         const item = { id: world.nextId++, ...rollItem(content, kind, level, rarity, rng) };
         const spot = findRoom(content, 'shelf', shelf, item);
-        const price = getBuyingPrice(trade, stock, item);
+        const price = getBuyingPrice(content, stock, item);
         if (spot) shelf.push({ item, ...spot, price, from: 'shop' });
     }
     return shelf;
@@ -99,7 +99,7 @@ function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[]
     for (const kind of listBets(content, level)) {
         const item = { id: world.nextId++, kind, level };
         const spot = findRoom(content, 'shelf', shelf, item);
-        const price = getBuyingPrice(trade, bets, item);
+        const price = getBuyingPrice(content, bets, item);
         if (spot) shelf.push({ item, ...spot, price, from: 'bet' });
     }
     return shelf;

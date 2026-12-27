@@ -455,7 +455,7 @@ describe('restock', () => {
                 },
             },
         };
-        const worth = { common: 1, magic: 2, rare: 3, legendary: 4 };
+        const worth = { base: 1, affix: { worst: 2, average: 2, best: 2 }, unique: 0 };
         ({ game, client } = start(
             {},
             {

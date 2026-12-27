@@ -31,7 +31,7 @@ one. A big one is a unit of its own, and a swarm is a unit of, say, 8–12, roll
 - **Units of the same rank are worth the same:** the same expected loot and the same experience, and
   about the same danger. Each member carries its share, one divided by how many spawned.
 - **Chances are split by share,** so a swarm drops as much on average as one big monster.
-- **What a unit drops for sure** comes from its last member to die.
+- **What a unit drops for sure** comes from its last member to die, and so does all that a rare one drops.
 - **Magic and rare belong to the unit,** so a whole swarm can be rare: one name, the same modifiers on
   all, and the health that being rare adds is split by share.
 - Summoned monsters belong to no unit and give nothing.
@@ -65,9 +65,12 @@ numbers between are first guesses, all in `dropTable.ts`.
 
 - **Magic find** is a step up the rarities, which special monsters and chests have: half of each rarity moves to
   the next, up to rare. In rift 1 it only goes up to magic, so that the first rare is the boss's.
-- **Side rooms** each have a chest with three items at one step for every player in the rift.
-- **The boss** gives every player in the rift one item. It has a 30% chance to be a unique instead, with as many affixes.
-- **Mementos** are occasional in rift 1, where the boss has none, and drop as often as they used to from rift 7 on.
+- **Rares, chests and the boss have an amount of worth to drop** (the user, 2026-12-26), see `itemDesign.md`. It grows from 20 in rift 2 to 88 in
+  rift 10 for a rare, and from 27 to 194 for a chest, about what they dropped before.
+- **Side rooms** each have a chest with about three items at one step for every player in the rift.
+- **The boss** gives every player in the rift one item. It has a 30% chance to be a unique instead, with as many affixes. Mementos fill the
+  rest of its budget. An item with 3 or 5 affixes is worth less than others of its rarity, so it gives less in rifts 1, 4 and 5.
+- **Mementos** are occasional in rift 1, where the boss has none, and most common from rift 7 on. Valuable ones start later.
 - **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
 - **The gear chests in the town go away.** Everything worn comes from rifts.
 

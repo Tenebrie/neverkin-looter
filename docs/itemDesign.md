@@ -126,15 +126,19 @@ boss sometimes a unique.
   drops for sure, such as from the boss, named monsters and chests, is always something they can wear.
   What drops by chance is rolled once more if it isn't, at the same rarity: a quarter of all items fit
   only the other body, so that is one drop in sixteen, to give to a friend.
-- **How many, by unit** (see `progression.md`): an ordinary unit 18% for one item, a magic one 50%, a
-  rare one one for sure and 35% for a second. The members of a unit share the chance, and the last to
-  die drops what is sure.
+- **How many, by unit** (see `progression.md`): an ordinary unit 18% for one item, and a magic one 50%. The
+  members of a unit share the chance.
+- **Rares, chests and the boss have a budget** (the user, 2026-12-26), `LootRank.budget`: an amount of worth, see Scrap and
+  shops, by the level of the rift, which items and mementos fill. So the same chest has one good item and little else, or several
+  modest ones and a memento. Each thing is worth at most a quarter more than what is left, and of three that fit, the
+  best is taken. What can't be filled is lost. The last of a unit to die drops all of it.
+- **A rare always drops an item,** at least a magic one, and three things at most.
 - **Rarity** weighs common 80 and magic 20. A step up moves half of the common and magic weights up
   one rarity: magic and rare units and side room chests take one.
-- **Side room chests** give three items to every player in the rift. Whoever opens one opens it for
-  all.
-- **The boss** gives every player in the rift a rare and a legendary. The legendary has 3 prefixes and
-  3 suffixes, or with a 30% chance is a unique with 5 or 6 affixes.
+- **Side room chests** give every player in the rift about three items, and five things at most. Whoever opens one opens
+  it for all.
+- **The boss** gives every player in the rift one item, with 3 to 6 affixes by the level of the rift, or with a 30% chance a unique.
+  Only mementos fill the rest of its budget, so an item that rolled poorly comes with more or better ones.
 - **Item level** is the rift's `level`, within 1 to 10.
 - **Whose:** what chests and the boss give is for each player, and any other item for the next one in
   turn. It is reserved for 20 s, then free for all, see `decisions.md`.
@@ -156,9 +160,12 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 
 - **Scrap is the currency.** It belongs to the player, like the locker, and all of their characters spend it.
   For now it only comes from selling.
-- **Worth** goes by rarity and item level, along the curve of `progression.md`: 4 for a common item of level
-  1, 12 for a magic one, 40 for a rare and 120 for a legendary. A shop asks for 4 times that, and the curio
-  dealer for 8 times.
+- **Worth** (`itemWorth.ts`) goes by affixes and item level (the user, 2026-12-26), so that one can see why one rare costs more than
+  another. A common item of level 1 is worth 4, and each affix multiplies that: by 1.5 for the worst roll that the item's level
+  allows, by 2.25 for the best, and by about 1.76 on average. The tier counts first, and then the roll within it. The effect of a
+  unique adds 15. All of it grows along the curve of `progression.md`. What is sold, bought and dropped goes by this.
+- **A rare of level 1** is worth 17 to 53, mostly about 28, and a legendary 48 to 182. A shop asks for 4 times that, and the curio
+  dealer for 8 times. A bet costs the same whatever comes of it.
 - **Starting gear sells for nothing,** to be rid of it. It is what is common and has no item level.
 - **Every player has their own shelves,** which change when a boss dies: weapons at the parts dealer, clothes
   at the gardener, and a few rares and legendaries at the curio dealer. The bartender only buys, apart from what is there for testing, see Crafting. Items are of
@@ -210,8 +217,11 @@ feeling that there is always something to do and a safe way to improve.
   people once owned, so it gives them strange properties: common objects with uncommon ones, as in Control
   or The Lost Room. What a memento does is what the Bloom thinks the thing is for.
 - **They are used up on an item** with a right click on the memento and a left click on the item. They lie in
-  stacks, which sell whole, and drop from monsters and chests besides their other loot (`LootRank.mementos`). Later
+  stacks, which sell whole, and drop from monsters and chests with their other loot. Later
   they mostly come from salvaging. The bartender sells them only for testing.
+- **Each says what it is worth, and from which rift on it drops** (`MementoDef.dropsFrom`), so that nobody finds one long before it is of use:
+  a thread as soon as items of its colour drop by the way, the Elevator Button from rift 3, the Snow Globe from 4 and the Spirit
+  Level from 6.
 - **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
 - **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
   Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next

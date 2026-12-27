@@ -492,7 +492,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.
 - **Monsters come in units, and a unit is worth the same whatever its size.** `Actor.unit` says which
   one and how many there were, on the server only. Loot chances are split by share, and the last to
-  die drops what is sure. A flat amount that a buff adds, such as health, is a second buff with a
+  die drops what is sure, or all of a budget (`LootRank.budget`), as what is left of one can't be split. A flat amount that a buff adds, such as health, is a second buff with a
   stack for each point (`BuffDef.shared`), which members share: stacks are known to clients, so health
   bars are right without them hearing of units. What members do as they die is split too, and what a
   buff casts regularly comes from the leader only, who also carries the name.
@@ -627,6 +627,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A shelf has pages, which are worked out and never kept,** in `shelfPages.ts`: the shop's own goods are on
   one, and what the player sold on as many others as it takes, in the order it was sold. So nothing sold
   makes way before the shops restock, and shelves from before there were pages show right too.
+- **One function says what an item is worth,** `getItemWorth`. Prices and loot budgets both go by it, and nothing else looks at
+  rarities or affixes for that. Its numbers are content, in `tradeTable.ts`.
 - **Clients predict trades with the server's rules,** in `trading.ts`. What things are worth and which shops
   there are is content, in `tradeTable.ts`.
 - **Shopkeepers may take what is dropped in front of them,** which `stickyFingers.ts` decides as it is dropped, for

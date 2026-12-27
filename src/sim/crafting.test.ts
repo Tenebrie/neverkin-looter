@@ -19,7 +19,7 @@ import { createRng } from './rng.ts';
 
 const one = { shape: ['#'], icon: '' };
 const memento = (used: MementoDef): ItemDef => ({ ...one, name: 'It', wornOn: [], memento: used });
-const each = { stack: 5, worth: 1, drop: 1, sound: 'wind' } as const;
+const each = { stack: 5, worth: 1, drop: 1, dropsFrom: 1, sound: 'wind' } as const;
 const key = (weigh: (steps: number, size: number) => number): ItemDef =>
     memento({
         ...each,

@@ -1,16 +1,15 @@
 import type { Account } from './accounts.ts';
 import { getAccountInReach } from './accounts.ts';
 import type { Rarity } from './affixes.ts';
-import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
-import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory } from './inventory.ts';
 import type { BodyDef, Item, ItemDef } from './items.ts';
+import type { WorthTable } from './itemWorth.ts';
+import { getItemWorth } from './itemWorth.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
-import { getPowerFactor } from './powerCurve.ts';
 import { findSoldSpot } from './shelfPages.ts';
 import type { Actor, World } from './world.ts';
 
@@ -50,8 +49,8 @@ export type ShopDef = {
 
 /** What things are worth and who deals in them, in one table, so that it is easy to tune. */
 export interface TradeTable {
-    /** What every shop pays for an item of level 1, in scrap. */
-    worth: Readonly<Record<Rarity, number>>;
+    /** What every shop pays for an item, which is what it is worth. */
+    worth: WorthTable;
     shops: Readonly<Record<string, ShopDef>>;
     /** Without it, what shopkeepers wear changes nothing. */
     fashion?: Fashion;
@@ -74,35 +73,23 @@ export const staysOnShelf = ({ from }: Pick<ShelfItem, 'from'>): boolean =>
 /** What is on the shelf of each shop, by its key in `TradeTable.shops`. See `listShelfPages` for where. */
 export type Shelves = Readonly<Record<string, readonly ShelfItem[]>>;
 
+/** What prices go by. */
+type Priced = Parameters<typeof getItemWorth>[0];
+
 const toScrap = (worth: number) => Math.max(1, Math.round(worth));
 
-/**
- * What any shop pays for an item, which grows with its level like its affixes and
- * what can still be made of it. It takes a common one without
- * a level for nothing, as that is what players start with. Anything else without one dropped before items
- * had levels, and counts as level 1.
- */
-export function getSellingPrice(
-    { trade, items }: Pick<Content, 'trade' | 'items'>,
-    item: Item,
-): number {
-    if (!trade) return 0;
-    const rarity = getRarity(item);
-    const def = items?.[item.kind];
-    if (def?.memento) return def.memento.worth * getCount(item);
-    const isSpecial = rarity !== 'common' || (def !== undefined && isUnique(def));
-    if (item.level === undefined && !isSpecial) return 0;
-    return toScrap(trade.worth[rarity] * getPowerFactor(item.level ?? 1));
+/** What any shop pays for an item. Nothing for what is worth nothing, see `getItemWorth`. */
+export function getSellingPrice(content: Priced, item: Item): number {
+    const worth = getItemWorth(content, item);
+    return worth > 0 ? toScrap(worth) : 0;
 }
 
 /** What a shop asks for an item of its own. */
-export function getBuyingPrice(
-    { worth }: TradeTable,
+export const getBuyingPrice = (
+    content: Priced,
     { markup }: Pick<ShopStock, 'markup'>,
-    { level = 1, ...item }: Omit<Item, 'id'>,
-): number {
-    return toScrap(worth[getRarity(item)] * getPowerFactor(level) * markup);
-}
+    item: Item,
+): number => toScrap(getItemWorth(content, item) * markup);
 
 /** What a shop pays someone for something of theirs. */
 export interface Offer {
@@ -112,11 +99,7 @@ export interface Offer {
 }
 
 /** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
-export function getOffer(
-    content: Pick<Content, 'trade' | 'items'>,
-    { paid }: Pick<Account, 'paid'>,
-    item: Item,
-): Offer {
+export function getOffer(content: Priced, { paid }: Pick<Account, 'paid'>, item: Item): Offer {
     const [worth, refund] = [getSellingPrice(content, item), paid[item.id] ?? 0];
     return refund > worth ? { price: refund, isRefund: true } : { price: worth, isRefund: false };
 }

@@ -25,7 +25,7 @@ const affix = {
 } as const;
 const talk = { name: 'Someone', greeting: 'Yes?' };
 const tradeTable = {
-    worth: { common: 10, magic: 20, rare: 100, legendary: 300 },
+    worth: { base: 10, affix: { worst: 2, average: 3, best: 4 }, unique: 5 },
     shops: {
         hatter: {
             name: 'Hats',
@@ -113,17 +113,17 @@ const own = (scrap: number, ...hatter: ShelfItem[]): Account => ({
 const shop = 'hatter';
 
 describe('prices', () => {
-    it('go by rarity, and double every ten levels', () => {
+    it('go by affixes, and double every ten levels', () => {
         expect(getSellingPrice(content, make('cap', 1))).toBe(10);
-        expect(getSellingPrice(content, make('cap', 1, 2))).toBe(20);
-        expect(getSellingPrice(content, make('cap', 11, 2))).toBe(40);
-        expect(getSellingPrice(content, make('cap', 1, 5))).toBe(300);
+        expect(getSellingPrice(content, make('cap', 1, 2))).toBe(40);
+        expect(getSellingPrice(content, make('cap', 11, 2))).toBe(80);
+        expect(getSellingPrice(content, make('cap', 1, 5))).toBe(320);
         const { stock } = tradeTable.shops.hatter;
-        expect(getBuyingPrice(tradeTable, stock, make('cap', 11, 2))).toBe(120);
+        expect(getBuyingPrice(content, stock, make('cap', 11, 2))).toBe(240);
     });
 
     it('are whole, and at least 1 for what is worth something', () => {
-        const poor = { trade: { ...tradeTable, worth: { ...tradeTable.worth, common: 0.1 } } };
+        const poor = { trade: { ...tradeTable, worth: { ...tradeTable.worth, base: 0.1 } } };
         expect(getSellingPrice(poor, make('cap', 1))).toBe(1);
         expect(getSellingPrice(content, make('cap', 2))).toBe(11);
     });
@@ -428,7 +428,7 @@ describe('what a shop never runs out of', () => {
             key: {
                 ...{ name: 'Key', icon: '', wornOn: [], shape: ['#'] },
                 memento: {
-                    ...{ stack: 5, worth: 2, drop: 1, sound: 'wind', picks: 'item' },
+                    ...{ stack: 5, worth: 2, drop: 1, dropsFrom: 1, sound: 'wind', picks: 'item' },
                     plan: () => [],
                 },
             },

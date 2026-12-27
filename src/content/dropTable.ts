@@ -3,17 +3,47 @@ import type { LootTable } from '../sim/api.ts';
 /**
  * What units of monsters and chests in the rift drop, see `docs/progression.md`. Kinds drop by their own `drop`
  * weight. It grows with the level of the rift: from common and magic items to no common ones at all. Most
- * legendaries come from the boss, and all uniques.
+ * legendaries come from the boss, and all uniques. Budgets are about what ranks dropped when they went by counts.
  */
 export const dropTable = {
     ordinary: { chance: 0.18, mementos: { 1: 0.03, 4: 0.05, 7: 0.08 } },
     ranks: {
         elite: { chance: 0.5, steps: 1, mementos: { 1: 0.1, 4: 0.17, 7: 0.25 } },
-        titled: { sure: 1, chance: 0.35, steps: 1, mementos: { 1: 0.2, 4: 0.35, 7: 0.5 } },
-        sideChest: { sure: 3, steps: 1, mementos: { 1: 0.25, 4: 0.6, 7: 1 }, each: true },
+        titled: {
+            steps: 1,
+            budget: {
+                worth: {
+                    ...{ 1: 12, 2: 20, 3: 25, 4: 30, 5: 37, 6: 44, 7: 52, 8: 62, 9: 73, 10: 88 },
+                },
+                first: { atLeast: 'magic' },
+                most: { 1: 3 },
+                mementoShare: { 1: 0.27, 4: 0.33, 7: 0.42, 10: 0.38 },
+            },
+        },
+        sideChest: {
+            steps: 1,
+            budget: {
+                worth: {
+                    ...{ 1: 27, 2: 44, 3: 55, 4: 67, 5: 82 },
+                    ...{ 6: 98, 7: 121, 8: 142, 9: 167, 10: 194 },
+                },
+                first: { atLeast: 'common' },
+                most: { 1: 5 },
+                mementoShare: { 1: 0.1, 4: 0.22, 7: 0.33 },
+            },
+            each: true,
+        },
         boss: {
-            given: [{ affixes: { 1: 3, 2: 4, 4: 5, 6: 6 }, unique: 0.3 }],
-            mementos: { 2: 1, 5: 2 },
+            budget: {
+                // Nothing is left for mementos in rift 1. How well its item rolled decides how many there are later.
+                worth: {
+                    ...{ 2: 48, 3: 51, 4: 100, 5: 115 },
+                    ...{ 6: 176, 7: 188, 8: 201, 9: 215, 10: 230 },
+                },
+                first: { affixes: { 1: 3, 2: 4, 4: 5, 6: 6 }, unique: 0.3 },
+                most: { 1: 3, 5: 4 },
+                mementoShare: { 1: 1 },
+            },
             each: true,
         },
     },

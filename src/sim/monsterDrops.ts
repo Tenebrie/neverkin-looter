@@ -6,6 +6,7 @@ import { getActorDef, getActorDefOfKind, getOwnDef, isPlayer } from './content.t
 import { getRadius } from './actorStats.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
+import { getItemWorth, getLeastWorth } from './itemWorth.ts';
 import { fitsSlot, getDropWeight } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
 import type { Rift } from './rift.ts';
@@ -30,24 +31,52 @@ export interface GivenItem {
     unique?: number;
 }
 
-/** How much a unit of monsters drops, or a chest. */
-export interface LootRank {
+/** Drops so many things, whatever they are worth. */
+interface LootCounts {
     /** How many items it drops for sure. A unit's come from its last member to die. */
     sure?: number;
     /** More items that drop for sure. */
     given?: readonly GivenItem[];
     /** The chance of one more, from 0 to 1. The members of a unit share it. */
     chance?: number;
-    /** How many steps up the rarities of what it drops are, see `LootTable.step`. */
-    steps?: number;
     /**
      * How many mementos it drops on average at a level, besides the rest, such as 1.25 for one and a chance of
      * another. The members of a unit share it. None, if missing. Which kinds goes by `MementoDef.drop`.
      */
     mementos?: ByLevel;
+    budget?: never;
+}
+
+/** Drops things until they are worth so much together, see `getItemWorth`. A unit's come from its last member to die. */
+export interface LootBudget {
+    /**
+     * How much. Each thing has to fit into what is left of it, or to be worth only a little more, see `SLACK`.
+     * Once nothing is found that does, what is left is lost.
+     */
+    worth: ByLevel;
+    /**
+     * What it always drops, before anything else: an item of at least some rarity, which fits if any does, or
+     * one that is given even if it is worth more than all of the budget.
+     */
+    first: { atLeast: Rarity } | GivenItem;
+    /** How many things it drops at most. */
+    most: ByLevel;
+    /** How often what comes after the first is a memento, from 0 to 1. Which kinds goes by `MementoDef.drop`. */
+    mementoShare: ByLevel;
+}
+
+/** How much a unit of monsters drops, or a chest: by counts and chances, or by what it is worth. */
+export type LootRank = {
+    /** How many steps up the rarities of what it drops are, see `LootTable.stepShare`. */
+    steps?: number;
     /** Every player in the rift gets all of this. Otherwise they take turns. */
     each?: boolean;
-}
+} & (
+    LootCounts | ({ budget: LootBudget } & { [Key in Exclude<keyof LootCounts, 'budget'>]?: never })
+);
+
+type CountedRank = Extract<LootRank, LootCounts>;
+type BudgetRank = Extract<LootRank, { budget: LootBudget }>;
 
 /** What monsters in the rift drop, in one table, so that it is easy to tune. */
 export interface LootTable {
@@ -75,6 +104,13 @@ export interface RarityStage {
 
 /** Item levels go from 1 to this, see `AffixDef.tiers`. */
 export const HIGHEST_ITEM_LEVEL = 10;
+
+/** How much more than what is left of a budget something may be worth, as a share of that. */
+const SLACK = 0.25;
+/** Of so many that fit, it takes the one that is worth the most, so that it isn't all small change. */
+const CHOICES = 3;
+/** How often it rolls for something that fits into a budget. */
+const MOST_TRIES = 20;
 
 /** How far beyond the body of a monster its loot flies, at least, so that it is seen to. */
 const TOSS = 0.5;
@@ -134,6 +170,14 @@ export function getRarityWeights(
     return weights;
 }
 
+/** The first level at which any monster or chest drops a rarity by its weights, rather than as a `GivenItem`. */
+export const findFirstLevel = (table: LootTable, rarity: Rarity): number | undefined =>
+    Array.from({ length: HIGHEST_ITEM_LEVEL }, (_, index) => index + 1).find((level) =>
+        [table.ordinary, ...Object.values(table.ranks)].some(
+            ({ steps }) => getRarityWeights(table, level, steps)[rarity] > 0,
+        ),
+    );
+
 /** One of these, by chance. Undefined if none has any weight. */
 export function pickByWeight<T>(
     rng: Rng,
@@ -169,22 +213,23 @@ interface PlannedGear extends Pick<GivenItem, 'unique'> {
 /** Any item that is going to drop. */
 type PlannedItem = PlannedGear | 'memento';
 
+function planGiven({ affixes, unique = 0 }: GivenItem, level: number): PlannedGear {
+    const affixCount = getAtLevel(affixes, level);
+    return { rarity: getRarityFor(affixCount), affixCount, unique, isSure: true };
+}
+
 /** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
 function planGear(
     table: LootTable,
-    { sure = 0, given = [], chance = 0, steps = 0 }: LootRank,
+    { sure = 0, given = [], chance = 0, steps = 0 }: CountedRank,
     level: number,
     rng: Rng,
     { share, isLast }: UnitPart,
 ): PlannedGear[] {
     const weights = Object.entries(getRarityWeights(table, level, steps)) as [Rarity, number][];
     const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
-    const giveGear = ({ affixes, unique = 0 }: GivenItem): PlannedGear => {
-        const affixCount = getAtLevel(affixes, level);
-        return { rarity: getRarityFor(affixCount), affixCount, unique, isSure: true };
-    };
     return [
-        ...(isLast ? given.map(giveGear) : []),
+        ...(isLast ? given.map((one) => planGiven(one, level)) : []),
         ...Array.from({ length: isLast ? sure : 0 }, () => any(true)),
         ...(chance > 0 && getNextFloat(rng) < chance * share ? [any(false)] : []),
     ];
@@ -193,7 +238,7 @@ function planGear(
 /** The same with its mementos. */
 function planLoot(
     table: LootTable,
-    rank: LootRank,
+    rank: CountedRank,
     level: number,
     rng: Rng,
     part: UnitPart,
@@ -230,7 +275,7 @@ function rollPlanned(
 ): Omit<Item, 'id'>[] {
     if (planned === 'memento') {
         const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { memento }]) =>
-            memento ? [[kind, memento.drop] as const] : [],
+            memento && level >= memento.dropsFrom ? [[kind, memento.drop] as const] : [],
         );
         const kind = pickByWeight(rng, kinds);
         return kind === undefined ? [] : [{ kind }];
@@ -262,6 +307,98 @@ function rollPlanned(
     ];
 }
 
+/** Whom something is for, which decides what it can be. */
+interface Receiver {
+    /** With what is only for their class, see `openFor`. */
+    content: Content;
+    canWear: CanWear;
+}
+
+/** Whom the next thing is for, by how many there are before it. */
+type GetReceiver = (index: number) => Receiver;
+
+/** Rolls things until a budget is spent, see `LootBudget`. */
+function fillBudget(
+    table: LootTable,
+    { budget, steps = 0, each = false }: BudgetRank,
+    level: number,
+    rng: Rng,
+    getReceiver: GetReceiver,
+): Omit<Item, 'id'>[] {
+    const { worth, first, most, mementoShare } = budget;
+    const weights = getRarityWeights(table, level, steps);
+    const items: Omit<Item, 'id'>[] = [];
+    let left = getAtLevel(worth, level);
+    const roll = (planned: PlannedItem) => {
+        const { content, canWear } = getReceiver(items.length);
+        if (!content.trade) throw new Error('A loot budget needs to know what items are worth');
+        const [item] = rollPlanned(content, planned, level, rng, canWear);
+        return item && { item, worth: getItemWorth(content, item) };
+    };
+    type Rolled = ReturnType<typeof roll>;
+    const fits = ({ worth }: { worth: number }) => worth <= left * (1 + SLACK);
+    /** The most valuable of so many that fit, or else the one that is worth the least. */
+    const rollFitting = (plan: () => PlannedItem | undefined, choices: number): Rolled => {
+        const fitting: NonNullable<Rolled>[] = [];
+        let least: Rolled;
+        for (let tries = 0; tries < MOST_TRIES && fitting.length < choices; tries++) {
+            const planned = plan();
+            const one = planned && roll(planned);
+            if (!one) break;
+            if (fits(one)) fitting.push(one);
+            else if (one.worth < (least?.worth ?? Infinity)) least = one;
+        }
+        return fitting.sort((a, b) => b.worth - a.worth)[0] ?? least;
+    };
+    /** Only of rarities that can fit, or most tries would be wasted on others. */
+    const pickRarity = (atLeast: Rarity): Rarity | undefined => {
+        const { trade } = getReceiver(items.length).content;
+        const fitting = ORDER.slice(ORDER.indexOf(atLeast)).filter(
+            (rarity) => !trade || fits({ worth: getLeastWorth(trade.worth, rarity, level) }),
+        );
+        return pickByWeight(
+            rng,
+            fitting.map((rarity) => [rarity, weights[rarity]]),
+        );
+    };
+    const rollFirst = (atLeast: Rarity) =>
+        rollFitting(() => ({ rarity: pickRarity(atLeast) ?? atLeast, isSure: true }), CHOICES);
+    const rollNext = () =>
+        rollFitting(() => {
+            const rarity = pickRarity('common');
+            // What everyone gets is theirs alone, so all of it is something that they can wear.
+            return rarity && { rarity, isSure: each };
+        }, CHOICES);
+    let next = 'atLeast' in first ? rollFirst(first.atLeast) : roll(planGiven(first, level));
+    while (next) {
+        items.push(next.item);
+        left -= next.worth;
+        if (items.length >= getAtLevel(most, level)) break;
+        const isMemento = getNextFloat(rng) < getAtLevel(mementoShare, level);
+        next = isMemento ? rollFitting(() => 'memento', 1) : rollNext();
+        if (next && !fits(next)) break;
+    }
+    return items;
+}
+
+/** Rolls everything that a member of a unit of a rank drops, or a unit of one. */
+function rollRank(
+    table: LootTable,
+    rank: LootRank,
+    level: number,
+    rng: Rng,
+    part: UnitPart,
+    getReceiver: GetReceiver,
+): Omit<Item, 'id'>[] {
+    if (rank.budget) return part.isLast ? fillBudget(table, rank, level, rng, getReceiver) : [];
+    const items: Omit<Item, 'id'>[] = [];
+    for (const planned of planLoot(table, rank, level, rng, part)) {
+        const { content, canWear } = getReceiver(items.length);
+        items.push(...rollPlanned(content, planned, level, rng, canWear));
+    }
+    return items;
+}
+
 /**
  * Rolls what a member of a unit of a rank drops, or a unit of one: how many, of which kinds and
  * rarities, and their affixes. Units of any size drop the same on average. `canWear` is about whom it
@@ -276,9 +413,7 @@ export function rollLoot(
     part: UnitPart = WHOLE,
     canWear: CanWear = () => true,
 ): Omit<Item, 'id'>[] {
-    return planLoot(table, rank, level, rng, part).flatMap((planned) =>
-        rollPlanned(content, planned, level, rng, canWear),
-    );
+    return rollRank(table, rank, level, rng, part, () => ({ content, canWear }));
 }
 
 /**
@@ -359,20 +494,16 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         const players = world.actors.filter((actor) => isPlayer(content, actor));
         const inside = players.filter((player) => isInside(rift.dungeon, player.position));
         const findOwner = (id: number | undefined) => players.find((player) => player.id === id);
-        const canWearOf = (owner: Actor | undefined): CanWear => {
+        const getReceiverFor = (id: number | undefined): Receiver => {
+            const owner = findOwner(id);
             // For whoever comes by.
-            return owner ? (def) => canEverWear(content, owner, def) : () => true;
+            if (!owner) return { content, canWear: () => true };
+            return {
+                content: openFor(content, owner.kind),
+                canWear: (def) => canEverWear(content, owner, def),
+            };
         };
-        const plan = () => planLoot(table, rank, level, rng, part);
-        const land = (planned: readonly { one: PlannedItem; owner: number | undefined }[]) => {
-            const items = planned.flatMap(({ owner, one }) => {
-                const player = findOwner(owner);
-                const opened = player ? openFor(content, player.kind) : content;
-                return rollPlanned(opened, one, level, rng, canWearOf(player)).map((item) => ({
-                    item,
-                    owner,
-                }));
-            });
+        const land = (items: readonly { item: Omit<Item, 'id'>; owner: number | undefined }[]) => {
             if (items.length === 0) return;
             loot.drop(
                 items.map(({ item }) => item),
@@ -382,20 +513,30 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             );
         };
         if (rank.each) {
-            land(inside.flatMap(({ id }) => plan().map((one) => ({ one, owner: id }))));
+            land(
+                inside.flatMap(({ id }) => {
+                    const receiver = getReceiverFor(id);
+                    const items = rollRank(table, rank, level, rng, part, () => receiver);
+                    return items.map((item) => ({ item, owner: id }));
+                }),
+            );
             return;
         }
+        const goRound = (count: number) =>
+            takeTurns(
+                world.lootTurns ?? [],
+                players.map(({ id }) => id),
+                inside.map(({ id }) => id),
+                count,
+            );
         // Whom it is for comes first, because what it is depends on what they can wear.
-        const planned = plan();
-        if (planned.length === 0) return;
-        const { owners, turns } = takeTurns(
-            world.lootTurns ?? [],
-            players.map(({ id }) => id),
-            inside.map(({ id }) => id),
-            planned.length,
+        const items = rollRank(table, rank, level, rng, part, (index) =>
+            getReceiverFor(goRound(index + 1).owners[index]),
         );
+        if (items.length === 0) return;
+        const { owners, turns } = goRound(items.length);
         world.lootTurns = turns;
-        land(planned.map((one, index) => ({ one, owner: owners[index] })));
+        land(items.map((item, index) => ({ item, owner: owners[index] })));
     };
 
     return {

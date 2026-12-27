@@ -8,8 +8,10 @@ import { spawnEntity } from './entities.ts';
 import type { Item, ItemDef } from './items.ts';
 import type { ItemDrop } from './loot.ts';
 import { canPickUp } from './loot.ts';
-import type { LootTable } from './monsterDrops.ts';
+import type { LootBudget, LootTable } from './monsterDrops.ts';
+import { getItemWorth } from './itemWorth.ts';
 import {
+    findFirstLevel,
     getItemLevel,
     getLootRank,
     getRarityWeights,
@@ -382,6 +384,114 @@ describe('what a monster drops', () => {
     });
 });
 
+/** Common ones are worth 10, and every affix doubles that at least. */
+const trade: Content['trade'] = {
+    worth: { base: 10, affix: { worst: 2, average: 2.5, best: 3 }, unique: 0 },
+    shops: {},
+};
+const memento = (worth: number, dropsFrom = 1): ItemDef => ({
+    ...item('Token', { wornOn: [] }),
+    memento: { worth, dropsFrom, stack: 5, drop: 1, sound: 'gain', picks: 'item', plan: () => [] },
+});
+const valued: Content = {
+    ...content,
+    trade,
+    items: { ...content.items, token: memento(5), jewel: memento(200), seal: memento(5, 3) },
+};
+const budget: LootBudget = {
+    worth: { 1: 100, 5: 300 },
+    first: { atLeast: 'common' },
+    most: { 1: 4 },
+    mementoShare: { 1: 0.5 },
+};
+const MEMENTOS = ['token', 'jewel', 'seal'];
+
+describe('what drops by a budget', () => {
+    const rollEach = (changes: Partial<LootBudget> = {}, level = 1, times = 1000) => {
+        const rng = createRng(4);
+        const rank = { budget: { ...budget, ...changes } };
+        return Array.from({ length: times }, () => rollLoot(valued, table, rank, level, rng));
+    };
+    const sum = (items: readonly Omit<Item, 'id'>[]) =>
+        items.reduce((total, one) => total + getItemWorth(valued, one), 0);
+
+    it('is worth a quarter more than it at most, and as many things as it says', () => {
+        for (const [level, most] of [
+            [1, 100],
+            [5, 300],
+        ] as const) {
+            const drops = rollEach({}, level);
+            expect(Math.max(...drops.map(sum))).toBeLessThanOrEqual(most * 1.25);
+            const counts = new Set(drops.map(({ length }) => length));
+            expect([...counts].sort()).toEqual([1, 2, 3, 4]);
+        }
+    });
+
+    it('starts with an item of some rarity at least, even where it fits nothing', () => {
+        const rarities = (changes: Partial<LootBudget>) =>
+            new Set(rollEach(changes).map(([first]) => first && getRarity(first)));
+        expect(rarities({})).toContain('common');
+        expect(rarities({ first: { atLeast: 'magic' } })).not.toContain('common');
+        const poor = rollEach({ worth: { 1: 1 }, first: { atLeast: 'rare' } });
+        for (const items of poor) expect(items.map(getRarity)).toEqual(['rare']);
+    });
+
+    it('gives what is given first, whatever it is worth, and mementos if any of it is left', () => {
+        const given = { first: { affixes: { 1: 3 } }, mementoShare: { 1: 1 } };
+        for (const [first, ...rest] of rollEach({ ...given, worth: { 1: 1 } })) {
+            expect(first?.affixes).toHaveLength(3);
+            expect(rest).toEqual([]);
+        }
+        const rest = rollEach({ ...given, worth: { 1: 200 } }).flatMap(([, ...others]) => others);
+        expect(rest.length).toBeGreaterThan(0);
+        // The jewel never fits, and the seal comes later.
+        expect(new Set(rest.map(({ kind }) => kind))).toEqual(new Set(['token']));
+    });
+
+    it('has mementos from the level that they say', () => {
+        const kindsAt = (level: number) =>
+            new Set(
+                rollEach({}, level)
+                    .flat()
+                    .map(({ kind }) => kind)
+                    .filter((kind) => MEMENTOS.includes(kind)),
+            );
+        expect(kindsAt(2)).toEqual(new Set(['token']));
+        expect(kindsAt(3)).toEqual(new Set(['token', 'seal']));
+        expect(kindsAt(5)).toEqual(new Set(MEMENTOS));
+    });
+
+    it('comes from the last of a unit', () => {
+        const roll = (isLast: boolean) =>
+            rollLoot(valued, table, { budget }, 1, createRng(1), { share: 0.2, isLast });
+        expect(roll(false)).toEqual([]);
+        expect(roll(true)).not.toEqual([]);
+    });
+
+    it('needs to know what things are worth', () => {
+        expect(() => rollLoot(content, table, { budget }, 1, createRng(1))).toThrow('worth');
+    });
+});
+
+it('knows from which level on a rarity drops by the way', () => {
+    const only = (weights: Partial<Record<Rarity, number>>) => ({
+        ...{ common: 0, magic: 0, rare: 0, legendary: 0 },
+        ...weights,
+    });
+    const growing: LootTable = {
+        ...table,
+        rarities: [
+            { level: 1, weights: only({ common: 1 }), stepsUpTo: 'magic' },
+            { level: 4, weights: only({ common: 1, magic: 1 }), stepsUpTo: 'rare' },
+        ],
+    };
+    const levels = (['common', 'magic', 'rare', 'legendary'] as const).map((rarity) =>
+        findFirstLevel(growing, rarity),
+    );
+    // Magic and rare ones come from steps up.
+    expect(levels).toEqual([1, 1, 4, undefined]);
+});
+
 describe('whom drops are for', () => {
     it('goes round the players, whoever killed', () => {
         let turns: number[] = [];
@@ -404,9 +514,14 @@ describe('whom drops are for', () => {
 });
 
 describe('drops in play', () => {
-    function setup(players = 1, loot: LootTable = forced, items = content.items ?? {}) {
+    function setup(
+        players = 1,
+        loot: LootTable = forced,
+        items = content.items ?? {},
+        trade?: Content['trade'],
+    ) {
         const world = createWorld(3);
-        const played = { ...content, loot, items };
+        const played = { ...content, loot, items, ...(trade && { trade }) };
         populateRoom(world, played);
         const simulation = createSimulation(played, world, strictHost);
         const heroes = Array.from({ length: players }, (_, index) =>
@@ -522,6 +637,30 @@ describe('drops in play', () => {
         expect(kindsOf(first)).toHaveLength(4);
         expect(kindsOf(first)).not.toContain('socks');
         expect(kindsOf(second)).toEqual(['socks', 'socks', 'socks', 'socks']);
+    });
+
+    it('goes round the players with all that a budget gives, each of whom can wear the first', async () => {
+        const rank = { budget: { ...budget, mementoShare: {} } };
+        const { world, heroes, openRift, kill } = setup(
+            2,
+            { ...table, ordinary: rank },
+            { ...content.items, socks: item('Socks', { wornOn: 'feet', drop: 1 }) },
+            trade,
+        );
+        const [first, second] = heroes as [Actor, Actor];
+        second.kind = 'footed';
+        const entrance = openRift();
+        second.position = { x: entrance.x, y: entrance.y + 4 };
+        for (let index = 0; index < 12; index++) {
+            const before = world.drops.length;
+            const [next] = world.lootTurns ?? [first.id];
+            await kill(first, 'mob', entrance);
+            const dropped = world.drops.slice(before);
+            const owners = dropped.map(({ owner }) => owner);
+            const other = next === first.id ? second.id : first.id;
+            expect(owners).toEqual(owners.map((_, nth) => (nth % 2 === 0 ? next : other)));
+            expect(dropped[0]?.item.kind === 'socks').toBe(next === second.id);
+        }
     });
 
     it('opens a chest once, for each player in the rift', async () => {

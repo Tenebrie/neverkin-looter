@@ -47,10 +47,12 @@ export interface Possibility {
 export type MementoDef = {
     /** How many lie on top of each other at most. */
     stack: number;
-    /** What a shop pays for one, in scrap. */
+    /** What one is worth in scrap, at any level, see `getItemWorth`. */
     worth: number;
-    /** How often it drops, as a weight next to other mementos, see `LootRank.mementos`. */
+    /** How often it drops, as a weight next to other mementos, see `LootRank`. */
     drop: number;
+    /** The level of the rift from which on it drops, so that nobody finds it long before it is of use. */
+    dropsFrom: number;
     sound: 'wind' | 'gain' | 'shake';
 } & (
     | {

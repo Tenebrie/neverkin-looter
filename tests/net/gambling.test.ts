@@ -55,7 +55,7 @@ const content: Content = {
         },
     },
     trade: {
-        worth: { common: 10, magic: 20, rare: 30, legendary: 40 },
+        worth: { base: 10, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
         shops: { [shop]: { name: 'Bets', bets } },
     },
 };
@@ -65,7 +65,10 @@ function start(unique = 0) {
         ...content.trade,
         shops: { [shop]: { name: 'Bets', bets: { ...bets, unique } } },
     };
-    const trade = { worth: { common: 10, magic: 20, rare: 30, legendary: 40 }, ...table };
+    const trade = {
+        worth: { base: 10, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
+        ...table,
+    };
     const game = createGame({ ...content, trade }, undefined, () => 5, strictHost);
     const wren = play(game, 'me');
     wren.getActor().inventory = { worn: {}, bag: [] };

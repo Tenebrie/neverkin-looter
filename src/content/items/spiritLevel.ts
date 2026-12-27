@@ -27,5 +27,5 @@ export const spiritLevel = defineMemento(
             size: 512,
         },
     },
-    { picks: 'affix', drop: 1, sound: 'gain', plan },
+    { picks: 'affix', worth: 60, drop: 1, dropsFrom: 6, sound: 'gain', plan },
 );

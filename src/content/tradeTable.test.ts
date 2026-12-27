@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
-import { isUnique } from '../sim/affixes.ts';
+import { isUnique, listTiers, rollItem } from '../sim/affixes.ts';
+import type { AffixDef } from '../sim/affixes.ts';
 import { listBets, rollBet } from '../sim/gambling.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getDropWeight, getItemDef } from '../sim/items.ts';
+import { getItemWorth } from '../sim/itemWorth.ts';
+import { createRng } from '../sim/rng.ts';
 import { getWornItems } from '../sim/inventory.ts';
 import { getStyle, isLoved, pickClothes } from '../sim/merchantClothes.ts';
 import { rollShelves } from '../sim/shopStock.ts';
@@ -33,7 +36,7 @@ it.each(shops)('asks clearly more than it pays at %s', (_, shop) => {
             const affixes = Array.from({ length: rarity }, () => ({ id: 'any', value: 1 }));
             const item = { id: 1, kind: 'pointedHat', level, affixes };
             if (deal)
-                expect(getBuyingPrice(trade, deal, item)).toBeGreaterThanOrEqual(
+                expect(getBuyingPrice(content, deal, item)).toBeGreaterThanOrEqual(
                     2 * getSellingPrice(content, item),
                 );
         }
@@ -151,8 +154,8 @@ it('keeps more scrap than it gives back, over many bets', () => {
     if (on === undefined) throw new Error('Nothing to bet on');
     let [paid, got] = [0, 0];
     for (let time = 0; time < 2000; time++) {
-        const bet = { kind: on, level: 5 };
-        paid += getBuyingPrice(trade, bets, bet);
+        const bet = { id: 1, kind: on, level: 5 };
+        paid += getBuyingPrice(content, bets, bet);
         got += getSellingPrice(content, { id: 1, ...rollBet(content, world.rng, bets, bet) });
     }
     expect(got).toBeLessThan(paid / 3);
@@ -187,3 +190,47 @@ it.each(Object.keys(content.trade.shops))(
         expect(missing).toEqual([]);
     },
 );
+
+const affixes: [string, AffixDef][] = Object.entries(content.affixes);
+
+it.each(RIFT_LEVELS)(
+    'makes an item of level %i worth more with every affix, and with every better roll of it',
+    (level) => {
+        const worthWith = (...rolled: { id: string; value: number }[]) =>
+            getItemWorth(content, { kind: 'softBoots', level, affixes: rolled });
+        const other = { id: 'any', value: 1 };
+        for (const [id, def] of affixes) {
+            const values = listTiers(def, level)
+                .toReversed()
+                .flatMap(({ min, max }) =>
+                    Array.from({ length: max - min + 1 }, (_, index) => min + index),
+                );
+            for (const before of [[], [other], [other, other, other]]) {
+                let last = worthWith(...before);
+                for (const value of values) {
+                    const worth = worthWith(...before, { id, value });
+                    expect(worth, `${id} ${value}`).toBeGreaterThan(last);
+                    last = worth;
+                }
+            }
+        }
+    },
+);
+
+it('has affixes that really roll multiply worth by about the average', () => {
+    const { average } = trade.worth.affix;
+    const rng = createRng(1);
+    const worn = defs.filter(([, def]) => !isUnique(def) && !def.memento);
+    let [sum, count] = [0, 0];
+    for (const level of RIFT_LEVELS)
+        for (const [kind, def] of worn) {
+            if (getDropWeight(def, level) === 0) continue;
+            const { affixes: rolled = [] } = rollItem(content, kind, level, 'legendary', rng);
+            const common = getItemWorth(content, { kind, level });
+            for (const one of rolled) {
+                sum += getItemWorth(content, { kind, level, affixes: [one] }) / common;
+                count++;
+            }
+        }
+    expect(Math.abs(sum / count - average)).toBeLessThan(0.04);
+});

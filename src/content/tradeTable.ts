@@ -13,10 +13,10 @@ const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGlov
 /**
  * What items are worth in scrap, and who deals in them, a first guess to tune in play. What a rift drops for
  * one player sells for a few hundred. Worth grows with item level along the curve of
- * `docs/progression.md`, and a shop asks for that many times its `markup`.
+ * `docs/progression.md`, see `getItemWorth`, and a shop asks for that many times its `markup`.
  */
 export const tradeTable = {
-    worth: { common: 4, magic: 12, rare: 40, legendary: 120 },
+    worth: { base: 4, affix: { worst: 1.5, average: 1.76, best: 2.25 }, unique: 15 },
     shops: {
         partsDealer: {
             name: 'Salvaged parts',

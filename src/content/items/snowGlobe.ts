@@ -14,5 +14,5 @@ export const snowGlobe = defineMemento(
             size: 512,
         },
     },
-    { picks: 'affix', drop: 1, sound: 'shake', plan: listReplacements },
+    { picks: 'affix', worth: 40, drop: 1, dropsFrom: 4, sound: 'shake', plan: listReplacements },
 );

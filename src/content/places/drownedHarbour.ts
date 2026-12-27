@@ -44,7 +44,7 @@ export const harbourProps = {
     cornerAnchor: corner('cornerAnchor'),
     cornerBoat: corner('cornerBoat'),
     /** Fills a square of 4 m in a room. */
-    wreckedBoat: { model: { ...kit('cornerBoat'), scale: 1.8 } },
+    wreckedBoat: { solid: { width: 1.9, depth: 1.3 }, model: { ...kit('cornerBoat'), scale: 1.8 } },
 } satisfies Record<string, PropDef>;
 
 const tileset = {

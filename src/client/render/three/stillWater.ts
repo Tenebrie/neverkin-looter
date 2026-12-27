@@ -18,7 +18,7 @@ import {
 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
-import { isWater } from '../dungeonCells.ts';
+import { isWall, isWater } from '../dungeonCells.ts';
 import type { WaterDef } from '../../../sim/tileset.ts';
 import { ramp } from './colorRamp.ts';
 import { createGlassMaterial, GLASS_ORDER } from './glass.ts';
@@ -40,6 +40,11 @@ const STRETCH = 1.5;
 
 /** How many cells away from water things are still mirrored. */
 const NEAR = 2;
+
+/** How high the rock is that hides what is mirrored, a little below the floor. */
+const ROCK_LEVEL = -0.05;
+/** How many cells of rock are around a dungeon. */
+const AROUND = 8;
 
 /** How much of the scum one sees where no lamp shines. */
 const SCUM_GLOW = 0.1;
@@ -103,6 +108,30 @@ function buildSurface(dungeon: Pick<Dungeon, 'rows' | 'cell'>): THREE.BufferGeom
         }
     if (tiles.length === 0) return undefined;
     return mergeGeometries(tiles);
+}
+
+/**
+ * The rock around all cells, as dark as the nothing behind walls, right below the floor. What is mirrored lies deeper, and
+ * would otherwise be seen wherever nothing else is drawn. `AROUND` cells further than the dungeon, as one looks at it from aslant.
+ */
+function buildRock({ rows, cell }: Pick<Dungeon, 'rows' | 'cell'>): THREE.BufferGeometry {
+    const width = Math.max(0, ...rows.map((line) => line.length));
+    const strips: THREE.BufferGeometry[] = [];
+    for (let row = -AROUND; row < rows.length + AROUND; row++) {
+        let start: number | undefined;
+        for (let column = -AROUND; column <= width + AROUND; column++) {
+            const isRock = column < width + AROUND && isWall(rows[row]?.[column]);
+            if (isRock) start ??= column;
+            if (isRock || start === undefined) continue;
+            strips.push(
+                new THREE.PlaneGeometry((column - start) * cell, cell)
+                    .rotateX(-Math.PI / 2)
+                    .translate(((start + column) / 2) * cell, ROCK_LEVEL, (row + 0.5) * cell),
+            );
+            start = undefined;
+        }
+    }
+    return mergeGeometries(strips);
 }
 
 /** One pane of glass on every edge that these pieces run along. */
@@ -194,6 +223,7 @@ function createWaterMaterial(light: LightMap, { color, scum }: WaterDef) {
 export function createWaterBuilder(light: LightMap, water: WaterDef) {
     const surfaceMaterial = createWaterMaterial(light, water);
     const glassMaterial = createGlassMaterial(light);
+    const rockMaterial = new THREE.MeshBasicNodeMaterial({ color: 0x000000 });
     /** Everything of it but what is mirrored. Nothing where there is no water. */
     return (
         dungeon: Pick<Dungeon, 'rows' | 'cell'>,
@@ -205,7 +235,7 @@ export function createWaterBuilder(light: LightMap, water: WaterDef) {
         if (surface) {
             const mesh = new THREE.Mesh(surface, surfaceMaterial);
             mesh.renderOrder = FIRST;
-            meshes.push(mesh);
+            meshes.push(mesh, new THREE.Mesh(buildRock(dungeon), rockMaterial));
         }
         if (panes) {
             const mesh = new THREE.Mesh(panes, glassMaterial);

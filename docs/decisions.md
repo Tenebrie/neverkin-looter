@@ -75,6 +75,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of it. Whatever is low can be leapt over, however wide: whoever would come down on it lands before or behind it. Only `isTall` stops a
   leap, and walls and water. It is for what is taller than a person, 2 m, and `lowThings.test.ts` measures the models of all props to
   check that. As it stops attacks as well, something tall needs its `solid`, also where a room's plan keeps people out already.
+- **What stands on cells of a room is in the way as its `solid` says,** and with whole cells without one. `propFootprints.test.ts`
+  compares that with the outlines of all models, as they are turned in every room.
 - **Speeding up and braking are two numbers,** as turning should stay crisp while setting off is soft. Bodies
   have their own, and `game acceleration` and `game braking` try others. They belong to the world rather than to
   `tune`, because the server and the prediction of every client have to move players the same way.
@@ -183,8 +185,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   of its own. Doors on one side start a multiple of 4 cells apart, so that two doors of one room can meet two of another:
   then both open, as two passages side by side. A door may be marked for the main path or for side paths only.
 - **The walk always knows a way to finish.** `roomWalk.ts` chooses rooms and places together, and only takes a room if the
-  rest is sure to fit: on to the right, where nothing is yet, through a room that also has space for a side room. So nothing is
-  ever tried again. It needs one room like that in every place, which `listMissingRooms` checks, and all others can have any doors.
+  rest is sure to fit: on to the right, where nothing is yet, through a room that also has space for a side room. So it
+  never gets stuck. It needs one room like that in every place, which `listMissingRooms` checks, and all others can have any doors.
   Side rooms go to free doors, more likely to those of rooms that have many, and enough places for them are kept free on the way.
 - **Rooms never overlap, nor do passages.** In `roomSpacing.ts` columns and rows are as wide as their rooms need, and rooms move
   only within theirs, towards their neighbours. Passages bend in the gaps between, which grow where several bend beside
@@ -192,6 +194,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Then rooms are pulled together,** in `roomPulling.ts`, as those lanes leave long ways beside a room of several places. All
   that is behind a long passage slides towards the rest as one, until the passage is of a usual length or something is in the way.
   Shorter passages stay as they are, for their bends keep one from seeing through a row of rooms.
+- **No passage is long,** see `LONGEST_PASSAGE` in `dungeon.ts`. Where one still is after that, all rooms are chosen anew, up to 12
+  times, which about every fifth layout needs and takes a millisecond. Which rooms come up stays about the same.
 - **Loops skip fights, but never the boss.** Up to two passages without lamps join rooms that are 2 to 4 apart, where
   there is a short way. They count as main path, so doors for side paths never become one.
 - **Layout, monsters and decoration have random numbers of their own.** Who lives in a rift is rolled before where, so
@@ -715,6 +719,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   merges them area by area over several frames.
 - **Still water shows a second copy of what is around it, upside down,** see `stillWater.ts`, rather than drawing everything again for a
   reflection. It is merged with the walls and only made close to water, so it costs one mesh for each area.
+  Black rock right below the floor keeps it out of sight wherever there is no water.
 - **Glass is merged by area too,** in `glass.ts`: panes only add light, so they need no order among themselves. A kit marks them with `glass`.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.

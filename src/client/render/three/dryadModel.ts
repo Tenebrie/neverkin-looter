@@ -314,6 +314,7 @@ export const createDryadOf =
             reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
             mostTurns: 1,
             legs: 4,
+            isLeftBusy: hasCards,
             getTip: (now) => getRearing(now) * 0.6 + getKneeling(now) * BACK_UP + swayed,
             createSpear: () => {
                 const { body: shape } = createSpear({ name: 'spear', color: model.color });

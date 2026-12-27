@@ -147,6 +147,23 @@ function leaveRectangle(
     return ways.find(isDry) ?? ways[0];
 }
 
+/** What of these things can't be walked through. */
+const solidsOf = (
+    defs: Readonly<Record<string, EntityDef | PropDef>> = {},
+    things: readonly Prop[] = [],
+): Solid[] =>
+    things.flatMap((thing): Solid[] => {
+        const { position } = thing;
+        const def = defs[thing.kind];
+        if (def?.solid === undefined) return [];
+        const scale = getScale(def, thing);
+        const { isTall } = def;
+        if (typeof def.solid === 'number') return [{ position, radius: def.solid * scale, isTall }];
+        const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
+        const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
+        return [{ position, radius: Math.hypot(width, depth) / 2, outline, isTall }];
+    });
+
 /** What decides where one can walk. */
 type Place = Pick<World, 'plainEntities' | 'handling'> & {
     rift: Pick<Rift, 'dungeon' | 'props'> | null;
@@ -156,29 +173,13 @@ type Place = Pick<World, 'plainEntities' | 'handling'> & {
 export function createGround(
     content: Content,
     { rift, plainEntities, handling }: Place,
-    maze = rift ? createMaze(rift.dungeon) : undefined,
+    maze = rift ? createMaze(content, rift) : undefined,
 ): Ground {
     const dungeon = rift?.dungeon;
     const touched = plainEntities.flatMap(({ kind, position }) => {
         const { touch, reach } = content.entities?.[kind] ?? {};
         return typeof touch === 'function' && reach !== undefined ? [{ position, reach }] : [];
     });
-    const solidsOf = (
-        defs: Readonly<Record<string, EntityDef | PropDef>> = {},
-        things: readonly Prop[] = [],
-    ): Solid[] =>
-        things.flatMap((thing): Solid[] => {
-            const { position } = thing;
-            const def = defs[thing.kind];
-            if (def?.solid === undefined) return [];
-            const scale = getScale(def, thing);
-            const { isTall } = def;
-            if (typeof def.solid === 'number')
-                return [{ position, radius: def.solid * scale, isTall }];
-            const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
-            const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
-            return [{ position, radius: Math.hypot(width, depth) / 2, outline, isTall }];
-        });
     const { room } = content;
     const decks = room.decks && decksOf(room.decks);
     const fixedActors = (room.actors ?? []).flatMap(({ kind, position }): Solid[] => {
@@ -383,7 +384,7 @@ export function createGroundSource(
         if (ground && isSame && ground.handling === handling) return ground;
         if (!isSameDungeon) {
             dungeon = rift?.dungeon;
-            maze = dungeon && createMaze(dungeon);
+            maze = rift ? createMaze(content, rift) : undefined;
         }
         entities = plainEntities;
         ground = createGround(content, world, maze);
@@ -393,7 +394,40 @@ export function createGroundSource(
 
 type Maze = ReturnType<typeof createMaze>;
 
-function createMaze({ origin, cell, rows }: Dungeon) {
+/** What leaves less of a cell than this beside itself fills it, as nobody would fit in there. */
+const LEAST_ROOM = 0.25;
+
+/**
+ * The cells of a dungeon, where those under something large are free to stand beside it, as beside a pillar, if it says
+ * itself what of it is solid and doesn't fill them, see `PropDef.solid`.
+ */
+function openCells({ origin, cell, rows }: Dungeon, solids: readonly Solid[]): readonly string[] {
+    const boxes = solids.map(({ position: { x, y }, radius, outline }) => {
+        const reach = (along: 'cos' | 'sin', across: 'cos' | 'sin') =>
+            outline
+                ? Math.abs(outline[along]) * outline.halfWidth +
+                  Math.abs(outline[across]) * outline.halfDepth
+                : radius;
+        const [reachX, reachY] = [reach('cos', 'sin'), reach('sin', 'cos')];
+        return { left: x - reachX, right: x + reachX, top: y - reachY, bottom: y + reachY };
+    });
+    const isOpened = (column: number, row: number) => {
+        const [left, top] = [origin.x + column * cell, origin.y + row * cell];
+        return boxes.some((box) => {
+            const [before, after] = [box.left - left, left + cell - box.right];
+            const [above, below] = [box.top - top, top + cell - box.bottom];
+            const room = Math.max(before, after, above, below);
+            return room >= LEAST_ROOM && room < cell;
+        });
+    };
+    return rows.map((line, row) =>
+        line.replaceAll('x', (value, column: number) => (isOpened(column, row) ? 'o' : value)),
+    );
+}
+
+function createMaze(content: Content, { dungeon, props }: NonNullable<Place['rift']>) {
+    const { origin, cell } = dungeon;
+    const rows = openCells(dungeon, solidsOf(content.props, props));
     const width = rows[0]?.length ?? 0;
     const columnOf = (x: number) => Math.floor((x - origin.x) / cell);
     const rowOf = (y: number) => Math.floor((y - origin.y) / cell);

@@ -138,6 +138,8 @@ export type RangedMoves = Readonly<Record<RangedMove, WeaponMove<RangedGrip>>>;
 export interface Rest extends Omit<Hold, 'other'> {
     /** Where it points while its hand does something else, for a free move. */
     carried: { yaw: number; pitch: number; roll: number };
+    /** How it is held instead by someone whose left hand has something of its own to do. Only for what takes both. */
+    alone?: Omit<Hold, 'other' | 'both'>;
 }
 export const RESTS: Readonly<Record<Grip, Rest>> = {
     // Low at the side, with the point ahead and a little up.
@@ -149,6 +151,7 @@ export const RESTS: Readonly<Record<Grip, Rest>> = {
     pole: {
         ...{ hand: [-0.05, 0.26, 0.25], yaw: 0, pitch: 0.06, roll: 0, both: 1 },
         carried: { yaw: 0.2, pitch: 1.25, roll: 0 },
+        alone: { hand: [0.28, 0.2, 0.32], yaw: 0, pitch: 1.42, roll: 0 },
     },
     // An empty hand, hanging at the side.
     fist: {

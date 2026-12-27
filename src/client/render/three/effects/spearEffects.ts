@@ -130,7 +130,7 @@ const SHAFT = 0.085;
 export const createSpearThrow =
     (stage: Stage, looks: Looks): FlyingEffect =>
     (effect, { seed, share }) => {
-        const { position, facing, radius, theme } = effect;
+        const { facing, radius, theme } = effect;
         const look = getLook(looks, effect.look);
         const start = { theme, seed, share };
         const drawCoating = look.coating(start);
@@ -138,13 +138,19 @@ export const createSpearThrow =
         const drawTrail = look.trail({ ...start, range: reach, edge: Infinity });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        return ({ part, ended }, _, seconds) => {
+        return ({ part, drift, ended }, { position }, seconds) => {
             const flown = reach * part;
             const middle = 0.4 + flown;
             const left = getBodyLeft(ended);
             const flying: Flying = {
                 at: [position.x + x * middle, HEIGHT, position.y + z * middle],
-                ...{ yaw: facing, pitch: 0, length: LENGTH, thick: 0.1, flown },
+                ...{
+                    yaw: facing + (drift?.turn ?? 0),
+                    pitch: 0,
+                    length: LENGTH,
+                    thick: 0.1,
+                    flown,
+                },
                 shown: Math.min(1, 0.35 + flown / FADE_IN) * left,
                 isLaying: getEmission(ended) > 0,
             };

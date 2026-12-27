@@ -3,7 +3,7 @@ import { spreadFan } from '../../sim/area.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
+import { findActorDefOfKind, getActorDef, getSkillDef, isPlayer } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
@@ -12,6 +12,7 @@ import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
+import { getSideways } from './drift.ts';
 import type { RecentHits } from './recentHits.ts';
 import type { Dressed } from './skillVfx.ts';
 import {
@@ -47,6 +48,8 @@ export interface NewEffect extends Pick<EffectView, 'theme' | 'look' | 'position
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
     landsFor?: number;
+    /** How fast whoever fires it moves to the right of where it flies, in metres per second, see `getDrift`. */
+    sideways?: number;
     /** Where it comes from, if it flies. */
     origin?: EffectView['position'];
 }
@@ -198,8 +201,14 @@ function describeSkill(
         const dresses =
             castFan?.map((one): Dressed => ({ theme: one })) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length));
-        for (const [index, heading] of shots.entries())
-            effects.push({ ...cast, ...(dresses[index] ?? dress), facing: heading });
+        const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
+        for (const [index, heading] of shots.entries()) {
+            const sideways = velocity && getSideways(velocity, heading);
+            effects.push({
+                ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
+                ...(sideways && { sideways }),
+            });
+        }
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {

@@ -128,6 +128,17 @@ export type Effect = (effect: EffectView, start: Start) => Draw | undefined;
  * nothing new comes off it.
  */
 export type FlyingEffect = (effect: EffectView, start: Start) => DrawFlight;
+
+/** An effect as far aside as one that flies in it is. All that flies is placed from here, never from where it began. */
+const moveAside = (now: EffectView, { drift, heading }: FlightView): EffectView => {
+    if (!drift) return now;
+    const { x, y } = now.position;
+    const { aside } = drift;
+    return {
+        ...now,
+        position: { x: x - Math.sin(heading) * aside, y: y + Math.cos(heading) * aside },
+    };
+};
 type DrawFlight = (flight: FlightView, effect: EffectView, seconds: number) => void;
 
 interface Start {
@@ -258,7 +269,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         const drawFlight = styles[style](effect, start);
         return (now, seconds) => {
             for (const flight of now.flights ?? [])
-                drawFlight(flight, now, getEmission(flight.ended) * seconds);
+                drawFlight(flight, moveAside(now, flight), getEmission(flight.ended) * seconds);
         };
     };
 

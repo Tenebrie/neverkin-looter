@@ -47,6 +47,20 @@ export type HarmfulType = (typeof HARMFUL_TYPES)[number];
 export type HealingType = (typeof HEALING_TYPES)[number];
 export type DamageType = HarmfulType | HealingType;
 
+/** The types that come after this one in `DAMAGE_TYPES`. */
+type TypesAfter<Type, All = typeof DAMAGE_TYPES> = All extends readonly [infer First, ...infer Rest]
+    ? First extends Type
+        ? Rest[number] & DamageType
+        : TypesAfter<Type, Rest>
+    : never;
+
+/** For each pair of types, once: which of them something made of both has the shape of. */
+export type PairShapes = {
+    readonly [One in Exclude<DamageType, 'life'>]: {
+        readonly [Other in TypesAfter<One>]: One | Other;
+    };
+};
+
 export const isHealingType = (type: DamageType): type is HealingType =>
     (HEALING_TYPES as readonly DamageType[]).includes(type);
 
@@ -849,6 +863,17 @@ export function getMainType(mix: DamageMix): DamageType {
     let main: DamageType = 'physical';
     for (const type of DAMAGE_TYPES) if ((mix[type] ?? 0) > (mix[main] ?? 0)) main = type;
     return main;
+}
+
+/** A type with less of a mix than this doesn't show next to the main one. */
+const LEAST_SHOWN = 0.2;
+
+/** The two types that show, first the one with more. Undefined if only one does. */
+export function getMainPair(mix: DamageMix): readonly [DamageType, DamageType] | undefined {
+    const [first, second] = DAMAGE_TYPES.filter((type) => (mix[type] ?? 0) >= LEAST_SHOWN - 1e-9)
+        // Those that come first in `DAMAGE_TYPES` win a tie.
+        .toSorted((one, other) => (mix[other] ?? 0) - (mix[one] ?? 0));
+    return first && second ? [first, second] : undefined;
 }
 
 /** Less than this much of a mix heals nobody, and doesn't let anyone aim at allies. */

@@ -37,9 +37,9 @@ export const createQuills =
     (stage: Stage): FlyingEffect =>
     (view, { share }) => {
         burstQuills(stage, view, share);
-        const { position, radius, theme } = view;
+        const { radius, theme } = view;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        return ({ part, heading, ended }) => {
+        return ({ part, heading, ended }, { position }) => {
             const out = 0.3 + (radius - 0.3) * part;
             const height = HEIGHT.start + (HEIGHT.end - HEIGHT.start) * part;
             const at = [

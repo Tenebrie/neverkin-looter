@@ -14,6 +14,7 @@ import {
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
+import { getDrift } from './drift.ts';
 import { describeEventEffects } from './eventEffects.ts';
 import type { RecentHits } from './recentHits.ts';
 import { FULL_CIRCLE } from './skillVfx.ts';
@@ -65,10 +66,16 @@ const coast = (speed: number, room: number, seconds: number): number =>
 /** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
 function listFlights(effect: Playing, time: number): FlightView[] {
     const { style, facing = 0, arc = 0, radius, ways, startedAt, ticks, landed } = effect;
+    const { sideways } = effect;
     const flight = findFlight(style);
     if (!flight || flight === 'atOnce') return [];
     const { takes, abreast = 1, starts = [0] } = flight;
     const headings = spreadFan(facing, { shots: abreast, arc });
+    const whole = { seconds: (takes * ticks) / TICK_RATE, reach: radius };
+    const place = (part: number) => ({
+        part,
+        ...(sideways && { drift: getDrift(sideways, { ...whole, part }) }),
+    });
     return starts.flatMap((start, wave) =>
         headings.flatMap((heading, way) => {
             const one = { index: wave * abreast + way, heading };
@@ -82,12 +89,12 @@ function listFlights(effect: Playing, time: number): FlightView[] {
             };
             const end = landed ? { ...landed, how: 'landed' as const } : own;
             const seconds = (time - end.at) / TICK_RATE;
-            if (seconds < 0) return [{ ...one, part }];
+            if (seconds < 0) return [{ ...one, ...place(part) }];
             if (seconds >= END_SECONDS) return [];
             const speed = radius / ((takes * ticks) / TICK_RATE);
             const further = end.how === 'spent' ? coast(speed, room, seconds) / radius : 0;
             const ended = { seconds, how: end.how, part: end.part };
-            return [{ ...one, part: end.shown + further, ended }];
+            return [{ ...one, ...place(end.shown + further), ended }];
         }),
     );
 }

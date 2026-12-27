@@ -7,6 +7,7 @@ import { affixes } from './allAffixes.ts';
 import { buffs } from './allBuffs.ts';
 import { collectionTable } from './collectionTable.ts';
 import { damageTypes } from './damageTypes.ts';
+import { pairShapes } from './pairShapes.ts';
 import { dropTable } from './dropTable.ts';
 import { entities } from './allEntities.ts';
 import { forms } from './allForms.ts';
@@ -46,6 +47,7 @@ export const content = {
     rareNames,
     weaponKinds,
     damageTypes,
+    pairShapes,
     powerWorth,
     glossary,
     rift,

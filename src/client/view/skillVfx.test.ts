@@ -164,6 +164,49 @@ describe('healing', () => {
     });
 });
 
+describe('what is made of two types', () => {
+    const cold = color(7);
+    const pairs: Content = {
+        ...content,
+        items: {
+            half: gloves({ fire: 0.5, cold: 0.5 }),
+            colder: gloves({ fire: 0.3, cold: 0.7 }),
+            hardly: gloves({ fire: 0.81, cold: 0.19 }),
+            glowing: gloves({ fire: 0.3 }),
+            unlisted: gloves({ fire: 0.5, nature: 0.5 }),
+        },
+        damageTypes: {
+            ...types,
+            cold: { name: 'Cold', theme: cold, vfx: { look: 'cold' } },
+        } as NonNullable<Content['damageTypes']>,
+        pairShapes: {
+            ...{ physical: { fire: 'physical' }, fire: { cold: 'fire' } },
+        } as unknown as NonNullable<Content['pairShapes']>,
+    };
+    const see = (glove: string, kind = 'hero') => {
+        const { theme, look } = getSkillVfx(pairs, 'volley', kind, '', spawn(kind, glove).actor);
+        return { theme, look };
+    };
+    const blueFlame = { look: 'fire', theme: cold };
+
+    it('has the shape of one and the colours of the other, whichever there is more of', () => {
+        expect(see('half')).toEqual(blueFlame);
+        expect(see('colder')).toEqual(blueFlame);
+        expect(see('glowing')).toEqual({ look: 'physical', theme: fire });
+    });
+
+    it('looks like one of them if there is hardly any of the other, or nothing is said', () => {
+        expect(see('hardly')).toEqual({ look: 'fire', theme: fire });
+        expect(see('unlisted')).toEqual({ look: 'fire', theme: fire });
+    });
+
+    it('can be shown whatever they wear', () => {
+        shownElement.show(['cold', 'fire']);
+        expect(see('hardly')).toEqual(blueFlame);
+        shownElement.show(undefined);
+    });
+});
+
 describe('an element that is shown instead', () => {
     afterEach(() => shownElement.show(undefined));
 

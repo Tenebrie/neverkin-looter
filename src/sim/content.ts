@@ -35,6 +35,7 @@ import type {
     Power,
     SkillPower,
     StatLine,
+    PairShapes,
 } from './stats.ts';
 import type { IconPath } from './iconPath.ts';
 import type { Singing } from './song.ts';
@@ -95,6 +96,8 @@ export interface Content {
     damageTypes?: Readonly<
         Record<HarmfulType, DamageTypeDef> & Record<HealingType, HealingTypeDef>
     >;
+    /** What is made of two of them looks like one, in the colours of the other. Without it, like the main one. */
+    pairShapes?: PairShapes;
     /**
      * What a point of each power is worth next to a point of attack damage, for those that come in more points.
      * 1 for the others, see `getPowerWorth`.

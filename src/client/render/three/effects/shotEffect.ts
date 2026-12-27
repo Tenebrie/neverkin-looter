@@ -49,7 +49,7 @@ export const createShot =
                 stretch: 0.05,
             },
         );
-        return ({ part: progress, ended }, _, seconds) => {
+        return ({ part: progress, drift, ended }, { position: from }, seconds) => {
             const out = Math.max(ahead, radius * progress);
             // It flares up as it charges, and settles above what it was.
             const flare = progress >= edge ? Math.max(0, 1 - (progress - edge) / 0.15) : undefined;
@@ -58,8 +58,8 @@ export const createShot =
             const sinks = Math.min(1, flown / (radius - ahead));
             const level = high + (Math.min(high, 1.2) - high) * sinks;
             const flying: Flying = {
-                at: [position.x + x * out, level, position.y + z * out],
-                ...{ yaw: facing, pitch: 0, flown },
+                at: [from.x + x * out, level, from.y + z * out],
+                ...{ yaw: facing + (drift?.turn ?? 0), pitch: 0, flown },
                 shown: Math.min(1, flown / FADE_IN) * getBodyLeft(ended),
                 ...(flare === undefined
                     ? { length: 0.9, thick: 0.09 }

@@ -2,7 +2,7 @@ import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
 import type { DamageMix, DamageType } from '../../sim/stats.ts';
-import { getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
+import { getMainPair, getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
 import type { BuffVfx, ElementLook, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, ActorIdentity } from '../../sim/world.ts';
 import { shownElement } from '../shownElement.ts';
@@ -55,6 +55,33 @@ export function getTypeDress(
     return { theme, ...(look && { look }) };
 }
 
+/**
+ * What a mix of types makes of an effect: of two that both show, it has the shape of one and the colours of the other,
+ * see `Content.pairShapes`.
+ */
+function getMixDress(content: Content, mix: DamageMix, kind: string): Dressed | undefined {
+    const main = getTypeDress(content, getMainType(mix), kind);
+    if (isEnemy(content, kind)) return main;
+    const pair = getMainPair(shownElement.applyToMix(mix));
+    const shape = pair && findPairShape(content, pair);
+    if (!shape) return main;
+    const color = pair[0] === shape ? pair[1] : pair[0];
+    const look = content.damageTypes?.[shape].vfx?.look;
+    const { theme, vfx } = content.damageTypes?.[color] ?? {};
+    const colors = vfx?.theme ?? theme;
+    return look && colors ? { look, theme: colors } : main;
+}
+
+/** Each pair is only listed once, below the type that comes first. */
+function findPairShape(
+    { pairShapes }: Content,
+    [one, other]: readonly [DamageType, DamageType],
+): DamageType | undefined {
+    const shapes: Partial<Record<DamageType, Partial<Record<DamageType, DamageType>>>> =
+        pairShapes ?? {};
+    return shapes[one]?.[other] ?? shapes[other]?.[one];
+}
+
 /** What a skill is made of, if it looks like that rather than like itself. */
 function findTakenMix(
     content: Content,
@@ -94,14 +121,15 @@ export function getSkillVfx(
     // Parts with a theme of their own keep it.
     const mix = changed?.theme ? undefined : findTakenMix(content, skill, kind, user);
     if (!mix) return own;
-    const type = getMainType(mix);
-    const taken = { ...own, ...getTypeDress(content, type, kind) };
-    return own.isCloth && type === 'physical' ? { ...taken, theme } : taken;
+    const taken = { ...own, ...getMixDress(content, mix, kind) };
+    // Cloth is as colourful as it was, unless it is made of something else as well.
+    const isPlain = getMainType(mix) === 'physical' && !getMainPair(mix);
+    return own.isCloth && isPlain ? { ...taken, theme } : taken;
 }
 
 /**
  * What each shot of a fan looks like, from left to right, if it takes that from its user's types. They share
- * the shots between them.
+ * the shots between them. A single one is made of all of them, see `getMixDress`.
  */
 export function getFanDress(
     content: Content,
@@ -110,7 +138,7 @@ export function getFanDress(
     user: User | undefined,
     shots: number,
 ): (Dressed | undefined)[] {
-    const mix = findTakenMix(content, skill, kind, user);
+    const mix = shots > 1 ? findTakenMix(content, skill, kind, user) : undefined;
     return mix
         ? shareOut(mix, shots).map((type, shot) => getTypeDress(content, type, kind, shot))
         : [];

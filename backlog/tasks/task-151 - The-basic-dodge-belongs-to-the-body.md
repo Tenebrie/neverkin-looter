@@ -1,10 +1,10 @@
 ---
 id: TASK-151
 title: 'The basic dodge belongs to the body'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T22:49:00Z'
-updated_date: '2026-12-26T22:58:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -15,6 +15,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-26T22:58:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

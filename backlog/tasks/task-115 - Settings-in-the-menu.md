@@ -1,10 +1,10 @@
 ---
 id: TASK-115
 title: 'Settings in the menu'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T20:11:00Z'
-updated_date: '2026-12-25T20:11:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58115
 workflow_history:
   - at: '2026-12-25T20:11:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

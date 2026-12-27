@@ -27,6 +27,5 @@ Decided by the user (2026-12-26): it is called **Wetfield**, and the sign reads 
 The boss is designed and built by the lead developer (the user, 2026-12-27).
 <!-- SECTION:DESCRIPTION:END -->
 
-The monsters are built on `wetfield-residents` and wait for the user. Open: the Vendling's attack, for which the user has a mechanic in
-mind, their sounds, and whether the Stray hits too hard in a crowd. The empty mall is built on `wetfield`
+The monsters are built on `wetfield-residents` and wait for the user. Open: the Vendling's attack, which the lead developer designs, their sounds, and whether the Stray hits too hard in a crowd. The empty mall is built on `wetfield`
 and can be walked through with `rift --in wetfield`. Next its residents move in, then comes the boss.

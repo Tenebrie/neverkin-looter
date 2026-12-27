@@ -7,10 +7,18 @@ A proposal by the lead developer (2026-12-27) for MVP-4, TASK-166. The user has 
 
 - **Two trees: one for the class, one for the ancestry,** which is the body: human, dryad, and the bird people.
 - **Simplicity, Indomitable Human Spirit** and **Talonts** are sketches, in full in TASK-166. Below they are what the ancestry trees begin with.
+- **Branches are small trees rather than lines** (2026-12-27, "maybe not"). Each ancestry has three main branches with an idea each, or at least two for
+  now. The sketch for humans, from the top:
+  - **Simplicity:** chest affixes → helmet, legs and boots side by side → all three lead to weapon affixes → attack damage or spell damage.
+  - **Indomitable Human Spirit:** surviving a single hit → not dying, or an ally not dying.
 - Talents change mechanics, and items exploit them, see `buildDesign.md`.
 - The background of the menu may be a painting.
 
 ## How it works
+
+**Outdated by the user's sketch above:** the tables below still have five steps in a row for each path, and wait for the shape to be settled. Suggested by the
+lead developer for it: one of several steps is enough to go on, branches may differ in size, and the painting is only the mood, while the game draws
+the links, so that a tree can change without a new picture.
 
 - **Each tree has three paths, each with five steps.** A step needs the one before it. The fifth is what a build is named after.
 - **Five points for each tree by level 10,** which never compete with each other. Ancestry at levels 2, 4, 6, 8 and 10. Class at 3, 5, 7, 9 and 10. Every

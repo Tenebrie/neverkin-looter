@@ -116,9 +116,7 @@ test('the creator says why nobody can be created any more', async ({ page }) => 
     await another(page).click();
     server.tell(many, { canCreate: false });
     await expect(page.getByRole('button', { name: 'Step into town' })).toBeDisabled();
-    await expect(page.locator('#characters .missing')).toHaveText(
-        'You have 12 characters already.',
-    );
+    await expect(page.locator('#characters .missing')).toHaveText('You have 12 characters already');
 });
 
 test('Back leaves the focus somewhere, also with all characters there can be', async ({ page }) => {

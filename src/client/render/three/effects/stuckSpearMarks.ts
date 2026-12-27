@@ -90,7 +90,8 @@ export const createStuckSpears =
                 // Apart from each other, and each stays where it is when another one comes.
                 const yaw = seed + index * 2.4;
                 const pitch = -0.35 - 0.25 * (index % 3);
-                const up = height * (0.5 + 0.09 * ((index * 2) % 5));
+                // No higher than the chest, or they would hang in the air when someone bends down.
+                const up = height * (0.34 + 0.065 * ((index * 2) % 5));
                 // From where it entered, its blade already deep inside.
                 const back = (1 - now) * SINK.far - radius * 0.15;
                 drawSpear(

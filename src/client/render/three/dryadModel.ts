@@ -212,7 +212,8 @@ export const createDryadOf =
             const flat = shapes.deer.getAttribute('position');
             const position = trunk.geometry.getAttribute('position');
             for (let index = 0; index < flat.count; index++) {
-                [bentAt.x, bentAt.y] = [flat.getX(index), flat.getY(index)];
+                bentAt.x = flat.getX(index);
+                bentAt.y = flat.getY(index);
                 bendBack(bentAt, bend);
                 position.setXY(index, bentAt.x, bentAt.y);
             }

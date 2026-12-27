@@ -20,17 +20,20 @@ export interface JoinedPiece extends TrailPiece {
     arrives: Heading;
 }
 
-const getWay = ({ from, to }: TrailPiece) => {
-    const [x, y, z] = [to.at[0] - from.at[0], to.at[1] - from.at[1], to.at[2] - from.at[2]];
-    const length = Math.hypot(x, y, z) || 1;
-    return [x / length, y / length, z / length] as const;
-};
+const getLength = ({ from: { at: a }, to: { at: b } }: TrailPiece) =>
+    Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1;
 
 /** Where two pieces head as they meet, which is halfway between their own ways. */
 function getHeading(before: TrailPiece, after: TrailPiece): Heading {
-    const [a, b] = [getWay(before), getWay(after)];
-    const [x, y, z] = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-    return [Math.atan2(z, x), Math.atan2(y, Math.hypot(x, z))];
+    // For every piece in every frame, so nothing is made along the way.
+    const one = 1 / getLength(before);
+    const other = 1 / getLength(after);
+    const along = (axis: 0 | 1 | 2) =>
+        (before.to.at[axis] - before.from.at[axis]) * one +
+        (after.to.at[axis] - after.from.at[axis]) * other;
+    const x = along(0);
+    const z = along(2);
+    return [Math.atan2(z, x), Math.atan2(along(1), Math.hypot(x, z))];
 }
 
 /** How far a spot may be off what its piece says, in seconds and in metres. Nobody sees less than that. */

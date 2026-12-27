@@ -121,8 +121,11 @@ export function bendBack(at: { x: number; y: number }, bend: number): void {
     const part = ramp(at.x, BACK.from, BACK.to);
     if (part <= 0) return;
     const angle = bend * part * part * (3 - 2 * part);
-    const [x, y] = [at.x - BACK.x, at.y - BACK.y];
-    const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+    // For every corner of her in every frame, so without arrays, which would be garbage.
+    const x = at.x - BACK.x;
+    const y = at.y - BACK.y;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
     at.x = BACK.x + x * cos - y * sin;
     at.y = BACK.y + x * sin + y * cos + BACK.arch * bend * Math.sin(part * Math.PI);
 }

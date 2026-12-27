@@ -1,10 +1,10 @@
 ---
 id: TASK-108
 title: 'Briar runs less stiffly'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-24T21:50:00Z'
-updated_date: '2026-12-24T22:29:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-24T22:29:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

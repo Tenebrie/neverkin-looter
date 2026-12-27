@@ -1,10 +1,10 @@
 ---
 id: TASK-142
 title: 'Freezing that can happen'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T20:05:00Z'
-updated_date: '2026-12-26T19:50:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T19:50:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

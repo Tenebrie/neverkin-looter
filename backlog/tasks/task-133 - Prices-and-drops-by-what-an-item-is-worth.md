@@ -1,10 +1,10 @@
 ---
 id: TASK-133
 title: 'Prices and drops by what an item is worth'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:48:00Z'
+updated_date: '2026-12-27T02:31:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58133
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-27T02:31:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -32,4 +34,6 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 - "You are on full health while above 95%" does nothing alone (16-31-31). It was read on 5 items.
 
 Prices and the value that rares drop are one feature, for the user and the lead developer to design together (the user, 2026-12-26). Shops that have something for every slot or kind of weapon come before it, on their own.
+
+Designed on 2026-12-27, being built on the branch `prices-and-drops`. The user: "make the item prices more varied without being random". Every affix multiplies what an item is worth, by its tier first and its roll second. Rares, side chests and bosses have an amount of worth to drop, which items and mementos fill.
 <!-- SECTION:DESCRIPTION:END -->

@@ -393,7 +393,8 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 
 - **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 6 m away, is slow, and is nearly helpless
   when someone reaches it. Across water it is safe from swords, which is why every room with a ranged group behind water has a way around.
-- **Attack: open.** The user has a mechanic in mind. Until then it lobs a plain stand-in, `standInShot.ts`, for 5.
+- **Attack: open, for the lead developer** (the user, 2026-12-27: the mechanic they had in mind for ranged enemies was the auction, which is
+  built). Until then it lobs a plain stand-in, `standInShot.ts`, for 5.
 - **Special, Refreshments:** it is not an attack, and only comes after someone near it was hurt. Its eye shuts for 1 s, something clunks,
   and a tin rolls out 2 m in front of it, or to the first railing. The closest monster that has lost a tenth of its health walks over and drinks it for a
   quarter of its health. A player who steps on the tin first gets the drink instead. At most one tin per Vendling, every 8 s, and

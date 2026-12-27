@@ -25,7 +25,7 @@ From the user's playtest of 2026-12-26, rifts 1 to 3 as a Sentinel with spell po
 
 
 - Getting shot from beyond the screen (16-14-59). Quills fly 9 m and spit 10 m.
-- Many ranged enemies shooting at once (16-57-39). The user has a mechanic in mind, so ask first. Spitters dealt 365 of the 772 damage taken from ordinary enemies in rift 3.
+- Many ranged enemies shooting at once (16-57-39). The auction for attacks is the answer, and is built. Spitters dealt 365 of the 772 damage taken from ordinary enemies in rift 3.
 - Ranged enemies back into corners and can't be seen there (16-52-47).
 - Too many rares in rift 1: commons first, now and then a blue pack, rares later (16-20-25).
 - Rats and their green selection circle are hard to see. The circle could show whether the target is an enemy, and enemies should stand out more (16-36-55, 16-37-15).

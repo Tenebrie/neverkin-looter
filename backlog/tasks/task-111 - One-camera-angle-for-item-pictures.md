@@ -1,10 +1,10 @@
 ---
 id: TASK-111
 title: 'One camera angle for item pictures'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T06:42:00Z'
-updated_date: '2026-12-25T08:49:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels:
   - design
 milestone: m-1
@@ -19,6 +19,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T08:49:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

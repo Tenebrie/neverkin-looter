@@ -15,7 +15,7 @@ function setUp(hand: Partial<Record<Card, number>> = {}) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hexdealer', { x: 0, y: 0 });
-    hero.experience = getExperienceAt(content.levels, 3);
+    hero.experience = getExperienceAt(content.levels, 5);
     hero.health = 1e6;
     hero.chosenSkills = placeSkill(getSkillChoice(content, hero), 'theFool', 'dodge');
     const give = (target: Actor, buff: string, stacks = 1) =>

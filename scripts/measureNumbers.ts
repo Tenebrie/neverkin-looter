@@ -20,7 +20,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import { outfits } from '../src/content/allOutfits.ts';
 import { content as gameContent } from '../src/content/gameContent.ts';
 import type { EnemyCount } from '../src/numberWorkshop/expectedCurve.ts';
-import { BUILD_NAMES, getExpectedDamage, NOT_READY } from '../src/numberWorkshop/expectedCurve.ts';
+import { BUILD_NAMES, getExpectedDamage } from '../src/numberWorkshop/expectedCurve.ts';
 import type {
     GearMeasurements,
     MeasuredAt,
@@ -78,7 +78,7 @@ const host: Host = {
 };
 const content: Content = createPlainContent(gameContent, HIGHEST_LEVEL + 1);
 
-const CLASSES = Object.keys(gameContent.classes).filter((kind) => !NOT_READY.includes(kind));
+const CLASSES = Object.keys(gameContent.classes);
 
 interface Basics {
     builder: SkillName;
@@ -93,12 +93,13 @@ type Job =
     | { type: 'monster'; kind: string };
 
 /**
- * The basic skills of those who want attack damage, or both powers. Those that a class starts with lean towards
+ * The basic skills of those who want attack damage, or both powers. Those that a class starts with often lean towards
  * spell power, and nobody would keep them with two swords. `--builds` shows what every pair comes to.
  */
 const ATTACK_BASICS: Readonly<Record<string, Basics>> = {
     sentinel: { builder: 'aerialSlam', spender: 'guardiansFury' },
     hexdealer: { builder: 'fabulousDraw', spender: 'fiftyTwoPickup' },
+    dancer: { builder: 'ribbonLash', spender: 'heartstrings' },
 };
 
 /** The game with the class starting with the basic skills that suit what someone wants. */

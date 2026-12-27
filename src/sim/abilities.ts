@@ -195,7 +195,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     tie(kind: TieName, from: Actor | Vec2, to: Actor | Vec2): void;
     /** Everything the user has tied, the oldest first. Nothing on clients. */
     ties(): TieInUse[];
-    untie(tie: TieInUse): void;
+    /** Lets go of one. With `snaps`, it is seen to cut its way home, which is up to the skill. */
+    untie(tie: TieInUse, options?: { snaps?: boolean }): void;
     /**
      * Puts an entity down that has a `treat`, for whoever gets there first. It takes the place of the last one of
      * that kind which the user has laid.
@@ -282,7 +283,7 @@ interface Doors {
     ties: {
         of(user: Actor): TieInUse[];
         tie(user: Actor, kind: TieName, from: TieEnd, to: TieEnd): void;
-        untie(user: Actor, id: number): void;
+        untie(user: Actor, id: number, snaps?: boolean): void;
     };
     /** See `treats.ts`. */
     lay: (user: Actor, kind: string, position: Vec2) => void;
@@ -777,8 +778,8 @@ export function createAbilities(
                 if (mayAct()) ties.tie(user, kind, toEnd(from), toEnd(to));
             },
             ties: () => (mayAct() ? ties.of(user) : []),
-            untie({ id }) {
-                if (mayAct()) ties.untie(user, id);
+            untie({ id }, { snaps = false } = {}) {
+                if (mayAct()) ties.untie(user, id, snaps);
             },
             lay(kind, position) {
                 if (mayAct()) lay(user, kind, position);

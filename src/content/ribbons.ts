@@ -1,15 +1,26 @@
-import type { Actor, BuffDef, HitsWith, SkillContext, TieDef, Vec2 } from '../sim/api.ts';
+import type {
+    Actor,
+    BuffDef,
+    HitsWith,
+    SelfContext,
+    SkillContext,
+    TieDef,
+    TieInUse,
+    Vec2,
+} from '../sim/api.ts';
 import { distanceToLine } from '../sim/api.ts';
 import { STITCH_SHARE } from './conditions.ts';
 
-// Moiré's dress is six ribbons, and her skills send them out. Those she wears protect her, and those
-// that are out make her fast. They come home by themselves, see `src/sim/ties.ts`.
+// The Dancer's dress is six ribbons. Her basic skills send them out, and what she spends is a ribbon that is out, which
+// comes home for it. Those she wears protect her, and those that are out make her fast. They also come home by
+// themselves, see `src/sim/ties.ts`.
 
 export const RIBBONS = 6;
 /** What each ribbon does, worn or out. */
 const PROTECTION = 0.05;
 const HASTE = 0.05;
-const HOME_AFTER = 6;
+/** Long enough to send all of them out before the first is back. */
+const HOME_AFTER = 10;
 const BACK_WITHIN = 1.5;
 
 /** The pearl of thin silk, which shimmers from rose to blue. */
@@ -21,7 +32,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 export const ribbonBuffs = {
     dressed: {
         name: 'Ribbons',
-        description: `What her dress is made of. Each one you wear takes ${percent(PROTECTION)} off the damage you take. Each one that is out makes you ${percent(HASTE)} faster, in all you do. They come home after ${HOME_AFTER} s, or when what they hold dies.`,
+        description: `What her dress is made of. Each one you wear takes ${percent(PROTECTION)} off the damage you take. Each one that is out makes you ${percent(HASTE)} faster, in all you do. Your basic skills send them out, and others call them home. They also come home after ${HOME_AFTER} s, or when what they hold dies.`,
         icon: 'M5 1.5 C14 3 16 7 11 10.5 C6 14 8 18 19 22.5 C8 22.5 1.5 16.5 6.5 11.5 C10.5 7.5 9.5 4 5 1.5 Z M14 1.5 C20 4 21 8.5 16.5 12 C13.5 14.5 15 17.5 21 20 C12.5 18.5 9.5 14.5 13.5 11 C17 8 17 4.5 14 1.5 Z',
         theme: SILK_THEME,
         tile: 'gauge',
@@ -36,6 +47,8 @@ export const ribbonBuffs = {
     },
     /** One, two, and the third is the one that counts. */
     beat: { seconds: 2, maxStacks: 2 },
+    /** Every other step leaves a ribbon behind. */
+    offbeat: { seconds: 2 },
     /** Where a Glissade began. */
     glided: { seconds: BACK_WITHIN, remembersPlace: true },
     inStep: {
@@ -92,3 +105,26 @@ export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2, hits: HitsWit
 /** Hidden, so what it counts to is up to the skills. */
 export const isTied = (ctx: SkillContext, target: Actor): boolean =>
     ctx.ties().some(({ ends }) => ends.some(({ actor }) => actor?.id === target.id));
+
+type Dress = Pick<SelfContext, 'stacksOf'>;
+
+export const hasRibbonOut = (self: Dress): boolean => self.stacksOf('unwound') > 0;
+
+/** The parts of a skill's definition that make it cost a ribbon that is out. What it does calls one home. */
+export const costsRibbon = {
+    canUse: hasRibbonOut,
+    getReadiness: (self: Dress) => Math.min(1, self.stacksOf('unwound')),
+} as const;
+
+/** Where a ribbon is, other than at its owner. */
+export const getFarEnds = ({ ends }: TieInUse, owner: Pick<Actor, 'id'>) =>
+    ends.filter(({ actor }) => actor?.id !== owner.id);
+
+/** Her ribbons that are out, the first to spend first. A partner is only let go of when there is nothing else. */
+export const listSpendable = (ctx: Pick<SkillContext, 'ties'>): TieInUse[] => {
+    const all = ctx.ties();
+    return [
+        ...all.filter(({ kind }) => kind !== 'waltz'),
+        ...all.filter(({ kind }) => kind === 'waltz'),
+    ];
+};

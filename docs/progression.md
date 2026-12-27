@@ -93,7 +93,7 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
 - **A level gives** a skill and a full heal, and no stats.
 - **Skills:** each level up to 5 opens one. Levels 2 and 3 fill places that are empty until then, and 4 and 5 give a choice
   for one that is taken (the user, 2026-12-27): Natural Nuisance and Nature Reserve for the Sentinel, 52 Pickup and The
-  Devil for the Hexdealer. The Dancer has too few skills for that yet.
+  Devil for the Hexdealer. For the Dancer, Fan Dance and Costume Change (built on 2026-12-27, not played by the user yet).
 - **Rift level** is chosen at the riftstone, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
   have higher bases from 6 on. Beating the boss opens the next for everyone, and

@@ -143,10 +143,9 @@ export function describeEventEffects(
                 );
             }
             const follow = { actor: event.actor, ticks: 60 };
+            const style = event.snaps ? 'ribbonSnap' : 'homecoming';
             return event.ends.flatMap((origin) =>
-                home
-                    ? [{ style: 'homecoming', theme, position: home, origin, radius: 1, follow }]
-                    : [],
+                home ? [{ style, theme, position: home, origin, radius: 1, follow }] : [],
             );
         }
         // Those two are warnings, see `warnings.ts`.

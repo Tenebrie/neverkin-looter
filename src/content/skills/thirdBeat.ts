@@ -14,11 +14,12 @@ import {
 export const thirdBeat = definePlayerSkill({
     name: 'Third Beat',
     description: ({ damage, tip }) =>
-        `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie a ribbon to whoever is furthest away`,
+        `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie ribbons to the two who are furthest away, or both to the only one`,
     icon: LASH_ICON,
     theme: SILK_THEME,
     vfx: {
         cast: 'wideLash',
+        isCloth: true,
         castFollows: true,
         pose: { melee: 'whirl', ranged: 'wideShot', otherwise: 'wideLash' },
         explosion: 'snip',
@@ -53,7 +54,7 @@ export const thirdBeat = definePlayerSkill({
             target: (typeof hits)[0][0]['target'];
             distance: number;
         }) => distance - (isTied(ctx, target) ? 100 : 0);
-        const [furthest] = hits.flat().sort((a, b) => rank(b) - rank(a));
-        if (furthest) ctx.tie('held', ctx.user, furthest.target);
+        const [furthest, next = furthest] = hits.flat().sort((a, b) => rank(b) - rank(a));
+        for (const one of [furthest, next]) if (one) ctx.tie('held', ctx.user, one.target);
     },
 });

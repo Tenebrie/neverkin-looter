@@ -51,6 +51,8 @@ export interface TieDef {
 /** For actors that can only make so many ties at once, such as from the ribbons of a dress. */
 export interface TieSupply {
     count: number;
+    /** What most of them are used for, such as to try out what spends them. */
+    usual: TieName;
     /** The buffs whose stacks say how many they still have, and how many are out. */
     kept: BuffName;
     out: BuffName;
@@ -131,7 +133,7 @@ export function createTies(
             return partner ? [{ partner, def: getTieDef(content, tie.kind) }] : [];
         });
 
-    const remove = (gone: readonly Tie[]) => {
+    const remove = (gone: readonly Tie[], snaps = false) => {
         if (gone.length === 0) return;
         world.ties = (world.ties ?? []).filter((tie) => !gone.includes(tie));
         for (const tie of gone) {
@@ -144,7 +146,10 @@ export function createTies(
                 const isOwner = 'actor' in end && end.actor === tie.owner;
                 return position && !isOwner ? [{ ...position }] : [];
             });
-            emit({ type: 'untie', actor: tie.owner, kind: tie.kind, ends });
+            emit({
+                ...{ type: 'untie', actor: tie.owner, kind: tie.kind, ends },
+                ...(snaps && { snaps }),
+            });
             if (gives === undefined) continue;
             for (const id of whoIsAt(tie)) {
                 const isTiedStill = world.ties.some(
@@ -206,8 +211,11 @@ export function createTies(
             }
         },
 
-        untie(owner: Actor, id: number): void {
-            remove(ofOwner(owner.id).filter((tie) => tie.id === id));
+        untie(owner: Actor, id: number, snaps = false): void {
+            remove(
+                ofOwner(owner.id).filter((tie) => tie.id === id),
+                snaps,
+            );
             count(owner);
         },
 

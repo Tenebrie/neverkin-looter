@@ -54,8 +54,10 @@ function paintSilk(
     const light = moire.mul(0.4).add(0.35).add(fold.mul(0.6));
     const color = mix(silk.mul(light), four('hot').xyz, hem.mul(0.55).add(fold.mul(0.25)));
     const cut = ramp(1, 0.95, across);
-    material.colorNode = color.mul(brightness).mul(cut);
-    material.opacityNode = cut.mul(brightness.clamp(0, 1)).mul(0.55);
+    // It thins out towards its ends rather than being cut off.
+    const whole = ramp(0, 0.08, along).mul(ramp(1, 0.72, along));
+    material.colorNode = color.mul(brightness).mul(cut).mul(whole);
+    material.opacityNode = cut.mul(brightness.clamp(0, 1)).mul(whole).mul(0.55);
 }
 
 /**

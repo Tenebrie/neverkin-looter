@@ -24,6 +24,10 @@ import { quillVolley } from './skills/quillVolley.ts';
 import { recall } from './skills/recall.ts';
 import { relief } from './skills/relief.ts';
 import { ribbonLash } from './skills/ribbonLash.ts';
+import { chasse } from './skills/chasse.ts';
+import { costumeChange } from './skills/costumeChange.ts';
+import { fanDance } from './skills/fanDance.ts';
+import { heartstrings } from './skills/heartstrings.ts';
 import { thirdBeat } from './skills/thirdBeat.ts';
 import { stitch } from './skills/stitch.ts';
 import { pirouette } from './skills/pirouette.ts';
@@ -108,6 +112,10 @@ export const skills = {
     dodgeRoll,
     leap,
     ribbonLash,
+    chasse,
+    heartstrings,
+    fanDance,
+    costumeChange,
     thirdBeat,
     stitch,
     pirouette,

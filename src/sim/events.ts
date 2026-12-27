@@ -125,8 +125,8 @@ export type SimEvent =
       }
     /** A player used an entity, or anyone took one, see `treats.ts`. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
-    /** Something that tied its owner to others is let go, at these ends. */
-    | { type: 'untie'; actor: number; kind: string; ends: Vec2[] }
+    /** Something that tied its owner to others is let go, at these ends. It `snaps` if it cut its way home. */
+    | { type: 'untie'; actor: number; kind: string; ends: Vec2[]; snaps?: boolean }
     /** A player went somewhere far away at once. */
     | { type: 'travel'; actor: number; from: Vec2; to: Vec2 }
     | { type: 'cancel'; source: number; ability: number }

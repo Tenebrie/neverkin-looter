@@ -3,7 +3,8 @@
 A class and a boss, from the user's wish for a moonlit dancer who fights with ribbons (2026-12-22).
 The user's: the theme, the ribbons as attacks, and that she is fought as a boss to unlock her. The
 rest is the lead developer's design, which the user left open. The class was built on 2026-12-23, and
-the user accepted it in play. It is one of the first in the class rework (TASK-64). The boss isn't built.
+the user accepted it in play. On 2026-12-27 it got a full set of skills like the other two, on the branch
+`dancer`, which the user hasn't played yet. The boss isn't built.
 
 Moiré is silk with a pattern like water, and the shimmer where two thin layers cross.
 
@@ -27,8 +28,10 @@ skills send them out.
 
 - **Each ribbon she wears** lowers the damage she takes, by 5%.
 - **Each ribbon that is out** makes her attack and move faster, by 5%.
-- **Ribbons come home by themselves** after 6 s, or when what they hold dies, so she never runs dry for
-  long. Without a ribbon left, a skill that needs one takes back the oldest.
+- **What she spends is a ribbon that is out.** Her basic skills send them out, in about 6 s for all six, and each use
+  of a secondary one calls one home. So she fills up by undressing, and spending makes her safe again.
+- **Ribbons come home by themselves** after 10 s, or when what they hold dies. Without a ribbon left, a skill that
+  sends one out takes back the oldest.
 
 A full skirt is slow and safe. A short one is fast and fragile.
 
@@ -50,30 +53,38 @@ moved, the other is dragged along._
 
 Her ribbons take the alignment of her weapon. She was meant to be weakly lightning, but skills take the
 colours of their type, so every ribbon would be yellow, and pearl is who she is. So the Silver Needle she
-starts with is plain. With another weapon, her ribbons do change colour.
+starts with is plain. With another weapon, her ribbons do change colour. As long as she deals physical damage her silk
+keeps its pearl, see `SkillVfx.isCloth`, and only the sparks where she cuts are of steel.
 
 ## Kit
 
 Numbers are in the skills' files. Any ribbon that is out counts, whatever it holds.
 
-| Key   | Skill            | What it does                                                                                                                                                       |
-| ----- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| LMB   | **Ribbon Lash**  | Long and narrow, and the tip hits twice as hard. In three-four time: every third one is wide, and ties a ribbon to whoever is furthest away.                       |
-| RMB   | **Stitch**       | A needle. The first enemy it hits and the next one near it are Stitched. Alone, an enemy is tied to her instead. If it hits nobody, the ribbon lies on the ground. |
-| Q     | **Pirouette**    | Winds in every ribbon. Each cuts everyone on its way home, and pulls whoever it held.                                                                              |
-| E     | **Pas de Deux**  | A ribbon to an ally, or to an empty suit that waltzes round a spot. It cuts whoever it sweeps across, and partners who stay close take less damage.                |
-| R     | **Curtain Call** | Drops the dress. Enemies around her are Immobilized, and each ribbon she wore then unravels for damage. The ribbons lie around her like a star.                    |
-| Space | **Glissade**     | The dodge. It leaves a ribbon where she stood, and pressing it again within 1.5 s pulls her back.                                                                  |
+| Category  | Skill              | Level | What it does                                                                                                                      |
+| --------- | ------------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Basic     | **Ribbon Lash**    | 1     | Long and narrow, and the tip hits twice as hard. Every third one is wide, and ties two ribbons to whoever is furthest away.       |
+| Basic     | **Chassé**         | 1     | A dancing step in the direction she moves, which cuts everyone around her. Every other step ties a ribbon. For spell power.       |
+| Secondary | **Heartstrings**   | 1     | Pulls one ribbon home, the closest to the cursor. It cuts everyone on its way, and whoever it held the most.                      |
+| Secondary | **Fan Dance**      | 4     | Calls a ribbon home and hits everyone in front of her, harder for each ribbon she wears. For spell power.                         |
+| Offense   | **Pirouette**      | 1     | Winds in every ribbon. Each cuts everyone on its way home, and pulls whoever it held.                                             |
+| Offense   | **Curtain Call**   | 3     | Drops the dress. Enemies around her are Immobilized, and each ribbon she wore unravels for damage and lies around her.            |
+| Support   | **Pas de Deux**    | 2     | A ribbon to an ally, or to an empty suit that waltzes round a spot. What it cuts heals both, and close partners take less damage. |
+| Support   | **Costume Change** | 5     | Calls every ribbon home without a cut. Each heals her and allies nearby, and her conditions are gone.                             |
+| Utility   | **Stitch**         | 1     | A needle. The first enemy it hits and the next one near it are Stitched. Alone, an enemy is tied to her instead.                  |
+| Movement  | **Glissade**       | 2     | A dodge of her own. It leaves a ribbon where she stood, and pressing it again within 1.5 s pulls her back.                        |
+
+**Two ways to play her.** Bare, with Heartstrings: all ribbons out, fast and fragile, and then six cuts in two seconds.
+Or dressed, with Fan Dance: spend each ribbon as soon as it is out, and hit hard from inside her armor.
 
 **The combo she is built around:** Curtain Call, and then Pirouette. Six ribbons are out, she is a third
 faster and has no armor, and all six cut their way home at once.
 
 ## How it plays
 
-1. Lash from the edge of a pack, where the tip lands, until a few ribbons are out.
+1. Lash from the edge of a pack, where the tip lands, until most ribbons are out.
 2. Stitch the big one to a small one.
 3. She is fast now, and in danger: Glissade in and out.
-4. Pirouette: the pack arrives, and so does her armor.
+4. Heartstrings on whoever has to go, or Pirouette: the pack arrives, and so does her armor.
 5. Curtain Call with a full dress, then Pirouette for the encore.
 
 **Co-op:** she gathers and ties, and others make it silly. Whoever hits the small one also hurts the big

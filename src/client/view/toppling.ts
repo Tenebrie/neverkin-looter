@@ -24,7 +24,17 @@ const SOONEST = 0.42;
 /** What is seen of a skill that strikes all of its area. That of any other is only how far it can be aimed. */
 const STRIKING: ReadonlySet<EffectStyle> = new Set([
     ...(['slash', 'claw', 'kick', 'boop', 'thrust', 'lunge', 'slam', 'flourish'] as const),
-    ...(['lash', 'wideLash', 'needle', 'pirouette', 'shot', 'thorn', 'spear'] as const),
+    ...([
+        'lash',
+        'wideLash',
+        'needle',
+        'pirouette',
+        'chasse',
+        'fanDance',
+        'shot',
+        'thorn',
+        'spear',
+    ] as const),
 ]);
 
 /**

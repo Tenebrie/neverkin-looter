@@ -50,8 +50,8 @@ function createSimpleFight(): Content {
                 for (const target of ctx.targets()) void ctx.damage(target, damage);
             },
         });
-    const { dancer } = content.classes ?? {};
-    if (!dancer) throw new Error('No class to start from');
+    const { hexdealer } = content.classes ?? {};
+    if (!hexdealer) throw new Error('No class to start from');
     return {
         ...content,
         skills: {
@@ -62,7 +62,7 @@ function createSimpleFight(): Content {
         buffs: { ...content.buffs, charge: { maxStacks: 10 } },
         classes: {
             tester: {
-                ...dancer,
+                ...hexdealer,
                 opensAt: {},
                 vessel: { style: 'sap', buffs: ['charge'], full: 10 },
                 ...{ wears: [], skills: ['strike'], secondary: 'spend' },

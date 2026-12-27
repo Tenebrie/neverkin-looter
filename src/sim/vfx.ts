@@ -157,10 +157,18 @@ export interface SkillVfx {
         | 'wideLash'
         | 'needle'
         | 'pirouette'
+        /** A small turn on the way, with two ribbons around it. */
+        | 'chasse'
+        /** A skirt thrown open like a fan. */
+        | 'fanDance'
+        /** Ribbons that wind themselves around their owner from the ground up. */
+        | 'redress'
         | 'glissade'
         | 'thrownCard'
         /** All that someone carried, thrown to the edge of the area. */
         | 'strewn';
+    /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
+    isCloth?: boolean;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
     /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */

@@ -1,6 +1,6 @@
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { findAlong, ROSE_THEME } from '../ribbons.ts';
-import { CUT_DAMAGE, pasDeDeux } from './pasDeDeux.ts';
+import { pasDeDeux, WALTZ_CUT } from './pasDeDeux.ts';
 
 /** How close partners have to stay. */
 const IN_STEP_WITHIN = 7;
@@ -11,7 +11,7 @@ export const waltzCut = definePlayerSkill({
     description: () => 'Cuts whoever comes between two partners',
     icon: pasDeDeux.icon,
     theme: ROSE_THEME,
-    vfx: { explosion: 'snip' },
+    vfx: { isCloth: true, explosion: 'snip' },
 
     scales: { damage: 'attack' },
     windup: 0,
@@ -19,22 +19,25 @@ export const waltzCut = definePlayerSkill({
     moveFactor: 1,
     outlivesUser: true,
     area: { range: 1, arc: toRadians(360) },
-    values: { damage: CUT_DAMAGE },
+    values: WALTZ_CUT,
     execute(ctx) {
-        const { user, values } = ctx;
+        const { values } = ctx;
         for (const { kind, ends } of ctx.ties()) {
             const [from, to] = ends;
             if (kind !== 'waltz' || !from || !to) continue;
             const hits = { by: 'body', damage: values.damage } as const;
-            for (const target of findAlong(ctx, from.position, to.position, hits)) {
+            const partners = ends.flatMap(({ actor }) => actor ?? []);
+            const between = findAlong(ctx, from.position, to.position, hits);
+            for (const target of between) {
                 ctx.show(target.position, 0.6);
                 void ctx.damage(target, values.damage, { direct: true });
             }
+            // Once, however many it cut.
+            if (between.length > 0)
+                for (const one of partners) ctx.heal(one, values.healing * ctx.maxHealthOf(one));
             const [x, y] = [from.position.x - to.position.x, from.position.y - to.position.y];
             if (Math.hypot(x, y) > IN_STEP_WITHIN) continue;
-            ctx.give(user, 'inStep');
-            for (const { actor } of ends)
-                if (actor && actor.id !== user.id) ctx.give(actor, 'inStep');
+            for (const one of partners) ctx.give(one, 'inStep');
         }
     },
 });

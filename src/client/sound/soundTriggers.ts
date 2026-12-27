@@ -25,14 +25,14 @@ import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
 const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
     ...(['slash', 'claw', 'throw', 'slam', 'flourish', 'thrust', 'lunge', 'spear'] as const),
-    ...(['kick', 'boop', 'lash', 'wideLash', 'needle', 'pirouette'] as const),
+    ...(['kick', 'boop', 'lash', 'wideLash', 'needle', 'pirouette', 'chasse', 'fanDance'] as const),
 ]);
 /** Swings of the body alone, whose skills show no cast. */
 const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);
 type Cast = NonNullable<SkillVfx['cast']>;
 /** What casts that aren't swung sound like. Others are silent, such as the quills of a rat. */
 const CAST_SOUNDS: Readonly<Partial<Record<Cast, CueName>>> = {
-    ...{ thrownCard: 'cardThrow', nova: 'conjure' },
+    ...{ thrownCard: 'cardThrow', nova: 'conjure', redress: 'conjure' },
 };
 /** What goes off sounds like this, unless it is a monster's, which is heard as it was warned of. */
 const EXPLOSION_SOUNDS: Readonly<

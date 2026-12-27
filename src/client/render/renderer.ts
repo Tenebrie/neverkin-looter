@@ -179,6 +179,9 @@ export const EFFECT_SECONDS = {
     needle: 0.32,
     pirouette: 0.6,
     glissade: 0.5,
+    chasse: 0.5,
+    fanDance: 0.55,
+    redress: 0.9,
     /** A whole dress falling open over the ground. */
     curtain: 1.3,
     /** One ribbon of it, gone in a ring. */
@@ -187,6 +190,8 @@ export const EFFECT_SECONDS = {
     snip: 0.25,
     /** A ribbon flying from `origin` back into a dress. */
     homecoming: 0.45,
+    /** The same, pulled so hard that it cuts. */
+    ribbonSnap: 0.4,
     // Explosions.
     fire: 0.9,
     void: 0.7,

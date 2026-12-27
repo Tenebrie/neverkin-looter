@@ -13,6 +13,7 @@ export const curtainCall = definePlayerSkill({
     icon: 'M1.5 2 L22.5 2 L22.5 4.5 L1.5 4.5 Z M2.5 5.5 L10 5.5 C9.5 11 7.5 15 3 17 L3 22.5 L1.5 22.5 Z M21.5 5.5 L14 5.5 C14.5 11 16.5 15 21 17 L21 22.5 L22.5 22.5 Z M12 10 A2 2 0 1 0 12.01 10 Z M10.5 15 L13.5 15 L18 22.5 L6 22.5 Z',
     theme: SILK_THEME,
     vfx: {
+        isCloth: true,
         pose: 'curtsy',
         explosion: 'unravel',
         variants: { fall: { explosion: 'curtain' } },
@@ -20,13 +21,14 @@ export const curtainCall = definePlayerSkill({
     category: 'offense',
 
     scales: { damage: 'attack' },
+    adds: { damage: { spell: 0.25 } },
     windup: 0.2,
     recovery: 0.55,
-    cooldown: 14,
+    cooldown: 16,
     moveFactor: 0.35,
     area: { range: 6, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 0.73, delay: 0.8 },
+    values: { damage: 0.5, delay: 0.8 },
     canUse: (self) => self.stacksOf('dressed') > 0,
     async execute(ctx) {
         const { damage, delay } = ctx.values;

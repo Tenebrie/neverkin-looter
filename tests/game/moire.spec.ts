@@ -31,7 +31,7 @@ for (const renderer of ['three', 'flat']) {
             return foe;
         });
 
-        await page.keyboard.press('KeyC');
+        await page.keyboard.press('Digit1');
         await expect.poll(() => foes.every(({ buffs }) => 'stitched' in buffs)).toBe(true);
         await untilFree(page);
         await page.keyboard.press('KeyQ');
@@ -48,6 +48,12 @@ for (const renderer of ['three', 'flat']) {
         await untilFree(page);
         await page.keyboard.press('KeyR');
         await expect.poll(worn).toBe(0);
+        await untilFree(page);
+
+        // What she spends is a ribbon that is out, over and over for as long as there is one.
+        await page.keyboard.down('KeyC');
+        await expect.poll(worn).toBe(6);
+        await page.keyboard.up('KeyC');
         await untilFree(page);
 
         // The dodge of her own, there and back again.

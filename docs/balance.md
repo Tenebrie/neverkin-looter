@@ -100,7 +100,6 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   - A place, such as the torso: everything they wear there and nothing.
   - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
     far less exact.
-- **The Dancer is left out** until her skills are ready (the user), see `NOT_READY` in `expectedCurve.ts`.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
 - **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
 
@@ -128,14 +127,14 @@ Measured before anything was changed for the curve. The workshop has the current
 `npm run numbers -- --start` prints it in seconds, for every pair of a builder and a spender.
 
 - **Against one enemy every pair deals 0.85 to 1.2 times what it should.** Against five it is 0.9 to 1.6 times for the
-  Sentinel, 2.2 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
+  Sentinel, 1.3 to 1.5 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
 - **All basic skills grow with both powers,** each leaning towards the one that suits it.
 - **Static's lightning deals half as much as before,** which is 50% of spell power now. Each of those who are shocked strikes everyone near
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
 - **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Sentinel is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Sentinel with attack damage goes a little above the band, at 3.3 where the second bases begin.
-- **Against five enemies it is up to 4 times the curve at level 10,** for a Sentinel with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer and Dancer deal 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+- **Against five enemies it is up to 4 times the curve at level 10,** for a Sentinel with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer deals 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
@@ -174,8 +173,8 @@ For the user to decide:
   they would otherwise deal.
 - **Should a specialist deal more than a hybrid?** With the prices above, 20 attack damage beat 10 and 20 spell power by 40%.
 - **What is each real monster worth in ideal mobs, and what is a pack?** The workshop shows the first as it is today. Four ideal mobs would kill a player in 2.5 s, where the older budget below wants 4 to 8 s for a pack.
-- **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer has no resource to
-  fill, and her Stitch is about tying enemies together.
+- **How does each class differ?** The Hexdealer draws a hand in 4 s and throws it at once. The Dancer undresses to fill up,
+  faster and more fragile with every ribbon, and wears her armor again once she has spent it.
 - **What becomes of unique weapons?** They have one base for all levels, so the second bases already beat them.
 - **Should clothes get new bases too?** Health and armor on them stay the same today.
 - **How high may the best second and the best five go?** They are measured, but have no goal.

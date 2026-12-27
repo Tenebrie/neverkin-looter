@@ -345,3 +345,187 @@ export const createSnip: CreateSilkEffect =
             stage.spears.add([position.x, 1, position.y, long], [angle, 0.5, thin, 2], hot, main);
         };
     };
+
+/** One pulled home so hard that it is straight for a blink, and cuts along all of its way. */
+export const createRibbonSnap: CreateSilkEffect =
+    (stage, { lines }) =>
+    (start, { seed }) => {
+        const [hot, main] = paint(start);
+        const { origin = start.position, theme, position: home } = start;
+        const length = Math.hypot(home.x - origin.x, home.y - origin.y);
+        const facing = Math.atan2(home.y - origin.y, home.x - origin.x);
+        const at = (part: number) => ({
+            x: origin.x + (home.x - origin.x) * part,
+            y: origin.y + (home.y - origin.y) * part,
+        });
+        for (let part = 0; part < 1; part += 0.9 / Math.max(1, length))
+            shed(stage, { position: at(part), theme }, 2, { speed: 7, facing, spread: 1.4 });
+        stage.flash({ position: origin, theme }, 14, 0.16, 6);
+        const side = Math.sin(seed * 7) > 0 ? 1 : -1;
+        return ({ position, progress }) => {
+            const taut = Math.max(0, 1 - progress * 3.2);
+            const tail = Math.min(1, Math.max(0, progress * 1.6 - 0.25)) ** 1.6;
+            const loose = Math.max(0, progress - 0.25);
+            // A bright core, and the cloth around it that comes after.
+            for (const [layer, late] of [0, 0.1].entries())
+                lines.add(
+                    [origin.x, 0.95, origin.y, seed + layer * 0.4],
+                    [position.x, HIP, position.y, stage.clock * 3],
+                    [
+                        Math.max(0, tail - late),
+                        1,
+                        (layer ? 0.36 : 0.16) * (1 - progress * 0.5),
+                        (layer ? 1.1 : 1.4 + 2.4 * taut) * (1 - progress) ** 0.8,
+                    ],
+                    [loose * 0.9, side * loose * (1.2 + layer), loose * 0.7, 0],
+                    hot,
+                    main,
+                );
+            const head = at(Math.min(1, tail));
+            stage.glows.add(
+                [head.x, 1, head.y, 0.7 * (1 - progress)],
+                rgb(theme.hot, 1 - progress),
+            );
+        };
+    };
+
+/** Two ribbons that wind around her while she goes on. */
+export const createChasse: CreateSilkEffect =
+    (stage, { arcs, lines }) =>
+    (start, { seed }) => {
+        const [hot, main] = paint(start);
+        const { radius, theme, facing } = start;
+        const from = { ...start.position };
+        const turn = Math.sin(seed * 9) > 0 ? 1 : -1;
+        const threads = createStream(70);
+        return ({ position, progress }, seconds) => {
+            const open = Math.sin(Math.min(1, 0.25 + progress) * Math.PI * 0.8) ** 0.7;
+            const fading = Math.max(0, (progress - 0.4) / 0.6);
+            const spin = facing + turn * (easeOut(progress) * TAU * 0.9 - 1.4);
+            for (const side of [0, 1]) {
+                const angle = spin + side * Math.PI;
+                arcs.add(
+                    [position.x, HIP + 0.1 - side * 0.3, position.y, seed + side * 0.37],
+                    [0.35, radius * 0.95 * open, angle, angle - turn * 2.3],
+                    [stage.clock * 2, 0.3, 1.8 * (1 - fading), 0.2 - side * 0.3],
+                    [0.18, 0.16, 0, 0],
+                    hot,
+                    main,
+                );
+            }
+            lines.add(
+                [from.x, 0.2, from.y, seed],
+                [position.x, 0.6, position.y, stage.clock],
+                [progress ** 1.4, 1, 0.18, 0.9 * (1 - progress)],
+                [0.15, turn * 0.3, 0.2, 0],
+                hot,
+                main,
+            );
+            for (let i = threads(seconds * (1 - fading)); i > 0; i--) {
+                const angle = spin + between(-0.5, 0.5);
+                const at = {
+                    x: position.x + Math.cos(angle) * radius * 0.8,
+                    y: position.y + Math.sin(angle) * radius * 0.8,
+                };
+                shed(stage, { position: at, theme }, 1, { speed: 3 });
+            }
+        };
+    };
+
+/** The skirt, thrown open in front of her fold by fold, and let fall again. */
+export const createFanDance: CreateSilkEffect =
+    (stage, { arcs }) =>
+    (start, { seed, share }) => {
+        const [hot, main] = paint(start);
+        const { facing, radius, arc, theme } = start;
+        const FOLDS = 7;
+        const threads = createStream(160);
+        const tilt = Math.sin(seed * 5) > 0 ? 1 : -1;
+        stage.flash(start, 34, 0.3, 9);
+        return ({ position, progress }, seconds) => {
+            const open = easeOut(Math.min(1, 0.2 + progress * 2.6));
+            const fading = Math.max(0, (progress - 0.4) / 0.6) ** 1.3;
+            for (let fold = 0; fold < FOLDS; fold++) {
+                const across = (fold / (FOLDS - 1) - 0.5) * arc * open;
+                // It opens from one side, so the last folds are still on their way.
+                const reach = radius * easeOut(Math.min(1, 0.3 + progress * 3.4 - fold * 0.05));
+                const angle = facing + tilt * across;
+                arcs.add(
+                    [position.x, HIP, position.y, seed + fold * 0.13],
+                    [0.3, reach * (1 - fading * 0.15), angle, angle + tilt * (0.14 + fading * 0.5)],
+                    [stage.clock * 2, 0.5 * open, 0.5 * (1 - fading), 0.35 - fading * 0.8],
+                    [0.06 + fading * 0.3, 0.1, 0, 0],
+                    hot,
+                    main,
+                );
+            }
+            // Its hem.
+            arcs.add(
+                [position.x, HIP + 0.3 - fading * 0.6, position.y, seed + 0.7],
+                [
+                    radius * open,
+                    radius * open,
+                    facing - (arc / 2) * open,
+                    facing + (arc / 2) * open,
+                ],
+                [stage.clock * 3, 0.24, 1.5 * share * (1 - fading), 0],
+                [0.12, 0.12, 0, 0],
+                hot,
+                main,
+            );
+            for (let i = threads(seconds * (1 - fading)); i > 0; i--) {
+                const angle = facing + arc * between(-0.5, 0.5) * open;
+                const at = {
+                    x: position.x + Math.cos(angle) * radius * open,
+                    y: position.y + Math.sin(angle) * radius * open,
+                };
+                shed(stage, { position: at, theme }, 1, { facing: angle, spread: 0.9 });
+            }
+        };
+    };
+
+/** A new dress, wound around her from the ground up. */
+export const createRedress: CreateSilkEffect =
+    (stage, { arcs }) =>
+    (start, { seed }) => {
+        const [hot, main] = paint(start);
+        const { radius, theme } = start;
+        const motes = createStream(90);
+        stage.flash(start, 30, 0.6, 9);
+        return ({ position, progress }, seconds) => {
+            const wound = easeOut(progress);
+            const fading = Math.max(0, (progress - 0.55) / 0.45);
+            for (let ribbon = 0; ribbon < 6; ribbon++) {
+                const angle = (ribbon / 6) * TAU + seed + wound * TAU * 1.1;
+                const out = radius * (1 - wound) + 0.55;
+                arcs.add(
+                    [position.x, 0.1 + wound * 0.6, position.y, seed + ribbon * 0.17],
+                    [out, 0.5 + out * 0.25, angle, angle + 2.6],
+                    [stage.clock * 1.5, 0.3, 1.5 * Math.min(1, progress * 6) * (1 - fading), 1.3],
+                    [0.08, 0.05, 0, 0],
+                    hot,
+                    main,
+                );
+            }
+            stage.glows.add(
+                [position.x, 1, position.y, 1.5],
+                rgb(theme.main, 0.5 * Math.sin(progress * Math.PI)),
+            );
+            for (let i = motes(seconds * (1 - fading)); i > 0; i--) {
+                const angle = Math.random() * TAU;
+                const out = between(0.4, 1.1);
+                stage.particles.emit('sparks', {
+                    position: [
+                        position.x + Math.cos(angle) * out,
+                        between(0.1, 0.8),
+                        position.y + Math.sin(angle) * out,
+                    ],
+                    velocity: [0, between(1.2, 2.8), 0],
+                    life: between(0.4, 0.8),
+                    size: between(0.025, 0.05),
+                    color: rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1, 2.2)),
+                    swirl: 1,
+                });
+            }
+        };
+    };

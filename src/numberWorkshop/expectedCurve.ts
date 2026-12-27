@@ -26,9 +26,6 @@ export const BAND = { least: 0.5, most: 3, broken: 10 } as const;
 
 export type EnemyCount = 1 | 5;
 
-/** Classes that nothing is measured for yet, as their skills aren't ready (the user, 2026-12-26). */
-export const NOT_READY: readonly string[] = ['dancer'];
-
 /** An amount that is this much at level 1, at any level. */
 export const getExpected = (atFirst: number, level: number): number =>
     atFirst * getPowerFactor(level);

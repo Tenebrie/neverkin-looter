@@ -89,7 +89,10 @@ export function getSkillVfx(
     const own = { theme, ...vfx, ...changed };
     // Parts with a theme of their own keep it.
     const mix = changed?.theme ? undefined : findTakenMix(content, skill, kind, user);
-    return mix ? { ...own, ...getTypeDress(content, getMainType(mix), kind) } : own;
+    if (!mix) return own;
+    const type = getMainType(mix);
+    const taken = { ...own, ...getTypeDress(content, type, kind) };
+    return own.isCloth && type === 'physical' ? { ...taken, theme } : taken;
 }
 
 /**

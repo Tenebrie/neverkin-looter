@@ -16,7 +16,7 @@ const ofPlayers = Object.keys(skills).filter((name) => skills[name]?.icon !== un
 const FULL = 100_000;
 
 /** What some skills need or use up. */
-const SUPPLIES = { sap: 100, dressed: 6, tower: 1, death: 1, moon: 1, provoked: 1 };
+const SUPPLIES = { sap: 100, dressed: 6, unwound: 3, tower: 1, death: 1, moon: 1, provoked: 1 };
 
 /** What makes a skill the next one, for those that only follow another. */
 const listFollowUps = (skill: string) =>

@@ -133,7 +133,17 @@ const cases = Object.keys(all.skills).flatMap((skill) =>
 
 /** What only moves, helps or prepares its user or their friends. Anything else has to hit someone without the wall. */
 const HARMLESS: readonly string[] = [
-    ...['charge', 'dodgeRoll', 'glideBack', 'glissade', 'houseOfCards', 'leap', 'recall', 'relief'],
+    ...[
+        'charge',
+        'costumeChange',
+        'dodgeRoll',
+        'glideBack',
+        'glissade',
+        'houseOfCards',
+        'leap',
+        'recall',
+        'relief',
+    ],
     ...[
         'refreshments',
         'sapflow',

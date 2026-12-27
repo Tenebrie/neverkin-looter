@@ -13,6 +13,8 @@ import { ribbonLash } from './skills/ribbonLash.ts';
 import { thirdBeat } from './skills/thirdBeat.ts';
 
 const STILL = { x: 0, y: 0 };
+/** The slot of Stitch. */
+const STITCH = 4;
 
 /** Moiré at the origin, and enemies who only stand there. */
 function ballroom(spots: readonly (readonly [number, number])[], kind = 'targetDummy') {
@@ -60,7 +62,7 @@ describe('her dress', () => {
         await run(0.1);
         expect(worn()).toBe(RIBBONS);
         const [safe, slow] = [getDamageTaken(content, moire), getMoveFactor(content, moire)];
-        await use('secondary');
+        await use(STITCH);
         expect(worn()).toBe(RIBBONS - 1);
         expect(getDamageTaken(content, moire)).toBeGreaterThan(safe);
         expect(getMoveFactor(content, moire)).toBeGreaterThan(slow);
@@ -68,8 +70,8 @@ describe('her dress', () => {
 
     it('is whole again once the ribbons have come home by themselves', async () => {
         const { world, run, use, worn } = ballroom([]);
-        await use('secondary');
-        await run(6);
+        await use(STITCH);
+        await run(10);
         expect(worn()).toBe(RIBBONS);
         expect(world.ties).toEqual([]);
     });
@@ -78,22 +80,22 @@ describe('her dress', () => {
         const { world, run, use, worn } = ballroom([]);
         await run(0.1);
         await use(3);
-        await use('secondary');
+        await use(STITCH);
         await run(1);
-        await use('secondary');
+        await use(STITCH);
         expect(world.ties).toHaveLength(RIBBONS);
         expect(worn()).toBe(0);
     });
 
     it('comes home from whoever dies, and from her own death', async () => {
         const { world, enemies, moire, run, use, worn } = ballroom([[4, 0]]);
-        await use('secondary');
+        await use(STITCH);
         expect(worn()).toBe(RIBBONS - 1);
         enemies[0]!.health = 0;
         await run(0.1);
         expect(worn()).toBe(RIBBONS);
         await run(1);
-        await use('secondary');
+        await use(STITCH);
         moire.health = 0;
         moire.respawnIn = 60;
         await run(0.1);
@@ -102,7 +104,7 @@ describe('her dress', () => {
 
     it('goes when she becomes someone else', async () => {
         const { world, simulation, moire, run, use } = ballroom([]);
-        await use('secondary');
+        await use(STITCH);
         simulation.changeKind(moire.id, 'sentinel', { anywhere: true });
         await run(0.1);
         expect(world.ties).toEqual([]);
@@ -116,7 +118,7 @@ describe('a stitch', () => {
             [4, 0],
             [4, 3],
         ]);
-        await use('secondary');
+        await use(STITCH);
         for (const { buffs } of enemies) expect(buffs['stitched']).toBeDefined();
         const [, before = 0] = lost();
         const [first = 0] = lost();
@@ -124,7 +126,7 @@ describe('a stitch', () => {
         await use(0);
         const [now = 0, other = 0] = lost();
         expect(other - before).toBeCloseTo((now - first) * 0.3);
-        await run(6);
+        await run(10);
         for (const { buffs } of enemies) expect(buffs['stitched']).toBeUndefined();
     });
 
@@ -133,7 +135,7 @@ describe('a stitch', () => {
             [4, 0],
             [4, 3],
         ]);
-        await use('secondary');
+        await use(STITCH);
         const hits = events.filter(({ type }) => type === 'hit');
         // Two of the needle, and what each shares with the other.
         expect(hits).toHaveLength(4);
@@ -141,7 +143,7 @@ describe('a stitch', () => {
 
     it('drags one along when the other is thrown', async () => {
         const { simulation, enemies, use, run, world } = rats([4, 0], [4, 3]);
-        await use('secondary');
+        await use(STITCH);
         const briar = spawnActor(world, content, 'sentinel', { x: 2.6, y: 0 });
         const before = enemies.map(({ position }) => ({ ...position }));
         const slot = content.classes.sentinel.skills.indexOf('hindKick');
@@ -155,7 +157,7 @@ describe('a stitch', () => {
     });
 });
 
-it('ties a ribbon to someone with every third lash, and hits harder with the tip', async () => {
+it('ties two ribbons with every third lash, and hits harder with the tip', async () => {
     const { world, run, lost, worn } = ballroom([[4.4, 0]]);
     await run(0.3, { skill: 0 });
     const [atTip = 0] = lost();
@@ -165,12 +167,12 @@ it('ties a ribbon to someone with every third lash, and hits harder with the tip
     expect(worn()).toBe(RIBBONS);
     // The rest of the first, the second, and up to where the third hits.
     await run(ribbonLash.windup + 2 * ribbonLash.recovery + thirdBeat.windup + 0.1, { skill: 0 });
-    expect(world.ties?.map(({ kind }) => kind)).toEqual(['held']);
+    expect(world.ties?.map(({ kind }) => kind)).toEqual(['held', 'held']);
 });
 
 it('winds everyone in with a Pirouette, and wears the whole dress again', async () => {
     const { enemies, use, run, worn, lost } = rats([5, 0], [5, 2]);
-    await use('secondary');
+    await use(STITCH);
     const before = lost();
     await use(1);
     await run(0.2);
@@ -188,7 +190,7 @@ describe('Pas de Deux', () => {
         const [cut = 0] = lost();
         expect(cut).toBeGreaterThan(0);
         expect(moire.buffs['inStep']).toBeDefined();
-        await run(6);
+        await run(10);
         expect(moire.buffs['inStep']).toBeUndefined();
     });
 

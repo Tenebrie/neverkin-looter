@@ -12,6 +12,8 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
 const STILL = { x: 0, y: 0 };
+/** The slot of Stitch. */
+const STITCH = 4;
 
 function setUp(
     spots: readonly (readonly [number, number])[],
@@ -57,8 +59,8 @@ describe('a pair stitched more than once', () => {
             [4, 0],
             [4, 3],
         ]);
-        for (let i = 0; i < 4; i++) {
-            await run(1 / 60, { skill: 'secondary' });
+        for (let i = 0; i < 3; i++) {
+            await run(1 / 60, { skill: STITCH });
             await run(1.1);
         }
         expect(enemies[0]!.buffs['stitched']).toBeDefined();
@@ -77,9 +79,7 @@ describe('a pair stitched more than once', () => {
         ]);
         const twin = spawnActor(world, content, 'dancer', { x: 0, y: -1 });
         const aim = { x: 4, y: 0 };
-        await run(1 / 60, { skill: 'secondary' }, [
-            [twin.id, { move: STILL, aim, skill: 'secondary' }],
-        ]);
+        await run(1 / 60, { skill: STITCH }, [[twin.id, { move: STILL, aim, skill: STITCH }]]);
         await run(0.6);
         const before = lost();
         await run(1 / 60, { skill: 0 });
@@ -127,7 +127,7 @@ it('a second push, before the first has ended, also drags the stitched one', asy
         'runt',
         changed,
     );
-    await run(1 / 60, { skill: 'secondary' });
+    await run(1 / 60, { skill: STITCH });
     await run(0.5);
     const before = enemies.map(({ position }) => ({ ...position }));
     await run(1 / 60, { skill: 0 });
@@ -201,7 +201,7 @@ it('The Devil leaves nobody Stitched for good', async () => {
         [4, 2],
         [5, -1.5],
     ]);
-    await run(1 / 60, { skill: 'secondary' });
+    await run(1 / 60, { skill: STITCH });
     await run(0.3);
     const dealer = spawnActor(world, content, 'hexdealer', { x: 0, y: 2 });
     dealer.experience = getExperienceAt(content.levels, 10);

@@ -107,7 +107,7 @@ it('wears what is better for what someone wants, and leaves the rest', () => {
 });
 
 it('takes the new base of a weapon with the affixes of the old one, as soon as there is one', () => {
-    const actor = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const actor = spawnActor(createWorld(1), content, 'warden', { x: 0, y: 0 });
     const spear = {
         ...{ id: 900, kind: 'ashSpear', level: 1 },
         affixes: [{ id: 'mighty', value: 5 }],
@@ -179,7 +179,7 @@ it('compares those who wear an affix only with players who are like them', () =>
     });
     const lives = [
         ...[live('dancer', 300, ['sturdy']), live('dancer', 100, [])],
-        ...[live('sentinel', 30, ['sturdy']), live('sentinel', 10, [])],
+        ...[live('warden', 30, ['sturdy']), live('warden', 10, [])],
     ];
     const [sturdy] = summariseAffixes(content, lives);
     expect(sturdy).toMatchObject({ id: 'sturdy', wornBy: 0.5 });
@@ -194,12 +194,12 @@ it('tells where every bit of damage came from', async () => {
             { kind, level: 5, enemies, routine: 'both', seconds: 25, seed: 1 },
             strictHost,
         );
-    for (const kind of ['hexdealer', 'sentinel', 'dancer'])
+    for (const kind of ['hexdealer', 'warden', 'dancer'])
         for (const enemies of [1, 5] as const) {
             const { average, sources } = await fight(kind, enemies);
             expect(sumSources(sources)).toBeCloseTo(average, 3);
         }
-    const { sources } = await fight('sentinel', 1);
+    const { sources } = await fight('warden', 1);
     expect(sources.nature).toBeGreaterThan(0);
     expect(sources.poisoned).toBeGreaterThan(0);
     // Only what stitches share has no type of its own.
@@ -231,7 +231,7 @@ it('tries every weapon alone, and every two that take one hand each', () => {
     expect(all).toContainEqual(['boltThrower', 'swordcane']);
     expect(new Set(all.map((arms) => arms.toSorted().join())).size).toBe(all.length);
 
-    const actor = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const actor = spawnActor(createWorld(1), content, 'warden', { x: 0, y: 0 });
     const { worn } = actor.inventory!;
     for (const arms of [['pylonStaff'], ['swordcane'], ['swordcane', 'swordcane']])
         expect(getArms(content, takeArms(content, actor, worn, arms) ?? {})).toEqual(arms);
@@ -240,7 +240,7 @@ it('tries every weapon alone, and every two that take one hand each', () => {
 
 it('keeps the best, the middle and the worst of those who are alike', () => {
     const lives = Array.from({ length: 30 }, (_, index) => ({
-        ...createLife('sentinel', 'attack', index),
+        ...createLife('warden', 'attack', index),
         arms: ['sword'],
     }));
     const builds = chooseBuilds([...lives, { ...lives[0]!, build: 'spell' }]);

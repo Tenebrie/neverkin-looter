@@ -17,7 +17,7 @@ export const cervitaurBody = defineBody({
     height: 3.1,
     // By class and gender. Where one is missing, the female one is shown.
     models: {
-        sentinel: { female: 'dryad', male: 'dryadMan', nonbinary: 'dryadEnby' },
+        warden: { female: 'dryad', male: 'dryadMan', nonbinary: 'dryadEnby' },
         hexdealer: { female: 'witchDeer', male: 'witchDeerMan', nonbinary: 'witchDeerEnby' },
     },
     size: { width: 8.5, height: 9 },

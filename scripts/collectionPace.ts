@@ -48,7 +48,7 @@ for (let level = 1; level <= content.rift.levels.highest; level++) {
 }
 
 const people: Readonly<Record<string, ActorIdentity>> = {
-    'Sentinel, a cervitaur': { kind: 'sentinel', body: 'cervitaur' },
+    'Warden, a cervitaur': { kind: 'warden', body: 'cervitaur' },
     'Dancer, a human': { kind: 'dancer', body: 'human' },
 };
 /** The one that so large a share of them is at or below. */

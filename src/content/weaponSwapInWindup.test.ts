@@ -11,7 +11,7 @@ it.each([
 ])('does not finish a skill begun with %s once %s replaced it', async (from, to, skill) => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const player = spawnActor(world, content, 'sentinel', { x: 0, y: 0 }, { body: 'cervitaur' });
+    const player = spawnActor(world, content, 'warden', { x: 0, y: 0 }, { body: 'cervitaur' });
     const wear = (kind: string, id: number) => {
         const item = { id, kind };
         const isBoth = kind === 'ashSpear';

@@ -16,7 +16,7 @@ export interface NumbersView {
 /** Checked with the dataviz palette validator on `--raised`: the classes together, and the builds together. */
 export const CLASS_COLORS: Readonly<Record<string, string>> = {
     hexdealer: '#9887ef',
-    sentinel: '#00a888',
+    warden: '#00a888',
     dancer: '#d28e05',
 };
 export const BUILD_COLORS: Readonly<Record<Build, string>> = {

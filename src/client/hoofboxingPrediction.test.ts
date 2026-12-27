@@ -16,7 +16,7 @@ import { createSkillPrediction } from './prediction.ts';
 async function play(inputs: Partial<ActorInput>[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const hero = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const hero = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     hero.experience = getExperienceAt(content.levels, 5);
     giveBuff(content, hero, 'sap', hero.id, { stacks: 100 });
     const dummy = spawnActor(world, content, 'targetDummy', { x: 2, y: 0 });
@@ -56,7 +56,7 @@ async function play(inputs: Partial<ActorInput>[]) {
 }
 
 const slotOf = (skill: string): SkillSlot =>
-    (content.classes.sentinel.skills as readonly string[]).indexOf(skill);
+    (content.classes.warden.skills as readonly string[]).indexOf(skill);
 const hold = (skill: string, ticks: number): Partial<ActorInput>[] =>
     Array.from({ length: ticks }, () => ({ skill: slotOf(skill) }));
 const idle = (ticks: number) => Array.from({ length: ticks }, () => ({}));

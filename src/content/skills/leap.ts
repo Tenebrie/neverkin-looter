@@ -1,17 +1,16 @@
-import { definePlayerSkill, toRadians } from '../defineSkill.ts';
-import { forBriar } from '../forestLook.ts';
+import { defineBodyDodge, toRadians } from '../defineSkill.ts';
 
 const SECONDS = 0.42;
 const EVADE_SECONDS = 0.18;
 const DISTANCE = 6;
 
 /** A dodge for someone with four legs. Longer than a roll, over anything low, and nobody steers in the air. */
-export const leap = definePlayerSkill({
+export const leap = defineBodyDodge({
     name: 'Leap',
     description: () =>
         `Leap where you are moving, or towards the cursor when standing still, over anything that isn't too tall or too wide. Enemies make room where you land. Attacks miss you for the first ${EVADE_SECONDS} s.\n[[Interrupting]].`,
     icon: 'M2 19 C5 8 14 5 19 11 L21.5 8.5 L22.5 17 L14 16 L16.6 13.4 C13 9.5 7 11.5 5 19 Z',
-    ...forBriar('movement'),
+    category: 'movement',
     vfx: { pose: 'leap', cast: 'leap', castFollows: true, ghosts: true },
 
     windup: 0,

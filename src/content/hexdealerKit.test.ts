@@ -7,9 +7,19 @@ import { getSkillChoice, placeSkill } from '../sim/skillChoice.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
-import { content } from './gameContent.ts';
+import { content as game } from './gameContent.ts';
 import type { Card } from './tarotCards.ts';
 import { CARDS } from './tarotCards.ts';
+
+const { hexdealer } = game.classes;
+/** With what is hidden from players for now, which still has to work. */
+const content = {
+    ...game,
+    classes: {
+        ...game.classes,
+        hexdealer: { ...hexdealer, skills: [...hexdealer.skills, 'youFool'] },
+    },
+};
 
 function setUp(hand: Partial<Record<Card, number>> = {}) {
     const world = createWorld(1);

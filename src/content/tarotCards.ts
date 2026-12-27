@@ -134,6 +134,10 @@ export function applyCard({ give }: Pick<SkillContext, 'give'>, card: Card, targ
 export const getHand = ({ stacks }: Pick<SkillContext, 'stacks'>): Card[] =>
     CARDS.flatMap((card) => Array.from({ length: stacks[card] ?? 0 }, () => card));
 
+/** For all that she does with the cards in her hand. */
+export const CARD_THEME = { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 } as const;
+/** For skills that are a card themselves, one of the Major Arcana, in the gold of their edges. */
+export const ARCANA_THEME = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 } as const;
 export const CARD_THEMES = {
     tower: { hot: 0xfff0b8, main: 0xffa62e, deep: 0x8a3a04 },
     death: { hot: 0xe6ffb0, main: 0x7fd83a, deep: 0x1f4a12 },
@@ -225,8 +229,6 @@ export const tarotTies = {
     [FLOOR.moon]: asLying('moon'),
 } satisfies Record<string, TieDef>;
 
-const VIOLET = { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 };
-
 export const tarotBuffs = {
     ...cards,
     [STUCK.tower]: asStuck(cards.tower),
@@ -237,7 +239,7 @@ export const tarotBuffs = {
         description: `Each card in your hand takes ${HOUSE.softens * 100}% off the damage you take. When you are hit, one of them jumps at whoever did it.`,
         onlyWhereMarked: true,
         icon: 'M11 1.5 L13 1.5 L16.6 10 L14.4 10 L12 4.4 L9.6 10 L7.4 10 Z M5 11.3 L19 11.3 L19 13 L5 13 Z M6 14.3 L8 14.3 L11.6 22.5 L9.4 22.5 L7 17 L4.6 22.5 L2.4 22.5 Z M16 14.3 L18 14.3 L21.6 22.5 L19.4 22.5 L17 17 L14.6 22.5 L12.4 22.5 Z',
-        theme: VIOLET,
+        theme: CARD_THEME,
         seconds: HOUSE.seconds,
         onHit(ctx, { source }) {
             const card = getTopCard(ctx);
@@ -249,7 +251,7 @@ export const tarotBuffs = {
     },
     /** One for every card, see `keepHouse`. */
     circling: {
-        theme: VIOLET,
+        theme: CARD_THEME,
         vfx: { mark: 'cardRing', full: HAND_SIZE },
         maxStacks: HAND_SIZE,
         damageTaken: 1 - HOUSE.softens,
@@ -261,7 +263,7 @@ export const tarotBuffs = {
         description: 'Cards you play stay in your hand',
         onlyWhereMarked: true,
         icon: 'M12 1 A11 11 0 1 0 12.01 1 Z M12 3.6 A8.4 8.4 0 1 1 11.99 3.6 Z M12 5 L13.6 10.4 L19 12 L13.6 13.6 L12 19 L10.4 13.6 L5 12 L10.4 10.4 Z',
-        theme: { hot: 0xffffff, main: 0xe0c8ff, deep: 0x5a2ab0 },
+        theme: ARCANA_THEME,
         vfx: { mark: 'halo' },
         seconds: WORLD_SECONDS,
     },

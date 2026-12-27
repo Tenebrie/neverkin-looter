@@ -14,7 +14,7 @@ import { content } from './gameContent.ts';
 function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear', sap = 100) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const briar = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     briar.experience = getExperienceAt(content.levels, 5);
     const item = { id: 900, kind: weapon };
     briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
@@ -33,7 +33,7 @@ function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear
         }
     };
     const slotOf = (skill: string): SkillSlot =>
-        (content.classes.sentinel.skills as readonly string[]).indexOf(skill);
+        (content.classes.warden.skills as readonly string[]).indexOf(skill);
     // Not by their health, as dummies soon get it back.
     const lostBy = (dummy: Actor | undefined) =>
         events.reduce(
@@ -205,17 +205,25 @@ it('kicks out every spear, for damage each', async () => {
     expect(await kick(5)).toBeGreaterThan((await kick(0)) * 2);
 });
 
-it('makes everyone in the roots bleed, and hits them only once', async () => {
-    const { dummies, run, slotOf, countHits, lostBy } = setUp([
-        [4, 0],
-        [4.8, 0],
-        [9, 0],
-    ]);
-    await run(1 / 60, slotOf('naturalNuisance'));
-    await run(0.7);
+it('holds everyone in the roots and makes them bleed, the closest first, and hits them only once', async () => {
+    const { dummies, run, slotOf, countHits, lostBy } = setUp(
+        [
+            [4, 0],
+            [8.5, 0],
+            [12, 0],
+        ],
+        'ashSpear',
+        0,
+    );
     const [first, second, outside] = dummies;
-    for (const dummy of [first, second])
+    await run(1 / 60, slotOf('naturalNuisance'));
+    for (let i = 0; i < 90 && lostBy(first) === 0; i++) await run(1 / 60);
+    expect(lostBy(second)).toBe(0);
+    await run(0.6);
+    for (const dummy of [first, second]) {
         expect(getHarmLeft(dummy?.buffs.wounded)).toBeGreaterThan(0);
+        expect(dummy?.buffs).toHaveProperty('immobilized');
+    }
     expect(lostBy(outside)).toBe(0);
     expect(countHits()).toBe(2);
 });

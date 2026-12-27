@@ -1,3 +1,4 @@
+import { getSkillTheme } from './skillTheme.ts';
 import type { Content, SkillDef } from '../sim/content.ts';
 import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getOpeningLevel } from '../sim/levels.ts';
@@ -41,7 +42,7 @@ export function createLevelBanner(host: HTMLElement, content: Content) {
             create('level', shown, `Level ${level}`);
             for (const { key, name, def } of getOpenedSkills(content, player, from, level)) {
                 const opened = create('opened', shown);
-                const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
+                const { main, hot } = getSkillTheme(content, player, def);
                 opened.style.setProperty('--main', css(main));
                 opened.style.setProperty('--hot', css(hot));
                 if (def.icon !== undefined) opened.append(createIcon(def.icon));

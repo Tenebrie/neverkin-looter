@@ -38,10 +38,10 @@ const isOnTop = (element: Locator) =>
         html.style.pointerEvents = '';
         return isIt;
     });
-const startAsSentinel = async (page: Page, game: Game) => {
+const startAsWarden = async (page: Page, game: Game) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
-    await expect.poll(() => getPlayer(game).kind).toBe('sentinel');
+    await runCommand(page, 'class warden');
+    await expect.poll(() => getPlayer(game).kind).toBe('warden');
     return getPlayer(game);
 };
 /** Walks up to someone and opens what they have. */
@@ -58,7 +58,7 @@ async function openAt(page: Page, game: Game, keeper: string, offer: string) {
 }
 
 test('tooltips lie over the buffs, and over the list of skills', async ({ page, game }) => {
-    const briar = await startAsSentinel(page, game);
+    const briar = await startAsWarden(page, game);
     giveBuff(content, briar, 'chilled', briar.id);
     await expect(page.locator('#buffs .buff').first()).toBeVisible();
     const slot = page.locator('#skill-bar .slot[data-skill]').first();
@@ -76,7 +76,7 @@ test('tooltips lie over the buffs, and over the list of skills', async ({ page, 
 });
 
 test('no tooltip of the skill bar stays open once the skills open', async ({ page, game }) => {
-    await startAsSentinel(page, game);
+    await startAsWarden(page, game);
     const slot = page.locator('#skill-bar .slot[data-skill="sapflow"]');
     const tooltip = slot.locator('.tooltip');
     await slot.hover();
@@ -95,7 +95,7 @@ test('the skills hold the game up, and what is arranged there shows at once', as
     page,
     game,
 }) => {
-    const briar = await startAsSentinel(page, game);
+    const briar = await startAsWarden(page, game);
     await page.keyboard.press('KeyK');
     await page.waitForFunction(() => window.game?.paused);
     const { tick } = game.world;

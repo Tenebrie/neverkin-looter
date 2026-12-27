@@ -12,8 +12,8 @@ const resource = {
 } as const satisfies AffixFamily;
 const sap = {
     ...resource,
-    onlyFor: 'sentinel',
-    details: 'Only for Sentinels',
+    onlyFor: 'warden',
+    details: 'Only for Wardens',
 } as const satisfies AffixFamily;
 
 export const resinous = defineAffix({

@@ -34,7 +34,7 @@ test('a friend hops on with a click, is carried along, and hops off again', asyn
 }) => {
     await page.goto('/?renderer=flat');
     const friend = await join();
-    await runCommand(page, 'class sentinel');
+    await runCommand(page, 'class warden');
     await runCommand(friend, 'class hexdealer');
     const [mountId, riderId] = [await ownId(page), await ownId(friend)];
     const find = (id: number | undefined) => {

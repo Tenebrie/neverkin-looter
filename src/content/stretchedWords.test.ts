@@ -15,7 +15,7 @@ type Rolled = Readonly<Record<string, number>>;
 /** Someone who wears pieces with these affixes, one on each. */
 function wearing(...rolled: Rolled[]) {
     const world = createWorld(1);
-    const hero = spawnActor(world, content, 'sentinel', { x: 0, y: 0 }, { body: 'human' });
+    const hero = spawnActor(world, content, 'warden', { x: 0, y: 0 }, { body: 'human' });
     const slots = ['torso', 'waist', 'hands'];
     const worn: Record<string, Item> = Object.fromEntries(
         rolled.map((affixes, index) => [

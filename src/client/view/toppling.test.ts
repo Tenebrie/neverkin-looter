@@ -13,7 +13,7 @@ const explode = (x: number, y: number, radius: number): SimEvent => ({
     ...{ position: { x, y }, radius },
 });
 
-const { id, ...someone } = spawnActor(createWorld(), content, 'sentinel', { x: 0, y: 0 });
+const { id, ...someone } = spawnActor(createWorld(), content, 'warden', { x: 0, y: 0 });
 const stand = (x: number, y = 0) => ({ ...someone, id, position: { x, y } });
 /** Someone walks from one place to another within so many ticks. */
 function walk(rift: Parameters<Toppling['update']>[0], from: number, to: number, ticks: number) {

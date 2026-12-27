@@ -105,7 +105,7 @@ describe('her dress', () => {
     it('goes when she becomes someone else', async () => {
         const { world, simulation, moire, run, use } = ballroom([]);
         await use(STITCH);
-        simulation.changeKind(moire.id, 'sentinel', { anywhere: true });
+        simulation.changeKind(moire.id, 'warden', { anywhere: true });
         await run(0.1);
         expect(world.ties).toEqual([]);
         expect(moire.buffs['dressed']).toBeUndefined();
@@ -144,9 +144,9 @@ describe('a stitch', () => {
     it('drags one along when the other is thrown', async () => {
         const { simulation, enemies, use, run, world } = rats([4, 0], [4, 3]);
         await use(STITCH);
-        const briar = spawnActor(world, content, 'sentinel', { x: 2.6, y: 0 });
+        const briar = spawnActor(world, content, 'warden', { x: 2.6, y: 0 });
         const before = enemies.map(({ position }) => ({ ...position }));
-        const slot = content.classes.sentinel.skills.indexOf('hindKick');
+        const slot = content.classes.warden.skills.indexOf('hindKick');
         const kick = { move: STILL, aim: { x: 9, y: 0 }, skill: slot };
         briar.experience = getExperienceAt(content.levels, 3);
         for (let i = 0; i < 40; i++) await simulation.step(new Map([[briar.id, kick]]));

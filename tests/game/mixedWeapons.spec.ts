@@ -7,10 +7,10 @@ import { expect, runCommand, test } from './fixtures.ts';
 
 test.use({ spawns: false });
 
-/** Puts these in the hands of the Sentinel. */
+/** Puts these in the hands of the Warden. */
 function arm(game: Game, main: string, off?: string) {
-    const own = game.world.actors.find(({ kind }) => kind === 'sentinel');
-    if (!own) throw new Error('No Sentinel');
+    const own = game.world.actors.find(({ kind }) => kind === 'warden');
+    if (!own) throw new Error('No Warden');
     const mainHand = { id: game.world.nextId++, kind: main };
     own.inventory = {
         bag: [],
@@ -27,7 +27,7 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     game,
 }) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
+    await runCommand(page, 'class warden');
     await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
     const own = arm(game, 'flarePistol', 'silverNeedle');
     const slot = page.locator('.slot[data-skill="aerialVolley"]');
@@ -47,7 +47,7 @@ test('the character sheet says how fast Thrust or Thorn Shot is with a sword and
     game,
 }) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
+    await runCommand(page, 'class warden');
     await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
     const own = arm(game, 'harbourCutlass', 'flarePistol');
     await page.keyboard.press('KeyI');
@@ -73,7 +73,7 @@ test.describe('under lag', () => {
         for (const one of [page, friend])
             one.on('pageerror', (error) => errors.push(error.message));
         await page.goto('/');
-        await runCommand(page, 'class sentinel');
+        await runCommand(page, 'class warden');
         await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
         const own = arm(game, 'harbourCutlass', 'fencingFoil');
         const at = { x: own.position.x + 3, y: own.position.y };

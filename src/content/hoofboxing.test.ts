@@ -10,7 +10,7 @@ import { content } from './gameContent.ts';
 function setUp(spots: readonly Vec2[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const briar = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     briar.experience = getExperienceAt(content.levels, 5);
     briar.chosenSkills = { 1: 'hoofboxing', 2: 'hoofboop' };
     const dummies = spots.map((spot) => {

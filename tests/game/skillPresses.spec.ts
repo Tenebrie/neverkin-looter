@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
+import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import type { Actor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
 import { interrupt } from '../../src/sim/skills.ts';
@@ -30,7 +31,8 @@ test('a channelled skill ends when its key is up, also if it was tapped twice', 
     page,
     game,
 }) => {
-    const briar = await start(page, game, 'sentinel');
+    const briar = await start(page, game, 'warden');
+    briar.chosenSkills = placeSkill(getSkillChoice(content, briar), 'stampede', 'dodge');
     /** How many ticks she runs after this many taps, with the key up at the end of each. */
     const run = async (taps: number) => {
         briar.position = { x: -5, y: 0 };
@@ -38,10 +40,10 @@ test('a channelled skill ends when its key is up, also if it was tapped twice', 
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         await page.waitForTimeout(500);
         await untilFree(page);
-        await page.keyboard.press('KeyR');
+        await page.keyboard.press('Space');
         await expect.poll(() => briar.action?.skill, { intervals: [5] }).toBe('stampede');
         const { tick } = game.world;
-        for (let tap = 1; tap < taps; tap++) await page.keyboard.press('KeyR');
+        for (let tap = 1; tap < taps; tap++) await page.keyboard.press('Space');
         await expect.poll(() => briar.action, { intervals: [5] }).toBeNull();
         return game.world.tick - tick;
     };

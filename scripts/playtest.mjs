@@ -1,6 +1,6 @@
 // Lets an agent play the game in steps: it says what to do, the game goes on for just that long,
 // stands still again, and gives pictures of what a player would see.
-//   npm run playtest -- start <name> [--class sentinel] [--level 1] [--seed 5] [--port 5360]
+//   npm run playtest -- start <name> [--class warden] [--level 1] [--seed 5] [--port 5360]
 //   npm run playtest -- do <name> "<actions>" [--expect "..."] [--guess 1.5] [--saw "..."] [--took 2]
 //   npm run playtest -- stop <name>        also prints how the guesses compared
 //

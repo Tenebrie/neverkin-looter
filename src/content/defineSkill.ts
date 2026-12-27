@@ -15,6 +15,11 @@ export const definePlayerSkill = <Values extends SkillValues>(
     def: PlayerSkillDef<Values>,
 ): PlayerSkillDef<Values> => ({ followsAim: true, ...def });
 
+/** The dodge of a body, which has the colours of whichever class uses it. */
+export const defineBodyDodge = <Values extends SkillValues>(
+    def: Omit<PlayerSkillDef<Values>, 'theme'>,
+): SkillDef<Values> => ({ followsAim: true, ...def });
+
 /** The same for skills that nobody sees in a skill bar. */
 export const defineMonsterSkill = <Values extends SkillValues>(def: SkillDef<Values>) => def;
 

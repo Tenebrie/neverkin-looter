@@ -3,6 +3,7 @@ import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content } from '../sim/api.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import type { EventOf, SimEvent } from '../sim/events.ts';
+import { getExperienceAt } from '../sim/levels.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
@@ -19,15 +20,15 @@ const post: ActorDef = {
     ...{ radius: 0.45, moveSpeed: 0, acceleration: 1, maxHealth: 1e9 },
     ...{ team: 'monsters', skills: [] },
 };
-const { sentinel } = game.classes;
+const { warden } = game.classes;
 // Numbers of its own, so that balance changes don't matter here. Nothing is critical, so that hits can be compared.
 const content: Content = {
     ...game,
     actors: { ...game.actors, post },
     classes: {
         ...game.classes,
-        sentinel: {
-            ...sentinel,
+        warden: {
+            ...warden,
             skills: ['aerialSlam', 'guardiansFury'],
             stats: { attackDamage: 10, spellPower: 20 },
         },
@@ -54,7 +55,8 @@ const [BUILDER, FURY] = [0, 1];
 function setUp(weapon: string, spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const briar = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
+    briar.experience = getExperienceAt(game.levels, 5);
     const [mainHand, offHand] = [900, 901].map((id) => ({ id, kind: weapon }));
     briar.inventory = { bag: [], worn: { mainHand: mainHand!, offHand: offHand! } };
     const posts = spots.map(([x, y]) => spawnActor(world, content, 'post', { x, y }));

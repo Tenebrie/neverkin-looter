@@ -1,5 +1,5 @@
 import { defineClass } from '../defineClass.ts';
-import { HAND_SIZE, shuffleCards } from '../tarotCards.ts';
+import { CARD_THEME, HAND_SIZE, shuffleCards } from '../tarotCards.ts';
 
 /** A witch whose spells are gestures, and whose cards are cut from dead screens. */
 export const hexdealer = defineClass({
@@ -9,6 +9,7 @@ export const hexdealer = defineClass({
         color: 0xa868ff,
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },
     },
+    theme: CARD_THEME,
     vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
     bodies: ['human', 'cervitaur'],
     wears: ['pointedHat', 'tarotDeck'],
@@ -19,7 +20,6 @@ export const hexdealer = defineClass({
         'houseOfCards',
         'theWorld',
         'stackTheDeck',
-        'youFool',
         'pickACard',
         'fiftyTwoPickup',
         'theDevil',

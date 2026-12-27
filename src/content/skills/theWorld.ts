@@ -8,7 +8,7 @@ export const theWorld = definePlayerSkill({
     icon: tarotBuffs.theWorld.icon,
     theme: tarotBuffs.theWorld.theme,
     vfx: { cast: 'nova', pose: 'raise' },
-    category: 'offense',
+    category: 'support',
 
     windup: 0.24,
     recovery: 0.3,

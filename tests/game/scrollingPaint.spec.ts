@@ -44,7 +44,7 @@ test('separators keep their look and their distance to the header while a list s
 }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
+    await runCommand(page, 'class warden');
     await page.keyboard.press('KeyK');
     const list = page.locator('#skill-menu .list');
     await list.hover();

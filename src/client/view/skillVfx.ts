@@ -84,7 +84,11 @@ export function getSkillVfx(
     user?: User,
 ): SkillVfx & Dressed {
     const def = content.skills[skill ?? ''];
-    const { theme = createPlainTheme(getActorColor(content, kind)), vfx = PLAIN_VFX } = def ?? {};
+    const { vfx = PLAIN_VFX } = def ?? {};
+    const theme =
+        def?.theme ??
+        findActorDefOfKind(content, kind)?.theme ??
+        createPlainTheme(getActorColor(content, kind));
     const changed = vfx.variants?.[variant];
     const own = { theme, ...vfx, ...changed };
     // Parts with a theme of their own keep it.

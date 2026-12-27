@@ -106,7 +106,7 @@ test('leaving with everything open for another class leaves nothing behind', asy
     });
     await page.keyboard.up('d');
     await page.getByRole('button', { name: 'To character select' }).click();
-    await startCharacter(page, 'Ash', 'sentinel');
+    await startCharacter(page, 'Ash', 'warden');
     await page.getByRole('button', { name: 'Step into town' }).click();
     await expect(isPlaying(page)).toBeAttached();
     await expect(page.locator('#characters')).toBeHidden();

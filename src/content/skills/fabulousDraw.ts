@@ -1,5 +1,6 @@
 import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import {
+    CARD_THEME,
     applyCard,
     CARD_VARIANTS,
     drawNextCard,
@@ -14,7 +15,7 @@ export const fabulousDraw = definePlayerSkill({
     description: ({ damage, tower }) =>
         `Swing your next card for ${damage} damage. Hit someone to draw it.\nThe Tower explodes for ${tower} damage. [[Death]] leaves enemies Withered. The Moon leaves them Slowed.\nWith ${HAND_SIZE} cards in your hand there is no next one, so spend them.`,
     icon: 'M3 16 L8 4 L13 6 L8 18 Z M10 18 L14.5 6.5 L19 9 L13 20 Z M15.5 20 L20 10.5 L22.5 13 L18 21 Z',
-    theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
+    theme: CARD_THEME,
     vfx: {
         cast: 'flourish',
         pose: { melee: 'slash', ranged: 'wideShot', otherwise: 'flourish' },

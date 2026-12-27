@@ -22,7 +22,7 @@ async function enterPortal(heldTicks: number, then: 'letGo' | 'dodge') {
     };
     const portal = spawnEntity(world, { kind: 'portal', position: { x: 0, y: 0 } }).id;
     world.rift = { dungeon, props: [], openedAt: 0, portal };
-    const briar = spawnActor(world, content, 'sentinel', { x: -12, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: -12, y: 0 });
     briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const asleep = [1008, 1014].map((x) => {
@@ -32,7 +32,7 @@ async function enterPortal(heldTicks: number, then: 'letGo' | 'dodge') {
         return grunt;
     });
     const before = asleep.map(({ position }) => ({ ...position }));
-    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const slot = content.classes.warden.skills.indexOf('stampede');
     const input = { move: { x: 1, y: 0 }, aim: { x: 2000, y: 0 } };
     let stoppedAt: number | undefined;
     for (let tick = 0; tick < 90; tick++) {

@@ -243,6 +243,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     otherDodges?: readonly SkillName[];
     /** Returns to the town. */
     recall?: SkillName;
+    /** The colours of whatever skill has none of its own, such as the dodge of a body that several classes have. */
+    theme?: Theme;
     /** How close a player must come to wake it, if it starts out asleep. */
     wakeDistance?: number;
     /** Important enough to show its name and health to everyone nearby. */

@@ -1,3 +1,5 @@
+import { content } from '../../src/content/gameContent.ts';
+import { BUILD_NAMES } from '../../src/numberWorkshop/expectedCurve.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -14,8 +16,10 @@ test('the number workshop opens from the terminal and shows what was measured', 
     await game.keyboard.press('Enter');
     const page = await opened;
 
-    // Every class that is ready, with every preference.
-    await expect(page.locator('.heat tbody tr')).toHaveCount(6);
+    // Every class, with every preference.
+    await expect(page.locator('.heat tbody tr')).toHaveCount(
+        Object.keys(content.classes).length * BUILD_NAMES.length,
+    );
     const damage = page.getByRole('figure', { name: /^Damage per second/ });
     await expect(damage).toContainText('against one enemy');
     await page.getByRole('button', { name: 'Five enemies' }).click();
@@ -28,12 +32,12 @@ test('the number workshop opens from the terminal and shows what was measured', 
     await damage.locator('svg').hover();
     await expect(page.locator('.tip')).toContainText('Level');
     await expect(page.locator('.tip')).toContainText('Ideal curve');
-    await page.getByRole('button', { name: 'Sentinel' }).click();
-    await expect(page.locator('#gear h2')).toHaveText('Gear of a Sentinel');
+    await page.getByRole('button', { name: 'Warden' }).click();
+    await expect(page.locator('#gear h2')).toHaveText('Gear of a Warden');
     // It is all in the address, so a reload leads back there.
     await page.reload();
     await expect(damage).toContainText('against five enemies');
-    await expect(page.locator('#gear h2')).toHaveText('Gear of a Sentinel');
+    await expect(page.locator('#gear h2')).toHaveText('Gear of a Warden');
 });
 
 test('names in the number workshop say what they are, and stay open after a click', async ({

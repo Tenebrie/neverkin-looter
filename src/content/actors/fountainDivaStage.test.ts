@@ -22,7 +22,7 @@ function openCourt({
     const world = createWorld(1);
     world.auction = 'off';
     const simulation = createSimulation(content, world, strictHost);
-    const heroes = spots.map(() => spawnActor(world, content, 'sentinel', { x: 0, y: 0 }));
+    const heroes = spots.map(() => spawnActor(world, content, 'warden', { x: 0, y: 0 }));
     const [first] = heroes;
     if (!first) throw new Error('Nobody plays');
     simulation.interventions.openRift(first, level, 'wetfield');

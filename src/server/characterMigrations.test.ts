@@ -4,6 +4,7 @@ import { to2NameBodyAndGender } from './migrations/to2NameBodyAndGender.ts';
 import { to3CharacterList } from './migrations/to3CharacterList.ts';
 import { to4SwordsAndRapiers } from './migrations/to4SwordsAndRapiers.ts';
 import { to5StatPoints } from './migrations/to5StatPoints.ts';
+import { to8Warden } from './migrations/to8Warden.ts';
 
 const migrate = (...characters: Json[]) => {
     const save = { world: { weather: 'rain' }, players: [{ key: 'me', characters, friends: [1] }] };
@@ -147,4 +148,17 @@ it('turns percentages into points that grow with the item, wherever it is, and t
     ];
     expect(migrated).toEqual({ ...save(...now), leftOver: [old[0]] });
     expect(to5StatPoints.migrate({ world: {} })).toEqual({ world: {} });
+});
+
+it('makes a Warden of every Sentinel, whatever they are called and whatever else is there', () => {
+    const named = { ...one('sentinel'), name: 'Sentinel' };
+    const odd = [one('dancer'), 17, null, { class: 5 }];
+    const save = {
+        world: { weather: 'rain' },
+        players: [{ key: 'me', characters: [named, ...odd] }, 3],
+    };
+    expect(to8Warden.migrate(structuredClone(save))).toEqual({
+        ...save,
+        players: [{ key: 'me', characters: [{ ...named, class: 'warden' }, ...odd] }, 3],
+    });
 });

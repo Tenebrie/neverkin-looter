@@ -9,8 +9,8 @@ test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } }
 
 const start = async (page: Page, game: Game) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
-    const find = () => game.world.actors.find(({ kind }) => kind === 'sentinel');
+    await runCommand(page, 'class warden');
+    const find = () => game.world.actors.find(({ kind }) => kind === 'warden');
     await expect.poll(() => find() !== undefined).toBe(true);
     const briar = find();
     if (!briar) throw new Error('No Briar');

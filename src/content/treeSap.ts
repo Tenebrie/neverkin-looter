@@ -48,8 +48,9 @@ export function gainSap(
     if (stacks > 0) give(user, 'sap', { stacks });
 }
 
-/** The parts of a skill's definition that make it cost sap. */
+/** The parts of a skill's definition that make it cost sap, and show that. Later than its other colours. */
 export const costsSap = (sap: number) => ({
+    theme: SAP_THEME,
     canUse: (self: Pick<SelfContext, 'stacksOf'>) => self.stacksOf('sap') >= sap,
     getReadiness: (self: Pick<SelfContext, 'stacksOf'>) => Math.min(1, self.stacksOf('sap') / sap),
     changeSelf: (self: SelfContext) => self.take('sap', sap),

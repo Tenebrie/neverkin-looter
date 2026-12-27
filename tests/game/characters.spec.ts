@@ -71,7 +71,7 @@ test('create a character, go back in after a reload, and leave for another', asy
     const other = await open();
     await expect(listed(other)).toBeDisabled();
     await expect(listed(other)).toContainText(name);
-    await create(other, 'Ash', 'sentinel', 'cervitaur', 'male');
+    await create(other, 'Ash', 'warden', 'cervitaur', 'male');
     await expect(page.locator('#friends .name')).toHaveText('Ash');
     await expect(other.locator('#friends .name')).toHaveText(name);
     await expect(other.locator('#bold')).toHaveCount(0);
@@ -79,7 +79,7 @@ test('create a character, go back in after a reload, and leave for another', asy
     await leave(page);
     await expect(listed(page)).toHaveCount(2);
     await expect(listed(page).nth(1)).toBeDisabled();
-    await expect.poll(who).toEqual([['Ash', 'sentinel', 'cervitaur', 'male']]);
+    await expect.poll(who).toEqual([['Ash', 'warden', 'cervitaur', 'male']]);
     await page.screenshot({ path: testInfo.outputPath('list.png') });
     // Whoever left on purpose is asked again.
     await page.reload();

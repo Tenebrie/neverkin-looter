@@ -10,7 +10,7 @@ it('dazes monsters for longer than players, but not for as long as a stun', () =
         giveBuff(content, actor, buff, actor.id);
         return (actor.buffs[buff]?.ticksLeft ?? 0) / TICK_RATE;
     };
-    expect(last('grunt', 'dazed')).toBeGreaterThan(last('sentinel', 'dazed'));
-    expect(last('sentinel', 'dazed')).toBeGreaterThan(0);
+    expect(last('grunt', 'dazed')).toBeGreaterThan(last('warden', 'dazed'));
+    expect(last('warden', 'dazed')).toBeGreaterThan(0);
     expect(last('grunt', 'stunned')).toBeGreaterThan(last('grunt', 'dazed'));
 });

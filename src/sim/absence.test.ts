@@ -9,11 +9,11 @@ import { createWorld, spawnActor } from './world.ts';
 function leaveAndReturn(change: (actor: Actor) => void): Actor {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const actor = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const actor = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     change(actor);
     const absence = simulation.removeActor(actor.id);
     if (!absence) throw new Error('Nobody left');
-    const back = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const back = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     simulation.resume(back, absence);
     return back;
 }

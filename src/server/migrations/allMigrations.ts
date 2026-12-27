@@ -4,6 +4,7 @@ import { to4SwordsAndRapiers } from './to4SwordsAndRapiers.ts';
 import { to5StatPoints } from './to5StatPoints.ts';
 import { to6ChosenSkills } from './to6ChosenSkills.ts';
 import { to7StackedItems } from './to7StackedItems.ts';
+import { to8Warden } from './to8Warden.ts';
 
 /** Whatever JSON can hold. Migrations know nothing more about a save than that. */
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -43,6 +44,7 @@ export const migrations: readonly Migration[] = [
     to5StatPoints,
     to6ChosenSkills,
     to7StackedItems,
+    to8Warden,
 ];
 
 /** The format of a save that went through these. */

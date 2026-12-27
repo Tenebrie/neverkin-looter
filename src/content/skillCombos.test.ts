@@ -12,7 +12,7 @@ import { hindKick } from './skills/hindKick.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
-function arena(kind: 'sentinel' | 'hexdealer', spots: readonly (readonly [number, number])[]) {
+function arena(kind: 'warden' | 'hexdealer', spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, kind, { x: 0, y: 0 });
@@ -124,7 +124,7 @@ it('Withered takes more from whoever a stronger spell power gave it to', async (
 });
 
 it('Stampede tosses whoever she carried into the air, for a spear to catch', async () => {
-    const { hero, enemies, run, slotOf, give } = arena('sentinel', [[4, 0]]);
+    const { hero, enemies, run, slotOf, give } = arena('warden', [[4, 0]]);
     const [enemy] = enemies;
     if (!enemy) throw new Error('Nobody there');
     give(hero, 'sap', 100);
@@ -139,7 +139,7 @@ it('Stampede tosses whoever she carried into the air, for a spear to catch', asy
 
 it('whatever stuns someone stops the attack that they had begun', async () => {
     for (const stun of ['stunned', 'airborne', 'dazed', 'frozen']) {
-        const { hero, enemies, run, give } = arena('sentinel', [[1.2, 0]]);
+        const { hero, enemies, run, give } = arena('warden', [[1.2, 0]]);
         const [enemy] = enemies;
         for (let i = 0; i < 120 && !enemy?.action; i++) await run(1 / 60);
         if (!enemy?.action) throw new Error('It never attacked');
@@ -151,7 +151,7 @@ it('whatever stuns someone stops the attack that they had begun', async () => {
 });
 
 it('someone heavy flies too, once enough kicks have built it up, and can then be pinned', async () => {
-    const { hero, world, run, slotOf } = arena('sentinel', []);
+    const { hero, world, run, slotOf } = arena('warden', []);
     hero.health = 1e6;
     const boss = spawnActor(world, content, 'unhugged', { x: 3, y: 0 });
     boss.health = 1e6;

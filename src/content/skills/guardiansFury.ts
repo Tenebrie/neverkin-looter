@@ -1,7 +1,7 @@
 import type { BuffDef, SelfContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
-import { costsSap } from '../treeSap.ts';
-import { forBriar, FOREST_THEMES } from '../forestLook.ts';
+import { costsSap, SAP_THEME } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 export const FURY_COST = 5;
 /** The part of its reach beyond which a slash is at its strongest. */
@@ -13,7 +13,7 @@ export const fury: BuffDef = {
     description: 'Each slash reaches further than the last, and each volley spreads wider',
     onlyWhereMarked: true,
     icon: 'M3 3 C12 2 20 7 21 17 C17 10 11 7 3 7 Z M3 10 C9 10 13.5 13 15 20 C11.5 16 8 14 3 14 Z',
-    theme: FOREST_THEMES.secondary,
+    theme: SAP_THEME,
     seconds: 0.75,
     maxStacks: 100,
 };

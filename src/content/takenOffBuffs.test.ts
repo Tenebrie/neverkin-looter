@@ -12,7 +12,7 @@ it.each([
 ])('takes %s away with the item that gave it', async (buff, affix, unique) => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const hero = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const hero = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     const kind = unique ?? 'capacitorVest';
     hero.inventory = {
         bag: [],

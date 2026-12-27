@@ -94,15 +94,15 @@ second.
 Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
 Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Family        | Members (one per item)                                                                 | Slots                   |
-| ------------- | -------------------------------------------------------------------------------------- | ----------------------- |
-| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
-| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
-| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
-| **Vigor**     | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
-| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
-| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second      | weapon, gloves, hat     |
-| **Resource**  | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
+| Family        | Members (one per item)                                                               | Slots                   |
+| ------------- | ------------------------------------------------------------------------------------ | ----------------------- |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                             | weapon, hat             |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                             | weapon, gloves          |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                       | gloves, hat, belt       |
+| **Vigor**     | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                 | chest, legs, back, belt |
+| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns           | chest, legs, back       |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second    | weapon, gloves, hat     |
+| **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
@@ -110,7 +110,7 @@ deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn
 Duration by 20–30%. Of a status that several filled, each strengthens their own part.
 
 Every class gets its own members of Resource. They were on a beast's back at first, but every body can be a
-Sentinel. An affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and
+Warden. An affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and
 what they craft, never on a shop's shelf, and does nothing for others.
 
 ### On feet and hooves

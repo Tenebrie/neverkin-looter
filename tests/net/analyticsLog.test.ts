@@ -44,7 +44,7 @@ function connect(game: Game, key: string) {
     };
     game.join(connection, key);
     const send = (message: unknown) => receive(JSON.stringify(message));
-    const character = { name: key, class: 'sentinel', body: 'human', gender: 'female' };
+    const character = { name: key, class: 'warden', body: 'human', gender: 'female' };
     send({ type: 'create', character });
     let seq = 0;
     return {

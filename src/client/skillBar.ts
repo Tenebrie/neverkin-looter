@@ -16,6 +16,7 @@ import {
     isWorthUsing,
 } from '../sim/skills.ts';
 import type { Theme } from '../sim/theme.ts';
+import { getSkillTheme } from './skillTheme.ts';
 import type { Actor } from '../sim/world.ts';
 import type { ButtonState } from './bar/buttonMotion.ts';
 import type { ButtonPlace } from './bar/barLayout.ts';
@@ -37,9 +38,10 @@ const FAST_ASLEEP = 1.2;
 const STEEL: Theme = { hot: 0xc3c9e6, main: 0x5a6076, deep: 0x20222c };
 
 /** The colours of a skill right now, such as those of the card that comes next. */
-function getThemeNow({ theme = STEEL, vfx }: SkillDef, { buffs }: Actor): Theme {
-    const name = Object.keys(vfx?.withBuff ?? {}).find((buff) => buff in buffs);
-    return (name !== undefined && vfx?.withBuff?.[name]?.theme) || theme;
+function getThemeNow(content: Content, def: SkillDef, player: Actor): Theme {
+    const { withBuff = {} } = def.vfx ?? {};
+    const name = Object.keys(withBuff).find((buff) => buff in player.buffs);
+    return (name !== undefined && withBuff[name]?.theme) || getSkillTheme(content, player, def);
 }
 
 /** Seconds as they are counted down, in tenths at the end. */
@@ -93,7 +95,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
         let tooltip: HTMLElement | undefined;
         if (skill !== undefined && def) {
             markAsAbout(slot, 'skill', skill);
-            const { main, hot } = def.theme ?? { main: 0xffffff, hot: 0xffffff };
+            const { main, hot } = getSkillTheme(content, player, def);
             slot.style.setProperty('--main', css(main));
             slot.style.setProperty('--hot', css(hot));
             if (def.icon !== undefined) slot.append(createIcon(def.icon));
@@ -177,7 +179,7 @@ export function createSkillBar(host: HTMLElement, content: Content): SkillBar {
                     if (seconds.textContent !== text) seconds.textContent = text;
                     if (state === 'locked')
                         return { icon: LOCK, hue, light, asleep: FAST_ASLEEP, ...still };
-                    const theme = getThemeNow(def, player);
+                    const theme = getThemeNow(content, def, player);
                     return {
                         icon: def.icon,
                         hue: rgbOf(theme.main),

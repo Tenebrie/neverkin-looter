@@ -6,7 +6,7 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
 it('lights up Sapflow only for who is hurt enough for all of it, and has the sap', () => {
-    const briar = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(createWorld(1), content, 'warden', { x: 0, y: 0 });
     const most = getMaxHealth(content, briar);
     const { healing = 0 } = content.skills.sapflow.values ?? {};
     const shines = () => isWorthUsing(content, briar, 'sapflow');

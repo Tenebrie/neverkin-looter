@@ -102,7 +102,7 @@ it('drops everything in some rift that players can open', () => {
 });
 
 it('makes a rapier alone about as good as two swords, and worse than those with anything beside it', () => {
-    const own = content.classes.sentinel.stats?.attackDamage ?? 0;
+    const own = content.classes.warden.stats?.attackDamage ?? 0;
     const plain = (kind: string, level: number) => {
         const found = weapons.find(
             (def) => def.weapon.kind === kind && getDropWeight(def, level) > 0,

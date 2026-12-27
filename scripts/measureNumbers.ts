@@ -97,7 +97,7 @@ type Job =
  * spell power, and nobody would keep them with two swords. `--builds` shows what every pair comes to.
  */
 const ATTACK_BASICS: Readonly<Record<string, Basics>> = {
-    sentinel: { builder: 'aerialSlam', spender: 'guardiansFury' },
+    warden: { builder: 'aerialSlam', spender: 'guardiansFury' },
     hexdealer: { builder: 'fabulousDraw', spender: 'fiftyTwoPickup' },
     dancer: { builder: 'ribbonLash', spender: 'heartstrings' },
 };

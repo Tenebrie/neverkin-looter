@@ -2,6 +2,7 @@ import type { SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import type { Card } from '../tarotCards.ts';
 import {
+    CARD_THEME,
     applyCard,
     CARD_BLAST,
     CARD_VARIANTS,
@@ -72,7 +73,7 @@ export const theSpread = definePlayerSkill({
     description: ({ tower, death, moon, delay }) =>
         `Throw all your cards. They land in a layout that depends on their number, and go off after ${delay} s.\nThe Tower deals ${tower} damage. [[Death]] deals ${death}, and enemies hit are Withered. The Moon deals ${moon}, and enemies hit are Slowed.`,
     icon: 'M10 2 L14 2 L14 8 L10 8 Z M10 16 L14 16 L14 22 L10 22 Z M2 9 L6 9 L6 15 L2 15 Z M18 9 L22 9 L22 15 L18 15 Z M10 9 L14 9 L14 15 L10 15 Z',
-    theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
+    theme: CARD_THEME,
     vfx: {
         cast: 'throw',
         pose: 'deal',

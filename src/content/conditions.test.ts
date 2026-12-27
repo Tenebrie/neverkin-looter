@@ -15,7 +15,7 @@ function arena() {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const add = (x: number) => {
-        const briar = spawnActor(world, content, 'sentinel', { x, y: 0 });
+        const briar = spawnActor(world, content, 'warden', { x, y: 0 });
         briar.experience = getExperienceAt(content.levels, 5);
         briar.health = 1e6;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
@@ -35,7 +35,7 @@ function arena() {
         );
     /** Uses it, and waits until the enemy has the condition. */
     const use = async (user: Actor, name: 'hindKick' | 'pinningSpear', until: string) => {
-        const { skills, secondary } = content.classes.sentinel;
+        const { skills, secondary } = content.classes.warden;
         await step(user, name === secondary ? 'secondary' : skills.indexOf(name));
         for (let tick = 0; tick < 60 && !(until in grunt.buffs); tick++) await step();
         expect(grunt.buffs).toHaveProperty(until);

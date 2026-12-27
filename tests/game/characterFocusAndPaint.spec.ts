@@ -74,7 +74,7 @@ test('characters scrolled out of the list are not painted below it', async ({ pa
     // Paint moves a little by itself.
     expect(Math.abs((await measure()) - before)).toBeLessThan(2);
     // All of these are out of sight.
-    const others = many.map((one, at) => (at > 7 ? { ...one, class: 'sentinel' } : one));
+    const others = many.map((one, at) => (at > 7 ? { ...one, class: 'warden' } : one));
     server.tell(others, { canCreate: false });
     expect(Math.abs((await measure()) - before)).toBeLessThan(2);
 });

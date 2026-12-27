@@ -1,13 +1,19 @@
 import { defineMonsterSkill, toRadians } from '../defineSkill.ts';
-import { applyCard, CARD_BLAST, CARD_VARIANTS, CARDS, countStuck } from '../tarotCards.ts';
+import {
+    ARCANA_THEME,
+    applyCard,
+    CARD_BLAST,
+    CARD_VARIANTS,
+    CARDS,
+    countStuck,
+} from '../tarotCards.ts';
 
 /** A share of spell power. */
 export const VERDICT = { blast: 3.15 };
-export const VERDICT_THEME = { hot: 0xffffff, main: 0xffe27a, deep: 0x9a6a10 };
 
 /** What goes off where someone is judged. Their buffs are its stacks, see `BuffDef.burstsInto`. */
 export const verdict = defineMonsterSkill({
-    theme: VERDICT_THEME,
+    theme: ARCANA_THEME,
     vfx: { explosion: 'burst', variants: CARD_VARIANTS },
 
     scales: { blast: 'spell', tower: 'spell', death: 'spell', moon: 'spell' },

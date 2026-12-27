@@ -11,10 +11,10 @@ test('what is held goes into any slot it is clicked on, also those just above th
     game,
 }) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
-    const briar = () => game.world.actors.find(({ kind }) => kind === 'sentinel');
+    await runCommand(page, 'class warden');
+    const briar = () => game.world.actors.find(({ kind }) => kind === 'warden');
     await expect.poll(() => briar()?.inventory).toBeDefined();
-    const slots = getActorDefOfKind(content, 'sentinel').body?.slots;
+    const slots = getActorDefOfKind(content, 'warden').body?.slots;
     if (!slots) throw new Error('Briar has no body');
     await page.keyboard.press('KeyI');
 

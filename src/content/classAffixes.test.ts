@@ -16,7 +16,7 @@ import { content } from './gameContent.ts';
 function setUp(affixes: readonly RolledAffix[], sap = 0) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const briar = spawnActor(world, content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
     briar.inventory = { bag: [], worn: { torso: { id: 1, kind: 'quiltedVest', affixes } } };
     if (sap > 0) giveBuff(content, briar, 'sap', briar.id, { stacks: sap });
     const wait = async (seconds: number) => {
@@ -72,5 +72,5 @@ it('does nothing for another class', () => {
         actor.inventory = { bag: [], worn: { torso: { id: 1, kind: 'quiltedVest', affixes } } };
         return getStats(content, actor).resourceLimit;
     };
-    expect([wear('sentinel'), wear('dancer')]).toEqual([20, 0]);
+    expect([wear('warden'), wear('dancer')]).toEqual([20, 0]);
 });

@@ -223,7 +223,7 @@ describe('Checkout', () => {
 
     it('takes a mount along with its rider, whichever of them it runs into, and tips out both', async () => {
         const { content, spawn, launch, control, run, runUntilCarried, hitsOn } = meet();
-        const mount = spawn('sentinel', [3, 0], { body: 'cervitaur' });
+        const mount = spawn('warden', [3, 0], { body: 'cervitaur' });
         const rider = spawn('dancer', [3, 0.5]);
         const saddle = { id: 900, ...rollItem(content, 'highHorse', 1, 'common', createRng(1)) };
         mount.inventory = { bag: [], worn: { back: saddle } };

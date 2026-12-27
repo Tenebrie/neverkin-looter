@@ -1,7 +1,7 @@
 {
     "measured": {
         "on": "2026-12-27",
-        "commit": "5aa93135",
+        "commit": "511d812f",
         "changed": true
     },
     "lives": {
@@ -42,7 +42,7 @@
             "secondsToDie": 10.4
         },
         {
-            "kind": "sentinel",
+            "kind": "warden",
             "builder": "aerialSlam",
             "spender": "pinningSpear",
             "building": 0.561,
@@ -230,7 +230,7 @@
             ]
         },
         {
-            "kind": "sentinel",
+            "kind": "warden",
             "build": "attack",
             "levels": [
                 {"level":1,"damage":{"1":{"average":{"low":23.2,"typical":23.6,"high":24.2,"most":24.2},"bestSecond":{"low":40.9,"typical":41.3,"high":44.6,"most":46.9},"bestFive":{"low":34,"typical":34.5,"high":34.9,"most":35.3}},"5":{"average":{"low":111,"typical":112,"high":113,"most":115},"bestSecond":{"low":246,"typical":249,"high":258,"most":262},"bestFive":{"low":177,"typical":182,"high":185,"most":189}}},"sources":{"1":{"nature":21.3,"poisoned":2.26},"5":{"nature":101,"poisoned":10.9}},"secondsToDie":{"low":14,"typical":14,"high":14,"most":14}},
@@ -274,7 +274,7 @@
             ]
         },
         {
-            "kind": "sentinel",
+            "kind": "warden",
             "build": "hybrid",
             "levels": [
                 {"level":1,"damage":{"1":{"average":{"low":23.2,"typical":23.6,"high":24.2,"most":24.2},"bestSecond":{"low":40.9,"typical":41.3,"high":44.6,"most":46.9},"bestFive":{"low":34,"typical":34.5,"high":34.9,"most":35.3}},"5":{"average":{"low":111,"typical":112,"high":113,"most":115},"bestSecond":{"low":246,"typical":249,"high":258,"most":262},"bestFive":{"low":177,"typical":182,"high":185,"most":189}}},"sources":{"1":{"nature":21.3,"poisoned":2.26},"5":{"nature":101,"poisoned":10.9}},"secondsToDie":{"low":14,"typical":14,"high":14,"most":14}},
@@ -318,7 +318,7 @@
             ]
         },
         {
-            "kind": "sentinel",
+            "kind": "warden",
             "build": "spell",
             "levels": [
                 {"level":1,"damage":{"1":{"average":{"low":22.8,"typical":23.2,"high":23.6,"most":23.6},"bestSecond":{"low":44.7,"typical":48.7,"high":49.9,"most":50.1},"bestFive":{"low":32.5,"typical":33.9,"high":34.9,"most":35.8}},"5":{"average":{"low":76.5,"typical":77.8,"high":78.4,"most":78.6},"bestSecond":{"low":132,"typical":134,"high":141,"most":142},"bestFive":{"low":100,"typical":102,"high":104,"most":104}}},"sources":{"1":{"nature":20.8,"poisoned":2.35},"5":{"nature":70,"poisoned":7.5}},"secondsToDie":{"low":14,"typical":14,"high":14,"most":14}},

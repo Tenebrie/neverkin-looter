@@ -1,14 +1,16 @@
 import { defineClass } from '../defineClass.ts';
+import { LEAF_THEME } from '../forestLook.ts';
 import { gainSapForFriend, gainSapWhenHurt, raiseSap, SAP_LIMIT } from '../treeSap.ts';
 
 /** A dryad from the deep forests of Poland, with the patience of a tree. */
-export const sentinel = defineClass({
-    name: 'Sentinel',
+export const warden = defineClass({
+    name: 'Warden',
     description: 'Hold the front, throw enemies around, and heal what they do to you',
     look: {
         color: 0x6fca4f,
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },
     },
+    theme: LEAF_THEME,
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     bodies: ['cervitaur', 'human'],
     wears: ['ashSpear'],
@@ -23,14 +25,14 @@ export const sentinel = defineClass({
         'aerialSlam',
         'hindKick',
         'sapflow',
-        'stampede',
+        'naturalNuisance',
         'hoofboop',
         'hoofboxing',
         'guardiansFury',
-        'naturalNuisance',
         'natureReserve',
+        'stampede',
     ],
-    opensAt: { hindKick: 2, stampede: 3, naturalNuisance: 4, natureReserve: 5 },
+    opensAt: { hindKick: 2, stampede: 2, naturalNuisance: 3, guardiansFury: 4, natureReserve: 5 },
     secondary: 'pinningSpear',
     recall: 'recall',
     respawnTime: 2,

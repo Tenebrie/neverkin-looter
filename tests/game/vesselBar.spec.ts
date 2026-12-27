@@ -53,7 +53,7 @@ test('shows icons while the browser has taken its graphics away, and pictures on
 });
 
 test('fits into a narrow window, also when it becomes one', async ({ page }) => {
-    await play(page, 'sentinel');
+    await play(page, 'warden');
     await page.goto('/?renderer=flat');
     await expect(page.locator('#health')).toBeVisible();
     for (const width of [1280, 800, 500]) {

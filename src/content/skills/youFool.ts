@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
+import { CARD_THEME } from '../tarotCards.ts';
 
 const SECONDS = 3;
 const CHARGES = 3;
@@ -15,7 +16,7 @@ export const youFool = definePlayerSkill({
     icon:
         'M6.5 18 C6.5 14 5.5 11.5 3 12.5 C2.5 6 7 4 9.5 9 C10 6.5 11 5 12 4.5 C13 5 14 6.5 14.5 9 C17 4 21.5 6 21 12.5 C18.5 11.5 17.5 14 17.5 18 Z ' +
         'M2.8 13.6 A1.9 1.9 0 1 0 2.81 13.6 Z M21.2 13.6 A1.9 1.9 0 1 0 21.21 13.6 Z M12 0.4 A1.7 1.7 0 1 0 12.01 0.4 Z M6.5 19.5 L17.5 19.5 L17.5 22.5 L6.5 22.5 Z',
-    theme: { hot: 0xffe6f6, main: 0xff6ec0, deep: 0x7a1258 },
+    theme: CARD_THEME,
     vfx: { pose: 'command', flight: 'card', explosion: 'snip' },
     category: 'utility',
 

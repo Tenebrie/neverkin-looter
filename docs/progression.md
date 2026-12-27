@@ -91,9 +91,12 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
   rift gives about 1,000 experience.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a skill and a full heal, and no stats.
-- **Skills:** each level up to 5 opens one. Levels 2 and 3 fill places that are empty until then, and 4 and 5 give a choice
-  for one that is taken (the user, 2026-12-27): Natural Nuisance and Nature Reserve for the Sentinel, 52 Pickup and The
-  Devil for the Hexdealer. For the Dancer, Fan Dance and Costume Change (built on 2026-12-27, not played by the user yet).
+- **Skills: every class has the same kit** (the user, 2026-12-27), which a test holds: two each of basic, secondary, offense and
+  support, one of movement and one of utility, on top of the body's dodge. Level 1 has both basics, a secondary, a
+  utility and one of offense or support. Level 2 brings the other of those and the movement skill, level 3 the one for R, level 4 the
+  second secondary, and level 5 the last one. You Fool! is in the code and hidden from the game.
+- **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
+  for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
 - **Rift level** is chosen at the riftstone, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
   have higher bases from 6 on. Beating the boss opens the next for everyone, and

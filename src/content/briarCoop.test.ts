@@ -20,7 +20,7 @@ function setUp() {
     const simulation = createSimulation(content, world, strictHost);
     const events: SimEvent[] = [];
     const addBriar = (x: number, y: number, weapon = 'ashSpear', isHealing = false) => {
-        const briar = spawnActor(world, content, 'sentinel', { x, y });
+        const briar = spawnActor(world, content, 'warden', { x, y });
         briar.experience = getExperienceAt(game.levels, 5);
         const affixes = isHealing ? [{ id: 'lively', value: 50 }] : [];
         const item = { id: 900 + briar.id, kind: weapon, affixes };
@@ -46,7 +46,7 @@ function setUp() {
     return { world, simulation, events, addBriar, add, run };
 }
 const slotOf = (skill: string): SkillSlot =>
-    (game.classes.sentinel.skills as readonly string[]).indexOf(skill);
+    (game.classes.warden.skills as readonly string[]).indexOf(skill);
 const healed = (events: SimEvent[], id: number) =>
     events.reduce((sum, e) => (e.type === 'heal' && e.target === id ? sum + e.amount : sum), 0);
 

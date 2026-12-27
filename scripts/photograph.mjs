@@ -1,7 +1,7 @@
 // Photographs the game in Chrome, as a scene file describes: where everyone stands, what happens,
 // and when to take pictures. The game runs on its own server and port, apart from any game being
 // played.
-//   node scripts/photograph.mjs <scene.mjs> [--class sentinel] [--out logs/photos/<scene>] [--query wet]
+//   node scripts/photograph.mjs <scene.mjs> [--class warden] [--out logs/photos/<scene>] [--query wet]
 //     [--level 1] [--port 5331]
 //
 // The player starts at the highest level, with every skill open, unless `--level` says otherwise.
@@ -40,7 +40,7 @@ const TIME_LIMIT = 180;
 const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-        class: { type: 'string', default: 'sentinel' },
+        class: { type: 'string', default: 'warden' },
         out: { type: 'string' },
         level: { type: 'string' },
         query: { type: 'string', default: '' },
@@ -51,7 +51,7 @@ const PORT = Number(values.port);
 const [sceneFile] = positionals;
 if (!sceneFile) {
     console.error(
-        'Usage: node scripts/photograph.mjs <scene.mjs> [--class sentinel] [--out dir] [--query wet]',
+        'Usage: node scripts/photograph.mjs <scene.mjs> [--class warden] [--out dir] [--query wet]',
     );
     process.exit(2);
 }

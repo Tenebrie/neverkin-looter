@@ -1,9 +1,9 @@
 import { defineMonsterSkill, toRadians } from '../defineSkill.ts';
-import { applyCard, CARD_VARIANTS, getTopCard } from '../tarotCards.ts';
+import { CARD_THEME, applyCard, CARD_VARIANTS, getTopCard } from '../tarotCards.ts';
 
 /** A card out of a House of Cards, at whoever hit her. Nobody has this on their bar. */
 export const jumpingCard = defineMonsterSkill({
-    theme: { hot: 0xf6e8ff, main: 0xa868ff, deep: 0x3c1490 },
+    theme: CARD_THEME,
     vfx: { flight: 'card', explosion: 'burst', variants: CARD_VARIANTS },
 
     scales: { damage: 'spell', tower: 'spell' },

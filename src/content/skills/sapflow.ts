@@ -1,8 +1,8 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
-import { costsSap } from '../treeSap.ts';
-import { forBriar, FOREST_THEMES } from '../forestLook.ts';
+import { costsSap, SAP_THEME } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 const COST = 40;
 /** A share of the maximum health of whoever is healed. */
@@ -19,7 +19,7 @@ export const sapflowing: BuffDef = {
     // The skill has the same name.
     onlyWhereMarked: true,
     icon: ICON,
-    theme: FOREST_THEMES.support,
+    theme: SAP_THEME,
     vfx: { mark: 'sprouts' },
     seconds: SECONDS,
 };

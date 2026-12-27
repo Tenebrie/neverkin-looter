@@ -107,7 +107,7 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
 
 Measured before anything was changed for the curve. The workshop has the current numbers.
 
-- **At level 1 everyone deals too much against one enemy,** but within the band: the Dancer 1.2×, the Sentinel 1.9× and the Hexdealer
+- **At level 1 everyone deals too much against one enemy,** but within the band: the Dancer 1.2×, the Warden 1.9× and the Hexdealer
   2.4×. Against five enemies the first two stay in it, and the Hexdealer is at 9×.
 - **By level 10 most are above the band.** Against one enemy it is 2.5× to 7.6×. Against five it is up to 33× for a
   Hexdealer who wants spell power.
@@ -116,7 +116,7 @@ Measured before anything was changed for the curve. The workshop has the current
 - **From about level 20 on everyone falls behind,** down to 0.2× to 0.5× at level 50. No affix gives attack damage or
   spell power, so once someone has the best bases, neither grows any more. Affixes that count in points only keep up with levels.
 - **Attack damage and spell power aren't worth the same.** Outfits have 3 of one or 10 of the other. So spell power is the better
-  choice for the Sentinel and the Hexdealer.
+  choice for the Warden and the Hexdealer.
 - **Staying alive starts out right,** at 10 to 14 s. It rises to 15 to 20 s with the first gear, and falls below 10 s between levels 16 and
   25, as health grows far more slowly than it should.
 - **A rift gives about 30 items at every level,** of which a player wears 6 to 8 after the first, and about one from
@@ -127,14 +127,14 @@ Measured before anything was changed for the curve. The workshop has the current
 `npm run numbers -- --start` prints it in seconds, for every pair of a builder and a spender.
 
 - **Against one enemy every pair deals 0.85 to 1.2 times what it should.** Against five it is 0.9 to 1.6 times for the
-  Sentinel, 1.3 to 1.5 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
+  Warden, 1.3 to 1.5 for the Dancer, and 1.3 to 3 for the Hexdealer, whose cards each hit everyone where they land.
 - **All basic skills grow with both powers,** each leaning towards the one that suits it.
 - **Static's lightning deals half as much as before,** which is 50% of spell power now. Each of those who are shocked strikes everyone near
   them, so five enemies in a heap took it 25 times.
 - **Skills with a cooldown deal at level 1 what they did before.** By the draft budget above, only Judgement is far over it, at about
   1.7 times.
-- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Sentinel is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Sentinel with attack damage goes a little above the band, at 3.3 where the second bases begin.
-- **Against five enemies it is up to 4 times the curve at level 10,** for a Sentinel with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer deals 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
+- **Everyone follows the curve up to level 50 against one enemy,** within the band, since weapon bases carry it and of the Sidestep gives points of Might instead of 25% more damage. At level 10 a Warden is at 2.7 times it with attack damage and 1.4 with spell power, and a Hexdealer at 1.6 and 1.0. Only a Warden with attack damage goes a little above the band, at 3.3 where the second bases begin.
+- **Against five enemies it is up to 4 times the curve at level 10,** for a Warden with attack damage, and up to 4.6 at level 50. The curve for five already is three times that for one. So the Hexdealer deals 6 to 7 times as much to five as to one, at level 1 already, where hitting all five is 5 times. Neither lightning nor their resource is the cause, as builders fill as much from a crowd as from one, see `resourceGain.test.ts`. At level 1:
   - **The Hexdealer's builder** hits all five, for 5 times. The Spread is at 9.8 times, as only the middle one of five cards reaches a lone enemy. With all cards on one spot it is 5.
 - **A lightning strike deals no more to a crowd than to one,** as a third of it jumps to others. That halved groups at level 50 for hybrids and changed next to nothing at level 10.
 - **No affix stands out much at level 10 any more.** The most that one adds is about 4% against one enemy and against five, by Flourishing. It was
@@ -150,13 +150,13 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Needles and tarot decks are within the range of other spell weapons** at level 10, since a deck takes both hands and a needle gives 2 spell power,
   a fifth of what it did. Two needles count both of their stats on every hit, while two swords take turns with their damage. Against the average weapon a needle adds up to 11%, a deck up to 34% for those who want spell power, and a staff up to 35%.
 - **What someone can do with attack damage depends on their spender.** Pinning Spear grows with it only while they hold a spear, and The Spread
-  never does. Guardian's Fury and 52 Pickup do. A Sentinel with two swords deals 0.8 times the curve with the first and 2 times with
+  never does. Guardian's Fury and 52 Pickup do. A Warden with two swords deals 0.8 times the curve with the first and 2 times with
   the third, in plain clothes for attack damage at level 10. `npm run numbers -- --builds` prints every pair.
 - **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base. Its base damage is halved while the other hand
   isn't empty (`WeaponDef.pairedShare`), so that with anything beside it it is worse than two swords, as the user designed it. Before 2026-12-27 it wasn't, and every
   simulated player for attack damage held one next to a fast gun.
 - **Simulated players choose weapons by stats alone.** On 2026-12-27 most of those for attack damage hold two Bolt Throwers, a middling pair in a fight, and none the Overlock,
-  which deals 59% more than the middle one for a Sentinel. What each weapon is worth comes from fights, see Weapons in the number workshop.
+  which deals 59% more than the middle one for a Warden. What each weapon is worth comes from fights, see Weapons in the number workshop.
 - **An outfit for spell power gives twice the points of one for attack damage,** as each is worth half: a piece of the Gala outfit 12 spell power, and one of the Bartender's
   6 attack damage (2026-12-27, both were 8 before). Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.

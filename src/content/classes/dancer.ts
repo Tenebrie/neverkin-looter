@@ -1,5 +1,5 @@
 import { defineClass } from '../defineClass.ts';
-import { RIBBONS } from '../ribbons.ts';
+import { RIBBONS, SILK_THEME } from '../ribbons.ts';
 
 /** What the Bloom remembers of a ballroom's last night: the dress perfectly, and not her face. */
 export const dancer = defineClass({
@@ -9,6 +9,7 @@ export const dancer = defineClass({
         color: 0xc4ccff,
         light: { color: 0xcdd6ff, intensity: 13, range: 9 },
     },
+    theme: SILK_THEME,
     vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
     bodies: ['human'],
     wears: ['silverNeedle'],

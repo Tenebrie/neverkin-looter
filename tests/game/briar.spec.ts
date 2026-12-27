@@ -1,6 +1,7 @@
 import { content } from '../../src/content/gameContent.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
+import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import type { Vec2 } from '../../src/sim/world.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
@@ -21,10 +22,10 @@ for (const renderer of ['three', 'flat']) {
         const photograph = (name: string) =>
             page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
         await page.goto(`/?renderer=${renderer}`);
-        await runCommand(page, 'class sentinel');
+        await runCommand(page, 'class warden');
         await expect(page.locator('.slot[data-skill="sapflow"]')).toBeVisible();
         await expect(page.locator('.buff.gauge')).toBeVisible();
-        const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
+        const briar = game.world.actors.find(({ kind }) => kind === 'warden');
         if (!briar) throw new Error('No Briar');
         /** Someone sturdy, at a distance from where she is now. */
         const add = (kind: string, x: number, y = 0) => {
@@ -68,11 +69,16 @@ for (const renderer of ['three', 'flat']) {
         // Everyone in the way ends up in a heap.
         const crowd = [-1.2, 0, 1.2].map((y) => add('grunt', 2.5, y));
         const from = briar.position.x;
-        await page.keyboard.down('KeyR');
+        // On Space, which has to be held for it, though a dodge there never repeats.
+        const usual = getSkillChoice(content, briar);
+        briar.chosenSkills = placeSkill(usual, 'stampede', 'dodge');
+        await expect(page.locator('#skill-bar .slot[data-skill="stampede"]')).toBeVisible();
+        await page.keyboard.down('Space');
         await expect.poll(() => briar.position.x - from, { intervals: [10] }).toBeGreaterThan(4);
         await photograph('stampede');
         await expect.poll(() => briar.position.x - from).toBeGreaterThan(7);
-        await page.keyboard.up('KeyR');
+        await page.keyboard.up('Space');
+        briar.chosenSkills = usual;
         for (const { position } of crowd) expect(position.x - from).toBeGreaterThan(7);
 
         // Those who can't be pushed break instead. Back in the open, where nothing is in the way.
@@ -108,10 +114,10 @@ test('another weapon brings another builder, which grows with what the weapon do
     game,
 }, testInfo) => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class sentinel');
+    await runCommand(page, 'class warden');
     const builder = page.locator('#skill-bar .slot[data-position="0"]');
     await expect(builder).toHaveAttribute('data-skill', 'aerialSlam');
-    const briar = game.world.actors.find(({ kind }) => kind === 'sentinel');
+    const briar = game.world.actors.find(({ kind }) => kind === 'warden');
     if (!briar) throw new Error('No Briar');
     const hold = (kind: string) => {
         const item = { id: game.world.nextId++, kind };

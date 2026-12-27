@@ -1,8 +1,8 @@
 import type { BuffDef } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
-import { costsSap } from '../treeSap.ts';
-import { forBriar, FOREST_THEMES } from '../forestLook.ts';
+import { costsSap, SAP_THEME } from '../treeSap.ts';
+import { forBriar } from '../forestLook.ts';
 
 const COST = 25;
 /** Between two looks at who is in it. */
@@ -17,7 +17,7 @@ export const trespassing: BuffDef = {
     name: 'Trespassing',
     description: 'Takes the thorns of whoever made the Nature Reserve with every hit it lands',
     icon: ICON,
-    theme: FOREST_THEMES.support,
+    theme: SAP_THEME,
     seconds: STEP * 2,
 };
 

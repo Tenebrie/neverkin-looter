@@ -98,7 +98,7 @@ const classSkills = [
 ];
 
 it('every skill of every class shows the scaling of each value that grows', () => {
-    const player = spawnActor(createWorld(1), gameContent, 'sentinel', { x: 0, y: 0 });
+    const player = spawnActor(createWorld(1), gameContent, 'warden', { x: 0, y: 0 });
     for (const name of classSkills) {
         const def = getSkillDef(gameContent, name);
         if (!def.description) continue;

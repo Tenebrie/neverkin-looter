@@ -4,7 +4,7 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 
 it('counts the bag as half-full by its cells', () => {
-    const briar = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const briar = spawnActor(createWorld(1), content, 'warden', { x: 0, y: 0 });
     const back = { id: 1, kind: 'saddlebags', affixes: [{ id: 'ofThePackMule', value: 10 }] };
     briar.inventory = { bag: [], worn: { back } };
     const { armor } = getStats(content, briar);

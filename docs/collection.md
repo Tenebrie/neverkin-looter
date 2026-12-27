@@ -40,12 +40,12 @@ other 20 drop anywhere: all 13 uniques, which have a track of their own, and 7 p
 Measured with `npm run collection:pace` (2026-12-26), for someone who plays alone with one character and hands in
 everything new. They open every level of a tier once, and then its highest. What shops and the gambler sell isn't counted.
 
-| One character         | Rifts | 50%     | 90%      | 100%     |
-| --------------------- | ----- | ------- | -------- | -------- |
-| Sentinel, a cervitaur | 1–5   | 2 rifts | 17 rifts | 58 rifts |
-|                       | 6–10  | 2 rifts | 13 rifts | 56 rifts |
-| Dancer, a human       | 1–5   | 2 rifts | 18 rifts | 57 rifts |
-|                       | 6–10  | 2 rifts | 15 rifts | 62 rifts |
+| One character       | Rifts | 50%     | 90%      | 100%     |
+| ------------------- | ----- | ------- | -------- | -------- |
+| Warden, a cervitaur | 1–5   | 2 rifts | 17 rifts | 58 rifts |
+|                     | 6–10  | 2 rifts | 13 rifts | 56 rifts |
+| Dancer, a human     | 1–5   | 2 rifts | 18 rifts | 57 rifts |
+|                     | 6–10  | 2 rifts | 15 rifts | 62 rifts |
 
 Half of a tier comes almost by itself, and the last few pieces take most of the time. A given unique drops about
 once in 40 rifts. High Horse never does for someone with two legs, as bosses only give uniques that the finder can wear.

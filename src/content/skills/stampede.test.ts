@@ -10,7 +10,7 @@ import { content } from '../gameContent.ts';
 it('keeps everyone in front of her until she stops, and closer together than before', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
-    const briar = spawnActor(world, content, 'sentinel', { x: -6, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: -6, y: 0 });
     briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [
@@ -20,7 +20,7 @@ it('keeps everyone in front of her until she stops, and closer together than bef
     ].map(([x = 0, y = 0]) => spawnActor(world, content, 'grunt', { x: x - 6, y }));
     for (const grunt of crowd) grunt.health = 1000;
 
-    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const slot = content.classes.warden.skills.indexOf('stampede');
     const input = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 } };
     await simulation.step(new Map([[briar.id, { ...input, skill: slot }]]));
     expect(briar.action?.skill).toBe('stampede');
@@ -47,7 +47,7 @@ it('runs into a wall, which stops her, and crushes and stuns those she pushes, b
         entrance: { x: 1003, y: 1005 },
     };
     world.rift = { dungeon, props: [], openedAt: 0 };
-    const briar = spawnActor(world, content, 'sentinel', { x: 1003, y: 1005 });
+    const briar = spawnActor(world, content, 'warden', { x: 1003, y: 1005 });
     briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [-0.8, 0, 0.8].map((y) =>
@@ -55,7 +55,7 @@ it('runs into a wall, which stops her, and crushes and stuns those she pushes, b
     );
     for (const grunt of crowd) grunt.health = 1000;
 
-    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const slot = content.classes.warden.skills.indexOf('stampede');
     const input = { move: { x: 0, y: 0 }, aim: { x: 1100, y: 1005 } };
     const start = new Map([[briar.id, { ...input, skill: slot }]]);
     await simulation.step(start);
@@ -83,10 +83,10 @@ function enterRoom(at: { x: number; y: number }) {
     const rows = ['#'.repeat(12), ...inside, '#'.repeat(12)];
     const dungeon = { origin: { x: 1000, y: 1000 }, cell: 2, rows, entrance: at };
     world.rift = { dungeon, props: [], openedAt: 0 };
-    const briar = spawnActor(world, content, 'sentinel', at);
+    const briar = spawnActor(world, content, 'warden', at);
     briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
-    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const slot = content.classes.warden.skills.indexOf('stampede');
     return { world, simulation, briar, slot };
 }
 
@@ -154,13 +154,13 @@ it('hits everyone in her way at any speed, and pays for all of the way', async (
     const runWith = async (stacks: number) => {
         const world = createWorld(1);
         const simulation = createSimulation(content, world, strictHost);
-        const briar = spawnActor(world, content, 'sentinel', { x: -10, y: 0 });
+        const briar = spawnActor(world, content, 'warden', { x: -10, y: 0 });
         briar.experience = getExperienceAt(content.levels, 3);
         if (stacks > 0) giveBuff(content, briar, 'rapidSlashes', briar.id, { stacks });
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         const row = [-8, -4, 0, 4, 8].map((x) => spawnActor(world, content, 'grunt', { x, y: 0 }));
         for (const grunt of row) grunt.health = 1e6;
-        const skill = content.classes.sentinel.skills.indexOf('stampede');
+        const skill = content.classes.warden.skills.indexOf('stampede');
         const input = { move: { x: 0, y: 0 }, aim: { x: 100, y: 0 }, skill };
         // Until she is out of sap, or at the edge of the town.
         let ticks = 0;
@@ -190,7 +190,7 @@ it('ends at the portal, and hits nobody between the town and where she arrives',
     const gate = { x: 0, y: 0 };
     const portal = spawnEntity(world, { kind: 'portal', position: gate }).id;
     world.rift = { dungeon, props: [], openedAt: 0, portal };
-    const briar = spawnActor(world, content, 'sentinel', { x: -8, y: 0 });
+    const briar = spawnActor(world, content, 'warden', { x: -8, y: 0 });
     briar.experience = getExperienceAt(content.levels, 3);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     // In the other room, on the straight line between the portal and where she arrives.
@@ -201,7 +201,7 @@ it('ends at the portal, and hits nobody between the town and where she arrives',
         return grunt;
     });
     const before = asleep.map(({ position }) => ({ ...position }));
-    const slot = content.classes.sentinel.skills.indexOf('stampede');
+    const slot = content.classes.warden.skills.indexOf('stampede');
     const input = { move: { x: 0, y: 0 }, aim: { x: 2000, y: 0 }, skill: slot };
     let ticks = 0;
     for (; briar.position.x < 500 && ticks < 60; ticks++)

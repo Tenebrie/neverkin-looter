@@ -13,6 +13,7 @@ import { getVariation } from '../sim/skills.ts';
 import type { Actor } from '../sim/world.ts';
 import { SLOTS } from './bindings.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel, markAsValue } from './elements.ts';
+import { getSkillTheme } from './skillTheme.ts';
 import { isTyping } from './input.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
 import {
@@ -109,7 +110,8 @@ export function createSkillMenu(host: HTMLElement, content: Content, onToggle: (
     };
     const colour = (element: HTMLElement, skill: SkillName) => {
         const def = player && getSkillDef(content, getVariation(content, player, skill));
-        const { main, hot } = def?.theme ?? { main: 0xffffff, hot: 0xffffff };
+        if (!player || !def) return;
+        const { main, hot } = getSkillTheme(content, player, def);
         element.style.setProperty('--hue', css(main));
         element.style.setProperty('--main', css(main));
         element.style.setProperty('--hot', css(hot));

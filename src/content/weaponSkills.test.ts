@@ -30,7 +30,7 @@ it('has variations that exist, need another weapon, and belong to one skill each
     }
 });
 
-/** A Sentinel with this in both hands, and what happens as she uses her skills. */
+/** A Warden with this in both hands, and what happens as she uses her skills. */
 function setup(kind: string, body = 'cervitaur', offHand = kind) {
     // Numbers of its own, so that balance changes don't matter here.
     const values = { damage: 1, sap: 1, width: 0.3, beside: 0.5, radius: 1.2 };
@@ -40,7 +40,7 @@ function setup(kind: string, body = 'cervitaur', offHand = kind) {
     };
     const world = createWorld(1);
     const simulation = createSimulation(fixed, world, strictHost);
-    const player = spawnActor(world, fixed, 'sentinel', { x: 0, y: 0 }, { body });
+    const player = spawnActor(world, fixed, 'warden', { x: 0, y: 0 }, { body });
     const item = { id: 900, kind };
     player.inventory = { bag: [], worn: { mainHand: item, offHand: { id: 901, kind: offHand } } };
     const run = async (ticks: number, skill?: SkillSlot) => {
@@ -95,11 +95,11 @@ it('strikes and shoots in turns with a sword in one hand and a pistol in the oth
 });
 
 it.each(['ashSpear', 'harbourCutlass', 'flarePistol', 'lightningStaff'])(
-    'lets a human Sentinel with %s use every skill',
+    'lets a human Warden with %s use every skill',
     async (kind) => {
         const { player, run, addDummy } = setup(kind, 'human');
         addDummy(2.5);
-        const slots = ['secondary', 'dodge', ...content.classes.sentinel.skills.keys()] as const;
+        const slots = ['secondary', 'dodge', ...content.classes.warden.skills.keys()] as const;
         const used: string[] = [];
         for (const slot of slots) {
             player.position = { x: 0, y: 0 };
@@ -113,7 +113,7 @@ it.each(['ashSpear', 'harbourCutlass', 'flarePistol', 'lightningStaff'])(
     },
 );
 
-it('gives a Sentinel from an old save her spear, and with it the skill she had', () => {
+it('gives a Warden from an old save her spear, and with it the skill she had', () => {
     const saved = [{ kind: 'ashSpear', worn: ['mainHand', 'offHand'] }];
     const { inventory, left, unknown } = restoreInventory(
         content,
@@ -122,7 +122,7 @@ it('gives a Sentinel from an old save her spear, and with it the skill she had',
         () => 1,
     );
     expect([left, unknown]).toEqual([[], []]);
-    const listed = content.classes.sentinel.skills[0] ?? '';
-    expect(getSkillIn(content, { kind: 'sentinel', inventory }, 0)).toBe(listed);
+    const listed = content.classes.warden.skills[0] ?? '';
+    expect(getSkillIn(content, { kind: 'warden', inventory }, 0)).toBe(listed);
     expect(getVariations(content, listed)).toEqual(['aerialSlam', 'aerialVolley']);
 });

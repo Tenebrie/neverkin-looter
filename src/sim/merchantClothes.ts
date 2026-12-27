@@ -7,16 +7,17 @@ import { getItemLevel } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
 import type { World } from './world.ts';
 
-// Shopkeepers wear the best of what a player sold them, and a well-dressed one runs a better shop for
-// that player. What they wear is worked out from what they kept and what can still be bought back.
+// Shopkeepers wear the best of what a player sold them. That is only for show, but for what they love: in that,
+// they run a better shop for that player. What they wear is worked out from what they kept and what can still be
+// bought back.
 
 /** Where they wear things. Their hands are busy, and none of them has a back like a deer's. */
 const PLACES = ['head', 'torso', 'waist', 'hands', 'legs', 'feet'] as const;
 type Place = (typeof PLACES)[number];
 
-/** How much clothes matter to all shopkeepers. What each of them loves is in `ShopDef.loves`. */
+/** How much the clothes they love matter to all shopkeepers. What each of them loves is in `ShopDef.loves`. */
 export interface Fashion {
-    /** How many levels higher something they love counts for them. */
+    /** How many levels higher than it is something they love counts. */
     favouriteBonus: number;
     /** Whose clothes help every shop: it counts as dressed like this one, less the `penalty` in levels. */
     floor: { shop: string; penalty: number };
@@ -44,11 +45,13 @@ export function isLoved({ items = {}, trade }: Goods, shop: string, { kind }: It
     return def !== undefined && trade?.shops[shop]?.loves?.(def, kind) === true;
 }
 
-/** The level that something counts as for a shopkeeper. 0 for starting gear, which has none and costs nothing. */
-function getAppeal(content: Goods, shop: string, item: Item): number {
-    if (item.level === undefined) return 0;
-    const bonus = content.trade?.fashion?.favouriteBonus ?? 0;
-    return item.level + (isLoved(content, shop, item) ? bonus : 0);
+/**
+ * How much something does for the shop of whoever wears it, in levels. 0 for what they don't love, and for starting
+ * gear, which has no level and costs nothing.
+ */
+function getBoost(content: Goods, shop: string, item: Item): number {
+    if (item.level === undefined || !isLoved(content, shop, item)) return 0;
+    return item.level + (content.trade?.fashion?.favouriteBonus ?? 0);
 }
 
 const RARITY_ORDER = Object.keys(RARITIES) as Rarity[];
@@ -58,11 +61,15 @@ function getRank({ items }: Goods, item: Item): number {
     return def && isUnique(def) ? RARITY_ORDER.length : RARITY_ORDER.indexOf(getRarity(item));
 }
 
-/** The best of these for each place. Of two that are as good, the first. */
+/**
+ * The best of these for each place: what does most for the shop, so that selling them anything else never makes it
+ * worse, and else the highest level. Of two that are as good, the first.
+ */
 export function pickClothes(content: Goods, shop: string, from: readonly Item[]): Garment[] {
     const best = new Map<Place, Item>();
     const compare = (one: Item, other: Item) =>
-        getAppeal(content, shop, one) - getAppeal(content, shop, other) ||
+        getBoost(content, shop, one) - getBoost(content, shop, other) ||
+        (one.level ?? 0) - (other.level ?? 0) ||
         getRank(content, one) - getRank(content, other);
     for (const item of from) {
         const place = findPlace(content, item);
@@ -89,13 +96,14 @@ export const getGarments = (
     shop: string,
 ): Garment[] => pickClothes(content, shop, listWardrobe(account, shop));
 
-/** Whether a shopkeeper would put this on if it was sold to them. */
-export const wouldWear = (
+/** Whether a shopkeeper would put this on if it was sold to them, and run a better shop in it. */
+export const wouldLoveToWear = (
     content: Goods,
     account: Pick<Account, 'clothes' | 'shelves'>,
     shop: string,
     item: Item,
 ): boolean =>
+    getBoost(content, shop, item) > 0 &&
     pickClothes(content, shop, [...listWardrobe(account, shop), item]).some(
         (garment) => garment.item === item,
     );
@@ -112,15 +120,15 @@ export const keepClothes = (
         }),
     );
 
-/** The level of what a shopkeeper kept, on average over every place. */
-const getOwnLevel = (content: Goods, clothes: KeptClothes, shop: string): number =>
+/** What the clothes that a shopkeeper kept do for a shop, on average over every place. */
+const getOwnBoost = (content: Goods, clothes: KeptClothes, shop: string): number =>
     pickClothes(content, shop, clothes[shop] ?? []).reduce(
-        (sum, { item }) => sum + getAppeal(content, shop, item),
+        (sum, { item }) => sum + getBoost(content, shop, item),
         0,
     ) / PLACES.length;
 
 /**
- * How well dressed a shopkeeper is, from 0 to 1, which makes for a better shop. 1 is everything they love,
+ * How well dressed a shopkeeper is in what they love, from 0 to 1, which makes for a better shop. 1 is all of it,
  * at the level of what the highest open rift drops, so clothes go out of fashion as a player gets further.
  * Only what they kept for good counts, or one could dress them for a moment and buy everything back.
  */
@@ -134,8 +142,8 @@ export function getStyle(
     if (!fashion) return 0;
     const { favouriteBonus, floor } = fashion;
     const level = Math.max(
-        getOwnLevel(content, clothes, shop),
-        getOwnLevel(content, clothes, floor.shop) - floor.penalty,
+        getOwnBoost(content, clothes, shop),
+        getOwnBoost(content, clothes, floor.shop) - floor.penalty,
         0,
     );
     const newest = getItemLevel({ level: getOpenRiftLevel(content, world) });

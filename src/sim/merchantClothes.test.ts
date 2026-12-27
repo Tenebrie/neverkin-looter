@@ -4,7 +4,7 @@ import { EMPTY_COLLECTION } from './collection.ts';
 import type { Content } from './content.ts';
 import { EMPTY_INVENTORY } from './inventory.ts';
 import type { Item, ItemDef } from './items.ts';
-import { getGarments, getStyle, keepClothes, wouldWear } from './merchantClothes.ts';
+import { getGarments, getStyle, keepClothes, wouldLoveToWear } from './merchantClothes.ts';
 import { restockShops } from './shopStock.ts';
 import type { ShelfItem } from './trading.ts';
 import { trade } from './trading.ts';
@@ -45,7 +45,11 @@ const content = {
                 },
             },
             smith: { name: 'Tools', stock: null },
-            bar: { name: 'Bar', stock: null },
+            bar: {
+                name: 'Bar',
+                loves: (_def: ItemDef, kind: string) => kind.startsWith('fancy'),
+                stock: null,
+            },
         },
         fashion: { favouriteBonus: 5, floor: { shop: 'bar', penalty: 5 } },
     },
@@ -71,16 +75,18 @@ const listWorn = (account: Account, shop = 'tailor') =>
 const dressIn = (what: string, level: number) =>
     PLACES.map((place) => make(`${what}-${place}`, level));
 
-it('wears the highest level for each place, where what they love counts for more', () => {
+it('wears the highest level for each place, and what they love before anything else', () => {
     const [plain, fancy, better] = [
         make('plain-head', 14),
-        make('fancy-head', 10),
-        make('plain-head', 16),
+        make('fancy-head', 1),
+        make('fancy-head', 2),
     ];
     const sell = (...items: Item[]) =>
         createAccount({ shelves: { tailor: items.map((item) => put(item)) } });
     expect(listWorn(sell(plain, fancy))).toEqual([fancy]);
-    expect(listWorn(sell(better, fancy))).toEqual([better]);
+    expect(listWorn(sell(fancy, better))).toEqual([better]);
+    // Starting gear does nothing for them, however much they love it.
+    expect(listWorn(sell(make('fancy-head'), plain))).toEqual([plain]);
     // Nobody else cares for fancy things.
     const elsewhere = createAccount({ shelves: { smith: [put(plain), put(fancy)] } });
     expect(listWorn(elsewhere, 'smith')).toEqual([plain]);
@@ -92,11 +98,41 @@ it('wears the highest level for each place, where what they love counts for more
     ];
     expect(listWorn(sell(common, rare))).toEqual([rare]);
     expect(listWorn(sell(common, second))).toEqual([common]);
-    expect(wouldWear(content, sell(common), 'tailor', second)).toBe(false);
-    expect(wouldWear(content, sell(common), 'tailor', rare)).toBe(true);
-    expect(wouldWear(content, sell(), 'tailor', make('saddle', 99))).toBe(false);
     const unique = make('unique', 3, 1);
     expect(listWorn(sell(rare, make('plain-head', 3, 4), unique))).toEqual([rare, unique]);
+});
+
+it('would love to wear only what they love, and only what is better than what they have on', () => {
+    const wouldLove = (item: Item, on: Item[] = [], shop = 'tailor') => {
+        const account = createAccount({ clothes: { [shop]: on } });
+        return wouldLoveToWear(content, account, shop, item);
+    };
+    const fancy = make('fancy-head', 3);
+    expect(wouldLove(fancy)).toBe(true);
+    expect(wouldLove(fancy, [make('plain-head', 50)])).toBe(true);
+    expect(wouldLove(fancy, [make('fancy-head', 2)])).toBe(true);
+    expect(wouldLove(fancy, [make('fancy-head', 3)])).toBe(false);
+    expect(wouldLove(fancy, [], 'smith')).toBe(false);
+    expect(wouldLove(make('plain-head', 50))).toBe(false);
+    expect(wouldLove(make('fancy-head'))).toBe(false);
+});
+
+it('never runs a worse shop for anything that is sold to it', () => {
+    const world = { openRiftLevel: 10 };
+    const clothes = { tailor: dressIn('fancy', 1), bar: dressIn('plain', 1) };
+    const shelves = Object.fromEntries(
+        ['tailor', 'bar'].map((shop) => [
+            shop,
+            dressIn('plain', 50).map((item, x) => put(item, 'player', x)),
+        ]),
+    );
+    const after = keepClothes(content, createAccount({ clothes, shelves }));
+    expect(after['tailor']).toEqual(clothes.tailor);
+    // What the bar doesn't love, it wears like anyone else.
+    expect(after['bar']).toEqual(shelves['bar']?.map(({ item }) => item));
+    expect(getStyle(content, world, after, 'tailor')).toBe(
+        getStyle(content, world, clothes, 'tailor'),
+    );
 });
 
 it('never wears its own stock, nor what was only bought and given back', () => {
@@ -172,8 +208,11 @@ it('has a style that goes by levels, by what they love and by the bar, and that 
         getStyle(content, world(level), clothes, shop);
     expect(style({})).toBe(0);
     expect(style({ tailor: dressIn('fancy', 10) })).toBe(1);
-    expect(style({ tailor: dressIn('plain', 10) })).toBeCloseTo(10 / 15);
-    expect(style({ tailor: dressIn('plain', 10).slice(0, 3) })).toBeCloseTo(5 / 15);
+    expect(style({ tailor: dressIn('fancy', 10).slice(0, 3) })).toBeCloseTo(7.5 / 15);
+    // Anything else is only for show.
+    expect(style({ tailor: dressIn('plain', 50) })).toBe(0);
+    const mixed = [...dressIn('fancy', 10).slice(0, 3), ...dressIn('plain', 50).slice(3)];
+    expect(style({ tailor: mixed })).toBeCloseTo(7.5 / 15);
     expect(style({ tailor: dressIn('fancy', 4) })).toBeCloseTo(9 / 15);
     // Items end at level 10, and nobody can do better than that.
     expect(style({ tailor: dressIn('fancy', 10) }, 'tailor', 25)).toBe(1);
@@ -181,14 +220,15 @@ it('has a style that goes by levels, by what they love and by the bar, and that 
     expect(style({ tailor: PLACES.map((place) => make(`fancy-${place}`)) })).toBe(0);
     expect(style({ tailor: dressIn('fancy', 50) })).toBe(1);
     // The bar is a floor for everyone, and never adds to what they wear.
-    const bar = dressIn('plain', 10);
+    const bar = dressIn('fancy', 5);
     expect(style({ bar })).toBeCloseTo(5 / 15);
     expect(style({ bar }, 'smith')).toBeCloseTo(5 / 15);
-    expect(style({ bar, tailor: dressIn('plain', 10) })).toBeCloseTo(10 / 15);
-    expect(style({ bar: dressIn('plain', 3) })).toBe(0);
+    expect(style({ bar, tailor: dressIn('fancy', 5) })).toBeCloseTo(10 / 15);
+    expect(style({ bar: dressIn('fancy', 3).slice(0, 3) })).toBe(0);
+    expect(style({ bar: dressIn('plain', 50) })).toBe(0);
 });
 
-it('has more and better things on the shelf with a well-dressed shopkeeper', () => {
+it('has more and better things on the shelf with a shopkeeper in what they love', () => {
     const shelve = (clothes: Account['clothes']) => {
         const world = { ...createWorld(1), accounts: { 7: createAccount({ clothes }) } };
         restockShops(content, world);
@@ -196,7 +236,8 @@ it('has more and better things on the shelf with a well-dressed shopkeeper', () 
     };
     expect(shelve({})).toHaveLength(2);
     expect(shelve({ tailor: dressIn('fancy', 1) })).toHaveLength(6);
-    expect(shelve({ bar: dressIn('plain', 8) })).toHaveLength(4);
+    expect(shelve({ tailor: dressIn('plain', 50) })).toHaveLength(2);
+    expect(shelve({ bar: dressIn('fancy', 3) })).toHaveLength(4);
 });
 
 it('has no better style for what could still be bought back, however good', () => {

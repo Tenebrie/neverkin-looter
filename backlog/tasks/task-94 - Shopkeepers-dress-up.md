@@ -28,4 +28,6 @@ It began as a surprise for the user: shopkeepers wear what they were sold. The u
 The rules are in `docs/itemDesign.md`, and the numbers in `src/content/tradeTable.ts`.
 
 Accepted by the user and merged into `main` on 2026-12-24.
+
+Since the user's playtest on 2026-12-27, only what they love makes a shop better, and always comes first. Everything else they wear is for show, and no longer marked.
 <!-- SECTION:DESCRIPTION:END -->

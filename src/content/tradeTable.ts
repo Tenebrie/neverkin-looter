@@ -94,7 +94,7 @@ export const tradeTable = {
                 },
             },
         },
-        /** Takes anything off one's hands, and has only that. What they wear helps every shop. */
+        /** Takes anything off one's hands, and has only that. What they love to wear helps every shop. */
         bartender: {
             name: 'Behind the bar',
             wish: 'One day I’ll go to sea. I’d need the boots for it.',

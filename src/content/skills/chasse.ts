@@ -9,7 +9,7 @@ export const chasse = definePlayerSkill({
     description: ({ damage }) =>
         `Hold to dance where you are moving, or towards the cursor when standing still. Each step deals ${damage} damage to enemies around you.\nEvery other step ties a ribbon to one of them.`,
     // Two shoes, one chasing the other.
-    icon: 'M2 14 C5 12 7.6 12.4 9.4 9 L12 10.4 C11.4 14 9 17 3.4 17 C1.6 17 1 15 2 14 Z M12.4 9.4 C15.4 7.4 18 7.8 19.8 4.4 L22.4 5.8 C21.8 9.4 19.4 12.4 13.8 12.4 C12 12.4 11.4 10.4 12.4 9.4 Z M4 20 C9 18.4 13 22 20 17 L21 18.6 C14 24 9 20.4 4.6 21.8 Z',
+    icon: 'M2 5 L5 4.4 C6 7.4 8.4 9.6 12.4 10.4 C14 10.8 14.4 12.4 13 12.8 C9.4 13.4 6 12.4 4.4 10 L4.4 13 L2.8 13 Z M9.6 13.6 L12.6 13 C13.6 16 16 18.2 20 19 C21.6 19.4 22 21 20.6 21.4 C17 22 13.6 21 12 18.6 L12 21.6 L10.4 21.6 Z M2 17 L7.6 17 L7.6 18.4 L2 18.4 Z M4 20.2 L8.4 20.2 L8.4 21.6 L4 21.6 Z',
     theme: ROSE_THEME,
     vfx: {
         isCloth: true,

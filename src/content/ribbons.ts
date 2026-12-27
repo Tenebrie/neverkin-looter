@@ -99,7 +99,9 @@ export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2, hits: HitsWit
     const half = Math.hypot(to.x - from.x, to.y - from.y) / 2;
     return ctx
         .opponents(middle, half + RIBBON_WIDTH)
-        .filter(({ position }) => distanceToLine(position, from, to) <= RIBBON_WIDTH + 0.5);
+        .filter(
+            (one) => distanceToLine(one.position, from, to) <= RIBBON_WIDTH + ctx.radiusOf(one),
+        );
 }
 
 /** Hidden, so what it counts to is up to the skills. */
@@ -110,10 +112,17 @@ type Dress = Pick<SelfContext, 'stacksOf'>;
 
 export const hasRibbonOut = (self: Dress): boolean => self.stacksOf('unwound') > 0;
 
-/** The parts of a skill's definition that make it cost a ribbon that is out. What it does calls one home. */
+/**
+ * The parts of a skill's definition that make it cost a ribbon that is out. What it does calls one home, on the server.
+ * The client counts it by `changeSelf`, so that holding the button doesn't begin once more than there are ribbons.
+ */
 export const costsRibbon = {
     canUse: hasRibbonOut,
     getReadiness: (self: Dress) => Math.min(1, self.stacksOf('unwound')),
+    changeSelf(self: Pick<SelfContext, 'give' | 'take'>) {
+        self.take('unwound', 1);
+        self.give('dressed', 1);
+    },
 } as const;
 
 /** Where a ribbon is, other than at its owner. */

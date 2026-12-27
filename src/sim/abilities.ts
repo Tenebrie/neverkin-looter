@@ -144,7 +144,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     ): Promise<void>;
     /** Whether something that flies has reached the ally it was aimed at, see `HitsWith`. */
     hasReachedAlly(): boolean;
-    /** Everyone on the user's team who touches a circle, also the user. */
+    /** Everyone on the user's team who touches a circle, also the user. The closest to its middle come first. */
     friends(point: Vec2, radius: number): Actor[];
     /**
      * Opponents touching a circle, where the user saw them. The closest come first. With `from`, those
@@ -174,6 +174,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly isStun: (buff: BuffName) => boolean;
     /** The most health someone can have. */
     maxHealthOf(target: Actor): number;
+    /** How far someone reaches from their middle. */
+    radiusOf(target: Actor): number;
     /** Whether a buff holds them in place, see `BuffDef.holds`. */
     isHeld(target: Actor): boolean;
     /** Takes away every buff that holds them in place. */
@@ -592,9 +594,11 @@ export function createAbilities(
                 if (!mayAct()) return [];
                 const radius = usual * widening;
                 const area = { position: point, facing: 0, range: radius, arc: Math.PI * 2 };
-                return findAllies(world, content, user).filter((actor) =>
-                    touches(area, actor.position, getRadius(content, actor)),
-                );
+                const measure = ({ position }: Actor) =>
+                    Math.hypot(position.x - point.x, position.y - point.y);
+                return findAllies(world, content, user)
+                    .filter((actor) => touches(area, actor.position, getRadius(content, actor)))
+                    .sort((a, b) => measure(a) - measure(b));
             },
             opponents(aimedPoint, usual, { from: cameFrom, hits } = {}) {
                 if (!mayAct()) return [];
@@ -744,6 +748,7 @@ export function createAbilities(
                 Object.values(content.ties ?? {}).some(({ gives }) => gives === buff),
             isStun: (buff) => getBuffDef(content, buff).stuns === true,
             maxHealthOf: (target) => getMaxHealth(content, target),
+            radiusOf: (target) => getRadius(content, target),
             isHeld: (target) => isHeld(content, target),
             release(target) {
                 if (mayAct()) releaseActor(content, target);

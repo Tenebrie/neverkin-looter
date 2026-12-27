@@ -14,7 +14,7 @@ import {
 export const ribbonLash = definePlayerSkill({
     name: 'Ribbon Lash',
     description: ({ damage, tip, third }) =>
-        `Lash out with a ribbon for ${damage} damage, or ${describeTip(damage, tip)} with its tip.\nEvery third lash is wider, deals ${third} and ties ribbons to the two who are furthest away, or both to the only one.`,
+        `Lash out with a ribbon for ${damage} damage, or ${describeTip(damage, tip)} with its tip.\nEvery third lash is wider, deals ${third} and ties two ribbons to the furthest enemies, first to those without one.`,
     icon: LASH_ICON,
     theme: SILK_THEME,
     vfx: {

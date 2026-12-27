@@ -29,11 +29,11 @@ export const pasDeDeux = definePlayerSkill({
     area: { range: 1, arc: toRadians(90) },
     values: { ...WALTZ_CUT, seconds: WALTZ.seconds, maxThrow: 9 },
     execute(ctx) {
-        const { user, aim } = ctx;
+        const { user } = ctx;
         endWaltz(ctx);
-        const ally = ctx.friends(aim, ASKED_WITHIN).find(({ id }) => id !== user.id);
-        const partner = ally ?? limitThrow(ctx, ctx.values.maxThrow);
-        ctx.tie('waltz', user, partner);
-        ctx.show(ally?.position ?? limitThrow(ctx, ctx.values.maxThrow), 1.4);
+        const spot = limitThrow(ctx, ctx.values.maxThrow);
+        const ally = ctx.friends(spot, ASKED_WITHIN).find(({ id }) => id !== user.id);
+        ctx.tie('waltz', user, ally ?? spot);
+        ctx.show(ally?.position ?? spot, 1.4);
     },
 });

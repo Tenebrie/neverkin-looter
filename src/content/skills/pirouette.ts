@@ -41,23 +41,24 @@ export const pirouette = definePlayerSkill({
 
         const cuts = new Map<number, { target: Actor; amount: number; next: number }>();
         // Allies are healed by one of the ribbons, however many cross them. The client knows of none.
-        const met = new Set<number>();
-        const hits = { by: 'body', damage: cut, met, unforeseen: true } as const;
+        const healed = new Set<number>();
+        const hits = { by: 'body', damage: cut, met: healed, unforeseen: true } as const;
         const pulled = new Map<number, Actor>();
         const home = { ...user.position };
         for (const tie of ctx.ties()) {
             const away = getFarEnds(tie, user);
-            for (const { position, actor } of away) {
-                // The waltz is danced with an ally. All other ribbons hold on to enemies, also behind a wall.
+            // The waltz is danced with an ally. All other ribbons hold on to enemies, also behind a wall.
+            for (const { actor } of away)
                 if (actor && tie.kind !== 'waltz') pulled.set(actor.id, actor);
-                for (const target of findAlong(ctx, position, home, hits)) {
-                    const before = cuts.get(target.id) ?? { target, amount: 0, next: cut };
-                    cuts.set(target.id, {
-                        target,
-                        amount: before.amount + before.next,
-                        next: before.next * NEXT_CUT,
-                    });
-                }
+            // One between two enemies comes home from both, and is still one ribbon.
+            const met = away.flatMap(({ position }) => findAlong(ctx, position, home, hits));
+            for (const target of new Set(met)) {
+                const before = cuts.get(target.id) ?? { target, amount: 0, next: cut };
+                cuts.set(target.id, {
+                    target,
+                    amount: before.amount + before.next,
+                    next: before.next * NEXT_CUT,
+                });
             }
             ctx.untie(tie, { snaps: true });
         }

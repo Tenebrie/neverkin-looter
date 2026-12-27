@@ -19,7 +19,7 @@ export const defineWindingKey = ({
     defineMemento(
         { ...def, icon: KEY_ICON },
         {
-            ...{ picks: 'affix', drop, sound: 'wind' },
+            ...{ picks: 'affix', drop, dropsFrom: 1, worth: 3, sound: 'wind' },
             plan: (content, item, affix) => listTurns(content, item, affix, weigh),
         },
     );

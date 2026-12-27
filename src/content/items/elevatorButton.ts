@@ -14,5 +14,5 @@ export const elevatorButton = defineMemento(
             size: 512,
         },
     },
-    { picks: 'affix', drop: 1, sound: 'gain', plan: listRaises },
+    { picks: 'affix', worth: 12, drop: 1, dropsFrom: 3, sound: 'gain', plan: listRaises },
 );

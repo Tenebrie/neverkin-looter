@@ -5,7 +5,7 @@ import { STORAGES } from '../../src/sim/inventory.ts';
 import { expect, test } from './fixtures.ts';
 
 /** Fixed prices and a fixed share of them, whatever the live ones are. The client gets the same in `prepare`. */
-const worth = { common: 10, magic: 20, rare: 60, legendary: 200 };
+const worth = { base: 10, affix: { worst: 2, average: 2, best: 2 }, unique: 0 };
 const buys = { share: 0.5, action: 'Fences for' };
 const items = { ...content.items, theFence: { ...content.items.theFence, buys } };
 test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth }, items } });

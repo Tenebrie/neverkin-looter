@@ -16,7 +16,7 @@ test.use({
             ordinary: always,
             ranks: {
                 ...{ elite: always, titled: always, boss: always },
-                sideChest: { ...dropTable.ranks.sideChest, mementos: { 1: 1 } },
+                sideChest: { sure: 3, mementos: { 1: 1 }, each: true },
             },
             rarities: [
                 {

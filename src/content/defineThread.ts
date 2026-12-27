@@ -1,6 +1,7 @@
 import type { Rarity } from '../sim/api.ts';
-import { getRarity, listAdditions } from '../sim/api.ts';
+import { findFirstLevel, getRarity, listAdditions } from '../sim/api.ts';
 import { defineMemento } from './defineMemento.ts';
+import { dropTable } from './dropTable.ts';
 
 const SPOOL_ICON =
     'M4 2 L20 2 L20 6 L4 6 Z M6 7 L18 7 L18 9.4 L6 9.4 Z M6 10.6 L18 10.6 L18 13.4 L6 13.4 Z ' +
@@ -16,15 +17,18 @@ const COLOURS = {
 
 /**
  * Defines a memento that sews another affix onto items of one rarity, which may make them the next one. All
- * threads look the same but for their colour.
+ * threads look the same but for their colour. They drop from when items of their rarity do by the way, which
+ * the boss gives earlier.
  */
 export const defineThread = ({
     on,
+    worth,
     drop,
     flavor,
     seed,
 }: {
     on: Rarity;
+    worth: number;
     drop: number;
     flavor: string;
     /** Of its picture, once there is one. */
@@ -45,7 +49,7 @@ export const defineThread = ({
         },
         {
             picks: 'item',
-            ...{ drop, sound: 'gain' },
+            ...{ worth, drop, dropsFrom: findFirstLevel(dropTable, on) ?? 1, sound: 'gain' },
             plan: (content, item) => (getRarity(item) === on ? listAdditions(content, item) : []),
         },
     );

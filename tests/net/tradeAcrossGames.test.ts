@@ -64,7 +64,7 @@ const content: Content = {
         }),
     },
     trade: {
-        worth: { common: 10, magic: 20, rare: 30, legendary: 40 },
+        worth: { base: 10, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
         shops: {
             [shop]: {
                 name: 'Hats',

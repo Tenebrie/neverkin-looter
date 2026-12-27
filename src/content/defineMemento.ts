@@ -5,12 +5,12 @@ import type { ItemDef, MementoDef } from '../sim/api.ts';
 
 type Drawn = Pick<ItemDef, 'name' | 'icon' | 'effect' | 'flavor' | 'image'>;
 /** Of each kind of memento, as `Omit` on the union would mix them up. */
-type Used<T = MementoDef> = T extends MementoDef ? Omit<T, 'stack' | 'worth'> : never;
+type Used<T = MementoDef> = T extends MementoDef ? Omit<T, 'stack'> : never;
 
-/** Defines a memento. All of them fill one cell, stack and sell alike. */
+/** Defines a memento. All of them fill one cell, and stack alike. */
 export const defineMemento = (def: Drawn, memento: Used): ItemDef & { wornOn: readonly [] } => ({
     ...def,
     wornOn: [],
     shape: ['#'],
-    memento: { ...memento, stack: 20, worth: 3 },
+    memento: { ...memento, stack: 20 },
 });

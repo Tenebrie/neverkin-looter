@@ -19,7 +19,7 @@ export const collectionTable: CollectionDef = {
         { ...HIGHER_LEVELS, to: 10, body: [scrap(250)], outfit: [scrap(750)] },
     ],
     outfits,
-    // One and a half times what a common one of the same level sells for, and less than a magic one.
+    // One and a half times what a common one of the same level sells for, and less than most magic ones.
     piece: (level) => [scrap(Math.round(6 * getPowerFactor(level)))],
     uniques: {
         shatterglassGauntlets: UNIQUE,

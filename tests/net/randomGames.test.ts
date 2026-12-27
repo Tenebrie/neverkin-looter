@@ -46,8 +46,8 @@ const affixes = {
 
 const shop = 'market';
 const trade = {
-    // Rarities differ, so that the wrong price is noticed.
-    worth: { common: 3, magic: 7, rare: 20, legendary: 50 },
+    // Every affix doubles it, so that the wrong price is noticed.
+    worth: { base: 3, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
     shops: {
         [shop]: {
             name: 'Market',
@@ -65,10 +65,10 @@ const getWorth = ({ level, affixes = [] }: Item) =>
     // What someone starts with.
     level === undefined
         ? 0
-        : Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10));
+        : Math.round(([3, 6, 12][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10));
 
 const getStockPrice = ({ level = 1, affixes = [] }: Item) =>
-    Math.round(([3, 7, 7][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10) * 2);
+    Math.round(([3, 6, 12][affixes.length] ?? NaN) * 2 ** ((level - 1) / 10) * 2);
 
 const full: Content = {
     room: { width: 40, height: 40, entities: [{ kind: 'clerk', position: { x: 0, y: -8 } }] },

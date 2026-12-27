@@ -1,10 +1,17 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { getRarity, isUnique } from '../sim/affixes.ts';
 import { createRng } from '../sim/rng.ts';
-import type { LootRank } from '../sim/monsterDrops.ts';
-import { canEverWear, getLootRank, getRarityWeights, rollLoot } from '../sim/monsterDrops.ts';
+import type { LootBudget, LootRank } from '../sim/monsterDrops.ts';
+import {
+    canEverWear,
+    getAtLevel,
+    getLootRank,
+    getRarityWeights,
+    rollLoot,
+} from '../sim/monsterDrops.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
+import { getItemWorth } from '../sim/itemWorth.ts';
 import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
 import { dropTable } from './dropTable.ts';
@@ -89,10 +96,63 @@ it.each(['sentinel', 'hexdealer'] as const)(
                 const dropped = rollLoot(
                     ...[content, dropTable, rank, 1, rng, undefined, canWear],
                 ).filter(({ kind }) => !getItemDef(content, kind).memento);
-                expect(dropped).toHaveLength(rank === boss ? 1 : 3);
+                if (rank === boss) expect(dropped).toHaveLength(1);
+                else expect(dropped).not.toHaveLength(0);
                 for (const item of dropped)
                     expect(canWear(items[item.kind as keyof typeof items]), item.kind).toBe(true);
             }
         }
     },
 );
+
+const LEVELS = Array.from({ length: 10 }, (_, index) => index + 1);
+/** What a rank drops each time, in many tries. */
+const rollEach = (rank: LootRank, level: number) => {
+    const rng = createRng(level);
+    return Array.from({ length: 100 }, () => rollLoot(content, dropTable, rank, level, rng));
+};
+const isMemento = ({ kind }: { kind: string }) => getItemDef(content, kind).memento !== undefined;
+
+describe.each(['titled', 'sideChest'] as const)('the budget of %s', (name) => {
+    const rank = dropTable.ranks[name];
+    const { worth, most }: LootBudget = rank.budget;
+
+    it.each(LEVELS)('is spent at level %i, and never by much more, on a few things', (level) => {
+        const drops = rollEach(rank, level);
+        const budget = getAtLevel(worth, level);
+        const worths = drops.map((items) =>
+            items.reduce((sum, item) => sum + getItemWorth(content, item), 0),
+        );
+        expect(Math.max(...worths)).toBeLessThanOrEqual(budget * 1.25);
+        const average = worths.reduce((sum, one) => sum + one, 0) / worths.length;
+        expect(Math.abs(average / budget - 1)).toBeLessThan(0.15);
+        const counts = drops.map(({ length }) => length);
+        expect(Math.max(...counts)).toBeLessThanOrEqual(getAtLevel(most, level));
+        // One good thing at times, and several modest ones at others.
+        expect(new Set(counts).size).toBeGreaterThan(1);
+    });
+});
+
+it('has a rare always drop an item, which is never only a common one', () => {
+    for (const level of LEVELS)
+        for (const [first] of rollEach(dropTable.ranks.titled, level)) {
+            expect(first && isMemento(first)).toBe(false);
+            expect(getRarity(first ?? {})).not.toBe('common');
+        }
+});
+
+it('leaves mementos to later rifts that are of no use yet', () => {
+    const ranks = [{ mementos: { 1: 1 } }, ...Object.values(dropTable.ranks)];
+    const early = LEVELS.flatMap((level) =>
+        ranks
+            .flatMap((rank) => rollEach(rank, level).flat())
+            .filter(({ kind }) => {
+                const { dropsFrom = 1 } = getItemDef(content, kind).memento ?? {};
+                return dropsFrom > level;
+            }),
+    );
+    expect(early).toEqual([]);
+    const { whiteThread, blueThread, yellowThread, orangeThread } = items;
+    const threads = [whiteThread, blueThread, yellowThread, orangeThread];
+    expect(threads.map(({ memento }) => memento?.dropsFrom)).toEqual([1, 1, 2, 5]);
+});

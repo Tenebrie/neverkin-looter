@@ -6,7 +6,7 @@ import { listBets, listSlots } from './gambling.ts';
 import type { ItemDef } from './items.ts';
 import { getDropWeight } from './items.ts';
 import { findRoom } from './inventory.ts';
-import { getItemLevel, pickByWeight } from './monsterDrops.ts';
+import { getItemLevel, pickByWeight, rollItemLevel } from './monsterDrops.ts';
 import { getOpenRiftLevel } from './rift.ts';
 import type { ShelfItem, Shelves, ShopDef, ShopStock } from './trading.ts';
 import { getBuyingPrice } from './trading.ts';
@@ -67,11 +67,25 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     if (!trade) return [];
     const { rng } = world;
     const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
-    const goods = Object.entries(items).flatMap(([kind, def]) => {
-        const weight = getDropWeight(def, level);
-        const isSold = !isUnique(def) && weight > 0 && stock.sells(def);
-        return isSold ? [{ kind, weight, groups: listGroups(def) }] : [];
-    });
+    const listGoods = (at: number) =>
+        Object.entries(items).flatMap(([kind, def]) => {
+            const weight = getDropWeight(def, at);
+            const isSold = !isUnique(def) && weight > 0 && stock.sells(def);
+            return isSold ? [{ kind, weight, groups: listGroups(def) }] : [];
+        });
+    const goods = listGoods(level);
+    /** The same at a higher level, or something of the same group that has taken over there. */
+    const findAt = (kind: string, at: number): string | undefined => {
+        const usual = goods.find((one) => one.kind === kind);
+        const higher = listGoods(at);
+        if (higher.some((one) => one.kind === kind)) return kind;
+        // Of exactly the same, so that there is still as much of every group.
+        const others = higher.filter(({ groups }) => String(groups) === String(usual?.groups));
+        return pickByWeight(
+            rng,
+            others.map((one) => [one.kind, one.weight]),
+        );
+    };
     const { dressedUp = stock } = stock;
     const rarities = Object.entries(blendRarities(stock.rarities, dressedUp.rarities, style)) as [
         Rarity,
@@ -82,9 +96,14 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     for (const kind of rollKinds(rng, goods, count)) {
         const rarity = pickByWeight(rng, rarities);
         if (rarity === undefined) continue;
-        const item = { id: world.nextId++, ...rollItem(content, kind, level, rarity, rng) };
+        const above = rollItemLevel(content.loot ?? {}, level, rng);
+        const found = findAt(kind, above);
+        const [sold, itemLevel] = found === undefined ? [kind, level] : [found, above];
+        const item = { id: world.nextId++, ...rollItem(content, sold, itemLevel, rarity, rng) };
+        const isEarly = !goods.some((one) => one.kind === sold);
+        const markup = stock.markup * (isEarly ? (trade.early ?? 1) : 1);
         const spot = findRoom(content, 'shelf', shelf, item);
-        const price = getBuyingPrice(trade, stock, item);
+        const price = getBuyingPrice(content, { markup }, item);
         if (spot) shelf.push({ item, ...spot, price, from: 'shop' });
     }
     return shelf;
@@ -99,7 +118,7 @@ function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[]
     for (const kind of listBets(content, level)) {
         const item = { id: world.nextId++, kind, level };
         const spot = findRoom(content, 'shelf', shelf, item);
-        const price = getBuyingPrice(trade, bets, item);
+        const price = getBuyingPrice(content, bets, item);
         if (spot) shelf.push({ item, ...spot, price, from: 'bet' });
     }
     return shelf;

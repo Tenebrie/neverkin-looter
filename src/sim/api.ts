@@ -90,6 +90,7 @@ export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
 export type { PlacedMonster, Rift, RiftDef, RiftPlan } from './rift.ts';
+export { findFirstLevel } from './monsterDrops.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { CollectionDef, CollectionTier, Reward } from './collection.ts';

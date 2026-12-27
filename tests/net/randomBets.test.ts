@@ -76,7 +76,7 @@ const content: Content = {
         },
     },
     trade: {
-        worth: { common: 3, magic: 7, rare: 20, legendary: 50 },
+        worth: { base: 3, affix: { worst: 2, average: 2, best: 2 }, unique: 0 },
         shops: {
             bets: {
                 name: 'B',

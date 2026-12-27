@@ -34,10 +34,13 @@ const content: Content = {
         },
         coin: {
             ...{ ...piece, name: 'Coin', shape: ['#'], wornOn: [] },
-            memento: { stack: 20, worth: 4, drop: 1, sound: 'gain', picks: 'item', plan: () => [] },
+            memento: {
+                ...{ stack: 20, worth: 4, drop: 1, dropsFrom: 1, sound: 'gain', picks: 'item' },
+                plan: () => [],
+            },
         },
     },
-    trade: { worth: { common: 10, magic: 20, rare: 100, legendary: 300 }, shops: {} },
+    trade: { worth: { base: 10, affix: { worst: 2, average: 2, best: 2 }, unique: 0 }, shops: {} },
 };
 
 const dealer: Item = { id: 1, kind: 'dealer', level: 1 };
@@ -62,7 +65,7 @@ describe('something that buys things', () => {
     it('pays its share of the worth in whole scrap, at least 1 for what is worth something', () => {
         expect(priceOf({ ...cap, level: 11 })).toBe(5);
         expect(priceOf(cap)).toBe(3);
-        const worth = { common: 1, magic: 1, rare: 1, legendary: 1 };
+        const worth = { base: 1, affix: { worst: 1, average: 1, best: 1 }, unique: 0 };
         expect(getBuyerOffer({ ...content, trade: { worth, shops: {} } }, buys, cap).price).toBe(1);
         // Like a shop, for what someone starts with.
         expect(priceOf({ id: 9, kind: 'cap' })).toBe(0);

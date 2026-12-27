@@ -164,6 +164,7 @@ export const wetfield = {
         { drawn: rooms.fountainCourt, weight: 1 },
         { drawn: rooms.boutique, weight: 1, rule: 'beside' },
         { drawn: rooms.teaWindow, weight: 1, rule: 'alwaysBeside' },
+        { drawn: rooms.teaParlor, weight: 0.4 },
     ],
     layout: {
         path: 7,

@@ -1,10 +1,10 @@
 ---
 id: TASK-152
 title: 'The Fence, a unique that sells stolen goods'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T23:16:00Z'
-updated_date: '2026-12-27T02:51:00Z'
+updated_date: '2026-12-27T03:11:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -17,6 +17,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-26T23:51:00Z'
     status: Acceptance
+  - at: '2026-12-27T03:11:00Z'
+    status: Done
 ---
 
 ## Description

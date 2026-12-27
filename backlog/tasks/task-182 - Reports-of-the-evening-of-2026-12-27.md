@@ -47,7 +47,7 @@ workflow_history:
 
 **To decide with the user**
 
-- Relief, or another heal, that is aimed at an ally or oneself instead of the ground.
+- Sapflow is aimed at an ally or oneself instead of the ground, as it is hard to hit someone who zooms around.
 - A memento that rolls an item anew, for when its first affixes are bad.
 - Clothes give secondary stats instead of primary ones, see TASK-180.
 - Perks such as "while at least N% of your damage is fire", see TASK-161 and TASK-166.

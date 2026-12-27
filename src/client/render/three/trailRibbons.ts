@@ -57,6 +57,8 @@ export interface TrailStart {
     /** Where on its way it is charged, and where it is spent, in metres. */
     edge: number;
     range: number;
+    /** Where on its way it begins to come in, in metres. If left out, that is wherever it is first laid. */
+    begins?: number;
 }
 
 /** Metres in which a trail comes in at the beginning, and in which it dies out past its range. */
@@ -104,7 +106,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         return {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
-            strength: ramp(0, FADES.in, place).mul(
+            strength: ramp(0, FADES.in, place.sub(four('main').w)).mul(
                 ramp(spent.add(FADES.out), spent.sub(0.1), place),
             ),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
@@ -137,16 +139,23 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     }
 
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
-    return ({ hot, main, seed, edge, range }: TrailStart) => {
+    return ({ hot, main, seed, edge, range, begins }: TrailStart) => {
         const path = createTrailPath(look.life);
-        const colors = [[hot[0], hot[1], hot[2], range], main] as const;
+        let start = begins;
         return (now?: { at: readonly [number, number, number]; place: number }): void => {
-            if (now) path.lay({ ...now, born: stage.clock });
-            for (const { from: start, to: end, leaves, arrives } of path.getPieces(stage.clock))
+            if (now) {
+                start ??= now.place;
+                path.lay({ ...now, born: stage.clock });
+            }
+            const colors = [
+                [hot[0], hot[1], hot[2], range],
+                [main[0], main[1], main[2], start ?? 0],
+            ] as const;
+            for (const { from, to, leaves, arrives } of path.getPieces(stage.clock))
                 layer.add(
-                    [...start.at, stage.clock - start.born],
-                    [...end.at, stage.clock - end.born],
-                    [start.place, end.place, seed, Math.min(edge, 1e4)],
+                    [...from.at, stage.clock - from.born],
+                    [...to.at, stage.clock - to.born],
+                    [from.place, to.place, seed, Math.min(edge, 1e4)],
                     [...leaves, ...arrives],
                     ...colors,
                 );

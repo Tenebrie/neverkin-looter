@@ -35,6 +35,8 @@ export interface PartStart {
 export interface TrailPartStart extends PartStart {
     edge: number;
     range: number;
+    /** Where it begins to come in. If left out, wherever it is first laid. */
+    begins?: number;
 }
 
 /** One part of what flies. Called once for each, and returns how to draw it every frame. */

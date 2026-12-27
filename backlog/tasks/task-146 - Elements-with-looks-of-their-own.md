@@ -1,10 +1,10 @@
 ---
 id: TASK-146
 title: 'Elements with looks of their own'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-26T21:18:00Z'
-updated_date: '2026-12-26T23:36:00Z'
+updated_date: '2026-12-27T02:08:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -18,6 +18,8 @@ workflow_history:
     status: Acceptance
   - at: '2026-12-26T22:34:00Z'
     status: In Progress
+  - at: '2026-12-27T02:08:00Z'
+    status: Done
 ---
 
 ## Description
@@ -35,6 +37,6 @@ First fire, static, cold and physical, on Guardian's Fury, a plain projectile an
 to try on the branch `element-looks`. The other types follow once the feel is right.
 
 The other types are in `dev` too since 2026-12-27. The user and Nessa like the deep wine red that physical had, but find that it says
-"chaos" or "dark vampire": "our primary point of physical damage is melee, steel, swords" and "like sharpening a sword". The steel is on
-the branch `ability-effects` for them to try. Nothing in the game deals force or spirit yet, so only the terminal's `element` shows them.
+"chaos" or "dark vampire": "our primary point of physical damage is melee, steel, swords" and "like sharpening a sword". The steel is
+accepted ("Perfect!"), and so is spirit ("super spiritey"). Nothing in the game deals force or spirit yet, and spirit damage waits for later, as "we have enough for now", so only the terminal's `element` shows them.
 The Dancer's silk takes the colour of physical, so it is white now, until her skills get their turn. Frame times with many shots are not measured yet.

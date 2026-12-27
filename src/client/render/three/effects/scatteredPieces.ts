@@ -68,6 +68,7 @@ export function scatterPieces(
             drawTrail: look.trail({
                 ...start,
                 edge: Infinity,
+                begins: 0,
                 range: Math.max(0.1, way - THINNING),
             }),
             ...{ flown: HEAD_START, last: getSpot(0).at },

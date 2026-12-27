@@ -1,10 +1,10 @@
 ---
 id: TASK-165
 title: 'A bird body, with Talons'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T17:01:00Z'
-updated_date: '2026-12-27T17:29:00Z'
+updated_date: '2026-12-27T22:19:00Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -15,11 +15,20 @@ ordinal: 58165
 workflow_history:
   - at: '2026-12-27T17:01:00Z'
     status: To Do
+  - at: '2026-12-27T22:19:00Z'
+    status: In Progress
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
+On the branch `birb`, with all three classes playable: heads, wings, tail, legs and the Talons as an item in a slot of their own. Players see "Birb" until
+the bird people have a name. A bird that was made there is kept in the save file, but not listed, by versions without the body.
+The user (2026-12-27): "looking good as a baseline", with some clipping. A head taller and far slimmer than a human, as they suggested.
+
+Still to do: a dodge of her own, the slot for wings, affixes for the Talons, looks for men and nonbinary birds, clothes of her own for the Warden, trousers that fit,
+sitting on a mount, a picture for the Talons, and talons that can be seen from the game's camera.
+
 The user's design (2026-12-27). The name is open; "birb" until then.
 
 **Looks:** sleek, elegant and slender, with wings that are subtle behind her, and talons instead of feet. The inspiration is the Reaper of Suffering

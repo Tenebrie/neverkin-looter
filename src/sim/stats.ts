@@ -578,8 +578,23 @@ function getPaired(def: WeaponItemDef): WeaponItemDef {
     return paired;
 }
 
+type HeldWeapons = ReturnType<typeof findHeldWeapons>;
+/** What was found for something worn, which never changes: whoever changes gear gets another object. */
+const heldWeapons = new WeakMap<object, { content: Content; body: unknown; held: HeldWeapons }>();
+
 /** The weapons it holds and in which slot, in the order of its body's slots: the main hand first. */
-function getHeldWeapons(content: Content, actor: Wielder) {
+function getHeldWeapons(content: Content, actor: Wielder): Readonly<HeldWeapons> {
+    const worn = actor.inventory?.worn;
+    if (!worn) return [];
+    const { body } = getActorDef(content, actor);
+    const known = heldWeapons.get(worn);
+    if (known?.content === content && known.body === body) return known.held;
+    const held = findHeldWeapons(content, actor);
+    heldWeapons.set(worn, { content, body, held });
+    return held;
+}
+
+function findHeldWeapons(content: Content, actor: Wielder) {
     const slots = getActorDef(content, actor).body?.slots ?? [];
     const placeOf = (item: Item) =>
         slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);

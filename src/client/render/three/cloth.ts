@@ -286,22 +286,24 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     /** Whether it rested along with a bent body in the last frame. */
     let isBent = false;
     const simulate = (clock: number, step: number, legs: readonly THREE.Vector3[]) => {
-        spots.forEach((spot, index) => {
+        for (let index = 0; index < spots.length; index++) {
+            const spot = spots[index];
+            if (!spot) continue;
             const { at, velocity, rest, carried, part, out, around, length, isLying, hips } = spot;
             if (index < columns) {
                 at.copy(rest);
-                return;
+                continue;
             }
             // Softer towards the hem.
             const pull = (420 - 355 * Math.sqrt(part)) * stiffness;
             const drag = 0.85 * Math.sqrt(pull);
             const air = Math.sin(clock * 1.3 + around * 2.3) * 0.5 * part;
-            for (const axis of ['x', 'y', 'z'] as const)
-                velocity[axis] +=
-                    (pull * (rest[axis] - at[axis]) -
-                        drag * (velocity[axis] - carried[axis] * CARRIED) +
-                        air * out[axis]) *
-                    step;
+            // Written out, as this runs for every spot many times a frame, and whatever it made would be garbage.
+            velocity.multiplyScalar(1 - drag * step);
+            velocity.addScaledVector(rest, pull * step).addScaledVector(at, -pull * step);
+            velocity
+                .addScaledVector(carried, drag * CARRIED * step)
+                .addScaledVector(out, air * step);
             // What the wearer moves by is taken off in `update`, all at once.
             at.addScaledVector(velocity, step);
             at.addScaledVector(carried, -step);
@@ -332,14 +334,14 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             }
             // Cloth folds, but it doesn't stretch.
             const above = spots[index - columns];
-            if (!above) return;
+            if (!above) continue;
             one.subVectors(at, above.at);
             const now = one.length();
             const most = place && isOverLeg ? STRETCH.overLeg : STRETCH.usual;
             const wanted = Math.min(length * most, Math.max(length * 0.8, now));
             if (now > 0.0001) at.copy(above.at).addScaledVector(one, wanted / now);
             if (isLying) at.sub(rest).clampLength(0, LIFTED).add(rest);
-        });
+        }
     };
     const move: Cloth['update'] = (clock, step, legs, follow) => {
         if (follow || isBent) {

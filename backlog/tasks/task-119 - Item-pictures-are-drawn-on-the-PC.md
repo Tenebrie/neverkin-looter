@@ -1,10 +1,10 @@
 ---
 id: TASK-119
 title: 'Item pictures are drawn on the PC'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T22:38:00Z'
-updated_date: '2026-12-27T06:26:00Z'
+updated_date: '2026-12-27T22:37:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T06:26:00Z'
     status: Acceptance
+  - at: '2026-12-27T22:37:00Z'
+    status: Done
 ---
 
 ## Description
@@ -28,4 +30,6 @@ workflow_history:
 - A seed gives another picture there than on the Mac, so `image` has to say where it was drawn.
 
 Built and in `dev`, as `npm run images -- <kinds> --pc`.
+
+Closed on 2026-12-27: built, and in daily use with `--pc`.
 <!-- SECTION:DESCRIPTION:END -->

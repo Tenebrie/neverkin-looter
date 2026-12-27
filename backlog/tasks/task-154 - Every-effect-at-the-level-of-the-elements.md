@@ -1,10 +1,10 @@
 ---
 id: TASK-154
 title: 'Every effect at the level of the elements'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-26T23:41:00Z'
-updated_date: '2026-12-27T05:48:00Z'
+updated_date: '2026-12-27T22:37:00Z'
 labels: []
 dependencies: [TASK-146]
 priority: medium
@@ -15,6 +15,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-27T05:48:00Z'
     status: Acceptance
+  - at: '2026-12-27T22:37:00Z'
+    status: Done
 ---
 
 ## Description
@@ -60,3 +62,5 @@ claws, the circle while something charges, levelling up, finding something new, 
 out instead of vanishing, and no glow is cut off by the ground any more.
 
 Not redone, for the user to judge: the card over whoever is judged, quills, the threads of Leech Bomb and all of the Dancer's.
+
+Closed on 2026-12-27: accepted by the user with everything but Wetfield. What was not redone waits for a wish.

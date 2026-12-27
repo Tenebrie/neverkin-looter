@@ -1,15 +1,5 @@
 import type { DamageTypeDef, HarmfulType, HealingType, HealingTypeDef } from '../sim/api.ts';
-import {
-    BLOOD,
-    burn,
-    charge,
-    chill,
-    LIFE,
-    openWounds,
-    poison,
-    regrow,
-    stagger,
-} from './ailments.ts';
+import { burn, charge, chill, LIFE, openWounds, poison, regrow, stagger } from './ailments.ts';
 
 /** The share of the damage that Life would have dealt which it heals. A guess, to be tuned in play. */
 const LIFE_HEALS = 0.1;
@@ -25,8 +15,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xffffff, main: 0xdfe4ee, deep: 0x6a7284 },
         onHit: openWounds,
         ailment: 'wounded',
-        // As dark as that, words and bars couldn't be read, and marks on the ground would look like danger.
-        vfx: { look: 'physical', theme: { ...BLOOD, warning: 0xdfe4ee } },
+        vfx: { look: 'physical' },
     },
     kinetic: {
         name: 'Kinetic',

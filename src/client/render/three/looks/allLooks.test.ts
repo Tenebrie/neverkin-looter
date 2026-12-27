@@ -21,7 +21,7 @@ const looks: Looks = {
     ...{ plain: createFakeLook(), fire: createFakeLook(), static: createFakeLook() },
     ...{ cold: createFakeLook(), physical: createFakeLook(), nature: createFakeLook() },
     ...{ force: createFakeLook(), spirit: createFakeLook(), kinetic: createFakeLook() },
-    life: createFakeLook(),
+    ...{ life: createFakeLook(), dark: createFakeLook() },
 };
 
 it('is that of the type, or plain light', () => {

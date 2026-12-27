@@ -112,7 +112,16 @@ export interface PoseByWeapon {
  * `src/client/render/three/looks`, and a name without one doesn't compile.
  */
 export type ElementLook =
-    'fire' | 'static' | 'cold' | 'physical' | 'nature' | 'force' | 'spirit' | 'kinetic' | 'life';
+    | 'fire'
+    | 'static'
+    | 'cold'
+    | 'physical'
+    | 'nature'
+    | 'force'
+    | 'spirit'
+    | 'kinetic'
+    | 'life'
+    | 'dark';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 

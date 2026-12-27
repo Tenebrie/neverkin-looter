@@ -7,6 +7,7 @@ import { createForceLook } from './forceLook.ts';
 import { createKineticLook } from './kineticLook.ts';
 import { createLifeLook } from './lifeLook.ts';
 import { createNatureLook } from './natureLook.ts';
+import { createDarkLook } from './darkLook.ts';
 import { createPhysicalLook } from './physicalLook.ts';
 import { createPlainLook } from './plainLook.ts';
 import { createSpiritLook } from './spiritLook.ts';
@@ -21,6 +22,7 @@ export const createLooks = (stage: Stage): Looks => ({
     static: createStaticLook(stage),
     cold: createColdLook(stage),
     physical: createPhysicalLook(stage),
+    dark: createDarkLook(stage),
     nature: createNatureLook(stage),
     force: createForceLook(stage),
     spirit: createSpiritLook(stage),

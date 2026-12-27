@@ -29,7 +29,7 @@ Done so far: the sides of Guardian's Fury fade instead of ending in straight lin
 Accepted ("This is perfect in every way"): the Hexdealer's flying cards leave starlight behind, and those thrown at a place fly in
 arcs of their own. Trails can follow any curve since then.
 
-On the branch `ability-effects`, for the user to try:
+Accepted and in `dev` ("amazing fixes, everything's perfect"):
 - **All nine elements** (TASK-146), with smoother lightning and cold. `element force` in the terminal shows everything as one of them.
 - **Statuses:** embers, frost, veins or blood on the body itself, a block of ice that breaks, arcs, and new marks for dazed and stunned.
   Open: some impaled spears hang in the air when a brute bends down, and a block of ice may be too large on a boss.

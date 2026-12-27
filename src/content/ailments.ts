@@ -6,8 +6,8 @@ import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
 // until it is over, and composure slows it. Life leaves something good on allies instead, at once. Players never
 // freeze, and poison wears them down but never takes all of their health at once.
 
-/** Deep wine, away from the red of what can hurt us. What is physical and the wounds it leaves share it. */
-export const BLOOD = { hot: 0xe5587a, main: 0xac1040, deep: 0x2e0312 };
+/** Deep wine, away from the red of what can hurt us. The colour of wounds. */
+const BLOOD = { hot: 0xe5587a, main: 0xac1040, deep: 0x2e0312 };
 const FIRE = { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 };
 const COLD = { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 };
 const STATIC = { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 };

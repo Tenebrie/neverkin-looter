@@ -4,6 +4,7 @@ import {
     cameraProjectionMatrix,
     cameraViewMatrix,
     max,
+    min,
     positionGeometry,
     uv,
     vec2,
@@ -31,7 +32,11 @@ export function createGlows(scene: THREE.Scene) {
             .pow(3)
             .mul(ramp(length, 0, distance));
     const rays = ray(point, 1).add(ray(diagonal, 0.6)).mul(shine.w);
-    material.colorNode = shine.xyz.mul(soft.add(rays));
+    // The ground would cut them off in a straight line, so they are gone just above it.
+    const upright = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).y;
+    const height = place.y.add(point.y.mul(place.w).mul(upright));
+    const aboveGround = ramp(0, min(place.y, place.w.mul(0.5)).max(0.05), height);
+    material.colorNode = shine.xyz.mul(soft.add(rays)).mul(aboveGround);
     const layer = createLayer(
         scene,
         new THREE.PlaneGeometry(1, 1),

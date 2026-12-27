@@ -76,6 +76,24 @@ function dress({ content: game, rollItem }: FightGame, player: Actor, dice: Dice
     player.inventory = { ...player.inventory, worn };
 }
 
+const listMonsters = ({ actors }: Content): string[] =>
+    Object.keys(actors)
+        .filter((kind) => actors[kind]?.team === 'monsters')
+        .sort();
+
+/** Those that do something by themselves. */
+const listBuffs = ({ buffs = {} }: Content): string[] =>
+    Object.entries(buffs)
+        .filter(([, def]) => def.casts || def.castsOnDeath || def.burstsInto || def.stats)
+        .map(([name]) => name)
+        .sort();
+
+/** Everything that fights pick from at random. */
+export const listChoices = (content: Content): string[] => [
+    ...listMonsters(content),
+    ...listBuffs(content),
+];
+
 /**
  * Plays a fight of every class against any monsters, with any items and buffs, where everyone does
  * something else every moment. The same seed always gives the same fight, in the town or in a rift.
@@ -94,14 +112,9 @@ export async function* playFight(
         ...strictHost,
         onError: (error) => errors.push((error as Error).message),
     });
-    const monsters = Object.keys(content.actors)
-        .filter((kind) => content.actors[kind]?.team === 'monsters')
-        .filter((kind) => !game.without?.includes(kind))
-        .sort();
-    const buffs = Object.entries(content.buffs ?? {})
-        .filter(([, def]) => def.casts || def.castsOnDeath || def.burstsInto || def.stats)
-        .map(([name]) => name)
-        .sort();
+    const isHere = (name: string) => !game.without?.includes(name);
+    const monsters = listMonsters(content).filter(isHere);
+    const buffs = listBuffs(content).filter(isHere);
     const players = [
         ...Object.entries(content.classes ?? {}).map(([kind, { bodies }], index) => {
             const body = bodies[seed % bodies.length];

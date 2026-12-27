@@ -1,10 +1,11 @@
 // Whether the game still plays exactly as in another commit, for changes that should change nothing.
-// Usage: npm run fights -- [commit, default main] [--fights <number, default 24>]
+// Usage: npm run fights -- [commit, default main] [--fights <number, default 24>] [--without <monsters or buffs>]
 //
 // Plays the same random fights in both, half of them in rifts, and compares the whole world and all
 // events of every tick. Where they part, it says at which tick and what differs first. It takes the
 // files as they are here, and neither draws, predicts nor sends anything, which the game tests do.
-// Monsters that only one of them has stay away from all fights, as others would come in their place.
+// Monsters and buffs that only one of them has stay away from all fights, as others would come in their place.
+// Name those that changed on purpose, with commas between them, to compare everything else.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { FightGame, FightTick } from '../tests/support/randomFights.ts';
-import { playFight } from '../tests/support/randomFights.ts';
+import { listChoices, playFight } from '../tests/support/randomFights.ts';
 import { findDifference } from './findDifference.ts';
 
 const HERE = resolve(import.meta.dirname, '..');
@@ -27,7 +28,7 @@ const { values, positionals } = parseArgs({
         // For the processes that this starts: where the game is, and which fights to play.
         play: { type: 'string' },
         seeds: { type: 'string', default: '' },
-        // Monsters that stay away.
+        // Monsters and buffs that stay away.
         without: { type: 'string', default: '' },
         // Prints the whole of this tick instead of a hash of each.
         show: { type: 'string' },
@@ -63,16 +64,16 @@ async function play(root: string, seeds: readonly number[], shown: number | unde
         }
 }
 
-/** One of the two games, and which monsters stay away from its fights. */
+/** One of the two games, and which monsters and buffs stay away from its fights. */
 interface Side {
     root: string;
     without: readonly string[];
 }
 
-/** The monsters that only one of two games has. */
-async function findNewMonsters(roots: readonly [string, string]): Promise<string[]> {
+/** The monsters and buffs that only one of two games has. */
+async function findNew(roots: readonly [string, string]): Promise<string[]> {
     const [old = [], own = []] = await Promise.all(
-        roots.map(async (root) => Object.keys((await loadGame(root)).content.actors)),
+        roots.map(async (root) => listChoices((await loadGame(root)).content)),
     );
     return [
         ...old.filter((kind) => !own.includes(kind)),
@@ -132,9 +133,10 @@ async function compare(commit: string, fights: number): Promise<boolean> {
         execFileSync('tar', ['-x', '-C', place], { input: files });
         writeFileSync(join(place, 'package.json'), '{ "type": "module" }');
         const seeds = Array.from({ length: fights }, (_, index) => index + 1);
-        const without = await findNewMonsters([place, HERE]);
-        if (without.length > 0)
-            console.log(`Without ${without.join(', ')}, as only one of them has these`);
+        const added = await findNew([place, HERE]);
+        if (added.length > 0)
+            console.log(`Without ${added.join(', ')}, as only one of them has these`);
+        const without = [...added, ...values.without.split(',')];
         const [then, now] = [
             { root: place, without },
             { root: HERE, without },

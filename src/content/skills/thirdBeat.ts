@@ -21,7 +21,7 @@ export const thirdBeat = definePlayerSkill({
         cast: 'wideLash',
         isCloth: true,
         castFollows: true,
-        pose: { melee: 'whirl', ranged: 'wideShot', otherwise: 'wideLash' },
+        pose: { melee: 'whirl', otherwise: 'wideLash' },
         explosion: 'snip',
     },
 

@@ -1,14 +1,20 @@
 import type { EffectView } from '../../renderer.ts';
 import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
-import type { createSilkArcs, createSilkLines } from '../silkRibbons.ts';
+import type { Looks } from '../looks/allLooks.ts';
+import type { createSilkArcs, createSilkLines, createSilkWhips } from '../silkRibbons.ts';
+import type { SwungCloth } from '../swungCloth.ts';
+import { getClothPoint } from '../swungCloth.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, easeOut, TAU } from '../stage.ts';
 
-/** What every effect of Moiré's is made of, see `silkRibbons.ts`. */
+/** What every effect of the Dancer's is made of, see `silkRibbons.ts`. */
 export interface Silk {
     lines: ReturnType<typeof createSilkLines>;
     arcs: ReturnType<typeof createSilkArcs>;
+    whips: ReturnType<typeof createSilkWhips>;
+    shed: Shed;
+    burn: Burn;
 }
 
 type CreateSilkEffect = (stage: Stage, silk: Silk) => Effect;
@@ -16,29 +22,78 @@ type CreateSilkEffect = (stage: Stage, silk: Silk) => Effect;
 const HAND = 1.15;
 const HIP = 0.95;
 
-const paint = ({ theme }: Pick<EffectView, 'theme'>) => [rgb(theme.hot), rgb(theme.main)] as const;
+type Dyed = Pick<EffectView, 'theme' | 'look'>;
 
-/** Threads of light that come off silk when it cuts something. */
-function shed(
-    stage: Stage,
-    { position, theme }: Pick<EffectView, 'position' | 'theme'>,
+/** The element that a ribbon has the colours of. Without one, it shimmers like silk. */
+const getDye = ({ look }: Dyed) => (look === 'physical' ? undefined : look);
+
+const paint = (effect: Dyed) =>
+    [rgb(effect.theme.hot), rgb(effect.theme.main, 1, getDye(effect) ? 1 : 0)] as const;
+
+type Shed = (
+    from: Dyed & Pick<EffectView, 'position'>,
     count: number,
-    { height = 1, speed = 5, facing = 0, spread = TAU } = {},
-) {
-    stage.burst(
-        'sparks',
-        count,
-        { position, facing },
-        {
-            speed: [speed * 0.3, speed],
-            up: [0.5, 3.5],
-            color: () => rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(1.2, 3)),
-            life: [0.2, 0.55],
-            size: [0.02, 0.05],
-            ...{ height, spread, drag: 3.5, gravity: 4, stretch: 0.06, swirl: 0.5 },
-        },
-    );
-}
+    how?: { height?: number; speed?: number; facing?: number; spread?: number },
+) => void;
+
+/** Threads of light that come off silk when it cuts something, or whatever flies off its element. */
+export const createShed =
+    (stage: Stage, looks: Looks): Shed =>
+    (from, count, { height = 1, speed = 5, facing = 0, spread = TAU } = {}) => {
+        const { position, theme } = from;
+        const dye = getDye(from);
+        stage.burst(
+            dye ? (usual) => looks[dye].spark(theme, usual) : 'sparks',
+            count,
+            { position, facing },
+            {
+                speed: [speed * 0.3, speed],
+                up: [0.5, 3.5],
+                color: () => rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(1.2, 3)),
+                life: [0.2, 0.55],
+                size: [0.02, 0.05],
+                ...{ height, spread, drag: 3.5, gravity: 4, stretch: 0.06, swirl: 0.5 },
+            },
+        );
+    };
+
+type Burn = (
+    from: Dyed,
+    points: readonly (readonly [number, number, number])[],
+    /** How many pieces, and how fast they are carried along, in which direction. */
+    count: number,
+    along: { facing: number; speed: number },
+) => void;
+
+/** Lets pieces of its element come off all along a ribbon that has one, such as flames. Plain silk has none. */
+export const createBurn =
+    (looks: Looks): Burn =>
+    (from, points, count, { facing, speed }) => {
+        const dye = getDye(from);
+        if (!dye) return;
+        for (let i = 0; i < count; i++) {
+            const at = between(0.25, 1) * (points.length - 1);
+            const index = Math.min(points.length - 2, Math.floor(at));
+            const [here, next] = [points[index], points[index + 1]];
+            if (!here || !next) continue;
+            const part = at - index;
+            const mixed = [0, 1, 2].map(
+                (axis) =>
+                    (here[axis] ?? 0) * (1 - part) +
+                    (next[axis] ?? 0) * part +
+                    between(-0.08, 0.08),
+            ) as [number, number, number];
+            const fast = speed * between(0.2, 1);
+            looks[dye].fleck(from.theme, {
+                position: mixed,
+                velocity: [Math.cos(facing) * fast, between(0.4, 1.6), Math.sin(facing) * fast],
+                life: between(0.3, 0.6),
+                size: between(0.05, 0.1),
+                color: rgb(from.theme.main, between(1.2, 2.4)),
+                ...{ drag: 3, gravity: 1, swirl: 0.6 },
+            });
+        }
+    };
 
 /** One that is out: it shoots out, hangs, and flickers just before it goes home. */
 export const createTiedRibbon: CreateSilkEffect =
@@ -83,7 +138,7 @@ export const createTiedRibbon: CreateSilkEffect =
 
 /** Back into the dress, with a tail behind it. */
 export const createHomecoming: CreateSilkEffect =
-    (stage, { lines }) =>
+    (stage, { lines, shed }) =>
     (start, { seed }) => {
         const [hot, main] = paint(start);
         const { origin = start.position } = start;
@@ -104,79 +159,124 @@ export const createHomecoming: CreateSilkEffect =
                 y: origin.y + (position.y - origin.y) * head,
             };
             for (let i = threads(seconds); i > 0; i--)
-                shed(stage, { position: at, theme: start.theme }, 1, { speed: 2 });
+                shed({ ...start, position: at }, 1, { speed: 2 });
         };
     };
 
-/** Curled up, and then straight for a blink, right when it cracks. */
+/** Four points from the hand to the tip, see `createSilkWhips`. */
+const PARTS = [0, 1 / 3, 2 / 3, 1] as const;
+
+/** Draws cloth as it hangs in the air by now, from the hand or weapon that swings it, and returns where it is. */
+function layCloth(
+    stage: Stage,
+    whips: Silk['whips'],
+    effect: EffectView,
+    cloth: SwungCloth,
+    seconds: number,
+    { seed, width, light }: { seed: number; width: number; light: number },
+    [hot, main]: ReturnType<typeof paint>,
+) {
+    const { position, facing } = effect;
+    const end = stage.getWeaponEnd(effect)?.tip;
+    const hand = end
+        ? ([end.x, end.y, end.z] as const)
+        : ([
+              position.x + Math.cos(facing) * 0.4,
+              HAND,
+              position.y + Math.sin(facing) * 0.4,
+          ] as const);
+    const points = PARTS.map((part) => getClothPoint(cloth, { position, hand }, part, seconds));
+    const [first, near, far, tip] = points as [Point, Point, Point, Point];
+    whips.add(
+        [...first, seed],
+        [...near, stage.clock],
+        [...far, width],
+        [...tip, light],
+        hot,
+        main,
+    );
+    return { points, tip: { x: tip[0], y: tip[2] } };
+}
+type Point = ReturnType<typeof getClothPoint>;
+
+/** From the side that the arm comes from, a slap with all of its length, and pulled home again. */
 export const createLash: CreateSilkEffect =
-    (stage, { lines }) =>
+    (stage, { whips, shed, burn }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
-        const { facing, radius } = start;
-        const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        const tip = { x: start.position.x + x * radius, y: start.position.y + z * radius };
-        shed(stage, { position: tip, theme: start.theme }, 12, {
-            ...{ height: HAND, speed: 9, facing, spread: 1.6 },
-        });
-        stage.flash({ position: tip, theme: start.theme }, 16, 0.14, 6);
-        const side = Math.sin(seed * 7) > 0 ? 1 : -1;
-        return ({ position, progress }) => {
-            const out = easeOut(Math.min(1, 0.55 + progress * 3));
-            const back = Math.max(0, (progress - 0.35) / 0.65);
-            const reach = radius * (out - back ** 2 * 0.75);
-            const [handX, handZ] = [position.x + x * 0.4, position.y + z * 0.4];
-            lines.add(
-                [handX, HAND + 0.15, handZ, seed],
-                [
-                    position.x + x * reach,
-                    HAND - 0.2 * back,
-                    position.y + z * reach,
-                    stage.clock * 3,
-                ],
-                [0, 1, 0.26 * (1 - back * 0.5), 2.1 * (1 - back)],
-                [0.2, side * (0.15 + back * 1.6), 0.12 + back * 0.7, 0],
-                hot,
-                main,
-            );
-            const glow = Math.max(0, 1 - progress * 3);
-            stage.glows.add([tip.x, HAND, tip.y, 0.9 * glow], rgb(start.theme.hot, 1.3 * glow));
+        const colors = paint(start);
+        const { facing, radius, theme } = start;
+        const began = stage.clock;
+        const turn = stage.getSweep(start);
+        const cloth: SwungCloth = {
+            ...{ facing, radius, turn, lag: 0.075 },
+            swing: { from: 1.15, past: 0.42, speed: 24 },
+            pull: { after: 0.12, takes: 0.26 },
+        };
+        const threads = createStream(110);
+        const flames = createStream(130);
+        let hasHit = false;
+        return (effect, passed) => {
+            const seconds = stage.clock - began;
+            const fading = Math.max(0, (effect.progress - 0.6) / 0.4);
+            const light = 1.7 * Math.min(1, 0.4 + seconds * 14) * (1 - fading);
+            const shape = { seed, width: 0.3 * (1 - fading * 0.5), light };
+            const { points, tip } = layCloth(stage, whips, effect, cloth, seconds, shape, colors);
+            for (let i = threads(passed * (1 - fading)); i > 0; i--)
+                shed({ ...start, position: tip }, 1, {
+                    ...{ height: HAND, speed: 3, facing: facing + turn * 1.5, spread: 1 },
+                });
+            const blown = { facing: facing + turn * 1.5, speed: 4 * (1 - fading) };
+            burn(start, points, flames(passed * (1 - fading)), blown);
+            if (hasHit || seconds < 0.09) return;
+            // It cracks as it comes past whoever was aimed at.
+            hasHit = true;
+            shed({ ...start, position: tip }, 12, {
+                ...{ height: HAND, speed: 8, facing: facing + turn, spread: 1.4 },
+            });
+            stage.flash({ position: tip, theme }, 16, 0.14, 6);
         };
     };
 
-/** Swept in from the side, and then straight ahead, with a ribbon to either side of it. */
+/** Three of them, one behind the other, thrown around her as she spins. */
 export const createWideLash: CreateSilkEffect =
-    (stage, { arcs }) =>
+    (stage, { whips, shed, burn }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
-        const { facing, radius, arc, theme } = start;
-        const threads = createStream(190);
-        stage.flash(start, 26, 0.25, 9);
-        return ({ position, progress }, seconds) => {
-            const swept = easeOut(Math.min(1, 0.35 + progress * 2.4));
-            const fading = Math.max(0, (progress - 0.45) / 0.55);
-            const hand = facing - (1 - swept) * arc * 0.5;
-            for (const [layer, aside] of [0, -0.34, 0.34].entries()) {
-                const toward = hand + aside * arc * swept;
-                // The end comes last, and falls behind again once it has cracked.
-                const tip = toward - (1 - swept) * 0.9 - fading * 0.2;
-                arcs.add(
-                    [position.x, HAND + layer * 0.12, position.y, seed + layer * 0.31],
-                    [0.4, radius * (1 - fading * 0.25) * (layer ? 0.88 : 1), toward, tip],
-                    [stage.clock * 2, layer ? 0.2 : 0.32, (layer ? 1.3 : 2.1) * (1 - fading), -0.2],
-                    [0.25 + fading * 0.5, 0.15, 0, 0],
-                    hot,
-                    main,
-                );
-            }
-            for (let i = threads(seconds * (1 - fading)); i > 0; i--) {
-                const out = radius * between(0.7, 1);
-                const aimed = hand + arc * between(-0.4, 0.4) * swept;
-                const at = {
-                    x: position.x + Math.cos(aimed) * out,
-                    y: position.y + Math.sin(aimed) * out,
-                };
-                shed(stage, { position: at, theme }, 1, { facing: aimed, spread: 0.8 });
+        const colors = paint(start);
+        const { facing, radius, theme } = start;
+        const began = stage.clock;
+        const turn = stage.getSweep(start);
+        const cloths = [0, 1, 2].map((layer): SwungCloth => ({
+            ...{ facing, turn, radius: radius * (1 - layer * 0.1), lag: 0.1 + layer * 0.02 },
+            swing: { from: 2.5 + layer * 0.55, past: 1.2 - layer * 0.5, speed: 11 },
+            pull: { after: 0.34, takes: 0.34 },
+        }));
+        const threads = createStream(170);
+        const flames = createStream(90);
+        stage.flash({ position: start.position, theme }, 26, 0.25, 9);
+        return (effect, passed) => {
+            const seconds = stage.clock - began;
+            const fading = Math.max(0, (effect.progress - 0.55) / 0.45);
+            const laid = cloths.map((cloth, layer) =>
+                layCloth(
+                    ...([stage, whips, effect, cloth, seconds] as const),
+                    {
+                        seed: seed + layer * 0.31,
+                        width: (layer ? 0.26 : 0.38) * (1 - fading * 0.4),
+                        light: (layer ? 1.1 : 1.8) * Math.min(1, 0.3 + seconds * 9) * (1 - fading),
+                    },
+                    colors,
+                ),
+            );
+            const blown = { facing: facing + turn * 1.2, speed: 3 * (1 - fading) };
+            for (const { points } of laid)
+                burn(start, points, flames(passed * (1 - fading)), blown);
+            for (let i = threads(passed * (1 - fading)); i > 0; i--) {
+                const at = laid[i % laid.length]?.tip;
+                if (at)
+                    shed({ ...start, position: at }, 1, {
+                        ...{ height: HAND, speed: 4, spread: 1.2 },
+                        facing: Math.atan2(at.y - start.position.y, at.x - start.position.x) + turn,
+                    });
             }
         };
     };
@@ -211,13 +311,13 @@ export const createNeedle: CreateSilkEffect =
 
 /** The dress, opened wide by its own spin. */
 export const createPirouette: CreateSilkEffect =
-    (stage, { arcs }) =>
+    (stage, { arcs, shed }) =>
     (start, { seed, share }) => {
         const [hot, main] = paint(start);
         const { radius, theme } = start;
         stage.flash(start, 45, 0.45, 9);
         stage.wave(start, radius * 0.8);
-        shed(stage, start, 40, { speed: 8, height: 0.9 });
+        shed(start, 40, { speed: 8, height: 0.9 });
         return ({ position, progress }) => {
             const open = Math.sin(Math.min(1, progress * 1.15) * Math.PI) ** 0.6;
             const spin = easeOut(progress) * TAU * 2 + seed;
@@ -302,7 +402,7 @@ export const createCurtain: CreateSilkEffect =
 
 /** One of its ribbons gives way, all around at once. */
 export const createUnravel: CreateSilkEffect =
-    (stage, { arcs }) =>
+    (stage, { arcs, shed }) =>
     (start, { seed, share }) => {
         const [hot, main] = paint(start);
         const { position, radius } = start;
@@ -315,7 +415,7 @@ export const createUnravel: CreateSilkEffect =
                 x: position.x + Math.cos(angle) * out,
                 y: position.y + Math.sin(angle) * out,
             };
-            shed(stage, { position: at, theme: start.theme }, 4, { speed: 6, height: 0.3 });
+            shed({ ...start, position: at }, 4, { speed: 6, height: 0.3 });
         }
         return ({ progress }) => {
             const out = radius * (0.35 + 0.65 * easeOut(progress));
@@ -333,12 +433,12 @@ export const createUnravel: CreateSilkEffect =
 
 /** A thin bright line across whoever was cut. */
 export const createSnip: CreateSilkEffect =
-    (stage) =>
+    (stage, { shed }) =>
     (start, { seed, share }) => {
         const [hot, main] = paint(start);
         const { position, radius } = start;
         const angle = seed * 11;
-        shed(stage, start, Math.ceil(9 * share), { speed: 7 });
+        shed(start, Math.ceil(9 * share), { speed: 7 });
         return ({ progress }) => {
             const thin = 0.07 * (1 - progress);
             const long = radius * 2.6 * easeOut(Math.min(1, 0.4 + progress));
@@ -348,7 +448,7 @@ export const createSnip: CreateSilkEffect =
 
 /** One pulled home so hard that it is straight for a blink, and cuts along all of its way. */
 export const createRibbonSnap: CreateSilkEffect =
-    (stage, { lines }) =>
+    (stage, { lines, shed }) =>
     (start, { seed }) => {
         const [hot, main] = paint(start);
         const { origin = start.position, theme, position: home } = start;
@@ -359,7 +459,7 @@ export const createRibbonSnap: CreateSilkEffect =
             y: origin.y + (home.y - origin.y) * part,
         });
         for (let part = 0; part < 1; part += 0.9 / Math.max(1, length))
-            shed(stage, { position: at(part), theme }, 2, { speed: 7, facing, spread: 1.4 });
+            shed({ ...start, position: at(part) }, 2, { speed: 7, facing, spread: 1.4 });
         stage.flash({ position: origin, theme }, 14, 0.16, 6);
         const side = Math.sin(seed * 7) > 0 ? 1 : -1;
         return ({ position, progress }) => {
@@ -391,12 +491,12 @@ export const createRibbonSnap: CreateSilkEffect =
 
 /** Two ribbons that wind around her while she goes on. */
 export const createChasse: CreateSilkEffect =
-    (stage, { arcs, lines }) =>
+    (stage, { arcs, lines, shed }) =>
     (start, { seed }) => {
         const [hot, main] = paint(start);
-        const { radius, theme, facing } = start;
+        const { radius, facing } = start;
         const from = { ...start.position };
-        const turn = Math.sin(seed * 9) > 0 ? 1 : -1;
+        const turn = stage.getSweep(start);
         const threads = createStream(70);
         return ({ position, progress }, seconds) => {
             const open = Math.sin(Math.min(1, 0.25 + progress) * Math.PI * 0.8) ** 0.7;
@@ -427,20 +527,20 @@ export const createChasse: CreateSilkEffect =
                     x: position.x + Math.cos(angle) * radius * 0.8,
                     y: position.y + Math.sin(angle) * radius * 0.8,
                 };
-                shed(stage, { position: at, theme }, 1, { speed: 3 });
+                shed({ ...start, position: at }, 1, { speed: 3 });
             }
         };
     };
 
 /** The skirt, thrown open in front of her fold by fold, and let fall again. */
 export const createFanDance: CreateSilkEffect =
-    (stage, { arcs }) =>
+    (stage, { arcs, shed }) =>
     (start, { seed, share }) => {
         const [hot, main] = paint(start);
-        const { facing, radius, arc, theme } = start;
+        const { facing, radius, arc } = start;
         const FOLDS = 7;
         const threads = createStream(160);
-        const tilt = Math.sin(seed * 5) > 0 ? 1 : -1;
+        const tilt = stage.getSweep(start);
         stage.flash(start, 34, 0.3, 9);
         return ({ position, progress }, seconds) => {
             const open = easeOut(Math.min(1, 0.2 + progress * 2.6));
@@ -479,7 +579,7 @@ export const createFanDance: CreateSilkEffect =
                     x: position.x + Math.cos(angle) * radius * open,
                     y: position.y + Math.sin(angle) * radius * open,
                 };
-                shed(stage, { position: at, theme }, 1, { facing: angle, spread: 0.9 });
+                shed({ ...start, position: at }, 1, { facing: angle, spread: 0.9 });
             }
         };
     };

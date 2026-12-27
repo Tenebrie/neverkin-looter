@@ -13,7 +13,7 @@ export const fanDance = definePlayerSkill({
         isCloth: true,
         cast: 'fanDance',
         castFollows: true,
-        pose: { melee: 'whirl', ranged: 'wideShotBack', otherwise: 'wideLash' },
+        pose: { melee: 'whirl', otherwise: 'wideLash' },
         explosion: 'snip',
     },
     category: 'secondary',

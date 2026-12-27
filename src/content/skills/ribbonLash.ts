@@ -21,7 +21,7 @@ export const ribbonLash = definePlayerSkill({
         cast: 'lash',
         isCloth: true,
         castFollows: true,
-        pose: { melee: 'slash', ranged: 'quickShot', otherwise: 'lash' },
+        pose: { melee: 'slash', otherwise: 'lash' },
         explosion: 'snip',
     },
     category: 'basic',

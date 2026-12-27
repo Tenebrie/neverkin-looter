@@ -174,8 +174,8 @@ export const EFFECT_SECONDS = {
     quills: 0.8,
     /** One spine behind another. As long as `quillShot`'s fly, the same. */
     quillShot: 0.92,
-    lash: 0.3,
-    wideLash: 0.42,
+    lash: 0.44,
+    wideLash: 0.72,
     needle: 0.32,
     pirouette: 0.6,
     glissade: 0.5,

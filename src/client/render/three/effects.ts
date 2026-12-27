@@ -82,6 +82,8 @@ import {
     createTiedRibbon,
     createUnravel,
     createWideLash,
+    createBurn,
+    createShed,
 } from './effects/ribbonEffects.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
@@ -102,7 +104,7 @@ import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks
 import { rgb } from './instances.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
-import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
+import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
 import { createStarTrails } from './starTrails.ts';
 import type { Hands } from './stage.ts';
 import type { Stage } from './stage.ts';
@@ -147,6 +149,9 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
     const silk = {
         lines: stage.layer(createSilkLines(scene)),
         arcs: stage.layer(createSilkArcs(scene)),
+        whips: stage.layer(createSilkWhips(scene)),
+        shed: createShed(stage, looks),
+        burn: createBurn(looks),
     };
     const styles: {
         [Style in EffectStyle]: Style extends FlyingStyle ? FlyingEffect : Effect;

@@ -146,7 +146,7 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
 
 /** What a skill looks like with this weapon, or with bare hands. */
 const choosePose = (poses: PoseByWeapon, weapon: WeaponDef | undefined): Pose =>
-    !weapon || weapon.fights === 'mixed' ? poses.otherwise : poses[weapon.fights];
+    (weapon && weapon.fights !== 'mixed' ? poses[weapon.fights] : undefined) ?? poses.otherwise;
 
 /** How long a skill takes before and after it takes effect, as fast as someone uses it now. */
 function getSeconds(content: Content, actor: Actor, skill: SkillName) {

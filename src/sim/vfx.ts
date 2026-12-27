@@ -105,7 +105,8 @@ export type Pose =
 /** What a body does with each kind of weapon, for skills that look like whatever is in hand. */
 export interface PoseByWeapon {
     melee: MeleeMove;
-    ranged: RangedMove;
+    /** Only for what is shot from the weapon. Without it, `otherwise`. */
+    ranged?: RangedMove;
     /** With bare hands, and with weapons that are both, such as decks and needles. */
     otherwise: Pose;
 }

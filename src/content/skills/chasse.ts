@@ -15,7 +15,7 @@ export const chasse = definePlayerSkill({
         isCloth: true,
         cast: 'chasse',
         castFollows: true,
-        pose: { melee: 'backslash', ranged: 'turningShot', otherwise: 'lashBack' },
+        pose: { melee: 'backslash', otherwise: 'lashBack' },
         explosion: 'snip',
     },
     category: 'basic',

@@ -16,18 +16,25 @@ A proposal by the lead developer (2026-12-27) for MVP-4, TASK-166. The user has 
 
 ## How it works
 
-**Outdated by the user's sketch above:** the tables below still have five steps in a row for each path, and wait for the shape to be settled. Suggested by the
-lead developer for it: one of several steps is enough to go on, branches may differ in size, and the painting is only the mood, while the game draws
-the links, so that a tree can change without a new picture.
+Decided by the user (2026-12-27):
 
-- **Each tree has three paths, each with five steps.** A step needs the one before it. The fifth is what a build is named after.
-- **Five points for each tree by level 10,** which never compete with each other. Ancestry at levels 2, 4, 6, 8 and 10. Class at 3, 5, 7, 9 and 10. Every
-  level then gives a point, and the last one gives both.
-- **So one can finish one path, or go some way along two.** 5 + 0, 4 + 1 and 3 + 2 all have to be worth it.
-- **Taking points back is free,** in town. Trying things is the game.
-- **Some steps are a choice of two or three,** which can be changed as freely.
-- **No step is only a number.** It adds, removes or changes something one can see. The user's sketches with plain power, such as Sharp
-  Claws, are the exception, as part of a path about an item.
+- **Ancestry talents are big keystones, one every fifth level:** the first at level 5, the second at level 10. "The effects are stupid to compensate!"
+- **Class talents come at every other level from 6 on:** 6, 7, 8 and 9, then 11 to 14, and so on. They are "less stupid, but more plentiful", and their tree
+  looks different.
+- **One of several is enough to go on.** Where three talents lead to the next, any of them opens it.
+
+What follows from it:
+
+- **At level 10 one has two ancestry talents and four class talents.** The whole of Indomitable Human Spirit takes two, and the shortest way down Simplicity
+  takes four, so its end waits for level 20.
+- **The first talent of every branch has to change how one plays by itself,** as for five levels it is the only one.
+- **Levels 2 to 5 open skills, and talents take over from there.** Level 5 has both the last skill and the first keystone.
+
+Suggested by the lead developer, not agreed:
+
+- Taking talents back is free, in town.
+- Where a branch ends in several talents, one can have only one of them.
+- The painting in the background is only the mood, and the game draws the links, so that a tree can change without a new picture.
 
 ## Ancestry
 
@@ -35,41 +42,27 @@ What you are, whatever you do. These work with every class, so they never name a
 
 ### Human
 
-| Step | Simplicity                                                                     | Indomitable Human Spirit                                                                                               | Borrowed Tricks                                                                 |
-| ---- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 1    | Affixes on your chest are 100% stronger                                        | Killing blows Daze whoever is close by                                                                                 | Your Utility skill comes back 30% sooner                                        |
-| 2    | The same for helmet, legs and boots                                            | Healing works 50% better on you while on low health                                                                    | After a Movement skill, your next Basic counts as an Opening Strike             |
-| 3    | Affixes on your weapons are 50% stronger                                       | With over 20% health, a hit that would kill you leaves you at 1 health and Immune for 1 s                              | Allies who stand close to you gain what your belt gives you                     |
-| 4    | Your weapon's attack damage +50%, or its spell damage +200%                    | The same for allies close by, once each per rift                                                                       | Conditions you get last half as long, and the enemy who gave them gets them too |
-| 5    | Commons and magic items count as if every free affix place gave 5% More damage | **One of:** don't die, and be Immune for 3 s, once per boss. Or: take all the damage of an ally who would die, for 3 s | **Learn one Utility skill of another class**                                    |
-
-Simplicity's fifth step is for the fun of beating a boss in grey boots. The third path is what humans are good at: learning from others.
+The user's two branches, as above. A third could be **Borrowed Tricks,** suggested by the lead developer: learn one Utility skill of another class → one Support
+skill, or one Offense skill → their Stampede, Curtain Call or The World.
 
 ### Dryad
 
-| Step | Deep Roots                                                       | Overgrowth                                                               | The Herd                                                                 |
-| ---- | ---------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| 1    | While stationary, you can't be Knocked Back or Pulled            | Enemies you kill leave a sprout. Walking over it heals a little          | Allies can ride you in a fight without slowing you                       |
-| 2    | While stationary, your Thorns are doubled                        | Allies pick up sprouts too                                               | You and your rider share healing                                         |
-| 3    | After 2 s stationary, roots Immobilize whoever hits you in melee | A sprout left alone for 5 s becomes a bush of thorns                     | Running at full speed Knocks small enemies aside                         |
-| 4    | Moving keeps all of this for 2 s                                 | Bushes spread whatever Condition is on whoever touches them              | Your rider's hits count as yours for your resource, and yours for theirs |
-| 5    | **You count as stationary, always**                              | **Bushes explode when a boss or a rare dies, and all of them grow back** | **You can carry two**                                                    |
+Suggested by the lead developer.
 
-"Always stationary" also switches on every affix that says so, which is the kind of question that `buildDesign.md` wants players to ask. The Herd
-needs friends, and does nothing alone, so its first and third step may have to give something to everyone.
+- **Deep Roots:** you always count as stationary → **any of:** your Thorns also hit everyone within 4 m; whoever hits you in melee is Immobilized; you can't be
+  moved by anyone → your Thorns can be Critical Hits → **one of:** your attacks deal your Thorns too; allies have your Thorns.
+- **Overgrowth:** everyone you kill turns into a bush of thorns → **any of:** bushes spread every Condition around them; bushes heal allies who walk through → bushes
+  grow as large as whoever died → **one of:** they all burst when a rare or a boss dies; they walk.
+
+"Always stationary" switches on every affix that says so, which is the kind of question that `buildDesign.md` wants players to ask.
 
 ### The bird people
 
-| Step | Talonts                                                        | Thermals                                                    | Magpie Eyes                                                        |
-| ---- | -------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
-| 1    | You may put 1 unique prefix and 1 unique suffix on your Talons | Your dodge carries you over anything, and over enemies      | Enemies glint now and then. A hit on a glint is a Critical Hit     |
-| 2    | **One of:** 30 attack damage, 60 spell power, or 20 and 40     | While in the air, nothing on the ground hits you            | A glint that is hit drops something shiny, for 5% Haste. It stacks |
-| 3    | Affixes on your Talons are 100% stronger                       | Landing throws small enemies up                             | Shiny things fly to you from any distance                          |
-| 4    | 1 more unique prefix and suffix                                | Enemies in the air take 20% More damage from you and allies | At 10 shiny things, your next Secondary is free                    |
-| 5    | Another 2 of each                                              | **A dodge in the air is free, once per enemy below you**    | **Shiny things orbit you, and are thrown at whoever hits you**     |
-
-Talonts is the user's, less its first step, which the Talons do by themselves. The amounts in step 2 are far too much for level 4: a whole
-character has 10 attack damage at level 1 and about 19 at level 10.
+- **Talonts,** the user's, less its first step, which the Talons do by themselves: 1 unique prefix and 1 unique suffix on your Talons → **one of:** 30 Attack Damage; 60 Spell
+  Power; 20 and 40 → affixes on your Talons are 100% stronger → 2 more unique prefixes and suffixes.
+- **Thermals,** suggested by the lead developer: your Movement skill takes you into the air for 2 s, where nothing on the ground hits you → **any of:** landing throws everyone
+  close by up; what you do from the air is always a Critical Hit → a kill in the air keeps you there → **one of:** an ally flies with you; you never have to land in a
+  fight, but armor does nothing for you.
 
 **What are they called?** Ideas, all from old stories:
 
@@ -81,7 +74,8 @@ I would take Sirin: short, easy to say, and few games use it.
 
 ## Class
 
-What you do, and so these name skills. Each path is another way to play the same kit.
+What you do, and so these name skills. **The shape of this tree is open.** The tables are from before the user's decisions, and are now only a store of ideas:
+the fifth steps are probably too much for a class talent.
 
 ### Warden
 
@@ -117,12 +111,10 @@ The first step of the Major Arcana is the user's idea of 2026-12-27, cards that 
 
 ## The menu
 
-- **Two tall paintings side by side,** ancestry on the left and class on the right. The painting _is_ the tree: three branches, ribbons or trails
-  of cards lead upwards, and the steps sit on them.
-- **Dark and quiet where the steps are,** with the light at the top, where the fifth steps are. A path that is taken lights up in the
-  painting, from the bottom to where one is.
-- **No lines or boxes drawn on top** beyond the round steps themselves, as the painting leads the eye.
-- **A step says what it does in its tooltip,** in the same words as skills. Hovering one shows which of your skills it changes on the bar.
+- **A painting for each ancestry** as the background, dark and quiet where the talents are. The first drafts are in
+  `logs/concepts/2026-12-27_21-33-58-scenes`, only on the Mac.
+- **The links are drawn by the game** in the material of the ancestry: strings of lamps for humans, roots for dryads, quills for the birds. They light up once taken.
+- **A talent says what it does in its tooltip,** in the same words as skills. Hovering one shows which of your skills it changes on the bar.
 
 ## What it needs in code
 
@@ -133,7 +125,6 @@ The first step of the Major Arcana is the user's idea of 2026-12-27, cards that 
 
 ## Open questions
 
-1. Are three paths with five steps the right size, or should there be fewer and bigger ones?
-2. Do ancestry talents of a body that needs friends have to do something alone?
-3. Two players who save each other: a hit should move only once.
-4. Do levels above 10 bring more points, or only better gear?
+1. What does the class tree look like?
+2. Two players who save each other: a hit should move only once.
+3. How much of the sheet in `balance.md` do keystones break, and at which level? Measured with the number workshop once some exist.

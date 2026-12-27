@@ -156,8 +156,8 @@ Measured before anything was changed for the curve. The workshop has the current
 - **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base. Its base damage is halved while the other hand
   isn't empty (`WeaponDef.pairedShare`), so that with anything beside it it is worse than two swords, as the user designed it. Before 2026-12-27 it wasn't, and every
   simulated player for attack damage held one next to a fast gun.
-- **An outfit for attack damage and one for spell power are worth the same:** a coat of either adds up to 14% to its own build. A whole Bartender's outfit gives 8 attack damage, and a Gala one
-  8 spell power. Weapons for attacks bring damage of their own.
+- **An outfit for spell power gives twice the points of one for attack damage,** as each is worth half: a piece of the Gala outfit 12 spell power, and one of the Bartender's
+  6 attack damage (2026-12-27, both were 8 before). Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.

@@ -6,7 +6,7 @@ export const bartendersOutfit = defineOutfit({
     look:
         'Dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but ' +
         'mended.',
-    stats: { armor: 10, attackDamage: 8 },
+    stats: { armor: 10, attackDamage: 6 },
     pieces: {
         bartendersWaistcoat: {
             name: 'Waistcoat',

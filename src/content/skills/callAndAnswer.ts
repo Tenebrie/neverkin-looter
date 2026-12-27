@@ -6,13 +6,21 @@ import { defineMonsterSkill } from '../defineSkill.ts';
 
 const NOTES = 4;
 
-/** The same voice again or one next to it, so that the next safe place is always one step away. */
+/**
+ * Goes from each voice to one next to it, so that the next safe place is always one step away. Once in a song it may
+ * stay with the same one, so that no song is a single note.
+ */
 export function composeCall(random: () => number): Voice[] {
     let at = Math.floor(random() * VOICES.length);
+    let hasStayed = false;
     return Array.from({ length: NOTES }, (_, note) => {
         if (note > 0) {
-            const steps = [-1, 0, 1].filter((step) => VOICES[at + step] !== undefined);
-            at += steps[Math.floor(random() * steps.length)] ?? 0;
+            const steps = (hasStayed ? [-1, 1] : [-1, 0, 1]).filter(
+                (step) => VOICES[at + step] !== undefined,
+            );
+            const step = steps[Math.floor(random() * steps.length)] ?? 0;
+            hasStayed ||= step === 0;
+            at += step;
         }
         return VOICES[at] ?? 'middle';
     });

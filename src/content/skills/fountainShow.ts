@@ -28,6 +28,7 @@ export const fountainShow = defineMonsterSkill({
     area: { range: EARSHOT, arc: Math.PI * 2 },
     hitsAllAround: true,
     values: { damage: 15, hemDamage: 25, hem: 5.5 },
+    dealsInAll: ({ damage, hemDamage }) => damage * 3 + hemDamage,
     canUse: (self) => getPart(self) === 'verse',
     async execute(ctx) {
         const { damage, hemDamage, hem } = ctx.values;

@@ -10,6 +10,7 @@ import { content as game } from './gameContent.ts';
 
 // Every skill there is, used right next to a wall with someone behind it. None may need to think of walls.
 
+/** How long to wait for what a skill does, at least. Some go on for longer. */
 const SECONDS = 3;
 const ORIGIN = 1000;
 const at = (x: number, y: number): Vec2 => ({ x: ORIGIN + x, y: ORIGIN + y });
@@ -73,10 +74,16 @@ function createContent(skill: string, user: string): Content {
 /** Whether a skill does anything to someone on the other side, from anywhere and aimed anywhere there. */
 async function reaches(skill: string, kind: string, rows: readonly string[]): Promise<boolean> {
     const content = createContent(skill, kind);
+    const { windup = 0, recovery = 0 } = all.skills[skill] ?? {};
+    // Up to the end of the bar, for those that keep to a beat.
+    const seconds = recovery > SECONDS ? windup + recovery + 2 : SECONDS;
     const isPlayer = kind in (all.classes ?? {}) || all.actors[kind]?.team === 'players';
+    // Some skills choose by chance where they go, which comes from who uses them. So every try has someone else.
+    let tries = 0;
     for (const x of [8.49, 6.5]) {
         for (const aim of [at(10.01, 6), at(13, 6), at(8.9, 6)]) {
             const world = createWorld(1);
+            world.nextId += tries++ * 10;
             const dungeon = { origin: at(0, 0), cell: CELL, rows, entrance: at(2, 2) };
             world.rift = { openedAt: 0, dungeon, props: [] };
             const simulation = createSimulation(content, world, strictHost);
@@ -101,7 +108,7 @@ async function reaches(skill: string, kind: string, rows: readonly string[]): Pr
                 }),
             );
             const input = { move: { x: 0, y: 0 }, aim };
-            for (let tick = 0; tick < SECONDS * 60; tick++) {
+            for (let tick = 0; tick < seconds * 60; tick++) {
                 const now = tick === 0 ? { ...input, skill: 0 as const } : input;
                 const events = await simulation.step(new Map([[user.id, now]]));
                 const isHit = events.some(

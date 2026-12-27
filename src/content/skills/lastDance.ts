@@ -28,6 +28,7 @@ export const lastDance = defineMonsterSkill({
     area: { range: EARSHOT, arc: Math.PI * 2 },
     hitsAllAround: true,
     values: { damage: 15, soloDamage: 25, turnDamage: 35, solo: 2.5, turn: 6 },
+    dealsInAll: ({ damage, soloDamage, turnDamage }) => damage + soloDamage * 2 + turnDamage,
     canUse: (self) => getPart(self) === 'encore',
     async execute(ctx) {
         const { damage, soloDamage, turnDamage, solo, turn } = ctx.values;

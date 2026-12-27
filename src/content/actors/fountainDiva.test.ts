@@ -6,14 +6,15 @@ import { createRng, getNextFloat } from '../../sim/rng.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { ENCORE_BELOW } from '../diva/parts.ts';
-import { CONES, EARSHOT, FIELD_RADIUS, FIELDS, VOICES } from '../diva/stage.ts';
+import type { Voice } from '../diva/stage.ts';
+import { CONES, EARSHOT, FIELD_RADIUS, FIELDS, getSpeakerSpot, VOICES } from '../diva/stage.ts';
 import { content } from '../gameContent.ts';
 import { composeCall } from '../skills/callAndAnswer.ts';
 
 const still = { x: 0, y: 0 };
 
 /** The diva with this much of her health, and someone in front of her who can't be killed. */
-async function perform(share: number, seconds: number, at = { x: 1, y: 9 }) {
+async function perform(share: number, seconds: number, at = { x: 1, y: 9 }, broken?: Voice) {
     const world = createWorld(3);
     const room = { width: 90, height: 90 };
     const simulation = createSimulation({ ...content, room }, world, strictHost);
@@ -24,6 +25,13 @@ async function perform(share: number, seconds: number, at = { x: 1, y: 9 }) {
     for (let tick = 0; tick < seconds * 60; tick++) {
         hero.health = 1e6;
         diva.health = Math.min(diva.health, 2200 * share);
+        const spot = broken && getSpeakerSpot({ x: 0, y: 0 }, broken);
+        world.actors = world.actors.filter(
+            ({ kind, position }) =>
+                !spot ||
+                kind !== 'loudspeaker' ||
+                Math.hypot(position.x - spot.x, position.y - spot.y) > 0.5,
+        );
         const input = { move: still, aim: still };
         for (const event of await simulation.step(new Map([[hero.id, input]])))
             events.push({ tick: world.tick, event });
@@ -70,13 +78,27 @@ describe('the Fountain Diva', () => {
         }
     });
 
-    it('brings up three loudspeakers once, and a broken one stays silent', async () => {
+    it('brings up three loudspeakers once, which each fill their third', async () => {
         const { world, blasts } = await perform(0.5, 20);
         expect(world.actors.filter(({ kind }) => kind === 'loudspeaker')).toHaveLength(3);
         for (const { slice, radius } of blasts) {
             expect(Object.values(CONES)).toContainEqual(slice);
             expect(radius).toBe(EARSHOT);
         }
+    });
+
+    it('hears nothing from a broken loudspeaker, while the other two go on', async () => {
+        const facings = async (broken?: Voice) => {
+            const { blasts } = await perform(0.5, 60, undefined, broken);
+            return new Set(blasts.map(({ slice }) => slice?.facing));
+        };
+        expect(await facings()).toEqual(new Set(VOICES.map((voice) => CONES[voice].facing)));
+        for (const broken of VOICES)
+            expect(await facings(broken)).toEqual(
+                new Set(
+                    VOICES.filter((voice) => voice !== broken).map((voice) => CONES[voice].facing),
+                ),
+            );
     });
 
     it('never makes anyone run past a third to a safe one', () => {
@@ -86,8 +108,9 @@ describe('the Fountain Diva', () => {
                 VOICES.indexOf(voice),
             );
             expect(notes).toHaveLength(4);
-            for (const [index, note] of notes.entries())
-                if (index > 0) expect(Math.abs(note - (notes[index - 1] ?? 0))).toBeLessThan(2);
+            const steps = notes.slice(1).map((note, index) => Math.abs(note - (notes[index] ?? 0)));
+            expect(Math.max(...steps)).toBe(1);
+            expect(steps.filter((step) => step === 0).length).toBeLessThan(2);
         }
     });
 });

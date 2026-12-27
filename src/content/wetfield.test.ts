@@ -3,11 +3,7 @@ import type { Dungeon } from '../sim/dungeon.ts';
 import { isOpen } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { Vec2 } from '../sim/world.ts';
-import { createWorld, spawnActor } from '../sim/world.ts';
-import { createSimulation } from '../sim/simulation.ts';
-import { strictHost } from '../../tests/support/host.ts';
 import { places } from './allPlaces.ts';
-import { content } from './gameContent.ts';
 import { rift } from './riftContent.ts';
 
 const seeds = Array.from({ length: 120 }, (_, seed) => seed);
@@ -31,10 +27,10 @@ function walkFrom({ origin, cell, rows }: Dungeon, from: Vec2) {
 }
 
 describe('a rift in Wetfield', () => {
-    it('leads past everything it has to show to the way home, in every one', () => {
+    it('leads past everything it has to show to its boss, in every one', () => {
         for (const seed of seeds) {
-            const { dungeon, props, exit } = open(seed);
-            if (!exit) throw new Error(`No way home in rift ${seed}`);
+            const { dungeon, props, boss } = open(seed);
+            if (!boss) throw new Error(`Nobody at the end of rift ${seed}`);
             const count = (kind: string) => props.filter((prop) => prop.kind === kind).length;
             // The landmark, the quiet room and the three rooms of which each comes up once.
             expect([count('moonlight'), count('teaWindow'), count('mallSign')]).toEqual([1, 1, 1]);
@@ -42,7 +38,7 @@ describe('a rift in Wetfield', () => {
             expect(count('parkedTrolleysEnd')).toBe(4);
             expect(count('escalator')).toBe(2);
             const { reaches, count: walked } = walkFrom(dungeon, dungeon.entrance);
-            expect(reaches(exit), `the end of rift ${seed}`).toBe(true);
+            expect(reaches(boss.position), `the end of rift ${seed}`).toBe(true);
             expect(walked).toBe([...dungeon.rows.join('')].filter((value) => value === '.').length);
         }
     });
@@ -71,11 +67,12 @@ describe('a rift in Wetfield', () => {
 
     it('has nobody in it who doesn’t look towards the end', () => {
         for (const seed of seeds.slice(0, 30)) {
-            const { props, exit } = open(seed);
+            const { props, boss } = open(seed);
+            const end = boss?.position;
             const watching = props.filter(({ kind }) => kind.startsWith('mannequin'));
             expect(watching.length).toBeGreaterThan(8);
             for (const { position, turn = 0 } of watching) {
-                const [x, y] = [(exit?.x ?? 0) - position.x, (exit?.y ?? 0) - position.y];
+                const [x, y] = [(end?.x ?? 0) - position.x, (end?.y ?? 0) - position.y];
                 expect(Math.sin(turn) * x + Math.cos(turn) * y).toBeCloseTo(Math.hypot(x, y), 4);
             }
         }
@@ -88,26 +85,23 @@ describe('a rift in Wetfield', () => {
         }
     });
 
-    it('comes up only when asked for, as long as it has no boss', () => {
+    it('comes up by chance once its boss is finished', () => {
         const drawn = new Set(
             seeds.map(
                 (seed) => rift.generate(createRng(seed), 1, 1, { seen: [] }).tileset as string,
             ),
         );
-        expect(drawn.has('wetfield')).toBe('boss' in places.wetfield);
+        expect(drawn.has('wetfield')).toBe((places.wetfield.opens as string) === 'byChance');
     });
 
-    it('can be walked to its end and left, without a boss', () => {
-        const world = createWorld(5);
-        const simulation = createSimulation(content, world, strictHost);
-        const hero = spawnActor(world, content, 'player', { x: 0, y: 0 });
-        simulation.interventions.openRift(hero, 1, 'wetfield');
-        expect(world.rift?.tileset).toBe('wetfield');
-        expect(world.rift?.boss).toBeUndefined();
-        const way = world.plainEntities.filter(({ kind }) => kind === content.rift?.exit);
-        expect(way.map(({ position }) => position)).toEqual([world.rift?.exit]);
-        expect(simulation.interventions.sendToBoss(hero)).toBe(true);
-        const { x = 0, y = 0 } = world.rift?.exit ?? {};
-        expect(Math.hypot(hero.position.x - x, hero.position.y - y)).toBeLessThan(16);
+    it('has the diva at its end, who never gets what would take her off the beat', () => {
+        const seen = new Set<string>();
+        for (const seed of seeds) {
+            const { boss } = open(seed);
+            expect(boss?.kind).toBe('fountainDiva');
+            for (const buff of Object.keys(boss?.buffs ?? {})) seen.add(buff);
+        }
+        expect(seen).toContain('volatile');
+        for (const never of places.wetfield.bossNever) expect(seen).not.toContain(never);
     });
 });

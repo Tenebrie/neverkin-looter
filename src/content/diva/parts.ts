@@ -26,4 +26,4 @@ export function getPart({ stacksOf }: Pick<SelfContext, 'stacksOf'>): Part {
  * How long she goes on with a skill, in seconds, so that one takes a phrase of four bars with its wind-up. What it does
  * waits for the next bar.
  */
-export const PHRASE = { windup: 0.1, recovery: 7.9 } as const;
+export const PHRASE = { windup: 0.3, recovery: 7.7 } as const;

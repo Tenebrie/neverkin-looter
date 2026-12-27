@@ -24,7 +24,7 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
     // Only what it does matters here, not what its user needs for it.
     const tried = { ...getSkillDef(game, skill) };
     delete tried.canUse;
-    const { area, carries, values } = tried;
+    const { area, carries, values, windup, recovery } = tried;
     // Those that hurt by themselves are over then.
     const isCharge = carries !== undefined && !('dealsInAll' in tried) && !values?.['damage'];
     const content: Content = {
@@ -50,7 +50,7 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
     const slot = def.skills.indexOf(skill);
     let dealt = 0;
     let isDone = false;
-    for (let tick = 0; tick < 6 * 60; tick++) {
+    for (let tick = 0; tick < Math.max(6, windup + recovery + 2) * 60; tick++) {
         const aim = { ...hero.position };
         const isBiting = isCharge && !monster.action && tick > 0 && !isDone;
         const use = tick === 0 ? { skill: slot } : isBiting ? { skill: 0 } : {};
@@ -58,6 +58,7 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
         const still = { move: { x: 0, y: 0 }, aim };
         const inputs = new Map([
             [hero.id, still],
+            // Standing still, as those that dance would come closer.
             [monster.id, { ...still, ...use }],
         ]);
         for (const event of await simulation.step(inputs))

@@ -6,6 +6,7 @@ import { createAmbience } from './ambience.ts';
 import type { CueName } from './cues.ts';
 import { CUES } from './cues.ts';
 import type { HeardSound } from './lastHeard.ts';
+import { createMusic } from './music.ts';
 import { createLastHeard } from './lastHeard.ts';
 import type { Aside, VolumeControl } from './pageMixer.ts';
 import { createPageMixer } from './pageMixer.ts';
@@ -88,6 +89,7 @@ export function createGameSound(
             },
         );
     let triggers = createTriggers();
+    const music = createMusic(content, () => mixer.music);
     const ambience = createAmbience(content, (loops) => mixer.setLoops(loops));
     // Nothing is shown then, so nothing would change either.
     document.addEventListener('visibilitychange', () => {
@@ -101,6 +103,7 @@ export function createGameSound(
             calls.length = 0;
             triggers.update(frame);
             ambience.update(frame.rift, at, now());
+            music.update(frame.actors, frame.events, gameTime);
             if (calls.length > 0) lastHeard.add(voices.play(calls, now()), gameTime);
         },
         startOver() {

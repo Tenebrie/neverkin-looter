@@ -46,16 +46,32 @@ async function perform(share: number, seconds: number, at = { x: 1, y: 9 }, brok
 describe('the Fountain Diva', () => {
     it('lands everything on a beat, in every part', async () => {
         for (const share of [1, 0.5, 0.2]) {
-            const { blasts } = await perform(share, 30);
+            const { blasts } = await perform(share, 36);
             expect(blasts.length).toBeGreaterThan(5);
             for (const { tick } of blasts) expect(tick % TICKS_PER_BEAT).toBeLessThanOrEqual(1);
         }
     });
 
+    it('hurts nobody while the lights come on', async () => {
+        const { blasts } = await perform(1, 24);
+        expect(blasts[0]?.tick).toBeGreaterThan(8 * 60);
+        expect(blasts[0]?.tick).toBeLessThan(14 * 60);
+    });
+
+    it('sings the part that she plays, without the loudspeakers that are broken', async () => {
+        const { world, diva } = await perform(0.5, 24, undefined, 'left');
+        const sing = () => content.actors.fountainDiva.sings?.(diva, world.actors);
+        expect(sing()).toEqual({ song: 'lastSale', part: 'chorus', without: ['left'] });
+        world.actors = world.actors.filter(({ kind }) => kind !== 'loudspeaker');
+        expect(sing()?.without).toEqual(VOICES);
+        diva.buffs = {};
+        expect(sing()).toBeUndefined();
+    });
+
     it('stays where she is until the encore, and then dances', async () => {
-        const { diva: singing } = await perform(0.5, 12, { x: 9, y: 8 });
+        const { diva: singing } = await perform(0.5, 20, { x: 9, y: 8 });
         expect(Math.hypot(singing.position.x, singing.position.y)).toBeLessThan(0.2);
-        const { diva: dancing } = await perform(ENCORE_BELOW - 0.05, 12, { x: 9, y: 8 });
+        const { diva: dancing } = await perform(ENCORE_BELOW - 0.05, 20, { x: 9, y: 8 });
         expect(Math.hypot(dancing.position.x, dancing.position.y)).toBeGreaterThan(2);
     });
 

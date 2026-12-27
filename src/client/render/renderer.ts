@@ -103,6 +103,8 @@ export interface View {
     effects: readonly EffectView[];
     /** The opponent our aim is locked on to, if any. */
     lockOn?: LockOnView;
+    /** The share of the rift's light that is left, from 0 to 1. All of it if missing. */
+    dimmed?: number | undefined;
     /** What has been knocked over in the rift, from the first on. All the rest still stands. */
     toppled?: readonly ToppledView[];
 }

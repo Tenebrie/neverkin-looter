@@ -1,8 +1,9 @@
 import type { LootRankName } from '../dropTable.ts';
 import { defineActor } from '../defineActor.ts';
-import { CHORUS_BELOW, ENCORE_BELOW } from '../diva/parts.ts';
+import { CHORUS_BELOW, ENCORE_BELOW, getPart } from '../diva/parts.ts';
 import { performShow } from '../diva/dance.ts';
 import type { DivaMemory } from '../diva/stage.ts';
+import { listBroken } from '../diva/stage.ts';
 
 /**
  * The voice of the mall, which the Bloom gave a body. She sings to whoever comes, and all that she does lands on the beat,
@@ -36,8 +37,21 @@ export const fountainDiva = defineActor<DivaMemory>({
     think: performShow,
     update({ self, memory, healthLeft, give }) {
         memory.home ??= { ...self.position };
-        const { buffs } = self;
-        if (healthLeft < CHORUS_BELOW && !('divaChorus' in buffs)) give('divaChorus');
-        if (healthLeft < ENCORE_BELOW && !('divaEncore' in buffs)) give('divaEncore');
+        if (self.asleep) return;
+        const has = (buff: string) => buff in self.buffs;
+        if (!has('divaAwake')) {
+            give('divaAwake');
+            give('divaOverture');
+        }
+        // A phrase is played to its end.
+        if (self.action) return;
+        if (healthLeft < CHORUS_BELOW && !has('divaChorus')) give('divaChorus');
+        if (healthLeft < ENCORE_BELOW && !has('divaEncore')) give('divaEncore');
+    },
+    sings(self, everyone) {
+        if (!('divaAwake' in self.buffs)) return undefined;
+        const part = getPart({ stacksOf: (buff) => self.buffs[buff]?.stacks ?? 0 });
+        const areUp = part === 'chorus' && 'divaSpeakersUp' in self.buffs;
+        return { song: 'lastSale', part, without: areUp ? listBroken(self, everyone) : [] };
     },
 });

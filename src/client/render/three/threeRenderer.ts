@@ -203,6 +203,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             effects: shown,
             lockOn,
             toppled = [],
+            dimmed,
             camera: askedCamera,
         }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
@@ -216,7 +217,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             placeCamera(focus, askedCamera);
             profiler.time('places', () => {
                 places.show(
-                    { rift, isInRift, entities, focus, drops: dropViews, toppled, actors },
+                    { rift, isInRift, entities, focus, drops: dropViews, toppled, actors, dimmed },
                     clock,
                     step,
                     camera,

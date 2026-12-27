@@ -55,6 +55,18 @@ export function getSpeakerSpot(home: Vec2, voice: Voice): Vec2 {
     };
 }
 
+/** Which loudspeakers of those around her are gone. She doesn't walk while they matter. */
+export const listBroken = (diva: Readonly<Actor>, everyone: readonly Readonly<Actor>[]): Voice[] =>
+    VOICES.filter((voice) => {
+        const spot = getSpeakerSpot(diva.position, voice);
+        return !everyone.some(
+            ({ kind, health, position }) =>
+                kind === 'loudspeaker' &&
+                health > 0 &&
+                Math.hypot(position.x - spot.x, position.y - spot.y) < 1,
+        );
+    });
+
 /** All fields of a kind warn for this long, and then water shoots out of them. */
 export async function playFields(
     ctx: Pick<SkillContext, 'user' | 'telegraph' | 'explode'>,

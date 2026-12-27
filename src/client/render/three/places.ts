@@ -80,6 +80,9 @@ const ambientColor = tunableColor(
 /** How far around the town its lamps light up the sea. */
 const LIT_SEA = 8;
 
+/** How quickly the light of a rift goes and comes back. */
+const DIMMING = 1.6;
+
 /** What stands within squares of this size is drawn at once, or not at all when it is out of view. */
 const CHUNK = 16;
 
@@ -145,6 +148,8 @@ export function createPlaces(
     const { material, setTime } = createPartsMaterial(light, look);
     const glassMaterial = createGlassMaterial(light);
     const wind = createWind(scene);
+    /** The share of the light that is left, which changes slowly, see `View.dimmed`. */
+    let lightLeft = 1;
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
     // The diffuse colour is the material's, times the shape's own colours where it has them.
     // Where a status has left something on a body, that is lit instead.
@@ -510,9 +515,17 @@ export function createPlaces(
                 drops,
                 toppled,
                 actors,
+                dimmed = 1,
             }: Pick<
                 View,
-                'rift' | 'isInRift' | 'entities' | 'focus' | 'drops' | 'toppled' | 'actors'
+                | 'rift'
+                | 'isInRift'
+                | 'entities'
+                | 'focus'
+                | 'drops'
+                | 'toppled'
+                | 'actors'
+                | 'dimmed'
             >,
             clock: number,
             seconds: number,
@@ -520,13 +533,14 @@ export function createPlaces(
         ): void {
             // In the scene, their matrices would be worked out every frame, though nobody sees them.
             if (!isFirstFrame) samples.removeFromParent();
+            lightLeft += (dimmed - lightLeft) * (1 - Math.exp(-seconds * DIMMING));
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
                 const { air } = tilesets[next?.tileset ?? ''] ?? {};
                 main.color.set(air?.lamp.color ?? riftColor.value);
-                main.intensity = riftMain.value * (air?.lamp.strength ?? 1);
-                ambient.intensity = riftAmbient.value * (air?.ambient.strength ?? 1);
+                main.intensity = riftMain.value * (air?.lamp.strength ?? 1) * lightLeft;
+                ambient.intensity = riftAmbient.value * (air?.ambient.strength ?? 1) * lightLeft;
                 ambient.color.set(air?.ambient.color ?? ambientColor.value);
             } else {
                 aim(MOON.from, MOON.to, MOON.angle);
@@ -548,7 +562,7 @@ export function createPlaces(
             // Whoever is already inside, such as after a refresh, needs floor and walls right away.
             do pending.shift()?.();
             while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
-            light.show(isInRift && dungeon ? dungeon.lit : townLight, clock);
+            light.show(isInRift && dungeon ? dungeon.lit : townLight, clock, lightLeft);
             if (isInRift) showFragile(toppled, actors, focus, seconds);
             const dropped = drops.flatMap(({ age, position }) =>
                 age < GLANCE_SECONDS ? [position] : [],

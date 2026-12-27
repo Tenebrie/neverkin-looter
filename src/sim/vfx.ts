@@ -303,6 +303,8 @@ export interface BuffVfx {
     body?: BodyState;
     /** Whoever has it hops to a beat, the same for everyone. */
     hops?: boolean;
+    /** Takes the light of the whole rift away, but for this share of it. */
+    dims?: number;
 }
 
 /** What a tie looks like, from one end to the other. */

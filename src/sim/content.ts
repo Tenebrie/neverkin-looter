@@ -37,6 +37,7 @@ import type {
     StatLine,
 } from './stats.ts';
 import type { IconPath } from './iconPath.ts';
+import type { Singing } from './song.ts';
 import type { Theme } from './theme.ts';
 import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
@@ -290,6 +291,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     dizzyFrom?: BuffName;
     /** Decides what to do when no input is given. */
     think?: Think;
+    /** The song that it sings now, from what clients know of it and of everyone else. */
+    sings?(self: Readonly<Actor>, everyone: readonly Readonly<Actor>[]): Singing | undefined;
 }
 
 /** What a body decides about whoever has it. */

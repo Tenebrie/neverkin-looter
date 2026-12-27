@@ -184,13 +184,14 @@ export function createLightMap(first: LitArea) {
             const found = map.sample(place(point));
             return vec4(found.rgb.mul(waver), found.a);
         },
-        show(area: LitArea, clock: number): void {
+        /** `left` is the share of all light that is left, from 0 to 1. */
+        show(area: LitArea, clock: number, left: number): void {
             map.value = area.texture;
             directions.value = area.directions;
             bounds.value.copy(area.bounds);
             // Like fire, but gentle, because everything wavers together.
             const flicker = 1 + (Math.sin(clock * 9) + Math.sin(clock * 14.3 + 2)) * 0.025;
-            waver.value = flicker * lamps.value;
+            waver.value = flicker * lamps.value * left;
         },
     };
 }

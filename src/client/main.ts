@@ -99,6 +99,7 @@ import {
     listPickAreas,
 } from './targetFrame.ts';
 import { createFixedStep } from './timing.ts';
+import { getLightLeft } from './view/lightLeft.ts';
 import { describeDrops, isUniqueDrop } from './view/dropViews.ts';
 import { getClothesSold } from './view/clothesSold.ts';
 import { describeEntities } from './view/entityViews.ts';
@@ -1263,6 +1264,7 @@ function runFrame(time: number) {
             effects: [...view.effects, ...dropViews.effects],
             rift,
             isInRift,
+            dimmed: isInRift ? getLightLeft(content, shown.actors) : 1,
             toppled,
             ...(mark && { lockOn: mark }),
         });

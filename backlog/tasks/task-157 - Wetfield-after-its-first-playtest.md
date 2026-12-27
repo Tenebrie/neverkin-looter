@@ -1,10 +1,10 @@
 ---
 id: TASK-157
 title: 'Wetfield after its first playtest'
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-27T04:37:00Z'
-updated_date: '2026-12-27T04:37:00Z'
+updated_date: '2026-12-27T05:48:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58157
 workflow_history:
   - at: '2026-12-27T04:37:00Z'
     status: To Do
+  - at: '2026-12-27T05:48:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -27,4 +29,13 @@ From the user, who played it through at level 1 on 2026-12-27. The place, its ro
 - Level 1 felt easy, without a body piece and a helmet. Look at it again once there is a swarm.
 
 Done: chests open with a click.
+Built on the branch `shaken-cans`, for the user to try:
+
+- Mannequins fall over and shatter, and there is a room full of them.
+- Signs are pink, violet and blue.
+- A swarm of small mannequins runs through the halls: the Doorbusters.
+- Vendlings roll a shaken can. Whoever walks into it kicks it away.
+- The place has its boss, whom the user plays without knowing anything about the fight. Wetfield now opens by chance, like the harbour. Its music is a stand-in until the user has composed some.
+
+Still to do: sounds of its own, which the user chooses from numbered links.
 <!-- SECTION:DESCRIPTION:END -->

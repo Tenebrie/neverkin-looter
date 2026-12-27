@@ -1,10 +1,10 @@
 ---
 id: TASK-154
 title: 'Every effect at the level of the elements'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T23:41:00Z'
-updated_date: '2026-12-27T03:07:00Z'
+updated_date: '2026-12-27T05:48:00Z'
 labels: []
 dependencies: [TASK-146]
 priority: medium
@@ -13,6 +13,8 @@ ordinal: 58154
 workflow_history:
   - at: '2026-12-26T23:41:00Z'
     status: In Progress
+  - at: '2026-12-27T05:48:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -50,5 +52,11 @@ Next: the circle that Sapflow leaves on the ground, the ring under every hit, an
 **An idea for later:** the chunks of a slam match the floor, such as splinters on the docks and tiles in Wetfield. The user is fine with
 stone and dirt everywhere for now.
 
-On the branch `softer-ground`, waiting for the user to try it: the ring under hits and explosions, Sapflow's pool, deaths,
-Briar's leap and her hooves.
+Accepted and in `dev` ("softer-ground accepted"): the ring under hits and explosions, Sapflow's pool, deaths, Briar's leap and her
+hooves.
+
+On the branch `shaken-cans`, waiting for the user to try it: what shows how rares and their guards are special, shields, monsters'
+claws, the circle while something charges, levelling up, finding something new, travel, and the flourish of the Hexdealer. Marks fade
+out instead of vanishing, and no glow is cut off by the ground any more.
+
+Not redone, for the user to judge: the card over whoever is judged, quills, the threads of Leech Bomb and all of the Dancer's.

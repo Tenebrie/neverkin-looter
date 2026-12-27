@@ -1,6 +1,6 @@
 import { createPass } from '../bar/glPass.ts';
 import { rgbOf } from '../bar/motion.ts';
-import { createPaintedScrolling, getHidden } from './paintedScrolling.ts';
+import { createPaintedScrolling, getHidden, getScrolled } from './paintedScrolling.ts';
 import { MOST_CALM, MOST_SPOTS, PAINT_SHADER, SPOTS } from './paintShader.ts';
 
 // Paints what ordinary HTML lies on. An element says so with attributes:
@@ -92,7 +92,9 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
         /** Where something is, from the middle of the surface, and half its size. */
         const place = (element: Element) => {
             const { left, top, width, height } = element.getBoundingClientRect();
-            return [left + width / 2 - x, y - top - height / 2, width / 2, height / 2];
+            const list = element.closest('[data-scrolls]');
+            const further = list && list !== element ? getScrolled(list).further : 0;
+            return [left + width / 2 - x, y - top + further - height / 2, width / 2, height / 2];
         };
         /** How low and how high an element can be seen, from the middle of the surface, and how softly it ends there. */
         const clip = (element: Element): [low: number, high: number, ...soft: number[]] => {
@@ -150,7 +152,7 @@ export function createSurfacePainter(root: HTMLElement): SurfacePainter {
             uSpot: spots.flatMap(place),
             uSpotHue: hues,
             uSpotClip: spots.flatMap(clip),
-            uRoll: list ? [...clip(list).slice(0, 2), list.scrollTop] : [FAR, FAR, 0],
+            uRoll: list ? [...clip(list).slice(0, 2), getScrolled(list).shown] : [FAR, FAR, 0],
             uCalmCount: calm.length,
             uCalm: calm.flatMap(place),
         });

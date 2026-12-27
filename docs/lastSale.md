@@ -258,7 +258,7 @@ A dead end with one lit window.
 `G`: the shop window. `B`: a bench in front of it. The window has to stay at the top, so this may only be mirrored left to right.
 
 **No fight and no chest.** Behind the glass, three mannequins sit at tea, and one has a lampshade for a head. There is one
-more cup on the table for each player in the rift. Nobody says so. The lampshade glows pale cream, paler than the yellow of the way.
+more cup on the table for each player in the rift. Nobody says so. The lampshade glows pale cream, paler than anything else there.
 
 ### Fountain Court, 36 × 22 m, the arena
 
@@ -331,7 +331,7 @@ court and most of the atrium and the landing. Sizes and limits are those of `dro
 1. **Glass railing,** 2 m, with the edge of the pool below it. Everything depends on it.
 2. **Column** with a neon tube along it. The usual pillar.
 3. **Planter** with a dead palm.
-4. **Way lamp and side lamp:** neon on a post. Two yellow arrows above each other lead on, and a violet ring marks a side room.
+4. **Way lamp and side lamp:** neon on a post. Two hot pink arrows above each other lead on, and a blue-violet ring marks a side room.
 5. **Escalator,** 4 × 6 m, going down into the water. The one in the atrium is the same, cut to 2 × 4 m.
 6. **Mannequin** with empty hands, in three poses.
 7. **Clothes rack,** 4 × 2 m, half empty.
@@ -350,9 +350,9 @@ along the edges, as in the harbour, whose glowing growth is used again.
 **Can wait:** the sign, the tea window and its bench, the escalator into the air, the upside-down palm, the moonlight, a wall with a lift
 that only has a button for down, and a photo booth with somebody's feet under the curtain.
 
-**Colours of light:** the neon that is only decoration is pink and a greenish mint, and weak. Yellow and violet are for the signs, which also
-differ in brightness, height and shape, for people who don't see colours well. White and light blue were tried too: the white looked like any
-other lamp, and the blue like the mint. The peach tubes in the mood picture are left out, as they are too close to both yellow and danger.
+**Colours of light:** the neon that is only decoration is pale pink and a greenish mint, and weak. Hot pink and blue-violet are for the signs (the
+user, 2026-12-27, instead of the gold and blue of the harbour), which also differ in brightness, height and shape, for people who don't see colours well. White and light blue were tried too: the white looked like any
+other lamp, and the blue like the mint. The peach tubes in the mood picture are left out, as they are too close to danger.
 
 **Brightness:** the mall is as bright as its concept pictures, and about twice as bright as the harbour, by `air` in its tileset. Shadows and
 black water are what is dark. The floor is a grey lilac with little rose in it, so that red warnings stand out.

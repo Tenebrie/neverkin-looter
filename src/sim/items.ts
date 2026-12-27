@@ -65,6 +65,12 @@ export interface ItemState {
     readonly affixes: Readonly<Record<string, AffixState>>;
 }
 
+/**
+ * What a picture was drawn from. The same number gives another picture on the user's PC than on the Mac, so
+ * those drawn there say so: `6` on the Mac, `{ pc: 6 }` on the PC.
+ */
+export type PictureSeed = number | { pc: number };
+
 /** Everything about a kind of item. */
 export interface ItemDef {
     // What players see.
@@ -87,12 +93,12 @@ export interface ItemDef {
      *
      * With a `style` and `seed`, the picture drawn so is kept in the repo and shown in place of the
      * icon: `npm run images -- --keep` copies it there. `size` is the long side it was drawn at, if
-     * not the tool's default. Together they draw the same picture again.
+     * not the tool's default. Together they draw the same picture again, on the computer that the seed names.
      *
      * `look` is what the outfit it belongs to looks like, which goes before `alt` when it is drawn,
      * so that the pieces of an outfit match.
      */
-    image?: { alt: string; look?: string; style?: string; seed?: number; size?: number };
+    image?: { alt: string; look?: string; style?: string; seed?: PictureSeed; size?: number };
 
     // The rules.
     /**

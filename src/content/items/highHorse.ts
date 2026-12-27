@@ -24,8 +24,7 @@ export const highHorse = defineItem({
     image: {
         alt: 'A comfortable leather riding saddle: a deep padded seat of soft honey-brown leather with neat pale stitching and a high rounded back, a long rounded flap of darker chestnut leather on its side, and a polished brass stirrup hanging from a leather strap over the flap. A folded dark green wool blanket lies under it. Well made and well cared for.',
         style: 'facetedFantasy',
-        // Drawn on the user's PC, where a seed gives another picture than here.
-        seed: 6,
+        seed: { pc: 6 },
         size: 512,
     },
     wornModel: { name: 'ridingSaddle', color: 0x6a3820, trim: 0x2f5a44 },

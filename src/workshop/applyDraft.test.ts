@@ -186,3 +186,24 @@ describe('lines', () => {
         );
     });
 });
+
+describe('chosen drawings', () => {
+    const run = '2026-01-01_10-00-00';
+    it.each([
+        ['2 of this machine', 2, `${run}-inkWash`, 'coat-2.webp', 'done'],
+        ['2 of the PC', { pc: 2 }, `${run}-pc-inkWash`, 'coat-2.webp', 'done'],
+        ['2 of this machine', 2, `${run}-pc-inkWash`, 'coat-2.webp', 'open'],
+        ['2 of the PC', { pc: 2 }, `${run}-inkWash`, 'coat-2.webp', 'open'],
+        ['3 of the PC', { pc: 3 }, `${run}-pc-inkWash`, 'coat-2.webp', 'open'],
+    ])('with an item that shows seed %s (%j), %s %s is %s', (_, seed, from, file, expected) => {
+        const coat = base.items?.coat;
+        if (!coat) throw new Error('No coat');
+        const image = { alt: 'A coat.', style: 'inkWash', seed };
+        const content = { ...base, items: { ...base.items, coat: { ...coat, image } } };
+        const change: Change = {
+            ...{ type: 'drawing', about: item('coat'), run: from, file },
+            ...{ verdict: 'choose', note: '' },
+        };
+        expect(apply(change, content).state).toBe(expected);
+    });
+});

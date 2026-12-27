@@ -2,7 +2,7 @@
 // and the size. An item's `image.alt` is the subject of the prompt, and its style adds the rest.
 // Also what a run's `run.json` says afterwards: which images came out black, and the memory around
 // each. Pure functions, so that the script only reads arguments and writes files.
-import type { ItemDef } from '../src/sim/items.ts';
+import type { ItemDef, PictureSeed } from '../src/sim/items.ts';
 import { getCells, getSize } from '../src/sim/items.ts';
 import type { ImageStyle } from './imageStyles.ts';
 import { getImageView } from './itemImageViews.ts';
@@ -212,14 +212,24 @@ export interface ImageRun {
     style: string;
     /** The long side asked for. Runs before it was written have it only in their jobs. */
     size?: number;
+    /** Where it was drawn, if not on this machine. */
+    on?: 'pc';
     jobs: readonly ImageJob[];
 }
+
+/** The seed of a run's picture as its item has it, which says where it was drawn. */
+const getPictureSeed = ({ on }: ImageRun, seed: number): PictureSeed =>
+    on === 'pc' ? { pc: seed } : seed;
+
+/** Whether two seeds give the same picture: the same number, on the same computer. */
+const isSameSeed = (a: PictureSeed, b: PictureSeed | undefined): boolean =>
+    typeof a === 'object' && typeof b === 'object' ? a.pc === b.pc : a === b;
 
 /** A picture to keep: the cut-out to copy, and what its item's `image` gains, besides its `alt`. */
 export interface KeptImage {
     kind: string;
     cutout: string;
-    image: { style: string; seed: number; size?: number };
+    image: { style: string; seed: PictureSeed; size?: number };
 }
 
 /**
@@ -239,7 +249,7 @@ export function findKeptImage(run: ImageRun, name: string): KeptImage {
         cutout: job.cutout,
         image: {
             style: run.style,
-            seed: job.seed,
+            seed: getPictureSeed(run, job.seed),
             ...(size === DEFAULT_IMAGE_SIZE ? {} : { size }),
         },
     };
@@ -254,20 +264,22 @@ export interface ImageRunFolder {
 
 /**
  * The cut-outs that an item's kept picture may have been copied from, newest run first: those of
- * its kind and seed that didn't come out black, in runs of its style and size. Runs can repeat a
+ * its kind and seed that didn't come out black, in runs of its style and size on the computer it was drawn on. Runs can repeat a
  * seed, such as when its alt was rewritten, and the newest is the one usually kept.
  */
 export function findPictureSources(
     runs: readonly ImageRunFolder[],
     kind: string,
-    image: { style?: string; seed?: number; size?: number },
+    image: { style?: string; seed?: PictureSeed; size?: number },
 ): { folder: string; cutout: string }[] {
     const size = image.size ?? DEFAULT_IMAGE_SIZE;
     return [...runs]
         .sort((a, b) => b.folder.localeCompare(a.folder))
         .flatMap(({ folder, run }) => {
             if (run.style !== image.style) return [];
-            const job = run.jobs.find((j) => j.kind === kind && j.seed === image.seed && !j.black);
+            const isIt = (j: ImageJob) =>
+                j.kind === kind && isSameSeed(getPictureSeed(run, j.seed), image.seed) && !j.black;
+            const job = run.jobs.find(isIt);
             if (!job || (run.size ?? Math.max(job.width, job.height)) !== size) return [];
             return [{ folder, cutout: job.cutout }];
         });

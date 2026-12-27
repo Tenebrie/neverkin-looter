@@ -8,7 +8,8 @@
 //   npm run moves:sheet -- lash --commit main --out logs/moves/before.png     as it was there
 // Weapons are the names in WEAPON_NAMES of src/sim/models.ts, or none, which is the default. Two of them
 // are written as sword+handgun. Bodies are names of models, such as witchMan. `--lasts 0.05,0.13` is how
-// many seconds the wind-up and the recovery take, for how it looks at a higher attack speed.
+// many seconds the wind-up and the recovery take, for how it looks at a higher attack speed. `--lasts 0,0.54`
+// is for a move without a wind-up, such as leap, and draws all eight moments from its start on.
 //
 // Under each moment is its progress: -1 is where the move begins, 0 where it hits and 1 where it ends.
 // It has no fixed port, see movePageServer.mjs, and writes nothing but its picture, so several can run at once, each with its own `--out`.

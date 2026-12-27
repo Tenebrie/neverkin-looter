@@ -30,7 +30,7 @@ function listLandings(name: keyof typeof BODIES, seconds: number, at: (time: num
         body.position.x += speed * STEP;
         body.rotation.y = turn;
         // Her dress is slow, and not what this is about.
-        sway?.(time, STEP, 0, pose, 1, 0);
+        sway?.(time, STEP, 0, pose, 1, { worn: 0, isChanged: false });
         const down = [...(getFeetDown?.() ?? [])];
         for (const [foot, isDown] of down.entries())
             if (isDown && before[foot] === false) landings.push({ time, foot });

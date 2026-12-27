@@ -353,6 +353,13 @@ const furnish = (rng: Rng, plan: DungeonPlan, scenery: SceneryDef): Prop[] => [
     ...plan.rooms.flatMap((room) => decorate(rng, plan.dungeon, room, scenery)),
 ];
 
+/** What those who have something to stand on stand on. */
+const placeStands = (units: readonly PlacedUnit[], newcomers: PlaceDef['monsters']): Prop[] =>
+    units.flat().flatMap(({ kind, position }) => {
+        const { standsOn } = newcomers.flat().find((one) => one.kind === kind) ?? {};
+        return standsOn ? [{ kind: standsOn, position: { ...position } }] : [];
+    });
+
 /** Everyone in these units, who know each other from now on. */
 const joinUnits = (
     units: readonly PlacedUnit[],
@@ -452,6 +459,7 @@ export function generateRift(
     const crowd = getCrowdBuffs(players, level);
     return {
         ...map,
+        props: [...map.props, ...placeStands(units, newcomers)],
         monsters: joinUnits(units, crowd),
         ...(boss === undefined
             ? { exit: { ...end } }
@@ -494,10 +502,12 @@ export function generateRoom(
     const fight = shuffle(monsters, fights)[0] ?? first;
     const crowd = getCrowdBuffs(1, level);
     const { purpose } = room;
+    const units = populate(monsters, { dungeon, chests, newcomers }, fight, room);
     return {
         ...map,
+        props: [...map.props, ...placeStands(units, newcomers)],
         monsters: [
-            ...joinUnits(populate(monsters, { dungeon, chests, newcomers }, fight, room), crowd),
+            ...joinUnits(units, crowd),
             ...(room.role === 'end' && purpose && boss !== undefined
                 ? [{ ...place(boss, purpose.x, purpose.y), buffs: { ...bossBuffs, ...crowd } }]
                 : []),

@@ -40,9 +40,14 @@ export interface WeaponEnd {
     along: THREE.Vector3;
     /** How far the end is from the hand, in metres. */
     length: number;
+    hand: 'mainHand' | 'offHand';
 }
-/** The one that is furthest ahead of them. Undefined for those without hands. */
-type FindWeaponEnd = (actor: number, facing: number) => WeaponEnd | undefined;
+/** In that hand, or else the one that is furthest ahead of them. Undefined for those without hands. */
+type FindWeaponEnd = (
+    actor: number,
+    facing: number,
+    hand?: WeaponEnd['hand'],
+) => WeaponEnd | undefined;
 
 /** What effects ask about the hands of whoever they belong to. */
 export interface Hands {
@@ -193,9 +198,19 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             shocks.push({ x: position.x, z: position.y, radius, start: clock });
         },
 
-        /** Where the weapon of whoever an effect follows ends now. */
-        getWeaponEnd: ({ follows, facing }: Pick<EffectView, 'follows' | 'facing'>) =>
-            follows === undefined ? undefined : hands.findWeaponEnd(follows, facing),
+        /**
+         * Returns what tells where the weapon of whoever an effect follows ends, whenever it is asked. It stays with the
+         * hand that was ahead at first, whatever the other one does meanwhile.
+         */
+        watchWeaponEnd() {
+            let hand: WeaponEnd['hand'] | undefined;
+            return ({ follows, facing }: Pick<EffectView, 'follows' | 'facing'>) => {
+                if (follows === undefined) return undefined;
+                const end = hands.findWeaponEnd(follows, facing, hand);
+                hand ??= end?.hand;
+                return end;
+            };
+        },
         /** Which way a blade goes, as the hand that swings it: 1 to the right. Without one, back and forth. */
         getSweep({ user }: Pick<EffectView, 'user'>): 1 | -1 {
             const sweep = user === undefined ? undefined : hands.findSweep(user);

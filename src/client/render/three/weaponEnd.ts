@@ -27,19 +27,22 @@ function measureAhead(hand: THREE.Object3D): number {
     return most;
 }
 
-/** Where the weapon ends that someone holds furthest ahead, as they were last drawn, see `WeaponEnd`. */
+/** Where the weapon in that hand ends, or the one held furthest ahead, as they were last drawn, see `WeaponEnd`. */
 export function getWeaponEnd(
     { mainHand, offHand }: NonNullable<BuiltActor['anchors']> = {},
     facing: number,
+    wanted?: WeaponEnd['hand'],
 ): WeaponEnd | undefined {
     const ahead = new THREE.Vector3(Math.cos(facing), 0, Math.sin(facing));
-    const ends = [mainHand, offHand].flatMap((hand): WeaponEnd[] => {
-        if (!hand) return [];
+    const hands = { mainHand, offHand };
+    const ends = (['mainHand', 'offHand'] as const).flatMap((name): WeaponEnd[] => {
+        const hand = hands[name];
+        if (!hand || (wanted && name !== wanted)) return [];
         hand.updateWorldMatrix(true, true);
         const tip = new THREE.Vector3(measureAhead(hand), 0, 0).applyMatrix4(hand.matrixWorld);
         const along = new THREE.Vector3(1, 0, 0).transformDirection(hand.matrixWorld);
         const length = tip.distanceTo(grip.setFromMatrixPosition(hand.matrixWorld));
-        return [{ tip, along, length }];
+        return [{ hand: name, tip, along, length }];
     });
     return ends.toSorted((a, b) => b.tip.dot(ahead) - a.tip.dot(ahead))[0];
 }

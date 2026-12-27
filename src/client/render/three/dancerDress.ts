@@ -10,6 +10,7 @@ import {
     vec3,
     vertexColor,
 } from 'three/tsl';
+import type { DressView } from '../renderer.ts';
 import type { ClothSpec } from './cloth.ts';
 import { tint } from './instances.ts';
 import { ramp } from './loftShapes.ts';
@@ -45,19 +46,23 @@ const DRAPE = { above: 0.1, wide: 0.2, from: 0.55, all: 0.85 };
 const PEARL = new THREE.Color(0xf4f4ff);
 const ROSE = new THREE.Color(0xffc4e6);
 const SKY = new THREE.Color(0xb4d2ff);
+/** Along the hem of her other dress. */
+const DUSK = new THREE.Color(0x7f86e8);
+
+/** How long a dress takes to turn into the other one, in seconds. */
+const CHANGE_SECONDS = 0.45;
 
 /** One node for every dancer, so that the shader is worked out once. */
 const facing = abs(dot(normalView, positionViewDirection));
 const edge = facing.oneMinus().max(0);
-/** Two sheets of fine lines, a little askew. Where they cross, broad bands appear and wander. */
-const lines = (askew: number) =>
-    sin(
-        uv()
-            .y.mul(74)
-            .add(uv().x.mul(askew))
-            .add(edge.mul(askew * 0.6)),
-    );
-const moire = lines(9).mul(lines(-13)).mul(0.5).add(0.5);
+/**
+ * What appears where two sheets of fine lines lie askew on each other: broad bands that run down the silk and wander as
+ * it turns. The lines themselves would be stripes from up close, and shimmer from afar.
+ */
+const drift = sin(uv().y.mul(7).add(uv().x.mul(3))).mul(0.9);
+const moire = sin(uv().x.mul(17).add(edge.mul(11)).add(drift))
+    .mul(0.5)
+    .add(0.5);
 const silkColor = mix(
     vertexColor().xyz.mul(0.9),
     mix(tint(0xffa9d6), tint(0x86a6ff), moire),
@@ -87,19 +92,29 @@ export function weaveSilk(material: THREE.MeshStandardNodeMaterial): void {
     addSharedShine(material, 'silk', createGlow);
 }
 
+interface Shape {
+    flare: number;
+    rolled: number;
+    clock: number;
+    /** From 0 for her first dress to 1 for her other one, whose petals are longer and come to a point, like a lily's. */
+    changed: number;
+}
+
 /** Where a spot of a petal hangs at rest, as seen from the hips. `u` is from -1 to 1 across it. */
 function hang(
     out: THREE.Vector3,
     petal: number,
     u: number,
     v: number,
-    { flare, rolled, clock }: { flare: number; rolled: number; clock: number },
+    { flare, rolled, clock, changed }: Shape,
 ): THREE.Vector3 {
     const middle = ((petal + 0.5) / PETALS) * Math.PI * 2;
     // Wide over the hips, and coming to a soft tip.
-    const half = 0.74 * (1 - 0.5 * v ** 3.2);
+    const round = 1 - 0.5 * v ** 3.2;
+    const pointed = 1.04 - 0.86 * v ** 2.4;
+    const half = 0.74 * (round + (pointed - round) * changed);
     const around = middle + u * half;
-    const down = v * (1 - 0.17 * u * u) * rolled;
+    const down = v * (1 - (0.17 - 0.09 * changed) * u * u + 0.05 * changed) * rolled;
     const over = Math.min(1, down / 0.22);
     const fold = Math.sin(around * 11 + petal * 1.7) * 0.026 * down;
     const air = Math.sin(clock * 1.25 + petal * 1.05 + down * 2) * 0.03 * down;
@@ -169,6 +184,8 @@ function getDrape(at: THREE.Vector3, leg: DressLeg): number {
     return most;
 }
 
+const soften = (part: number) => part * part * (3 - 2 * part);
+
 /** One petal of silk, whose spots each keep their own way through the world, and are pulled home. */
 function createPetal(petal: number, material: THREE.Material) {
     const geometry = new THREE.BufferGeometry();
@@ -180,7 +197,12 @@ function createPetal(petal: number, material: THREE.Material) {
         const [column, row] = [index % COLUMNS, Math.floor(index / COLUMNS)];
         const [u, v] = [(column / (COLUMNS - 1)) * 2 - 1, row / (ROWS - 1)];
         uvs.set([(u + 1) / 2 + petal, v], index * 2);
-        const at = hang(new THREE.Vector3(), petal, u, v, { flare: 0, rolled: 1, clock: 0 });
+        const at = hang(new THREE.Vector3(), petal, u, v, {
+            flare: 0,
+            rolled: 1,
+            clock: 0,
+            changed: 0,
+        });
         position.setXYZ(index, at.x, at.y, at.z);
         return {
             ...{ u, v, at },
@@ -199,17 +221,28 @@ function createPetal(petal: number, material: THREE.Material) {
     // Over whatever is behind it, and still under the light of effects.
     mesh.renderOrder = 1;
 
-    const paint = new THREE.Color();
-    /** Pearl, with a hint of rose or blue that no neighbour shares, and dyed if she wears a colour. */
-    const dye = (color: THREE.Color | undefined) => {
+    const [paint, other] = [new THREE.Color(), new THREE.Color()];
+    let dyed: THREE.Color | undefined;
+    let changed = 0;
+    /**
+     * Pearl, with a hint of rose or blue that no neighbour shares, and dyed if she wears a colour. In her other dress,
+     * rose and blue change places, and dusk lies along the hem.
+     */
+    const colour = () => {
         for (const [index, { v }] of spots.entries()) {
-            paint.copy(PEARL).lerp(petal % 2 ? ROSE : SKY, 0.3 + 0.6 * v);
-            if (color) paint.lerp(color, 0.75);
+            const hint = 0.3 + 0.6 * v;
+            paint.copy(PEARL).lerp(petal % 2 ? ROSE : SKY, hint);
+            other
+                .copy(PEARL)
+                .lerp(petal % 2 ? SKY : ROSE, hint * 0.8)
+                .lerp(DUSK, ramp(v, 0.55, 1) * 0.75);
+            paint.lerp(other, changed);
+            if (dyed) paint.lerp(dyed, 0.75);
             colors.setXYZ(index, paint.r, paint.g, paint.b);
         }
         colors.needsUpdate = true;
     };
-    dye(undefined);
+    colour();
 
     const write = (toLocal: THREE.Matrix4) => {
         for (const [index, { at }] of spots.entries()) {
@@ -237,14 +270,25 @@ function createPetal(petal: number, material: THREE.Material) {
     let isPlaced = false;
     return {
         mesh,
-        dye,
+        dye(color: THREE.Color | undefined) {
+            dyed = color;
+            colour();
+        },
         update(
             clock: number,
             step: number,
             isWorn: boolean,
             flare: number,
-            { toWorld, toLocal, ground, legs }: Around,
+            { toWorld, toLocal, ground, legs, isChanged }: Around,
         ) {
+            const change = Math.min(
+                1,
+                Math.max(0, changed + ((isChanged ? 1 : -1) * step) / CHANGE_SECONDS),
+            );
+            if (change !== changed) {
+                changed = change;
+                colour();
+            }
             const way = (isWorn ? 1 : -1) * (step / ROLL_SECONDS);
             rolled = Math.min(1, Math.max(0, rolled + way));
             mesh.visible = rolled > 0;
@@ -253,7 +297,7 @@ function createPetal(petal: number, material: THREE.Material) {
                 return;
             }
             const knees = legs.flatMap((leg) => leg.slice(1));
-            const shape = { flare, rolled: rolled * rolled * (3 - 2 * rolled), clock };
+            const shape = { flare, rolled: soften(rolled), clock, changed: soften(changed) };
             const steps = Math.min(6, Math.max(1, Math.ceil(step / MAX_STEP)));
             const part = Math.min(step, steps * MAX_STEP) / steps;
             for (const spot of spots) {
@@ -324,6 +368,7 @@ interface Around {
     toLocal: THREE.Matrix4;
     ground: number;
     legs: readonly DressLeg[];
+    isChanged: boolean;
 }
 
 /** Six petals of silk around the hips, which can leave and return. */
@@ -334,18 +379,18 @@ export function createDress(hips: THREE.Object3D, material: THREE.Material) {
     return {
         /** Takes a colour, or its own if there is none. */
         dye: (color: THREE.Color | undefined) => petals.forEach((petal) => petal.dye(color)),
-        /** `worn` is the share of petals she wears, and `flare` how far they fly out, from 0 to 1. */
+        /** `flare` is how far the petals fly out, from 0 to 1. */
         update(
             clock: number,
             step: number,
-            worn: number,
+            { worn, isChanged }: DressView,
             flare: number,
             ground: number,
             legs: readonly DressLeg[],
         ) {
             hips.updateWorldMatrix(true, false);
             toLocal.copy(hips.matrixWorld).invert();
-            const around = { toWorld: hips.matrixWorld, toLocal, ground, legs };
+            const around = { toWorld: hips.matrixWorld, toLocal, ground, legs, isChanged };
             const gone = PETALS - Math.round(worn * PETALS);
             petals.forEach((petal, index) =>
                 petal.update(clock, step, LEAVING.indexOf(index) >= gone, flare, around),

@@ -54,6 +54,8 @@ export const wetfieldProps = {
     mannequinWaiting: mannequin('mannequinWaiting'),
     mannequinListening: mannequin('mannequinListening'),
     mannequinLonging: mannequin('mannequinLonging'),
+    /** Under a Doorbuster that sleeps. It stays behind when that runs off. */
+    figureStand: { model: kit('figureStand') },
     planter: { isTall: true, solid: 0.95, model: kit('planter') },
     clothesRack: { model: kit('clothesRack') },
     parkedTrolleys: { model: kit('parkedTrolleys') },
@@ -246,7 +248,7 @@ export const wetfield = {
     monsters: [
         [
             { kind: 'browser', role: 'melee', standsAmong: FIGURES },
-            { kind: 'doorbuster', role: 'melee', standsAmong: FIGURES },
+            { kind: 'doorbuster', role: 'melee', standsAmong: FIGURES, standsOn: 'figureStand' },
             { kind: 'vendling', role: 'ranged' },
         ],
         // Two lanes should rarely cross.

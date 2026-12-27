@@ -8,7 +8,7 @@ import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
 import { createActorBars } from './actorBars.ts';
 import type { CoatAmounts } from './bodyCoats.ts';
-import { advanceCoats, coatBody, createCoatAmounts } from './bodyCoats.ts';
+import { advanceCoats, coatBody, createCoatAmounts, takeApart } from './bodyCoats.ts';
 import { createBodyGhosts } from './bodyGhosts.ts';
 import { createBodyOutline } from './bodyOutline.ts';
 import { createDropModels } from './dropModels.ts';
@@ -135,7 +135,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         return { at, turn: Math.atan2(-z, x), pitch: Math.asin(Math.max(-1, Math.min(1, y))) };
     };
     const hands: Hands = {
-        findWeaponEnd: (id, facing) => getWeaponEnd(models.get(id)?.anchors, facing),
+        findWeaponEnd: (id, facing, hand) => getWeaponEnd(models.get(id)?.anchors, facing, hand),
         findSweep: (id) => models.get(id)?.getSweep?.(),
     };
     const drops = createDropModels(scene, glow);
@@ -260,6 +260,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 state,
                 outline: outlineColor,
                 ridesOn,
+                gone = 0,
             } of inOrder) {
                 unused.delete(id);
                 let model = models.get(id);
@@ -299,13 +300,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 model.body.rotation.z += lift * 0.35;
                 // Flatten the dead.
                 if (health <= 0) model.body.scale.y = 0.2 * size;
-                coatBody(
-                    model.lit,
-                    model.coats,
-                    coats,
-                    { foot: model.body.position.y, height: model.height * size },
-                    step,
-                );
+                const stands = { foot: model.body.position.y, height: model.height * size };
+                coatBody(model.lit, model.coats, coats, stands, step);
                 for (const { emissive } of model.lit) {
                     // The same colour as its health bar, but only a hint of it.
                     if (tint === undefined) emissive.setScalar(0);
@@ -324,6 +320,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 
+                // Neither a bar nor a light for what is only left to look at.
+                if (gone > 0) {
+                    takeApart(model.body, { ...stands, gone });
+                    continue;
+                }
                 const { light } = model;
                 if (light)
                     lights.push({

@@ -45,7 +45,7 @@ function listCrossings(weapon: 'spear' | 'staff', name: FreeMove) {
             0,
             progress === undefined ? undefined : { name, progress, lasts: LASTS },
             1,
-            1,
+            { worn: 1, isChanged: false },
         );
     for (let frame = 0; frame < 90; frame++) step();
     for (let time = 0; time < LASTS.windup + LASTS.recovery; time += STEP) {

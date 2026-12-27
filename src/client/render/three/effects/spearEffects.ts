@@ -39,7 +39,8 @@ export const createThrust =
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
-        const from = stage.getWeaponEnd(effect)?.tip.y ?? HEIGHT;
+        const findEnd = stage.watchWeaponEnd();
+        const from = findEnd(effect)?.tip.y ?? HEIGHT;
         if (shake > 0) {
             stage.shake(effect, shake);
             stage.flash({ theme, position: reached }, 30, 0.2, 8);
@@ -61,7 +62,7 @@ export const createThrust =
             },
         );
         return (now, seconds) => {
-            const end = stage.getWeaponEnd(now);
+            const end = findEnd(now);
             const { x: startX, z: startZ } = end?.tip ?? {
                 x: now.position.x + x * radius * 0.6,
                 z: now.position.y + z * radius * 0.6,

@@ -172,6 +172,19 @@ describe('Costume Change', () => {
         expect(friend.health).toBeGreaterThanOrEqual(20 + 4 * 6);
         expect(far.health).toBeLessThan(30);
     });
+
+    it('puts on the other of two dresses each time', async () => {
+        const { dancer, run, use, send } = setUp('costumeChange', []);
+        const wears = [];
+        for (let i = 0; i < 3; i++) {
+            send({ x: 0, y: 6 });
+            await run(0.1);
+            await use();
+            wears.push('secondDress' in dancer.buffs);
+            await run(17);
+        }
+        expect(wears).toEqual([true, false, true]);
+    });
 });
 
 describe('Pas de Deux', () => {

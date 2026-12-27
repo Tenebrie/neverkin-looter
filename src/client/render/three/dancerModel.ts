@@ -1,3 +1,4 @@
+import type { DressView } from '../renderer.ts';
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
 import { createDress, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
@@ -356,6 +357,9 @@ const createNeedle = (): THREE.BufferGeometry =>
 /** Her own needle, which she fights with unless she holds something else. */
 const NEEDLE: Held = { grip: 'needle', second: [-0.09, 0, 0], behind: 0.2 };
 
+/** For wherever nobody says how much of it she wears. */
+const WHOLE_DRESS: DressView = { worn: 1, isChanged: false };
+
 const target = new THREE.Vector3();
 const mixInto = (hand: THREE.Vector3, x: number, y: number, z: number, part: number) =>
     hand.lerp(target.set(x, y, z), part);
@@ -425,12 +429,12 @@ const createDancerOf =
             getSweep: person.getSweep,
             getFeetDown: person.getFeetDown,
             hold: person.hold,
-            sway(clock, step, flash, given, _health, worn = 1) {
+            sway(clock, step, flash, given, _health, dressed = WHOLE_DRESS) {
                 person.sway(clock, step, flash, given);
                 body.updateWorldMatrix(true, true);
                 for (const { part, down, at } of along.flat())
                     at.set(0, -JOINTS.leg * down, 0).applyMatrix4(part.matrixWorld);
-                dress.update(clock, step, worn, stance.flare, body.position.y, points);
+                dress.update(clock, step, dressed, stance.flare, body.position.y, points);
             },
             wear(garments) {
                 // Her own skirt stays, and takes the colour of what she wears instead of it.

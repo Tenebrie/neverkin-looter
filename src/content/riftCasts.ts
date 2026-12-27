@@ -24,6 +24,8 @@ export interface Newcomer {
     isAlone?: true;
     /** Props that it is easily taken for. As long as it sleeps, it stands beside those in its room, as they do. */
     standsAmong?: readonly string[];
+    /** A prop that is under each of them as they sleep, and stays when they leave. */
+    standsOn?: string;
 }
 
 /**

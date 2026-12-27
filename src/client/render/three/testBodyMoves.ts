@@ -27,7 +27,10 @@ function createBody(name: string, weapon?: WeaponName, dress = 1) {
         dressActor(model, [{ name: weapon, color: 0x808080, slot: 'mainHand' }], createMaterial);
     let clock = 0;
     const step = (seconds: number, pose?: ActorView['pose']) => {
-        model.sway?.((clock += seconds), seconds, 0, pose, 1, dress);
+        model.sway?.((clock += seconds), seconds, 0, pose, 1, {
+            worn: dress,
+            isChanged: false,
+        });
         model.body.updateMatrixWorld(true);
     };
     return { ...model, step };

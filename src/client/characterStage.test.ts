@@ -63,7 +63,7 @@ describe('the figure of a character', () => {
         const stage = createCharacterStage(gameContent);
         for (const kind of Object.keys(gameContent.classes)) {
             const [actor] = stage.view({ isNew: true, class: kind }, 0, 0).actors;
-            expect(actor?.dress ?? 1, kind).toBe(1);
+            expect(actor?.dress?.worn ?? 1, kind).toBe(1);
         }
     });
     it('stays as far from the camera, whoever it is', () => {

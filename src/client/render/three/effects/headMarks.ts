@@ -60,7 +60,8 @@ const createHeadMark =
 /** Stars that circle the head, each with a tail of its own light. */
 export const createStars = (stage: Stage): Effect =>
     createHeadMark(stage, stage.layer(createStarCircles(stage.scene)), {
-        ...{ size: 1, up: 0.1, turns: 0.42 },
+        // Backwards, as the stars are at the front of their tails that way.
+        ...{ size: 1, up: 0.1, turns: -0.42 },
     });
 
 /** A soft spiral that winds inwards over the head of whoever is dazed. */

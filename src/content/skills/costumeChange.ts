@@ -33,6 +33,8 @@ export const costumeChange = definePlayerSkill({
         const { user } = ctx;
         const all = ctx.ties();
         for (const tie of all) ctx.untie(tie);
+        if (user.buffs['secondDress']) ctx.takeFrom(user, 'secondDress');
+        else ctx.give(user, 'secondDress');
         // The last one may have come home while she began.
         const count = Math.max(1, all.length);
         for (const buff of Object.keys(user.buffs))

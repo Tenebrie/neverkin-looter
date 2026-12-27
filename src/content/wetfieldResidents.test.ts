@@ -41,6 +41,15 @@ describe('who lives in Wetfield', () => {
         }
     });
 
+    it('has a stand under every Doorbuster, and none without one', () => {
+        for (const seed of seeds.slice(0, 20)) {
+            const { monsters, props } = open(seed, 1);
+            const placesOf = (all: readonly { kind: string; position: object }[], kind: string) =>
+                all.filter((one) => one.kind === kind).map(({ position }) => position);
+            expect(placesOf(props, 'figureStand')).toEqual(placesOf(monsters, 'doorbuster'));
+        }
+    });
+
     it('has one Stray in a pack at most, of every sort of pack', () => {
         const countStrays = (pack: Pack) => pack.flat().filter(({ kind }) => kind === 'stray');
         for (const level of [2, 4, 7])

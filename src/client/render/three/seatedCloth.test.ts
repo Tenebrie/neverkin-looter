@@ -34,7 +34,7 @@ function countJerks(
     const before = new Map<THREE.Mesh, readonly Float32Array[]>();
     let jerks = 0;
     for (let frame = 1; frame <= 240; frame++) {
-        model.sway?.(frame * FRAME, FRAME, 0, undefined, 1, 1);
+        model.sway?.(frame * FRAME, FRAME, 0, undefined, 1, { worn: 1, isChanged: false });
         if (frame < 180) continue;
         model.body.traverse((mesh) => {
             if (!isMesh(mesh)) return;

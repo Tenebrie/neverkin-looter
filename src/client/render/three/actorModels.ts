@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
-import { allowCoats } from './bodyCoats.ts';
+import { allowCoats, allowLeaving } from './bodyCoats.ts';
 import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
-import type { ActorModel, ActorView, ModelLight, PlainActorModel } from '../renderer.ts';
+import type { ActorModel, ActorView, DressView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { tipBody } from './tippedBodies.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
@@ -64,7 +64,7 @@ export interface BuiltActor {
         flash: number,
         pose: ActorView['pose'],
         health?: number,
-        dress?: number,
+        dress?: DressView,
         state?: ActorView['state'],
     ) => void;
     height: number;
@@ -235,6 +235,7 @@ export function createActorModel(
     const create = MODELS[model.name] as CreateShape<ActorModel>;
     const shape = create(model, radius, createMaterial);
     shadeBody(shape.body);
+    allowLeaving(shape.body);
 
     const { height, color, light } = model;
     return {

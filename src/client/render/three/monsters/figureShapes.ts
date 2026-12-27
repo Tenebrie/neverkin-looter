@@ -11,11 +11,16 @@ export const GRIME = mute(0x8d8a72, 0.8, 0.95);
 export const JOINT = new THREE.Color(0x1d1c20);
 
 /** The plastic of a display figure: darker where it looks down, and grimy towards the hem, where the water stood. */
-export const plastic: Paint = (_corner, normal) =>
-    paint
-        .copy(PLASTIC)
-        .lerp(GRIME, 0.35 * ramp(normal.y, 0.2, -1))
-        .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
+const createPlastic =
+    (color: THREE.Color): Paint =>
+    (_corner, normal) =>
+        paint
+            .copy(color)
+            .lerp(GRIME, 0.35 * ramp(normal.y, 0.2, -1))
+            .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
+export const plastic = createPlastic(PLASTIC);
+/** The dull rose of those that never move, see `SKIN` in `scripts/wetfieldProps.py`. */
+export const dullPlastic = createPlastic(new THREE.Color(0x9c8f8f));
 
 export const plain =
     (color: THREE.Color, dark = 0.3): Paint =>

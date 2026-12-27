@@ -14,8 +14,15 @@ function createOne() {
         createMaterial,
     );
     let clock = 0;
-    const run = (frames: number, dress: number, pose?: Parameters<typeof sway>[3], step = STEP) => {
-        for (let frame = 0; frame < frames; frame++) sway((clock += step), step, 0, pose, 1, dress);
+    const run = (
+        frames: number,
+        dress: number,
+        pose?: Parameters<typeof sway>[3],
+        step = STEP,
+        isChanged = false,
+    ) => {
+        for (let frame = 0; frame < frames; frame++)
+            sway((clock += step), step, 0, pose, 1, { worn: dress, isChanged });
     };
     const sway = dancer.sway!;
     const silk = dancer.materials[1];

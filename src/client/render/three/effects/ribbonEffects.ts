@@ -171,13 +171,14 @@ function layCloth(
     stage: Stage,
     whips: Silk['whips'],
     effect: EffectView,
+    findEnd: ReturnType<Stage['watchWeaponEnd']>,
     cloth: SwungCloth,
     seconds: number,
     { seed, width, light }: { seed: number; width: number; light: number },
     [hot, main]: ReturnType<typeof paint>,
 ) {
     const { position, facing } = effect;
-    const end = stage.getWeaponEnd(effect)?.tip;
+    const end = findEnd(effect)?.tip;
     const hand = end
         ? ([end.x, end.y, end.z] as const)
         : ([
@@ -199,7 +200,13 @@ function layCloth(
 }
 type Point = ReturnType<typeof getClothPoint>;
 
-/** From the side that the arm comes from, a slap with all of its length, and pulled home again. */
+/** It keeps its size, and only becomes more and more transparent. */
+function getFading(progress: number): number {
+    const part = Math.max(0, (progress - 0.35) / 0.65);
+    return part * part * (3 - 2 * part);
+}
+
+/** From the side that the arm comes from, a slap with all of its length, that hangs in the air until it is gone. */
 export const createLash: CreateSilkEffect =
     (stage, { whips, shed, burn }) =>
     (start, { seed }) => {
@@ -208,19 +215,24 @@ export const createLash: CreateSilkEffect =
         const began = stage.clock;
         const turn = stage.getSweep(start);
         const cloth: SwungCloth = {
-            ...{ facing, radius, turn, lag: 0.075 },
-            swing: { from: 1.15, past: 0.42, speed: 24 },
-            pull: { after: 0.12, takes: 0.26 },
+            ...{ facing, radius, turn, lag: 0.05, held: 0.22 },
+            swing: { from: 1.15, past: 0.36, speed: 34 },
         };
+        const findEnd = stage.watchWeaponEnd();
         const threads = createStream(110);
         const flames = createStream(130);
         let hasHit = false;
         return (effect, passed) => {
             const seconds = stage.clock - began;
-            const fading = Math.max(0, (effect.progress - 0.6) / 0.4);
-            const light = 1.7 * Math.min(1, 0.4 + seconds * 14) * (1 - fading);
-            const shape = { seed, width: 0.3 * (1 - fading * 0.5), light };
-            const { points, tip } = layCloth(stage, whips, effect, cloth, seconds, shape, colors);
+            const fading = getFading(effect.progress);
+            const shape = {
+                seed,
+                width: 0.3,
+                light: 1.7 * Math.min(1, seconds * 18) * (1 - fading),
+            };
+            const { points, tip } = layCloth(
+                ...([stage, whips, effect, findEnd, cloth, seconds, shape, colors] as const),
+            );
             for (let i = threads(passed * (1 - fading)); i > 0; i--)
                 shed({ ...start, position: tip }, 1, {
                     ...{ height: HAND, speed: 3, facing: facing + turn * 1.5, spread: 1 },
@@ -246,23 +258,24 @@ export const createWideLash: CreateSilkEffect =
         const began = stage.clock;
         const turn = stage.getSweep(start);
         const cloths = [0, 1, 2].map((layer): SwungCloth => ({
-            ...{ facing, turn, radius: radius * (1 - layer * 0.1), lag: 0.1 + layer * 0.02 },
-            swing: { from: 2.5 + layer * 0.55, past: 1.2 - layer * 0.5, speed: 11 },
-            pull: { after: 0.34, takes: 0.34 },
+            ...{ facing, turn, radius: radius * (1 - layer * 0.1), lag: 0.09 + layer * 0.015 },
+            swing: { from: 2.5 + layer * 0.5, past: 0.75 - layer * 0.55, speed: 17 },
+            held: 0.4,
         }));
+        const findEnd = stage.watchWeaponEnd();
         const threads = createStream(170);
         const flames = createStream(90);
         stage.flash({ position: start.position, theme }, 26, 0.25, 9);
         return (effect, passed) => {
             const seconds = stage.clock - began;
-            const fading = Math.max(0, (effect.progress - 0.55) / 0.45);
+            const fading = getFading(effect.progress);
             const laid = cloths.map((cloth, layer) =>
                 layCloth(
-                    ...([stage, whips, effect, cloth, seconds] as const),
+                    ...([stage, whips, effect, findEnd, cloth, seconds] as const),
                     {
                         seed: seed + layer * 0.31,
-                        width: (layer ? 0.26 : 0.38) * (1 - fading * 0.4),
-                        light: (layer ? 1.1 : 1.8) * Math.min(1, 0.3 + seconds * 9) * (1 - fading),
+                        width: layer ? 0.26 : 0.38,
+                        light: (layer ? 1.1 : 1.8) * Math.min(1, seconds * 12) * (1 - fading),
                     },
                     colors,
                 ),
@@ -499,7 +512,7 @@ export const createChasse: CreateSilkEffect =
         const turn = stage.getSweep(start);
         const threads = createStream(70);
         return ({ position, progress }, seconds) => {
-            const open = Math.sin(Math.min(1, 0.25 + progress) * Math.PI * 0.8) ** 0.7;
+            const open = 0.6 + 0.4 * easeOut(progress);
             const fading = Math.max(0, (progress - 0.4) / 0.6);
             const spin = facing + turn * (easeOut(progress) * TAU * 0.9 - 1.4);
             for (const side of [0, 1]) {
@@ -552,7 +565,7 @@ export const createFanDance: CreateSilkEffect =
                 const angle = facing + tilt * across;
                 arcs.add(
                     [position.x, HIP, position.y, seed + fold * 0.13],
-                    [0.3, reach * (1 - fading * 0.15), angle, angle + tilt * (0.14 + fading * 0.5)],
+                    [0.3, reach, angle, angle + tilt * (0.14 + fading * 0.5)],
                     [stage.clock * 2, 0.5 * open, 0.5 * (1 - fading), 0.35 - fading * 0.8],
                     [0.06 + fading * 0.3, 0.1, 0, 0],
                     hot,

@@ -308,6 +308,8 @@ export interface BuffVfx {
     jolts?: boolean;
     /** Its stacks are parts of a dress that whoever has it still wears, all of them at `maxStacks`. */
     dresses?: boolean;
+    /** Whether a dress is the other one of the two that it can be. Only for the eye. */
+    changesDress?: boolean;
     /** What has become of the body of whoever has it. */
     body?: BodyState;
     /** Whoever has it hops to a beat, the same for everyone. */

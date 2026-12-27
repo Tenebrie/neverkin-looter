@@ -47,6 +47,8 @@ export const ribbonBuffs = {
     },
     /** One, two, and the third is the one that counts. */
     beat: { seconds: 2, maxStacks: 2 },
+    /** After every other Costume Change. Only for the eye. */
+    secondDress: { vfx: { changesDress: true } },
     /** Every other step leaves a ribbon behind. */
     offbeat: { seconds: 2 },
     /** Where a Glissade began. */

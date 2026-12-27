@@ -462,9 +462,16 @@ export interface DropView {
 /** How long something takes to land when it drops. */
 export const DROP_SECONDS = 0.55;
 
+export interface DressView {
+    /** How much of it is still worn, from 0 to 1. */
+    worn: number;
+    /** Whether it is the other one of the two that it can be. */
+    isChanged: boolean;
+}
+
 export interface ActorView {
-    /** How much of its dress it still wears, from 0 to 1, if parts of that can go. */
-    dress?: number;
+    /** For a dress that parts of can go. */
+    dress?: DressView;
     /** What has become of its body, if anything has. */
     state?: BodyState;
     id: number;
@@ -518,6 +525,8 @@ export interface ActorView {
     coats?: Partial<Record<BodyCoat, CoatView>>;
     /** Holds its body as it is, such as when frozen. */
     still?: boolean;
+    /** How much of it is gone, from above 0 to 1, for whoever isn't there any more and comes apart. */
+    gone?: number;
     /** The colour of the ghosts of its body that it leaves behind, while it does. */
     ghost?: number;
     /** The colour of its outline, while the pointer is on it or the aim is locked on to it. */

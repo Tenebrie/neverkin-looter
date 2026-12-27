@@ -8,7 +8,7 @@ import { toRadians } from '../defineSkill.ts';
  */
 export const doorbuster = defineActor({
     name: 'Doorbuster',
-    model: { name: 'doorbuster', color: 0xe0d4c2, height: 1.65 },
+    model: { name: 'doorbuster', color: 0xb8a8a6, height: 1.8 },
     team: 'monsters',
     unitSize: [8, 12],
     radius: 0.34,

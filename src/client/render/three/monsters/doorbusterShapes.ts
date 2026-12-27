@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createLoft, createUpright, mirrorShape, mute } from '../loftShapes.ts';
 import type { BonePart, BoneSpot } from './dockRig.ts';
 import { finishShape, joinParts } from './dockRig.ts';
-import { createBag, down, JOINT, plain, plastic } from './figureShapes.ts';
+import { createBag, down, dullPlastic, JOINT, plain } from './figureShapes.ts';
 
 // A thin display figure 1.6 units tall, facing +x and standing on y = 0, its right at +z. It has no face, and a
 // large paper bag. There are a dozen of them at once, so it is made of little.
@@ -35,8 +35,8 @@ export const DOORBUSTER_BONES: Record<DoorbusterBone, BoneSpot<DoorbusterBone>> 
 };
 
 const paint = new THREE.Color();
-const PAPER = mute(0xf0e2d2, 1, 1);
-const STRIPE = mute(0xff3f6e, 1, 1);
+const PAPER = mute(0xf0e2d2, 1, 0.72);
+const STRIPE = mute(0xff3f6e, 0.9, 0.7);
 const STRING = new THREE.Color(0x4a3a34);
 
 let shape: THREE.BufferGeometry | undefined;
@@ -46,7 +46,7 @@ export const getDoorbusterShape = () => (shape ??= createDoorbusterShape());
 
 function createDoorbusterShape(): THREE.BufferGeometry {
     const parts: BonePart<DoorbusterBone>[] = [];
-    const add = (bone: DoorbusterBone, part: THREE.BufferGeometry, by = plastic) =>
+    const add = (bone: DoorbusterBone, part: THREE.BufferGeometry, by = dullPlastic) =>
         parts.push({ bone, shape: finishShape(part, by) });
     add(
         'hips',

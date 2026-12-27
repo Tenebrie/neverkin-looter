@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import {
     abs,
+    float,
     Fn,
     If,
     materialColor,
@@ -33,24 +34,32 @@ const COATS = Object.keys(PLACES) as BodyCoat[];
 /** Seconds for most of a coat to come, and to go. */
 const EASE = { in: 0.12, out: 0.3 };
 
-/** What a material keeps in its `userData`: how much there is of each coat, and where the body stands and how tall it is. */
+/**
+ * What a material keeps in its `userData`: how much there is of each coat, and where the body stands, how tall it is and
+ * how much of it is gone, from 0 to 1.
+ */
 interface Coated {
     coats: THREE.Vector4;
     stand: THREE.Vector4;
 }
-const NOTHING: Coated = { coats: new THREE.Vector4(), stand: new THREE.Vector4(0, 1, 0, 0) };
+const createCoated = (): Coated => ({
+    coats: new THREE.Vector4(),
+    stand: new THREE.Vector4(0, 1, 0, 0),
+});
+const NOTHING = createCoated();
 
 const readCoated = (material: THREE.Material | null | undefined): Coated =>
     (material?.userData['coated'] as Coated | undefined) ?? NOTHING;
+/** Of what is drawn rather than of what it is drawn with, as shadows are drawn with a material of their own. */
+function readDrawn({ object }: THREE.NodeFrame): Coated {
+    const { material } = object as Partial<THREE.Mesh>;
+    return readCoated(Array.isArray(material) ? material[0] : material);
+}
 
 // One node for all of them, which reads the material that is being drawn. With nodes of its own for each, three.js
 // would prepare the shader anew for every monster.
-const coats = uniform(new THREE.Vector4()).onObjectUpdate(
-    ({ material }) => readCoated(material).coats,
-);
-const stand = uniform(new THREE.Vector4()).onObjectUpdate(
-    ({ material }) => readCoated(material).stand,
-);
+const coats = uniform(new THREE.Vector4()).onObjectUpdate((frame) => readDrawn(frame).coats);
+const stand = uniform(new THREE.Vector4()).onObjectUpdate((frame) => readDrawn(frame).stand);
 const time = uniform(0);
 /** The colours of each, which are those of what gives it. */
 const themes = Object.fromEntries(
@@ -204,18 +213,70 @@ const cover = coat.get('cover') as THREE.Node<'float'>;
 export const coverSurface = (body: THREE.Node<'vec3'>): THREE.Node<'vec3'> =>
     mix(body, paint, cover);
 
-/** What lies on a body and shines by itself. */
-export const coatLight = coat.get('light') as THREE.Node<'vec3'>;
+const shining = coat.get('light') as THREE.Node<'vec3'>;
+
+/** How long before a spot of a body is gone it begins to glow, as a part of all of it. */
+const GLOWING = 0.22;
+
+/** Above 0 where a body is still there, and lower the sooner that ends. It goes from the feet up, in flakes. */
+const leftOf = Fn(() => {
+    const left = float(1).toVar();
+    If(stand.z.greaterThan(0), () => {
+        const at = positionGeometry.mul(modelScale);
+        const up = positionWorld.y.sub(stand.x).div(stand.y).clamp(0, 1);
+        const flakes = mx_noise_float(at.mul(7))
+            .mul(0.3)
+            .add(mx_noise_float(at.mul(19)).mul(0.12));
+        const lasts = up.mul(0.5).add(flakes).add(0.24).clamp(0.03, 0.97);
+        left.assign(lasts.sub(stand.z.mul(1 + GLOWING).sub(GLOWING)));
+    });
+    return left;
+})();
+const isLeft = leftOf.greaterThan(0);
+/** What is about to go lights up in the colour that it has. */
+const leaving = ramp(GLOWING, 0.02, leftOf).mul(ramp(0, 0.12, stand.z));
+const leavingLight = mix(materialColor, vec3(1, 0.86, 0.7), 0.25)
+    .mul(leaving.mul(leaving))
+    .mul(1.3);
 
 const covered = materialColor.mul(cover.oneMinus());
 
+/** What lies on a body and shines by itself, and the light in which it goes. */
+export const coatLight = shining.add(leavingLight);
+
 /** Lets a material of a body show what lies on it, see `createBodyCoats`. `glow` has to use `coverSurface`. */
 export function allowCoats(material: THREE.MeshStandardNodeMaterial): void {
-    material.userData['coated'] = {
-        coats: new THREE.Vector4(),
-        stand: new THREE.Vector4(0, 1, 0, 0),
-    } satisfies Coated;
+    material.userData['coated'] ??= createCoated();
     material.colorNode = covered;
+}
+
+const listMaterials = (body: THREE.Object3D): THREE.Material[] => {
+    const all = new Set<THREE.Material>();
+    body.traverse((part) => {
+        if (part instanceof THREE.Mesh)
+            for (const one of [part.material].flat()) all.add(one as THREE.Material);
+    });
+    return [...all];
+};
+
+/** Lets all of a body come apart, also what glows or is thin, see `takeApart`. */
+export function allowLeaving(body: THREE.Object3D): void {
+    for (const material of listMaterials(body)) {
+        if (!(material instanceof THREE.NodeMaterial)) continue;
+        material.userData['coated'] ??= createCoated();
+        material.maskNode = isLeft;
+    }
+}
+
+/** Shows how much of a body is gone, from 0 to 1, once it is dead. `foot` is how high it stands. */
+export function takeApart(
+    body: THREE.Object3D,
+    { foot, height, gone }: { foot: number; height: number; gone: number },
+): void {
+    for (const material of listMaterials(body)) {
+        const { stand: stands } = readCoated(material);
+        if (stands !== NOTHING.stand) stands.set(foot, height, gone, 0);
+    }
 }
 
 export type CoatAmounts = [number, number, number, number];

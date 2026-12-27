@@ -15,9 +15,10 @@ import type { WeaponDef } from '../../sim/weapons.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
-import type { ActorModel, ActorView, WornView } from '../render/renderer.ts';
+import type { ActorModel, ActorView, DressView, WornView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
+import { createLeftovers } from './leftovers.ts';
 import type { RecentHits } from './recentHits.ts';
 import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
@@ -54,6 +55,7 @@ function getWornModels(
 export function createActorViews(content: Content, hits: RecentHits) {
     const healthGhosts = createBarGhosts();
     const lifts = createLifts(content);
+    const leftovers = createLeftovers(hits);
 
     const describeActor = (actor: Actor, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
@@ -115,7 +117,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
             });
             healthGhosts.update(healths, time);
             lifts.forgetMissing(actors);
-            return all.map((actor) => describeActor(actor, time));
+            const present = all.map((actor) => describeActor(actor, time));
+            return [...present, ...leftovers.update(present, time)];
         },
 
         /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
@@ -172,12 +175,16 @@ function getTint(content: Content, { buffs }: Actor): number | undefined {
 }
 
 /** How much of its dress someone wears, if a buff counts that, see `BuffVfx.dresses`. */
-function getDress(content: Content, actor: Actor): number | undefined {
+function getDress(content: Content, actor: Actor): DressView | undefined {
     const { buffs } = actor;
     const kept = getActorDef(content, actor).ties?.kept;
     if (kept === undefined) return undefined;
     const { vfx, maxStacks = 1 } = getBuffDef(content, kept);
-    return vfx?.dresses ? (buffs[kept]?.stacks ?? 0) / maxStacks : undefined;
+    if (!vfx?.dresses) return undefined;
+    return {
+        worn: (buffs[kept]?.stacks ?? 0) / maxStacks,
+        isChanged: Object.keys(buffs).some((buff) => getBuffDef(content, buff).vfx?.changesDress),
+    };
 }
 
 /** What the first buff that says so has made of a body. */

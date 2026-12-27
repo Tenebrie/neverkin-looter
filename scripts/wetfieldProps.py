@@ -193,13 +193,24 @@ def build_upside_down_palm():
 # The mannequins. Their hands are empty, which tells everyone that they are only that.
 
 
+def add_figure_stand(nest):
+    nest.add(cylinder(0.27, 0.25, 0.035, 8, chamfer=0), STEEL, at=(0, 0.018, 0), vary=0)
+    nest.add(line([(0, 0.03, -0.05), (0, 0.9, -0.05)], 0.018, 4), STEEL)
+
+
+def build_figure_stand():
+    """What a Doorbuster walks off."""
+    piece = new_piece("figureStand")
+    add_figure_stand(piece)
+    return piece
+
+
 def add_mannequin(piece, arms, lean=0.0, head=0.0, at=(0, 0, 0), turn=0.0, stand=True, skin=SKIN, wearing=None, sits=False):
     """1.85 m, facing +z. `arms` has points for each arm from the shoulder on, left as seen from the front first."""
     nest = Nest(piece, at, (turn, 0, 0))
     base = 0.0
     if stand:
-        nest.add(cylinder(0.27, 0.25, 0.035, 8, chamfer=0), STEEL, at=(0, 0.018, 0), vary=0)
-        nest.add(line([(0, 0.03, -0.05), (0, 0.9, -0.05)], 0.018, 4), STEEL)
+        add_figure_stand(nest)
     if not sits:
         for side in (-1, 1):
             knee = 0.07 * side + (0.03 if side > 0 else 0)
@@ -718,6 +729,7 @@ def build_moonlight():
 
 
 PIECES = [
+    build_figure_stand,
     build_signpost_way,
     build_signpost_side,
     build_planter,

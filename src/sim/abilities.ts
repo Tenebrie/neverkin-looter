@@ -2,7 +2,7 @@ import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
-import { giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
+import { copyBuff, giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
@@ -165,6 +165,12 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         buff: BuffName,
         options?: { stacks?: number; healing?: number; thorns?: number; harm?: number },
     ): void;
+    /**
+     * Passes a buff on with everything that it carries, such as the harm it still does and for whom, see
+     * `copyBuff`. The other then has it as bad as this one, and no worse than that. Use it rather than `give`
+     * with the same stacks, which would only look like it.
+     */
+    copyBuff(from: Actor, to: Actor, buff: BuffName): void;
     takeFrom(target: Actor, buff: BuffName): void;
     /** Whether a buff is a condition, see `BuffDef.condition`. */
     readonly isCondition: (buff: BuffName) => boolean;
@@ -188,8 +194,6 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     push(target: Actor, by: Vec2, seconds: number, options?: { interrupts?: boolean }): boolean;
     /** Pulls someone towards a point, and lets go just before it. Otherwise the same as `push`. */
     drag(target: Actor, to: Vec2, seconds: number): void;
-    /** Continues when the target dies, or after this many seconds if it doesn't. */
-    untilDeath(target: Actor, seconds: number): Promise<void>;
     /**
      * Ties two ends together, each someone or a spot on the ground, see `TieDef`. Someone who has
      * none left lets go of their oldest one for it.
@@ -301,8 +305,6 @@ interface Doors {
 interface Waiting {
     ability: Ability;
     at: number;
-    /** Continues early if this actor dies. */
-    target?: Actor;
     resume: () => void;
 }
 
@@ -419,9 +421,8 @@ export function createAbilities(
                 hit = getAgainstStats(content, user, hit, state) ?? hit;
             }
             const next = ability.used
-                ? getNextHit(content, user, hit, (buff) => takeBuff(user, buff))
+                ? getNextHit(content, user, (buff) => takeBuff(user, buff))
                 : undefined;
-            hit = next?.stats ?? hit;
             const critical = roll < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
             const more =
@@ -429,7 +430,7 @@ export function createAbilities(
                     ? 1
                     : getIncrease(content, user, hit, types) / increase;
             const dealt = getDamageDealt(content, user) * strength;
-            const added = Object.entries(next?.damage ?? {}) as [DamageType, number][];
+            const added = Object.entries(next ?? {}) as [DamageType, number][];
             return {
                 factor: more * strength,
                 critical,
@@ -740,6 +741,9 @@ export function createAbilities(
                     }),
                 });
             },
+            copyBuff(from, to, buff) {
+                if (mayAct() && to.health > 0) copyBuff(content, from, to, buff);
+            },
             takeFrom(target, buff) {
                 if (mayAct()) takeBuff(target, buff);
             },
@@ -762,17 +766,6 @@ export function createAbilities(
                 if (distance <= DRAG_GAP) return;
                 const part = (distance - DRAG_GAP) / distance;
                 combat.push(target, { x: x * part, y: y * part }, seconds);
-            },
-            untilDeath(target, seconds) {
-                if (!mayAct()) return never();
-                return new Promise((resume) => {
-                    waiting.push({
-                        ability,
-                        at: ability.now + seconds * TICK_RATE,
-                        target,
-                        resume,
-                    });
-                });
             },
             tie(kind, from, to) {
                 const toEnd = (end: Actor | Vec2): TieEnd => {
@@ -957,8 +950,7 @@ export function createAbilities(
 
         /** Continues every ability whose time has come, one by one. */
         async resume(): Promise<void> {
-            const isDue = ({ at, target }: Waiting) =>
-                at <= world.tick + TINY || (target !== undefined && target.health <= 0);
+            const isDue = ({ at }: Waiting) => at <= world.tick + TINY;
             const due = waiting.filter(isDue);
             waiting = waiting.filter((one) => !isDue(one));
             due.sort((a, b) => a.at - b.at);
@@ -970,13 +962,15 @@ export function createAbilities(
                 await finishTurn();
             }
             // What one sets off may set off more.
-            for (let next = queued.shift(); next; next = queued.shift()) {
+            for (let count = 0; queued.length > 0; count++) {
+                const next = queued.shift()!;
                 const { user, skill, buffs, share, at, from } = next;
-                // Their own luck is for the skills that clients predict.
+                // Their own luck is for the skills that clients predict, which these aren't. Several in one tick
+                // each roll for themselves.
                 const aim = { ...(at ?? user.position) };
                 const { tick } = world;
                 const cast = {
-                    luck: tick,
+                    luck: Math.floor(hashToFloat(tick, count) * 2 ** 31),
                     turn: tick,
                     buffs,
                     ticksLate: 0,

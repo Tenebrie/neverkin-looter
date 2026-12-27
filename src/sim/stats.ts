@@ -338,27 +338,31 @@ function getBareStats(
     return stats;
 }
 
+function hasBuffStats(content: Content, { buffs }: Pick<Actor, 'buffs'>): boolean {
+    for (const name in buffs) if (getBuffDef(content, name).stats) return true;
+    return false;
+}
+
 /** What the class, the items it wears, their affixes that always hold and its buffs add up to. */
 function getSteadyStats(content: Content, actor: Wearer): Stats {
+    const worn = actor.inventory?.worn ?? NOTHING_WORN;
+    const def = getActorDef(content, actor);
+    const bare = getBareStats(content, actor, worn, def);
+    // Buffs are other objects every tick, so nothing is kept by them unless it has to be.
+    if (!hasBuffStats(content, actor)) return bare;
     const byBuffs = cache.get(content) ?? new WeakMap<object, WeakMap<object, ByDef>>();
     cache.set(content, byBuffs);
     const byWorn = byBuffs.get(actor.buffs) ?? new WeakMap<object, ByDef>();
     byBuffs.set(actor.buffs, byWorn);
-    const worn = actor.inventory?.worn ?? NOTHING_WORN;
-    const def = getActorDef(content, actor);
     const byDef = byWorn.get(worn) ?? new Map<ActorDef, Stats>();
     byWorn.set(worn, byDef);
     const known = byDef.get(def);
     if (known) return known;
 
-    const bare = getBareStats(content, actor, worn, def);
-    const adding = Object.entries(actor.buffs).flatMap(([name, { stacks }]) => {
-        const line = getBuffDef(content, name).stats;
-        return line ? [{ line, stacks }] : [];
-    });
-    const sum = adding.length > 0 && copyStats(bare);
-    if (sum) for (const { line, stacks } of adding) addStats(sum, line, stacks);
-    const stats = sum ? (sum as unknown as Stats) : bare;
+    const sum = copyStats(bare);
+    for (const [name, { stacks }] of Object.entries(actor.buffs))
+        addStats(sum, getBuffDef(content, name).stats, stacks);
+    const stats = sum as unknown as Stats;
     byDef.set(def, stats);
     return stats;
 }
@@ -537,28 +541,24 @@ export function getAgainstStats(
 export type DamageAmounts = Readonly<Partial<Record<DamageType, number>>>;
 
 /**
- * What its buffs add to the next hit of its skills that lands: its stats for that hit, which are these
- * and `BuffDef.nextHit`, and damage on top, see `BuffDef.nextHitDamage`. Nothing if no buff does.
- * `spend` takes away the buffs that it counted.
+ * The damage that its buffs add to the next hit of its skills that lands, see `BuffDef.nextHitDamage`.
+ * Nothing if no buff does. `spend` takes away the buffs that it counted.
  */
 export function getNextHit(
     content: Content,
-    actor: Wearer,
-    stats: Stats,
+    actor: Pick<Actor, 'buffs'>,
     spend: (buff: BuffName) => void,
-): { stats: Stats; damage: DamageAmounts } | undefined {
-    const sum = copyStats(stats);
+): DamageAmounts | undefined {
     const damage: Partial<Record<DamageType, number>> = {};
     let isSpent = false;
     for (const [name, { stacks }] of Object.entries(actor.buffs)) {
-        const { nextHit, nextHitDamage } = getBuffDef(content, name);
-        if (!nextHit && !nextHitDamage) continue;
-        addStats(sum, nextHit);
-        addMix(damage, nextHitDamage ?? {}, stacks);
+        const { nextHitDamage } = getBuffDef(content, name);
+        if (!nextHitDamage) continue;
+        addMix(damage, nextHitDamage, stacks);
         spend(name);
         isSpent = true;
     }
-    return isSpent ? { stats: sum as unknown as Stats, damage } : undefined;
+    return isSpent ? damage : undefined;
 }
 
 /** An item that is a weapon. */
@@ -753,12 +753,6 @@ function scalesWith(content: Content, skill: SkillName, powers: readonly SkillPo
 export const usesWeapons = (content: Content, skill: SkillName): boolean =>
     scalesWith(content, skill, ['attack', 'weapon']);
 
-/** How much further its weapon makes a skill reach, see `WeaponDef.reach`. */
-export function getReach(content: Content, actor: Wielder, skill: SkillName, turn = 0): number {
-    if (!scalesWith(content, skill, ['weapon'])) return 1;
-    return getWeaponInTurn(content, actor, skill, turn)?.reach ?? 1;
-}
-
 /** Skills narrower than this go along a line, which isn't an area to grow. In radians, about 20 degrees. */
 const LINE = 0.35;
 
@@ -770,14 +764,13 @@ const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
     stacksOf: (buff: string) => buffs[buff]?.stacks ?? 0,
 });
 
-/** How many times as far as its area a skill reaches right now, by its weapon and by `SkillDef.reachBy`. */
+/** How many times as far as its area a skill reaches right now, also by `SkillDef.reachBy`. */
 export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
     const def = getSkillDef(content, skill);
     const widening = (def.area.arc ?? 0) > LINE ? getWidening(getStats(content, actor)) : 1;
-    const byWeapon = getReach(content, actor, skill, turn) * widening;
-    if (!def.reachBy) return byWeapon;
+    if (!def.reachBy) return widening;
     const values = getSkillValues(content, actor, skill, 0.5, turn);
-    return byWeapon * def.reachBy(values, countStacks(actor));
+    return widening * def.reachBy(values, countStacks(actor));
 }
 
 /** What a skill fires right now, if that is more than one shot, see `SkillDef.fanBy`. */

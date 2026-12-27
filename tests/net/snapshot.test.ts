@@ -3,15 +3,19 @@ import { createReader, createWriter } from '../../src/net/bytes.ts';
 import type { Snapshot, TimedEvent } from '../../src/net/snapshot.ts';
 import { createSnapshotDecoder, createSnapshotEncoder } from '../../src/net/snapshot.ts';
 import { defineAffix } from '../../src/sim/affixes.ts';
+import { ACTOR_FIELDS } from '../../src/sim/actorFields.ts';
 import { giveBuff, takeBuff } from '../../src/sim/buffs.ts';
 import { chase } from '../../src/sim/ai.ts';
+import { EMPTY_COLLECTION } from '../../src/sim/collection.ts';
 import type { Content } from '../../src/sim/content.ts';
 import type { AffixState, Item } from '../../src/sim/items.ts';
 import { removeEntities, spawnEntity } from '../../src/sim/entities.ts';
 import { UNKNOWN_KIND } from '../../src/sim/loot.ts';
 import { createSimulation } from '../../src/sim/simulation.ts';
+import type { Actor } from '../../src/sim/world.ts';
 import { createWorld, spawnActor } from '../../src/sim/world.ts';
 import { strictHost } from '../support/host.ts';
+import { createUsed } from '../support/usedActor.ts';
 
 const body = { radius: 0.5, acceleration: 40, maxHealth: 30 };
 const content: Content = {
@@ -43,7 +47,6 @@ const content: Content = {
     },
     spawner: { kind: 'grunt', interval: 0.02, limit: 150, minDistance: 8 },
     affixes: {
-        // Its tooltip shows the count, and the ids it saw are for the server.
         tally: defineAffix<AffixState & { count: number; seen: number[] }>({
             name: 'of the Tally',
             kind: 'suffix',
@@ -51,7 +54,6 @@ const content: Content = {
             rollsOn: { hands: 'any' },
             tiers: [{ level: 1, min: 1, max: 1 }],
             state: { count: 0, seen: [] },
-            shown: ['count'],
             describe: (value) => `Counts by ${value}`,
         }),
     },
@@ -65,7 +67,7 @@ async function fight(
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-    const encode = createSnapshotEncoder(content, hero.id);
+    const encode = createSnapshotEncoder(hero.id);
     const decode = createSnapshotDecoder();
     let events: TimedEvent[] = [];
     for (let i = 1; i <= seconds * 60; i++) {
@@ -106,7 +108,48 @@ it('bytes read back as written', () => {
     expect(reader.text()).toBe(text);
 });
 
+it('bytes say which of a list are chosen, however long it is', () => {
+    const choices = [[], [0], [6, 7], [31, 32, 33], [0, 13, 14, 200], [...Array(100).keys()]];
+    const writer = createWriter();
+    for (const positions of choices) writer.chosen(positions);
+    const reader = createReader(writer.finish());
+    expect(choices.map(() => reader.chosen())).toEqual(choices);
+});
+
 describe('snapshots', () => {
+    it('tell players all of their own character that they are meant to hear, and nothing else', () => {
+        const world = createWorld();
+        const plain = spawnActor(world, content, 'hero', { x: 0, y: 0 });
+        const { id, kind } = plain;
+        const used: Actor = { ...structuredClone(plain), ...createUsed() };
+        // Also what is only there now and then, and what looks like nothing.
+        const edges: Actor = {
+            ...used,
+            ...{ facing: -2, experience: 0, ridesOn: 0, carriedBy: 0, swings: 0, sinceDodge: 0 },
+            action: { skill: 'swing', elapsed: 0, executed: true, aim: { x: -1, y: -0 }, ally: 0 },
+            drag: { velocity: { x: -3, y: 0 }, ticksLeft: 1, along: true },
+            barrier: { left: 0, since: 0 },
+        };
+        const encode = createSnapshotEncoder(id);
+        const decode = createSnapshotDecoder();
+        const account = {
+            ...{ locker: [], scrap: 3, shelves: {}, clothes: {}, paid: {} },
+            collection: EMPTY_COLLECTION,
+        };
+        const isHeard = (name: string) =>
+            ['numbers', 'apart'].includes(ACTOR_FIELDS[name as keyof Actor].owner);
+        // Each after the other, so that everything comes, changes and goes.
+        for (const actor of [plain, used, edges, plain, used]) {
+            const accounts = { 9: account };
+            const rest = { paused: false, ack: 0, plainEntities: [], drops: [], events: [] };
+            const [own] = decode(
+                encode({ tick: ++world.tick, actors: [actor], accounts, ...rest }),
+            ).actors;
+            const heard = Object.entries(actor).filter(([name]) => isHeard(name));
+            expect(own).toStrictEqual({ ...Object.fromEntries(heard), id, kind });
+        }
+    });
+
     it('keep our own player exact, and others within rounding, without drifting', async () => {
         const worst = { position: 0, facing: 0, health: 0, elapsed: 0 };
         let deaths = 0;
@@ -143,7 +186,7 @@ describe('snapshots', () => {
         // Make sure this covered actors coming and going.
         expect(deaths).toBeGreaterThan(20);
         expect(most).toBeGreaterThan(100);
-    }, 20_000);
+    });
 
     it('stay small with 150 monsters around', async () => {
         const sizes: number[] = [];
@@ -153,12 +196,12 @@ describe('snapshots', () => {
         expect(sizes.length).toBeGreaterThan(100);
         // At 30 snapshots per second, this is 60 kB/s.
         expect(sizes.reduce((sum, size) => sum + size, 0) / sizes.length).toBeLessThan(2000);
-    }, 20_000);
+    });
 
     it('say which way a dodge goes, our own and those of others, also as it bends and ends', () => {
         const world = createWorld();
         const actors = [0, 1].map((x) => spawnActor(world, content, 'hero', { x, y: 0 }));
-        const encode = createSnapshotEncoder(content, actors[0]?.id ?? 0);
+        const encode = createSnapshotEncoder(actors[0]?.id ?? 0);
         const decode = createSnapshotDecoder();
         const [skill = ''] = Object.keys(content.skills);
         for (const heading of [undefined, 0, Math.PI, 3.3, 6.28, undefined]) {
@@ -182,7 +225,7 @@ describe('snapshots', () => {
     it('say which ally our own skill is aimed at', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const [skill = ''] = Object.keys(content.skills);
         for (const ally of [undefined, 0, 7, undefined]) {
@@ -201,7 +244,7 @@ describe('snapshots', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const labels = () => {
             world.tick++;
@@ -232,7 +275,7 @@ describe('snapshots', () => {
     it('carry ties, and only when they change', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const send = () => {
             const { actors, ties } = world;
@@ -256,7 +299,7 @@ describe('snapshots', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const grunt = spawnActor(world, content, 'grunt', { x: 1, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const send = () => {
             world.tick++;
@@ -298,7 +341,7 @@ describe('snapshots', () => {
         const world = createWorld();
         const hero = spawnActor(world, buffed, 'hero', { x: 0, y: 0 });
         const grunt = spawnActor(world, buffed, 'grunt', { x: 1, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const receive = () => {
             const { tick, actors } = world;
@@ -336,7 +379,7 @@ describe('snapshots', () => {
     it('carry entities that are not actors exactly, and only when something about them changes', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const receive = () => {
             const { tick, actors, plainEntities } = world;
@@ -372,7 +415,7 @@ describe('snapshots', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const other = spawnActor(world, content, 'hero', { x: 2, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const receive = () => {
             const { tick, actors, plainEntities, drops } = world;
@@ -435,7 +478,7 @@ describe('snapshots', () => {
         const hero = Object.assign(spawnActor(world, content, 'hero', { x: 0, y: 0 }), who);
         const other = Object.assign(spawnActor(world, content, 'hero', { x: 2, y: 0 }), who);
         const plain = spawnActor(world, content, 'hero', { x: 4, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const receive = () => {
             const { tick, actors } = world;
@@ -466,11 +509,11 @@ describe('snapshots', () => {
         }
     });
 
-    it('carry what items rolled, and what their affixes remember when it changes', () => {
+    it('carry what items rolled, but nothing that their affixes remember', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const other = spawnActor(world, content, 'hero', { x: 2, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const receive = () => {
             const { tick, actors, plainEntities, drops } = world;
@@ -487,11 +530,6 @@ describe('snapshots', () => {
         const counted = (count: number, seen: number[], version: number) => ({
             version,
             affixes: { tally: { count, seen } },
-        });
-        // Only what the affix shows of it.
-        const shown = (count: number, version: number) => ({
-            version,
-            affixes: { tally: { count } },
         });
         const gloves: Item = { id: 50, kind: 'gloves', level: 4, affixes, name: 'Brine Grasp' };
         // Old items have none of it, and stay as they are.
@@ -514,24 +552,17 @@ describe('snapshots', () => {
         const [own, seen] = first.actors;
         expect(own).toEqual(hero);
         expect(first.drops).toEqual([
-            { ...world.drops[0], item: { ...dropped, state: shown(1, 1) } },
+            { ...world.drops[0], item: { id: 53, kind: 'boots', level: 1, affixes } },
         ]);
-        // Others are seen with what they rolled, but not with what it remembers.
         expect(seen?.inventory?.worn.hands).toEqual({ id: 52, kind: 'gloves', level: 2, affixes });
 
-        // Changed in place, it is sent once, and the item stays the same object.
         gloves.state = counted(1, [7], 1);
-        const second = receive();
-        expect(second.actors[0]?.inventory?.worn.hands).toBe(own?.inventory?.worn.hands);
-        expect(second.actors[0]?.inventory?.worn.hands?.state).toEqual(shown(1, 1));
-        Object.assign(gloves, { state: counted(2, [7, 8], 2) });
-        expect(receive().actors[0]?.inventory?.worn.hands?.state).toEqual(shown(2, 2));
-        // What it doesn't show isn't sent when it changes.
-        Object.assign(gloves, { state: counted(2, [7, 8, 9], 3) });
-        expect(receive().actors[0]?.inventory?.worn.hands?.state).toEqual(shown(2, 2));
+        expect(receive().actors[0]?.inventory?.worn.hands).toBe(own?.inventory?.worn.hands);
         // Nor with the rest of the inventory.
         hero.inventory = { ...hero.inventory, bag: [] };
-        expect(receive().actors[0]?.inventory?.worn.hands?.state).toEqual(shown(2, 3));
+        expect(receive().actors[0]?.inventory?.worn.hands).toEqual({
+            ...{ id: 50, kind: 'gloves', level: 4, affixes, name: 'Brine Grasp' },
+        });
         const quiet = encode({
             tick: world.tick,
             paused: false,
@@ -547,7 +578,7 @@ describe('snapshots', () => {
     it('carry an unidentified unique as only its id and shape, and all of it once identified', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         const decode = createSnapshotDecoder();
         const send = () => {
             const { tick, actors, plainEntities, drops } = world;
@@ -591,7 +622,7 @@ describe('snapshots', () => {
         const world = createWorld();
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         for (let i = 0; i < 100; i++) spawnActor(world, content, 'grunt', { x: i / 10, y: 3 });
-        const encode = createSnapshotEncoder(content, hero.id);
+        const encode = createSnapshotEncoder(hero.id);
         for (let i = 0; i < 100; i++)
             spawnEntity(world, { kind: 'stone', position: { x: i, y: 0 } });
         const { actors, plainEntities } = world;
@@ -610,7 +641,7 @@ describe('snapshots', () => {
 });
 
 it('says how fast time passes, and whether it does', () => {
-    const [encode, decode] = [createSnapshotEncoder(content, 1), createSnapshotDecoder()];
+    const [encode, decode] = [createSnapshotEncoder(1), createSnapshotDecoder()];
     const rest = { tick: 1, ack: 0, actors: [], plainEntities: [], drops: [], events: [] };
     expect(decode(encode({ ...rest, paused: false }))).not.toHaveProperty('speed');
     expect(decode(encode({ ...rest, paused: false, speed: 0.02 }))).toMatchObject({ speed: 0.02 });

@@ -1,17 +1,17 @@
 import type { Account } from '../sim/accounts.ts';
 import { EMPTY_COLLECTION } from '../sim/collection.ts';
 import { getTurn } from '../sim/skills.ts';
-import { getShownState } from '../sim/affixes.ts';
-import type { Content } from '../sim/content.ts';
+import type { OwnerHears } from '../sim/actorFields.ts';
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { BagItem, Inventory } from '../sim/inventory.ts';
-import type { Item, ItemState } from '../sim/items.ts';
+import type { Item } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
 import type { Tie } from '../sim/ties.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
+import { fromOwnNumbers, toOwnNumbers } from './ownFields.ts';
 
 /** The speed is sent in steps of a fiftieth. Nothing at all means that the game is paused. */
 const SPEED_STEPS = 50;
@@ -28,8 +28,8 @@ export interface Snapshot {
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
      * is there, and of their barrier only what is left. Their resistances are whole, and
-     * their experience is exact. Of what the
-     * affixes of anyone's items remember, only what they show is there, see `AffixDef.shown`.
+     * their experience is exact. What the affixes of anyone's items remember isn't there, nor what
+     * `ACTOR_FIELDS` keeps from the receiving player.
      */
     actors: Actor[];
     /** See `World.plainEntities`. Exact, because players bump into them. */
@@ -82,11 +82,9 @@ const ENTITIES = 4;
 const OWN_INVENTORY = 8;
 const DROPS = 16;
 const OWN_ABLATION = 32;
-/** What the affixes of what it carries remember, where that changed. */
-const OWN_ITEM_STATES = 64;
-const TIES = 128;
-const OWN_WHO = 256;
-const OWN_ACCOUNT = 512;
+const TIES = 64;
+const OWN_WHO = 128;
+const OWN_ACCOUNT = 256;
 
 /** Who a player is and which skills they chose, apart from their class, as text. Empty for everyone else. */
 function describeWho({ name, body, gender, chosenSkills }: Actor): string {
@@ -101,27 +99,19 @@ function describeWho({ name, body, gender, chosenSkills }: Actor): string {
 type Who = Pick<Actor, 'name' | 'body' | 'gender' | 'chosenSkills'>;
 const readWho = (text: string): Who => (text === '' ? {} : (JSON.parse(text) as Who));
 
-/** What an item rolled, as text, and what it remembers if given. Empty for a plain item. */
-function describeRolls({ level, affixes, name, count }: Item, state?: ItemState): string {
+/** What an item rolled, as text. Empty for a plain item. */
+function describeRolls({ level, affixes, name, count }: Item): string {
     const rolls = {
         ...(level !== undefined && { level }),
         ...(affixes && { affixes }),
         ...(name !== undefined && { name }),
         ...(count !== undefined && { count }),
-        ...(state && { state }),
     };
     return Object.keys(rolls).length > 0 ? JSON.stringify(rolls) : '';
 }
 
 const readRolls = (text: string): Partial<Item> =>
     text === '' ? {} : (JSON.parse(text) as Partial<Item>);
-
-/** What someone carries, in the bag, on the body and in the hand. */
-const getCarried = ({ bag, worn, held }: Inventory): Item[] => [
-    ...bag.map(({ item }) => item),
-    ...new Set(Object.values(worn)),
-    ...(held ? [held] : []),
-];
 
 /** What others wear has rolled, by item id, as text. Worked out once for each set of it. */
 const wornRolls = new WeakMap<object, string>();
@@ -139,28 +129,23 @@ function describeWornRolls(worn: Inventory['worn']): string {
     return text;
 }
 
-/** An item as its carrier hears of it: with only what its affixes show of what they remember. */
-function showItem(content: Content, item: Item): Item {
+/** An item as its carrier hears of it: without what its affixes remember. */
+function showItem(item: Item): Item {
     if (!item.state && !item.extra) return item;
     const heard = { ...item };
     delete heard.state;
     delete heard.extra;
-    const state = getShownState(content, item.state);
-    return state ? { ...heard, state } : heard;
+    return heard;
 }
 
 /** What someone carries, as they hear of it, see `showItem`. */
-const showPlaced = <Placed extends BagItem>(
-    content: Content,
-    placed: readonly Placed[],
-): Placed[] => placed.map((one) => ({ ...one, item: showItem(content, one.item) }));
+const showPlaced = <Placed extends BagItem>(placed: readonly Placed[]): Placed[] =>
+    placed.map((one) => ({ ...one, item: showItem(one.item) }));
 
-const showInventory = (content: Content, { bag, worn, held }: Inventory): Inventory => ({
-    bag: showPlaced(content, bag),
-    worn: Object.fromEntries(
-        Object.entries(worn).map(([slot, item]) => [slot, showItem(content, item)]),
-    ),
-    ...(held && { held: showItem(content, held) }),
+const showInventory = ({ bag, worn, held }: Inventory): Inventory => ({
+    bag: showPlaced(bag),
+    worn: Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, showItem(item)])),
+    ...(held && { held: showItem(held) }),
 });
 
 /** What changed of what a player has in the town: all of it if `id` is another one than before. */
@@ -170,7 +155,6 @@ interface AccountChange extends Partial<Account> {
 
 /** What to tell a player of what they have in the town. Every part is replaced, never changed. */
 function showAccount(
-    content: Content,
     id: number,
     { locker, scrap, shelves, clothes, paid, collection }: Account,
     known: Account | undefined,
@@ -178,7 +162,7 @@ function showAccount(
     const changed = Object.entries(shelves).filter(([name, one]) => one !== known?.shelves[name]);
     return {
         id,
-        ...(locker !== known?.locker && { locker: showPlaced(content, locker) }),
+        ...(locker !== known?.locker && { locker: showPlaced(locker) }),
         ...(scrap !== known?.scrap && { scrap }),
         ...(paid !== known?.paid && { paid }),
         ...(collection !== known?.collection && { collection }),
@@ -186,21 +170,15 @@ function showAccount(
             clothes: Object.fromEntries(
                 Object.entries(clothes).map(([shop, items]) => [
                     shop,
-                    items.map((item) => showItem(content, item)),
+                    items.map((item) => showItem(item)),
                 ]),
             ),
         }),
         ...(changed.length > 0 && {
-            shelves: Object.fromEntries(
-                changed.map(([name, shelf]) => [name, showPlaced(content, shelf)]),
-            ),
+            shelves: Object.fromEntries(changed.map(([name, shelf]) => [name, showPlaced(shelf)])),
         }),
     };
 }
-
-/** What the affixes of an item show of what they remember, as text, to tell when it changes. */
-const describeShown = (content: Content, state: ItemState | undefined): string =>
-    JSON.stringify(getShownState(content, state)?.affixes ?? {});
 
 /** An actor in whole steps. `kind` and `skill` are positions in the list of names. */
 interface Rough {
@@ -277,7 +255,7 @@ const afterTicks = (rough: Rough, ticks: number): Rough =>
  * Encodes snapshots for one player, each as the difference from the one before. That relies on the
  * connection delivering every message in order.
  */
-export function createSnapshotEncoder(content: Content, ownId: number) {
+export function createSnapshotEncoder(ownId: number) {
     const names = new Map<string, number>();
     let known = new Map<number, Rough>();
     let knownExact: number[] = [];
@@ -289,50 +267,9 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
     let knownInventory: Inventory | undefined;
     let knownAblation: Actor['ablation'];
     let knownAccount: { id: number; has: Account } | undefined;
-    /**
-     * The version of what each item that the player carries remembers, as last looked at, and what
-     * it showed then.
-     */
-    let knownStates = new Map<number, { version: number; shown: string }>();
     let lastTick = 0;
 
     const nameOf = (name: string) => names.get(name) ?? 0;
-
-    const toExact = (actor: Actor): number[] => {
-        const { id, kind, position, velocity, facing, health, respawnIn, leftover, action } = actor;
-        return [
-            id,
-            nameOf(kind),
-            position.x,
-            position.y,
-            velocity.x,
-            velocity.y,
-            facing,
-            health,
-            respawnIn,
-            leftover,
-            action ? nameOf(action.skill) + 1 : 0,
-            action?.executed ? 1 : 0,
-            action?.elapsed ?? 0,
-            action?.aim.x ?? 0,
-            action?.aim.y ?? 0,
-            actor.luck,
-            actor.barrier?.left ?? -1,
-            actor.barrier?.since ?? 0,
-            actor.pace?.still ?? -1,
-            actor.pace?.moved ?? 0,
-            actor.sinceDodge ?? -1,
-            actor.experience ?? -1,
-            actor.swings ?? -1,
-            action?.heading ?? -1,
-            actor.inGroup ? 1 : 0,
-            action?.ally ?? -1,
-            actor.pace?.sinceRest ?? 0,
-            actor.ridesOn ?? -1,
-            actor.carriedBy ?? -1,
-            actor.runOut ?? -1,
-        ];
-    };
 
     const toRough = (actor: Actor): Rough => {
         const { kind, position, facing, health, action, buffs, stamina } = actor;
@@ -407,7 +344,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         }
 
         const own = actors.find(({ id }) => id === ownId);
-        const exact = own ? toExact(own) : [];
+        const exact = own ? toOwnNumbers(own, nameOf) : [];
         const changes = exact.flatMap((value, index) =>
             Object.is(value, knownExact[index]) ? [] : [{ value, index }],
         );
@@ -417,22 +354,6 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         const ablation = own?.ablation;
         const accountId = own?.account ?? -1;
         const account = accounts?.[accountId];
-        const carried = inventory ? getCarried(inventory) : [];
-        const look = (state: ItemState | undefined) => ({
-            version: state?.version ?? 0,
-            shown: describeShown(content, state),
-        });
-        if (inventory !== knownInventory)
-            knownStates = new Map(carried.map(({ id, state }) => [id, look(state)]));
-        // Only what it shows is sent, and only if that changed.
-        const changedStates = carried.flatMap(({ id, state }) => {
-            const known = knownStates.get(id);
-            if (!state || state.version === known?.version) return [];
-            const now = look(state);
-            knownStates.set(id, now);
-            if (now.shown === known?.shown) return [];
-            return [{ id, state: getShownState(content, state) ?? { ...state, affixes: {} } }];
-        });
         writer.uint(
             (own ? OWN : 0) |
                 (label !== knownLabel ? OWN_LABEL : 0) |
@@ -440,7 +361,6 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 (inventory !== knownInventory ? OWN_INVENTORY : 0) |
                 (drops !== knownDrops ? DROPS : 0) |
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
-                (changedStates.length > 0 ? OWN_ITEM_STATES : 0) |
                 (ties !== knownTies ? TIES : 0) |
                 (who !== knownWho ? OWN_WHO : 0) |
                 (account !== knownAccount?.has ? OWN_ACCOUNT : 0),
@@ -476,11 +396,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
                 writer.uint(item.id);
                 // One more than the position of its kind's name, or 0 and its shape if unidentified.
                 writer.uint(unidentified ? 0 : nameOf(item.kind) + 1);
-                writer.text(
-                    unidentified
-                        ? unidentified.shape.join('/')
-                        : describeRolls(item, getShownState(content, item.state)),
-                );
+                writer.text(unidentified ? unidentified.shape.join('/') : describeRolls(item));
                 for (const value of [position.x, position.y, from.x, from.y]) writer.float(value);
                 writer.uint(droppedAt);
                 writer.uint(owner === undefined ? 0 : owner + 1);
@@ -493,21 +409,13 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         knownTies = ties;
         // Rarely changes, and only one player hears about it.
         if (inventory !== knownInventory)
-            writer.text(inventory ? JSON.stringify(showInventory(content, inventory)) : '');
+            writer.text(inventory ? JSON.stringify(showInventory(inventory)) : '');
         knownInventory = inventory;
         if (account !== knownAccount?.has) {
             const known = knownAccount?.id === accountId ? knownAccount.has : undefined;
-            const change = account && showAccount(content, accountId, account, known);
+            const change = account && showAccount(accountId, account, known);
             writer.text(change ? JSON.stringify(change) : '');
             knownAccount = account && { id: accountId, has: account };
-        }
-        // Changed in place, rarely, so only those that did.
-        if (changedStates.length > 0) {
-            writer.uint(changedStates.length);
-            for (const { id, state } of changedStates) {
-                writer.uint(id);
-                writer.text(JSON.stringify(state));
-            }
         }
         // Replaced, never changed, and only while something wears it down or it refills.
         if (ablation !== knownAblation) writer.text(ablation ? JSON.stringify(ablation) : '');
@@ -516,7 +424,7 @@ export function createSnapshotEncoder(content: Content, ownId: number) {
         knownLabel = label;
         if (who !== knownWho) writer.text(who);
         knownWho = who;
-        writer.uint(changes.reduce((mask, { index }) => mask | (1 << index), 0));
+        writer.chosen(changes.map(({ index }) => index));
         for (const { value } of changes) writer.float(value);
         const cooling = Object.entries(own?.cooldowns ?? {});
         writer.uint(cooling.length);
@@ -655,45 +563,17 @@ export function createSnapshotDecoder() {
     const nameAt = (index: number) => names[index] ?? '';
 
     const fromExact = (): Actor => {
-        const at = (index: number) => exact[index] ?? 0;
-        const skill = at(10);
-        return {
-            id: at(0),
-            kind: nameAt(at(1)),
-            ...who,
-            position: { x: at(2), y: at(3) },
-            velocity: { x: at(4), y: at(5) },
-            facing: at(6),
-            health: at(7),
-            respawnIn: at(8),
-            leftover: at(9),
-            luck: at(15),
-            cooldowns,
+        const { name, body, gender, chosenSkills } = who;
+        const apart = {
+            ...{ name, body, gender, chosenSkills, cooldowns, inventory, ablation },
             buffs: ownBuffs,
-            ...(label && { label }),
-            ...(inventory && { inventory }),
-            ...(account && { account: account.id }),
-            ...(at(16) >= 0 && { barrier: { left: at(16), since: at(17) } }),
-            ...(at(18) >= 0 && { pace: { still: at(18), moved: at(19), sinceRest: at(26) } }),
-            ...(at(20) >= 0 && { sinceDodge: at(20) }),
-            ...(at(21) >= 0 && { experience: at(21) }),
-            ...(at(22) >= 0 && { swings: at(22) }),
-            ...(at(24) === 1 && { inGroup: true }),
-            ...((exact[27] ?? -1) >= 0 && { ridesOn: at(27) }),
-            ...((exact[28] ?? -1) >= 0 && { carriedBy: at(28) }),
-            ...((exact[29] ?? -1) >= 0 && { runOut: at(29) }),
-            ...(ablation && { ablation }),
-            action:
-                skill > 0
-                    ? {
-                          skill: nameAt(skill - 1),
-                          executed: at(11) === 1,
-                          elapsed: at(12),
-                          aim: { x: at(13), y: at(14) },
-                          ...(at(23) >= 0 && { heading: at(23) }),
-                          ...(at(25) >= 0 && { ally: at(25) }),
-                      }
-                    : null,
+            label: label === '' ? undefined : label,
+            account: account?.id,
+        } satisfies { [Name in OwnerHears<'apart'>]: Actor[Name] | undefined };
+        const there = Object.entries(apart).filter(([, value]) => value !== undefined);
+        return {
+            ...fromOwnNumbers(exact, nameAt),
+            ...(Object.fromEntries(there) as Pick<Actor, OwnerHears<'apart'>>),
         };
     };
 
@@ -810,27 +690,14 @@ export function createSnapshotDecoder() {
             const text = reader.text();
             account = text ? changeAccount(account, JSON.parse(text) as AccountChange) : undefined;
         }
-        if (ownParts & OWN_ITEM_STATES) {
-            const carried = new Map(
-                (inventory ? getCarried(inventory) : []).map((it) => [it.id, it]),
-            );
-            for (let left = reader.uint(); left > 0; left--) {
-                const [itemId, state] = [reader.uint(), JSON.parse(reader.text()) as ItemState];
-                const item = carried.get(itemId);
-                if (item) item.state = state;
-            }
-        }
         if (ownParts & OWN_ABLATION) {
             const text = reader.text();
             ablation = text ? (JSON.parse(text) as Actor['ablation']) : undefined;
         }
         if (ownParts & OWN_LABEL) label = reader.text();
         if (ownParts & OWN_WHO) who = readWho(reader.text());
-        const mask = reader.uint();
         if (!hasOwn) exact = [];
-        for (let index = 0; mask >> index; index++) {
-            if (mask & (1 << index)) exact[index] = reader.float();
-        }
+        for (const index of reader.chosen()) exact[index] = reader.float();
         cooldowns = {};
         for (let left = reader.uint(); left > 0; left--) {
             const skill = nameAt(reader.uint());

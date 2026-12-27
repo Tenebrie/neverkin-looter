@@ -1,7 +1,7 @@
 import type { Actor } from './world.ts';
 
-// What becomes of each part of an actor when something happens to the whole of it. A new part doesn't
-// compile until it is decided here, once for each moment.
+// What becomes of each part of an actor when something happens to the whole of it, and whether its player hears
+// about it. A new part doesn't compile until all of that is decided here.
 
 /**
  * - `kept`: stays as it is.
@@ -24,43 +24,186 @@ export type Moment =
 
 const [kept, fresh, set] = ['kept', 'fresh', 'set'] as const;
 
+/**
+ * How a player hears about this part of their own character, whose every move their client predicts:
+ * - `numbers`: exactly, see `OWN_FIELDS` in `ownFields.ts`.
+ * - `apart`: exactly too, but as something else than numbers, see `snapshot.ts`.
+ *
+ * Or why they don't:
+ * - `derived`: their client works it out for itself.
+ * - `serverOnly`: only the server decides what goes by it.
+ * - `notPlayers`: only others have it.
+ */
+type Hearing = 'numbers' | 'apart' | 'derived' | 'serverOnly' | 'notPlayers';
+
+const [numbers, apart] = ['numbers', 'apart'] as const;
+const [derived, serverOnly, notPlayers] = ['derived', 'serverOnly', 'notPlayers'] as const;
+
 export const ACTOR_FIELDS = {
     // Whoever comes back has the same id, which what they left in the world goes by.
-    id: { death: kept, classChange: kept, leaving: set, restart: fresh, restoring: kept },
-    kind: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
-    name: { death: kept, classChange: kept, leaving: kept, restart: kept, restoring: kept },
+    id: {
+        death: kept,
+        classChange: kept,
+        leaving: set,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    kind: {
+        death: kept,
+        classChange: set,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: numbers,
+    },
+    name: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: apart,
+    },
     // Not every class can have every body, and some kinds have neither to choose.
-    body: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
-    gender: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
-    position: { death: kept, classChange: kept, leaving: set, restart: fresh, restoring: kept },
+    body: {
+        death: kept,
+        classChange: set,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: apart,
+    },
+    gender: {
+        death: kept,
+        classChange: set,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: apart,
+    },
+    position: {
+        death: kept,
+        classChange: kept,
+        leaving: set,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
     // For entities that aren't actors, which have a `facing`.
-    turn: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    velocity: { death: fresh, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    facing: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
-    health: { death: kept, classChange: set, leaving: set, restart: fresh, restoring: set },
-    respawnIn: { death: set, classChange: kept, leaving: fresh, restart: fresh, restoring: fresh },
-    action: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
+    turn: {
+        death: kept,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
+    velocity: {
+        death: fresh,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    facing: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    health: {
+        death: kept,
+        classChange: set,
+        leaving: set,
+        restart: fresh,
+        restoring: set,
+        owner: numbers,
+    },
+    respawnIn: {
+        death: set,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: fresh,
+        owner: numbers,
+    },
+    action: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
     // Leaving is no way to have skills back sooner, or to get rid of a curse.
-    cooldowns: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: kept },
-    buffs: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: kept },
+    cooldowns: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: apart,
+    },
+    buffs: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: apart,
+    },
     composure: {
         death: fresh,
         classChange: fresh,
         leaving: kept,
         restart: fresh,
         restoring: fresh,
+        owner: serverOnly,
     },
-    stamina: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },
-    barrier: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },
-    ablation: { death: fresh, classChange: fresh, leaving: kept, restart: fresh, restoring: fresh },
+    stamina: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: fresh,
+        owner: notPlayers,
+    },
+    barrier: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: fresh,
+        owner: numbers,
+    },
+    ablation: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: fresh,
+        owner: apart,
+    },
     // Hopping on again is quick, and whoever they rode on may be gone.
-    ridesOn: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
+    ridesOn: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
     fromMount: {
         death: fresh,
         classChange: fresh,
         leaving: fresh,
         restart: fresh,
         restoring: kept,
+        owner: derived,
     },
     // Whoever carried them goes on without them.
     carriedBy: {
@@ -69,16 +212,80 @@ export const ACTOR_FIELDS = {
         leaving: fresh,
         restart: fresh,
         restoring: kept,
+        owner: numbers,
     },
-    runOut: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-    drag: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-    leftover: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-    luck: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
-    swings: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
-    asleep: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    summoned: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    unit: { death: kept, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    experience: { death: kept, classChange: kept, leaving: kept, restart: kept, restoring: kept },
+    runOut: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    drag: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    leftover: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    luck: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    swings: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    asleep: {
+        death: kept,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
+    summoned: {
+        death: kept,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
+    unit: {
+        death: kept,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
+    experience: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: numbers,
+    },
     // For trying things out, so it doesn't outlast the server.
     invulnerable: {
         death: kept,
@@ -86,21 +293,65 @@ export const ACTOR_FIELDS = {
         leaving: kept,
         restart: fresh,
         restoring: kept,
+        owner: serverOnly,
     },
-    label: { death: kept, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-    pace: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
+    label: {
+        death: kept,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: apart,
+    },
+    pace: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
     sinceDodge: {
         death: fresh,
         classChange: fresh,
         leaving: fresh,
         restart: fresh,
         restoring: kept,
+        owner: numbers,
     },
-    inGroup: { death: fresh, classChange: kept, leaving: fresh, restart: fresh, restoring: kept },
-    impact: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-    spin: { death: fresh, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
+    inGroup: {
+        death: fresh,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: numbers,
+    },
+    impact: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: derived,
+    },
+    spin: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: serverOnly,
+    },
     // What the new body can't wear goes in the bag.
-    inventory: { death: kept, classChange: set, leaving: kept, restart: kept, restoring: kept },
+    inventory: {
+        death: kept,
+        classChange: set,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: apart,
+    },
     // Another class has other skills.
     chosenSkills: {
         death: kept,
@@ -108,16 +359,36 @@ export const ACTOR_FIELDS = {
         leaving: kept,
         restart: kept,
         restoring: kept,
+        owner: apart,
     },
     // Which one it is means something only in the world it is in.
-    account: { death: kept, classChange: kept, leaving: kept, restart: fresh, restoring: kept },
-    memory: { death: kept, classChange: fresh, leaving: fresh, restart: fresh, restoring: kept },
-} as const satisfies Record<keyof Actor, Record<Moment, Fate>>;
+    account: {
+        death: kept,
+        classChange: kept,
+        leaving: kept,
+        restart: fresh,
+        restoring: kept,
+        owner: apart,
+    },
+    memory: {
+        death: kept,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
+} as const satisfies Record<keyof Actor, Record<Moment, Fate> & { owner: Hearing }>;
 
 type Fields = typeof ACTOR_FIELDS;
 type Field = keyof Fields;
 type FieldsWith<When extends Moment, Its extends Fate> = {
     [Name in Field]: Fields[Name][When] extends Its ? Name : never;
+}[Field];
+
+/** The parts that a player hears about in this way. */
+export type OwnerHears<How extends Hearing> = {
+    [Name in Field]: Fields[Name]['owner'] extends How ? Name : never;
 }[Field];
 
 /** What of an actor outlasts a moment. */

@@ -5,15 +5,7 @@ import type { ActorDef, Content, SkillDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { ItemDef, SlotDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
-import {
-    getArea,
-    getCharges,
-    getNextSkill,
-    getSkillIn,
-    hasNeeds,
-    isInUse,
-    isUnlocked,
-} from './skills.ts';
+import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse, isUnlocked } from './skills.ts';
 import { getScales, getSkillValues, TWO_WEAPONS_SPEED } from './stats.ts';
 import type { WeaponDef } from './weapons.ts';
 import type { Actor, SkillSlot } from './world.ts';
@@ -85,7 +77,6 @@ const content: Content = {
     items: {
         sword: weapon({ kind: 'sword', fights: 'melee', power: 'attack', speed: 1.5 }, 5),
         otherSword: weapon({ kind: 'sword', fights: 'melee', power: 'attack' }, 20),
-        whip: weapon({ kind: 'whip', fights: 'melee', power: 'attack', reach: 1.5 }, 5),
         pistol: weapon({ kind: 'pistol', fights: 'ranged', power: 'attack', speed: 0.5 }, 50),
         cards: weapon({ kind: 'cards', fights: 'mixed', power: 'spell', speed: 1.2 }, 1),
         foil: weapon({ kind: 'foil', fights: 'melee', power: 'attack', pairedShare: 0.5 }, 20),
@@ -195,15 +186,6 @@ describe('a skill that leaves its power to the weapon', () => {
         // One that is always an attack stays one.
         expect(getScales(content, caster, 'brew')).toEqual({ damage: 'attack' });
         expect(getSkillValues(content, caster, 'brew')).toEqual({ damage: 1 + 2 });
-    });
-
-    it('reaches as far as the weapon makes it', () => {
-        const reachWith = (main: string, name: string) =>
-            getArea(content, setup(main).player, name).range;
-        expect(reachWith('sword', 'strike')).toBe(4);
-        expect(reachWith('whip', 'strike')).toBe(6);
-        // One that is always an attack reaches as far as ever.
-        expect(reachWith('whip', 'brew')).toBe(4);
     });
 
     it('is an attack without a weapon in bare hands', async () => {

@@ -68,7 +68,7 @@ const content: Content = {
 
 /** Our own actor as a client gets to know it. */
 function receive(actor: Actor, tick: number): Actor {
-    const encode = createSnapshotEncoder(content, actor.id);
+    const encode = createSnapshotEncoder(actor.id);
     const snapshot = { tick, paused: false, ack: 0, actors: [actor], drops: [] };
     const bytes = encode({ ...snapshot, plainEntities: [], events: [] });
     const [received] = createSnapshotDecoder()(bytes).actors;
@@ -151,7 +151,7 @@ it('tells other players whose turn it is, before a strike and after it', () => {
     const world = createWorld(1);
     const actor = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const own = spawnActor(world, content, 'hero', { x: 5, y: 0 });
-    const [encode, decode] = [createSnapshotEncoder(content, own.id), createSnapshotDecoder()];
+    const [encode, decode] = [createSnapshotEncoder(own.id), createSnapshotDecoder()];
     let tick = 0;
     for (const swings of [0, 1, 2, 3, 4])
         for (const executed of [false, true]) {

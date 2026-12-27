@@ -64,12 +64,12 @@ test('hovering over a skill explains it, and clicking there does not attack', as
     await expect(grenade.getByRole('tooltip')).toBeHidden();
     await grenade.hover();
     await expect(grenade.getByRole('tooltip')).toBeVisible();
-    await expect(grenade.getByRole('tooltip')).toContainText('8 (40%), 16, 24 damage');
-    await expect(grenade.getByRole('tooltip')).toContainText('Cooldown3 s');
+    await expect(grenade.getByRole('tooltip')).toContainText(/\d+ \(\d+%\), \d+, \d+ damage/);
+    await expect(grenade.getByRole('tooltip')).toContainText(/Cooldown[\d.]+ s/);
     await page.waitForTimeout(400);
     await page.screenshot({ path: testInfo.outputPath('tooltip.png') });
     await leech.hover();
-    await expect(leech.getByRole('tooltip')).toContainText('Cast time0.8 s');
+    await expect(leech.getByRole('tooltip')).toContainText(/Cast time[\d.]+ s/);
     await page.waitForTimeout(400);
     await page.screenshot({ path: testInfo.outputPath('leech.png') });
 

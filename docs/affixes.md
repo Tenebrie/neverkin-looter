@@ -1,7 +1,7 @@
 # Affixes: a first catalogue
 
 A proposal by the lead developer (2026-12-21), which the user asked for without constraints beyond
-`itemDesign.md` and `statDraft.md`: "toss ideas that are going to get pruned later". So this has more
+`itemDesign.md` and `stats.md`: "toss ideas that are going to get pruned later". So this has more
 than the game needs, on purpose. What survives play gets numbers that a script checks; the rest goes.
 
 Numbers are for levels 1–10, next to a level-1 character as of that day: Briar had attack damage 8,
@@ -30,7 +30,7 @@ Plain stats are families of their own since 2026-12-25, see below. The first cat
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type                                               | weapon, off hand, gloves                                   |
 | Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +20–30% buildup of that status, up to 61–75% from item level 41 | weapon of that type, gloves, hat, belt                     |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more (shelved)                                                   | weapon, gloves, hat                                        |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more. All three are shelved                                      | weapon, gloves, hat                                        |
 | Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 25% spell power force around you                  | supporting ones: weapon, off hand, chest, legs, back, belt |
 | Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                                              | chest, legs, back, belt, feet, hooves                      |
 | Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                                  | hat, chest, legs, back, feet, hooves                       |
@@ -269,7 +269,7 @@ Kept here because the user asked for fun, not because they are ready:
 - **Conditional stats:** a stat line that applies while a condition holds (standing still, full
   barrier, below half health). One mechanism for most of State and Rhythm.
 - **Counters on items** for patina, saved with the item.
-- **Alignment** with damage types, from `statDraft.md`.
+- **Alignment** with damage types, from `stats.md`.
 - Everything else is an item reaction, like the curios.
 
 ## The first set to build
@@ -287,7 +287,7 @@ Shock's halves and the rest come with the systems they need.
 Built (2026-12-22), with the numbers above at level 1, where flat ones also have weaker tiers, see `itemDesign.md`: the six of Alignment, Buildup
 and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
-makes that much of the damage its type, see `statDraft.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
+makes that much of the damage its type, see `stats.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
 hits tear open, by kinetic's), the daze's stagger, heat, chill, static (before Shock's rate) and
 toxin. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
@@ -302,4 +302,4 @@ again, as an extra hit that the enemy's defences don't take from a second time. 
 gives its 25% to every hit that skills used after the dodge land within 1.5 s of it, and nothing
 else. Of the Lifeline throws its barrier once for each time that a friend falls to low health.
 
-Shelved (2026-12-24): Exploiting, and of the Free Hand.
+Shelved: the whole Opportunist family, and of the Free Hand.

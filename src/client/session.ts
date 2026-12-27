@@ -19,7 +19,7 @@ import { getRiftBase } from '../sim/rift.ts';
 import { setAccount } from '../sim/accounts.ts';
 import { planItemAction } from '../sim/loot.ts';
 import type { OnExecute } from '../sim/skills.ts';
-import { getFormName } from '../sim/forms.ts';
+import { changeItems } from '../sim/itemChange.ts';
 import { findCarrier, followCarrier } from '../sim/carrying.ts';
 import { findMount, followMount } from '../sim/riding.ts';
 import { isEvading } from '../sim/skills.ts';
@@ -250,9 +250,7 @@ export function createSession(
         // As on the server, after moving.
         const plan = input.item && planItemAction(content, world, actor, input.item);
         if (!plan) return;
-        const form = getFormName(content, actor);
-        actor.inventory = plan.inventory;
-        if (getFormName(content, actor) !== form) actor.action = null;
+        changeItems(content, actor, () => (actor.inventory = plan.inventory));
         if (plan.account) setAccount(world, actor, plan.account);
         const { pickedUp } = plan;
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);

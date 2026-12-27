@@ -142,7 +142,7 @@ export const getTurn = (
     action: Pick<Action, 'executed'> | null = current,
 ): number => Math.max(0, swings - (action?.executed ? 1 : 0));
 
-/** The area of a skill as far as its user's weapon makes it reach. */
+/** The area of a skill as far as it reaches right now, see `getReachNow`. */
 export function getArea(content: Content, actor: Actor, skill: SkillName): SkillArea {
     const { area } = getSkillDef(content, skill);
     return { ...area, range: area.range * getReachNow(content, actor, skill, getTurn(actor)) };

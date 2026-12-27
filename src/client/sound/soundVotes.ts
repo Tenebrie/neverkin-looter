@@ -65,5 +65,3 @@ export function createSoundVotes(
         },
     };
 }
-
-export type SoundVotes = ReturnType<typeof createSoundVotes>;

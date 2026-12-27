@@ -22,7 +22,7 @@ pieces exist.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
   both. Uniques and curios for the feet fit both. Hoof pieces take 2×2 cells in the bag, as shoes
   do.
-- **From level 6:** hat and belt too. **Later:** more outfits with more striking looks towards level 50
+- **Hats and belts** came with the second outfits, from level 6. Before that, a few single ones drop. **Later:** more outfits with more striking looks towards level 50
   and beyond.
 
 ## Numbers
@@ -42,9 +42,7 @@ two pairs, so she gets twice as much: that is part of the point of having four l
 on them always include move speed, and a player may give up some of it for another stat of
 equal worth, such as 10% speed, or 5% with some damage.
 
-**Attack damage 8 is worth as much as spell power 4** (measured on 2026-12-26). Weapons for attacks bring damage of their own
-and no spell power, so each point of spell power is a larger part of what someone has. Compare them in the number workshop
-rather than by their numbers.
+**One attack damage is worth two spell power,** as the user's sheet in `balance.md` says. What each comes to in play is in the number workshop.
 
 **From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
 as in `defineHigherBase.ts`. Its hat gives another 20% of the whole outfit, and its belt 15%, on top. The first outfits and
@@ -59,7 +57,7 @@ drawn, so that the pieces look like one outfit.
 ### Bartender's
 
 Smart, and able to handle trouble at closing time. **Armor and attack damage.** Whole outfit:
-armor 10, attack damage 8.
+armor 10, attack damage 6.
 
 Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
 mended.
@@ -141,7 +139,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 ### Gala
 
 What was left of the last great parties of the 2070s, worn by people who never stopped going.
-**Barrier, and spell power.** Whole outfit: barrier 30, spell power 4.
+**Barrier, and spell power.** Whole outfit: barrier 30, spell power 12.
 
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.

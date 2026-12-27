@@ -40,7 +40,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **WebSockets first, behind a `Connection` interface.** Automated tests run with simulated lag;
   `?lag=100` adds it when playing. WebRTC and Electron come later.
 - **Snapshots are binary and contain only what changed.** The receiving player is exact, because
-  prediction depends on it. Everyone else is rounded to 1/256 of a unit. This relies on messages
+  prediction depends on it: `ACTOR_FIELDS` says of every field whether its player hears about it, or why not, and
+  both ends go by one table, `ownFields.ts`. Everyone else is rounded to 1/256 of a unit. This relies on messages
   arriving in order, so an unreliable connection would need snapshots against a confirmed one.
 - **WASD movement, mouse aim.** Keys go by physical position. Input carries the aimed ground
   point, not just an angle, so skills can target the ground. Pressing a mouse button of the skill bar
@@ -201,6 +202,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   words and a duration of their own, and are keywords by that alone. What a skill needs to know about
   one is declared on the buff, such as `holds`, so Hind Kick kicks enemies loose from whatever holds
   them. Being knocked back happens at once, so it is a push, explained in the glossary.
+- **Buffs are passed on with `ctx.copyBuff`,** never by giving as many stacks, as harm, healing and who gave it
+  live in the buff itself. Whoever gets it has it as bad as the other, and no worse.
 - **Skills combine through conditions, not through each other.** A buff with `condition` counts for
   whatever goes by them, such as The Devil. What a buff sets off when it ends
   is `burstsInto` on the buff, so anything can give Judged. The giver's client can't foresee such a
@@ -426,7 +429,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   itself is made when the skill attacks, from what client and server agree on. Three things add to
   a hit there: `AffixDef.afterDodge`, for every hit that skills used after a dodge land within
   its seconds; `AffixDef.against`, for a target as it is then, such as one with a status; and
-  `BuffDef.nextHit` and `nextHitDamage`, stats and flat damage, which the first hit uses up. The dodge's time is the user's turns until the
+  `BuffDef.nextHitDamage`, flat damage, which the first hit uses up. The dodge's time is the user's turns until the
   skill started, then the skill's own time, so the client's prediction of its own skills agrees with
   the server. Skills set off by buffs, items and strikes neither get these nor use them up.
 - **A status is what a damage type leaves:** its `ailment`, and the buffs in its `statuses`, such as
@@ -451,11 +454,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   changes in place, with a version that grows with every change. The affix declares it with
   defaults, and its reactions read and write it as they like, the same object also for reactions
   that a reaction sets off: the engine keeps it, saves it with the world, and stats that read it are
-  worked out again when the version changes. Whoever carries the item hears only the fields that
-  the affix lists in `shown`, which its stats, conditions and tooltip read, when they change. State
+  worked out again when the version changes. Only the server knows it, as clients show none of it. State
   marked `transient` is forgotten when the item comes off, when what the affix needs is gone, on death, and
   when a world is loaded, see `lostAffixes.ts`. Others hear
-  what someone wears has rolled, but not what it remembers.
+  what someone wears has rolled.
 - **Words such as low health, stationary and recently have one meaning,** `Content.words`, which stats of the
   wearer may stretch (`lowHealthMargin`, `recentlyLonger` and so on). Affixes ask for `isOnLowHealth`
   or `isStationary` and never compare numbers themselves, so whatever stretches a word works for all of them.

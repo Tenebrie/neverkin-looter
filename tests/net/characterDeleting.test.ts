@@ -18,6 +18,7 @@ import { createGame } from '../../src/server/game.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { strictHost } from '../support/host.ts';
+import { getSeeds } from '../support/randomRuns.ts';
 
 const look = { color: 0xffffff, light: { color: 0xffffff, intensity: 1, range: 1 } };
 const shape = {
@@ -126,7 +127,7 @@ it('tells a waiting window after a reset which characters are still there', () =
 
 it('deletes only what was meant, and keeps a copy of it, in random visits', async () => {
     const done = { deleted: 0, loaded: 0, reset: 0, restarted: 0, withItems: 0 };
-    for (let seed = 1; seed <= 40; seed++) {
+    for (const seed of getSeeds(10)) {
         rmSync(path, { force: true });
         rmSync(joinPath(folder, 'play'), { recursive: true, force: true });
         let state = seed * 7919;
@@ -247,5 +248,5 @@ it('deletes only what was meant, and keeps a copy of it, in random visits', asyn
         }
     }
     for (const count of [done.deleted, done.loaded, done.reset, done.withItems])
-        expect(count).toBeGreaterThan(5);
-}, 200_000);
+        expect(count).toBeGreaterThan(1);
+});

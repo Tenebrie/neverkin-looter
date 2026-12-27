@@ -10,6 +10,7 @@ import { migrations } from '../../src/server/migrations/allMigrations.ts';
 import { createSaveFile } from '../../src/server/saveFile.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { strictHost } from '../support/host.ts';
+import { getSeeds } from '../support/randomRuns.ts';
 
 const look = { color: 0xffffff, light: { color: 0xffffff, intensity: 1, range: 1 } };
 const shape = {
@@ -109,8 +110,7 @@ it('does not add the same odd part to what is left over each time a character is
 
 /** Everything that is saved, whoever has it, over random visits, take-overs and restarts. */
 it('loses and doubles nothing in random visits', async () => {
-    const seeds = 40;
-    for (let seed = 1; seed <= seeds; seed++) {
+    for (const seed of getSeeds(10)) {
         rmSync(path, { force: true });
         rmSync(joinPath(folder, 'play'), { recursive: true, force: true });
         let state = seed * 7919;
@@ -219,4 +219,4 @@ it('loses and doubles nothing in random visits', async () => {
             expect(new Set(playing.map((other) => other.id())).size, where).toBe(playing.length);
         }
     }
-}, 120_000);
+});

@@ -91,6 +91,37 @@ const fileNames = {
 const isEditor = process.argv.some((argument) => argument.includes('eslintServer'));
 const needsFreshTypes = ['argument', 'assignment', 'call', 'member-access', 'return'];
 
+/** What scripts use without importing it: of Node, and of the browser for what they run in a page. */
+const SCRIPT_GLOBALS = [
+    ...['process', 'console', 'Buffer', 'URL', 'URLSearchParams', 'fetch', 'performance'],
+    ...[
+        'setTimeout',
+        'clearTimeout',
+        'setInterval',
+        'clearInterval',
+        'setImmediate',
+        'structuredClone',
+    ],
+    ...[
+        'AbortController',
+        'AbortSignal',
+        'TextEncoder',
+        'TextDecoder',
+        'WebSocket',
+        'Blob',
+        'FormData',
+    ],
+    ...['window', 'document', 'location', 'history', 'localStorage', 'navigator', 'Image'],
+    ...[
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'getComputedStyle',
+        'HTMLElement',
+        'Event',
+    ],
+    ...['ImageData', 'queueMicrotask', 'innerWidth', 'innerHeight'],
+];
+
 export default defineConfig(
     globalIgnores(['logs', 'dist', 'test-results', 'playwright-report', '.venv', 'models']),
     {
@@ -98,6 +129,20 @@ export default defineConfig(
         extends: [tseslint.configs.recommendedTypeChecked],
         languageOptions: {
             parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+        },
+    },
+    {
+        // Nothing checks their types, so at least their names.
+        files: ['**/*.mjs'],
+        languageOptions: {
+            globals: Object.fromEntries(SCRIPT_GLOBALS.map((name) => [name, 'readonly'])),
+        },
+        rules: {
+            'no-undef': 'error',
+            'no-unused-vars': [
+                'error',
+                { ignoreRestSiblings: true, varsIgnorePattern: '^_', argsIgnorePattern: '^_' },
+            ],
         },
     },
     {

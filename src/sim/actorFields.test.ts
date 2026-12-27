@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { createUsed } from '../../tests/support/usedActor.ts';
 import { ACTOR_FIELDS } from './actorFields.ts';
 import type { Content } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -24,48 +25,6 @@ const content: Content = {
     },
     buffs: { curse: { seconds: 9 } },
 };
-
-/** Something in every part, none of which is how anyone starts. A new part doesn't compile here. */
-const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> => ({
-    position: { x: 3, y: 4 },
-    turn: 1,
-    name: 'Wren',
-    body: 'tall',
-    gender: 'nonbinary',
-    velocity: { x: 1, y: 2 },
-    facing: 1,
-    respawnIn: 5,
-    action: { skill: 'jab', elapsed: 1, executed: false, aim: { x: 1, y: 0 } },
-    cooldowns: { jab: 5 },
-    buffs: { curse: { stacks: 1, ticksLeft: 9, source: 1 } },
-    stamina: 2,
-    barrier: { left: 3, since: 1 },
-    ablation: { cold: { lost: 5, since: 1 } },
-    runOut: 12,
-    drag: { velocity: { x: 1, y: 0 }, ticksLeft: 4 },
-    ridesOn: 7,
-    carriedBy: 6,
-    fromMount: { armor: 2 },
-    leftover: 0.5,
-    luck: 77,
-    swings: 3,
-    asleep: true,
-    summoned: true,
-    unit: { id: 8, size: 2 },
-    experience: 12,
-    invulnerable: true,
-    label: 'Someone',
-    pace: { still: 1, moved: 2, sinceRest: 3 },
-    inGroup: true,
-    sinceDodge: 3,
-    impact: { luck: 77, share: 1 },
-    spin: 2,
-    inventory: { bag: [], worn: {} },
-    chosenSkills: { 0: 'jab' },
-    account: 9,
-    memory: { seen: true },
-    composure: { shaken: { by: 1, gained: 0, ticksLeft: 5 } },
-});
 
 const setup = () => {
     const world = createWorld(1);

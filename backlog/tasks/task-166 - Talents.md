@@ -1,10 +1,10 @@
 ---
 id: TASK-166
 title: 'Talents'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T17:01:00Z'
-updated_date: '2026-12-27T17:01:00Z'
+updated_date: '2026-12-27T21:32:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,11 +14,16 @@ ordinal: 58166
 workflow_history:
   - at: '2026-12-27T17:01:00Z'
     status: To Do
+  - at: '2026-12-27T21:32:00Z'
+    status: In Progress
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
+A proposal by the lead developer is in `docs/talents.md`, for the user to judge. Decided by the user (2026-12-27): two trees, one for the class and one for
+the ancestry, and perhaps a painting as the background of the menu.
+
 The user's sketches so far, which are ideas and not balanced. Everyone gets talents. Bodies may have some of their own.
 
 **Simplicity** (2026-12-27): Chest affixes are 100% stronger → the same for Helmet, Legs and Boots → Weapon affixes are 50% stronger →

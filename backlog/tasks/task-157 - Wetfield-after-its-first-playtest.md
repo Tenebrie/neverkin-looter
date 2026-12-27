@@ -4,9 +4,9 @@ title: 'Wetfield after its first playtest'
 status: Acceptance
 assignee: []
 created_date: '2026-12-27T04:37:00Z'
-updated_date: '2026-12-27T05:48:00Z'
+updated_date: '2026-12-27T22:31:00Z'
 labels: []
-milestone: m-1
+milestone: m-3
 dependencies: []
 priority: high
 type: feature

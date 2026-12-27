@@ -4,11 +4,11 @@ title: Weapon and class rework
 status: In Progress
 assignee: []
 created_date: '2026-12-23T01:53:58Z'
-updated_date: '2026-12-24T05:21:00Z'
+updated_date: '2026-12-27T22:31:00Z'
 field_updated_at:
   content: '2026-12-23T12:10:03.158Z'
 labels: []
-milestone: m-1
+milestone: m-2
 dependencies:
   - TASK-62
   - TASK-69

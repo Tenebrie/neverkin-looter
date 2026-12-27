@@ -4,13 +4,13 @@ title: The people of Slackwater Row, and what they do
 status: To Do
 assignee: []
 created_date: '2026-12-22T15:31:52Z'
-updated_date: '2026-12-23T12:06:55Z'
+updated_date: '2026-12-27T22:31:00Z'
 field_updated_at:
   content: '2026-12-23T12:06:55.611Z'
 labels:
   - world
   - content
-milestone: m-1
+milestone: m-2
 dependencies: []
 priority: medium
 ordinal: 22040

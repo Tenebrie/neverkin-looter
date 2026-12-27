@@ -16,7 +16,7 @@ function arena(kind: 'sentinel' | 'hexdealer', spots: readonly (readonly [number
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, kind, { x: 0, y: 0 });
-    hero.experience = getExperienceAt(content.levels, 3);
+    hero.experience = getExperienceAt(content.levels, 5);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, 'grunt', { x, y });
         enemy.health = 1e5;

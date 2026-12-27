@@ -5,8 +5,16 @@
 // Each run adds a line to logs/checks.jsonl: how long each step, unit test file and game test file
 // took. A time much slower than usual gets a warning, which never fails the run.
 // `npm run check:times` sums the history up.
-import { execSync, spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, execSync, spawn } from 'node:child_process';
+import {
+    appendFileSync,
+    copyFileSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -56,6 +64,19 @@ const git = (command) => {
 const commit = git('rev-parse --short HEAD');
 const status = git('status --porcelain');
 const dirty = status === null ? null : status !== '';
+/** What git would call all files as they are now, worked out beside its own index. */
+const readTree = () => {
+    const index = join(reports, 'index');
+    try {
+        copyFileSync(git('rev-parse --path-format=absolute --git-path index'), index);
+        const options = { cwd: root, env: { ...process.env, GIT_INDEX_FILE: index } };
+        execFileSync('git', ['add', '--all'], { ...options, stdio: 'ignore' });
+        return execFileSync('git', ['write-tree'], { ...options, encoding: 'utf8' }).trim();
+    } catch {
+        return null;
+    }
+};
+const tree = readTree();
 const startedAt = new Date();
 
 const run = (name) =>
@@ -97,6 +118,7 @@ const thisRun = {
     at: startedAt.toISOString(),
     commit,
     dirty,
+    tree,
     ok: failures.length === 0,
     seconds: round((Date.now() - startedAt.getTime()) / 1000),
     steps: rounded(Object.fromEntries(results.map(({ name, seconds }) => [name, seconds]))),

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 import type { Content } from '../sim/api.ts';
 import { findNames } from '../../tests/support/findNames.ts';
 import { content as game } from './gameContent.ts';
@@ -63,24 +63,23 @@ it('would notice a wrong name wherever one can be written', () => {
     expect(found.sort()).toEqual(MISSPELT.map(([, , wrong]) => wrong).sort());
 });
 
-describe.each(Object.entries(skills))('the skill %s', (name, { carries }) => {
-    it('only returns to where a buff remembers', () => {
-        if (carries?.by === 'return')
-            expect(buffs[carries.to]).toMatchObject({ remembersPlace: true });
-    });
-
-    it('is a variation of one skill at most, with which it shares its cooldown', () => {
-        const listing = Object.values(skills).filter(({ variations }) =>
-            variations?.includes(name),
-        );
-        expect(listing.length).toBeLessThanOrEqual(1);
-    });
+it('has skills that only return to where a buff remembers', () => {
+    const places = Object.values(skills).flatMap(({ carries }) =>
+        carries?.by === 'return' ? [carries.to] : [],
+    );
+    expect(places).not.toEqual([]);
+    expect(places.filter((buff) => !buffs[buff]?.remembersPlace)).toEqual([]);
 });
 
-it.each(Object.entries(buffs))(
-    'the buff %s bursts into what can go on without its user',
-    (_, def) => {
-        for (const last of [def.burstsInto, def.castsOnDeath])
-            if (last !== undefined) expect(skills[last]).toMatchObject({ outlivesUser: true });
-    },
-);
+it('has skills that are a variation of one other at most, with which they share its cooldown', () => {
+    const listed = Object.values(skills).flatMap(({ variations = [] }) => variations);
+    expect(listed.filter((name, index) => listed.indexOf(name) !== index)).toEqual([]);
+});
+
+it('has buffs that burst only into what can go on without its user', () => {
+    const last = Object.values(buffs).flatMap(({ burstsInto, castsOnDeath }) =>
+        [burstsInto, castsOnDeath].filter((name) => name !== undefined),
+    );
+    expect(last).not.toEqual([]);
+    expect(last.filter((name) => !skills[name]?.outlivesUser)).toEqual([]);
+});

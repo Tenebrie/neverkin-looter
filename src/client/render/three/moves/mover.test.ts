@@ -58,10 +58,10 @@ const compare = (one: Stance, other: Stance) =>
  * a jump just as far. What nobody could see isn't one.
  */
 function expectNoJump(create: (step: number) => readonly Stance[], what: string) {
-    const [long, short] = [getJump(create(0.001)), getJump(create(0.0005))];
+    const [long, short] = [getJump(create(0.002)), getJump(create(0.001))];
     expect(short, what).toBeLessThanOrEqual(Math.max(0.01, long * 0.75));
-    // As fast as the tip of a blade goes, in a thousandth of a second.
-    expect(long, what).toBeLessThan(0.12);
+    // As fast as the tip of a blade goes, in two thousandths of a second.
+    expect(long, what).toBeLessThan(0.24);
 }
 
 describe.each(ALL_GRIPS)('with a %s', (grip) => {

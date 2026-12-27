@@ -122,13 +122,21 @@ describe.each(Object.keys(skills))('%s', (skill) => {
     });
 });
 
-/** How often a skill itself hits and heals, without the lash that comes before it. */
+/** The lash that comes before every skill, alone. It is always the same. */
+const lashes = new Map<boolean, ReturnType<typeof use>>();
+const useLash = (types: Parameters<typeof use>[1], atAlly: boolean) => {
+    const lash = lashes.get(atAlly) ?? use('recall', types, atAlly);
+    lashes.set(atAlly, lash);
+    return lash;
+};
+
+/** How often a skill itself hits and heals, without that lash. */
 async function countOwn(skill: string) {
     const types = { cold: 0.5, life: 0.5 };
     const counts = { hits: 0, heals: 0 };
     for (const atAlly of [true, false]) {
         const all = await use(skill, types, atAlly);
-        const lash = await use('recall', types, atAlly);
+        const lash = await useLash(types, atAlly);
         counts.hits += all.hits - lash.hits;
         counts.heals += all.heals - lash.heals;
         expect(all.wasUsed, `${skill} was used`).toBe(true);

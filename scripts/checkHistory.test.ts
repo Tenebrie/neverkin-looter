@@ -198,4 +198,15 @@ describe('listFlaky', () => {
         ];
         expect(listFlaky(history)).toEqual(['failed by chance 1x: tests/game/coop.spec.ts: walks']);
     });
+
+    it('knows runs of the same files by their tree, committed or not', () => {
+        const failed = { ok: false, dirty: true, failed: ['lint'] };
+        const same = [makeRun({ ...failed, tree: 'aaa' }), makeRun({ dirty: true, tree: 'aaa' })];
+        expect(listFlaky(same)).toEqual(['failed by chance 1x: lint']);
+        const changed = [
+            makeRun({ ...failed, tree: 'aaa' }),
+            makeRun({ dirty: true, tree: 'bbb' }),
+        ];
+        expect(listFlaky(changed)).toEqual([]);
+    });
 });

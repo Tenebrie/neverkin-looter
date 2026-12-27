@@ -15,7 +15,7 @@ export const createLeap =
     (effect, { seed }) => {
         const { theme } = effect;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const leaf = () => rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(0.6, 1.3));
+        const leaf = () => rgb(Math.random() < 0.3 ? theme.hot : theme.main, between(0.55, 1));
         const pushOff = { position: { ...effect.position }, facing: effect.facing + Math.PI };
         stage.burst('smoke', 12, pushOff, {
             speed: [1, 5],
@@ -27,16 +27,16 @@ export const createLeap =
             height: 0.15,
             drag: 4,
         });
-        stage.burst('shards', 26, pushOff, {
+        stage.burst('leaves', 40, pushOff, {
             speed: [2, 8],
             up: [2, 7],
             color: leaf,
-            life: [0.5, 1],
-            size: [0.06, 0.15],
+            life: [0.5, 1.1],
+            size: [0.05, 0.12],
             spread: 2.4,
             height: 0.3,
-            drag: 2.5,
-            gravity: 8,
+            drag: 2.8,
+            gravity: 2.5,
             swirl: 2,
         });
         stage.flash(effect, 40, 0.25, 7);
@@ -48,16 +48,16 @@ export const createLeap =
             if (!landing && Math.hypot(x - last.x, y - last.y) >= SPACING) {
                 const behind = { position, facing: Math.atan2(last.y - y, last.x - x) };
                 last = { x, y };
-                stage.burst('shards', 4, behind, {
+                stage.burst('leaves', 7, behind, {
                     speed: [0.5, 3],
                     up: [-0.5, 1.5],
                     color: leaf,
-                    life: [0.4, 0.8],
-                    size: [0.05, 0.12],
+                    life: [0.5, 1],
+                    size: [0.05, 0.11],
                     from: 0.4,
                     height: between(0.5, 1.6),
                     drag: 2,
-                    gravity: 4,
+                    gravity: 1.2,
                     swirl: 3,
                 });
             }
@@ -79,8 +79,8 @@ export const createLeap =
                     },
                 );
                 stage.burst(
-                    'shards',
-                    14,
+                    'leaves',
+                    26,
                     { position, facing },
                     {
                         speed: [2, 6],
@@ -90,7 +90,7 @@ export const createLeap =
                         size: [0.06, 0.13],
                         height: 0.2,
                         drag: 2,
-                        gravity: 9,
+                        gravity: 2.5,
                     },
                 );
             }

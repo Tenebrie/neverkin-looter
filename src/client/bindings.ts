@@ -71,7 +71,7 @@ export const PEEK_ITEM_NAMES = {
 /** Shows what is worn beside an item, while it is held. */
 export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;
 /**
- * With a click, sends an item across: to the shop or the locker that is open, or to the ground. Command does
+ * With a click, sends an item across: to the shop or the locker that is open, to something worn that buys things, or to the ground. Command does
  * so too, as macOS makes a right click of one with Control.
  */
 export const SEND = {

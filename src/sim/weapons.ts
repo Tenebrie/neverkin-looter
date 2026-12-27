@@ -23,6 +23,8 @@ export interface WeaponDef {
     power: Power;
     /** What it deals to attacks, before attack damage is added. */
     damage: { min: number; max: number };
+    /** The share of that damage which is left while the other hand isn't empty, for weapons that want it to be. */
+    pairedShare?: number;
     /** How fast it attacks: 1.2 is a fifth faster than bare hands. */
     speed?: number;
     /** Multiplies how far skills with a value that scales with `weapon` reach. 1 if missing. */

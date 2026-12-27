@@ -286,9 +286,10 @@ export function getRarityFor(count: number): Rarity {
 export const isUnique = ({
     react,
     seat,
+    buys,
     turnsInto,
-}: Pick<ItemDef, 'react' | 'seat' | 'turnsInto'>): boolean =>
-    react !== undefined || seat !== undefined || turnsInto !== undefined;
+}: Pick<ItemDef, 'react' | 'seat' | 'buys' | 'turnsInto'>): boolean =>
+    react !== undefined || seat !== undefined || buys !== undefined || turnsInto !== undefined;
 
 /**
  * What an item is called. Rares and better have a name of their own, and their kind's after it.

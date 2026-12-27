@@ -21,6 +21,7 @@ import { shatterglassGauntlets } from './items/shatterglassGauntlets.ts';
 import { sporeCrown } from './items/sporeCrown.ts';
 import { staticSneakers } from './items/staticSneakers.ts';
 import { overlock } from './items/overlock.ts';
+import { theFence } from './items/theFence.ts';
 import { thermos } from './items/thermos.ts';
 import { emitterBelt } from './items/emitterBelt.ts';
 import { firefightersCoat } from './items/firefightersCoat.ts';
@@ -98,6 +99,7 @@ export const items = {
     staticSneakers,
     bloodletterCleaver,
     overlock,
+    theFence,
     thermos,
     capacitorVest,
     shelfDefense,

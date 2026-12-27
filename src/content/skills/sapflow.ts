@@ -15,7 +15,7 @@ const ICON =
 /** Using it again adds to what is still to come. */
 export const sapflowing: BuffDef = {
     name: 'Sapflow',
-    description: 'Regaining health.',
+    description: 'Regaining health',
     // The skill has the same name.
     onlyWhereMarked: true,
     icon: ICON,

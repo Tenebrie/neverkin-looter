@@ -6,13 +6,15 @@ export interface PriceText {
     /** What happens for that price, before it, such as `Sells for`. Nothing for what a shop asks. */
     action?: string;
     price: number;
+    /** What it would be elsewhere, if that is more. */
+    fullPrice?: number;
     /** Whether they can have it for that. */
     isDeal: boolean;
 }
 
 /** Tells one price from another. */
-export const getPriceKey = ({ action = '', price, isDeal }: PriceText): string =>
-    `${action} ${price} ${isDeal}`;
+export const getPriceKey = ({ action = '', price, fullPrice, isDeal }: PriceText): string =>
+    `${action} ${price} ${fullPrice} ${isDeal}`;
 
 /** What something on a shelf costs someone with so much scrap. */
 export const describePrice = ({ price, from }: ShelfItem, scrap: number): PriceText => ({
@@ -28,8 +30,9 @@ export const describeTag = (price: number): string =>
     price < ROUNDED_FROM ? `${price}` : `${Math.floor(price / 1000)}k`;
 
 /** What someone would get for something of theirs. */
-export const describeOffer = ({ price, isRefund }: Offer): PriceText => ({
-    ...{ action: isRefund ? 'Give back for' : 'Sells for', price, isDeal: true },
+export const describeOffer = ({ price, isRefund, by }: Offer): PriceText => ({
+    ...(by && by.fullPrice > price && { fullPrice: by.fullPrice }),
+    ...{ action: by?.action ?? (isRefund ? 'Give back for' : 'Sells for'), price, isDeal: true },
 });
 
 /** What handing something in gives, if it can be. */

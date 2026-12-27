@@ -14,7 +14,7 @@ import {
 export const thirdBeat = definePlayerSkill({
     name: 'Third Beat',
     description: ({ damage, tip }) =>
-        `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie a ribbon to whoever is furthest away.`,
+        `Lash out wide for ${damage} damage, or ${describeTip(damage, tip)} with the tip, and tie a ribbon to whoever is furthest away`,
     icon: LASH_ICON,
     theme: SILK_THEME,
     vfx: {

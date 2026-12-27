@@ -6,8 +6,9 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory } from './inventory.ts';
-import type { BodyDef, Item, ItemDef } from './items.ts';
+import { addToBag, changeInventory, getWornItems } from './inventory.ts';
+import type { BodyDef, BuyerDef, Item, ItemDef } from './items.ts';
+import { getItemDef } from './items.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
 import { getPowerFactor } from './powerCurve.ts';
@@ -109,6 +110,8 @@ export interface Offer {
     price: number;
     /** Whether they only just bought it, and get back what they paid. */
     isRefund: boolean;
+    /** An item that pays it instead of a shop: what it does for that, and what a shop would pay. */
+    by?: { action: string; fullPrice: number };
 }
 
 /** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
@@ -164,6 +167,20 @@ export function receive(
     return changeInventory(content, body, { ...inventory, held: item }, to) ?? 'noPlace';
 }
 
+/** Takes something out of the bag or the hand, by its id. Undefined if it is in neither. */
+function takeOut(inventory: Inventory, id: number): { item: Item; left: Inventory } | undefined {
+    const { held, ...rest } = inventory;
+    if (held?.id === id) return { item: held, left: rest };
+    const item = inventory.bag.find((one) => one.item.id === id)?.item;
+    return (
+        item && { item, left: { ...inventory, bag: rest.bag.filter((one) => one.item !== item) } }
+    );
+}
+
+/** What someone paid for everything but this, which they no longer have. */
+const forgetPaid = ({ paid }: Pick<Account, 'paid'>, { id }: Item): Account['paid'] =>
+    Object.fromEntries(Object.entries(paid).filter(([bought]) => bought !== `${id}`));
+
 /**
  * Both after something was bought or sold, or why it can't be. The item and the scrap change hands in one
  * step, so that neither is ever lost or there twice.
@@ -202,14 +219,10 @@ export function trade(
             },
         };
     }
-    const { held, ...rest } = inventory;
-    const isHeld = held?.id === action.item;
-    const sold = isHeld ? held : rest.bag.find(({ item }) => item.id === action.item)?.item;
-    if (!sold) return 'gone';
+    const taken = takeOut(inventory, action.item);
+    if (!taken) return 'gone';
+    const { item: sold, left } = taken;
     const { price, isRefund } = getOffer(content, account, sold);
-    const paid = Object.fromEntries(
-        Object.entries(account.paid).filter(([id]) => id !== `${sold.id}`),
-    );
     const added: ShelfItem = {
         item: sold,
         ...findSoldSpot(content, shelf, sold),
@@ -217,16 +230,84 @@ export function trade(
         from: isRefund ? 'returned' : 'player',
     };
     return {
-        inventory: isHeld
-            ? rest
-            : { ...inventory, bag: inventory.bag.filter(({ item }) => item !== sold) },
+        inventory: left,
         account: {
             ...account,
             scrap: scrap + price,
             shelves: putOnShelf([...shelf, added]),
-            paid,
+            paid: forgetPaid(account, sold),
         },
     };
+}
+
+/** An item of someone's that buys things, and how. */
+export interface Buyer {
+    item: Item;
+    buys: BuyerDef;
+    isWorn: boolean;
+}
+
+/** Everything someone wears or has in their bag that they can sell things to, see `ItemDef.buys`. What is worn comes first. */
+export const listBuyers = (content: Pick<Content, 'items'>, inventory: Inventory): Buyer[] => {
+    const worn = getWornItems(inventory);
+    return [...worn, ...inventory.bag.map(({ item }) => item)].flatMap((item) => {
+        const { buys } = getItemDef(content, item.kind);
+        return buys ? [{ item, buys, isWorn: worn.includes(item) }] : [];
+    });
+};
+
+/**
+ * What such an item pays for a thing: a share of its worth, and nothing for what no shop pays for either.
+ * What was just bought is no exception, so there is never a refund.
+ */
+export function getBuyerOffer(
+    content: Pick<Content, 'trade' | 'items'>,
+    { share, action }: BuyerDef,
+    item: Item,
+): Offer {
+    const fullPrice = getSellingPrice(content, item);
+    return {
+        price: fullPrice > 0 ? toScrap(fullPrice * share) : 0,
+        isRefund: false,
+        by: { action, fullPrice },
+    };
+}
+
+export type ItemSaleAction = Extract<ItemAction, { type: 'sellTo' }>;
+
+/**
+ * Both after something was sold to an item that buys things, or why it can't be. As in `trade`, the item goes and the scrap
+ * comes in one step. The item is gone for good.
+ */
+export function sellToItem(
+    content: Pick<Content, 'trade' | 'items'>,
+    { inventory, account }: Fortune,
+    { item: id, buyer: buyerId }: ItemSaleAction,
+): Fortune | TradeProblem {
+    const buyer = listBuyers(content, inventory).find(({ item }) => item.id === buyerId);
+    const taken = takeOut(inventory, id);
+    if (!buyer || !taken || id === buyerId) return 'gone';
+    const { price } = getBuyerOffer(content, buyer.buys, taken.item);
+    return {
+        inventory: taken.left,
+        account: {
+            ...account,
+            scrap: account.scrap + price,
+            paid: forgetPaid(account, taken.item),
+        },
+    };
+}
+
+/** What selling something to an item of theirs would do for someone, wherever they are, or why it can't be done. */
+export function planItemSale(
+    content: Pick<Content, 'trade' | 'items'>,
+    { accounts }: Pick<World, 'accounts'>,
+    { inventory, health, account: owner }: Pick<Actor, 'inventory' | 'health' | 'account'>,
+    action: ItemSaleAction,
+): Fortune | TradeProblem {
+    const account = owner === undefined ? undefined : accounts?.[owner];
+    if (!inventory || !account || health <= 0) return 'outOfReach';
+    return sellToItem(content, { inventory, account }, action);
 }
 
 /** What buying or selling would do for someone where they stand, or why it can't be done. */

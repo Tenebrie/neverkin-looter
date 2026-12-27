@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import { getSkillIn } from '../../sim/skills.ts';
 import type { Host } from '../../sim/simulation.ts';
 import { DAMAGE_GROUP_NAMES, sumSources } from '../damageSources.ts';
 import type { EnemyCount } from '../expectedCurve.ts';
@@ -8,6 +9,7 @@ import type { GearedLife, Measure } from './gearedLife.ts';
 import { average, compareLives, TRIED_LEVEL } from './gearedLife.ts';
 import { getSecondsToDie } from './gearedPlayer.ts';
 import { listAffixes, tryAffixes } from './measureAffixes.ts';
+import { getArms, tryArms } from './measureArms.ts';
 import { tryItems } from './measureItems.ts';
 import type { LifeSetup } from './measureLife.ts';
 import { startLife } from './measureLife.ts';
@@ -55,7 +57,11 @@ export async function measureGearedLife(
     };
     const [one, five] = [await fight(1, worn), await fight(5, worn)];
     return {
-        ...{ kind, build },
+        ...{ kind, build, worn, arms: getArms(content, worn) },
+        skills: ([0, 'secondary'] as const).flatMap(
+            (slot) => getSkillIn(content, actor, slot) ?? [],
+        ),
+        secondsToDie: getSecondsToDie(content, actor, TRIED_LEVEL),
         wears: {
             affixes: listAffixes(worn),
             items: [...new Set(Object.values(worn).map((item) => item.kind))],
@@ -66,8 +72,9 @@ export async function measureGearedLife(
             ? {
                   affixes: await tryAffixes(content, kind, worn, measure),
                   ...(await tryItems(content, actor, worn, measure)),
+                  arms: await tryArms(content, actor, worn, measure),
               }
-            : { affixes: {}, items: {}, places: {} },
+            : { affixes: {}, items: {}, places: {}, arms: {} },
     };
 }
 

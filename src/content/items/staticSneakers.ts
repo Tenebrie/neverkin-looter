@@ -26,9 +26,9 @@ export const staticSneakers = defineItem({
         size: 512,
     },
     stats: { movementSpeed: FEET_SPEED, staticResistance: 15 },
-    effect: 'Dodging past enemies leaves Static Buildup on them, as much as a static hit of yours.',
-    flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time.',
-    hint: 'Get out of the way, and leave a shock behind.',
+    effect: 'Dodging past enemies leaves Static Buildup on them, as much as a static hit of yours',
+    flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time',
+    hint: 'Get out of the way, and leave a shock behind',
     react: {
         update(ctx) {
             if (!ctx.isEvading()) return;

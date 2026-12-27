@@ -40,7 +40,7 @@ export const ribbonBuffs = {
     glided: { seconds: BACK_WITHIN, remembersPlace: true },
     inStep: {
         name: 'In Step',
-        description: 'Takes less damage, for as long as both partners stay close.',
+        description: 'Takes less damage, for as long as both partners stay close',
         icon: 'M8 1.5 A2.4 2.4 0 1 0 8.01 1.5 Z M16 1.5 A2.4 2.4 0 1 0 16.01 1.5 Z M5.5 7.5 L10.5 7.5 L13.5 11 L18.5 7.5 L19.5 9 L14 14 L10.5 11.5 L11.5 22.5 L4 22.5 Z M15 15 L19 12 L20.5 22.5 L14 22.5 Z',
         theme: ROSE_THEME,
         vfx: { glows: true },

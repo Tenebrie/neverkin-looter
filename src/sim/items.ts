@@ -65,6 +65,12 @@ export interface ItemState {
     readonly affixes: Readonly<Record<string, AffixState>>;
 }
 
+/**
+ * What a picture was drawn from. The same number gives another picture on the user's PC than on the Mac, so
+ * those drawn there say so: `6` on the Mac, `{ pc: 6 }` on the PC.
+ */
+export type PictureSeed = number | { pc: number };
+
 /** Everything about a kind of item. */
 export interface ItemDef {
     // What players see.
@@ -87,12 +93,12 @@ export interface ItemDef {
      *
      * With a `style` and `seed`, the picture drawn so is kept in the repo and shown in place of the
      * icon: `npm run images -- --keep` copies it there. `size` is the long side it was drawn at, if
-     * not the tool's default. Together they draw the same picture again.
+     * not the tool's default. Together they draw the same picture again, on the computer that the seed names.
      *
      * `look` is what the outfit it belongs to looks like, which goes before `alt` when it is drawn,
      * so that the pieces of an outfit match.
      */
-    image?: { alt: string; look?: string; style?: string; seed?: number; size?: number };
+    image?: { alt: string; look?: string; style?: string; seed?: PictureSeed; size?: number };
 
     // The rules.
     /**
@@ -126,6 +132,8 @@ export interface ItemDef {
     react?: ItemReactions;
     /** Someone can ride on its wearer. */
     seat?: SeatDef;
+    /** Whoever wears it or has it in their bag can sell things to it, wherever they are. */
+    buys?: BuyerDef;
     /** What its wearer is as long as they wear it, as a key into `Content.forms`. It has to have a place there. */
     turnsInto?: string;
     /** What it needs of what is worn for `react` to do anything, as `AffixDef.needs`. */
@@ -153,6 +161,14 @@ export interface SeatDef {
     readonly fits: readonly string[];
     /** The buff that they have meanwhile. */
     readonly gives: BuffName;
+}
+
+/** How an item buys things, see `sellToItem`. It never sells anything back. */
+export interface BuyerDef {
+    /** The share it pays of what the thing is worth in a shop. */
+    readonly share: number;
+    /** What it does for that price, before it, such as `Fences for`. */
+    readonly action: string;
 }
 
 /** How often this kind of item drops at an item level, as a weight, see `ItemDef.drop`. */
@@ -185,6 +201,7 @@ export interface SlotDef {
     /**
      * Where it is drawn on the body's picture, and how large, in bag cells. At least as large as
      * anything it takes, as it lies in the bag or turned, so that what is worn shows at its bag size.
+     * Only something absurdly large may stick out a little.
      */
     at: Vec2;
     size: { width: number; height: number };
@@ -245,14 +262,14 @@ export function getSize(cells: readonly Cell[]): { width: number; height: number
 
 /**
  * How an item lies in a slot: as it does unturned in the bag, or else a quarter turn clockwise if
- * only that fits. Undefined if it fits neither way, which no body should allow.
+ * only that fits. Something huge fits neither way, and then sticks out over the edges as little as it can.
  */
 export function getTurnsInSlot(
     { shape }: Pick<ItemDef, 'shape'>,
     { size }: Pick<SlotDef, 'size'>,
-): Turns | undefined {
+): Turns {
     const { width, height } = getSize(getCells(shape));
-    if (width <= size.width && height <= size.height) return 0;
-    if (height <= size.width && width <= size.height) return 1;
-    return undefined;
+    const getExcess = (wide: number, tall: number) =>
+        Math.max(0, wide - size.width) + Math.max(0, tall - size.height);
+    return getExcess(width, height) <= getExcess(height, width) ? 0 : 1;
 }

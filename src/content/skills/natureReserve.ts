@@ -15,7 +15,7 @@ const ICON =
 /** On enemies, for as long as they are in one and a moment after. */
 export const trespassing: BuffDef = {
     name: 'Trespassing',
-    description: 'Takes the thorns of whoever made the Nature Reserve with every hit it lands.',
+    description: 'Takes the thorns of whoever made the Nature Reserve with every hit it lands',
     icon: ICON,
     theme: FOREST_THEMES.support,
     seconds: STEP * 2,

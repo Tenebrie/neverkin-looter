@@ -32,8 +32,8 @@ The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. 
 been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. Each level is a step, one of which is chosen in all, at first the highest that is open. One button below opens it.
 The rules and the scaling of rifts stay as they are.
 
-This fits what drops where: of the 107 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
-other 19 drop anywhere: all 12 uniques, which have a track of their own, and 7 plain ones.
+This fits what drops where: of the 108 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
+other 20 drop anywhere: all 13 uniques, which have a track of their own, and 7 plain ones.
 
 ## How long it takes
 

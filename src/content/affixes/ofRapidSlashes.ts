@@ -4,7 +4,7 @@ import { defineAffix } from '../defineAffix.ts';
 /** The attack speed that the hits of the last moments add up to. Everyone sees it. */
 export const rapidSlashes: BuffDef = {
     name: 'Rapid Slashes',
-    description: 'Attack speed from every hit you made [[recently]], in percent.',
+    description: 'Attack speed from every hit you made [[recently]], in percent',
     icon: 'M2 7 L15 2 L6 9 Z M4 14 L22 5 L9 16 Z M8 21 L23 12 L13 22 Z',
     theme: { hot: 0xf4fbff, main: 0x9fd8ff, deep: 0x1c4a78 },
     // No limit on purpose. What limits it is that nobody can use a skill more than once a tick.

@@ -40,8 +40,7 @@ export const shelfDefense = defineItem({
     image: {
         alt: 'A battered nail gun seen from the side, the short blunt muzzle pointing right and the grip pointing down. A short plank of warm brown wood is screwed on top of it with two small brass brackets, as a little shelf, and on the shelf stands one small green cactus in a terracotta pot. The body of the nail gun is dark green metal with worn edges, with a slanted magazine full of long steel nails.',
         style: 'facetedFantasy',
-        // Drawn on the user's PC, where a seed gives another picture than here.
-        seed: 2,
+        seed: { pc: 2 },
         size: 512,
     },
     weapon: {
@@ -52,8 +51,8 @@ export const shelfDefense = defineItem({
     weakType: 'kinetic',
     stats: { haste: 5 },
     effect: `Your hits leave a nail in the enemy, and the ${ENOUGH}th one nails them to the floor: they are [[Immobilized]]. When an enemy dies, their nails fly into the others around them.`,
-    flavor: 'Holds shelves up and visitors off.',
-    hint: 'Home improvement, for unwanted guests.',
+    flavor: 'Holds shelves up and visitors off',
+    hint: 'Home improvement, for unwanted guests',
     react: {
         hit(ctx, { target }) {
             if (target.health > 0) nail(ctx, target);

@@ -88,6 +88,7 @@ const content: Content = {
         whip: weapon({ kind: 'whip', fights: 'melee', power: 'attack', reach: 1.5 }, 5),
         pistol: weapon({ kind: 'pistol', fights: 'ranged', power: 'attack', speed: 0.5 }, 50),
         cards: weapon({ kind: 'cards', fights: 'mixed', power: 'spell', speed: 1.2 }, 1),
+        foil: weapon({ kind: 'foil', fights: 'melee', power: 'attack', pairedShare: 0.5 }, 20),
         staff: weapon({ kind: 'staff', fights: 'ranged', power: 'spell', speed: 0.8 }, 1, {
             fills: 2,
             stats: { spellPower: 5 },
@@ -265,5 +266,23 @@ describe('a skill that no weapon fits', () => {
         expect(hasNeeds(content, player, 'swordDance')).toBe(false);
         expect(hasNeeds(content, player, 'shot')).toBe(false);
         expect(hasNeeds(content, player, 'strike')).toBe(true);
+    });
+});
+
+describe('a weapon that wants the other hand empty', () => {
+    it.each([
+        ['foil', undefined, 22],
+        [undefined, 'foil', 22],
+        // Only its own damage is less, not what is added to it.
+        ['foil', 'foil', 12],
+        ['foil', 'sword', 12],
+    ])('with %s and %s in the hands, hits for %s', async (main, off, expected) => {
+        const { use } = setup(main, off);
+        expect(await use(STRIKE)).toEqual([expected]);
+    });
+
+    it('takes nothing from what is in the other hand', async () => {
+        const { use } = setup('otherSword', 'foil');
+        expect(await use(STRIKE)).toEqual([22]);
     });
 });

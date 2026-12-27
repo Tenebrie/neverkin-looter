@@ -33,8 +33,8 @@ export const spawnCommand = defineWorldCommand({
     help: 'Adds whole units of a monster where you point, awake',
     details: [
         'With modifiers, it has exactly those. Without, a magic or rare unit rolls its own.',
-        'Modifiers alone make the unit of the first rank that can have them all.',
-        'The level is that of the rift you are in, or 1.',
+        'Modifiers alone make the unit of the first rank that can have them all',
+        'The level is that of the rift you are in, or 1',
     ],
     examples: ['spawn swarmRat rare', 'spawn brute --count 3 --modifier volatile --level 3'],
     args: { kind: monster, rank: optional(unitRank) },

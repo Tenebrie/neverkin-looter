@@ -83,7 +83,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run moves:sheet -- <moves>`: a picture of moves in eight moments each, by weapon and body, also from
   one move into another. Use it to check a move without the game.
 - `npm run icons`: icons as they look on skill and buff tiles.
-- `npm run images -- [item kinds]`: item images from a local model. The `illustrator` agent runs it.
+- `npm run images -- [item kinds]`: item images from a local model, or with `--pc` on the user's PC, which is faster. The `illustrator` agent runs it.
 - `npm run concepts -- <file with prompts>`: concept art of places, monsters and bosses, whole pictures
   from the same local model, or with `--pc` on the user's PC.
 - `npm run images:choose -- <runs>`: a page where the user chooses between old and new pictures.

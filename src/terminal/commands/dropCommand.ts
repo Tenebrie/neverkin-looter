@@ -36,7 +36,7 @@ export const dropCommand = defineWorldCommand({
     help: 'Drops something random at your feet, as monsters do',
     details: [
         'It can be a slot, a tag such as a kind of weapon, or an item. Without one, it is anything.',
-        'Rarities are as likely as from ordinary monsters, unless you ask for one, such as --rare.',
+        'Rarities are as likely as from ordinary monsters, unless you ask for one, such as --rare',
         'The level is your own. Uniques only drop if you name them.',
     ],
     examples: ['drop', 'drop sword --legendary', 'drop hands --rarity rare --level 5 --count 3'],

@@ -1,6 +1,7 @@
 import { content } from '../../content/gameContent.ts';
 import { getAffixDef } from '../../sim/affixes.ts';
 import { make } from '../../workshopKit/pageParts.ts';
+import { makeAffixCard, makeKnownName } from '../cards.ts';
 import type { BarRow } from '../charts/barCharts.ts';
 import { makeBarChart } from '../charts/barCharts.ts';
 import { makeFigure } from '../charts/chartParts.ts';
@@ -40,6 +41,7 @@ export function makeAffixSection(
                 .slice(0, SHOWN)
                 .map(({ affix, gain }): BarRow => ({
                     ...{ name: nameOf(affix), color, value: gain[part] },
+                    card: makeAffixCard(affix, level),
                     more: [
                         { name: 'rolled', value: `${affix.value}` },
                         { name: 'of all players wear it', value: formatShare(affix.wornBy) },
@@ -61,7 +63,7 @@ export function makeAffixSection(
                 make(
                     'tr',
                     {},
-                    make('th', {}, nameOf(affix)),
+                    make('th', {}, makeKnownName(nameOf(affix), makeAffixCard(affix, level))),
                     make('td', {}, getAffixDef(content, affix.id).kind),
                     makeGainCell(affix.value, String),
                     makeGainCell(gain[1], formatGain, color),

@@ -12,5 +12,6 @@ export const ITEM_PICTURE_FOLDER = 'images/items';
 export function getItemPictureUrl(kind: string, def: ItemDef): string | undefined {
     const { style, seed } = def.image ?? {};
     if (style === undefined || seed === undefined) return undefined;
-    return `/${ITEM_PICTURE_FOLDER}/${kind}.webp?${style}-${seed}`;
+    const drawn = typeof seed === 'number' ? seed : `pc${seed.pc}`;
+    return `/${ITEM_PICTURE_FOLDER}/${kind}.webp?${style}-${drawn}`;
 }

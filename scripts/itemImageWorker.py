@@ -1,12 +1,13 @@
 """Generates the images of a run that scripts/itemImages.mjs or scripts/sceneImages.mjs planned, with
 the model loaded once. Only scripts/runImageModel.mjs starts it to draw, as that holds the lock.
 
-    .venv/bin/python scripts/itemImageWorker.py logs/images/<run>/run.json [--sheet | --refinish]
+    .venv/bin/python scripts/itemImageWorker.py logs/images/<run>/run.json [--sheet | --cut-out | --refinish]
 
 For each job it writes the raw PNG, and a cut-out WebP: the background removed, trimmed to the
 object with a little margin, and lifted when it is dark. Then sheet.png, with every cut-out on the
 bag's colours, labelled with its item and seed. With --sheet, it only draws the sheet again from
-the cut-outs that are there.
+the cut-outs that are there. With --cut-out, it cuts out the raw PNGs that are there, as drawn on
+another computer, and draws the sheet.
 
 A job without a `cutout`, as scenes are, only gets its raw PNG, and a run of them has no sheet.
 
@@ -342,6 +343,26 @@ def cut_out(image, session):
     return finish(remove(image, session=session))
 
 
+def save_cutout(image, job, out, session):
+    """Cuts out what was drawn of a job into its `cutout`, and notes in the job how it was finished."""
+    cutout, job["finish"] = cut_out(image, session)
+    cutout.save(out / job["cutout"], quality=90, method=6)
+
+
+def cut_out_drawn(run_file, run, out):
+    """Cuts out every picture of a run that was drawn elsewhere, apart from the black ones."""
+    from rembg import new_session
+
+    session = new_session(CUTTER)
+    for job in run["jobs"]:
+        if job["black"]:
+            continue
+        save_cutout(Image.open(out / job["raw"]).convert("RGB"), job, out, session)
+        print(f"{job['raw']}: cut out{', ' + how if (how := describe_finish(job['finish'])) else ''}", flush=True)
+    save_run(run_file, run, run["jobs"], [])
+    draw_sheet(run, out)
+
+
 def describe_finish(finish):
     """How a cut-out was finished, for the log and the sheet, or nothing if it was only trimmed."""
     if not finish or not finish["lift"]:
@@ -384,7 +405,7 @@ def draw_sheet(run, out, title=None, wrap=None, to=None):
     font = ImageFont.load_default(size=16)
     if title is None:
         lora = f", LoRA {Path(run['lora']['path']).stem} at {run['lora']['scale']}" if run["lora"] else ""
-        title = f"{run['style']}: {run['model']}{lora}, {run['steps']} steps"
+        title = f"{run['style']}: {run['model']}{lora}, {run['steps']} steps{', on the PC' if run.get('on') == 'pc' else ''}"
     # Wide enough for two cells and for every label, so that one-cell items keep theirs readable.
     labels = [", ".join(filter(None, (job["name"], f"seed {job['seed']}", describe_finish(job.get("finish"))))) for job in jobs]
     measure = ImageDraw.Draw(Image.new("RGB", (1, 1)))
@@ -427,6 +448,9 @@ def main():
     out = Path(run["out"])
     if "--sheet" in sys.argv[2:]:
         draw_sheet(run, out)
+        return
+    if "--cut-out" in sys.argv[2:]:
+        cut_out_drawn(run_file, run, out)
         return
     if "--refinish" in sys.argv[2:]:
         refinish(run_file, run, out)
@@ -482,8 +506,7 @@ def main():
             print(f"{heading}: {took:.1f} s", flush=True)
         else:
             cutting = time.perf_counter()
-            cutout, job["finish"] = cut_out(generated.image, session)
-            cutout.save(out / job["cutout"], quality=90, method=6)
+            save_cutout(generated.image, job, out, session)
             lifted = describe_finish(job["finish"])
             print(f"{heading}: {took:.1f} s, cut out in {time.perf_counter() - cutting:.1f} s{', ' + lifted if lifted else ''}", flush=True)
         save_run(run_file, run, drawn, spares)

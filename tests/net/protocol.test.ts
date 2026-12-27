@@ -86,6 +86,24 @@ describe('trades', () => {
     });
 });
 
+describe('selling to something worn', () => {
+    const still = { x: 0, y: 0 };
+    const parse = (item: object) => {
+        const input = { move: still, aim: still, item };
+        const parsed = parseClientMessage(JSON.stringify({ type: 'input', seq: 1, input }));
+        return parsed?.type === 'input' ? parsed.input.item : undefined;
+    };
+
+    it('names both items, and nothing of what it pays', () => {
+        const action = { type: 'sellTo', item: 7, buyer: 8 };
+        expect(parse({ ...action, price: 1000, gives: 'rich' })).toEqual(action);
+        expect(parse({ type: 'sellTo', item: 7 })).toBeUndefined();
+        expect(parse({ type: 'sellTo', buyer: 8 })).toBeUndefined();
+        expect(parse({ ...action, item: -1 })).toBeUndefined();
+        expect(parse({ ...action, buyer: 'theFence' })).toBeUndefined();
+    });
+});
+
 describe('handing in', () => {
     const still = { x: 0, y: 0 };
     const parse = (item: object) => {

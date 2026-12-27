@@ -215,7 +215,7 @@ test('a pointed-at enemy that dies in co-op leaves the frame', async ({ page, ga
     brute.health = 0;
     game.world.actors = game.world.actors.filter((actor) => actor !== brute);
     await expect(page.locator('#target')).toBeHidden({ timeout: 4000 });
-    await expect(page.getByText('The others are still playing.')).toBeVisible();
+    await expect(page.getByText('The others are still playing')).toBeVisible();
 });
 
 test('what is clicked in the inventory beside the menu stays', async ({ page, game }) => {

@@ -90,7 +90,7 @@ export const glossary = {
     },
     spellPower: {
         name: 'Spell Power',
-        description: 'Spells deal a share of it, such as 80%.',
+        description: 'Spells deal a share of it, such as 80%',
         icon: SPELL_ICON,
         theme: SPELL_THEME,
     },
@@ -159,20 +159,20 @@ export const glossary = {
     },
     rider: {
         name: 'Rider',
-        description: 'The ally who [[Ride|rides]] on your back.',
+        description: 'The ally who [[Ride|rides]] on your back',
         onlyWhereMarked: true,
     },
     dodgeRecovery: {
         name: 'Dodge Recovery',
-        description: 'Makes the dodge recover faster, on top of tempo.',
+        description: 'Makes the dodge recover faster, on top of tempo',
     },
     stealth: {
         name: 'Stealth',
-        description: 'Sleeping monsters let you come that much closer before they wake.',
+        description: 'Sleeping monsters let you come that much closer before they wake',
     },
     health: {
         name: 'Health',
-        description: 'How much you can take before you fall.',
+        description: 'How much you can take before you fall',
         icon: HEART,
         // As it is in its orb.
         theme: { hot: 0xffb08a, main: 0xf4555c, deep: 0x5a0a16 },
@@ -182,7 +182,7 @@ export const glossary = {
     armor: {
         name: 'Armor',
         description:
-            'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones.',
+            'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones',
         icon: ARMOR_ICON,
         iconColor: 0xc9d2ea,
     },
@@ -205,52 +205,52 @@ export const glossary = {
     },
     naturalHealthRecovery: {
         name: 'Natural Health Recovery',
-        description: 'Health regained every second.',
+        description: 'Health regained every second',
         icon: HEALTH_RECOVERY_ICON,
         iconColor: 0xa9e6b4,
     },
     resourceLimit: {
         name: 'Max Tree Sap',
-        description: 'How much more Tree Sap you can hold.',
+        description: 'How much more Tree Sap you can hold',
     },
     resourceRecovery: {
         name: 'Tree Sap Recovery',
-        description: 'Tree Sap that rises every second, on top of the usual.',
+        description: 'Tree Sap that rises every second, on top of the usual',
     },
     physicalStatus: {
         name: 'Bleed Intensity',
-        description: 'Your part of any [[Bleeding]] takes that much more health.',
+        description: 'Your part of any [[Bleeding]] takes that much more health',
     },
     fireStatus: {
         name: 'Burn Intensity',
-        description: 'Your part of any [[Burning]] takes that much more health.',
+        description: 'Your part of any [[Burning]] takes that much more health',
     },
     natureStatus: {
         name: 'Poison Intensity',
-        description: 'Your part of any poison that breaks out is that much stronger.',
+        description: 'Your part of any poison that breaks out is that much stronger',
     },
     staticStatus: {
         name: 'Shock Intensity',
         description:
-            'Your part of the lightning that strikes the [[Shocked]] is that much stronger.',
+            'Your part of the lightning that strikes the [[Shocked]] is that much stronger',
     },
     coldStatus: {
         name: 'Freeze Duration',
         description:
-            'Enemies stay [[Frozen]] that much longer, by the part of it that your hits built up.',
+            'Enemies stay [[Frozen]] that much longer, by the part of it that your hits built up',
     },
     kineticStatus: {
         name: 'Daze Duration',
         description:
-            'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up.',
+            'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up',
     },
     vampirism: {
         name: 'Vampirism',
-        description: `The share of the damage your hits deal that comes back to you as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second.`,
+        description: `The share of the damage your hits deal that comes back to you as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second`,
     },
     openingStrike: {
         name: 'Opening Strike',
-        description: 'Your first hit on an enemy.',
+        description: 'Your first hit on an enemy',
     },
     healingPower: {
         name: 'Healing Power',
@@ -274,13 +274,13 @@ export const glossary = {
     fortitude: {
         name: 'Fortitude',
         description:
-            'Makes each point of resistance hold more damage before it wears down, and each point of [[Composure]] more buildup.',
+            'Makes each point of resistance hold more damage before it wears down, and each point of [[Composure]] more buildup',
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },
     naturalResistanceRecovery: {
         name: 'Natural Resistance Recovery',
-        description: 'Makes worn-down resistances refill faster.',
+        description: 'Makes worn-down resistances refill faster',
         icon: RESISTANCE_RECOVERY_ICON,
         iconColor: 0xc6b8f2,
     },
@@ -308,22 +308,22 @@ export const glossary = {
     },
     lowHealth: {
         name: 'Low Health',
-        description: `Below ${words.lowHealth * 100}% of maximum health, unless something of yours says otherwise.`,
+        description: `Below ${words.lowHealth * 100}% of maximum health, unless something of yours says otherwise`,
         isPlainWord: true,
     },
     fullHealth: {
         name: 'Full Health',
-        description: 'With no health missing, unless something of yours says otherwise.',
+        description: 'With no health missing, unless something of yours says otherwise',
         isPlainWord: true,
     },
     stationary: {
         name: 'Stationary',
-        description: 'Standing still for at least a second.',
+        description: 'Standing still for at least a second',
         isPlainWord: true,
     },
     hitInMelee: {
         name: 'Hit in Melee',
-        description: 'Hit by an enemy who is close to you, whatever they hit you with.',
+        description: 'Hit by an enemy who is close to you, whatever they hit you with',
         isPlainWord: true,
     },
     killingBlow: {
@@ -332,25 +332,25 @@ export const glossary = {
     },
     presence: {
         name: 'Presence',
-        description: `Everyone within ${PRESENCE} m of you is in your presence.`,
+        description: `Everyone within ${PRESENCE} m of you is in your presence`,
         isPlainWord: true,
         onlyWhereMarked: true,
     },
     inAGroup: {
         name: 'In a Group',
-        description: 'With at least one other player in your [[presence]].',
+        description: 'With at least one other player in your [[presence]]',
         isPlainWord: true,
         onlyWhereMarked: true,
     },
     recently: {
         name: 'Recently',
-        description: `Within the last ${words.recently} s.`,
+        description: `Within the last ${words.recently} s`,
         isPlainWord: true,
         onlyWhereMarked: true,
     },
     swashbuckling: {
         name: 'Swashbuckling',
-        description: 'Fighting with a weapon in one hand, and nothing in the other.',
+        description: 'Fighting with a weapon in one hand, and nothing in the other',
     },
     affixPower: {
         name: 'Affix Power',
@@ -359,7 +359,7 @@ export const glossary = {
     },
     interrupting: {
         name: 'Interrupting',
-        description: 'Can be used at any moment, and breaks off the skill you are using.',
+        description: 'Can be used at any moment, and breaks off the skill you are using',
         // Pulling and pushing speak of interrupting enemies.
         onlyWhereMarked: true,
     },

@@ -94,7 +94,7 @@ it('explains a damage type with what it leaves, and named buffs with their descr
     expect(all.find(({ name }) => name === 'Fire')?.description).toBe(
         'Hot. Hits leave [[Burning]].',
     );
-    expect(all.find(({ name }) => name === 'Cold')?.description).toBe('It leaves nothing behind.');
+    expect(all.find(({ name }) => name === 'Cold')?.description).toBe('It leaves nothing behind');
     expect(all.map(({ name }) => name)).toContain('The Tower');
     expect(all.some(({ description }) => description === 'Nobody sees this.')).toBe(false);
 });

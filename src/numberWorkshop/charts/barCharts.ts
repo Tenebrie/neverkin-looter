@@ -1,5 +1,5 @@
 import { make } from '../../workshopKit/pageParts.ts';
-import type { Format } from './chartParts.ts';
+import type { Card, Format } from './chartParts.ts';
 import { addTip, draw, formatAmount, makeFigure, makeLegend, makeTable } from './chartParts.ts';
 import { createScale } from './chartScale.ts';
 
@@ -16,6 +16,8 @@ export interface BarRow {
     group?: string;
     /** More about it, for its tip. */
     more?: readonly { name: string; value: string }[];
+    /** What it is in the game, for its tip. */
+    card?: Card | undefined;
 }
 
 interface BarChartSetup {
@@ -26,6 +28,8 @@ interface BarChartSetup {
     idealName?: string;
     format?: Format;
     width?: number;
+    /** How much of the width is for names. */
+    left?: number;
 }
 
 const roundedRight = (x: number, y: number, width: number, height: number) => {
@@ -41,8 +45,9 @@ export function makeBarChart({
     idealName,
     format = formatAmount,
     width = 560,
+    left = 150,
 }: BarChartSetup): HTMLElement {
-    const [left, right] = [150, 56];
+    const right = 56;
     const scale = createScale(
         'linear',
         rows.flatMap(({ value = 0, ideal = 0 }) => [value, ideal]),
@@ -51,7 +56,7 @@ export function makeBarChart({
     const svg = draw('svg');
     const marks: SVGElement[] = [];
     let y = 4;
-    for (const { name, value, color, ideal, group, more = [] } of rows) {
+    for (const { name, value, color, ideal, group, more = [], card } of rows) {
         if (group !== undefined) {
             y += marks.length > 0 ? 12 : 0;
             marks.push(draw('text', { class: 'group', x: 0, y: y + 12 }, group));
@@ -80,13 +85,18 @@ export function makeBarChart({
                 }),
             );
         row.append(draw('text', { class: 'end', x: label, y: middle + 4 }, text));
-        addTip(row, group === undefined ? name : `${group}: ${name}`, [
-            { name: 'measured', value: text || 'none yet', color },
-            ...(ideal === undefined || idealName === undefined
-                ? []
-                : [{ name: idealName, value: format(ideal), color: 'var(--bright)' }]),
-            ...more,
-        ]);
+        addTip(
+            row,
+            group === undefined ? name : `${group}: ${name}`,
+            [
+                { name: 'measured', value: text || 'none yet', color },
+                ...(ideal === undefined || idealName === undefined
+                    ? []
+                    : [{ name: idealName, value: format(ideal), color: 'var(--bright)' }]),
+                ...more,
+            ],
+            card,
+        );
         marks.push(row);
         y += BAR + 10;
     }

@@ -1,5 +1,5 @@
 import type { Content } from '../../sim/content.ts';
-import { getSkillDef } from '../../sim/content.ts';
+import type { SkillName } from '../../sim/names.ts';
 import { getSkillIn } from '../../sim/skills.ts';
 import type { Host } from '../../sim/simulation.ts';
 import type { SkillSlot } from '../../sim/world.ts';
@@ -44,8 +44,11 @@ export async function measureStart(
         };
     };
     const actor = spawnActor(createWorld(1), content, kind, { x: 0, y: 0 });
-    const nameOf = (slot: SkillSlot) =>
-        getSkillDef(content, getSkillIn(content, actor, slot) ?? '').name ?? '';
+    const findSkill = (slot: SkillSlot): SkillName => {
+        const skill = getSkillIn(content, actor, slot);
+        if (skill === undefined) throw new Error(`A ${kind} has nothing in slot ${slot}`);
+        return skill;
+    };
     const measure = async (enemies: EnemyCount) => {
         const { building, average, bestSecond, bestFive } = await fight(enemies, 'both');
         const both = { average, bestSecond, bestFive };
@@ -58,7 +61,7 @@ export async function measureStart(
     const [one, five] = [await measure(1), await measure(5)];
     return {
         kind,
-        ...{ builder: nameOf(0), spender: nameOf('secondary'), building: one.building },
+        ...{ builder: findSkill(0), spender: findSkill('secondary'), building: one.building },
         damage: { 1: one.damage, 5: five.damage },
         secondsToDie: getSecondsToDie(content, actor, 1),
     };

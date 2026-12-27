@@ -27,6 +27,42 @@ function evaluate(expression: string, setup: readonly string[] = []): unknown {
 }
 
 describe.skipIf(!existsSync(PYTHON))('itemImageWorker', () => {
+    it('cuts out what another computer drew, apart from the black ones, and draws the sheet', () => {
+        // The background remover is replaced by one that keeps the middle.
+        const setup = [
+            'import tempfile, types',
+            'from pathlib import Path',
+            'def remove(image, session):',
+            '    cut = Image.new("RGBA", image.size, (0, 0, 0, 0))',
+            '    cut.paste(image.crop((10, 10, 30, 20)), (10, 10))',
+            '    return cut',
+            'sys.modules["rembg"] = types.SimpleNamespace(remove=remove, new_session=lambda name: None)',
+            'out = Path(tempfile.mkdtemp())',
+            'def job(seed, black):',
+            '    Image.new("RGB", (40, 30), (200, 150, 60)).save(out / f"rod-{seed}.png")',
+            '    return {"kind": "rod", "name": "Rod", "seed": seed, "black": black, "cells": {"width": 1, "height": 1},',
+            '        "raw": f"rod-{seed}.png", "cutout": f"rod-{seed}.webp"}',
+            'run = {"style": "inkWash", "on": "pc", "model": "krea-2", "lora": None, "steps": 8,',
+            '    "jobs": [job(1, False), job(2, True)]}',
+            'worker.cut_out_drawn(out / "run.json", run, out)',
+            'jobs = json.loads((out / "run.json").read_text())["jobs"]',
+        ];
+        expect(
+            evaluate(
+                `[
+                    sorted(path.name for path in out.iterdir()),
+                    Image.open(out / "rod-1.webp").size,
+                    ["finish" in job for job in jobs],
+                ]`,
+                setup,
+            ),
+        ).toEqual([
+            ['rod-1.png', 'rod-1.webp', 'rod-2.png', 'run.json', 'sheet.png'],
+            [22, 12],
+            [true, false],
+        ]);
+    });
+
     it('finds black images: nearly all one dark value', () => {
         // A black 8x8 image, 64 pixels, with a few gold ones: 63 black is 98%, and 60 is 94%.
         const dotted = [

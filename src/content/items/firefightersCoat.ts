@@ -2,7 +2,7 @@ import { defineItem } from '../defineItem.ts';
 
 export const firefightersCoat = defineItem({
     name: 'Firefighter’s Coat',
-    flavor: 'From before the magic came back, when fires were only fires.',
+    flavor: 'From before the magic came back, when fires were only fires',
     wornOn: 'torso',
     shape: ['##', '##', '##'],
     drop: 1,

@@ -342,6 +342,10 @@ function toItemAction(value: unknown): ItemAction | undefined {
     }
     if (type === 'stow') return { type };
     if (type === 'handIn') return isCount(value.item) ? { type, item: value.item } : undefined;
+    if (type === 'sellTo') {
+        const { item, buyer } = value;
+        return isCount(item) && isCount(buyer) ? { type, item, buyer } : undefined;
+    }
     if (type === 'craft') {
         const { tool, item, affix } = value;
         if (!isCount(tool) || !isCount(item) || (affix !== null && !isName(affix)))

@@ -1,4 +1,4 @@
-import type { BuffDef } from '../sim/api.ts';
+import { joinSentences, type BuffDef } from '../sim/api.ts';
 import { FOREST_THEMES } from './forestLook.ts';
 
 // What anyone can end up in, whichever skill, item or monster caused it. Each is a keyword, explained
@@ -15,8 +15,10 @@ const defineCondition = (
 ): BuffDef => ({
     ...def,
     condition: true,
-    description:
-        def.seconds === undefined ? def.description : `${def.description} Lasts ${def.seconds} s.`,
+    description: joinSentences(
+        def.description,
+        def.seconds === undefined ? undefined : `Lasts ${def.seconds} s`,
+    ),
 });
 
 /** The share of the giver's spell power that it takes every second, and what everyone who hits gets. */
@@ -64,7 +66,7 @@ export const conditions = {
     slowed: defineCondition({
         name: 'Slowed',
         icon: 'M5 1.5 L19 1.5 L19 4 L17.6 4 C17.6 8 15.5 10.2 13.4 12 C15.5 13.8 17.6 16 17.6 20 L19 20 L19 22.5 L5 22.5 L5 20 L6.4 20 C6.4 16 8.5 13.8 10.6 12 C8.5 10.2 6.4 8 6.4 4 L5 4 Z',
-        description: 'Moves at less than half speed.',
+        description: 'Moves at less than half speed',
         theme: { hot: 0xf4f8ff, main: 0x8fb4ff, deep: 0x2a3a90 },
         vfx: { mark: 'moons' },
         seconds: 3,
@@ -85,7 +87,7 @@ export const conditions = {
     airborne: defineCondition({
         name: 'Airborne',
         icon: AIRBORNE_ICON,
-        description: 'In the air, and helpless until they land.',
+        description: 'In the air, and helpless until they land',
         theme: AIR_THEME,
         vfx: { lifts: true },
         seconds: 1.5,
@@ -95,7 +97,7 @@ export const conditions = {
     stunned: defineCondition({
         name: 'Stunned',
         icon: STUNNED_ICON,
-        description: 'Sees stars, and can do nothing.',
+        description: 'Sees stars, and can do nothing',
         theme: STUN_THEME,
         vfx: { mark: 'stars' },
         seconds: 1.8,
@@ -133,7 +135,7 @@ export const conditions = {
     immobilized: defineCondition({
         name: 'Immobilized',
         icon: 'M10.5 0.5 L10.5 9.3 L9.6 9.3 L9.6 10.1 L10.5 10.5 L8.4 13.3 L12 18.5 L15.6 13.3 L13.5 10.5 L14.4 10.1 L14.4 9.3 L13.5 9.3 L13.5 0.5 Z M1 19.5 L23 19.5 L23 22.5 L1 22.5 Z M2.5 16.3 L7.5 16.6 L7 18.3 Z M21.5 16.3 L16.5 16.6 L17 18.3 Z M4.5 12 L8.6 15.4 L7.5 16.3 Z M19.5 12 L15.4 15.4 L16.5 16.3 Z',
-        description: "Can't move at all, but can still attack.",
+        description: "Can't move at all, but can still attack",
         theme: HELD_THEME,
         vfx: { mark: 'pin' },
         seconds: 3,

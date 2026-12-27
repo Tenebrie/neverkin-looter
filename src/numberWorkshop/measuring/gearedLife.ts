@@ -1,4 +1,5 @@
 import type { Inventory } from '../../sim/inventory.ts';
+import type { SkillName } from '../../sim/names.ts';
 import type { DamageBySource } from '../damageSources.ts';
 import type { Build, EnemyCount } from '../expectedCurve.ts';
 import { BUILD_NAMES } from '../expectedCurve.ts';
@@ -15,12 +16,20 @@ export type Measure = (worn: Inventory['worn']) => Promise<Gain>;
 export interface GearedLife {
     kind: string;
     build: Build;
+    /** The builder and the spender that they use. */
+    skills: readonly SkillName[];
+    worn: Inventory['worn'];
+    secondsToDie: number;
+    /** The kinds of the weapons that they hold. */
+    arms: readonly string[];
     /** Ids of affixes, and kinds of items. */
     wears: { affixes: readonly string[]; items: readonly string[] };
     damage: Readonly<Record<EnemyCount, number>>;
     sources: Readonly<Record<EnemyCount, DamageBySource>>;
     /** What everything that they tried came to. Empty if they tried nothing. */
-    gains: Readonly<Record<'affixes' | 'items' | 'places', Readonly<Record<string, Gain>>>>;
+    gains: Readonly<
+        Record<'affixes' | 'items' | 'places' | 'arms', Readonly<Record<string, Gain>>>
+    >;
 }
 
 export const average = (values: readonly number[]): number =>

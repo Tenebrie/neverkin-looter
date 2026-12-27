@@ -4,7 +4,7 @@ title: 'Every effect at the level of the elements'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T23:41:00Z'
-updated_date: '2026-12-26T23:41:00Z'
+updated_date: '2026-12-27T03:07:00Z'
 labels: []
 dependencies: [TASK-146]
 priority: medium
@@ -49,3 +49,6 @@ Next: the circle that Sapflow leaves on the ground, the ring under every hit, an
 
 **An idea for later:** the chunks of a slam match the floor, such as splinters on the docks and tiles in Wetfield. The user is fine with
 stone and dirt everywhere for now.
+
+On the branch `softer-ground`, waiting for the user to try it: the ring under hits and explosions, Sapflow's pool, deaths,
+Briar's leap and her hooves.

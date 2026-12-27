@@ -246,6 +246,14 @@ export function describeItem(
         getAlteredDef(content, item),
         getAffixTypes(content, item, (rolled) => valueOf(rolled).value),
     );
+    const { pairedShare } = def.weapon ?? {};
+    if (pairedShare !== undefined) {
+        const element = line('effect', '', line('details', '', tooltip));
+        const less = Math.round((1 - pairedShare) * 100);
+        element.textContent = `${less}% less base damage while your off-hand isn’t empty`;
+        const { isSingleWielding } = imagined ? getWornState(content, imagined) : {};
+        element.dataset.holds = `${isSingleWielding !== true}`;
+    }
     // Right below what it is, as it is what makes it unlike others.
     if (def.effect) {
         const details = document.createElement('div');

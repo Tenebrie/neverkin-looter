@@ -1,10 +1,10 @@
 ---
 id: TASK-119
 title: 'Item pictures are drawn on the PC'
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-25T22:38:00Z'
-updated_date: '2026-12-27T02:31:00Z'
+updated_date: '2026-12-27T06:26:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58119
 workflow_history:
   - at: '2026-12-25T22:38:00Z'
     status: To Do
+  - at: '2026-12-27T06:26:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -24,4 +26,6 @@ workflow_history:
 - `npm run images -- --remote` draws there and cuts out, lifts and lays out the sheet here, as now.
 - The prompt and the size come from `getImagePrompt` and `getImageSize`. The first picture of High Horse was drawn there with a prompt of its own, which lacked its slot's view, and had to be drawn again.
 - A seed gives another picture there than on the Mac, so `image` has to say where it was drawn.
+
+Built and in `dev`, as `npm run images -- <kinds> --pc`.
 <!-- SECTION:DESCRIPTION:END -->

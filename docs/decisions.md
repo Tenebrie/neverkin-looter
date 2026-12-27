@@ -355,7 +355,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   it, before their own `think`. At the end of a tick one of those who touch it gets it, players before monsters.
 - **What stands in the way is a buff,** see `obstacles.ts`. Whoever is in the way and whoever runs into them know only that, not each other.
 - **A buff can put a body into another state,** `BuffVfx.body`, such as emptied or toppled. What that looks like is up to each model.
-- **Enemies take turns to attack, through an auction,** see `auction.ts`. An experiment on `enemy-auction`. Each player has an
+- **Enemies take turns to attack, through an auction,** see `auction.ts`. Each player has an
   allowance of damage that enemies may offer per second. It grows with the crowd up to a limit, and starts empty. Those who could
   attack within a second bid with how long they have waited and how well they stand, and one is drawn at random. An attack may
   begin whenever something is left, and may take more than that, so expensive ones are never starved and are followed by a pause.

@@ -4,9 +4,9 @@ title: 'Item pictures are drawn on the PC'
 status: To Do
 assignee: []
 created_date: '2026-12-25T22:38:00Z'
-updated_date: '2026-12-25T22:38:00Z'
+updated_date: '2026-12-27T02:31:00Z'
 labels: []
-milestone: m-1
+milestone: m-2
 dependencies: []
 priority: low
 type: feature

@@ -1,4 +1,5 @@
 import { getRadius, getSize } from '../../sim/actorStats.ts';
+import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import { getArea, getWindupProgress } from '../../sim/skills.ts';
@@ -6,6 +7,7 @@ import type { Tie } from '../../sim/ties.ts';
 import { getEndPosition, getTieDef } from '../../sim/ties.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
+import { LEAVE_SECONDS } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
 import { createPlainTheme, FULL_CIRCLE, getMarkStrength, getSkillVfx } from './skillVfx.ts';
@@ -17,23 +19,54 @@ interface Cause {
     effect: Omit<EffectView, 'id'>;
 }
 
-/** Effects that are there for as long as their cause is, such as a buff. */
+/** What an actor's buff showed when it was last there. */
+interface Leaving {
+    actor: number;
+    effect: EffectView;
+    since: number;
+}
+
+/** Effects that are there for as long as their cause is, such as a buff, and some for a moment longer. */
 export function createLastingEffects(content: Content, createEffectId: () => number) {
     /** The effect for every cause that there was in the last frame. */
     let effectIds = new Map<string, number>();
+    /** What was on an actor in the last frame and can go softly, and what is doing so. */
+    let staying = new Map<string, Omit<Leaving, 'since'>>();
+    let leaving: Leaving[] = [];
+
+    /** Those that are gone since the last frame, each still on whoever had it. */
+    const viewLeaving = (actors: ActorsById, time: number, now: typeof staying): EffectView[] => {
+        for (const [key, one] of staying) if (!now.has(key)) leaving.push({ ...one, since: time });
+        staying = now;
+        return leaving.flatMap((one) => {
+            const { actor, effect, since } = one;
+            const gone = (time - since) / TICK_RATE / (LEAVE_SECONDS[effect.style] ?? 0);
+            if (gone >= 1) {
+                leaving = leaving.filter((other) => other !== one);
+                return [];
+            }
+            const position = actors.get(actor)?.position ?? effect.position;
+            one.effect = { ...effect, position, left: 1 - gone };
+            return [one.effect];
+        });
+    };
 
     return {
         view(actors: ActorsById, time: number, ties: readonly Tie[] = []): EffectView[] {
             const nextIds: typeof effectIds = new Map();
             const effects: EffectView[] = [];
+            const nowStaying: typeof staying = new Map();
             for (const actor of actors.values()) {
                 for (const { name, effect } of findCauses(content, actor, time)) {
                     const key = `${actor.id} ${name}`;
                     const id = effectIds.get(key) ?? createEffectId();
                     nextIds.set(key, id);
                     effects.push({ ...effect, id });
+                    if (LEAVE_SECONDS[effect.style] !== undefined)
+                        nowStaying.set(key, { actor: actor.id, effect: { ...effect, id } });
                 }
             }
+            effects.push(...viewLeaving(actors, time, nowStaying));
             for (const { name, effect } of findTied(content, actors, time, ties)) {
                 const id = effectIds.get(name) ?? createEffectId();
                 nextIds.set(name, id);

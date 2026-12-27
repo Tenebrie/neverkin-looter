@@ -53,7 +53,7 @@ import { getRarity, isUnique, RARITIES } from '../src/sim/affixes.ts';
 import type { Content } from '../src/sim/content.ts';
 import type { ItemDef } from '../src/sim/items.ts';
 import { getDropWeight, getItemDef } from '../src/sim/items.ts';
-import { getHighestLevel, getOpeningLevel } from '../src/sim/levels.ts';
+import { getHighestLevel } from '../src/sim/levels.ts';
 import { HIGHEST_ITEM_LEVEL } from '../src/sim/monsterDrops.ts';
 import type { SkillName } from '../src/sim/names.ts';
 import { createRng } from '../src/sim/rng.ts';
@@ -211,20 +211,18 @@ function withBasics(kind: string, { builder, spender }: Basics): Content {
     const def = content.classes?.[kind];
     if (!def) throw new Error(`No class ${kind}`);
     const others = def.skills.filter((skill) => skill !== builder && skill !== spender);
-    const changed = { ...def, skills: [builder, ...others], secondary: spender };
+    const opensAt = { ...def.opensAt, [builder]: 1, [spender]: 1 };
+    const changed = { ...def, opensAt, skills: [builder, ...others], secondary: spender };
     return { ...content, classes: { ...content.classes, [kind]: changed } };
 }
 
-/** Every pair of a builder and a spender that a class has from the start. */
+/** Every pair of a builder and a spender that a class can have. */
 function listPairs(kind: string): Basics[] {
     const def = content.classes?.[kind];
     if (!def) return [];
     const all = [...new Set([...def.skills, ...(def.secondary ? [def.secondary] : [])])];
     const [builders, spenders] = ['basic', 'secondary'].map((category) =>
-        all.filter(
-            (skill) =>
-                content.skills[skill]?.category === category && getOpeningLevel(def, skill) === 1,
-        ),
+        all.filter((skill) => content.skills[skill]?.category === category),
     );
     return (builders ?? []).flatMap((builder) =>
         (spenders ?? []).map((spender) => ({ builder, spender })),

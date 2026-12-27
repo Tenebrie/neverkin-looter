@@ -29,7 +29,7 @@ import { getNextFloat } from './rng.ts';
 import type { Notice } from './stickyFingers.ts';
 import { noticeDrop } from './stickyFingers.ts';
 import type { PaidOrder } from './trading.ts';
-import { planTrade, planWornSale, receive } from './trading.ts';
+import { planTrade, planItemSale, receive } from './trading.ts';
 import type { Actor, Vec2, World } from './world.ts';
 
 /** An item on the ground. Its id is the item's, which is never used for anything else. */
@@ -180,7 +180,7 @@ function planChange(
         return typeof traded === 'string' ? undefined : traded;
     }
     if (action.type === 'sellTo') {
-        const sold = planWornSale(content, world, actor, action);
+        const sold = planItemSale(content, world, actor, action);
         return typeof sold === 'string' ? undefined : sold;
     }
     if (action.type === 'handIn') {

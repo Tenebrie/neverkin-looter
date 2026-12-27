@@ -20,5 +20,5 @@ workflow_history:
 She is still a work in progress, and not a focus of MVP-3 (the user, 2026-12-26). When it is her turn:
 
 - She has no Support skill, and only one Offense skill.
-- With the looks of elements all of her silk is wine red, as her needle deals physical. The user finds it "not that bad". Decide then
+- With the looks of elements all of her silk is wine red, as her needle deals physical, and steel white since physical is steel. The user finds it "not that bad". Decide then
   whether she gets her pale silk back, with red only where she hits.

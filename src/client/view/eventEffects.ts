@@ -66,11 +66,11 @@ export function describeEventEffects(
             return describeHit(content, event, actors, hits, landed);
         case 'heal': {
             const target = actors.get(event.target);
-            const theme = content.damageTypes?.[event.damageType].theme;
-            if (!target || !theme) return [];
+            const dress = target && getTypeDress(content, event.damageType, target.kind);
+            if (!dress) return [];
             const follow = { actor: target.id, ticks: toTicks(EFFECT_SECONDS.mend) };
             const radius = getRadius(content, target) + 0.35;
-            return [{ style: 'mend', theme, position: target.position, radius, follow }];
+            return [{ style: 'mend', ...dress, position: target.position, radius, follow }];
         }
         case 'explosion':
             return describeExplosion(content, event, actors);

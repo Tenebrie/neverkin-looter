@@ -1,30 +1,51 @@
-import { rgb } from '../instances.ts';
+import * as THREE from 'three/webgpu';
+import { mx_noise_float, positionGeometry, uv, vec3 } from 'three/tsl';
+import type { Vec2 } from '../../../../sim/world.ts';
+import { ramp } from '../colorRamp.ts';
+import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
+import { followPresence } from '../markPresence.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
 
-/** Something sickly that rises from whoever withers. */
+/** Somewhere around a body, this far out and up. */
+function pickAround({ x, y }: Vec2, out: number, up: number) {
+    const angle = Math.random() * TAU;
+    return [x + Math.cos(angle) * out, up, y + Math.sin(angle) * out] as const;
+}
+
+/** Fumes that rise from whoever is poisoned or withers, slowly, with small bubbles in them. */
 export const createWisps =
     (stage: Stage): Effect =>
     ({ theme }) => {
-        const wisps = createStream(22);
-        return ({ position, radius, height = 1, progress }, seconds) => {
-            for (let i = wisps(seconds * (0.3 + 0.7 * progress)); i > 0; i--) {
-                const angle = Math.random() * TAU;
-                stage.particles.emit('sparks', {
-                    position: [
-                        position.x + Math.cos(angle) * radius,
-                        between(0.2, 0.8) * height,
-                        position.y + Math.sin(angle) * radius,
-                    ],
-                    velocity: [0, between(0.6, 1.4), 0],
-                    life: between(0.5, 0.9),
-                    size: between(0.05, 0.1),
-                    color: rgb(theme.main, between(0.9, 1.8)),
-                    swirl: 0.5,
+        const follow = followPresence(stage);
+        const fumes = createStream(2.6);
+        const bubbles = createStream(2.6);
+        return (effect, seconds) => {
+            const { position, radius, height = 1 } = effect;
+            const { much, shown } = follow(effect, seconds);
+            const strength = (0.35 + 0.65 * much) * shown;
+            const pick = (up: readonly [number, number]) =>
+                pickAround(position, radius * between(0.5, 1), height * between(...up));
+            for (let i = fumes(seconds * strength); i > 0; i--)
+                stage.particles.emit('smoke', {
+                    position: pick([0.25, 0.85]),
+                    velocity: [between(-0.1, 0.1), between(0.25, 0.5), between(-0.1, 0.1)],
+                    life: between(1.2, 1.9),
+                    size: (0.17 + radius * 0.25) * between(0.8, 1.2),
+                    color: rgb(theme.main, 0.11),
+                    swirl: 0.15,
                 });
-            }
+            for (let i = bubbles(seconds * strength); i > 0; i--)
+                stage.particles.emit('dew', {
+                    position: pick([0.2, 0.8]),
+                    velocity: [0, between(0.3, 0.6), 0],
+                    life: between(0.8, 1.3),
+                    size: between(0.025, 0.05),
+                    color: rgb(theme.main, 0.9),
+                    swirl: 0.12,
+                });
         };
     };
 
@@ -58,82 +79,71 @@ export const createMoons =
         };
     };
 
-/** A spear stuck in whoever is held by it, leaning the way it came from. */
-export const createPin =
-    (stage: Stage): Effect =>
-    ({ theme }, { seed }) => {
-        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const length = 2;
-        const pitch = -1.05;
-        const [x, z] = [Math.cos(seed), Math.sin(seed)];
-        return ({ position }) => {
-            // Its tip is in the ground below them.
-            const back = (Math.cos(pitch) * length) / 2;
-            const height = 0.05 - (Math.sin(pitch) * length) / 2;
-            stage.spears.add(
-                [position.x - x * back, height, position.y - z * back, length],
-                [seed, pitch, 0.13, 1],
-                hot,
-                main,
-            );
-        };
-    };
-
-/** How many are drawn for a mark at its strongest. */
-const MOST_STUCK = 5;
-
-/** Little spears that stick out of whoever is impaled, one for each. */
-export const createStuckSpears =
-    (stage: Stage): Effect =>
-    ({ theme }, { seed }) => {
-        const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const length = 1;
-        return ({ position, height = 1, progress }) => {
-            const count = Math.round(progress * MOST_STUCK);
-            for (let index = 0; index < count; index++) {
-                // Apart from each other, and each stays where it is when another one comes.
-                const yaw = seed + index * 2.4;
-                const pitch = -0.35 - 0.25 * (index % 3);
-                const out = (Math.cos(pitch) * length) / 2;
-                const at = height * (0.5 + 0.09 * ((index * 2) % 5));
-                stage.spears.add(
-                    [
-                        position.x - Math.cos(yaw) * out,
-                        at - (Math.sin(pitch) * length) / 2,
-                        position.y - Math.sin(yaw) * out,
-                        length,
-                    ],
-                    [yaw, pitch, 0.075, 1.2],
-                    hot,
-                    main,
-                );
-            }
-        };
-    };
-
-/** Drops that fall from whoever bleeds. */
-export const createDrops =
-    (looks: Looks): Effect =>
-    ({ theme }) => {
-        const drops = createStream(24);
-        return ({ position, radius, height = 1, progress }, seconds) => {
-            for (let i = drops(seconds * (0.25 + 0.75 * progress)); i > 0; i--) {
-                const angle = Math.random() * TAU;
+/** Drops that well up on whoever bleeds and fall, and what they leave on the ground, which dries soon. */
+export function createDrops(stage: Stage, looks: Looks): Effect {
+    const stains = stage.layer(createStains(stage.scene));
+    return ({ theme }) => {
+        const main = rgb(theme.main);
+        const follow = followPresence(stage);
+        const drops = createStream(6);
+        let fallen: { at: number; x: number; y: number; size: number; seed: number }[] = [];
+        return (effect, seconds) => {
+            const { position, radius, height = 1 } = effect;
+            const { much, shown } = follow(effect, seconds);
+            for (let i = drops(seconds * (0.3 + 0.7 * much) * shown); i > 0; i--) {
+                const up = height * between(0.3, 0.65);
+                const at = pickAround(position, radius, up);
+                const [dx, dz] = [(at[0] - position.x) * 0.5, (at[2] - position.y) * 0.5];
+                const takes = Math.sqrt(up / 5);
                 looks.physical.fleck(theme, {
-                    position: [
-                        position.x + Math.cos(angle) * radius,
-                        between(0.4, 0.7) * height,
-                        position.y + Math.sin(angle) * radius,
-                    ],
-                    velocity: [Math.cos(angle) * 0.6, between(0.2, 1), Math.sin(angle) * 0.6],
-                    life: between(0.4, 0.7),
-                    size: between(0.05, 0.1),
-                    color: rgb(theme.main),
+                    position: at,
+                    velocity: [dx, between(0, 0.4), dz],
+                    life: takes * 1.4,
+                    size: between(0.1, 0.17),
+                    color: main,
                     gravity: 10,
                 });
+                if (Math.random() < 0.6)
+                    fallen.push({
+                        at: stage.clock + takes,
+                        x: at[0] + dx * takes * 0.6,
+                        y: at[2] + dz * takes * 0.6,
+                        size: between(0.09, 0.2),
+                        seed: Math.random() * 40,
+                    });
+            }
+            fallen = fallen.filter(({ at }) => stage.clock - at < STAIN_SECONDS);
+            for (const { at, x, y, size, seed } of fallen) {
+                const aged = (stage.clock - at) / STAIN_SECONDS;
+                if (aged >= 0) stains.add([x, y, size, seed], [aged, effect.left ?? 1, 0, 0], main);
             }
         };
     };
+}
+
+/** Seconds until a drop on the ground has dried. */
+const STAIN_SECONDS = 1.8;
+
+/** Small dark stains. `place` is where on the ground, half the size and a seed. `state` is the age, up to 1, and how much shows. */
+function createStains(scene: THREE.Scene) {
+    const [place, state] = [four('place'), four('state')];
+    const material = createSheerMaterial();
+    const { x, y } = positionGeometry.xy.mul(2).mul(place.z);
+    material.positionNode = vec3(place.x.add(x), 0.03, place.y.sub(y));
+    const point = uv().mul(2).sub(1);
+    const ragged = mx_noise_float(vec3(point.mul(1.7), place.w)).mul(0.45);
+    const spread = state.x.mul(-9).exp().oneMinus().mul(0.75);
+    const cover = ramp(0, 0.16, spread.sub(point.length()).add(ragged.mul(spread)))
+        .mul(ramp(1, 0.35, state.x))
+        .mul(ramp(1, 0.85, point.length()))
+        .mul(state.y);
+    material.colorNode = four('main').xyz.mul(cover).mul(state.x.mul(-4).exp().mul(0.12).add(0.05));
+    material.opacityNode = cover.mul(0.6);
+    const square = new THREE.PlaneGeometry(1, 1);
+    const layer = createLayer(scene, square, material, ['place', 'state', 'main'], 384);
+    layer.mesh.renderOrder = 1;
+    return layer;
+}
 
 /** Small lights that climb up whoever is healing. */
 export const createSprouts =
@@ -159,70 +169,32 @@ export const createSprouts =
         };
     };
 
-/** A few motes that drift up around whoever recovers. Quiet, as it lasts through whole fights. */
+/** Drops of warm light that well up around whoever recovers. Quiet, as it lasts through whole fights. */
 export const createRegrowth =
     (stage: Stage): Effect =>
     ({ theme }) => {
-        const motes = createStream(5);
-        return ({ position, radius, height = 1, progress }, seconds) => {
-            for (let i = motes(seconds * (0.4 + 0.6 * progress)); i > 0; i--) {
-                const angle = Math.random() * TAU;
-                stage.particles.emit('sparks', {
-                    position: [
-                        position.x + Math.cos(angle) * (radius + 0.1),
-                        between(0.1, 0.5) * height,
-                        position.y + Math.sin(angle) * (radius + 0.1),
-                    ],
-                    velocity: [0, between(0.4, 0.8), 0],
-                    life: between(0.8, 1.2),
-                    size: between(0.04, 0.07),
-                    color: rgb(theme.main, between(0.7, 1.2)),
-                    swirl: 0.3,
+        const follow = followPresence(stage);
+        const drops = createStream(4.5);
+        return (effect, seconds) => {
+            const { position, radius, height = 1 } = effect;
+            const { much, shown } = follow(effect, seconds);
+            const strength = (0.35 + 0.65 * much) * shown;
+            for (let i = drops(seconds * strength); i > 0; i--)
+                stage.particles.emit('dew', {
+                    position: pickAround(
+                        position,
+                        radius * between(0.9, 1.25),
+                        height * between(0.05, 0.6),
+                    ),
+                    velocity: [0, between(0.35, 0.65), 0],
+                    life: between(1.1, 1.7),
+                    size: between(0.03, 0.065),
+                    color: rgb(theme.main, 1),
+                    swirl: 0.15,
                 });
-            }
-        };
-    };
-
-/** What anyone sees after being hit on the head hard enough. */
-export const createStars =
-    (stage: Stage): Effect =>
-    ({ theme }, { seed }) => {
-        const main = rgb(theme.main, 2.2);
-        return ({ position: { x, y }, radius, height = 1 }) => {
-            for (let i = 0; i < 4; i++) {
-                const angle = stage.clock * 3.5 + seed + (i * TAU) / 4;
-                const up = height + 0.35 + Math.sin(angle * 2) * 0.12;
-                stage.glows.add(
-                    [x + Math.cos(angle) * radius, up, y + Math.sin(angle) * radius, 0.3],
-                    main,
-                );
-            }
-        };
-    };
-
-/** Dots of the spiral, how often it winds around, and how far it leans towards the camera. */
-const SPIRAL = { dots: 16, turns: 1.6, lean: 0.55 };
-
-/** A small spiral that turns over the head of whoever is dazed, and looks nothing like the stars of a stun. */
-export const createSpiral =
-    (stage: Stage): Effect =>
-    ({ theme }, { seed }) => {
-        const main = rgb(theme.main, 1.7);
-        return ({ position: { x, y }, radius, height = 1 }) => {
-            const size = 0.25 + radius * 0.45;
-            for (let dot = 0; dot < SPIRAL.dots; dot++) {
-                const part = (dot + 1) / SPIRAL.dots;
-                const angle = seed + part * SPIRAL.turns * TAU - stage.clock * 6;
-                const [side, away] = [Math.cos(angle) * part * size, Math.sin(angle) * part * size];
-                stage.glows.add(
-                    [
-                        x + side,
-                        height + 0.45 + away * Math.sin(SPIRAL.lean),
-                        y - away * Math.cos(SPIRAL.lean),
-                        0.07 + 0.09 * part,
-                    ],
-                    main,
-                );
-            }
+            stage.glows.add(
+                [position.x, height * 0.3, position.y, radius * 1.4 + 0.3],
+                rgb(theme.main, 0.1 * strength),
+            );
         };
     };

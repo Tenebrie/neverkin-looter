@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { COASTING } from '../renderer.ts';
-import { mix, mx_noise_float, uv, vec3 } from 'three/tsl';
+import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
+import { createBentAir, getPush } from './bentAir.ts';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
 import { createLayer, createSheerMaterial, four } from './instances.ts';
@@ -44,6 +45,8 @@ interface TrailLook {
         color: THREE.Node<'vec3'>;
         opacity: Value;
     };
+    /** For what bends the air: how far it moves the picture behind it to that side, in metres. */
+    push?: (spot: TrailSpot & { side: Value; across: Value }) => Value;
 }
 
 /** What one trail is laid by. */
@@ -54,17 +57,42 @@ export interface TrailStart {
     /** Where on its way it is charged, and where it is spent, in metres. */
     edge: number;
     range: number;
+    /** Where on its way it begins to come in, in metres. If left out, that is wherever it is first laid. */
+    begins?: number;
 }
 
 /** Metres in which a trail comes in at the beginning, and in which it dies out past its range. */
-const FADES = { in: 0.8, out: COASTING + 0.4 };
+const FADES = { in: 1.5, out: COASTING + 0.4 };
+
+/**
+ * The curve between two points that heads where it is told at both ends, so that the next one goes on from there
+ * without a corner or a seam. It is a straight line if both are along it. `headings` are two of `Heading`.
+ */
+function curveBetween(
+    from: THREE.Node<'vec3'>,
+    to: THREE.Node<'vec3'>,
+    headings: THREE.Node<'vec4'>,
+) {
+    const span = to.sub(from);
+    const point = (yaw: Value, pitch: Value) =>
+        vec3(cos(yaw).mul(cos(pitch)), sin(pitch), sin(yaw).mul(cos(pitch))).mul(span.length());
+    const [leaving, arriving] = [point(headings.x, headings.y), point(headings.z, headings.w)];
+    // A cubic Hermite spline.
+    const bend = leaving.add(arriving).sub(span.mul(2));
+    const lean = span.mul(3).sub(leaving.mul(2)).sub(arriving);
+    return (part: Value) => ({
+        at: from.add(leaving.add(lean.add(bend.mul(part)).mul(part)).mul(part)),
+        heading: leaving.add(lean.mul(2).add(bend.mul(part).mul(3)).mul(part)),
+    });
+}
 
 /**
  * Trails that are left behind. Everything about a spot follows from where it is and how old it is, so it is born, lives
  * and dies where it was laid, whatever becomes of what laid it.
  */
 export function createTrailRibbons(stage: Stage, look: TrailLook) {
-    const [from, to, state] = [four('from'), four('to'), four('state')];
+    const [from, to, state, headings] = [four('from'), four('to'), four('state'), four('headings')];
+    const wayAt = curveBetween(from.xyz, to.xyz, headings);
     const material = createSheerMaterial();
     const spotAt = (part: Value): TrailSpot => {
         const place = mix(state.x, state.y, part);
@@ -78,20 +106,22 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         return {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
-            strength: ramp(0, FADES.in, place).mul(
+            strength: ramp(0, FADES.in, place.sub(four('main').w)).mul(
                 ramp(spent.add(FADES.out), spent.sub(0.1), place),
             ),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };
     };
-    material.vertexNode = createRibbon(
-        (part) => mix(from.xyz, to.xyz, part).add(look.drift(spotAt(part))),
+    const vertex = createRibbon(
+        (part) => wayAt(part).at.add(look.drift(spotAt(part))),
         (part) => look.half(spotAt(part)),
-        look.turns ? undefined : to.xyz.sub(from.xyz),
+        look.turns ? undefined : (part) => wayAt(part).heading,
     );
+    material.vertexNode = vertex;
     const spot = spotAt(uv().x);
     const side = uv().y.mul(2).sub(1);
-    const { color, opacity } = look.paint({ ...spot, side, across: side.mul(look.half(spot)) });
+    const painted = { ...spot, side, across: side.mul(look.half(spot)) };
+    const { color, opacity } = look.paint(painted);
     // The newest comes out of the light of what lays it. Whatever is left in the end goes softly.
     const shown = ramp(0, 0.022, spot.age)
         .mul(ramp(1, 0.8, spot.aged))
@@ -99,21 +129,34 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     material.colorNode = color.mul(shown);
     material.opacityNode = opacity.mul(shown).clamp(0, 1);
     const strip = new THREE.PlaneGeometry(1, 1, look.corners, 1);
-    const names = ['from', 'to', 'state', 'hot', 'main'];
+    const names = ['from', 'to', 'state', 'headings', 'hot', 'main'];
     const layer = stage.layer(createLayer(stage.scene, strip, material, names, 1536));
     layer.mesh.renderOrder = 4;
+    if (look.push) {
+        const metres = look.push(painted).mul(shown);
+        const push = getPush(wayAt(uv().x).heading, to.xyz, metres);
+        stage.bend(layer, createBentAir(vertex, push));
+    }
 
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
-    return ({ hot, main, seed, edge, range }: TrailStart) => {
+    return ({ hot, main, seed, edge, range, begins }: TrailStart) => {
         const path = createTrailPath(look.life);
-        const colors = [[hot[0], hot[1], hot[2], range], main] as const;
+        let start = begins;
         return (now?: { at: readonly [number, number, number]; place: number }): void => {
-            if (now) path.lay({ ...now, born: stage.clock });
-            for (const { from: start, to: end } of path.getPieces(stage.clock))
+            if (now) {
+                start ??= now.place;
+                path.lay({ ...now, born: stage.clock });
+            }
+            const colors = [
+                [hot[0], hot[1], hot[2], range],
+                [main[0], main[1], main[2], start ?? 0],
+            ] as const;
+            for (const { from, to, leaves, arrives } of path.getPieces(stage.clock))
                 layer.add(
-                    [...start.at, stage.clock - start.born],
-                    [...end.at, stage.clock - end.born],
-                    [start.place, end.place, seed, Math.min(edge, 1e4)],
+                    [...from.at, stage.clock - from.born],
+                    [...to.at, stage.clock - to.born],
+                    [from.place, to.place, seed, Math.min(edge, 1e4)],
+                    [...leaves, ...arrives],
                     ...colors,
                 );
         };

@@ -59,6 +59,7 @@ export function createColdLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, { bright: 1.15, wide: 0.6 }),
         bright: 1.05,
+        pull: 3.5,
 
         /** A breath of cold around the tip. */
         coating:
@@ -108,6 +109,8 @@ export function createColdLook(stage: Stage): Look {
                 delay,
             });
         },
+
+        blast: 'ball',
 
         /** Glittering frost, and a breath of mist now and then. */
         fleck(theme, { position, velocity, life, size, delay = 0 }) {
@@ -197,9 +200,11 @@ const createFrostTrails = (stage: Stage) =>
                 .mul(0.9)
                 .add(1);
             const sway = mx_noise_float(vec3(place.mul(1.6), seed, age.mul(1.5))).mul(age);
-            return vec3(sway.mul(0.2), age.mul(age).mul(pull).mul(-0.5), sway.mul(-0.2));
+            // It sinks as snow does: gently at first, and to a rest.
+            const sunk = ramp(0, 1.1, age).mul(0.32);
+            return vec3(sway.mul(0.2), sunk.mul(pull).negate(), sway.mul(-0.2));
         },
-        paint({ place, age, aged, charged, seed, side, across }) {
+        paint({ place, age, aged, strength, charged, seed, side, across }) {
             const { needles, grain, glints } = layFrost(vec2(place, across), seed);
             // Slowly on the move, so that it never stands still.
             const churn = mx_noise_float(vec3(place.mul(4), across.mul(5), seed.add(age.mul(1.8))));
@@ -214,8 +219,13 @@ const createFrostTrails = (stage: Stage) =>
                 .mul(far.add(charged.mul(0.07)))
                 .add(0.015);
             const reach = abs(across).div(grown).oneMinus().max(-2);
-            const broken = ramp(0.25, 1, aged).mul(1.5);
-            const left = reach.add(grain.mul(0.75)).add(churn.mul(0.35)).sub(broken);
+            const broken = ramp(0.25, 1, aged).mul(1.75);
+            // It thins out towards both of its ends, rather than stopping there at its full width.
+            const left = reach
+                .add(grain.mul(0.75))
+                .add(churn.mul(0.35))
+                .sub(broken)
+                .sub(strength.oneMinus().mul(1.4));
             // Dense in the middle, and only wisps further out. Single needles stand out where it is thin.
             const cover = ramp(-0.1, 1.05, left.add(needles.mul(0.14)))
                 .mul(grain.mul(0.6).add(0.62))

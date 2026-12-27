@@ -47,6 +47,7 @@ export function createFireLook(stage: Stage): Look {
         // Almost lost in the flames.
         body: createLightBody(stage, { bright: 0.9 }),
         bright: 0.8,
+        pull: -6,
 
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
@@ -111,6 +112,8 @@ export function createFireLook(stage: Stage): Look {
                 swirl: 1.4,
             });
         },
+
+        blast: 'ball',
 
         /** Scraps of flame that are torn off, rise and burn out, and embers. */
         fleck(theme, { position, velocity, life, size, delay = 0 }) {
@@ -180,7 +183,7 @@ export function createFireLook(stage: Stage): Look {
  * Tongues of flame between two points. `from` is where they burn hottest and a seed. `to` is where they end and
  * half their width. `state` is the time in seconds, the brightness, and how ragged they are, from 0 to 1.
  */
-function createFlameTongues(scene: THREE.Scene) {
+export function createFlameTongues(scene: THREE.Scene) {
     const [from, to, state] = [four('from'), four('to'), four('state')];
     const material = createSheerMaterial();
     const span = to.xyz.sub(from.xyz);

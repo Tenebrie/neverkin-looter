@@ -15,16 +15,15 @@ import { createBloom, createMend } from './effects/bloomEffect.ts';
 import {
     createDrops,
     createMoons,
-    createPin,
-    createStuckSpears,
     createRegrowth,
     createSprouts,
-    createSpiral,
-    createStars,
     createVerdict,
     createWisps,
 } from './effects/buffMarks.ts';
 import { createCard } from './effects/cardEffect.ts';
+import { createSpiral, createStars } from './effects/headMarks.ts';
+import { createStatic } from './effects/shockedMark.ts';
+import { createPin, createStuckSpears } from './effects/stuckSpearMarks.ts';
 import { createCharge } from './effects/chargeEffect.ts';
 import { createClaw } from './effects/clawEffect.ts';
 import { createDeath } from './effects/deathEffect.ts';
@@ -51,7 +50,6 @@ import {
     createEmbers,
     createFumes,
     createHalo,
-    createStatic,
     createStones,
     createTwins,
 } from './effects/modifierMarks.ts';
@@ -86,6 +84,7 @@ import { createSlam } from './effects/slamEffect.ts';
 import { createScrapRain } from './effects/scrapRainEffect.ts';
 import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
+import { createAirburst } from './effects/airburstEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
@@ -98,9 +97,10 @@ import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks
 import { rgb } from './instances.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
-import type { Wave } from './postProcessing.ts';
 import { createSilkArcs, createSilkLines } from './silkRibbons.ts';
+import { createStarTrails } from './starTrails.ts';
 import type { Hands } from './stage.ts';
+import type { Stage } from './stage.ts';
 import { createStage, easeOut } from './stage.ts';
 
 /** How long the mark under whoever we lock on to takes to close in on them. */
@@ -136,6 +136,7 @@ interface Start {
 export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     const stage = createStage(scene, camera);
     const looks = createLooks(stage);
+    const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));
     const silk = {
@@ -149,17 +150,17 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         slash: createSlash(stage, looks),
         claw: createClaw(stage),
         throw: createThrow(stage),
-        nova: createNova(stage),
+        nova: createNova(stage, layStars),
         fire: createExplosion(stage, looks, fire),
         void: createExplosion(stage, looks, crystal),
         burst: createExplosion(stage, looks, burst),
         pop: createPop(stage, looks),
         curse: createExplosion(stage, looks, curse),
         moonburst: createExplosion(stage, looks, moonburst),
-        orb: createOrb(stage),
+        orb: createOrb(stage, looks),
         tin: createRollingTin(stage),
-        card: createCard(stage),
-        thrownCard: createThrownCard(stage),
+        card: createCard(stage, layStars),
+        thrownCard: createThrownCard(stage, layStars),
         cardRing: createCardRing(stage),
         stuckCards: createStuckCards(stage),
         lyingCard: createLyingCard(stage),
@@ -172,7 +173,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         spears: createStuckSpears(stage),
         roots: createRoots(stage),
         brambles: createBrambles(stage),
-        drops: createDrops(looks),
+        drops: createDrops(stage, looks),
         sprouts: createSprouts(stage),
         regrowth: createRegrowth(stage),
         stars: createStars(stage),
@@ -184,14 +185,14 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         halo: createHalo(stage),
         stones: createStones(stage),
         bubble: createBubble(stage),
-        frost: createFrost(stage, looks),
+        frost: createFrost(stage),
         ice: createIce(stage),
         flames: createFlames(stage),
         partyHat: createPartyHat(stage),
-        lightning: createLightning(stage),
+        lightning: createLightning(stage, looks),
         thrust: createThrust(stage, looks, jab),
         lunge: createThrust(stage, looks, lunge),
-        spear: createSpearThrow(stage),
+        spear: createSpearThrow(stage, looks),
         thorn: createShot(stage, looks, ({ bright }) => ({
             body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
         })),
@@ -205,12 +206,13 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         boxing: createBoxing(stage, looks),
         leap: createLeap(stage),
         bloom: createBloom(stage),
-        mend: createMend(stage),
+        mend: createMend(stage, looks),
         leech: createLeech(stage),
         impact: createImpact(stage, looks),
         blow: createImpact(stage, looks, true),
         death: createDeath(stage),
-        slam: createSlam(stage),
+        slam: createSlam(stage, looks),
+        airburst: createAirburst(stage, looks),
         strewn: createStrewn(stage),
         scrapRain: createScrapRain(stage),
         warp: createWarp(stage),
@@ -265,7 +267,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             now: number,
             { focus, areas, effects, lockOn }: Pick<View, 'focus' | 'areas' | 'effects' | 'lockOn'>,
             hands: Hands,
-        ): { shake: number; waves: Wave[] } {
+        ): ReturnType<Stage['endFrame']> {
             const seconds = stage.beginFrame(now, focus, hands);
 
             const starting = new Map<EffectStyle, number>();

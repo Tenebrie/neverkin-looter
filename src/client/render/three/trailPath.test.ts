@@ -69,3 +69,22 @@ test('nothing is added while the game is paused', () => {
     for (let i = 0; i < 20; i++) path.lay({ at: [2, 1, 0], place: 2, born: 0.2 });
     expect(path.getPieces(0.2)).toEqual(before);
 });
+
+test('the pieces of a curve go on where the last one was heading', () => {
+    const path = createTrailPath(LIFE);
+    const turn = (time: number) => time * 4;
+    for (let frame = 0; frame <= 24; frame++) {
+        const angle = turn(frame / 60);
+        const at = [Math.sin(angle) * 2, 1, -Math.cos(angle) * 2] as const;
+        path.lay({ at, place: angle * 2, born: frame / 60 });
+    }
+    const pieces = path.getPieces(0.4);
+    expect(pieces.length).toBeGreaterThan(2);
+    for (const [index, piece] of pieces.slice(1).entries())
+        expect(piece.leaves).toEqual(pieces[index]?.arrives);
+    // In between, that is where it really was heading.
+    for (const { arrives, to } of pieces.slice(0, -1)) {
+        expect(Math.abs(arrives[0] - turn(to.born))).toBeLessThan(0.12);
+        expect(arrives[1]).toBeCloseTo(0);
+    }
+});

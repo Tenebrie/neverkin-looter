@@ -51,10 +51,12 @@ export const createShot =
         );
         return ({ part: progress, ended }, _, seconds) => {
             const out = Math.max(ahead, radius * progress);
-            const level = high + (Math.min(high, 1.2) - high) * progress;
             // It flares up as it charges, and settles above what it was.
             const flare = progress >= edge ? Math.max(0, 1 - (progress - edge) / 0.15) : undefined;
             const flown = out - ahead;
+            // By how far it is, not by how long it has flown, or it would sink before it sets off.
+            const sinks = Math.min(1, flown / (radius - ahead));
+            const level = high + (Math.min(high, 1.2) - high) * sinks;
             const flying: Flying = {
                 at: [position.x + x * out, level, position.y + z * out],
                 ...{ yaw: facing, pitch: 0, flown },

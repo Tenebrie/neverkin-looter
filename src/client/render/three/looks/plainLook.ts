@@ -29,6 +29,7 @@ export function createPlainLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, {}),
         bright: 1,
+        pull: 0,
 
         // In its own colour, as that says what it deals.
         coating:
@@ -76,6 +77,8 @@ export function createPlainLook(stage: Stage): Look {
         },
 
         spark: (_, usual) => stage.particles.emit('sparks', usual),
+
+        blast: 'ball',
 
         fleck: throwFleck,
 

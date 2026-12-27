@@ -94,16 +94,38 @@ test('things are sold to it by dropping them on it and with Ctrl and a click, aw
     // Nothing is on the ground.
     expect(game.world.drops ?? []).toHaveLength(0);
 
-    // A weapon is swapped with it, not sold.
+    // A weapon is sold like anything else.
     await page.mouse.click(...(await findCell(page, 6, 0)));
     await slot.hover();
-    await expect(heldPrice).toBeHidden();
+    await expect(heldPrice).toHaveText('Sells for 5 scrap');
     await page.mouse.down();
     await page.mouse.up();
-    await expect.poll(() => getPlayer(game).inventory?.worn.offHand?.kind).toBe('harbourCutlass');
-    expect(getPlayer(game).inventory?.held?.kind).toBe('theFence');
-    expect(getAccount(game).scrap).toBe(10);
+    await expect.poll(() => getAccount(game).scrap).toBe(15);
+    expect(countStacks(game)).toBe(3);
+    expect(getPlayer(game).inventory?.worn.offHand?.kind).toBe('theFence');
+});
+
+test('it buys from inside the bag too, and a right click swaps it for a weapon', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/');
+    await prepare(page, game, ['harbourCutlass', 'softBoots']);
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await expect.poll(() => getPlayer(game).inventory?.worn.mainHand?.kind).toBe('harbourCutlass');
+    const lying = getPlayer(game).inventory?.bag.find(({ item }) => item.kind === 'theFence');
+    if (!lying) throw new Error('It is not in the bag');
+
+    await page.mouse.click(...(await findCell(page, 3, 0)));
+    await expect(page.locator('#held-item')).toBeVisible();
+    await page.mouse.move(...(await findCell(page, lying.x + 1, lying.y + 1)));
+    await expect(page.locator('#held-item .price')).toHaveText('Sells for 5 scrap');
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect.poll(() => getAccount(game).scrap).toBe(5);
+    await expect(page.locator('#held-item')).toBeHidden();
     expect(countStacks(game)).toBe(0);
+    expect(getPlayer(game).inventory?.bag.map(({ item }) => item.kind)).toEqual(['theFence']);
 });
 
 test('it asks before it takes a unique, and nothing else', async ({ page, game }, testInfo) => {

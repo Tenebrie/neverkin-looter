@@ -126,7 +126,7 @@ export interface ItemDef {
     react?: ItemReactions;
     /** Someone can ride on its wearer. */
     seat?: SeatDef;
-    /** Its wearer can sell things to it, wherever they are. */
+    /** Whoever wears it or has it in their bag can sell things to it, wherever they are. */
     buys?: BuyerDef;
     /** What its wearer is as long as they wear it, as a key into `Content.forms`. It has to have a place there. */
     turnsInto?: string;
@@ -157,7 +157,7 @@ export interface SeatDef {
     readonly gives: BuffName;
 }
 
-/** What an item that buys things gives for them, see `sellToWorn`. It never sells anything back. */
+/** What an item that buys things gives for them, see `sellToItem`. It never sells anything back. */
 export interface BuyerDef {
     /** The share it pays of what the thing is worth in a shop. */
     readonly share: number;

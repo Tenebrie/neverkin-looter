@@ -1,26 +1,36 @@
 import * as THREE from 'three/webgpu';
-import { abs, floor, fract, max, mix, sin, uv, vec3 } from 'three/tsl';
+import { abs, float, floor, fract, max, mix, uv, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST } from '../stage.ts';
-import type { Flying, Look } from './elementLook.ts';
-import { getPointAlong, getPower } from './elementLook.ts';
+import { between, CHEST, createStream } from '../stage.ts';
+import { createTrailRibbons } from '../trailRibbons.ts';
+import { paintBolt, random } from './boltPath.ts';
+import type { Look } from './elementLook.ts';
+import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
-/** How often a second it jumps to another shape. In between it stands still. */
-const JUMPS = 24;
-/** Seconds that a piece of its way still glows, some longer than others. */
-const AFTERGLOW = [0.14, 0.34] as const;
+/** How often a second it leaps to another shape, and for how many leaps each of them is still seen. */
+const JUMPS = 15;
+const AFTERIMAGES = 3;
 
+type Value = THREE.Node<'float'>;
 type Point = readonly [number, number, number];
 
-/** Crackles: bolts that jump from shape to shape rather than glide, and leave where they were glowing. */
+/** Crackles: draws a jagged path of light that glows on where it was, while arcs leap about its head. */
 export function createStaticLook(stage: Stage): Look {
     const bolts = stage.layer(createForks(stage.scene));
     const blades = stage.layer(createCracklingBlades(stage.scene));
-    const getJump = (seed: number) => Math.floor(stage.clock * JUMPS + seed);
+    const layPath = createBoltTrails(stage);
+    /** The shapes that are seen now, by their number, and how much is left of each: all of it at first, then ever less. */
+    const getAfterimages = (seed: number) => {
+        const now = stage.clock * JUMPS + seed;
+        return Array.from({ length: AFTERIMAGES }, (_, back) => ({
+            jump: Math.floor(now) - back,
+            left: (1 - ((now % 1) + back) / AFTERIMAGES) ** 2,
+        }));
+    };
 
     const crackle = (at: Point, theme: Parameters<Look['spark']>[0]) =>
         stage.particles.emit('sparks', {
@@ -35,117 +45,54 @@ export function createStaticLook(stage: Stage): Look {
 
     return {
         bright: 0.8,
+        pull: 0,
 
-        /** One bolt, which is only seen where it was at the last jump. */
-        body({ theme, seed }) {
-            const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            let [jump, last]: [number, Flying | undefined] = [-1, undefined];
-            return (flying) => {
-                if (jump !== getJump(seed)) [jump, last] = [getJump(seed), flying];
-                if (!last) return;
-                const power = getPower(last);
-                bolts.add(
-                    [...getPointAlong(last, -0.55), seed + (jump % 97) * 1.7],
-                    [...getPointAlong(last, 0.75), 0.075 + 0.025 * power],
-                    [(1.5 + 0.5 * power) * flying.shown, 0.17, 0, 0],
-                    ...[hot, main],
-                );
-                stage.glows.add(
-                    [...getPointAlong(last, 0.5), 0.5],
-                    rgb(theme.main, 0.55 * power * flying.shown),
-                );
-            };
-        },
+        /** The light at the head of the bolt, which its path comes out of. */
+        body: createLightBody(stage, { bright: 1.2, wide: 0.8 }),
 
-        /** Small arcs that leap over it. */
+        /** Small arcs that leap over it. Each is there at once and fades, as the next one leaps. */
         coating({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
-                const jump = getJump(seed);
                 const { length, thick } = flying;
-                const shown = Math.min(1, thick / 0.09);
+                const shown = Math.min(1, thick / 0.09) * flying.shown;
                 const power = getPower(flying);
-                for (let i = 0; i < 2; i++) {
-                    // The same until the next jump, and then somewhere else.
+                for (const { jump, left } of getAfterimages(seed)) {
+                    // The same for as long as it is seen.
                     const random = (step: number) => {
-                        const wild =
-                            Math.sin((jump + seed) * 12.9 + i * 78.2 + step * 37.7) * 43758.5;
+                        const wild = Math.sin((jump + seed) * 12.9 + step * 37.7) * 43758.5;
                         return wild - Math.floor(wild);
                     };
-                    const [x, y, z] = getPointAlong(flying, (random(0) - 0.75) * length);
-                    const end = getPointAlong(flying, (random(1) * 0.6 + 0.1) * length);
-                    const [up, aside] = [(random(2) - 0.3) * 0.42, (random(3) - 0.5) * 0.5];
+                    const [x, y, z] = getPointAlong(flying, (random(0) - 0.9) * length);
+                    const end = getPointAlong(flying, (random(1) * 0.5 + 0.1) * length);
+                    const [up, aside] = [(random(2) - 0.4) * 0.4, (random(3) - 0.5) * 0.5];
                     bolts.add(
                         [
                             x - Math.sin(flying.yaw) * aside,
                             y + up,
                             z + Math.cos(flying.yaw) * aside,
-                            jump + i * 5.3,
+                            jump,
                         ],
                         [...end, 0.036 * shown],
-                        [(1 + 0.6 * power) * shown * flying.shown, 0.12, 0, 0],
+                        [(0.8 + 0.5 * power) * shown * left, 0.1, 0, 0],
                         ...[hot, main],
                     );
                 }
+                stage.glows.add(
+                    [...getPointAlong(flying, length * 0.3), 0.5],
+                    rgb(theme.main, 0.5 * power * flying.shown),
+                );
             };
         },
 
-        /** The way it came, one piece for each jump, with a fork now and then. */
-        trail({ theme, seed, share }) {
-            const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            let pieces: {
-                from: Point;
-                to: Point;
-                fork: Point | undefined;
-                born: number;
-                life: number;
-                strength: number;
-            }[] = [];
-            let [jump, end]: [number, Point | undefined] = [-1, undefined];
-            return (flying) => {
-                const now = getJump(seed);
-                if (now !== jump && flying.isLaying) {
-                    const to = getPointAlong(flying, -flying.length * 0.4);
-                    if (end) {
-                        const [x, y, z] = to;
-                        const hasFork = Math.random() < 0.55 * share + 0.1;
-                        const fork: Point = [
-                            x + between(-0.45, 0.45),
-                            y + between(-0.5, 0.35),
-                            z + between(-0.45, 0.45),
-                        ];
-                        pieces.push({
-                            from: end,
-                            to,
-                            fork: hasFork ? fork : undefined,
-                            born: stage.clock,
-                            life: between(...AFTERGLOW),
-                            strength: flying.shown,
-                        });
-                        if (Math.random() < 1.4 * share) crackle(to, theme);
-                    }
-                    [jump, end] = [now, to];
-                }
-                pieces = pieces.filter(({ born, life }) => stage.clock - born < life);
-                for (const { from, to, fork, born, life, strength } of pieces) {
-                    const left = strength * (1 - (stage.clock - born) / life);
-                    const shape = born * 31 + seed;
-                    bolts.add(
-                        [...from, shape],
-                        [...to, 0.045 * left + 0.012],
-                        [0.75 * left, 0.13, 0, 0],
-                        hot,
-                        main,
-                    );
-                    if (fork)
-                        bolts.add(
-                            [...from, shape + 3],
-                            [...fork, 0.03 * left],
-                            [0.6 * left, 0.1, 0, 0],
-                            hot,
-                            main,
-                        );
-                }
+        /** The path that it took, which stays where it was drawn, and a crackle now and then. */
+        trail({ theme, share, ...way }) {
+            const drawPath = layPath({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
+            const crackles = createStream(26 * share);
+            return (flying, seconds) => {
+                drawPath(getLaid(flying, 0.3));
+                for (let i = crackles(seconds); i > 0; i--)
+                    crackle(getPointAlong(flying, -between(0, 0.8)), theme);
             };
         },
 
@@ -174,6 +121,8 @@ export function createStaticLook(stage: Stage): Look {
             });
         },
 
+        blast: 'ball',
+
         /** A short arc that leaps along, and a crackle. */
         fleck(theme, { position, velocity, life, size, delay = 0 }) {
             const [x, y, z] = velocity;
@@ -196,38 +145,47 @@ export function createStaticLook(stage: Stage): Look {
             for (let i = Math.ceil(6 * share); i > 0; i--)
                 crackle([position.x, CHEST, position.y], theme);
             return ({ position: { x, y }, progress }) => {
-                const jump = getJump(seed);
-                // It flickers rather than fades.
-                const bright = (jump % 3 === 0 ? 0.55 : 1) * (1 - progress ** 2);
-                for (let i = 0; i < count; i++) {
-                    const wild = Math.sin(jump * 7.3 + i * 41.7 + seed) * 0.5;
-                    const angle = facing + (i / count) * Math.PI * 2 + wild;
-                    const up = Math.sin(i * 2.4 + jump * 1.9) * 0.5 + 0.15;
-                    const far = reach * (0.75 + 0.25 * Math.sin(jump * 3.1 + i));
-                    const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-                    bolts.add(
-                        [x + dx * 0.35, CHEST, y + dz * 0.35, jump + i * 9.1],
-                        [x + dx * far, CHEST + up * reach, y + dz * far, 0.055],
-                        [1.7 * bright, 0.17, 0, 0],
-                        ...[hot, main],
-                    );
-                }
+                const bright = 1 - progress ** 2;
+                for (const { jump, left } of getAfterimages(seed))
+                    for (let i = 0; i < count; i++) {
+                        const wild = Math.sin(jump * 7.3 + i * 41.7 + seed) * 0.5;
+                        const angle = facing + (i / count) * Math.PI * 2 + wild;
+                        const up = Math.sin(i * 2.4 + jump * 1.9) * 0.5 + 0.15;
+                        const far = reach * (0.75 + 0.25 * Math.sin(jump * 3.1 + i));
+                        const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
+                        bolts.add(
+                            [x + dx * 0.35, CHEST, y + dz * 0.35, jump + i * 9.1],
+                            [x + dx * far, CHEST + up * reach, y + dz * far, 0.055],
+                            [1.6 * bright * left, 0.17, 0, 0],
+                            ...[hot, main],
+                        );
+                    }
                 stage.glows.add([x, CHEST, y, 0.7], rgb(theme.main, 0.8 * bright * share));
             };
         },
     };
 }
 
-/** Something random between 0 and 1 for a number. Neighbours have nothing in common. */
-const random = (value: THREE.Node<'float'>) => fract(sin(value.mul(127.1)).mul(4375.85));
-
 /** The corners of a jagged line, from -1 to 1, with straight pieces between them. */
-function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node<'float'>) {
+export function jag(part: THREE.Node<'float'>, corners: number, seed: THREE.Node<'float'>) {
     const at = part.mul(corners);
     const corner = floor(at);
     const pick = (index: THREE.Node<'float'>) => random(index.add(seed)).mul(2).sub(1);
     return mix(pick(corner), pick(corner.add(1)), fract(at));
 }
+
+/** The path of a bolt, see `paintBolt`. */
+const createBoltTrails = (stage: Stage) =>
+    createTrailRibbons(stage, {
+        ...{ life: 0.62, uneven: 0.3, patches: 0.9, corners: 1, turns: false },
+        half: () => float(0.42),
+        drift: () => vec3(0, 0, 0),
+        paint({ place, age, aged, strength, charged, seed, side, across }) {
+            const left = strength.mul(ramp(1, 0.6, abs(side)));
+            const { color, opacity } = paintBolt({ place, across, age, aged, seed, charged });
+            return { color: color.mul(left), opacity: opacity.mul(left) };
+        },
+    });
 
 /**
  * Jagged bolts between two points. `from` is a point and a seed for the shape. `to` is a point and half the
@@ -260,16 +218,15 @@ function createForks(scene: THREE.Scene) {
     return layer;
 }
 
-/** Jagged lines that jump about behind the edge. */
+/** Jagged lines that leap about behind the edge, each fading as the next is there. */
 const createCracklingBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.34,
         material: createGlowingMaterial(),
         paint({ u, v, behind, swept, progress, seed }) {
-            const jump = floor(progress.mul(7))
-                .mul(13)
-                .add(floor(seed.mul(10)));
+            const time = progress.mul(5);
             const line = (
+                jump: Value,
                 middle: number,
                 stray: number,
                 corners: number,
@@ -277,17 +234,29 @@ const createCracklingBlades = (scene: THREE.Scene) =>
                 width: number,
             ) => {
                 const away = abs(v.sub(jag(u, corners, jump.add(offset)).mul(stray).add(middle)));
-                const glow = ramp(width * 6, 0, away)
+                const glow = ramp(width * 7, 0, away)
                     .max(0)
                     .pow(2)
                     .mul(0.28);
-                return { core: ramp(width, width * 0.4, away), glow };
+                return { core: ramp(width, width * 0.2, away), glow };
             };
-            const lines = [line(0.82, 0.15, 17, 0, 0.05), line(0.55, 0.36, 12, 40, 0.032)];
-            const core = max(lines[0]!.core, lines[1]!.core.mul(0.8));
-            const glow = lines[0]!.glow.add(lines[1]!.glow);
-            // Pieces of it are missing, others in each shape.
-            const isThere = ramp(0.16, 0.24, random(floor(u.mul(11)).add(jump)));
+            // The shape of now, and the last one, which fades as this one does.
+            const shapes = [0, 1].map((back) => {
+                const jump = floor(time)
+                    .sub(back)
+                    .mul(13)
+                    .add(floor(seed.mul(10)));
+                const one = line(jump, 0.82, 0.15, 17, 0, 0.05);
+                const other = line(jump, 0.55, 0.36, 12, 40, 0.032);
+                const fades = fract(time).add(back).div(2).oneMinus().max(0).pow(1.5);
+                return {
+                    core: max(one.core, other.core.mul(0.8)).mul(fades),
+                    glow: one.glow.add(other.glow).mul(fades),
+                };
+            });
+            const [now, last] = [shapes[0]!, shapes[1]!];
+            const core = max(now.core, last.core);
+            const glow = max(now.glow, last.glow);
             const left = swept
                 .max(0)
                 .pow(0.55)
@@ -295,7 +264,7 @@ const createCracklingBlades = (scene: THREE.Scene) =>
                 .mul(ramp(0, 0.03, behind));
             return {
                 color: mix(four('main').xyz, four('hot').xyz.mul(1.5), core),
-                opacity: core.add(glow).mul(isThere.mul(0.85).add(0.15)).mul(left),
+                opacity: core.add(glow).mul(left),
             };
         },
     });

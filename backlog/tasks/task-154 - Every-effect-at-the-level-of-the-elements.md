@@ -25,3 +25,27 @@ material that behaves in its own way, what it leaves behind stays in the world a
    arrow. A list with pictures comes first, for the user to choose from.
 
 Done so far: the sides of Guardian's Fury fade instead of ending in straight lines.
+
+Accepted ("This is perfect in every way"): the Hexdealer's flying cards leave starlight behind, and those thrown at a place fly in
+arcs of their own. Trails can follow any curve since then.
+
+Accepted and in `dev` ("amazing fixes, everything's perfect"):
+- **All nine elements** (TASK-146), with smoother lightning and cold. `element force` in the terminal shows everything as one of them.
+- **Statuses:** embers, frost, veins or blood on the body itself, a block of ice that breaks, arcs, and new marks for dazed and stunned.
+  Open: some impaled spears hang in the air when a brute bends down, and a block of ice may be too large on a boss.
+- **The World, House of Cards and Leech Bomb:** lights that spiral into the middle and leave starlight.
+- **Everything thrown as an orb,** such as Sapflow and what monsters spit: its trail stays in the air where it flew.
+- **Pinning Spear:** a spear of light, with a bramble growing where it flew.
+- **The ground slam:** chunks of stone and dirt, dust, and many small pieces of its element that fizzle out in the air. Fire rises, others
+  sink or fly straight on. The third shot of Aerial Volley does the same in the air, without the ground.
+- **Lightning from the sky:** two bolts, one after the other, which cool from white over yellow to nothing.
+- **Natural Nuisance and Nature Reserve:** thorny brambles that burst out or grow into a hedge, and wither into leaves.
+
+The user after trying it (2026-12-27): "Goshdarn it's so good." New static is "perfecto", Pinning Spear "exactly how I'd envisioned it",
+Nature Reserve "perfect". Their notes are done, for them to look at again: statuses fade all the way, shots no longer sink as they set
+off, the spear's bramble goes sooner, the last punches of Hoofboxing play out, and our own areas on the ground fade.
+
+Next: the circle that Sapflow leaves on the ground, the ring under every hit, and Briar's leap and hooves.
+
+**An idea for later:** the chunks of a slam match the floor, such as splinters on the docks and tiles in Wetfield. The user is fine with
+stone and dirt everywhere for now.

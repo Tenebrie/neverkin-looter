@@ -5,6 +5,7 @@ import type { DamageMix, DamageType } from '../../sim/stats.ts';
 import { getMainType, getNaturalTypes, getSkillMix } from '../../sim/stats.ts';
 import type { BuffVfx, ElementLook, SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, ActorIdentity } from '../../sim/world.ts';
+import { shownElement } from '../shownElement.ts';
 import { shareOut } from './shareOut.ts';
 
 export const FULL_CIRCLE = Math.PI * 2;
@@ -37,14 +38,19 @@ type User = ActorIdentity & Pick<Actor, 'buffs' | 'inventory'>;
 const isEnemy = (content: Content, kind: string): boolean =>
     findActorDefOfKind(content, kind)?.team === 'monsters';
 
-/** What a damage type makes of an effect. What enemies do only takes its colours, so that it is told apart. */
+/**
+ * What a damage type makes of an effect. What enemies do only takes its colours, so that it is told apart. `shot` is
+ * its number in a fan.
+ */
 export function getTypeDress(
     content: Content,
     type: DamageType,
     kind: string,
+    shot?: number,
 ): Dressed | undefined {
-    const def = content.damageTypes?.[type];
-    if (!def || isEnemy(content, kind)) return def && { theme: def.theme };
+    const isTheirs = isEnemy(content, kind);
+    const def = content.damageTypes?.[isTheirs ? type : shownElement.apply(type, shot)];
+    if (!def || isTheirs) return def && { theme: def.theme };
     const { look, theme = def.theme } = def.vfx ?? {};
     return { theme, ...(look && { look }) };
 }
@@ -98,5 +104,7 @@ export function getFanDress(
     shots: number,
 ): (Dressed | undefined)[] {
     const mix = findTakenMix(content, skill, kind, user);
-    return mix ? shareOut(mix, shots).map((type) => getTypeDress(content, type, kind)) : [];
+    return mix
+        ? shareOut(mix, shots).map((type, shot) => getTypeDress(content, type, kind, shot))
+        : [];
 }

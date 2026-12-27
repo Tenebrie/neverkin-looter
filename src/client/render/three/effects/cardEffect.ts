@@ -1,26 +1,31 @@
 import { rgb } from '../instances.ts';
 import type { FlyingEffect } from '../effects.ts';
 import { getBodyLeft, getLightLeft } from '../flightEnds.ts';
+import type { StarTrails } from '../starTrails.ts';
+import { getBow } from '../starTrails.ts';
 import type { Stage } from '../stage.ts';
-import { between, createStream, easeOut, TAU } from '../stage.ts';
+import { easeOut, TAU } from '../stage.ts';
 
 /** The longest part of the time a card spends flying, before it hovers where it landed. */
 const FLIGHT = 0.5;
 const HOVER = 0.75;
 
 /** A card that spins through the air, then hovers over its spot until it goes off. */
-export function createCard(stage: Stage): FlyingEffect {
+export function createCard(stage: Stage, layStars: StarTrails): FlyingEffect {
     return ({ theme }, { seed }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const sparks = createStream(45);
+        const drawStars = layStars({ theme, seed });
 
         return ({ part: progress, ended }, effect, seconds) => {
             const { position, origin = position } = effect;
             const flown = Math.min(1, progress / FLIGHT);
             const waited = Math.max(0, (progress - FLIGHT) / (1 - FLIGHT));
             const part = easeOut(flown);
-            const x = origin.x + (position.x - origin.x) * part;
-            const z = origin.y + (position.y - origin.y) * part;
+            const way = { x: position.x - origin.x, y: position.y - origin.y };
+            // Further aside the further it flies.
+            const aside = getBow(part, seed) * 0.35;
+            const x = origin.x + way.x * part - way.y * aside;
+            const z = origin.y + way.y * part + way.x * aside;
             const height = 1 + (HOVER - 1) * part + Math.sin(part * Math.PI) * 1.1;
             // Flat like a thrown card, then upright.
             const tip = (1 - waited) * -1.3 - 0.35;
@@ -40,17 +45,7 @@ export function createCard(stage: Stage): FlyingEffect {
                 rgb(theme.main, (0.35 + waited) * getLightLeft(ended)),
             );
 
-            if (flown >= 1) return;
-            for (let i = sparks(seconds); i > 0; i--) {
-                stage.particles.emit('sparks', {
-                    position: [x, height, z],
-                    velocity: [between(-0.8, 0.8), between(-0.5, 0.8), between(-0.8, 0.8)],
-                    life: between(0.15, 0.4),
-                    size: between(0.025, 0.05),
-                    color: rgb(theme.main, between(1.2, 2.5)),
-                    drag: 2,
-                });
-            }
+            drawStars(flown < 1 && !ended ? [x, height, z] : undefined, seconds);
         };
     };
 }

@@ -48,7 +48,7 @@ const MARKS = new Set<EffectView['style']>([
 function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void {
     const { style, theme, position, origin, facing, radius, arc, progress } = effect;
     // What has ended only leaves decoration.
-    if (effect.flights?.every(({ ended }) => ended)) return;
+    if (effect.left !== undefined || effect.flights?.every(({ ended }) => ended)) return;
     context.fillStyle = context.strokeStyle = css(theme.main);
     context.beginPath();
     if ((style === 'orb' || style === 'card' || style === 'tin') && origin) {

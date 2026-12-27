@@ -1,10 +1,10 @@
 ---
 id: TASK-98
 title: 'Life as a damage type'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-24T04:49:00Z'
-updated_date: '2026-12-24T06:15:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels: []
 dependencies:
   - TASK-99
@@ -20,6 +20,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-24T06:15:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

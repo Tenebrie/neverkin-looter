@@ -24,7 +24,7 @@ export const hexdealer = defineClass({
         'fiftyTwoPickup',
         'theDevil',
     ],
-    opensAt: { judgement: 2, theFool: 2, theWorld: 3 },
+    opensAt: { judgement: 2, theFool: 2, theWorld: 3, fiftyTwoPickup: 4, theDevil: 5 },
     secondary: 'theSpread',
     otherDodges: ['theFool'],
     recall: 'recall',

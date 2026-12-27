@@ -8,7 +8,7 @@ import { BAG } from './inventory.ts';
 import type { Item } from './items.ts';
 import { planItemAction } from './loot.ts';
 import { createSimulation } from './simulation.ts';
-import { getOffer, getWornOffer, sellToWorn } from './trading.ts';
+import { getOffer, getBuyerOffer, sellToItem } from './trading.ts';
 import { createWorld, spawnActor } from './world.ts';
 
 const size = { width: 2, height: 2 };
@@ -55,28 +55,28 @@ const own = (scrap: number, paid: Account['paid'] = {}): Account => ({
 const sell = (item: Item, buyer = dealer) =>
     ({ type: 'sellTo', item: item.id, buyer: buyer.id }) as const;
 
-describe('something worn that buys things', () => {
+describe('something that buys things', () => {
     const { buys } = content.items?.dealer ?? {};
     if (!buys) throw new Error('No buyer');
-    const priceOf = (item: Item) => getWornOffer(content, buys, item).price;
+    const priceOf = (item: Item) => getBuyerOffer(content, buys, item).price;
 
     it('pays its share of the worth in whole scrap, at least 1 for what is worth something', () => {
         expect(priceOf({ ...cap, level: 11 })).toBe(5);
         expect(priceOf(cap)).toBe(3);
         const worth = { common: 1, magic: 1, rare: 1, legendary: 1 };
-        expect(getWornOffer({ ...content, trade: { worth, shops: {} } }, buys, cap).price).toBe(1);
+        expect(getBuyerOffer({ ...content, trade: { worth, shops: {} } }, buys, cap).price).toBe(1);
         // Like a shop, for what someone starts with.
         expect(priceOf({ id: 9, kind: 'cap' })).toBe(0);
     });
 
     it('takes from the bag or the hand, and leaves everything else as it is', () => {
         const from = { inventory: carry(cap, other), account: own(5) };
-        expect(sellToWorn(content, from, sell(cap))).toEqual({
+        expect(sellToItem(content, from, sell(cap))).toEqual({
             inventory: { ...carry(other), bag: [{ item: other, x: 0, y: 1, turns: 0 }] },
             ...{ account: own(8), gives: 'stocked' },
         });
         const held = { inventory: { ...carry(other), held: cap }, account: own(5) };
-        expect(sellToWorn(content, held, sell(cap))).toEqual({
+        expect(sellToItem(content, held, sell(cap))).toEqual({
             ...{ inventory: carry(other), account: own(8), gives: 'stocked' },
         });
     });
@@ -84,14 +84,14 @@ describe('something worn that buys things', () => {
     it('gives no refund for what was just bought, and forgets what it cost', () => {
         const account = own(0, { [cap.id]: 40, [other.id]: 30 });
         expect(getOffer(content, account, cap)).toEqual({ price: 40, isRefund: true });
-        expect(sellToWorn(content, { inventory: carry(cap), account }, sell(cap))).toMatchObject({
+        expect(sellToItem(content, { inventory: carry(cap), account }, sell(cap))).toMatchObject({
             account: own(3, { [other.id]: 30 }),
         });
     });
 
     it('takes a pile whole, as one sale', () => {
         const pile: Item = { id: 4, kind: 'coin', count: 10 };
-        const sold = sellToWorn(content, { inventory: carry(pile), account: own(0) }, sell(pile));
+        const sold = sellToItem(content, { inventory: carry(pile), account: own(0) }, sell(pile));
         expect(sold).toEqual({ inventory: carry(), account: own(10), gives: 'stocked' });
     });
 
@@ -102,20 +102,28 @@ describe('something worn that buys things', () => {
             level: 1,
         }));
         const inventory = { ...carry(...rows), held: cap };
-        expect(sellToWorn(content, { inventory, account: own(0) }, sell(cap))).toMatchObject({
+        expect(sellToItem(content, { inventory, account: own(0) }, sell(cap))).toMatchObject({
             ...{ inventory: carry(...rows), account: { scrap: 3 } },
         });
     });
 
-    it('has to be worn, and buys neither itself nor what is missing', () => {
+    it('pays from inside the bag as well, but gives its buff only while it is worn', () => {
+        const inventory = { ...carry(cap, dealer), worn: {} };
+        const sold = sellToItem(content, { inventory, account: own(0) }, sell(cap));
+        expect(sold).toMatchObject({ account: { scrap: 3 } });
+        expect(sold).not.toHaveProperty('gives');
+        expect(sellToItem(content, { inventory, account: own(0) }, sell(dealer))).toBe('gone');
+    });
+
+    it('has to be theirs, and buys neither itself nor what is missing', () => {
         const from = { inventory: carry(cap), account: own(0) };
-        expect(sellToWorn(content, from, sell(dealer))).toBe('gone');
-        expect(sellToWorn(content, from, sell(other))).toBe('gone');
-        const unworn = { ...from, inventory: { ...carry(cap, dealer), worn: {} } };
-        expect(sellToWorn(content, unworn, sell(cap))).toBe('gone');
+        expect(sellToItem(content, from, sell(dealer))).toBe('gone');
+        expect(sellToItem(content, from, sell(other))).toBe('gone');
+        const without = { ...from, inventory: { ...carry(cap), worn: {} } };
+        expect(sellToItem(content, without, sell(cap))).toBe('gone');
         // Something worn that buys nothing.
         const plain = { ...from, inventory: { ...carry(cap), worn: { head: other } } };
-        expect(sellToWorn(content, plain, sell(cap, other))).toBe('gone');
+        expect(sellToItem(content, plain, sell(cap, other))).toBe('gone');
     });
 });
 

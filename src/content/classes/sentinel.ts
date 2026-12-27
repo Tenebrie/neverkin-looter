@@ -30,7 +30,7 @@ export const sentinel = defineClass({
         'naturalNuisance',
         'natureReserve',
     ],
-    opensAt: { hindKick: 2, stampede: 3 },
+    opensAt: { hindKick: 2, stampede: 3, naturalNuisance: 4, natureReserve: 5 },
     secondary: 'pinningSpear',
     recall: 'recall',
     respawnTime: 2,

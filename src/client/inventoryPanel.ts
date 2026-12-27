@@ -12,8 +12,8 @@ import { getCount } from '../sim/stacks.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
 import { isLoved, wouldWear } from '../sim/merchantClothes.ts';
 import type { ShelfItem, ShopDef } from '../sim/trading.ts';
-import type { WornBuyer } from '../sim/trading.ts';
-import { getOffer, getWornOffer, listWornBuyers, staysOnShelf } from '../sim/trading.ts';
+import type { Buyer } from '../sim/trading.ts';
+import { getOffer, getBuyerOffer, listBuyers, staysOnShelf } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { SEND, TURN } from './bindings.ts';
 import { createCraftPicker } from './craftPicker.ts';
@@ -162,7 +162,7 @@ export function createInventoryPanel(
     const heldIcon = create('div', '', host);
     heldIcon.id = 'held-item';
     heldIcon.hidden = true;
-    /** What something worn would pay for what is held over it. */
+    /** What an item that buys things would pay for what is held over it. */
     const heldPrice = create('div', 'price', heldIcon);
     const tooltip = createItemTooltip(host, content, 'item-tooltip');
     const crafting = createCraftPicker(host, content, act);
@@ -239,18 +239,19 @@ export function createInventoryPanel(
     const getInHand = (): Item | undefined => inventory?.held ?? getOffered()?.item;
 
     /** What they can sell to wherever they are. Of several, the first in the order that they are worn. */
-    const findWornBuyer = (): WornBuyer | undefined =>
-        inventory && listWornBuyers(content, inventory)[0];
+    const findWornBuyer = (): Buyer | undefined =>
+        inventory && listBuyers(content, inventory).find(({ isWorn }) => isWorn);
 
     /**
-     * What is worn in this slot, if it buys what is held there. What could be worn in its place never is sold, as
-     * whoever puts that there wants to wear it.
+     * What buys something that is dropped here, worn or in the bag. It takes everything, also what could be worn in its
+     * place, for which one takes it off first, or equips the other with a right click.
      */
-    const findBuyerIn = (slot: SlotDef, held: Item): WornBuyer | undefined => {
-        if (!inventory || !body || getSlotsFor(content, body, inventory, held, slot.name))
-            return undefined;
-        const id = inventory.worn[slot.name]?.id;
-        return listWornBuyers(content, inventory).find(({ item }) => item.id === id);
+    const findBuyerUnder = (): Buyer | undefined => {
+        const slot = getSlotUnder();
+        const under = slot ? inventory?.worn[slot.name] : bag.getItemAt(pointer)?.item;
+        return (
+            inventory && listBuyers(content, inventory).find(({ item }) => item.id === under?.id)
+        );
     };
 
     /** What the shop asks for something on its shelf, or pays for something in the bag, as the tailor does. */
@@ -260,7 +261,7 @@ export function createInventoryPanel(
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
         if (!besideNow) {
             const buyer = isInBag ? findWornBuyer() : undefined;
-            return buyer && describeOffer(getWornOffer(content, buyer.buys, item));
+            return buyer && describeOffer(getBuyerOffer(content, buyer.buys, item));
         }
         if (besideNow.opens !== 'shop') return undefined;
         const offered = getShelf().find((one) => one.item.id === item.id);
@@ -381,7 +382,7 @@ export function createInventoryPanel(
         delete shopPanel.dataset.drop;
         delete shopPanel.dataset.hint;
         let hint: PriceText | undefined;
-        let wornPrice: PriceText | undefined;
+        let buyerPrice: PriceText | undefined;
         for (const element of slotElements.values()) delete element.dataset.drop;
         const held = getInHand();
         const offered = held && !inventory?.held ? getOffered() : undefined;
@@ -390,6 +391,7 @@ export function createInventoryPanel(
         const grid = isOpen ? getGridUnder() : undefined;
         const slot = isOpen ? getSlotUnder() : undefined;
         const size = getHeldSize();
+        const buyer = isOpen && held && !offered ? findBuyerUnder() : undefined;
         if (held && size) {
             heldIcon.style.left = `${pointer.x - (size.width / 2) * bag.getCellSize()}px`;
             heldIcon.style.top = `${pointer.y - (size.height / 2) * bag.getCellSize()}px`;
@@ -403,10 +405,9 @@ export function createInventoryPanel(
                 // It is sold there, wherever on the shelf it is dropped.
                 shopPanel.dataset.drop = 'free';
                 hint = describeOffer(getOffer(content, account, held));
-            } else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);
+            } else if (buyer) buyerPrice = describeOffer(getBuyerOffer(content, buyer.buys, held));
+            else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);
             if (slot && body && inventory) {
-                const buyer = offered ? undefined : findBuyerIn(slot, held);
-                if (buyer) wornPrice = describeOffer(getWornOffer(content, buyer.buys, held));
                 const fits =
                     buyer ?? (isAllowed && getSlotsFor(content, body, inventory, held, slot.name));
                 const element = slotElements.get(slot.name);
@@ -418,10 +419,10 @@ export function createInventoryPanel(
             shownHint = hintKey;
             shopHint.replaceChildren(...(hint ? createPriceText(hint) : [SHOP_HINT]));
         }
-        const heldPriceKey = wornPrice ? getPriceKey(wornPrice) : '';
+        const heldPriceKey = buyerPrice ? getPriceKey(buyerPrice) : '';
         if (heldPriceKey !== shownHeldPrice) {
             shownHeldPrice = heldPriceKey;
-            heldPrice.replaceChildren(...(wornPrice ? createPriceText(wornPrice) : []));
+            heldPrice.replaceChildren(...(buyerPrice ? createPriceText(buyerPrice) : []));
         }
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen || crafting.isChoosing ? undefined : getItemUnder();
@@ -551,6 +552,11 @@ export function createInventoryPanel(
             rotate();
             return;
         }
+        const buyer = held && !offered ? findBuyerUnder() : undefined;
+        if (held && buyer) {
+            act({ type: 'sellTo', item: held.id, buyer: buyer.item.id });
+            return;
+        }
         const grid = getGridUnder();
         const slot = getSlotUnder();
         if (grid && grid.storage !== 'shelf') {
@@ -579,9 +585,7 @@ export function createInventoryPanel(
         }
         if (!slot) return;
         if (held) {
-            const buyer = offered ? undefined : findBuyerIn(slot, held);
-            if (buyer) act({ type: 'sellTo', item: held.id, buyer: buyer.item.id });
-            else place({ type: 'wear', slot: slot.name });
+            place({ type: 'wear', slot: slot.name });
             return;
         }
         const worn = inventory.worn[slot.name];

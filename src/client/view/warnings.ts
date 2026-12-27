@@ -15,6 +15,8 @@ import { FULL_CIRCLE, getSkillVfx } from './skillVfx.ts';
 
 /** Nothing of ours has this colour. */
 const DANGER_COLOR = 0xff3020;
+/** Seconds in which an area of ours fades once it is over. One that warns of enemies is gone at once, as is the danger. */
+const FADE_SECONDS = 0.4;
 
 type Telegraph = EventOf<'telegraph'> & {
     id: number;
@@ -36,8 +38,11 @@ export function createWarnings(
     { findStop, findRollEnd }: { findStop: Ground['findStop']; findRollEnd: FindRollEnd },
 ) {
     let telegraphs: Telegraph[] = [];
+    let fading: { areas: readonly AreaView[]; endedAt: number }[] = [];
     /** What flew in the last frame, and since when it no longer does. */
     let flown: { view: EffectView; endedAt?: number }[] = [];
+
+    const isDangerous = (kind: string) => getActorDefOfKind(content, kind).team === 'monsters';
 
     /** The whole area, and on top of it a part that grows until it happens. */
     const describeArea = (
@@ -46,7 +51,7 @@ export function createWarnings(
         progress: number,
         user: Actor | undefined,
     ): AreaView[] => {
-        const isDanger = getActorDefOfKind(content, kind).team === 'monsters';
+        const isDanger = isDangerous(kind);
         const { theme } = getSkillVfx(content, skill, kind, variant, user);
         const color = isDanger ? DANGER_COLOR : (theme.warning ?? theme.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
@@ -117,6 +122,27 @@ export function createWarnings(
     const progressOf = ({ startedAt, seconds }: Telegraph, time: number) =>
         getProgress(startedAt, seconds * TICK_RATE, time);
 
+    const describeTelegraph = (
+        telegraph: Telegraph,
+        actors: ActorsById,
+        time: number,
+    ): AreaView[] => {
+        const { kind, skill, position, radius } = telegraph;
+        if (getSkillVfx(content, skill, kind).isSudden) return [];
+        const area = { position, facing: 0, radius, arc: FULL_CIRCLE };
+        const user = actors.get(telegraph.source);
+        return describeArea(telegraph, area, progressOf(telegraph, time), user);
+    };
+
+    /** What is over, and less of it every frame. */
+    const viewFading = (time: number): AreaView[] => {
+        const getLeft = (endedAt: number) => 1 - (time - endedAt) / TICK_RATE / FADE_SECONDS;
+        fading = fading.filter(({ endedAt }) => getLeft(endedAt) > 0);
+        return fading.flatMap(({ areas, endedAt }) =>
+            areas.map((area) => ({ ...area, opacity: area.opacity * getLeft(endedAt) ** 2 })),
+        );
+    };
+
     /**
      * Whatever comes down a lane ends at a wall, and so does its warning. Someone who comes themselves also ends at
      * water, and at anything that they can't walk through.
@@ -171,16 +197,14 @@ export function createWarnings(
                     .filter((telegraph) => progressOf(telegraph, time) >= 1)
                     .map(({ id, startedAt, seconds }) => [id, startedAt + seconds * TICK_RATE]),
             );
+            for (const telegraph of telegraphs) {
+                const endedAt = landedAt.get(telegraph.id);
+                if (endedAt !== undefined && !isDangerous(telegraph.kind))
+                    fading.push({ areas: describeTelegraph(telegraph, actors, time), endedAt });
+            }
             telegraphs = telegraphs.filter(({ id }) => !landedAt.has(id));
             for (const telegraph of telegraphs) follow(telegraph, actors);
-            const areas = telegraphs.flatMap((telegraph) => {
-                const { kind, skill } = telegraph;
-                if (getSkillVfx(content, skill, kind).isSudden) return [];
-                const { position, radius } = telegraph;
-                const area = { position, facing: 0, radius, arc: FULL_CIRCLE };
-                const user = actors.get(telegraph.source);
-                return describeArea(telegraph, area, progressOf(telegraph, time), user);
-            });
+            const areas = telegraphs.flatMap((one) => describeTelegraph(one, actors, time));
             const flying = telegraphs.flatMap((telegraph) =>
                 describeFlight(
                     telegraph,
@@ -189,7 +213,7 @@ export function createWarnings(
                 ),
             );
             return {
-                areas: [...areas, ...describeWindups(actors)],
+                areas: [...areas, ...viewFading(time), ...describeWindups(actors)],
                 flights: [...flying, ...endFlights(flying, landedAt, time)],
             };
         },

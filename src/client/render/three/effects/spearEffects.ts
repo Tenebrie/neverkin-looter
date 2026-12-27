@@ -1,10 +1,12 @@
 import { rgb } from '../instances.ts';
 import type { Effect, FlyingEffect } from '../effects.ts';
-import { getBodyLeft, getLightLeft } from '../flightEnds.ts';
+import { getBodyLeft, getEmission } from '../flightEnds.ts';
+import type { Flying } from '../looks/elementLook.ts';
+import { FADE_IN, getPointAlong } from '../looks/elementLook.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
 import type { Stage } from '../stage.ts';
-import { between, createStream } from '../stage.ts';
+import { between } from '../stage.ts';
 
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
@@ -115,30 +117,50 @@ export const createThrust =
         };
     };
 
-/** A spear that flies straight through everyone, shedding leaves. */
+/** How far the blade reaches back from the tip, and half its width, in metres. */
+const BLADE = { length: 0.75, half: 0.2 };
+/** Half the width of the light that the shaft is. */
+const SHAFT = 0.085;
+
+/**
+ * A spear of light that flies straight through everyone: a slim shaft that dissolves backwards, and a blade as narrow as a
+ * leaf. What it leaves behind is up to what it is made of.
+ */
 export const createSpearThrow =
-    (stage: Stage): FlyingEffect =>
-    ({ position, facing, radius, theme }) => {
+    (stage: Stage, looks: Looks): FlyingEffect =>
+    (effect, { seed, share }) => {
+        const { position, facing, radius, theme } = effect;
+        const look = getLook(looks, effect.look);
+        const start = { theme, seed, share };
+        const drawCoating = look.coating(start);
+        const reach = radius - 1.2;
+        const drawTrail = look.trail({ ...start, range: reach, edge: Infinity });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        const leaves = createStream(130);
         return ({ part, ended }, _, seconds) => {
-            const middle = 0.4 + (radius - 1.2) * part;
-            const at = [position.x + x * middle, HEIGHT, position.y + z * middle] as const;
-            const thick = 0.2 * getBodyLeft(ended);
-            if (thick > 0) stage.spears.add([...at, LENGTH], [facing, 0, thick, 1.5], hot, main);
-            const light = getLightLeft(ended);
-            if (light > 0) stage.glows.add([...at, 1], rgb(theme.main, 0.8 * light));
-            for (let i = leaves(seconds); i > 0; i--) {
-                stage.particles.emit('shards', {
-                    position: [at[0], HEIGHT + between(-0.2, 0.2), at[2]],
-                    velocity: [between(-1.5, 1.5), between(-0.5, 1.5), between(-1.5, 1.5)],
-                    life: between(0.3, 0.7),
-                    size: between(0.05, 0.1),
-                    color: rgb(theme.main, between(0.5, 1.1)),
-                    drag: 2,
-                    gravity: 4,
-                });
-            }
+            const flown = reach * part;
+            const middle = 0.4 + flown;
+            const left = getBodyLeft(ended);
+            const flying: Flying = {
+                at: [position.x + x * middle, HEIGHT, position.y + z * middle],
+                ...{ yaw: facing, pitch: 0, length: LENGTH, thick: 0.1, flown },
+                shown: Math.min(1, 0.35 + flown / FADE_IN) * left,
+                isLaying: getEmission(ended) > 0,
+            };
+            drawTrail(flying, seconds);
+            if (flying.shown <= 0) return;
+            // Around the blade, whose light and its own are then one.
+            const blade = getPointAlong(flying, LENGTH / 2 - 0.5);
+            drawCoating({ ...flying, at: blade, length: 1 }, seconds);
+            const tip = [...getPointAlong(flying, LENGTH / 2), 0] as const;
+            const draw = (back: number, half: number, bright: number) =>
+                stage.lights.add(
+                    tip,
+                    [...getPointAlong(flying, LENGTH / 2 - back), half],
+                    [bright * flying.shown, 1, 0, 0],
+                    ...[hot, main],
+                );
+            draw(LENGTH, SHAFT, 2.2);
+            draw(BLADE.length, BLADE.half, 1.7);
         };
     };

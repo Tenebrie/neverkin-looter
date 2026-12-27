@@ -1,10 +1,10 @@
 ---
 id: TASK-134
 title: 'Progression between levels 3 and 6'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:15:00Z'
+updated_date: '2026-12-27T02:31:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58134
 workflow_history:
   - at: '2026-12-26T17:15:00Z'
     status: To Do
+  - at: '2026-12-27T02:31:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -26,4 +28,6 @@ From the playtester of 2026-12-26, a Hexdealer who reached level 5, and the user
 - The Unhugged is the boss of every rift, and every rift is the docks.
 - The boss took the playtester 53, 45, 26, 36 and 10 s in rifts 1 to 5. It took the user 67 s in rift 2 and 88 s in rift 3, at 22 and 18 damage per second.
 - The witch begins with a melee attack. The Sentinel's first spender scales with spell power only (16-19-19).
+
+The user (2026-12-27): "Levels 4 and 5 can unlock other skills." In `dev`: Natural Nuisance and Nature Reserve for the Sentinel, 52 Pickup and The Devil for the Hexdealer. Left: new bases before rift 6.
 <!-- SECTION:DESCRIPTION:END -->

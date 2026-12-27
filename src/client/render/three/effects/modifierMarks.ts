@@ -75,27 +75,6 @@ export const createTwins =
         };
     };
 
-/** Small sparks that jump all over it. */
-export const createStatic =
-    (stage: Stage): Effect =>
-    ({ theme }) => {
-        const sparks = createStream(26);
-        return ({ position: { x, y }, radius, height = 1, progress }, seconds) => {
-            for (let i = sparks(seconds * (0.3 + 0.7 * progress)); i > 0; i--) {
-                const angle = Math.random() * TAU;
-                const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
-                stage.particles.emit('sparks', {
-                    position: [x + dx * radius, height * between(0.15, 1.1), y + dz * radius],
-                    velocity: [between(-5, 5), between(-4, 4), between(-5, 5)],
-                    life: between(0.06, 0.16),
-                    size: between(0.04, 0.07),
-                    color: rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(3, 6)),
-                    stretch: 0.05,
-                });
-            }
-        };
-    };
-
 /** A crown of light. Whoever wears it is the one to kill first. */
 export const createHalo =
     (stage: Stage): Effect =>

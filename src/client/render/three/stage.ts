@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { createFlyingCards } from './flyingCards.ts';
 import { createBlurStreaks } from './blurStreaks.ts';
-import { createFlyingSpears, createThornShafts } from './flyingSpears.ts';
+import { createFlyingSpears } from './flyingSpears.ts';
 import { createGlows } from './glows.ts';
 import { createRings, createSigils } from './groundMarks.ts';
 import type { Four } from './instances.ts';
@@ -11,6 +11,7 @@ import { createFlashes } from './lights.ts';
 import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
 import type { Wave } from './postProcessing.ts';
+import { createTendrils } from './tendrils.ts';
 
 export const TAU = Math.PI * 2;
 /** The height of most things that happen to someone. */
@@ -67,6 +68,11 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         layers.push(added);
         return added;
     };
+
+    /** What bends the picture, drawn apart from everything else, see `createBentAir`. */
+    const air = new THREE.Scene();
+    air.name = 'Bent Air';
+    const bending: { seen: THREE.Mesh; bent: THREE.Mesh }[] = [];
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let shocks: Shock[] = [];
@@ -143,13 +149,21 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         scene,
         particles,
         layer,
+        /** Bends the picture wherever that layer is drawn, with the same instances. */
+        bend({ mesh: seen }: { mesh: THREE.Mesh }, material: THREE.Material): void {
+            const bent = new THREE.Mesh(seen.geometry, material);
+            bent.frustumCulled = false;
+            air.add(bent);
+            bending.push({ seen, bent });
+        },
         burst,
         sigils: layer(createSigils(scene)),
         rings: layer(createRings(scene)),
         glows: layer(createGlows(scene)),
         cards: layer(createFlyingCards(scene)),
         spears: layer(createFlyingSpears(scene)),
-        thorns: layer(createThornShafts(scene)),
+        /** Brambles from one place to another. */
+        tendrils: layer(createTendrils(scene)),
         lights: layer(createLightBodies(scene)),
         blurs: layer(createBlurStreaks(scene)),
         /** Seconds, without jumps. */
@@ -198,12 +212,18 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             trauma = Math.max(0, trauma - seconds * 1.7);
             return seconds;
         },
-        /** Returns how strongly the picture shakes, from 0 to 1, and the waves that run through it. */
-        endFrame(): { shake: number; waves: Wave[] } {
+        /** Returns how strongly the picture shakes, from 0 to 1, and what bends it. */
+        endFrame(): { shake: number; waves: Wave[]; air: THREE.Scene | undefined } {
             particles.advance(clock);
             flashes.advance(clock);
             for (const added of layers) added.flush();
-            return { shake: calm.matches ? 0 : trauma ** 2, waves: findWaves() };
+            for (const { seen, bent } of bending) bent.visible = seen.visible;
+            const isBent = !calm.matches && bending.some(({ bent }) => bent.visible);
+            return {
+                shake: calm.matches ? 0 : trauma ** 2,
+                waves: findWaves(),
+                air: isBent ? air : undefined,
+            };
         },
     };
 }

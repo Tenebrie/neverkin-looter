@@ -36,7 +36,7 @@ import { getWornItems } from '../sim/inventory.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import type { Item } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
-import { planTrade, planWornSale } from '../sim/trading.ts';
+import { planTrade, planItemSale } from '../sim/trading.ts';
 import { canRide, isInRideReach } from '../sim/riding.ts';
 import type { Actor, SkillSlot, Vec2 } from '../sim/world.ts';
 import { PEEK_ITEM_NAMES, SLOTS } from './bindings.ts';
@@ -401,14 +401,14 @@ function handInOnce(player: Actor, action: Extract<ItemAction, { type: 'handIn' 
     askAbout(item, { text, yes: 'Hand it in', isPossible }, go);
 }
 /**
- * Sells something to what they wear, and asks first if it is unique. What the collection lacks has its mark, and asking
+ * Sells something to an item of theirs, and asks first if it is unique. What the collection lacks has its mark, and asking
  * about all of that would mean asking about nearly everything early on.
  */
 function sellOnce(player: Actor, action: Extract<ItemAction, { type: 'sellTo' }>) {
     const item = findCarried(player, action.item);
     const isPossible = () => {
         const now = session.player;
-        const plan = now && planWornSale(content, session.world, now, action);
+        const plan = now && planItemSale(content, session.world, now, action);
         return inventory.isOpen && typeof plan === 'object';
     };
     if (!item || !isPossible()) return;

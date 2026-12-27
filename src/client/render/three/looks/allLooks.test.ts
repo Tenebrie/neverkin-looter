@@ -8,16 +8,20 @@ const nothing = () => undefined;
 const createFakeLook = (): Look => ({
     body: () => nothing,
     bright: 1,
+    pull: 0,
     coating: () => nothing,
     trail: () => nothing,
     edge: () => nothing,
     spark: () => undefined,
     fleck: () => undefined,
     hit: () => undefined,
+    blast: 'ball',
 });
 const looks: Looks = {
     ...{ plain: createFakeLook(), fire: createFakeLook(), static: createFakeLook() },
-    ...{ cold: createFakeLook(), physical: createFakeLook() },
+    ...{ cold: createFakeLook(), physical: createFakeLook(), nature: createFakeLook() },
+    ...{ force: createFakeLook(), spirit: createFakeLook(), kinetic: createFakeLook() },
+    ...{ life: createFakeLook(), dark: createFakeLook() },
 };
 
 it('is that of the type, or plain light', () => {

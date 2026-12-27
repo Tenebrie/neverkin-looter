@@ -111,7 +111,17 @@ export interface PoseByWeapon {
  * Damage types that change how things look, not only their colours. Each is in a file of its own in
  * `src/client/render/three/looks`, and a name without one doesn't compile.
  */
-export type ElementLook = 'fire' | 'static' | 'cold' | 'physical';
+export type ElementLook =
+    | 'fire'
+    | 'static'
+    | 'cold'
+    | 'physical'
+    | 'nature'
+    | 'force'
+    | 'spirit'
+    | 'kinetic'
+    | 'life'
+    | 'dark';
 
 type Themed<Vfx> = Partial<Vfx> & { theme?: Theme };
 
@@ -185,6 +195,8 @@ export interface SkillVfx {
         | 'lightning'
         | 'shatter'
         | 'slam'
+        /** As heavy as a slam, but in the air. */
+        | 'airburst'
         | 'curtain'
         | 'unravel'
         /** Scrap metal that falls on someone. */
@@ -228,6 +240,9 @@ export type BodyState =
     /** It has fallen over. */
     | 'toppled';
 
+/** What can lie on a body: glowing embers in charred skin, frost, veins that something spreads through, and blood. */
+export type BodyCoat = 'embers' | 'frost' | 'veins' | 'blood';
+
 /** What a buff causes on screen, on whoever has it. */
 export interface BuffVfx {
     /** Shown on actors for as long as they have it. */
@@ -259,6 +274,8 @@ export interface BuffVfx {
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
     glows?: boolean;
+    /** Covers the body with this, the more the more stacks it has, see `full`. */
+    coat?: BodyCoat;
     /**
      * Fills a thin line under the health bar of whoever has it, and in the target frame, full at its
      * `maxStacks`. The first such buff shows.

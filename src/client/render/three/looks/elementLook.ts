@@ -35,6 +35,8 @@ export interface PartStart {
 export interface TrailPartStart extends PartStart {
     edge: number;
     range: number;
+    /** Where it begins to come in. If left out, wherever it is first laid. */
+    begins?: number;
 }
 
 /** One part of what flies. Called once for each, and returns how to draw it every frame. */
@@ -62,6 +64,8 @@ export interface Look {
     body: Part;
     /** How bright the light is that something else is made of in its colours, such as a thorn. Usually 1. */
     bright: number;
+    /** How hard loose pieces of it are pulled down, in metres per second twice. Below 0 they rise, as flames do. */
+    pull: number;
     /** What is on the body. */
     coating: Part;
     /** What the body leaves behind, where it was. */
@@ -77,6 +81,11 @@ export interface Look {
         effect: EffectView,
         start: Omit<PartStart, 'theme'> & { isBlow: boolean },
     ) => Draw | undefined;
+    /**
+     * What an explosion is, within its flash and its ring: a `ball` that burns away, or something of its own. `share` also
+     * counts how large the explosion is meant to look.
+     */
+    blast: 'ball' | ((effect: EffectView, start: Omit<PartStart, 'theme'>) => Draw);
 }
 
 /** A point on what flies, this far ahead of its middle. */

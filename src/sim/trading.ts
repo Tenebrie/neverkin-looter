@@ -240,26 +240,26 @@ export function trade(
 }
 
 /** Something worn that buys things, and what it gives for them. */
-export interface WornBuyer {
+export interface Buyer {
     item: Item;
     buys: BuyerDef;
+    isWorn: boolean;
 }
 
-/** Everything someone wears that they can sell things to, see `ItemDef.buys`. */
-export const listWornBuyers = (
-    content: Pick<Content, 'items'>,
-    inventory: Inventory,
-): WornBuyer[] =>
-    getWornItems(inventory).flatMap((item) => {
+/** Everything someone wears or has in their bag that they can sell things to, see `ItemDef.buys`. What is worn comes first. */
+export const listBuyers = (content: Pick<Content, 'items'>, inventory: Inventory): Buyer[] => {
+    const worn = getWornItems(inventory);
+    return [...worn, ...inventory.bag.map(({ item }) => item)].flatMap((item) => {
         const { buys } = getItemDef(content, item.kind);
-        return buys ? [{ item, buys }] : [];
+        return buys ? [{ item, buys, isWorn: worn.includes(item) }] : [];
     });
+};
 
 /**
- * What something worn pays for a thing: a share of its worth, and nothing for what no shop pays for either.
+ * What such an item pays for a thing: a share of its worth, and nothing for what no shop pays for either.
  * What was just bought is no exception, so there is never a refund.
  */
-export function getWornOffer(
+export function getBuyerOffer(
     content: Pick<Content, 'trade' | 'items'>,
     { share }: Pick<BuyerDef, 'share'>,
     item: Item,
@@ -268,26 +268,26 @@ export function getWornOffer(
     return { price: worth > 0 ? toScrap(worth * share) : 0, isRefund: false };
 }
 
-export type WornSaleAction = Extract<ItemAction, { type: 'sellTo' }>;
+export type ItemSaleAction = Extract<ItemAction, { type: 'sellTo' }>;
 
-/** What someone has after selling something to what they wear, and the buff that they get a stack of. */
-export interface WornSale extends Fortune {
-    gives: BuffName;
+/** What someone has after selling something to an item of theirs, and the buff that they get a stack of if they wear it. */
+export interface ItemSale extends Fortune {
+    gives?: BuffName;
 }
 
 /**
- * Both after something was sold to something worn, or why it can't be. As in `trade`, the item goes and the scrap
+ * Both after something was sold to an item that buys things, or why it can't be. As in `trade`, the item goes and the scrap
  * comes in one step. The item is gone for good.
  */
-export function sellToWorn(
+export function sellToItem(
     content: Pick<Content, 'trade' | 'items'>,
     { inventory, account }: Fortune,
-    { item: id, buyer: buyerId }: WornSaleAction,
-): WornSale | TradeProblem {
-    const buyer = listWornBuyers(content, inventory).find(({ item }) => item.id === buyerId);
+    { item: id, buyer: buyerId }: ItemSaleAction,
+): ItemSale | TradeProblem {
+    const buyer = listBuyers(content, inventory).find(({ item }) => item.id === buyerId);
     const taken = takeOut(inventory, id);
-    if (!buyer || !taken) return 'gone';
-    const { price } = getWornOffer(content, buyer.buys, taken.item);
+    if (!buyer || !taken || id === buyerId) return 'gone';
+    const { price } = getBuyerOffer(content, buyer.buys, taken.item);
     return {
         inventory: taken.left,
         account: {
@@ -295,20 +295,20 @@ export function sellToWorn(
             scrap: account.scrap + price,
             paid: forgetPaid(account, taken.item),
         },
-        gives: buyer.buys.gives,
+        ...(buyer.isWorn && { gives: buyer.buys.gives }),
     };
 }
 
-/** What selling something to something worn would do for someone, wherever they are, or why it can't be done. */
-export function planWornSale(
+/** What selling something to an item of theirs would do for someone, wherever they are, or why it can't be done. */
+export function planItemSale(
     content: Pick<Content, 'trade' | 'items'>,
     { accounts }: Pick<World, 'accounts'>,
     { inventory, health, account: owner }: Pick<Actor, 'inventory' | 'health' | 'account'>,
-    action: WornSaleAction,
-): WornSale | TradeProblem {
+    action: ItemSaleAction,
+): ItemSale | TradeProblem {
     const account = owner === undefined ? undefined : accounts?.[owner];
     if (!inventory || !account || health <= 0) return 'outOfReach';
-    return sellToWorn(content, { inventory, account }, action);
+    return sellToItem(content, { inventory, account }, action);
 }
 
 /** What buying or selling would do for someone where they stand, or why it can't be done. */

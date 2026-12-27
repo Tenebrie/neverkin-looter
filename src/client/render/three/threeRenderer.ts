@@ -7,6 +7,8 @@ import type { Hands } from './stage.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, disposeActorModel, measureBody, placeBody } from './actorModels.ts';
 import { createActorBars } from './actorBars.ts';
+import type { CoatAmounts } from './bodyCoats.ts';
+import { advanceCoats, coatBody, createCoatAmounts } from './bodyCoats.ts';
 import { createBodyGhosts } from './bodyGhosts.ts';
 import { createBodyOutline } from './bodyOutline.ts';
 import { createDropModels } from './dropModels.ts';
@@ -114,6 +116,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             source: ActorModel;
             worn: BuiltWorn[];
             wearing: string;
+            /** How much of each coat it has by now, see `coatBody`. */
+            coats: CoatAmounts;
             /** Its own materials and those of what it wears, which all light up when it is hit. */
             lit: readonly THREE.MeshStandardNodeMaterial[];
             /** Around the body and what it wears, in the body's own space, see `measureBody`. */
@@ -214,6 +218,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 drops.show(dropViews, clock);
             });
             profiler.begin('bodies');
+            advanceCoats(clock);
             const lights: PlacedLight[] = [];
             const unused = new Set(models.keys());
             let outlined: { body: THREE.Object3D; color: number } | undefined;
@@ -239,6 +244,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 size = 1,
                 tint,
                 glow: shine,
+                coats = {},
                 still = false,
                 ghost,
                 worn = [],
@@ -262,6 +268,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         worn: [],
                         wearing: '',
                         lit: [],
+                        coats: createCoatAmounts(),
                         extent: new THREE.Box3(),
                     };
                     models.set(id, model);
@@ -284,6 +291,13 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 model.body.rotation.z += lift * 0.35;
                 // Flatten the dead.
                 if (health <= 0) model.body.scale.y = 0.2 * size;
+                coatBody(
+                    model.lit,
+                    model.coats,
+                    coats,
+                    { foot: model.body.position.y, height: model.height * size },
+                    step,
+                );
                 for (const { emissive } of model.lit) {
                     // The same colour as its health bar, but only a hint of it.
                     if (tint === undefined) emissive.setScalar(0);
@@ -346,7 +360,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lightPool.show(lights, focus);
             profiler.end();
 
-            const { shake, waves } = profiler.time('effects', () =>
+            const { shake, waves, air } = profiler.time('effects', () =>
                 effects.show(
                     clock,
                     { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
@@ -361,7 +375,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.position.z += sway(53) * shake * 0.35;
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
-            passTimer.time(() => post.render(waves, shake));
+            passTimer.time(() => post.render(waves, shake, air));
             frames.take();
             placeCamera(focus, askedCamera);
         },

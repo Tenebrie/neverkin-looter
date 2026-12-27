@@ -1,10 +1,10 @@
 ---
 id: TASK-113
 title: 'Statuses build up first'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T18:30:00Z'
-updated_date: '2026-12-25T18:52:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels:
   - combat
 milestone: m-1
@@ -17,6 +17,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T18:52:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

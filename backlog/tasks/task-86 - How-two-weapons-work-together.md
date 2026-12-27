@@ -5,7 +5,7 @@ status: To Do
 assignee: []
 created_date: '2026-12-23T19:20:00Z'
 labels: []
-milestone: m-1
+milestone: m-2
 dependencies:
   - TASK-68
 priority: medium

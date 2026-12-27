@@ -1,10 +1,10 @@
 ---
 id: TASK-110
 title: 'Mementos'
-status: Acceptance
+status: Done
 assignee: []
 created_date: '2026-12-25T05:00:00Z'
-updated_date: '2026-12-25T06:26:00Z'
+updated_date: '2026-12-27T02:43:00Z'
 labels:
   - loot
 milestone: m-1
@@ -18,6 +18,8 @@ workflow_history:
     status: In Progress
   - at: '2026-12-25T05:53:00Z'
     status: Acceptance
+  - at: '2026-12-27T02:43:00Z'
+    status: Done
 ---
 
 ## Description

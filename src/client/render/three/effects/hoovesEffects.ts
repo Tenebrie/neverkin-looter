@@ -1,3 +1,4 @@
+import type { EffectView } from '../../renderer.ts';
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
@@ -93,27 +94,35 @@ export const createBoop =
     };
 
 /** How many of the hits can be seen each second, and how long each. There are fewer than it looks like. */
-const PUNCHES = { perSecond: 190, seconds: 0.14 };
+const PUNCHES = { perSecond: 170, seconds: 0.22 };
 /** One in so many is only a wide, faint haze, which hides the hooves behind it now and then. */
 const HAZE = 0.3;
 
-/** One hit, as seen from her: where it begins and ends, ahead, to her right and up. */
+type Point = readonly [x: number, height: number, y: number];
+
+/** One hit. It stays where it was thrown, wherever she goes meanwhile. */
 interface Punch {
-    from: { ahead: number; aside: number; up: number };
-    to: { ahead: number; aside: number; up: number };
+    from: Point;
+    to: Point;
     wide: number;
     strength: number;
     age: number;
 }
 
-const createPunch = (radius: number): Punch => {
+const createPunch = ({ position, facing, radius }: EffectView): Punch => {
+    const [x, z] = [Math.cos(facing), Math.sin(facing)];
+    const place = (ahead: number, aside: number, up: number): Point => [
+        position.x + x * ahead - z * aside,
+        up,
+        position.y + z * ahead + x * aside,
+    ];
     // Out of where her hooves are, to all over a circle that faces them.
     const [angle, far] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random())];
     const [aside, up] = [Math.cos(angle) * far, Math.sin(angle) * far];
     const isHaze = Math.random() < HAZE;
     return {
-        from: { ahead: between(0, 0.75), aside: aside * 0.3, up: 1.75 + up * 0.35 },
-        to: { ahead: radius * between(0.42, 0.74), aside: aside * 0.5, up: 1.7 + up * 0.5 },
+        from: place(between(0, 0.75), aside * 0.3, 1.75 + up * 0.35),
+        to: place(radius * between(0.42, 0.74), aside * 0.5, 1.7 + up * 0.5),
         wide: isHaze ? between(0.2, 0.32) : between(0.05, 0.11),
         strength: isHaze ? 0.5 : between(0.7, 1),
         age: 0,
@@ -123,30 +132,24 @@ const createPunch = (radius: number): Punch => {
 /** So many hits that nobody can count them: a blur from her legs to whoever is in front of her, with pops in it. */
 export const createBoxing =
     (stage: Stage, looks: Looks): Effect =>
-    (effect) => {
-        const [hot, main] = [rgb(effect.theme.hot, 1.1), rgb(effect.theme.main, 0.8)];
-        const { fleck } = getLook(looks, effect.look);
+    ({ look, theme }) => {
+        const [hot, main] = [rgb(theme.hot, 1.1), rgb(theme.main, 0.8)];
+        const { fleck } = getLook(looks, look);
         const punches = createStream(PUNCHES.perSecond);
         let shown: Punch[] = [];
-        return ({ position, facing, radius, theme }, seconds) => {
-            const [x, z] = [Math.cos(facing), Math.sin(facing)];
-            const place = ({ ahead, aside, up }: Punch['from']) =>
-                [
-                    position.x + x * ahead - z * aside,
-                    up,
-                    position.y + z * ahead + x * aside,
-                ] as const;
+        return (effect, seconds) => {
             for (const punch of shown) punch.age += seconds / PUNCHES.seconds;
             shown = shown.filter(({ age }) => age < 1);
-            for (let i = punches(seconds); i > 0; i--) {
-                const punch = createPunch(radius);
+            // Once she stops, those on their way still get there.
+            for (let i = effect.left === undefined ? punches(seconds) : 0; i > 0; i--) {
+                const punch = createPunch(effect);
                 shown.push(punch);
                 if (Math.random() > 0.08) continue;
-                const [atX, height, atZ] = place(punch.to);
+                const [x, height, y] = punch.to;
                 stage.burst(
                     (one) => fleck(theme, one),
                     1,
-                    { position: { x: atX, y: atZ }, facing },
+                    { position: { x, y }, facing: effect.facing },
                     {
                         ...{ speed: [2, 6], up: [0.5, 3], life: [0.2, 0.45] },
                         ...{ size: [0.04, 0.09], spread: 2.6, height },
@@ -156,21 +159,20 @@ export const createBoxing =
                 );
             }
             for (const { from, to, wide, strength, age } of shown) {
-                const mix = (part: number) => ({
-                    ahead: from.ahead + (to.ahead - from.ahead) * part,
-                    aside: from.aside + (to.aside - from.aside) * part,
-                    up: from.up + (to.up - from.up) * part,
-                });
+                const blend = (index: 0 | 1 | 2, part: number) =>
+                    from[index] + (to[index] - from[index]) * part;
+                const at = (part: number) =>
+                    [blend(0, part), blend(1, part), blend(2, part)] as const;
                 // It is long at once, and only then draws after itself, or it would be seen to fly.
                 const there = Math.min(1, age * 7) * (1 - age) * strength;
                 stage.blurs.add(
-                    [...place(mix(age * 0.35)), wide],
-                    [...place(mix(Math.min(1, 0.6 + age))), there],
+                    [...at(age * 0.35), wide],
+                    [...at(Math.min(1, 0.6 + age)), there],
                     hot,
                     main,
                 );
                 if (age > 0.4 && strength > 0.92)
-                    stage.glows.add([...place(to), 0.4], rgb(theme.hot, 1.5 * (1 - age)));
+                    stage.glows.add([...to, 0.4], rgb(theme.hot, 1.5 * (1 - age)));
             }
         };
     };

@@ -16,6 +16,7 @@ import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
 import { againstStatus } from './affixes/againstStatus.ts';
+import { statsWithCondition } from './affixes/statWithCondition.ts';
 import { affixes } from './allAffixes.ts';
 import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
@@ -171,15 +172,12 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
         [
             ...['healthy', 'rested', 'mighty', 'soothing', 'precise', 'ferocious', 'hasty'],
             ...['rhythmic', 'sturdy', 'humming', 'restless'],
-            ...['ofExpressDelivery', 'ofTheOptimist', 'ofThePackMule'],
-            ...['ofLastOrders', 'ofPlanting', 'ofTheHarvest', 'ofTheLifeline'],
-            ...['ofTheSidestep', 'ofThePirouette', 'ofTheBananaPeel'],
+            ...['ofLastOrders', 'ofTheHarvest', 'ofTheLifeline'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.
-            ...['poised', 'flourishing', 'keenEyed', 'cruel', 'ofNerve', 'purposeful'],
+            ...['poised', 'flourishing', 'keenEyed', 'cruel', 'purposeful'],
             ...['supportingOneHanded', 'supportingTwoHanded'],
-            ...['ofTheLastStand', 'ofTheCorneredRat', 'ofTheEarlyBird', 'ofMorningCoffee'],
-            ...['ofCleanSheets', ...Object.keys(againstStatus)],
+            ...[...Object.keys(statsWithCondition), ...Object.keys(againstStatus)],
         ].sort(),
     );
     const item = { id: 1, kind: 'quiltedVest' };

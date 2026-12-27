@@ -94,15 +94,16 @@ second.
 Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
 Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Family        | Members (one per item)                                                                 | Slots                   |
-| ------------- | -------------------------------------------------------------------------------------- | ----------------------- |
-| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                               | weapon, hat             |
-| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                               | weapon, gloves          |
-| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                         | gloves, hat, belt       |
-| **Vigor**     | **Healthy** +8–12 Health · **Rested** +0.5–1 Natural Health Recovery                   | chest, legs, back, belt |
-| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns             | chest, legs, back       |
-| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second      | weapon, gloves, hat     |
-| **Resource**  | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery | chest                   |
+| Family        | Members (one per item)                                                                     | Slots               |
+| ------------- | ------------------------------------------------------------------------------------------ | ------------------- |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                                   | weapon, hat         |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                                   | weapon, gloves      |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                             | gloves, hat, belt   |
+| **Vigor**     | **Healthy** +8–12 Health                                                                   | chest, legs, back   |
+| **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery | belt                |
+| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                 | chest, legs, back   |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second          | weapon, gloves, hat |
+| **Resource**  | Sentinels: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery     | belt                |
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
@@ -121,10 +122,23 @@ and **Quiet**, +20–30% Stealth, are families of their own. **Sure**, against p
 
 **of Footwork** (suffix): reduces the move speed penalty of skills by 5–15%, so that 10% make 50% into 55%.
 
-### Packed: suffixes for a beast's back
+### Stats with a condition
 
-While the bag is at least half-full, by its cells: **of the Optimist** 4–6% more damage, **of Express Delivery**
-3–5 haste, **of the Pack Mule** 8–12 armor.
+Each stat is a family, so a winding key keeps the stat and changes the condition (the user, 2026-12-27). Every slot has conditions of
+one theme, so that its suffixes stay few and one can guess where to look. All are in `statWithCondition.ts`.
+
+| Slot         | Conditions, in the order of the key                  | Stats                   |
+| ------------ | ---------------------------------------------------- | ----------------------- |
+| Legs         | 2 s after a dodge, moving, stationary                | Might, Ferocity, Armor  |
+| Feet, hooves | 2 s after a dodge, moving, stationary                | Haste, Precision, Armor |
+| Chest        | low health, full health                              | Might, Haste, Armor     |
+| Back         | bag at least half-full, bag less than a quarter full | Might, Haste, Armor     |
+| Belt         | moving, stationary, low health                       | Natural Health Recovery |
+
+Weapons and gloves go by the enemy, see `againstStatus.ts`, and hats have none. Belts are for what comes back: health, resistances,
+a class's resource, and of the Harvest (the user, 2026-12-27, after the flasks of other games).
+
+A rare, short or dangerous condition gives about half as much again: 4–6 Might while moving, 6–9 after a dodge.
 
 ## Suffixes: habits
 
@@ -133,25 +147,21 @@ They use the item reactions that the curios use, so most need nothing new in the
 
 ### Rhythm: what you do
 
-| Suffix                | Habit                                                                                                                  |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **of the Sidestep**   | Gain 6–9 Might for 2 s after dodging. **of the Pirouette** gives 4–6 Precision, **of the Banana Peel** 12–18 Ferocity. |
-| **of Planting**       | While stationary, for 1 s or longer: +8 armor and +5 precision. Not on weapons.                                        |
-| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                                                          |
-| **of Follow-through** | Every third hit on the same enemy deals 20% more.                                                                      |
-| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                                                          |
-| **of Close Quarters** | +15% damage against enemies within 2 m.                                                                                |
-| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                                                                  |
-| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery.                                           |
+| Suffix                | Habit                                                                        |
+| --------------------- | ---------------------------------------------------------------------------- |
+| **of the Opening**    | 40% more damage on Opening Strike, the first hit on an enemy.                |
+| **of Follow-through** | Every third hit on the same enemy deals 20% more.                            |
+| **of the Long Reach** | +15% damage against enemies farther than 6 m.                                |
+| **of Close Quarters** | +15% damage against enemies within 2 m.                                      |
+| **of Small Hours**    | Cooldowns recover 30% faster while no skill is ready.                        |
+| **of the Encore**     | Using a skill on cooldown makes the next attack within 2 s free of recovery. |
 
-The pairs are meant: Long Reach and Close Quarters are the same worth for opposite players, as are
-Planting and Sidestep.
+The pairs are meant: Long Reach and Close Quarters are the same worth for opposite players.
 
 ### State: how you are
 
 | Suffix                  | Habit                                                                  |
 | ----------------------- | ---------------------------------------------------------------------- |
-| **of Nerve**            | On low health, below half: +10 haste.                                  |
 | **of Composure**        | Above 90% health: +12% damage.                                         |
 | **of the Full Battery** | While your barrier is full: +10% spell damage.                         |
 | **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.                        |

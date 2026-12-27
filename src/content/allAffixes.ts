@@ -24,14 +24,6 @@ import {
     sparking,
 } from './affixes/buildUp.ts';
 import {
-    ofCleanSheets,
-    ofMorningCoffee,
-    ofNerve,
-    ofTheCorneredRat,
-    ofTheEarlyBird,
-    ofTheLastStand,
-} from './affixes/healthState.ts';
-import {
     blazing,
     dizzying,
     glacial,
@@ -49,12 +41,10 @@ import { light, quiet } from './affixes/evasiveFamilies.ts';
 import { purposeful, quick, restless } from './affixes/movementFamily.ts';
 import { ofFootwork } from './affixes/ofFootwork.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
-import { ofPlanting } from './affixes/ofPlanting.ts';
 import { ofRapidSlashes } from './affixes/ofRapidSlashes.ts';
 import { ofTheHarvest } from './affixes/ofTheHarvest.ts';
 import { ofTheLifeline } from './affixes/ofTheLifeline.ts';
 import { ofTheOpening } from './affixes/ofTheOpening.ts';
-import { ofTheBananaPeel, ofThePirouette, ofTheSidestep } from './affixes/sidestepFamily.ts';
 import { cruel, exploiting, keenEyed } from './affixes/opportunist.ts';
 import { bracing, steadfast } from './affixes/reprisal.ts';
 import { flourishing, ofTheFreeHand, poised } from './affixes/singleWielding.ts';
@@ -65,11 +55,12 @@ import {
     ofTheLateHare,
 } from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
-import { ofExpressDelivery, ofTheOptimist, ofThePackMule } from './affixes/packedBag.ts';
 import { honse1, honse2, honse3, honse4, honse5, honse6 } from './affixes/honse.ts';
 import { heavySaddle, ofTheCharge, ofTheHighSeat } from './affixes/saddled.ts';
 import { ofTheExtensionCord, ofTheLightningRod } from './affixes/lightningFamily.ts';
-import { healthy, rested } from './affixes/vigor.ts';
+import { statsWithCondition } from './affixes/statWithCondition.ts';
+import { airing, rested } from './affixes/recovery.ts';
+import { healthy } from './affixes/healthy.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
@@ -127,6 +118,7 @@ export const affixes = {
     spiked,
     healthy,
     rested,
+    airing,
     vampiric,
     resinous,
     sprouting,
@@ -150,20 +142,8 @@ export const affixes = {
     ofTheLightningRod,
     ofTheExtensionCord,
     ofFootwork,
-    ofTheOptimist,
-    ofExpressDelivery,
-    ofThePackMule,
-    ofTheSidestep,
-    ofThePirouette,
-    ofTheBananaPeel,
-    ofPlanting,
+    ...statsWithCondition,
     ofTheOpening,
-    ofNerve,
-    ofTheLastStand,
-    ofTheCorneredRat,
-    ofTheEarlyBird,
-    ofMorningCoffee,
-    ofCleanSheets,
     ofTemporalDilation,
     ofTheLateHare,
     ofSlowUptake,

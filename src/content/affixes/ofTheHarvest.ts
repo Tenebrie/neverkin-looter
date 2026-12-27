@@ -8,7 +8,7 @@ export const ofTheHarvest = defineAffix({
     name: 'of the Harvest',
     kind: 'suffix',
     family: 'harvest',
-    rollsOn: { weapon: 'any', waist: 'any', hands: 'any', back: 'any' },
+    rollsOn: { waist: 'any' },
     tiers: [{ level: 1, min: 3, max: 5 }],
     grows: true,
     describe: (value) => `Restore ${value} health after landing a [[killing blow]]`,

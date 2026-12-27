@@ -232,7 +232,8 @@ feeling that there is always something to do and a safe way to improve.
   and value are rolled again as for a drop. A family is a wheel in the order of the item workshop: the Winding Key goes to the
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
   next to it have disadvantage. The wheel skips what the item couldn't roll, and an affix that is alone on it
-  can't be turned. So the order of affixes in `allAffixes.ts` is part of the game's design.
+  can't be turned. A family keeps the reason why someone wanted the affix, and changes the rest: the stat of one with a condition, Move
+  Speed on boots, or being a resistance (the user, 2026-12-27). So the order of affixes in `allAffixes.ts` is part of the game's design.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.

@@ -18,6 +18,10 @@ it('says what something sells for, and what is given back', () => {
     expect(describeOffer({ price: 0, isRefund: false })).toEqual(sold);
     const back = { action: 'Give back for', price: 40, isDeal: true };
     expect(describeOffer({ price: 40, isRefund: true })).toEqual(back);
+    // Beside the full price, where it is only a share of it.
+    const less = { price: 8, isRefund: false, fullPrice: 10 };
+    expect(describeOffer(less)).toEqual({ ...sold, price: 8, fullPrice: 10 });
+    expect(describeOffer({ ...less, price: 10 })).toEqual({ ...sold, price: 10 });
 });
 
 it('says what handing something in gives altogether, if it can be', () => {

@@ -157,12 +157,10 @@ export interface SeatDef {
     readonly gives: BuffName;
 }
 
-/** What an item that buys things gives for them, see `sellToItem`. It never sells anything back. */
+/** How an item buys things, see `sellToItem`. It never sells anything back. */
 export interface BuyerDef {
     /** The share it pays of what the thing is worth in a shop. */
     readonly share: number;
-    /** The buff that its wearer gets a stack of for each sale, whatever it was. */
-    readonly gives: BuffName;
 }
 
 /** How often this kind of item drops at an item level, as a weight, see `ItemDef.drop`. */

@@ -4,7 +4,6 @@ import type { Rarity } from './affixes.ts';
 import { getRarity, isUnique } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
-import type { BuffName } from './names.ts';
 import { getCount } from './stacks.ts';
 import type { BagItem, Inventory, ItemAction } from './inventory.ts';
 import { addToBag, changeInventory, getWornItems } from './inventory.ts';
@@ -111,6 +110,8 @@ export interface Offer {
     price: number;
     /** Whether they only just bought it, and get back what they paid. */
     isRefund: boolean;
+    /** What a shop would pay, where this is only a share of it. */
+    fullPrice?: number;
 }
 
 /** What any shop pays someone for something of theirs: what it is worth, or what they just paid for it. */
@@ -239,7 +240,7 @@ export function trade(
     };
 }
 
-/** Something worn that buys things, and what it gives for them. */
+/** An item of someone's that buys things, and how. */
 export interface Buyer {
     item: Item;
     buys: BuyerDef;
@@ -264,16 +265,11 @@ export function getBuyerOffer(
     { share }: Pick<BuyerDef, 'share'>,
     item: Item,
 ): Offer {
-    const worth = getSellingPrice(content, item);
-    return { price: worth > 0 ? toScrap(worth * share) : 0, isRefund: false };
+    const fullPrice = getSellingPrice(content, item);
+    return { price: fullPrice > 0 ? toScrap(fullPrice * share) : 0, isRefund: false, fullPrice };
 }
 
 export type ItemSaleAction = Extract<ItemAction, { type: 'sellTo' }>;
-
-/** What someone has after selling something to an item of theirs, and the buff that they get a stack of if they wear it. */
-export interface ItemSale extends Fortune {
-    gives?: BuffName;
-}
 
 /**
  * Both after something was sold to an item that buys things, or why it can't be. As in `trade`, the item goes and the scrap
@@ -283,7 +279,7 @@ export function sellToItem(
     content: Pick<Content, 'trade' | 'items'>,
     { inventory, account }: Fortune,
     { item: id, buyer: buyerId }: ItemSaleAction,
-): ItemSale | TradeProblem {
+): Fortune | TradeProblem {
     const buyer = listBuyers(content, inventory).find(({ item }) => item.id === buyerId);
     const taken = takeOut(inventory, id);
     if (!buyer || !taken || id === buyerId) return 'gone';
@@ -295,7 +291,6 @@ export function sellToItem(
             scrap: account.scrap + price,
             paid: forgetPaid(account, taken.item),
         },
-        ...(buyer.isWorn && { gives: buyer.buys.gives }),
     };
 }
 
@@ -305,7 +300,7 @@ export function planItemSale(
     { accounts }: Pick<World, 'accounts'>,
     { inventory, health, account: owner }: Pick<Actor, 'inventory' | 'health' | 'account'>,
     action: ItemSaleAction,
-): ItemSale | TradeProblem {
+): Fortune | TradeProblem {
     const account = owner === undefined ? undefined : accounts?.[owner];
     if (!inventory || !account || health <= 0) return 'outOfReach';
     return sellToItem(content, { inventory, account }, action);

@@ -211,8 +211,6 @@ export const EFFECT_SECONDS = {
     strewn: 1.5,
     /** Thorny roots that burst out of the ground, and wither. */
     roots: 1.5,
-    /** Scrap metal that falls from above, bounces and lies there for a moment. */
-    scrapRain: 2.1,
     /** Someone vanishing, or appearing out of nowhere. */
     warp: 0.8,
     hearts: 1.8,

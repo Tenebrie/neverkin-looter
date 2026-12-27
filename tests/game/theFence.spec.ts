@@ -6,7 +6,7 @@ import { expect, test } from './fixtures.ts';
 
 /** Fixed prices and a fixed share of them, whatever the live ones are. The client gets the same in `prepare`. */
 const worth = { common: 10, magic: 20, rare: 60, legendary: 200 };
-const buys = { share: 0.5, gives: 'hotGoods' };
+const buys = { share: 0.5 };
 const items = { ...content.items, theFence: { ...content.items.theFence, buys } };
 test.use({ spawns: false, lag: 100, changes: { trade: { ...content.trade, worth }, items } });
 
@@ -20,7 +20,6 @@ const getAccount = (game: Game) => {
     if (!account) throw new Error('No account');
     return account;
 };
-const countStacks = (game: Game) => getPlayer(game).buffs.hotGoods?.stacks ?? 0;
 
 /** Someone with it in both hands and these in the bag, 3 cells apart. Their collection lacks only the hat. */
 async function prepare(page: Page, game: Game, kinds: readonly string[]) {
@@ -77,31 +76,28 @@ test('things are sold to it by dropping them on it and with Ctrl and a click, aw
     await expect(heldPrice).toBeHidden();
     await slot.hover();
     await expect(slot).toHaveAttribute('data-drop', 'free');
-    await expect(heldPrice).toHaveText('Sells for 5 scrap');
+    await expect(heldPrice).toHaveText('Sells for 5 scrap 10');
     await page.screenshot({ path: testInfo.outputPath('holding.png') });
     await page.mouse.down();
     await page.mouse.up();
     await expect(page.locator('#held-item')).toBeHidden();
     await expect.poll(() => getAccount(game).scrap).toBe(5);
-    expect(countStacks(game)).toBe(1);
     await expect(page.locator('#inventory .purse .amount')).toHaveText('5');
 
     await page.mouse.move(...(await findCell(page, 3, 0)));
-    await expect(page.locator('#item-tooltip .price')).toHaveText('Sells for 5 scrap');
+    await expect(page.locator('#item-tooltip .price')).toHaveText('Sells for 5 scrap 10');
     await clickWithControl(page, 3, 0);
     await expect.poll(() => getAccount(game).scrap).toBe(10);
-    expect(countStacks(game)).toBe(2);
     // Nothing is on the ground.
     expect(game.world.drops ?? []).toHaveLength(0);
 
     // A weapon is sold like anything else.
     await page.mouse.click(...(await findCell(page, 6, 0)));
     await slot.hover();
-    await expect(heldPrice).toHaveText('Sells for 5 scrap');
+    await expect(heldPrice).toHaveText('Sells for 5 scrap 10');
     await page.mouse.down();
     await page.mouse.up();
     await expect.poll(() => getAccount(game).scrap).toBe(15);
-    expect(countStacks(game)).toBe(3);
     expect(getPlayer(game).inventory?.worn.offHand?.kind).toBe('theFence');
 });
 
@@ -119,12 +115,11 @@ test('it buys from inside the bag too, and a right click swaps it for a weapon',
     await page.mouse.click(...(await findCell(page, 3, 0)));
     await expect(page.locator('#held-item')).toBeVisible();
     await page.mouse.move(...(await findCell(page, lying.x + 1, lying.y + 1)));
-    await expect(page.locator('#held-item .price')).toHaveText('Sells for 5 scrap');
+    await expect(page.locator('#held-item .price')).toHaveText('Sells for 5 scrap 10');
     await page.mouse.down();
     await page.mouse.up();
     await expect.poll(() => getAccount(game).scrap).toBe(5);
     await expect(page.locator('#held-item')).toBeHidden();
-    expect(countStacks(game)).toBe(0);
     expect(getPlayer(game).inventory?.bag.map(({ item }) => item.kind)).toEqual(['theFence']);
 });
 
@@ -141,17 +136,15 @@ test('it asks before it takes a unique, and nothing else', async ({ page, game }
     await confirm.getByText('Keep it').click();
     await expect(confirm).toBeHidden();
     await page.waitForTimeout(300);
-    expect([count(), countStacks(game)]).toEqual([2, 0]);
+    expect(count()).toBe(2);
 
     await clickWithControl(page, 0, 0);
     await confirm.getByText('Sell it').click();
     await expect.poll(count).toBe(1);
-    expect(countStacks(game)).toBe(1);
 
     // Not even about what the collection lacks, which has a mark.
     await expect(page.locator('#inventory .bag .missing-mark')).toHaveCount(1);
     await clickWithControl(page, 3, 0);
     await expect.poll(count).toBe(0);
     await expect(confirm).toBeHidden();
-    expect(countStacks(game)).toBe(2);
 });

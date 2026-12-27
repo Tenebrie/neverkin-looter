@@ -81,7 +81,6 @@ import {
 } from './effects/ribbonEffects.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
-import { createScrapRain } from './effects/scrapRainEffect.ts';
 import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createAirburst } from './effects/airburstEffect.ts';
@@ -214,7 +213,6 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
         slam: createSlam(stage, looks),
         airburst: createAirburst(stage, looks),
         strewn: createStrewn(stage),
-        scrapRain: createScrapRain(stage),
         warp: createWarp(stage),
         hearts: createHearts(stage),
         heartBurst: createHeartBurst(stage),

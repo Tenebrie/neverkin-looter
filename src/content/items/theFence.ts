@@ -1,25 +1,7 @@
-import type { BuffDef } from '../../sim/api.ts';
 import { defineItem } from '../defineItem.ts';
 
 /** The share it pays of what a shop would. */
 const PAYS = 0.8;
-/** How much more a swing deals for the last thing sold, and for how many swings that keeps. */
-const STRONGER = 0.5;
-const MOST = 10;
-/** How far around whoever is hit others are pulled to them, and by how much, in metres. */
-const REACH = 3.5;
-const TUG = 0.6;
-
-/** What was sold, on its way to someone else. */
-export const hotGoods: BuffDef = {
-    name: 'Hot Goods',
-    description: `Your next swing that hits deals ${STRONGER * 100}% more damage and uses up one.`,
-    // A sack with a knot, and a nut on it.
-    icon: 'M8.5 2 L15.5 2 L14 5.6 L10 5.6 Z M9.6 6.8 L14.4 6.8 C19 10 21 14 21 17.4 C21 20.8 18.6 22 12 22 C5.4 22 3 20.8 3 17.4 C3 14 5 10 9.6 6.8 Z M9.6 11.4 L7.4 15.2 L9.6 19 L14.4 19 L16.6 15.2 L14.4 11.4 Z M12 13.4 A1.8 1.8 0 1 1 11.99 13.4 Z',
-    theme: { hot: 0xfff0d0, main: 0xd8a24a, deep: 0x4a2c10 },
-    maxStacks: MOST,
-    nextSwing: { moreDamage: STRONGER },
-};
 
 /** A piece of fence, and someone who buys what fell off a cart. */
 export const theFence = defineItem({
@@ -58,20 +40,8 @@ export const theFence = defineItem({
         speed: 0.7,
     },
     weakType: 'physical',
-    effect: `Hits pull others nearby a little closer. Drop loot on it to sell it for ${PAYS * 100}% of what a shop pays. While worn, each sale makes one swing that hits deal ${STRONGER * 100}% more damage, up to ${MOST}.`,
+    effect: `Drop your loot off at The Fence to sell it at ${PAYS * 100}% of the price.`,
     flavor: 'It fell off the back of a garden.',
     hint: 'It knows a guy. It is that guy.',
-    buys: { share: PAYS, gives: 'hotGoods' },
-    ownBuffs: ['hotGoods'],
-    react: {
-        hit(ctx, { target, cause }) {
-            // Lightning is no fence.
-            if (cause) return;
-            for (const other of ctx.opponentsNear(target.position, REACH))
-                if (other !== target) ctx.tug(other, target.position, TUG);
-        },
-        swing(ctx, { target, spent }) {
-            if (spent.includes('hotGoods')) ctx.show(target.position, 1.2, 'physical', 'scrapRain');
-        },
-    },
+    buys: { share: PAYS },
 });

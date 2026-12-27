@@ -155,7 +155,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
             if (!attack.swing || attack.swing.hasHit) return;
             attack.swing.hasHit = true;
-            items.swing(source, { target, spent: attack.swing.spent ?? [] });
+            items.swing(source);
         },
         onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),

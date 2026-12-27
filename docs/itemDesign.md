@@ -246,12 +246,11 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 - **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing
   that hits gives 5% attack speed for 4 s, once however many it hits, up to 150%. Each swing runs out by
   itself (`BuffDef.stacksEndAlone`), so the speed sinks gradually. It came from of Rapid Slashes.
-- **The Fence** (the user, 2026-12-26) is a piece of fence in both hands, 5 by 3 cells large, and someone who buys
-  stolen goods. Its hits pull others nearby a little closer. Anything can be sold to it anywhere by dropping it on it, worn or in the bag,
-  for 80% of what a shop pays, and while it is worn also with Ctrl and a click in the bag. It never sells anything back or refunds
-  anything, so uniques and what the collection lacks ask first. Weapons are sold like anything else, and a right click
-  swaps it for one (the user, 2026-12-27). While it is worn each sale, whatever it was, makes one swing that hits 50% stronger (`BuffDef.nextSwing`), for up to 10 of them. An item
-  buys things by declaring it (`ItemDef.buys`), see `sellToItem` in `src/sim/trading.ts`.
+- **The Fence** (the user, 2026-12-26) is a piece of fence in both hands, 5 by 3 cells large, and someone who buys stolen goods. That is all
+  it does, as being able to sell things right there is funny enough. Anything can be sold to it anywhere by dropping it on it, worn or in
+  the bag, for 80% of what a shop pays, and while it is worn also with Ctrl and a click in the bag. Weapons are sold like anything
+  else, and a right click swaps it for one. It never sells anything back or refunds anything, so uniques ask first. An item buys
+  things by declaring it (`ItemDef.buys`), see `sellToItem` in `src/sim/trading.ts`.
 - **High Horse** is the user's saddle: a humanoid ally rides on its wearer's back, see `src/sim/riding.ts`. They click
   the wearer or press F, and again to hop off. In a fight only F does it, as clicks are for skills there. The
   mount's move speed counts as a whole for the rider's damage, so 80% is 80% more.

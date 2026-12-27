@@ -24,14 +24,13 @@ const content: Content = {
         },
     },
     skills: {},
-    buffs: { stocked: { maxStacks: 3 } },
     items: {
         cap: { ...piece, name: 'Cap', shape: ['#'] },
         row: { ...piece, name: 'Row', shape: ['############'] },
         // Pays a quarter.
         dealer: {
             ...{ ...piece, name: 'Dealer', shape: ['#'] },
-            ...{ buys: { share: 0.25, gives: 'stocked' }, ownBuffs: ['stocked'] },
+            buys: { share: 0.25 },
         },
         coin: {
             ...{ ...piece, name: 'Coin', shape: ['#'], wornOn: [] },
@@ -73,11 +72,11 @@ describe('something that buys things', () => {
         const from = { inventory: carry(cap, other), account: own(5) };
         expect(sellToItem(content, from, sell(cap))).toEqual({
             inventory: { ...carry(other), bag: [{ item: other, x: 0, y: 1, turns: 0 }] },
-            ...{ account: own(8), gives: 'stocked' },
+            ...{ account: own(8) },
         });
         const held = { inventory: { ...carry(other), held: cap }, account: own(5) };
         expect(sellToItem(content, held, sell(cap))).toEqual({
-            ...{ inventory: carry(other), account: own(8), gives: 'stocked' },
+            ...{ inventory: carry(other), account: own(8) },
         });
     });
 
@@ -92,7 +91,7 @@ describe('something that buys things', () => {
     it('takes a pile whole, as one sale', () => {
         const pile: Item = { id: 4, kind: 'coin', count: 10 };
         const sold = sellToItem(content, { inventory: carry(pile), account: own(0) }, sell(pile));
-        expect(sold).toEqual({ inventory: carry(), account: own(10), gives: 'stocked' });
+        expect(sold).toEqual({ inventory: carry(), account: own(10) });
     });
 
     it('needs no room in the bag', () => {
@@ -107,11 +106,10 @@ describe('something that buys things', () => {
         });
     });
 
-    it('pays from inside the bag as well, but gives its buff only while it is worn', () => {
+    it('pays from inside the bag as well, but buys nothing from itself', () => {
         const inventory = { ...carry(cap, dealer), worn: {} };
         const sold = sellToItem(content, { inventory, account: own(0) }, sell(cap));
         expect(sold).toMatchObject({ account: { scrap: 3 } });
-        expect(sold).not.toHaveProperty('gives');
         expect(sellToItem(content, { inventory, account: own(0) }, sell(dealer))).toBe('gone');
     });
 
@@ -138,7 +136,6 @@ describe('selling to it in the world', () => {
             simulation.step(new Map([[hero.id, { move: at, aim: { x: 1, y: 0 }, item }]]));
         const has = () => ({
             scrap: world.accounts?.[hero.account ?? -1]?.scrap,
-            stacks: hero.buffs.stocked?.stacks ?? 0,
             bag: hero.inventory?.bag.length,
         });
         return { world, hero, act, has };
@@ -147,34 +144,16 @@ describe('selling to it in the world', () => {
     it('works far from any shop, and only once for each thing', async () => {
         const { act, has } = start(carry(cap, other));
         await act(sell(cap));
-        expect(has()).toEqual({ scrap: 3, stacks: 1, bag: 1 });
+        expect(has()).toEqual({ scrap: 3, bag: 1 });
         await act(sell(cap));
-        expect(has()).toEqual({ scrap: 3, stacks: 1, bag: 1 });
-    });
-
-    it('gives a stack for each sale, and at the limit still pays', async () => {
-        const caps = Array.from({ length: 4 }, (_, index): Item => ({
-            id: 20 + index,
-            kind: 'cap',
-            level: 1,
-        }));
-        const { act, has } = start(carry(...caps));
-        const seen: unknown[] = [];
-        for (const one of caps) {
-            await act(sell(one));
-            seen.push(has());
-        }
-        expect(seen).toEqual([
-            { scrap: 3, stacks: 1, bag: 3 },
-            { scrap: 6, stacks: 2, bag: 2 },
-            { scrap: 9, stacks: 3, bag: 1 },
-            { scrap: 12, stacks: 3, bag: 0 },
-        ]);
+        expect(has()).toEqual({ scrap: 3, bag: 1 });
     });
 
     it('does nothing for the dead', () => {
         const { world, hero } = start(carry(cap));
-        expect(planItemAction(content, world, hero, sell(cap))).toMatchObject({ gives: 'stocked' });
+        expect(planItemAction(content, world, hero, sell(cap))).toMatchObject({
+            account: { scrap: 3 },
+        });
         hero.health = 0;
         expect(planItemAction(content, world, hero, sell(cap))).toBeUndefined();
     });

@@ -47,7 +47,6 @@ const EXPLOSION_SOUNDS: Readonly<
     bloom: { cue: 'blast', tone: { note: 8, softer: 8 } },
     // Heard by their hits alone.
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
-    scrapRain: undefined,
 };
 /** The casts that fire whatever weapon is in hand. */
 const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot'] as const);

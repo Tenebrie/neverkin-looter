@@ -11,8 +11,6 @@ import type { SimEvent } from './events.ts';
 import { getStyle } from './merchantClothes.ts';
 import { getOdds, rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
-import { giveBuff } from './buffs.ts';
-import type { BuffName } from './names.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import {
     addToBag,
@@ -124,8 +122,6 @@ export interface ItemPlan {
     finished?: string;
     /** What they paid for that has yet to be made. */
     order?: PaidOrder;
-    /** A buff that they get a stack of. */
-    gives?: BuffName;
     /** What they use on an item, of which only the server can tell what comes. */
     craft?: CraftAction;
 }
@@ -403,7 +399,6 @@ export function createLoot(
             if (!plan) return;
             carry(actor, plan);
             if (plan.account) setAccount(world, actor, plan.account);
-            if (plan.gives !== undefined) giveBuff(content, actor, plan.gives, actor.id);
             if (plan.finished !== undefined)
                 emit({
                     ...{ type: 'outfitFinished', actor: actor.id, outfit: plan.finished },

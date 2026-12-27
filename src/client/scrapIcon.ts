@@ -9,9 +9,16 @@ export function createScrapIcon(): SVGElement {
     return icon;
 }
 
+function strikeOut(text: string): HTMLElement {
+    const struck = document.createElement('s');
+    struck.textContent = text;
+    return struck;
+}
+
 /** A price with the nut in front of the number. */
-export const createPriceText = ({ action, price }: PriceText): (Node | string)[] => [
+export const createPriceText = ({ action, price, fullPrice }: PriceText): (Node | string)[] => [
     ...(action === undefined ? [] : [`${action} `]),
     createScrapIcon(),
     `${price} scrap`,
+    ...(fullPrice === undefined ? [] : [' ', strikeOut(`${fullPrice}`)]),
 ];

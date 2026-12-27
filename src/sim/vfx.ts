@@ -199,8 +199,6 @@ export interface SkillVfx {
         | 'airburst'
         | 'curtain'
         | 'unravel'
-        /** Scrap metal that falls on someone. */
-        | 'scrapRain'
         | 'snip'
         | 'roots';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */

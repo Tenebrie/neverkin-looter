@@ -16,7 +16,6 @@ import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
-import type { BuffName } from './names.ts';
 import type { Healing, Mending } from './healing.ts';
 import { amountOf } from './healing.ts';
 import { findRollEnd } from './movement.ts';
@@ -95,8 +94,6 @@ export interface Attack {
 /** One use of a skill, which all of its hits share. */
 export interface Swing {
     hasHit: boolean;
-    /** The buffs of which its first hit used up a stack, for all of its hits, see `BuffDef.nextSwing`. */
-    spent?: readonly BuffName[];
 }
 
 /** What a hit gets as it lands, see `Attack.boost`. */

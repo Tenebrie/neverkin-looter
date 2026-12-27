@@ -12,6 +12,7 @@ export const riftborn: BuffDef = {
     maxStacks: 1000,
     healthFactor: PER_LEVEL,
     damageDealt: PER_LEVEL,
+    passesOn: true,
 };
 
 /**

@@ -37,7 +37,7 @@ const ranks = {
     /** What is left after one splits. */
     splinter: { healthFactor: 0.35, damageDealt: 0.6, size: 0.7 },
     /** A stack for every player after the first. */
-    crowded: { maxStacks: 3, healthFactor: 1.5 },
+    crowded: { maxStacks: 3, healthFactor: 1.5, passesOn: true },
 } satisfies Record<string, BuffDef>;
 
 const FRENZY_STEPS = 6;

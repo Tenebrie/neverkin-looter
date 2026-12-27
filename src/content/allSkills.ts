@@ -34,6 +34,7 @@ import { glissade } from './skills/glissade.ts';
 import { glideBack } from './skills/glideBack.ts';
 import { sapflow } from './skills/sapflow.ts';
 import { shieldFriends } from './skills/shieldFriends.ts';
+import { silence } from './skills/silence.ts';
 import { unfold } from './skills/unfold.ts';
 import { refreshments } from './skills/refreshments.ts';
 import { shakenCan } from './skills/shakenCan.ts';
@@ -127,6 +128,7 @@ export const skills = {
     spit,
     smash,
     shieldFriends,
+    silence,
     volatileBurst,
     splitApart,
     stormStrikes,

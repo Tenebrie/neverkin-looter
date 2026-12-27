@@ -171,6 +171,8 @@ export interface BuffDef {
      * and heals, each member of a unit has its share.
      */
     castsOnDeath?: SkillName;
+    /** Whoever they summon gets as many of it, such as for being as strong as they are. */
+    passesOn?: true;
     /** Whoever has it can't do anything, nor finish what they had only begun. */
     stuns?: boolean;
     /**

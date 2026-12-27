@@ -6,9 +6,10 @@ import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
 /** Fields of the fountain: every other one is round, and the rest are stars. */
 export type FieldKind = 'round' | 'star';
 
-/** How far apart the middles of two fields are, how far each reaches, and how many there are to each side in every row. */
+/** How far apart the middles of two fields are, how far each reaches, and how many there are to each side in every row. Between four of them, water of both
+ * kinds reaches whoever stands there, so that nobody can stay in one place. */
 const FIELD_GAP = 4;
-export const FIELD_RADIUS = 2.1;
+export const FIELD_RADIUS = 2.4;
 const ROWS = [4, 4, 3, 2] as const;
 
 export const FIELDS: readonly { kind: FieldKind; x: number; y: number }[] = ROWS.flatMap(
@@ -23,17 +24,25 @@ export const FIELDS: readonly { kind: FieldKind; x: number; y: number }[] = ROWS
             })),
 );
 
-/** Each loudspeaker sings to a third of everything in front of her. */
+/** Each loudspeaker sings to a third of the stage. */
 export const VOICES = ['left', 'middle', 'right'] as const;
 export type Voice = (typeof VOICES)[number];
 const THIRD = Math.PI / 3;
 /** How far she can be heard. */
 export const EARSHOT = 19;
-/** Which way each looks. Down the screen is +y, so the left of the screen is behind the other two, as angles go. */
+/** How much further back the outer two reach, to whoever hides beside the fountain. */
+const BESIDE = Math.PI / 4;
+/** What each fills. Down the screen is +y, so the left of the screen is behind the other two, as angles go. */
 export const CONES: Readonly<Record<Voice, { facing: number; arc: number }>> = {
-    right: { facing: THIRD / 2, arc: THIRD },
-    middle: { facing: THIRD * 1.5, arc: THIRD },
-    left: { facing: THIRD * 2.5, arc: THIRD },
+    right: { facing: (THIRD - BESIDE) / 2, arc: THIRD + BESIDE },
+    middle: { facing: Math.PI / 2, arc: THIRD },
+    left: { facing: Math.PI - (THIRD - BESIDE) / 2, arc: THIRD + BESIDE },
+};
+/** Which way from her each stands. */
+const SPEAKER_ANGLES: Readonly<Record<Voice, number>> = {
+    right: THIRD / 2,
+    middle: THIRD * 1.5,
+    left: THIRD * 2.5,
 };
 /** How far from her they stand. */
 const SPEAKERS_AT = 3.4;
@@ -46,6 +55,8 @@ export const LATECOMERS: readonly Vec2[] = [-1, 1].flatMap((side) =>
 /** What she remembers. */
 export interface DivaMemory {
     home?: Vec2;
+    /** Whom the light was on last, by id. */
+    star?: number;
 }
 
 /** Where the middle of the stage is, wherever she has danced to. */
@@ -53,7 +64,7 @@ export const getHome = ({ position, memory }: Pick<Actor, 'position' | 'memory'>
     (memory as DivaMemory | undefined)?.home ?? position;
 
 export function getSpeakerSpot(home: Vec2, voice: Voice): Vec2 {
-    const { facing } = CONES[voice];
+    const facing = SPEAKER_ANGLES[voice];
     return {
         x: home.x + Math.cos(facing) * SPEAKERS_AT,
         y: home.y + Math.sin(facing) * SPEAKERS_AT,

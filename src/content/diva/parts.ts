@@ -7,17 +7,20 @@ import type { BuffDef, SelfContext } from '../../sim/api.ts';
 export const CHORUS_BELOW = 0.65;
 export const ENCORE_BELOW = 0.3;
 
-type DivaBuff = 'divaAwake' | 'divaOverture' | 'divaChorus' | 'divaSpeakersUp' | 'divaEncore';
+type DivaBuff =
+    'divaAwake' | 'divaSilenced' | 'divaOverture' | 'divaChorus' | 'divaSpeakersUp' | 'divaEncore';
 
 export const divaBuffs: Record<DivaBuff, BuffDef> = {
     /** Somebody came. */
-    divaAwake: {},
+    divaAwake: { castsOnDeath: 'silence' },
     /** The lights come on and nothing hurts yet, for a phrase. */
     divaOverture: { seconds: 8 },
     /** Her loudspeakers sing along. */
     divaChorus: {},
     /** They have come up once. */
     divaSpeakersUp: {},
+    /** On her loudspeakers once she is gone: they burst. */
+    divaSilenced: { wear: 20_000 },
     /** She has stepped down from the fountain, and dances. */
     divaEncore: { vfx: { body: 'dancing', dims: 0.22 } },
 };

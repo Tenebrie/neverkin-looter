@@ -1,5 +1,6 @@
 import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
 import { getPart, PHRASE } from '../diva/parts.ts';
+import type { DivaMemory } from '../diva/stage.ts';
 import { EARSHOT, playFields } from '../diva/stage.ts';
 import { defineMonsterSkill } from '../defineSkill.ts';
 
@@ -32,10 +33,14 @@ export const lastDance = defineMonsterSkill({
     canUse: (self) => getPart(self) === 'encore',
     async execute(ctx) {
         const { damage, soloDamage, turnDamage, solo, turn } = ctx.values;
+        const memory = ctx.user.memory as DivaMemory | undefined;
         const shine = async () => {
             const everyone = ctx.targets();
-            const star = everyone[Math.floor(ctx.random() * everyone.length)];
+            const others = everyone.filter(({ id }) => id !== memory?.star);
+            const choice = others.length > 0 ? others : everyone;
+            const star = choice[Math.floor(ctx.random() * choice.length)];
             if (!star) return;
+            if (memory) memory.star = star.id;
             const how = { variant: 'spotlight' };
             await ctx.telegraph(star, solo, BEAT * 2, how);
             const spot = { ...star.position };

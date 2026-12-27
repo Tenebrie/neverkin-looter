@@ -125,7 +125,7 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
         options?: { variant?: string; buildUp?: number; spares?: Actor; slice?: Wedge },
     ): PromiseLike<(Hit & { target: Actor })[]>;
     heal(target: Actor, amount: number): void;
-    /** Adds an actor, who is awake right away. */
+    /** Adds an actor, who is awake right away and gets what its user passes on, see `BuffDef.passesOn`. */
     summon(kind: ActorKind, position: Vec2, traits?: Traits): void;
     /** From 0 to 1. Goes by what client and server agree on. */
     random(): number;
@@ -329,8 +329,11 @@ export function createAbilities(
      */
     settle?: () => Promise<unknown>,
 ) {
+    /** Those whose own code isn't done. */
     const running = new Set<Ability>();
     let waiting: Waiting[] = [];
+    /** Also those that have left something behind which still waits. */
+    const listUnfinished = () => new Set([...running, ...waiting.map(({ ability }) => ability)]);
     /**
      * What everyone has last used themselves. Whether they are still at it goes by this and not by their
      * `action`, which is another object every tick where a client foresees its own skills.
@@ -550,7 +553,9 @@ export function createAbilities(
 
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
-                waiting.push({ ability, at: ability.now + seconds * TICK_RATE, resume });
+                // At least until the next tick, so that a loop which waits for something goes along with time.
+                const at = ability.now + Math.max(1, seconds * TICK_RATE);
+                waiting.push({ ability, at, resume });
             });
 
         return {
@@ -687,7 +692,14 @@ export function createAbilities(
                 if (mayAct()) goHome(user);
             },
             summon(kind, position, traits) {
-                if (mayAct()) summon(kind, position, traits);
+                if (!mayAct()) return;
+                const inherited = Object.entries(buffs).flatMap(([name, { stacks }]) =>
+                    getBuffDef(content, name).passesOn ? [[name, stacks] as const] : [],
+                );
+                summon(kind, position, {
+                    ...traits,
+                    buffs: { ...Object.fromEntries(inherited), ...traits?.buffs },
+                });
             },
             random: () => hashToFloat(ability.luck, user.id, -1, ability.rolls++),
             telegraph(center, usual, seconds, { from, variant, slice, replaces } = {}) {
@@ -976,7 +988,7 @@ export function createAbilities(
          * as if they had run all the way there, also in its last moments, when they do something else already.
          */
         stopCarrying(user: Actor): void {
-            for (const ability of running) {
+            for (const ability of listUnfinished()) {
                 if (ability.user.id !== user.id || !ability.used) continue;
                 if (!getSkillDef(content, ability.skill).carries) continue;
                 ability.cancelled = true;
@@ -989,7 +1001,7 @@ export function createAbilities(
 
         /** Stops what a dead or departed actor was doing. */
         cancel(user: number): void {
-            for (const ability of running) {
+            for (const ability of listUnfinished()) {
                 if (ability.user.id !== user || ability.outlivesUser) continue;
                 ability.cancelled = true;
                 running.delete(ability);

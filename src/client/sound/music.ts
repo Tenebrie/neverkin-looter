@@ -10,6 +10,9 @@ import { createSynthesiser } from './synthesiser.ts';
 const FAR_OFF = 0.08;
 const DRIFT = 0.02;
 
+/** Whoever is gone for longer than this has stopped, rather than died a moment before we hear of it, in seconds. */
+const GONE = 0.5;
+
 /** Plays what someone in the world sings, see `ActorDef.sings`. `getOut` gives where to, once there is sound. */
 export function createMusic(content: Content, getOut: () => AudioNode | undefined) {
     let synthesiser: ReturnType<typeof createSynthesiser> | undefined;
@@ -21,7 +24,7 @@ export function createMusic(content: Content, getOut: () => AudioNode | undefine
         synthesiser ??= createSynthesiser(out);
         synthesiser.play(note, Math.max(out.context.currentTime, at + ahead), seconds);
     });
-    let singer: { id: number; song: string } | undefined;
+    let singer: { id: number; song: string; seen: number } | undefined;
     return {
         /** Call once per frame. `time` is that of the world as it is shown, in seconds. */
         update(actors: readonly Actor[], events: readonly SimEvent[], time: number): void {
@@ -36,17 +39,21 @@ export function createMusic(content: Content, getOut: () => AudioNode | undefine
                         : ahead + (wanted - ahead) * DRIFT;
             }
             for (const event of events)
-                if (event.type === 'death' && event.actor === singer?.id)
+                if (event.type === 'death' && event.actor === singer?.id) {
                     player.finish(singer.song, time);
-            singer = undefined;
+                    singer = undefined;
+                }
             for (const actor of actors) {
                 if (actor.health <= 0) continue;
                 const singing = getActorDef(content, actor).sings?.(actor, actors);
                 if (!singing) continue;
-                singer = { id: actor.id, song: singing.song };
+                singer = { id: actor.id, song: singing.song, seen: time };
                 player.update(singing, time);
                 return;
             }
+            // The dead are out of sight a little before the news of their death is due.
+            if (singer && time - singer.seen < GONE) return;
+            singer = undefined;
             player.update(undefined, time);
         },
     };

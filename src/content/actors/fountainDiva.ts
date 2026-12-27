@@ -20,7 +20,8 @@ export const fountainDiva = defineActor<DivaMemory>({
     },
     team: 'monsters',
     unitSize: 1,
-    radius: 1.3,
+    // She has to fit in front of the fountain, or she would stand beside her grates.
+    radius: 0.95,
     moveSpeed: 2.6,
     turnSpeed: 3,
     acceleration: 12,

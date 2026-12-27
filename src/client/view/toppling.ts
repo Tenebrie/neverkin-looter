@@ -7,7 +7,7 @@ import type { Rift } from '../../sim/rift.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getRadius } from '../../sim/actorStats.ts';
-import type { ToppledView } from '../render/renderer.ts';
+import type { EffectStyle, ToppledView } from '../render/renderer.ts';
 
 /** Whoever is slower than this only leans on it, in metres per second. */
 const GENTLE = 0.6;
@@ -20,6 +20,12 @@ const FURTHEST = 3;
 /** How many seconds it takes to fall: by itself, and at least however hard it was pushed. */
 const SLOWEST = 0.8;
 const SOONEST = 0.42;
+
+/** What is seen of a skill that strikes all of its area. That of any other is only how far it can be aimed. */
+const STRIKING: ReadonlySet<EffectStyle> = new Set([
+    ...(['slash', 'claw', 'kick', 'boop', 'thrust', 'lunge', 'slam', 'flourish'] as const),
+    ...(['lash', 'wideLash', 'needle', 'pirouette', 'shot', 'thorn', 'spear'] as const),
+]);
 
 /**
  * Knocks over what stands around in the rift and is made for that, see `PropDef.topples`. The simulation doesn't know of
@@ -53,8 +59,9 @@ export function createToppling(content: Content) {
                 ...(event.slice ?? { facing: 0, arc: Math.PI * 2 }),
             };
         if (event.type !== 'skill') return undefined;
-        const { area, values } = getSkillDef(content, event.skill);
+        const { area, values, vfx } = getSkillDef(content, event.skill);
         if (values?.['damage'] === undefined) return undefined;
+        if (!vfx?.cast || !STRIKING.has(vfx.cast)) return undefined;
         const { position, facing, reach = 1 } = event;
         return { ...area, range: area.range * reach, position, facing };
     };

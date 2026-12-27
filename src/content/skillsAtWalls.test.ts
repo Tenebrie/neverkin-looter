@@ -138,6 +138,7 @@ const HARMLESS: readonly string[] = [
         'refreshments',
         'sapflow',
         'shieldFriends',
+        'silence',
         'splitApart',
         'stackTheDeck',
         'theFool',

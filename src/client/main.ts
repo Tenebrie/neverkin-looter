@@ -80,6 +80,7 @@ import {
     createAimEase,
     createLockOn,
     createLockOnMark,
+    isSteering,
     LOCK_ON_CODES,
     OPPONENT_COLOR,
 } from './lockOn.ts';
@@ -836,23 +837,20 @@ const advance = createFixedStep(() => {
     wasWalking = isWalking;
     // The camera trails the simulation by a fraction of a tick. Aiming relative to the camera's
     // focus keeps that from making the player's facing jitter. Walking to an item, we look ahead.
-    const seen = aimEase.update(
-        focus,
-        lockedOn?.position,
-        renderer.screenToGround(input.pointer()),
-    );
+    const [ally, locked] = isSteering(content, player) ? [] : [pointedAlly, lockedOn];
+    const seen = aimEase.update(focus, locked?.position, renderer.screenToGround(input.pointer()));
     const { x, y } = player.position;
     // Whoever stands and reads a menu keeps facing the same way, by aiming at their own feet.
     const isBrowsing =
         (inventory.isOpen || skillMenu.isOpen || choiceBox.isOpen) &&
-        !(move.x || move.y || skill !== undefined || player.action || lockedOn || pointedAlly);
+        !(move.x || move.y || skill !== undefined || player.action || locked || ally);
     // An ally to heal goes before whoever we are locked on to, and walking.
     const live =
-        walk?.type === 'walk' && !lockedOn && !pointedAlly
+        walk?.type === 'walk' && !locked && !ally
             ? { x: x + move.x * 5, y: y + move.y * 5 }
             : isBrowsing
               ? { x, y }
-              : getAimOf(player, pointedAlly?.position ?? seen);
+              : getAimOf(player, ally?.position ?? seen);
     // Once its key is up, a skill still goes where the pointer was, and only then follows it again.
     const kept = pressAim.find(
         content,
@@ -864,7 +862,7 @@ const advance = createFixedStep(() => {
             return actor && getAimOf(player, actor.position);
         },
     );
-    const ally = kept ? kept.who?.isAlly && kept.who.id : pointedAlly?.id;
+    const allyId = kept ? kept.who?.isAlly && kept.who.id : ally?.id;
     const before = player.action;
     // Picking up is up to the client, so it can be seen at once.
     let interact = input.interact();
@@ -890,7 +888,7 @@ const advance = createFixedStep(() => {
     session.tick({
         move,
         aim: kept?.at ?? live,
-        ...(typeof ally === 'number' && { ally }),
+        ...(typeof allyId === 'number' && { ally: allyId }),
         ...(skill !== undefined && { skill }),
         ...((interact || choice !== undefined) && { interact: true }),
         ...(clicked !== undefined && { interact: clicked }),
@@ -1241,7 +1239,7 @@ function runFrame(time: number) {
             toScreen,
         );
         const isHeld = isLooking && !menu.isOpen && !terminal.isOpen && input.isHeld(LOCK_ON_CODES);
-        lockedOn = lockOn.update(isHeld, pointedAt, shown.actors);
+        lockedOn = lockOn.update(isHeld && !isSteering(content, player), pointedAt, shown.actors);
         const outline = pointedAlly ? getHealingColor(content, player) : OPPONENT_COLOR;
         // An ally to heal goes first here too, and has a mark while a skill is held, as opponents have.
         const marked = pointedAlly ? (isHeld ? pointedAlly : undefined) : lockedOn;

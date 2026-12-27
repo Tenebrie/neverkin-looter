@@ -46,6 +46,7 @@ import { shove } from './skills/shove.ts';
 import { slam } from './skills/slam.ts';
 import { smash } from './skills/smash.ts';
 import { aerialSlamFinish } from './skills/aerialSlamFinish.ts';
+import { aerialCut } from './skills/aerialCut.ts';
 import { aerialSlam } from './skills/aerialSlam.ts';
 import { aerialVolley } from './skills/aerialVolley.ts';
 import { aerialVolleyFinish } from './skills/aerialVolleyFinish.ts';
@@ -95,6 +96,7 @@ export const skills = {
     verdict,
     theDevil,
     aerialSlam,
+    aerialCut,
     aerialSlamFinish,
     aerialVolley,
     aerialVolleyFinish,

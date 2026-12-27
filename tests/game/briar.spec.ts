@@ -144,6 +144,6 @@ test('another weapon brings another builder, which grows with what the weapon do
     await page.mouse.up();
 
     hold('harbourCutlass');
-    await expect(builder).toHaveAttribute('data-skill', 'aerialSlam');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialCut');
     await expect(power).toHaveAttribute('data-power', 'attack');
 });

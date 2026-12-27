@@ -229,7 +229,8 @@ feeling that there is always something to do and a safe way to improve.
 - **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
 - **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
   Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next
-  rarity with its first, third and fifth affix, and can get to six. Mementos that belong together share a theme.
+  rarity with its first, third and fifth affix, and can get to six. They are most of the mementos that drop, about 6 in rift 1 and
+  14 in rift 10 for one player, as every affix takes one. Mementos that belong together share a theme.
 - **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, whose tier
   and value are rolled again as for a drop. A family is a wheel in the order of the item workshop: the Winding Key goes to the
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two

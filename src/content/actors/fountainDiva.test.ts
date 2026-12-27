@@ -23,7 +23,7 @@ import { composeCall } from '../skills/callAndAnswer.ts';
 const still = { x: 0, y: 0 };
 
 /** The diva with this much of her health, and someone in front of her who can't be killed. */
-async function perform(share: number, seconds: number, at = { x: 1, y: 9 }, broken?: Voice) {
+async function perform(share: number, seconds: number, at = { x: 1, y: 9 }, ...broken: Voice[]) {
     const world = createWorld(3);
     const room = { width: 90, height: 90 };
     const simulation = createSimulation({ ...content, room }, world, strictHost);
@@ -34,12 +34,11 @@ async function perform(share: number, seconds: number, at = { x: 1, y: 9 }, brok
     for (let tick = 0; tick < seconds * 60; tick++) {
         hero.health = 1e6;
         diva.health = Math.min(diva.health, 2200 * share);
-        const spot = broken && getSpeakerSpot({ x: 0, y: 0 }, broken);
+        const spots = broken.map((voice) => getSpeakerSpot({ x: 0, y: 0 }, voice));
         world.actors = world.actors.filter(
             ({ kind, position }) =>
-                !spot ||
                 kind !== 'loudspeaker' ||
-                Math.hypot(position.x - spot.x, position.y - spot.y) > 0.5,
+                spots.every(({ x, y }) => Math.hypot(position.x - x, position.y - y) > 0.5),
         );
         const input = { move: still, aim: still };
         for (const event of await simulation.step(new Map([[hero.id, input]])))
@@ -129,7 +128,7 @@ describe('the Fountain Diva', () => {
 
     it('hears nothing from a broken loudspeaker, while the other two go on', async () => {
         const facings = async (broken?: Voice) => {
-            const { blasts } = await perform(0.5, 60, undefined, broken);
+            const { blasts } = await perform(0.5, 60, undefined, ...(broken ? [broken] : []));
             return new Set(blasts.map(({ slice }) => slice?.facing));
         };
         expect(await facings()).toEqual(new Set(VOICES.map((voice) => CONES[voice].facing)));
@@ -139,6 +138,42 @@ describe('the Fountain Diva', () => {
                     VOICES.filter((voice) => voice !== broken).map((voice) => CONES[voice].facing),
                 ),
             );
+    });
+
+    it.each([
+        ['with all of her health', 1, []],
+        ['with every loudspeaker', 0.5, []],
+        ['with two loudspeakers', 0.5, ['middle']],
+        ['with only the left loudspeaker', 0.5, ['middle', 'right']],
+        ['with only the middle loudspeaker', 0.5, ['left', 'right']],
+        ['with only the right loudspeaker', 0.5, ['left', 'middle']],
+        ['with no loudspeaker left', 0.5, ['left', 'middle', 'right']],
+        ['in the encore', 0.2, []],
+    ] as const)('never sings a phrase that hurts nobody, %s', async (_, share, broken) => {
+        const { blasts } = await perform(share, 120, undefined, ...broken);
+        const phrase = 8 * 60;
+        // After the overture, and the phrase in which the loudspeakers came up and broke.
+        const from = blasts.findLast(({ tick }) => tick < 4 * phrase)?.tick ?? 0;
+        expect(from).toBeGreaterThan(0);
+        const ticks = blasts.map(({ tick }) => tick).filter((tick) => tick >= from);
+        const gaps = [...ticks.slice(1), 120 * 60].map((tick, index) => tick - (ticks[index] ?? 0));
+        expect(Math.max(...gaps)).toBeLessThan(phrase * 1.5);
+    });
+
+    it('lets the fountain play once nothing answers her, and still dances at the end', async () => {
+        const { blasts, diva } = await perform(0.5, 60, undefined, ...VOICES);
+        expect(blasts.length).toBeGreaterThan(0);
+        for (const { slice } of blasts) expect(slice).toBeUndefined();
+        const can = (skill: 'fountainShow' | 'callAndAnswer' | 'lastDance') =>
+            content.skills[skill].canUse?.({
+                stacksOf: (buff) => diva.buffs[buff]?.stacks ?? 0,
+            });
+        expect([can('fountainShow'), can('callAndAnswer')]).toEqual([true, false]);
+        const divaEncore = { stacks: 1, ticksLeft: Infinity, source: diva.id };
+        diva.buffs = { ...diva.buffs, divaEncore };
+        expect([can('fountainShow'), can('callAndAnswer'), can('lastDance')]).toEqual([
+            ...[false, false, true],
+        ]);
     });
 
     it('has six latecomers in her audience, who come in by the doors once', async () => {

@@ -293,8 +293,8 @@ describe('what an item is with what alters it', () => {
         const { weapon, weakType } = sword;
         if (!weapon || !weakType) throw new Error('The sword of these tests has changed');
         const held = [{ weapon, weakType }];
-        expect(pickWeapons(held, 'physical')).toEqual(held);
-        expect(pickWeapons(held, 'fire')).toBeUndefined();
+        expect(pickWeapons(content, held, 'physical')).toEqual(held);
+        expect(pickWeapons(content, held, 'fire')).toBeUndefined();
     });
 });
 

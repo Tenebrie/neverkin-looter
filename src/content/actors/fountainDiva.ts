@@ -3,7 +3,7 @@ import { defineActor } from '../defineActor.ts';
 import { CHORUS_BELOW, ENCORE_BELOW, getPart } from '../diva/parts.ts';
 import { performShow } from '../diva/dance.ts';
 import type { DivaMemory } from '../diva/stage.ts';
-import { listBroken } from '../diva/stage.ts';
+import { listBroken, VOICES } from '../diva/stage.ts';
 
 /**
  * The voice of the mall, which the Bloom gave a body. She sings to whoever comes, and all that she does lands on the beat,
@@ -36,7 +36,7 @@ export const fountainDiva = defineActor<DivaMemory>({
     stamina: { amount: 45, regainedPerSecond: 0.5, broken: 'broken' },
     memory: {},
     think: performShow,
-    update({ self, memory, healthLeft, give }) {
+    update({ self, everyone, memory, healthLeft, give }) {
         memory.home ??= { ...self.position };
         if (self.asleep) return;
         const has = (buff: string) => buff in self.buffs;
@@ -47,6 +47,12 @@ export const fountainDiva = defineActor<DivaMemory>({
         // A phrase is played to its end.
         if (self.action) return;
         if (healthLeft < CHORUS_BELOW && !has('divaChorus')) give('divaChorus');
+        if (
+            has('divaSpeakersUp') &&
+            !has('divaAlone') &&
+            listBroken(self, everyone).length === VOICES.length
+        )
+            give('divaAlone');
         if (healthLeft < ENCORE_BELOW && !has('divaEncore')) give('divaEncore');
     },
     sings(self, everyone) {

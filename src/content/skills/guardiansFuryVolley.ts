@@ -15,8 +15,8 @@ const CHARGED = 0.55;
  */
 export const guardiansFuryVolley = definePlayerSkill({
     name: 'Guardian’s Fury',
-    description: ({ damage, shots, edge }) =>
-        `Hold to shoot a fan of ${shots} thorns, over and over. Each deals ${damage} damage to the first enemy in its way, but no enemy is hit twice by the same fan. Thorns charge as they fly, and deal another ${edge} from half way on.\nEach fan in a row is wider than the last, and every second one has another thorn.\nCosts ${FURY_COST} sap.`,
+    description: ({ damage, shots, edge, again }) =>
+        `Hold to shoot a fan of ${shots} thorns, over and over. Each deals ${damage} damage to the first enemy in its way, or ${again}% of that to one whom the same fan has already hit. Thorns charge as they fly, and deal another ${edge} from half way on.\nEach fan in a row is wider than the last, and every second one has another thorn.\nCosts ${FURY_COST} sap.`,
     // Three thorns that fly apart.
     icon:
         'M12 1 L14.4 8 L13 8 L13 20 L11 20 L11 8 L9.6 8 Z ' +
@@ -30,8 +30,16 @@ export const guardiansFuryVolley = definePlayerSkill({
     adds: { damage: FURY.adds },
     ...FURY.pace,
     area: { range: 9, arc: toRadians(20) },
-    // The spread is in degrees, and the growth in percent.
-    values: { damage: FURY.damage, shots: 3, spread: 20, growth: 20, width: 0.35, edge: FURY.edge },
+    // The spread is in degrees. The growth is in percent, and so is what further thorns deal to the same enemy.
+    values: {
+        damage: FURY.damage,
+        shots: 3,
+        spread: 20,
+        growth: 20,
+        width: 0.35,
+        edge: FURY.edge,
+        again: 50,
+    },
     fanBy({ shots, spread, growth }, { stacksOf }) {
         const before = stacksOf('fury');
         const wide = Math.min(WIDEST, spread * (1 + (growth / 100) * before));
@@ -41,8 +49,8 @@ export const guardiansFuryVolley = definePlayerSkill({
     // Once they are on their way, they fly on without her.
     outlivesUser: true,
     execute(ctx) {
-        const { damage, width, edge } = ctx.values;
+        const { damage, width, edge, again } = ctx.values;
         const damageAt = (flown: number) => damage + (flown >= ctx.range * CHARGED ? edge : 0);
-        return flyAsFan(ctx, { damageAt, width, seconds: THORN_FLIGHT });
+        return flyAsFan(ctx, { damageAt, again: again / 100, width, seconds: THORN_FLIGHT });
     },
 });

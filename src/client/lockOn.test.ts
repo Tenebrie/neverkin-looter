@@ -7,6 +7,7 @@ import {
     createLockOn,
     createLockOnMark,
     describeLockOn,
+    isSteering,
     LOCK_OFF_SECONDS,
     LOCK_ON_CODES,
 } from './lockOn.ts';
@@ -63,6 +64,26 @@ it('goes on to whoever the pointer is on when they die or are gone, while the bu
     // Never the dead one, as the pointer may still be on them.
     expect(lockOn.update(true, dead, [dead])).toBeUndefined();
     expect(lockOn.update(false, second, everyone)).toBeUndefined();
+});
+
+it('leaves the aim to the pointer while a skill carries its user wherever they aim, and only then', () => {
+    const basics = { windup: 0.1, recovery: 0.2, moveFactor: 1, area: { range: 1, arc: 1 } };
+    const dash = { by: 'dash', speed: () => 10 };
+    const skills = {
+        jab: basics,
+        run: { ...basics, carries: { ...dash, steering: { by: 'aim', speed: 1 } } },
+        roll: { ...basics, carries: { ...dash, steering: { by: 'moving', speed: 1 } } },
+        bolt: { ...basics, carries: { ...dash, steering: 'none' } },
+        leap: { ...basics, carries: { by: 'leap' } },
+    };
+    const during = (skill: string, executed = true) =>
+        isSteering({ skills } as unknown as Content, {
+            action: { skill, executed, elapsed: 1, aim: { x: 0, y: 0 } },
+        });
+    expect(Object.keys(skills).filter((skill) => during(skill))).toEqual(['run']);
+    // It starts towards whoever it was meant for.
+    expect(during('run', false)).toBe(false);
+    expect(isSteering({ skills } as unknown as Content, { action: null })).toBe(false);
 });
 
 const body: ActorDef = {

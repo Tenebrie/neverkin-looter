@@ -1,10 +1,10 @@
 ---
 id: TASK-131
 title: 'Statuses that players see happen'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T17:48:00Z'
+updated_date: '2026-12-27T05:55:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T17:28:00Z'
     status: In Progress
+  - at: '2026-12-27T05:55:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -53,4 +55,6 @@ Left:
 - Whether statuses break out often enough on common enemies.
 
 What the playtest shows about freezing: it works, but only on the small ones. Chilled is its buildup, and fills by 2.5 times the share of maximum health that cold takes, so it takes 40% of their health in cold within a few seconds. 13 swarm rats and a quill rat were frozen, for 1.5 s, and nobody larger. Nothing in the game calls Chilled a buildup.
+
+All that needed no design is in `dev` (2026-12-27) and waits for the user's verdict.
 <!-- SECTION:DESCRIPTION:END -->

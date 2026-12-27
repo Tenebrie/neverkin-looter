@@ -332,6 +332,7 @@ test('a shopkeeper puts on what they were sold, until it is bought back', async 
     game,
 }, testInfo) => {
     await page.goto('/');
+    // They love only the skirt, and wear both.
     fillBag(game, [
         { kind: 'pointedHat', level: 1 },
         { kind: 'galaSkirt', level: 1 },
@@ -339,21 +340,24 @@ test('a shopkeeper puts on what they were sold, until it is bought back', async 
     const says = page.locator('.overhead .says');
     const goodbye = page.locator('#choice').getByText('Goodbye');
     await openShop(page, game, 'gardener');
-    // They say what they would think of wearing it.
-    const likings = page.locator('#inventory .bag .liking');
-    await expect(likings).toHaveCount(2);
+    // What they would love to wear says so, and nothing else does.
+    const skirt = page.locator('#inventory .bag .item[data-item="galaSkirt"]');
+    await expect(page.locator('#inventory .bag .loved-mark')).toHaveCount(1);
+    await expect(skirt.locator('.loved-mark')).toBeVisible();
     // Below the mark of what the collection lacks, rather than over it.
-    const [first, second] = await page
-        .locator('#inventory .bag .item')
-        .first()
+    const [first, second] = await skirt
         .locator('.marks > *')
         .evaluateAll((marks) =>
             marks.map((mark) => mark.getBoundingClientRect().toJSON() as DOMRect),
         );
     expect(second?.top).toBeGreaterThanOrEqual(first?.bottom ?? Infinity);
+    const wish = page.locator('.item-tooltip .wish');
     await page.mouse.move(...(await findCell(page, 'bag', 3, 0)));
-    await expect(page.locator('.item-tooltip .wish')).toHaveText('They’d love to wear this');
-    await page.screenshot({ path: testInfo.outputPath('likings.png') });
+    await expect(wish).toHaveText('They’d love to wear this');
+    await page.screenshot({ path: testInfo.outputPath('loved.png') });
+    await page.mouse.move(...(await findCell(page, 'bag', 0, 0)));
+    await expect(page.locator('#item-tooltip')).toContainText('Pointed Hat');
+    await expect(wish).toHaveCount(0);
     for (const x of [0, 3]) await clickWithControl(page, await findCell(page, 'bag', x, 0));
     await expect.poll(() => listBag(game)).toEqual([]);
     await page.keyboard.press('Escape');

@@ -26,7 +26,7 @@ export interface ShopStock {
     rarities: Readonly<Record<Rarity, number>>;
     /** How many times what an item is worth it asks for it. */
     markup: number;
-    /** The same with a shopkeeper in the best of clothes. Without it, they are only for show. */
+    /** The same with a shopkeeper in the best of what they love. Without it, that is only for show. */
     dressedUp?: Pick<ShopStock, 'count' | 'rarities'>;
 }
 
@@ -35,7 +35,7 @@ export type ShopDef = {
     name: string;
     /** What the shopkeeper would like to wear, in their words, as a hint at what they love. */
     wish?: string;
-    /** Whether they love to wear this kind of item, see `Fashion`. */
+    /** Whether they love to wear this kind of item, which makes for a better shop, see `Fashion`. */
     loves?: (def: ItemDef, kind: string) => boolean;
     /** Kinds of item that it never runs out of, and what each costs in scrap. */
     supplies?: Readonly<Record<string, number>>;
@@ -55,7 +55,7 @@ export interface TradeTable {
     shops: Readonly<Record<string, ShopDef>>;
     /** How many times more a shop asks for a base that no rift drops at its own level yet. As usual, if missing. */
     early?: number;
-    /** Without it, what shopkeepers wear changes nothing. */
+    /** Without it, not even what shopkeepers love to wear changes anything. */
     fashion?: Fashion;
 }
 

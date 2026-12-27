@@ -187,8 +187,8 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **What was bought can be given back** (but for stacks, which are always worth their count) for what it cost, to any shop, until it or any of the player's
   characters leaves town, or the server restarts.
 - **Shopkeepers wear what they were sold** (the user, 2026-12-24): the highest item level for each place on
-  their body, and of two alike the rarer. Everyone wears anything, but what they love counts as 5 levels
-  higher, for them only. Once it can't be bought back, it is theirs for good. What was only given back stays
+  their body, and of two alike the rarer. Everyone wears anything, which is only for show, but what they love
+  always comes first. Once it can't be bought back, it is theirs for good. What was only given back stays
   on the shelf. Each player sees them in what they sold themselves, as with the shelves.
 - **Shopkeepers may take what is dropped right in front of them** (the user, 2026-12-25), one time in three.
   They look at it, at the player, at it again, and grab it. What they scorn stays there, and they complain about
@@ -196,17 +196,19 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
   and the others about plain things. It is
   a joke rather than a loss: it is on their shelf for a fifth of what they would have paid, and gone with the
   next boss like anything sold.
-- **A well-dressed shopkeeper runs a better shop,** with more on the shelf and better rarities, from the next
+- **A shopkeeper in clothes they love runs a better shop** (only those since 2026-12-27, so that there is less to
+  manage), with more on the shelf and better rarities, from the next
   time a boss dies, and the gambler has better odds. Only what they have for good counts, or one could
   dress them up for a bet and buy everything back. It is measured against the highest open
-  rift, so clothes go out of fashion. Nobody ever has less than without clothes.
-- **The bartender is the safety net:** every shop counts as dressed at least like the bartender, less 5
-  levels. Whoever doesn't care for dressing people up sells everything there, and the shops are okay.
+  rift, so clothes go out of fashion. Each place counts for the level of what they love there plus 5, or for
+  nothing. Selling them anything else never makes a shop worse, and nobody ever has less than without clothes.
+- **The bartender is the safety net:** every shop counts as dressed at least like the bartender in what they
+  love, less 5 levels. Whoever doesn't care for dressing people up sells everything there, and some of it helps.
 - **Selling pays the same everywhere,** or there would be only one place to sell.
 - **What they love:** the parts dealer Lineworker’s, the gardener Gala, the curio dealer patchwork and
   uniques, the gambler Courier’s, the bartender Dredger’s, and each a hat and a belt. The player never sees a
-  number: a shop says what its keeper wishes for, and marks what they would put on in the bag, with a heart
-  if they would love it.
+  number: a shop says what its keeper wishes for, and marks what they would love to put on
+  in the bag, with a coat hanger.
 - **Later:** changing how clothes look without changing what they do, also for shopkeepers.
 
 ## Crafting

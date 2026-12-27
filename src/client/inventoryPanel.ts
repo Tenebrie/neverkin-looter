@@ -10,7 +10,7 @@ import { getSlotsFor } from '../sim/inventory.ts';
 import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getCount } from '../sim/stacks.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
-import { isLoved, wouldWear } from '../sim/merchantClothes.ts';
+import { wouldLoveToWear } from '../sim/merchantClothes.ts';
 import type { ShelfItem, ShopDef } from '../sim/trading.ts';
 import type { Buyer } from '../sim/trading.ts';
 import { getOffer, getBuyerOffer, listBuyers, staysOnShelf } from '../sim/trading.ts';
@@ -27,8 +27,7 @@ import { createItemTooltip } from './itemTooltip.ts';
 import { createNewItems } from './newItems.ts';
 import { addItemMark } from './itemMarks.ts';
 import { createMissingMark } from './missingMark.ts';
-import type { Liking } from './likingIcon.ts';
-import { createLikingIcon } from './likingIcon.ts';
+import { createLovedMark } from './lovedMark.ts';
 import { createPriceText, createScrapIcon } from './scrapIcon.ts';
 import { getShownRarity } from './shownRarity.ts';
 import { createShelfTabs, listShelfTabs } from './shelfTabs.ts';
@@ -276,22 +275,19 @@ export function createInventoryPanel(
         if (isLacking(item)) addItemMark(element, createMissingMark());
     };
 
-    /** What the shopkeeper thinks of wearing something in the bag, if they would. */
-    const getLiking = (item: Item): Liking | undefined => {
-        if (besideNow?.opens !== 'shop' || !account) return undefined;
-        const { shop } = besideNow;
+    /** Whether the shopkeeper would love to wear something in the bag. */
+    const isLoved = (item: Item): boolean => {
+        if (besideNow?.opens !== 'shop' || !account) return false;
         const isInBag = inventory?.bag.some((one) => one.item.id === item.id);
         // What is only given back goes on the shelf again.
-        if (!isInBag || getOffer(content, account, item).isRefund) return undefined;
-        if (!wouldWear(content, account, shop, item)) return undefined;
-        return isLoved(content, shop, item) ? 'loves' : 'wears';
+        if (!isInBag || getOffer(content, account, item).isRefund) return false;
+        return wouldLoveToWear(content, account, besideNow.shop, item);
     };
 
     const drawBag = () => {
         bag.draw(inventory?.bag ?? [], body, (element, { item }) => {
             markLacking(element, item);
-            const liking = getLiking(item);
-            if (liking) addItemMark(element, createLikingIcon(liking));
+            if (isLoved(item)) addItemMark(element, createLovedMark());
         });
     };
 
@@ -426,7 +422,6 @@ export function createInventoryPanel(
         }
         // What the pointer is on, when the hand is free.
         const hovered = held || !isOpen || crafting.isChoosing ? undefined : getItemUnder();
-        const liking = hovered && getLiking(hovered);
         if (hovered) newItems.see(hovered.id);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
@@ -442,7 +437,7 @@ export function createInventoryPanel(
                     getWearer: () => player,
                     price: getPrice(hovered),
                     bet: getBetName(hovered),
-                    liking,
+                    isLoved: isLoved(hovered),
                     isMissing: isLacking(hovered) && !isBet(hovered),
                 },
             pointer,

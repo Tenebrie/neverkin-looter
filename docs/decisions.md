@@ -636,8 +636,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   so whatever holds for sold things holds for it. Clients hear only that they stare at someone, and draw that.
 - **What shopkeepers wear is worked out, never set.** `getGarments` in `merchantClothes.ts` picks the best of
   what they kept (`Account.clothes`, which is saved) and what the player can still buy back, so buying it back
-  needs no other step. Clothes become theirs when the shops restock. The client only draws the result, which
-  is where another look for the same clothes would go.
+  needs no other step. What they love always comes first, as only that helps the shop. Clothes
+  become theirs when the shops restock. The client only draws the result, which is where another look for the same clothes would go.
 - **A deleted character is only in the copy** that the server keeps of the save right before, as for
   `reset` and `load`. Without that copy, nothing is deleted. Entries that this version can't use are
   never deleted, as nobody sees them in the list.

@@ -33,5 +33,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-The user's design (2026-12-21), see statDraft.md. Lightning hits add build-up (base plus attack damage); the first fill gives Shock (static builds twice as fast); each fill while shocked strikes with damage and reach from the completer's spell power, and refreshes Shock. Shared build-up: one player primes, another strikes. Bosses half as fast. Dodging sheds build-up, not Shock. Static Sneakers' text changes.
+The user's design (2026-12-21), see stats.md. Lightning hits add build-up (base plus attack damage); the first fill gives Shock (static builds twice as fast); each fill while shocked strikes with damage and reach from the completer's spell power, and refreshes Shock. Shared build-up: one player primes, another strikes. Bosses half as fast. Dodging sheds build-up, not Shock. Static Sneakers' text changes.
 <!-- SECTION:DESCRIPTION:END -->

@@ -22,7 +22,7 @@ pieces 2×2; back pieces 3×2.
 | Legendary | orange | up to 3 and 3, 5 or 6 in all |
 
 - **A common item** has its base values (attack damage, spell power, armor, health and so on) and
-  may have an **implicit**, which comes with its base, such as the Bartender's Waistcoat's. Implicits
+  may once have an **implicit**, which comes with its base. None has one yet. Implicits
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.
@@ -147,7 +147,7 @@ boss sometimes a unique.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
   seconds, and a legendary lands with a ring and sparks. Uniques do the same in verdigris, whatever
   their rarity. A label shows whose an item is while it isn't yours.
-- **Uniques that drop** are the curios, Overlock, Shelf Defense, The Fence, High Horse and the Honse Mask for now, with 5 or 6 affixes, as other legendaries. An item
+- **Uniques that drop** are the curios, Overlock, Shelf Defense, The Fence, High Horse and the Honse Mask for now, with as many affixes as what the boss gives. An item
   marks itself as one that drops by its `drop` weight, among the uniques only.
 - **Unidentified uniques:** a kind of unique that nobody in the world has picked up yet drops
   unidentified. Its label reads "Unidentified unique", and its tooltip shows the outline of its cells

@@ -33,7 +33,7 @@ been collected, as a bar. The 7 plain pieces that drop anywhere count for the fi
 The rules and the scaling of rifts stay as they are.
 
 This fits what drops where: of the 108 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
-other 20 drop anywhere: all 13 uniques, which have a track of their own, and 7 plain ones.
+other 20 drop anywhere: the uniques, which have a track of their own and of which two begin at level 6, and 7 plain ones.
 
 ## How long it takes
 

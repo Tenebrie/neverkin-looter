@@ -9,6 +9,10 @@ import { getStats } from '../../sim/stats.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { runBasicFight } from './basicFight.ts';
 import { addAffix, removeAffix, summariseAffixes } from './measureAffixes.ts';
+import { getArms, listArms, summariseArms, takeArms } from './measureArms.ts';
+import type { Build } from '../expectedCurve.ts';
+import type { GearedLife } from './gearedLife.ts';
+import { chooseBuilds } from './chooseBuilds.ts';
 import { getItemPlace, wearBase } from './measureItems.ts';
 import { takeNewBases, wearBest } from './gearedPlayer.ts';
 import { createPlainContent, flattenAffix } from './plainContent.ts';
@@ -157,12 +161,21 @@ it('puts an affix on one thing that can have it, and takes it off all of them', 
     expect(addAffix(content, { left: worn.left }, 'sturdy', 10)).toBeUndefined();
 });
 
+/** Someone who wears nothing, and deals this much to one enemy and to five. */
+const createLife = (kind: string, build: Build, damage: number): GearedLife => ({
+    ...{ kind, build, damage: { 1: damage, 5: damage }, secondsToDie: 10 },
+    ...{ skills: [], worn: {}, arms: [], wears: { affixes: [], items: [] } },
+    ...{ sources: { 1: {}, 5: {} }, gains: { affixes: {}, items: {}, places: {}, arms: {} } },
+});
+
 it('compares those who wear an affix only with players who are like them', () => {
     const live = (kind: string, damage: number, wears: string[]) => ({
-        ...{ kind, build: 'hybrid' as const, damage: { 1: damage, 5: damage } },
+        ...createLife(kind, 'hybrid', damage),
         wears: { affixes: wears, items: [] },
-        sources: { 1: {}, 5: {} },
-        gains: { affixes: { sturdy: { 1: 0.1, 5: 0.2, survival: 0 } }, items: {}, places: {} },
+        gains: {
+            ...{ items: {}, places: {}, arms: {} },
+            affixes: { sturdy: { 1: 0.1, 5: 0.2, survival: 0 } },
+        },
     });
     const lives = [
         ...[live('dancer', 300, ['sturdy']), live('dancer', 100, [])],
@@ -207,4 +220,33 @@ it('wears a base in every slot of its place, and nothing else there', () => {
     expect(count('overlock').map(({ kind }) => kind)).toEqual(['overlock']);
     expect(new Set(count('lightningStaff').map(({ id }) => id)).size).toBe(1);
     expect(actor.inventory?.worn).toBe(worn);
+});
+
+it('tries every weapon alone, and every two that take one hand each', () => {
+    const all = listArms(content, 10);
+    expect(all).toContainEqual(['pylonStaff']);
+    expect(all.filter((arms) => arms.includes('pylonStaff'))).toHaveLength(1);
+    expect(all).toContainEqual(['swordcane']);
+    expect(all).toContainEqual(['swordcane', 'swordcane']);
+    expect(all).toContainEqual(['boltThrower', 'swordcane']);
+    expect(new Set(all.map((arms) => arms.toSorted().join())).size).toBe(all.length);
+
+    const actor = spawnActor(createWorld(1), content, 'sentinel', { x: 0, y: 0 });
+    const { worn } = actor.inventory!;
+    for (const arms of [['pylonStaff'], ['swordcane'], ['swordcane', 'swordcane']])
+        expect(getArms(content, takeArms(content, actor, worn, arms) ?? {})).toEqual(arms);
+    expect(takeArms(content, actor, worn, ['pylonStaff', 'swordcane'])).toBeUndefined();
+});
+
+it('keeps the best, the middle and the worst of those who are alike', () => {
+    const lives = Array.from({ length: 30 }, (_, index) => ({
+        ...createLife('sentinel', 'attack', index),
+        arms: ['sword'],
+    }));
+    const builds = chooseBuilds([...lives, { ...lives[0]!, build: 'spell' }]);
+    const ranks = builds.filter(({ build }) => build === 'attack').map((one) => one.ranks[1]);
+    expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 30]);
+    expect(builds[0]?.damage[1]).toBe(29);
+    expect(builds.filter(({ build }) => build === 'spell')).toHaveLength(1);
+    expect(summariseArms(lives)).toMatchObject([{ weapons: ['sword'], heldBy: 1 }]);
 });

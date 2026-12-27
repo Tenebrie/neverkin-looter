@@ -156,6 +156,8 @@ Measured before anything was changed for the curve. The workshop has the current
 - **A rapier alone keeps up with two swords,** within 5%, since it deals more than any other one-handed base. Its base damage is halved while the other hand
   isn't empty (`WeaponDef.pairedShare`), so that with anything beside it it is worse than two swords, as the user designed it. Before 2026-12-27 it wasn't, and every
   simulated player for attack damage held one next to a fast gun.
+- **Simulated players choose weapons by stats alone.** On 2026-12-27 most of those for attack damage hold two Bolt Throwers, a middling pair in a fight, and none the Overlock,
+  which deals 59% more than the middle one for a Sentinel. What each weapon is worth comes from fights, see Weapons in the number workshop.
 - **An outfit for spell power gives twice the points of one for attack damage,** as each is worth half: a piece of the Gala outfit 12 spell power, and one of the Bartender's
   6 attack damage (2026-12-27, both were 8 before). Weapons for attacks bring damage of their own.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.

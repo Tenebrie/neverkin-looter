@@ -29,10 +29,12 @@ import type {
     MeasuredStart,
     Measurements,
 } from '../src/numberWorkshop/measurements.ts';
+import { chooseBuilds } from '../src/numberWorkshop/measuring/chooseBuilds.ts';
 import type { GearedLife } from '../src/numberWorkshop/measuring/gearedLife.ts';
 import { TRIED_LEVEL } from '../src/numberWorkshop/measuring/gearedLife.ts';
 import type { BuildSetup } from '../src/numberWorkshop/measuring/measureBuild.ts';
 import { measureBuild } from '../src/numberWorkshop/measuring/measureBuild.ts';
+import { summariseArms } from '../src/numberWorkshop/measuring/measureArms.ts';
 import { summariseAffixes } from '../src/numberWorkshop/measuring/measureAffixes.ts';
 import type { GearedLifeSetup } from '../src/numberWorkshop/measuring/measureGear.ts';
 import { measureGearedLife, summariseTypes } from '../src/numberWorkshop/measuring/measureGear.ts';
@@ -189,7 +191,7 @@ function format(value: unknown, indent = ''): string {
     const isRow = (one: unknown) =>
         typeof one !== 'object' ||
         one === null ||
-        (('level' in one || 'gains' in one || 'usedBy' in one) &&
+        (['level', 'gains', 'usedBy', 'heldBy', 'ranks'].some((name) => name in one) &&
             !('levels' in one || 'affixes' in one));
     if (Array.isArray(value) && value.every((one) => typeof one !== 'object'))
         return JSON.stringify(value);
@@ -343,6 +345,8 @@ async function writeGear() {
         affixes: summariseAffixes(content, lives),
         items: summariseItems(content, lives),
         places: summarisePlaces(lives),
+        arms: summariseArms(lives),
+        builds: chooseBuilds(lives),
         types: summariseTypes(lives),
     });
     console.log(

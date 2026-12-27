@@ -1,4 +1,6 @@
 import type { Rarity } from '../sim/affixes.ts';
+import type { Inventory } from '../sim/inventory.ts';
+import type { SkillName } from '../sim/names.ts';
 import type { StatName } from '../sim/stats.ts';
 import type { DamageBySource, DamageGroup } from './damageSources.ts';
 import type { Build, EnemyCount } from './expectedCurve.ts';
@@ -58,8 +60,8 @@ export interface MeasuredPlayer {
 export interface MeasuredStart {
     kind: string;
     /** The skills on the two buttons. */
-    builder: string;
-    spender: string;
+    builder: SkillName;
+    spender: SkillName;
     /** The share of the time that goes into filling the resource. */
     building: number;
     damage: Readonly<
@@ -123,6 +125,31 @@ export interface MeasuredItem {
     havingIt?: Readonly<Record<EnemyCount, number>>;
 }
 
+/** One way to arm oneself: one weapon alone, or two. */
+export interface MeasuredArms {
+    kind: string;
+    build: Build;
+    /** Two of the same are listed twice. */
+    weapons: readonly string[];
+    /** Next to the one in the middle of all ways. Missing for those that nobody tried, such as with a unique. */
+    gain?: Gain;
+    /** The share of players of that class who want the same who ended up with it. */
+    heldBy: number;
+    havingIt?: Readonly<Record<EnemyCount, number>>;
+}
+
+/** One simulated player with everything that they wear. */
+export interface MeasuredBuild {
+    kind: string;
+    build: Build;
+    /** Which place they came in among those like them, 1 being the best. The worst of them is always there. */
+    ranks: Readonly<Record<EnemyCount, number>>;
+    damage: Readonly<Record<EnemyCount, number>>;
+    secondsToDie: number;
+    skills: readonly SkillName[];
+    worn: Inventory['worn'];
+}
+
 /** What everything adds that players wear in one place, next to nothing there. */
 export interface MeasuredPlace {
     place: string;
@@ -150,6 +177,8 @@ export interface GearMeasurements {
     affixes: readonly MeasuredAffix[];
     items: readonly MeasuredItem[];
     places: readonly MeasuredPlace[];
+    arms: readonly MeasuredArms[];
+    builds: readonly MeasuredBuild[];
     types: readonly MeasuredType[];
 }
 

@@ -3,6 +3,7 @@ import type { Content } from './content.ts';
 import { getActorDef, isPlayer } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
+import { growItems } from './grownItems.ts';
 import type { LevelTable } from './levels.ts';
 import { getExperienceAt, getHighestLevel, getLevel } from './levels.ts';
 import { getUnitShare } from './units.ts';
@@ -36,6 +37,8 @@ export function createExperience(content: Content, world: World, emit: (event: S
         const most = Math.max(had, getExperienceAt(levels, getHighestLevel(levels)));
         player.experience = Math.max(0, Math.min(most, had + amount));
         const level = getLevel(content, player);
+        // Before their health, which it may add to.
+        if (level !== from) growItems(content, player, () => world.nextId++);
         if (level <= from) return;
         // The dead get up in their own time, and then with full health as well.
         if (player.health > 0) player.health = getMaxHealth(content, player);

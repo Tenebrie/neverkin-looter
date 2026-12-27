@@ -1,6 +1,6 @@
 import type { Vec2 } from './world.ts';
 import type { Content } from './content.ts';
-import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
+import type { BodyDef, Cell, Item, ItemDef, SlotDef, Turns } from './items.ts';
 import { fitsSlot, getCells, getItemDef } from './items.ts';
 import { getCount, pour, pourOnAll } from './stacks.ts';
 
@@ -36,6 +36,11 @@ export interface Inventory {
     worn: Readonly<Record<string, Item>>;
     /** Picked up and on its way somewhere else. Others don't hear about it. */
     held?: Item;
+    /**
+     * What grows on their own body, by slot, while they are something else, see `SlotDef.grows`. It does nothing until
+     * they are themselves again.
+     */
+    dormant?: Readonly<Record<string, Item>>;
 }
 
 /** What puts something held in its place. */
@@ -226,7 +231,11 @@ function putDown(
 }
 
 /** The same, with nothing held. */
-const withoutHeld = ({ bag, worn }: Inventory): Inventory => ({ bag, worn });
+const withoutHeld = (inventory: Inventory): Inventory => {
+    const rest = { ...inventory };
+    delete rest.held;
+    return rest;
+};
 
 const removeFromBag = (inventory: Inventory, id: number): Inventory => ({
     ...inventory,
@@ -244,9 +253,13 @@ export function getWornItems(inventory: Inventory): Item[] {
     return Object.values(inventory.worn).filter(({ id }) => !seen.has(id) && !!seen.add(id));
 }
 
+/** Whether something can be put on there. Where something grows, nothing can. */
+const canTake = (def: ItemDef, slot: SlotDef): boolean =>
+    slot.grows === undefined && fitsSlot(def, slot);
+
 /**
  * The slots something would fill if worn in this one: that slot, and if it fills more, the others
- * that take it too, the empty ones first. Undefined if it can't be worn there.
+ * that take it too, the empty ones first. Undefined if it can't be worn there, as where something grows.
  */
 export function getSlotsFor(
     content: Content,
@@ -258,9 +271,9 @@ export function getSlotsFor(
     const def = getItemDef(content, item.kind);
     const { fills = 1 } = def;
     const slot = body.slots.find(({ name }) => name === slotName);
-    if (!slot || !fitsSlot(def, slot)) return undefined;
+    if (!slot || !canTake(def, slot)) return undefined;
     const others = body.slots
-        .filter((other) => other !== slot && fitsSlot(def, other))
+        .filter((other) => other !== slot && canTake(def, other))
         .sort((a, b) => Number(a.name in inventory.worn) - Number(b.name in inventory.worn));
     const slots = [slot, ...others.slice(0, fills - 1)];
     return slots.length === fills ? slots : undefined;
@@ -342,12 +355,17 @@ export function changeInventory(
     >,
 ): Inventory | undefined {
     const { held } = inventory;
+    /** What grows on them stays where it is. */
+    const isFixed = ({ id }: Item) =>
+        body.slots.some(
+            ({ name, grows }) => grows !== undefined && inventory.worn[name]?.id === id,
+        );
     if (action.type === 'take') {
         if (held) return undefined;
         const inBag = inventory.bag.find(({ item }) => item.id === action.item);
         const worn = getWornItems(inventory).find(({ id }) => id === action.item);
         if (inBag) return { ...removeFromBag(inventory, action.item), held: inBag.item };
-        if (worn) return { ...takeOff(inventory, action.item), held: worn };
+        if (worn && !isFixed(worn)) return { ...takeOff(inventory, action.item), held: worn };
         return undefined;
     }
     if (action.type === 'put') {
@@ -398,7 +416,8 @@ export function changeInventory(
         const worn = Object.hasOwn(inventory.worn, action.slot)
             ? inventory.worn[action.slot]
             : undefined;
-        return worn && addToBag(content, takeOff(inventory, worn.id), worn);
+        if (!worn || isFixed(worn)) return undefined;
+        return addToBag(content, takeOff(inventory, worn.id), worn);
     }
     // Stowing: whatever can't go in the bag is for the caller to drop.
     if (!held) return undefined;
@@ -454,7 +473,7 @@ export function changeLocker(
     return added && { inventory: removeFromBag(inventory, action.item), locker: added };
 }
 
-/** Takes off whatever this body has no place for, which is in `shed`. */
+/** Takes off whatever this body has no place for, which is in `shed`. What grows on them has to be hidden first, see `hideGrown`. */
 export function shedUnfit(
     content: Content,
     { slots }: Pick<BodyDef, 'slots'>,
@@ -462,7 +481,7 @@ export function shedUnfit(
 ): { inventory: Inventory; shed: Item[] } {
     const fits = (slotName: string, { kind }: Item) => {
         const slot = slots.find(({ name }) => name === slotName);
-        return slot !== undefined && fitsSlot(getItemDef(content, kind), slot);
+        return slot !== undefined && canTake(getItemDef(content, kind), slot);
     };
     // Something for two hands needs both of them.
     const unfit = new Set(
@@ -475,7 +494,7 @@ export function shedUnfit(
     return { inventory: left, shed };
 }
 
-/** Fits what someone carries to a new body. Returns what no longer fits anywhere. */
+/** Fits what someone carries to a new body, once what grew on the last is hidden, see `hideGrown`. Returns what no longer fits anywhere. */
 export function fitToBody(
     content: Content,
     body: BodyDef,

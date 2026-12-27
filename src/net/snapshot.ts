@@ -149,18 +149,20 @@ function showItem(content: Content, item: Item): Item {
     return state ? { ...heard, state } : heard;
 }
 
+const showWorn = (content: Content, worn: Inventory['worn']): Inventory['worn'] =>
+    Object.fromEntries(Object.entries(worn).map(([slot, item]) => [slot, showItem(content, item)]));
+
 /** What someone carries, as they hear of it, see `showItem`. */
 const showPlaced = <Placed extends BagItem>(
     content: Content,
     placed: readonly Placed[],
 ): Placed[] => placed.map((one) => ({ ...one, item: showItem(content, one.item) }));
 
-const showInventory = (content: Content, { bag, worn, held }: Inventory): Inventory => ({
+const showInventory = (content: Content, { bag, worn, held, dormant }: Inventory): Inventory => ({
     bag: showPlaced(content, bag),
-    worn: Object.fromEntries(
-        Object.entries(worn).map(([slot, item]) => [slot, showItem(content, item)]),
-    ),
+    worn: showWorn(content, worn),
     ...(held && { held: showItem(content, held) }),
+    ...(dormant && { dormant: showWorn(content, dormant) }),
 });
 
 /** What changed of what a player has in the town: all of it if `id` is another one than before. */

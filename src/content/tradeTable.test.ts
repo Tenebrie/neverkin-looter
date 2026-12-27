@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { isUnique, listTiers, rollItem } from '../sim/affixes.ts';
 import type { AffixDef } from '../sim/affixes.ts';
 import { listBets, rollBet } from '../sim/gambling.ts';
+import { isGrown } from '../sim/grownItems.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getDropWeight, getItemDef } from '../sim/items.ts';
 import { getItemWorth } from '../sim/itemWorth.ts';
@@ -131,7 +132,7 @@ it('has room for all of it with the best dressed shopkeepers, who can love somet
 
 it('takes bets on every weapon and on every place for clothes, which can all turn out well', () => {
     const { bets } = trade.shops.gambler;
-    const defs = Object.entries(content.items);
+    const defs = Object.entries(content.items).filter(([kind]) => !isGrown(content, kind));
     const kinds = listBets(content, 1);
     const slots = new Set(defs.flatMap(([, { wornOn }]) => [wornOn].flat()));
     const taken = kinds.flatMap((kind) => [getItemDef(content, kind).wornOn].flat());

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRarity, isUnique } from '../sim/affixes.ts';
+import { isGrown } from '../sim/grownItems.ts';
 import { createRng } from '../sim/rng.ts';
 import type { LootBudget, LootRank } from '../sim/monsterDrops.ts';
 import {
@@ -17,11 +18,12 @@ import { outfits } from './allOutfits.ts';
 import { dropTable } from './dropTable.ts';
 import { content } from './gameContent.ts';
 
-it('drops every kind of item, outfit pieces among them, and the curios as uniques', () => {
+it('drops every kind of item but what grows on a body, outfit pieces among them, and the curios as uniques', () => {
     for (const { kinds } of Object.values(outfits))
         for (const kind of kinds) expect(items[kind].drop, kind).toBeGreaterThan(0);
     for (const [kind, { drop, memento }] of Object.entries<ItemDef>(items))
-        expect(memento?.drop ?? drop, kind).toBeGreaterThan(0);
+        if (isGrown(content, kind)) expect(drop, kind).toBeUndefined();
+        else expect(memento?.drop ?? drop, kind).toBeGreaterThan(0);
     expect(isUnique(items.thermos)).toBe(true);
 });
 

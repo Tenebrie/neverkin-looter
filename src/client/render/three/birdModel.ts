@@ -441,7 +441,7 @@ function createWing({ main, dark, pale, isSpeckled }: Plumage): THREE.BufferGeom
 }
 
 /** How long each part of the tail is, from its root on, and how many feathers begin in it. */
-const TAIL = { parts: 4, long: 0.27, feathers: 5 };
+const TAIL = { parts: 4, long: 0.23, feathers: 5 };
 
 /** One part of the tail, which hangs along -y from where the one before it ends. */
 function createTailPart({ shimmer, dark }: Plumage, part: number): THREE.BufferGeometry {
@@ -523,7 +523,7 @@ const growPlumage =
                 );
             for (const [index, part] of parts.entries()) {
                 // It hangs away from the legs, more so when the wind of running is under it.
-                const rest = index === 0 ? 0.42 : 0.07;
+                const rest = index === 0 ? 0.46 : 0.07;
                 const wind = Math.max(0, ahead) * (index === 0 ? 0.035 : 0.012) + rise * 0.25;
                 const wave = Math.sin(clock * 1.3 - index * 0.8) * 0.035 * (1 + pace);
                 part.rotation.z = -(lifts[index]?.update(rest + wind + wave, 0, step) ?? rest);

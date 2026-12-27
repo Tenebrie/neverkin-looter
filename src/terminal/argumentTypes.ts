@@ -2,6 +2,7 @@ import type { Content } from '../sim/content.ts';
 import { getActorDefOfKind, listPlayerKinds } from '../sim/content.ts';
 import { describeRollsOn, RARITIES } from '../sim/affixes.ts';
 import type { Rarity } from '../sim/affixes.ts';
+import { isGrown } from '../sim/grownItems.ts';
 import { getItemTags } from '../sim/itemTags.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { CommandError } from './commandError.ts';
@@ -96,10 +97,13 @@ export const playerClass = oneOf('class', ({ content }) =>
 export const listWornOn = ({ wornOn }: Pick<ItemDef, 'wornOn'>): readonly string[] =>
     [wornOn].flat();
 
-const listItems = fromRecord(
+const listAllItems = fromRecord(
     ({ items }) => items,
     (def) => `${def.name}, ${listWornOn(def).join(' or ')}`,
 );
+/** All but what is part of a body, which nobody can be given. */
+const listItems = (known: Vocabulary) =>
+    listAllItems(known).filter(({ value }) => !isGrown(known.content, value));
 export const item = oneOf('item', listItems);
 
 /** What sets some items apart: a slot, a tag that they have, or the name of one. */

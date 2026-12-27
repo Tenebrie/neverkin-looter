@@ -12,6 +12,7 @@ import { getActorDef, getUsualBody, isPlayer } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
 import { spawnEntity } from './entities.ts';
+import { growItems } from './grownItems.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import type { Item } from './items.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
@@ -333,6 +334,7 @@ export function spawnActor(
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });
     if (body) actor.inventory = dress(content, body, EMPTY_INVENTORY, wears, () => world.nextId++);
     else if (dressedAs?.inventory) actor.inventory = copyClothes(world, dressedAs.inventory);
+    growItems(content, actor, () => world.nextId++);
     actor.health = getMaxHealth(content, actor);
     world.actors.push(actor);
     return actor;

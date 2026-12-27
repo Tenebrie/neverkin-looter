@@ -23,7 +23,7 @@ import type { LootTable } from './monsterDrops.ts';
 import type { TradeTable } from './trading.ts';
 import type { CollectionDef } from './collection.ts';
 import { getFormName, transform } from './forms.ts';
-import type { BodyDef, ItemDef } from './items.ts';
+import type { BodyDef, ItemDef, SlotDef } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
@@ -335,6 +335,8 @@ export interface FormDef
         Pick<ActorDef, BodyPart | 'skills' | 'secondary' | 'dodge' | 'recall' | 'opensAt'> {
     name: string;
     model: ActorModel;
+    /** Nothing grows on a form: what does is part of whoever turns into it. */
+    slots: readonly (SlotDef & { grows?: never })[];
 }
 
 export type ClassModels = Readonly<

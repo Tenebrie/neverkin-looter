@@ -108,6 +108,8 @@ export interface ItemDef {
     wornOn: string | readonly string[];
     /** How many slots of that kind it fills at once, such as both hands. 1 if missing. */
     fills?: number;
+    /** Makes it a unique without an effect of its own. What has one is unique anyway, see `isUnique`. */
+    unique?: true;
     /** The cells it covers in a bag, as rows of `#` for covered and `.` for free. */
     shape: readonly string[];
     /** Makes it something to use on other items. */
@@ -193,6 +195,11 @@ export interface SlotDef {
     itemNames?: readonly string[];
     /** What it takes, as in `ItemDef.wornOn`. Several slots can take the same. */
     takes: string;
+    /**
+     * A kind of item that is part of the body and always in this slot, as a key into `Content.items`. Nothing takes it
+     * off or goes in its place, see `growItems`.
+     */
+    grows?: string;
     /**
      * A kind of item it typically takes, whose picture's outline shows in it while it is empty, so
      * that it reads as what goes there.

@@ -3,6 +3,7 @@ import { pickKept } from './actorFields.ts';
 import { getMaxHealth } from './actorStats.ts';
 import type { Content } from './content.ts';
 import type { Dungeon } from './dungeon.ts';
+import { growItems } from './grownItems.ts';
 import type { Rifts } from './rift.ts';
 import { HOME } from './rift.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -52,6 +53,7 @@ export function resumeAbsence(
     // What they had none of stays as new players have it, such as experience in worlds saved before
     // there were levels.
     Object.assign(actor, kept);
+    growItems(content, actor, () => world.nextId++);
     // Last, as what they wear, their level and their buffs add to it.
     actor.health = health ?? getMaxHealth(content, actor);
     const isSameRift = dungeon !== undefined && dungeon === world.rift?.dungeon;

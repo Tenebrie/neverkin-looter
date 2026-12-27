@@ -211,10 +211,11 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
         chosenSkills: player.chosenSkills,
     };
     const { name, body, gender, experience = 0, inventory = EMPTY_INVENTORY } = parts;
-    const { bag, worn, held }: PartsOf<Inventory> = {
+    const { bag, worn, held, dormant }: PartsOf<Inventory> = {
         bag: inventory.bag,
         worn: inventory.worn,
         held: inventory.held,
+        dormant: inventory.dormant,
     };
     const slotsOf = ({ id }: Item) =>
         Object.entries(worn ?? {}).flatMap(([slot, other]) => (other.id === id ? [slot] : []));
@@ -229,6 +230,11 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
             ...getWornItems(inventory).map((item) => ({
                 ...recordItem(content, item),
                 worn: slotsOf(item),
+            })),
+            // Where it goes once they are themselves again.
+            ...Object.entries(dormant ?? {}).map(([slot, item]) => ({
+                ...recordItem(content, item),
+                worn: [slot],
             })),
             ...recordPlaced(content, bag ?? []),
             ...(held ? [recordItem(content, held)] : []),

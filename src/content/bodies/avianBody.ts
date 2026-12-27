@@ -82,9 +82,9 @@ export const avianBody = defineBody({
         },
         {
             name: 'feet',
-            label: 'Feet',
-            takes: 'feet',
-            silhouette: 'softBoots',
+            label: 'Talons',
+            takes: 'talons',
+            grows: 'talons',
             at: { x: 5.5, y: 7.75 },
             size: { width: 2, height: 2 },
         },

@@ -38,6 +38,7 @@ import { ropeBelt } from './items/ropeBelt.ts';
 import { saddlebags } from './items/saddlebags.ts';
 import { softBoots } from './items/softBoots.ts';
 import { silverNeedle } from './items/silverNeedle.ts';
+import { talons } from './items/talons.ts';
 import { tarotDeck } from './items/tarotDeck.ts';
 import { weldingGloves } from './items/weldingGloves.ts';
 import { workGloves } from './items/workGloves.ts';
@@ -107,6 +108,8 @@ export const items = {
     honseMask,
     sporeCrown,
     copperAntenna,
+    // Part of a body.
+    talons,
     // Base items, in outfits.
     ...getOutfitItems(outfits),
 } satisfies Record<string, ItemDef>;

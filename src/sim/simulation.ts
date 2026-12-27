@@ -32,6 +32,7 @@ import { spreadActors } from './movement.ts';
 import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
+import { growItems, hideGrown, restoreGrown } from './grownItems.ts';
 import { addToBag, dress, EMPTY_INVENTORY, fitToBody } from './inventory.ts';
 import { createVampirism } from './vampirism.ts';
 import { createLoot } from './loot.ts';
@@ -130,7 +131,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     let events: SimEvent[] = [];
     let stepping = false;
     const emit = (event: SimEvent) => events.push(event);
+    const createId = () => world.nextId++;
     const attempt = createAttempt(host.onError);
+    // Those in a world that was kept may lack what grows on them by now.
+    for (const actor of world.actors) attempt(() => growItems(content, actor, createId));
     const hooks = createActorHooks(content, world, attempt);
     const credit = createKillCredit(world);
     const groundFor = createGroundSource(content);
@@ -383,6 +387,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             abilities.cancel(id);
             ties.forget(id);
             const { body: last, gender } = actor;
+            const { body: lastBody = { slots: [] } } = getActorDef(content, actor);
             const canKeep = last !== undefined && content.classes?.[kind]?.bodies.includes(last);
             const identity = createIdentity(content, kind, {
                 ...(canKeep && { body: last }),
@@ -395,14 +400,14 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             let before = actor.inventory;
             if (actor.inventory && body) {
                 before = actor.inventory;
-                const fitted = fitToBody(content, body, actor.inventory);
+                const fitted = fitToBody(content, body, hideGrown(lastBody, actor.inventory));
                 loot.dropAt(fitted.left, actor);
-                const createId = () => world.nextId++;
                 actor.inventory = dress(content, body, fitted.inventory, wears, createId);
             }
             refresh(actor, 'classChange');
             delete actor.body;
             Object.assign(actor, identity);
+            growItems(content, actor, createId);
             settleLostAffixes(content, actor, before);
             actor.health = getMaxHealth(content, actor);
         },
@@ -430,10 +435,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         restore(actor, { experience, skills, items: saved }) {
             const body = getSavedBody(content, actor, saved);
-            const createId = () => world.nextId++;
-            const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
-            if (body) actor.inventory = inventory;
+            const { dormant, others } = restoreGrown(content, actor, saved, createId);
+            const { inventory, left, unknown } = restoreInventory(content, body, others, createId);
+            if (body) actor.inventory = { ...inventory, dormant };
             actor.experience = experience;
+            growItems(content, actor, createId);
             // As it is, so that a skill that only another build has is still there when that one runs again.
             if (skills) actor.chosenSkills = { ...skills };
             loot.dropAt(left, actor);
@@ -442,7 +448,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         addAccount({ locker, scrap, clothes: saved, collection = EMPTY_COLLECTION }) {
             const account = world.nextId++;
-            const { placed, waiting } = restoreLocker(content, locker, () => world.nextId++);
+            const { placed, waiting } = restoreLocker(content, locker, createId);
             const { clothes, waiting: waitingClothes } = restoreClothes(
                 content,
                 saved,

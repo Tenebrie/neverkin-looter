@@ -490,6 +490,8 @@ export function createInventoryPanel(
             else if (isQuick || !under) crafting.stop();
             return;
         }
+        // What grows on them does nothing, however it is clicked.
+        if (getSlotUnder()?.grows !== undefined && !getGridUnder()) return;
         const held = getInHand();
         const offered = inventory.held ? undefined : getOffered();
         const shop = besideNow?.opens === 'shop' ? besideNow.shop : undefined;

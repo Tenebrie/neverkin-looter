@@ -7,7 +7,16 @@ import type { WeaponKind } from './weaponKinds.ts';
 
 /** What can be worn, and so what a slot can take. */
 export type Wearable =
-    'head' | 'torso' | 'waist' | 'legs' | 'hands' | 'feet' | 'hooves' | 'back' | 'weapon';
+    | 'head'
+    | 'torso'
+    | 'waist'
+    | 'legs'
+    | 'hands'
+    | 'feet'
+    | 'hooves'
+    | 'back'
+    | 'weapon'
+    | 'talons';
 
 /** What goes in either hand is called, or in both at once, see `SlotDef.itemNames`. */
 export const WEAPON_NAMES = ['One-Handed Weapon', 'Two-Handed Weapon'];

@@ -10,6 +10,7 @@ import {
     RARITIES,
     rollItem,
 } from '../sim/affixes.ts';
+import { isGrown } from '../sim/grownItems.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getItemTags, getWeaponTags } from '../sim/itemTags.ts';
@@ -49,7 +50,8 @@ it('rolls only on what can be worn, from the first level, with a word that says 
 
 it('reaches enough families for a legendary on every item, and three where nothing asks for a tag', () => {
     for (const [kind, def] of Object.entries<ItemDef>(items)) {
-        if (def.memento) continue;
+        // Nothing rolls on what grows on a body yet.
+        if (def.memento || isGrown(content, kind)) continue;
         const families = (side: 'prefix' | 'suffix') =>
             new Set(
                 listAffixesFor(content, def).flatMap(([, affix]) =>

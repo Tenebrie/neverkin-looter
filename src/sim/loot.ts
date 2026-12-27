@@ -11,6 +11,7 @@ import type { SimEvent } from './events.ts';
 import { getStyle } from './merchantClothes.ts';
 import { getOdds, rollBet } from './gambling.ts';
 import type { Ground } from './ground.ts';
+import { hideGrown, showGrown } from './grownItems.ts';
 import type { Inventory, ItemAction } from './inventory.ts';
 import {
     addToBag,
@@ -148,10 +149,11 @@ function shedAs(
     actor: Actor,
     inventory: Inventory,
 ): Pick<ItemPlan, 'inventory' | 'shed'> {
+    const { body: before } = getActorDef(content, actor);
     const { body } = getActorDef(content, { ...actor, inventory });
-    if (!body || inventory.worn === actor.inventory?.worn) return { inventory };
-    const { shed, ...rest } = shedUnfit(content, body, inventory);
-    return { ...rest, ...(shed.length > 0 && { shed }) };
+    if (!before || !body || inventory.worn === actor.inventory?.worn) return { inventory };
+    const { shed, inventory: left } = shedUnfit(content, body, hideGrown(before, inventory));
+    return { inventory: showGrown(content, left), ...(shed.length > 0 && { shed }) };
 }
 
 /** What an action does to what someone carries, whether or not they can still wear all of it then. */

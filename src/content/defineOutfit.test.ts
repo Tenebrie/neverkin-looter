@@ -171,7 +171,9 @@ describe('the base stats of clothes', () => {
 
     it.each(clothes)('of %s are its main one, and another at most', (_, def) => {
         const { wornOn, stats = {} } = def;
-        const isForFeet = [wornOn].flat().some((slot) => slot === 'feet' || slot === 'hooves');
+        const isForFeet = [wornOn]
+            .flat()
+            .some((slot) => slot === 'feet' || slot === 'hooves' || slot === 'talons');
         const { main, others } = listBaseStats(content, def);
         expect(others).toEqual([]);
         expect(Object.keys(stats).length).toBeGreaterThan(0);

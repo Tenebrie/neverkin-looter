@@ -284,14 +284,19 @@ export function getRarityFor(count: number): Rarity {
     return count >= RARITIES.magic.least ? 'magic' : 'common';
 }
 
-/** A unique has an effect of its own on top of its affixes, whatever their count. */
+/** A unique has an effect of its own on top of its affixes, whatever their count, or says that it is one. */
 export const isUnique = ({
+    unique,
     react,
     seat,
     buys,
     turnsInto,
-}: Pick<ItemDef, 'react' | 'seat' | 'buys' | 'turnsInto'>): boolean =>
-    react !== undefined || seat !== undefined || buys !== undefined || turnsInto !== undefined;
+}: Pick<ItemDef, 'unique' | 'react' | 'seat' | 'buys' | 'turnsInto'>): boolean =>
+    unique === true ||
+    react !== undefined ||
+    seat !== undefined ||
+    buys !== undefined ||
+    turnsInto !== undefined;
 
 /**
  * What an item is called. Rares and better have a name of their own, and their kind's after it.

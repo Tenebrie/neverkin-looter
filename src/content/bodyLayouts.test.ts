@@ -26,15 +26,20 @@ it('lays out the slots of every body inside its picture, apart from each other',
         }
 });
 
-it('makes every slot as large as everything it takes, so that it shows at its bag size', () => {
+/** How far something huge may stick out over each edge of a slot, in bag cells. */
+const STICKS_OUT = 0.5;
+
+it('makes every slot about as large as everything it takes, so that it shows at its bag size', () => {
     for (const { kind, body } of bodies)
         for (const slot of body.slots)
             for (const [item, def] of Object.entries(content.items ?? {})) {
                 if (!fitsSlot(def, slot)) continue;
                 const { width, height } = getSize(getCells(def.shape));
-                expect(
-                    getTurnsInSlot(def, slot),
-                    `${item}, ${width}×${height}, in ${kind} ${slot.name}`,
-                ).toBeDefined();
+                const [wide, tall] =
+                    getTurnsInSlot(def, slot) === 0 ? [width, height] : [height, width];
+                const where = `${item}, ${width}×${height}, in ${kind} ${slot.name}`;
+                const most = item === 'theFence' ? 2 * STICKS_OUT : 0;
+                expect(wide - slot.size.width, where).toBeLessThanOrEqual(most);
+                expect(tall - slot.size.height, where).toBeLessThanOrEqual(most);
             }
 });

@@ -83,7 +83,7 @@ export const listGenders = (): Option<Gender>[] =>
 /** What is wrong with a name, if anything is. */
 export const findNameProblem = (typed: string): string | undefined =>
     toCharacterName(typed) === undefined
-        ? `A name has 1 to ${MAX_CHARACTER_NAME} letters or signs.`
+        ? `A name has 1 to ${MAX_CHARACTER_NAME} letters or signs`
         : undefined;
 
 /** What to ask the server for, or undefined while something is missing or doesn't go together. */
@@ -117,10 +117,10 @@ export function askToDelete(content: Content, character: ListedCharacter): strin
 
 /** Why the server said no, for whoever asked. */
 export const REFUSALS: Readonly<Record<Refusal, string>> = {
-    played: 'Another window plays this character.',
-    unknown: 'There is no such character.',
-    tooMany: `You have ${MAX_CHARACTERS} characters already.`,
-    full: `There are ${MAX_PLAYERS} players in the game already.`,
-    noCopy: 'Nothing was deleted, because no copy of the saved game could be kept.',
-    notSaved: 'Nothing was deleted, because the game can’t be saved.',
+    played: 'Another window plays this character',
+    unknown: 'There is no such character',
+    tooMany: `You have ${MAX_CHARACTERS} characters already`,
+    full: `There are ${MAX_PLAYERS} players in the game already`,
+    noCopy: 'Nothing was deleted, because no copy of the saved game could be kept',
+    notSaved: 'Nothing was deleted, because the game can’t be saved',
 };

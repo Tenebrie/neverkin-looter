@@ -11,7 +11,7 @@ const align = (type: HarmfulType, name: string) =>
     ({
         name,
         icon: damageTypes[type].icon,
-        description: `Deals ${damageTypes[type].name} damage, and resists it.`,
+        description: `Deals ${damageTypes[type].name} damage, and resists it`,
         theme: damageTypes[type].theme,
         vfx: { tints: true },
         types: { [type]: 1 },

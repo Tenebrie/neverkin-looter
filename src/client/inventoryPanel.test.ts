@@ -29,6 +29,10 @@ it('outlines an empty slot with the picture of the item its body names, if it ha
     expect(getSilhouetteUrl(content, { ...head, silhouette: 'hat' })).toBe(
         '/images/items/hat.webp?facetedFantasy-7',
     );
+    hat.image = { alt: 'A hat.', style: 'facetedFantasy', seed: { pc: 7 } };
+    expect(getSilhouetteUrl(content, { ...head, silhouette: 'hat' })).toBe(
+        '/images/items/hat.webp?facetedFantasy-pc7',
+    );
     expect(getSilhouetteUrl(content, { ...head, silhouette: 'plainHat' })).toBeUndefined();
     expect(getSilhouetteUrl(content, head)).toBeUndefined();
 });

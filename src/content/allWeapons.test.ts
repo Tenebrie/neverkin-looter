@@ -22,13 +22,18 @@ const weapons = Object.values(items as Record<string, ItemDef>).flatMap((def) =>
     def.weapon && !isUnique(def) ? [{ ...def, weapon: def.weapon }] : [],
 );
 
+/** What only uniques are, so that no plain weapon has to be. */
+const onlyUnique = new Set(['maul']);
+
 it('drops every kind of weapon at every item level, and as many bases at each', () => {
     for (const level of levels) {
         const kinds = weapons
             .filter((def) => getDropWeight(def, level) > 0)
             .map(({ weapon }) => weapon.kind);
         expect([...new Set(kinds)].sort(), `level ${level}`).toEqual(
-            Object.keys(weaponKinds).sort(),
+            Object.keys(weaponKinds)
+                .filter((kind) => !onlyUnique.has(kind))
+                .sort(),
         );
         expect(kinds, `level ${level}`).toHaveLength(weapons.length / 2);
     }

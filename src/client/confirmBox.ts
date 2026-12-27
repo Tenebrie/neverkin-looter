@@ -11,6 +11,8 @@ export interface Question {
     text: string;
     yes: string;
     no: string;
+    /** Whether it can still be done. Once it can't, the box closes. */
+    isPossible(): boolean;
 }
 
 /** How far the box stays from the edges of the window, in pixels. */
@@ -33,6 +35,7 @@ export function createConfirmBox(host: HTMLElement) {
     const text = create('text', panel);
     const answers = create('answers', panel);
     let onYes: (() => void) | undefined;
+    let isPossible = () => true;
 
     const close = () => {
         overlay.hidden = true;
@@ -79,6 +82,7 @@ export function createConfirmBox(host: HTMLElement) {
             yes.textContent = question.yes;
             no.textContent = question.no;
             onYes = act;
+            isPossible = () => question.isPossible();
             overlay.hidden = false;
             const { width, height } = panel.getBoundingClientRect();
             const fit = (wanted: number, size: number, room: number) =>
@@ -86,10 +90,11 @@ export function createConfirmBox(host: HTMLElement) {
             panel.style.left = fit(at.x, width, window.innerWidth);
             panel.style.top = fit(at.y, height, window.innerHeight);
         },
-        close,
         /** Call every frame. */
         paint(time: number): void {
-            if (!overlay.hidden) painter.paint(time);
+            if (overlay.hidden) return;
+            if (isPossible()) painter.paint(time);
+            else close();
         },
     };
 }

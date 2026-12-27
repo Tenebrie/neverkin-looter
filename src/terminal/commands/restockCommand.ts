@@ -6,7 +6,7 @@ export const restockCommand = defineWorldCommand({
     help: 'Refills every shop, as when a boss dies',
     details: [
         'What you sold is gone from the shelves then. Shopkeepers keep what they wear of it.',
-        'The level is that of the highest rift that is open to you.',
+        'The level is that of the highest rift that is open to you',
     ],
     examples: ['restock'],
     run({ content, simulation: { interventions } }) {

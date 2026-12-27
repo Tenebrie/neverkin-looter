@@ -12,8 +12,8 @@ export const createDebugCommand = (getViews: () => DebugViews) =>
         help: 'Shows or hides what the game goes by, drawn over the picture',
         details: [
             'collision: green has room to walk, orange only just fits, and red is taken. The white line is the way there.',
-            'hitbox: outlines, and the one that is picked is filled.',
-            'Without a name, it lists what there is.',
+            'hitbox: outlines, and the one that is picked is filled',
+            'Without a name, it lists what there is',
         ],
         examples: ['debug collision', 'debug hitbox'],
         args: {

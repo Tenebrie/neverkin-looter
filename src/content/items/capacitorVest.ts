@@ -36,8 +36,8 @@ export const capacitorVest = defineItem({
     // Whatever other resistances its wearer has fill it as well.
     stats: { armor: 3, staticResistance: 45 },
     effect: 'Stores what your resistances take. When it is full, it discharges around you as the damage that filled it.',
-    flavor: 'Issued to lineworkers after the Awakening, when the power lines started talking back.',
-    hint: 'Every hit you shrug off, it writes down.',
+    flavor: 'Issued to lineworkers after the Awakening, when the power lines started talking back',
+    hint: 'Every hit you shrug off, it writes down',
     ownBuffs: ['capacitor'],
     react: {
         absorbed(ctx, { type, amount }) {

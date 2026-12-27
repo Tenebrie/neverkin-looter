@@ -25,7 +25,7 @@ export const giveCommand = defineWorldCommand({
     help: 'Makes an item for you, in your bag if there is room, or else at your feet',
     details: [
         'It rolls like one that dropped. With affixes but no rarity, it has only those, and what it always has.',
-        'The level is that of the open rift, or 1.',
+        'The level is that of the open rift, or 1',
     ],
     examples: [
         'give windingKey --count 10',

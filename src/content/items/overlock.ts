@@ -9,7 +9,7 @@ const MOST = 30;
 /** The attack speed that the swings of the last moments add up to. Everyone sees it. */
 export const overlocked: BuffDef = {
     name: 'Overlocked',
-    description: `Attack speed from every swing that hit [[recently]], in percent.`,
+    description: `Attack speed from every swing that hit [[recently]], in percent`,
     icon: 'M3 2 L7 2 L7 14 L5 22 L3 14 Z M10 4 L21 4 L21 7 L10 7 Z M10 10.5 L18 10.5 L18 13.5 L10 13.5 Z M10 17 L15 17 L15 20 L10 20 Z',
     theme: { hot: 0xffe6de, main: 0xf0402c, deep: 0x5a0d0a },
     seconds: words.recently,

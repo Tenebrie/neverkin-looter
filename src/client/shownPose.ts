@@ -27,6 +27,7 @@ const COLORS: Readonly<Record<WeaponName, number>> = {
     swordcane: 0xdde2ea,
     overlock: 0xd4dae2,
     cleaver: 0x8f8a88,
+    fence: 0xc8c1b0,
     spear: 0x6fca4f,
     boathook: 0x8d949c,
     handgun: 0xe0703a,

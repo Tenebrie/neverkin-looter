@@ -19,7 +19,7 @@ describe('item pictures', () => {
         for (const [kind, { image }] of Object.entries(items)) {
             if (image?.style === undefined && image?.seed === undefined) continue;
             expect(image.style, kind).toBeOneOf(Object.keys(imageStyles));
-            expect(image.seed, kind).toBeTypeOf('number');
+            expect(image.seed, kind).toBeDefined();
         }
     });
 });

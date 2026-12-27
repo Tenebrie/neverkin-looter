@@ -1,6 +1,8 @@
 // Keeps local models from taking the machine down: one model run at a time. Two models loading at once
 // once ran a 48 GB Mac out of memory and rebooted it.
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { getMainCheckout } from './mainCheckout.ts';
 
 /**
  * Takes the lock that only one model run holds at a time: a file with the holder's pid. A lock
@@ -28,6 +30,20 @@ export function takeModelLock(
             );
         }
         rmSync(path, { force: true });
+    }
+}
+
+/**
+ * Holds a lock in `models/` of the main checkout until this process ends, so that runs from every worktree
+ * know of each other. Ends the process when another run has it.
+ */
+export function holdModelLock(file: string): void {
+    try {
+        const path = join(getMainCheckout(), 'models', file);
+        process.on('exit', takeModelLock(path, process.pid, isProcessAlive));
+    } catch (error) {
+        console.error((error as Error).message);
+        process.exit(2);
     }
 }
 

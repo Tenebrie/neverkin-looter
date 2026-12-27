@@ -65,9 +65,13 @@ it('turns a shape the same way, whether at once or a quarter at a time', () => {
     );
 });
 
-it('lays an item in a slot as in the bag, or turned if only that fits', () => {
+it('lays an item in a slot as in the bag, or turned if that fits better', () => {
     const slot = { size: { width: 3, height: 1 } };
     expect(getTurnsInSlot({ shape: ['###'] }, slot)).toBe(0);
     expect(getTurnsInSlot({ shape: ['#', '#'] }, slot)).toBe(1);
-    expect(getTurnsInSlot({ shape: ['##', '##'] }, slot)).toBeUndefined();
+    // Too large either way, so whichever sticks out less.
+    expect(getTurnsInSlot({ shape: ['##', '##'] }, slot)).toBe(0);
+    expect(getTurnsInSlot({ shape: ['#####', '#####'] }, { size: { width: 2, height: 4 } })).toBe(
+        1,
+    );
 });

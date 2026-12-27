@@ -37,7 +37,8 @@ The designs are locked in (the user, 2026-12-27), one for each class. All pictur
 - **Dancer: a secretary bird,** with loose black quills, peach eyeshadow, black feathered thighs and long bare orange shins:
   `2026-12-27_18-21-37-scenes/ladywhole-secretary-21.png`, face in `2026-12-27_17-54-22-scenes/ladybird-lashes-11.png`.
 - **Hexdealer: a gyrfalcon,** pearl and lilac with a crescent circlet, as she "does read like a witch":
-  `2026-12-27_18-12-25-scenes/ladyfalcon-pearl-11.png`, with a smaller head.
+  `2026-12-27_18-12-25-scenes/ladyfalcon-pearl-11.png`, with a smaller head, as in `2026-12-27_18-34-06-scenes/ladypearl-whole-41.png`. That one
+  wears the Dancer's dress, and still needs clothes of a Hexdealer.
 - **Sentinel: a dark-capped raptor,** with a smooth slate grey cap, white cheeks and a tiny black beak:
   `2026-12-27_18-21-37-scenes/ladywhole-kite-21.png`, face in `2026-12-27_17-54-22-scenes/ladybird-kite-11.png`. The user locked in
   the picture, and the class is what was left.

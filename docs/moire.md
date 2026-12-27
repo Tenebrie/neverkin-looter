@@ -35,6 +35,8 @@ skills send them out.
 
 A full skirt is slow and safe. A short one is fast and fragile.
 
+Under the ribbons is a short petticoat, which isn't one of them and always stays, so that she is dressed with all six out.
+
 ## Stitched: a new general mechanic
 
 **Stitched:** _Tied to another enemy. Part of the damage one takes also hurts the other, and when one is

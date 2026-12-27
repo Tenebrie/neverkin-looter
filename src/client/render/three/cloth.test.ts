@@ -80,3 +80,30 @@ it('takes its stars along when it is taken off', () => {
     expect(parent.children).toEqual([]);
     expect(disposed).toBe(2);
 });
+
+it('never slips into the hips of someone who runs, whichever way', () => {
+    const skirt: ClothSpec = {
+        ...{ from: 0, to: Math.PI * 2, columns: 12 },
+        rows: [0.15, 0.05, -0.05, -0.2, -0.35].map((y) => {
+            const wide = 0.16 + (0.15 - y) * 0.3;
+            return { y, front: wide, back: wide, side: wide + 0.03 };
+        }),
+        paint: () => WHITE,
+    };
+    for (const way of [0, 1, 2, 3].map((quarter) => (quarter * Math.PI) / 2)) {
+        const cloth = createCloth(skirt, new THREE.MeshBasicNodeMaterial());
+        const { mesh } = cloth;
+        let closest = Infinity;
+        for (let frame = 0; frame < 60; frame++) {
+            mesh.position.x += Math.cos(way) * 9 * FRAME;
+            mesh.position.z += Math.sin(way) * 9 * FRAME;
+            cloth.update(frame * FRAME, FRAME, []);
+            const corners = mesh.geometry.getAttribute('position');
+            for (let index = 0; index < corners.count; index++) {
+                const [x, y, z] = [corners.getX(index), corners.getY(index), corners.getZ(index)];
+                if (y > -0.1) closest = Math.min(closest, Math.hypot(x, z));
+            }
+        }
+        expect(closest).toBeGreaterThan(0.125);
+    }
+});

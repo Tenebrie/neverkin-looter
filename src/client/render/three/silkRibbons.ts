@@ -21,7 +21,7 @@ const getTwist = (
         .add(part.mul(4))
         .add(seed.mul(9));
 
-/** Never quite edge-on, or it would vanish. Pointed at both ends. */
+/** Never quite edge-on, or it would vanish. Gathered where a hand holds it, as cloth is in a fist, and narrower at its tip. */
 const getWidth = (
     part: THREE.Node<'float'>,
     twist: THREE.Node<'float'>,
@@ -29,7 +29,7 @@ const getWidth = (
 ) =>
     width
         .mul(cos(twist).abs().mul(0.72).add(0.28))
-        .mul(ramp(0, 0.06, part))
+        .mul(ramp(0, 0.36, part).mul(0.9).add(0.1))
         .mul(ramp(1, 0.86, part).mul(0.75).add(0.25));
 
 function paintSilk(
@@ -69,8 +69,8 @@ function paintSilk(
     const burning = mix(mix(deep, main, ramp(0.2, 0.6, heat)), hot, ramp(0.68, 1, heat).mul(0.85));
     const color = mix(plain, burning, dyed);
     const cut = ramp(1, 0.95, across);
-    // It thins out towards its ends rather than being cut off.
-    const whole = ramp(0, 0.08, along).mul(ramp(1, 0.72, along));
+    // It thins out towards its tip rather than being cut off. The other end is narrow enough to just begin.
+    const whole = ramp(0, 0.025, along).mul(ramp(1, 0.72, along));
     material.colorNode = color.mul(brightness).mul(cut).mul(whole);
     // Orange light on blue ground is pink, so what is dyed hides more of the ground.
     material.opacityNode = cut

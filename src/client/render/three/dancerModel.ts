@@ -1,7 +1,7 @@
 import type { DressView } from '../renderer.ts';
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
-import { createDress, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
+import { createDress, createPetticoat, tuckUnderPetals, weaveSilk } from './dancerDress.ts';
 import { getGarment } from './garments/allGarments.ts';
 import { createBand, createTube } from './garments/garmentShapes.ts';
 import type { Paint } from './loftShapes.ts';
@@ -420,8 +420,25 @@ const createDancerOf =
         const points = along.map((leg) => leg.map(({ at }) => at));
         const dress = createDress(hips, silk);
 
+        const wear = (garments: readonly Garment[]) => {
+            // Her own skirt stays, and takes the colour of what she wears instead of it.
+            const worn = garments.find(({ slot }) => slot === 'legs');
+            const dyed = worn?.cloth?.[0]?.paint(0, 2, false).clone();
+            dress.dye(dyed);
+            const others = garments.filter((one) => one !== worn);
+            person.wear([
+                { ...worn, slot: 'legs', cloth: [createPetticoat(dyed)] },
+                ...others.map((one) => ({
+                    ...one,
+                    cloth: (one.cloth ?? []).map((cloth) => tuckUnderPetals(cloth)),
+                })),
+            ]);
+        };
+        wear([]);
+
         return {
             body,
+            wear,
             materials: [painted, silk],
             anchors,
             headParts,
@@ -435,18 +452,6 @@ const createDancerOf =
                 for (const { part, down, at } of along.flat())
                     at.set(0, -JOINTS.leg * down, 0).applyMatrix4(part.matrixWorld);
                 dress.update(clock, step, dressed, stance.flare, body.position.y, points);
-            },
-            wear(garments) {
-                // Her own skirt stays, and takes the colour of what she wears instead of it.
-                const worn = garments.find(({ slot }) => slot === 'legs');
-                const dyed = worn?.cloth?.[0]?.paint(0, 2, false);
-                dress.dye(dyed?.clone());
-                person.wear(
-                    garments.map((one) => ({
-                        ...one,
-                        cloth: one === worn ? [] : (one.cloth ?? []).map(tuckUnderPetals),
-                    })),
-                );
             },
         };
     };

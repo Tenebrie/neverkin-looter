@@ -12,6 +12,11 @@ const LEG = { width: 0.19, height: 0.13 };
  * sides. Lower is smoother, and pushes from further away.
  */
 const ROUND = 1.4;
+/**
+ * How far the hips reach, which cloth that lags behind would otherwise slip into, a little wider than they are in
+ * `personBuild.ts`. Below `low` they end, over `fades` metres, and legs take over.
+ */
+const HIPS = { front: 0.14, back: 0.155, side: 0.18, low: -0.12, fades: 0.16 };
 /** How firmly a leg pushes, by how far from it cloth is, where 1 is out of its reach. */
 const letGo = (away: number) => Math.min(1, (1 - away) / 0.35);
 /** How much of the wearer's speed cloth keeps up with by itself. The rest makes it trail behind. */
@@ -205,6 +210,11 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                 rest,
                 out,
                 isLying,
+                /** How far out the hips keep it. What is made to lie closer than that may. */
+                hips: place
+                    ? 0
+                    : (ahead ** 2 * (ahead > 0 ? HIPS.front : HIPS.back) + aside ** 2 * HIPS.side) *
+                      Math.min(1, Math.max(0, 1 - (HIPS.low - y) / HIPS.fades)),
                 at: rest.clone(),
                 velocity: new THREE.Vector3(),
                 carried: new THREE.Vector3(),
@@ -277,7 +287,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     let isBent = false;
     const simulate = (clock: number, step: number, legs: readonly THREE.Vector3[]) => {
         spots.forEach((spot, index) => {
-            const { at, velocity, rest, carried, part, out, around, length, isLying } = spot;
+            const { at, velocity, rest, carried, part, out, around, length, isLying, hips } = spot;
             if (index < columns) {
                 at.copy(rest);
                 return;
@@ -309,6 +319,10 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                 if (short <= 0) continue;
                 isOverLeg = true;
                 at.addScaledVector(out, short);
+            }
+            if (hips > 0) {
+                const short = Math.min(hips, rest.dot(out)) - at.dot(out);
+                if (short > 0) at.addScaledVector(out, short);
             }
             // What holds it up is under it and inside it.
             if (place) {

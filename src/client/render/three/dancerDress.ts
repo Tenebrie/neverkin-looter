@@ -12,6 +12,7 @@ import {
 } from 'three/tsl';
 import type { DressView } from '../renderer.ts';
 import type { ClothSpec } from './cloth.ts';
+import { createSkirtRows } from './garments/garmentShapes.ts';
 import { tint } from './instances.ts';
 import { ramp } from './loftShapes.ts';
 import { addSharedShine } from './sharedShine.ts';
@@ -131,11 +132,15 @@ function hang(
     );
 }
 
-/** Pulls in cloth that is worn under the petals, so that it doesn't show through them at rest. */
-export function tuckUnderPetals(spec: ClothSpec): ClothSpec {
+/**
+ * Pulls in cloth that is worn under the petals, so that it doesn't show through them at rest. `below` is how far under
+ * them it is, in metres, and `legRoom` how far a leg keeps it away at most.
+ */
+export function tuckUnderPetals(spec: ClothSpec, below = 0.02, legRoom = 0.075): ClothSpec {
     const rows = spec.rows.map(({ y, front, back, side }) => {
         const down = Math.max(0, (TOP - y) / LENGTH);
-        const wide = Math.min(1, down / 0.22) * 0.055 + 0.46 * down ** 1.25 - 0.02 - 0.06 * down;
+        const wide =
+            Math.min(1, down / 0.22) * 0.055 + 0.46 * down ** 1.25 - below * (1 + 3 * down);
         return {
             y,
             front: Math.min(front, 0.125 + wide),
@@ -143,8 +148,29 @@ export function tuckUnderPetals(spec: ClothSpec): ClothSpec {
             side: Math.min(side, 0.155 + wide),
         };
     });
-    return { ...spec, rows, legRoom: Math.min(0.075, spec.legRoom ?? 0.1) };
+    return { ...spec, rows, legRoom: Math.min(legRoom, spec.legRoom ?? 0.1) };
 }
+
+const LILAC = new THREE.Color(0xa9a6ea);
+const petticoatPaint = new THREE.Color();
+
+/** The short skirt under her petals, which stays when they are all gone. Its hem has a scallop below every petal. */
+export const createPetticoat = (dyed: THREE.Color | undefined): ClothSpec =>
+    tuckUnderPetals(
+        {
+            ...{ from: 0, to: Math.PI * 2, columns: PETALS * 4 },
+            rows: createSkirtRows(0.46, 0.2),
+            hem: (around) => 0.03 * Math.abs(Math.sin((around * PETALS) / 2)),
+            paint(column, row, isInside) {
+                petticoatPaint.copy(PEARL).lerp(LILAC, 0.25 + row * 0.11);
+                if (dyed) petticoatPaint.lerp(dyed, 0.75);
+                const fold = column % 2 === 0 ? 1 : 0.9;
+                return petticoatPaint.multiplyScalar(isInside ? 0.45 : fold);
+            },
+        },
+        0.004,
+        0.1,
+    );
 
 function createIndex(): number[] {
     const index: number[] = [];

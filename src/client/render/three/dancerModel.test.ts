@@ -57,6 +57,33 @@ describe('the dancer', () => {
         }
     });
 
+    it('keeps a short skirt on when all her petals are gone, whatever she wears', () => {
+        const { body, run, wear, petals, countPetals } = createOne();
+        /** The lowest edges of all cloth around her that is not a petal, seen from her hips. */
+        const getHems = () => {
+            const hems: number[] = [];
+            body.traverse((one) => {
+                if (!(one instanceof THREE.Mesh) || petals.includes(one as THREE.Mesh)) return;
+                const mesh = one as THREE.Mesh;
+                // Only cloth has room to move.
+                if (mesh.geometry.boundingSphere?.radius !== 1.6) return;
+                mesh.geometry.computeBoundingBox();
+                hems.push(mesh.geometry.boundingBox?.min.y ?? 0);
+            });
+            return hems;
+        };
+        for (const garments of [[], [getGarment('kneeSkirt', 0x802020)], []]) {
+            wear?.(garments);
+            run(60, 0);
+            expect(countPetals()).toBe(0);
+            const hems = getHems();
+            expect(hems).toHaveLength(1);
+            // Over her thighs, and well above her knees.
+            expect(hems[0]).toBeLessThan(-0.2);
+            expect(hems[0]).toBeGreaterThan(-0.42);
+        }
+    });
+
     it('flies out into a flower as she spins, and falls back', () => {
         const { run, petals } = createOne();
         run(60, 1);

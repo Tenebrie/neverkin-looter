@@ -26,5 +26,5 @@ The user (2026-12-27): only two tiers of bases in MVP-3, and the second one star
 An item level alone adds only about 7% to a price, so a higher base needs a price step of its own.
 
 Also more mementos compared to other items, as the user finds them rare. There are about 3 in rift 1 and 13 from rift 7 on, next to 25 to 30 other items.
-Built, and in `dev` for the user to try. About every third item of rift 4 or 5 can be of the better bases. More mementos drop as well.
+Built, and in `dev` for the user to try. Better bases are possible from rift 4, likely in rift 5 and certain from rift 6. More mementos drop as well.
 <!-- SECTION:DESCRIPTION:END -->

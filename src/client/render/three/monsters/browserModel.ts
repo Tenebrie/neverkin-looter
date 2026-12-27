@@ -38,12 +38,13 @@ const DISPLAY: Record<'right' | 'left', ArmTurn> = {
 /** It needs this many seconds without a step to go back to that. */
 const TIME_TO_FREEZE = 2.4;
 
-const blend = (from: ArmTurn, to: ArmTurn, part: number): Required<ArmTurn> => ({
-    out: mix(from.out, to.out, part),
-    ahead: mix(from.ahead, to.ahead, part),
-    elbow: mix(from.elbow, to.elbow, part),
-    fold: mix(from.fold ?? 0, to.fold ?? 0, part),
-});
+/** Makes `out` what is between the two, of which it may be one. In every frame, so nothing is made anew. */
+function setBlend(out: Required<ArmTurn>, from: ArmTurn, to: ArmTurn, part: number): void {
+    out.out = mix(from.out, to.out, part);
+    out.ahead = mix(from.ahead, to.ahead, part);
+    out.elbow = mix(from.elbow, to.elbow, part);
+    out.fold = mix(from.fold ?? 0, to.fold ?? 0, part);
+}
 
 /** How far an arm is drawn back for a blow, and how far it has struck, each from 0 to 1. */
 function getSwing(pose: ActorView['pose']): { back: number; struck: number } {
@@ -82,10 +83,15 @@ export const createBrowser: CreateShape<PlainActorModel> = (model, _radius, crea
     ]);
 
     const { stand, hips, chest, head } = bones;
-    const arms = {
-        right: { arm: bones.rightArm, elbow: bones.rightElbow, hand: bones.rightHand, side: 1 },
-        left: { arm: bones.leftArm, elbow: bones.leftElbow, hand: bones.leftHand, side: -1 },
-    };
+    const [right, left] = [
+        { arm: bones.rightArm, elbow: bones.rightElbow, hand: bones.rightHand },
+        { arm: bones.leftArm, elbow: bones.leftElbow, hand: bones.leftHand },
+    ];
+    const arms = [
+        { ...right, side: 1, display: DISPLAY.right },
+        { ...left, side: -1, display: DISPLAY.left },
+    ];
+    const turn: Required<ArmTurn> = { ...ARM.carrying, fold: 0 };
     const seed = Math.random() * 100;
     const walkOn = followWalk(body, 1.15);
     const held = new THREE.Quaternion();
@@ -142,15 +148,16 @@ export const createBrowser: CreateShape<PlainActorModel> = (model, _radius, crea
                 lean * 0.8 + 0.12 * awake + 0.3 * up + flash * 0.4,
             );
 
-            for (const [name, { arm, elbow, hand, side }] of Object.entries(arms)) {
+            for (const { arm, elbow, hand, side, display } of arms) {
                 const strikes = isLeft === side < 0;
-                let turn = blend(ARM.carrying, ARM.reaching, emptied);
-                turn = blend(turn, DISPLAY[name as 'right' | 'left'], frozen);
+                setBlend(turn, ARM.carrying, ARM.reaching, emptied);
+                setBlend(turn, turn, display, frozen);
                 if (strikes) {
-                    turn = blend(turn, ARM.back, back);
-                    turn = blend(turn, ARM.struck, struck);
+                    setBlend(turn, turn, ARM.back, back);
+                    setBlend(turn, turn, ARM.struck, struck);
                 }
-                turn = blend(blend(turn, ARM.raised, up), ARM.spread, spread);
+                setBlend(turn, turn, ARM.raised, up);
+                setBlend(turn, turn, ARM.spread, spread);
                 const shake = Math.sin(clock * 34 + side) * 0.05 * up;
                 arm.rotation.set(
                     -side * (turn.out + shake),

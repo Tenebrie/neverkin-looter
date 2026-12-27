@@ -1,5 +1,6 @@
 import type { EffectView } from '../../renderer.ts';
-import { rgb } from '../instances.ts';
+import type { ReusedFour } from '../instances.ts';
+import { createFour, rgb, setFour, setRgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
@@ -137,6 +138,7 @@ export const createBoxing =
         const { fleck } = getLook(looks, look);
         const punches = createStream(PUNCHES.perSecond);
         let shown: Punch[] = [];
+        const [begins, ends, shine] = [createFour(), createFour(), createFour()];
         return (effect, seconds) => {
             for (const punch of shown) punch.age += seconds / PUNCHES.seconds;
             shown = shown.filter(({ age }) => age < 1);
@@ -159,20 +161,27 @@ export const createBoxing =
                 );
             }
             for (const { from, to, wide, strength, age } of shown) {
-                const blend = (index: 0 | 1 | 2, part: number) =>
-                    from[index] + (to[index] - from[index]) * part;
-                const at = (part: number) =>
-                    [blend(0, part), blend(1, part), blend(2, part)] as const;
+                const setAlong = (out: ReusedFour, part: number, w: number) =>
+                    setFour(
+                        out,
+                        from[0] + (to[0] - from[0]) * part,
+                        from[1] + (to[1] - from[1]) * part,
+                        from[2] + (to[2] - from[2]) * part,
+                        w,
+                    );
                 // It is long at once, and only then draws after itself, or it would be seen to fly.
                 const there = Math.min(1, age * 7) * (1 - age) * strength;
                 stage.blurs.add(
-                    [...at(age * 0.35), wide],
-                    [...at(Math.min(1, 0.6 + age)), there],
+                    setAlong(begins, age * 0.35, wide),
+                    setAlong(ends, Math.min(1, 0.6 + age), there),
                     hot,
                     main,
                 );
                 if (age > 0.4 && strength > 0.92)
-                    stage.glows.add([...to, 0.4], rgb(theme.hot, 1.5 * (1 - age)));
+                    stage.glows.add(
+                        setFour(ends, to[0], to[1], to[2], 0.4),
+                        setRgb(shine, theme.hot, 1.5 * (1 - age)),
+                    );
             }
         };
     };

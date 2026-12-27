@@ -2,6 +2,21 @@ import * as THREE from 'three/webgpu';
 import { attribute, vec3 } from 'three/tsl';
 
 export type Four = readonly [number, number, number, number];
+/**
+ * One that is filled anew for each instance, by `setFour` or `setRgb`, where there are hundreds of them in every frame.
+ * A layer copies what it is given.
+ */
+export type ReusedFour = [number, number, number, number];
+
+export const createFour = (): ReusedFour => [0, 0, 0, 0];
+
+export function setFour(out: ReusedFour, x: number, y: number, z: number, w: number): Four {
+    out[0] = x;
+    out[1] = y;
+    out[2] = z;
+    out[3] = w;
+    return out;
+}
 
 /** Prefixed, because shader languages reserve many ordinary words. */
 const inShader = (name: string) => `instance_${name}`;
@@ -31,6 +46,17 @@ export function createInstances(
         geometry.setAttribute(inShader(name), group);
         return group;
     });
+    const arrays = groups.map(({ array }) => array);
+    /** Runs thousands of times per frame, so it must not leave anything behind to be cleared away. */
+    const writeGroup = (group: number, index: number, value: Four): void => {
+        const array = arrays[group];
+        if (!array) return;
+        const at = index * 4;
+        array[at] = value[0];
+        array[at + 1] = value[1];
+        array[at + 2] = value[2];
+        array[at + 3] = value[3];
+    };
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     parent.add(mesh);
@@ -39,8 +65,9 @@ export function createInstances(
         mesh,
         capacity,
         write(index: number, values: readonly Four[]): void {
-            for (const [i, value] of values.entries()) groups[i]?.array.set(value, index * 4);
+            values.forEach((value, group) => writeGroup(group, index, value));
         },
+        writeGroup,
         /** Sends changed instances to the GPU. */
         upload(first: number, count: number): void {
             for (const group of groups) {
@@ -66,8 +93,17 @@ export function createLayer(...options: Parameters<typeof createInstances>) {
     let isPrepared = false;
     return {
         mesh: instances.mesh,
-        add(...values: Four[]): void {
-            if (count < instances.capacity) instances.write(count++, values);
+        /** One for each group. Not a list of any length, which would be made anew for every instance. */
+        add(a: Four, b?: Four, c?: Four, d?: Four, e?: Four, f?: Four, g?: Four): void {
+            if (count >= instances.capacity) return;
+            instances.writeGroup(0, count, a);
+            if (b) instances.writeGroup(1, count, b);
+            if (c) instances.writeGroup(2, count, c);
+            if (d) instances.writeGroup(3, count, d);
+            if (e) instances.writeGroup(4, count, e);
+            if (f) instances.writeGroup(5, count, f);
+            if (g) instances.writeGroup(6, count, g);
+            count++;
         },
         /** Draws what was added since the last call. */
         flush(): void {
@@ -85,13 +121,17 @@ export function createLayer(...options: Parameters<typeof createInstances>) {
 const colors = new Map<number, THREE.Color>();
 
 /** Linear red, green and blue, and one more number to go with them. */
-export function rgb(hex: number, brightness = 1, extra = 0): Four {
+export const rgb = (hex: number, brightness = 1, extra = 0): Four =>
+    setRgb(createFour(), hex, brightness, extra);
+
+/** The same, into one that is reused. */
+export function setRgb(out: ReusedFour, hex: number, brightness = 1, extra = 0): Four {
     let color = colors.get(hex);
     if (!color) {
         color = new THREE.Color(hex);
         colors.set(hex, color);
     }
-    return [color.r * brightness, color.g * brightness, color.b * brightness, extra];
+    return setFour(out, color.r * brightness, color.g * brightness, color.b * brightness, extra);
 }
 
 /** A fixed colour, for use in a shader. */

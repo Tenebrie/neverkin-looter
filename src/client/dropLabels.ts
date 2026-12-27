@@ -77,6 +77,56 @@ export function moveAbove(box: Box, others: readonly Box[]): void {
     }
 }
 
+/** How long it takes to notice that a panel came or went under a pointer that keeps still, in milliseconds. */
+const PANEL_CHECK = 50;
+const SEEN = { opacityProperty: true, visibilityProperty: true };
+
+/**
+ * Tells whether the interface is under the pointer. Asking the page takes long, so what it said counts until the
+ * pointer moves, or for a moment.
+ */
+function createPanelCheck(): (pointer: Vec2) => boolean {
+    let asked: { pointer: Vec2; at: number; isOver: boolean } | undefined;
+    const ask = (pointer: Vec2) =>
+        !isGroundAt(pointer) ||
+        [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].some(
+            // Its own tooltip would hide what it is shown for.
+            (panel) =>
+                panel.id !== GROUND_TOOLTIP &&
+                isInside(pointer, panel.getBoundingClientRect()) &&
+                panel.checkVisibility(SEEN),
+        );
+    return (pointer) => {
+        const at = performance.now();
+        // Every move brings a new one.
+        if (asked?.pointer !== pointer || at - asked.at > PANEL_CHECK)
+            asked = { pointer, at, isOver: ask(pointer) };
+        return asked.isOver;
+    };
+}
+
+/** Knows how large elements are. Asking the page takes long, so it does so only once they have changed. */
+function createSizes() {
+    const sizes = new WeakMap<Element, { width: number; height: number }>();
+    // For whatever else changes them, such as the size of the text.
+    const observer = new ResizeObserver((entries) => {
+        for (const { target } of entries) sizes.delete(target);
+    });
+    return {
+        get(element: HTMLElement): { width: number; height: number } {
+            const known = sizes.get(element);
+            if (known) return known;
+            const size = { width: element.offsetWidth, height: element.offsetHeight };
+            sizes.set(element, size);
+            return size;
+        },
+        watch: (element: HTMLElement) => observer.observe(element, { box: 'border-box' }),
+        /** Call as it changes, to know its new size at once. */
+        forget: (element: HTMLElement) => sizes.delete(element),
+        unwatch: (element: HTMLElement) => observer.unobserve(element),
+    };
+}
+
 export interface DropLabelOptions {
     /** The pointer is on an enemy, who then takes the click rather than a bag. */
     isAiming?: boolean;
@@ -114,6 +164,8 @@ export function createDropLabels(
     readonly pointedAt: number | undefined;
 } {
     const elements = new Map<number, HTMLButtonElement>();
+    const sizes = createSizes();
+    const checkPanels = createPanelCheck();
     const layer = document.createElement('div');
     layer.id = 'drop-labels';
     markAsGround(layer);
@@ -131,19 +183,7 @@ export function createDropLabels(
         show(labels, body, wearer, options = {}) {
             const { isAiming = false, isFighting = false, isNameless = false } = options;
             const isBusy = options.isBusy === true || isFighting;
-            const isOverPanel =
-                labels.length > 0 &&
-                (!isGroundAt(pointer) ||
-                    [...document.querySelectorAll<HTMLElement>(PANEL_SELECTOR)].some(
-                        // Its own tooltip would hide what it is shown for.
-                        (panel) =>
-                            panel.id !== GROUND_TOOLTIP &&
-                            isInside(pointer, panel.getBoundingClientRect()) &&
-                            panel.checkVisibility({
-                                opacityProperty: true,
-                                visibilityProperty: true,
-                            }),
-                    ));
+            const isOverPanel = labels.length > 0 && checkPanels(pointer);
             const canPoint = !isBusy && !isOverPanel;
             lastWearer = wearer;
             layer.toggleAttribute('data-busy', isBusy);
@@ -171,10 +211,12 @@ export function createDropLabels(
                     });
                     layer.append(element);
                     elements.set(id, element);
+                    sizes.watch(element);
                 }
                 const shown = `${text}\n${owner ?? ''}\n${label.isMissing}`;
                 if (element.dataset.shown !== shown) {
                     element.dataset.shown = shown;
+                    sizes.forget(element);
                     if (label.unidentified) delete element.dataset.item;
                     else markAsAbout(element, 'item', label.item.kind);
                     element.textContent = text;
@@ -198,7 +240,7 @@ export function createDropLabels(
                 if (element.dataset.rarity !== label.rarity) element.dataset.rarity = label.rarity;
                 element.classList.toggle('unique', label.isUnique);
                 element.classList.toggle('unidentified', label.unidentified !== undefined);
-                const [width, height] = [element.offsetWidth, element.offsetHeight];
+                const { width, height } = sizes.get(element);
                 const box = {
                     left: at.x - width / 2,
                     right: at.x + width / 2,
@@ -248,7 +290,9 @@ export function createDropLabels(
                 if (element.style.transform !== transform) element.style.transform = transform;
             }
             for (const id of unused) {
-                elements.get(id)?.remove();
+                const gone = elements.get(id);
+                if (gone) sizes.unwatch(gone);
+                gone?.remove();
                 elements.delete(id);
             }
             hovered ??= onBag ?? kept;

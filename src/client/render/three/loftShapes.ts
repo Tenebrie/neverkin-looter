@@ -263,11 +263,8 @@ export function paintShape(
 }
 
 /** Joins painted shapes into one, to be drawn at once. */
-export function mergeShapes(shapes: readonly THREE.BufferGeometry[]): THREE.BufferGeometry {
-    const merged = mergeGeometries([...shapes]);
-    for (const shape of shapes) shape.dispose();
-    return merged;
-}
+export const mergeShapes = (shapes: readonly THREE.BufferGeometry[]): THREE.BufferGeometry =>
+    mergeGeometries([...shapes]);
 
 /** Turns what is made for the right side into its counterpart for the left one, in place. */
 export function mirrorShape(shape: THREE.BufferGeometry): THREE.BufferGeometry {

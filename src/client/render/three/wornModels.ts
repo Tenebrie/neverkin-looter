@@ -3,6 +3,7 @@ import { shadeBody } from './shadows.ts';
 import type { GarmentName, HatName, WeaponName, WornModel, WornView } from '../renderer.ts';
 import type { BuildWorn, BuiltWorn, CreateMaterial } from './builtWorn.ts';
 import { buildPainted } from './builtWorn.ts';
+import { discardObject } from './discardObject.ts';
 import { getGarments } from './garments/allGarments.ts';
 import type { HeadParts } from './hatModels.ts';
 import { hatModels, hideUnderHat } from './hatModels.ts';
@@ -116,12 +117,7 @@ export function dressActor(
     worn: readonly WornView[],
     createMaterial: CreateMaterial,
 ): void {
-    for (const { object } of model.worn) {
-        object.removeFromParent();
-        object.traverse((child) => {
-            if (child instanceof THREE.Mesh) (child.geometry as THREE.BufferGeometry).dispose();
-        });
-    }
+    for (const { object } of model.worn) discardObject(object);
     const held: HeldWeapons = {};
     model.worn = worn.flatMap((wornModel) => {
         const { name, slot } = wornModel;

@@ -2,7 +2,8 @@
 // moveSheetPage.mjs and moveStagePage.mjs.
 import * as THREE from 'three/webgpu';
 import { vec3 } from 'three/tsl';
-import { createActorModel, disposeActorModel } from '/src/client/render/three/actorModels.ts';
+import { createActorModel } from '/src/client/render/three/actorModels.ts';
+import { discardObject } from '/src/client/render/three/discardObject.ts';
 import { dressActor } from '/src/client/render/three/wornModels.ts';
 import { createShownPose } from '/src/client/shownPose.ts';
 
@@ -86,8 +87,7 @@ export function createMovingBody(scene, body, weapon, offWeapon) {
     return {
         model,
         dispose() {
-            model.body.removeFromParent();
-            disposeActorModel(model);
+            discardObject(model.body);
         },
     };
 }

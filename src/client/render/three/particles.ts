@@ -25,7 +25,14 @@ import {
     vec4,
 } from 'three/tsl';
 import type { Four } from './instances.ts';
-import { createGlowingMaterial, createInstances, createSheerMaterial, four } from './instances.ts';
+import {
+    createFour,
+    createGlowingMaterial,
+    createInstances,
+    createSheerMaterial,
+    four,
+    setFour,
+} from './instances.ts';
 import { ramp } from './colorRamp.ts';
 
 /**
@@ -375,6 +382,7 @@ function createPool(instances: ReturnType<typeof createInstances>) {
     const { capacity, mesh } = instances;
     let next = 0;
     let added = 0;
+    const written = createFour();
     // Draw everything. Those not in use are skipped in the shader.
     instances.show(capacity);
 
@@ -383,12 +391,13 @@ function createPool(instances: ReturnType<typeof createInstances>) {
         emit(particle: Particle, now: number): void {
             const { position, velocity, life, size, color } = particle;
             const { drag = 0, gravity = 0, stretch = 0, swirl = 0, delay = 0 } = particle;
-            instances.write(next, [
-                [...position, now + delay],
-                [...velocity, life],
-                [color[0], color[1], color[2], size],
-                [drag, gravity, stretch, swirl],
-            ]);
+            // In the order of `names` above.
+            const [x, y, z] = position;
+            instances.writeGroup(0, next, setFour(written, x, y, z, now + delay));
+            const [vx, vy, vz] = velocity;
+            instances.writeGroup(1, next, setFour(written, vx, vy, vz, life));
+            instances.writeGroup(2, next, setFour(written, color[0], color[1], color[2], size));
+            instances.writeGroup(3, next, setFour(written, drag, gravity, stretch, swirl));
             next = (next + 1) % capacity;
             added++;
         },

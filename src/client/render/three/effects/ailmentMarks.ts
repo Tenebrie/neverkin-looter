@@ -1,6 +1,6 @@
 import type { Effect } from '../effects.ts';
 import { createIceBlocks } from '../iceBlocks.ts';
-import { rgb } from '../instances.ts';
+import { createFour, rgb, setFour } from '../instances.ts';
 import { createFlameTongues } from '../looks/fireLook.ts';
 import { followPresence } from '../markPresence.ts';
 import type { Stage } from '../stage.ts';
@@ -141,6 +141,7 @@ export function createFlames(stage: Stage): Effect {
             TONGUES.many / ((TONGUE_SECONDS.low + TONGUE_SECONDS.high) / 2),
         );
         const behind = { ...begins };
+        const [foot, tip, state] = [createFour(), createFour(), createFour()];
         let tongues: Tongue[] = [];
         const light = (radius: number, height: number, isBegun: boolean): Tongue => {
             const life = between(TONGUE_SECONDS.low, TONGUE_SECONDS.high);
@@ -189,14 +190,15 @@ export function createFlames(stage: Stage): Effect {
                 const [rx, rz] = [x + Math.cos(angle) * out, y + Math.sin(angle) * out];
                 const reach = tall * size * (0.35 + 0.65 * Math.min(1, aged * 2));
                 flames.add(
-                    [rx, root, rz, own],
-                    [
+                    setFour(foot, rx, root, rz, own),
+                    setFour(
+                        tip,
                         rx + (behind.x - x) * 1.4 - Math.cos(angle) * out * 0.35,
                         root + reach,
                         rz + (behind.y - y) * 1.4 - Math.sin(angle) * out * 0.35,
                         (0.12 + radius * 0.17) * size * full,
-                    ],
-                    [now * PACE + seed, 0.85 * full, 0.45, 0],
+                    ),
+                    setFour(state, now * PACE + seed, 0.85 * full, 0.45, 0),
                     ...[hot, main],
                 );
             }

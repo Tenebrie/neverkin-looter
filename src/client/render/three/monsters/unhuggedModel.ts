@@ -87,20 +87,35 @@ const POUND: ArmPose = {
     palm: [0, -1, 0],
     length: 3,
 };
-const mix = (one: ArmPose, other: ArmPose, part: number): ArmPose => {
-    const blend = (a: Three, b: Three): Three => [
-        a[0] + (b[0] - a[0]) * part,
-        a[1] + (b[1] - a[1]) * part,
-        a[2] + (b[2] - a[2]) * part,
-    ];
-    return {
-        hand: blend(one.hand, other.hand),
-        pole: blend(one.pole, other.pole),
-        point: blend(one.point, other.point),
-        palm: blend(one.palm, other.palm),
-        length: one.length + (other.length - one.length) * part,
-    };
+
+type Changing<Pose> = {
+    -readonly [Name in keyof Pose]: Pose[Name] extends Three
+        ? [number, number, number]
+        : Pose[Name];
 };
+
+const copyPose = ({ hand, pole, point, palm, length }: ArmPose): Changing<ArmPose> => ({
+    hand: [...hand],
+    pole: [...pole],
+    point: [...point],
+    palm: [...palm],
+    length,
+});
+
+function setBlend(out: [number, number, number], a: Three, b: Three, part: number): void {
+    out[0] = a[0] + (b[0] - a[0]) * part;
+    out[1] = a[1] + (b[1] - a[1]) * part;
+    out[2] = a[2] + (b[2] - a[2]) * part;
+}
+
+/** Makes `out` what is between the two, of which it may be one. In every frame, so nothing is made anew. */
+function setMix(out: Changing<ArmPose>, one: ArmPose, other: ArmPose, part: number): void {
+    setBlend(out.hand, one.hand, other.hand, part);
+    setBlend(out.pole, one.pole, other.pole, part);
+    setBlend(out.point, one.point, other.point, part);
+    setBlend(out.palm, one.palm, other.palm, part);
+    out.length = one.length + (other.length - one.length) * part;
+}
 
 /** What the rest of it does, each from 0 to 1 unless it says otherwise. */
 interface Mood {
@@ -116,38 +131,41 @@ interface Mood {
     shake: number;
 }
 const CALM: Mood = { lean: 0, chin: 0, hope: 0, wail: 0, squash: 0, shake: 0 };
+const MOODS = Object.keys(CALM) as (keyof Mood)[];
 
 /** How often the ground bursts after its sobs, see `eruption.ts`: it beats the ground each time. */
 const SOBS = 3;
 
-/** What it does in the middle of a skill. */
-function act(pose: ActorView['pose'], resting: ArmPose): { arm: ArmPose; mood: Mood } | undefined {
+/** What it does in the middle of a skill, if it is. Then `arm`, which rests so far, and `mood` become that. */
+function act(pose: ActorView['pose'], arm: Changing<ArmPose>, mood: Mood): boolean {
     if (pose?.name === 'embrace') {
         const { progress } = pose;
         if (progress < 0) {
             const open = ramp(progress, -1, -0.6);
             const shut = ramp(progress, -0.1, 0.02);
-            const arm = mix(mix(resting, OPEN, open), SWEEP, shut);
-            const hope = open;
-            const mood = { lean: open * (1 - 2 * shut), chin: open * (1 - shut), hope, wail: 0 };
-            return { arm, mood: { ...mood, squash: -0.6 * open, shake: 0.35 * open } };
+            setMix(arm, arm, OPEN, open);
+            setMix(arm, arm, SWEEP, shut);
+            mood.lean = open * (1 - 2 * shut);
+            mood.chin = open * (1 - shut);
+            mood.hope = open;
+            mood.wail = 0;
+            mood.squash = -0.6 * open;
+            mood.shake = 0.35 * open;
+            return true;
         }
         // Around whoever is there. Then it looks, and there is nobody.
         const shut = ramp(progress, 0, 0.09);
         const sad = ramp(progress, 0.3, 0.6);
         const lower = ramp(progress, 0.55, 1);
-        const lean = -shut * (1 - lower);
-        return {
-            arm: mix(mix(SWEEP, SHUT, shut), HOLD, lower),
-            mood: {
-                lean,
-                chin: -0.8 * shut * (1 - lower * 0.5),
-                hope: 1 - sad,
-                wail: 0,
-                squash: shut * (1 - sad),
-                shake: 0,
-            },
-        };
+        setMix(arm, SWEEP, SHUT, shut);
+        setMix(arm, arm, HOLD, lower);
+        mood.lean = -shut * (1 - lower);
+        mood.chin = -0.8 * shut * (1 - lower * 0.5);
+        mood.hope = 1 - sad;
+        mood.wail = 0;
+        mood.squash = shut * (1 - sad);
+        mood.shake = 0;
+        return true;
     }
     if (pose?.name === 'erupt') {
         const { progress } = pose;
@@ -155,29 +173,30 @@ function act(pose: ActorView['pose'], resting: ArmPose): { arm: ArmPose; mood: M
             // Its hands before its eyes, and a deep breath.
             const hide = ramp(progress, -1, -0.6);
             const breath = ramp(progress, -0.5, 0);
-            const mood = { lean: -0.7 * hide + breath, chin: -0.6 * hide, hope: 0, wail: 0 };
-            return {
-                arm: mix(resting, COVER, hide),
-                mood: { ...mood, squash: 0.5 * hide - breath, shake: hide },
-            };
+            setMix(arm, arm, COVER, hide);
+            mood.lean = -0.7 * hide + breath;
+            mood.chin = -0.6 * hide;
+            mood.hope = 0;
+            mood.wail = 0;
+            mood.squash = 0.5 * hide - breath;
+            mood.shake = hide;
+            return true;
         }
         const beat = (progress * SOBS) % 1;
         const up = ramp(beat, 0.08, 0.45) * (1 - ramp(beat, 0.8, 0.97));
         const first = ramp(progress, 0, 0.06);
         const ended = progress >= 0.99;
-        return {
-            arm: mix(COVER, mix(POUND, RAISED, ended ? 0 : up), first),
-            mood: {
-                lean: ended ? -0.8 : up * 1.5 - 0.8,
-                chin: first,
-                hope: 0,
-                wail: first * (0.7 + 0.3 * up),
-                squash: (1 - up) * 0.8 - 0.3,
-                shake: 0.7,
-            },
-        };
+        setMix(arm, POUND, RAISED, ended ? 0 : up);
+        setMix(arm, COVER, arm, first);
+        mood.lean = ended ? -0.8 : up * 1.5 - 0.8;
+        mood.chin = first;
+        mood.hope = 0;
+        mood.wail = first * (0.7 + 0.3 * up);
+        mood.squash = (1 - up) * 0.8 - 0.3;
+        mood.shake = 0.7;
+        return true;
     }
-    return undefined;
+    return false;
 }
 
 const vector = ([x, y, z]: Three, side: number, out: THREE.Vector3) => out.set(x, y, z * side);
@@ -211,8 +230,16 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
         // Straight along x for now, as its shape is.
         bones: Array.from({ length: FRAME.armJoints }, (_, index) => joint([index * part, 0, 0])),
         hand: joint([FRAME.arm, 0, 0]),
-        /** Where it is now, on its way to where it should be. */
-        now: HOLD,
+        /** Around itself, one arm a little above the other. */
+        holding: {
+            ...HOLD,
+            hand: [HOLD.hand[0], HOLD.hand[1] + side * 0.2, HOLD.hand[2]] as const,
+        },
+        /** Where it is as it walks. */
+        away: copyPose(side > 0 ? REACH : DRAG),
+        /** Where it should be, and where it is now, on its way there. */
+        wanted: copyPose(HOLD),
+        now: copyPose(HOLD),
     }));
     const drops = Array.from({ length: 12 }, () => joint());
 
@@ -267,7 +294,8 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
     ];
     const source = new THREE.Vector3();
     const toFigure = new THREE.Matrix4();
-    let mood = CALM;
+    const mood = { ...CALM };
+    const wantedMood = { ...CALM };
     let last: { x: number; z: number } | undefined;
     let stride = 0;
     let walking = 0;
@@ -292,34 +320,21 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
             const thump = heart % 1;
             beat.value = 0.35 + Math.exp(-thump * 7) + 0.7 * Math.exp(-(((thump + 0.78) % 1) * 7));
 
-            const rests = arms.map(({ side }): ArmPose => {
-                const holding: ArmPose = {
-                    ...HOLD,
-                    hand: [HOLD.hand[0], HOLD.hand[1] + side * 0.2, HOLD.hand[2]],
-                };
+            let isActing = false;
+            for (const { side, holding, away, wanted } of arms) {
                 const isReaching = side > 0;
                 const swing = Math.sin(stride + (isReaching ? 0 : 1)) * 0.3;
-                const away = isReaching ? REACH : DRAG;
-                const [ax, ay, az] = away.hand;
+                const { hand: far } = isReaching ? REACH : DRAG;
                 const grasp = isReaching ? Math.sin(time * 3.1) * 0.15 : 0;
-                return mix(
-                    holding,
-                    { ...away, hand: [ax + swing, ay + grasp, az + swing * 0.3] },
-                    walking,
-                );
-            });
-            const acts = rests.map((rest) => act(pose, rest));
-            const soon = 1 - Math.exp(-step * (acts[0] ? 32 : 6));
-            const wanted = acts[0]?.mood ?? CALM;
-            const near = (from: number, to: number) => from + (to - from) * soon;
-            mood = {
-                lean: near(mood.lean, wanted.lean),
-                chin: near(mood.chin, wanted.chin),
-                hope: near(mood.hope, wanted.hope),
-                wail: near(mood.wail, wanted.wail),
-                squash: near(mood.squash, wanted.squash),
-                shake: near(mood.shake, wanted.shake),
-            };
+                away.hand[0] = far[0] + swing;
+                away.hand[1] = far[1] + grasp;
+                away.hand[2] = far[2] + swing * 0.3;
+                setMix(wanted, holding, away, walking);
+                isActing = act(pose, wanted, wantedMood);
+            }
+            const soon = 1 - Math.exp(-step * (isActing ? 32 : 6));
+            const towards = isActing ? wantedMood : CALM;
+            for (const name of MOODS) mood[name] += (towards[name] - mood[name]) * soon;
             const { lean, chin, hope, wail, squash, shake } = mood;
             const shiver =
                 Math.sin(clock * 47) * 0.02 * shake + Math.sin(clock * 40) * flash * 0.05;
@@ -375,10 +390,9 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
             // Its arms start at its shoulders, wherever those are now.
             figure.updateWorldMatrix(true, true);
             toFigure.copy(figure.matrixWorld).invert().multiply(chest.matrixWorld);
-            arms.forEach((arm, index) => {
-                const { side, bones } = arm;
-                arm.now = mix(arm.now, acts[index]?.arm ?? rests[index] ?? HOLD, soon);
-                const { now } = arm;
+            arms.forEach((arm) => {
+                const { side, bones, now } = arm;
+                setMix(now, now, arm.wanted, soon);
                 vector(FRAME.shoulder, side, shoulder).y -= FRAME.waist;
                 shoulder.applyMatrix4(toFigure);
                 vector(now.hand, side, hand);

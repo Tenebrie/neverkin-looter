@@ -92,7 +92,6 @@ export function breakShape(whole: THREE.BufferGeometry): BrokenShape {
     const source = whole.clone();
     source.setIndex(corners);
     const shape = source.toNonIndexed();
-    source.dispose();
     const [position, normal, color, glow] = ['position', 'normal', 'color', 'glow'].map(
         (name) => shape.getAttribute(name) as THREE.BufferAttribute | undefined,
     );

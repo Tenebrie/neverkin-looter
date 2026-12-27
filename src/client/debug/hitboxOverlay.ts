@@ -54,11 +54,11 @@ export function createHitboxOverlay(host: HTMLElement, isOn: boolean) {
         get isOn() {
             return isOn;
         },
-        /** Cheap to call every frame. */
-        show(areas: readonly { area: PickArea; isPicked: boolean }[]): void {
+        /** Cheap to call every frame, as the areas are only listed while it is on. */
+        show(listAreas: () => readonly { area: PickArea; isPicked: boolean }[]): void {
             const pen = overlay.begin(isOn);
             if (!pen) return;
-            for (const { area, isPicked } of areas) draw(pen, area, isPicked);
+            for (const { area, isPicked } of listAreas()) draw(pen, area, isPicked);
         },
     };
 }

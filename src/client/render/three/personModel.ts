@@ -3,6 +3,7 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { Cloth } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { discardShape } from './discardObject.ts';
 import { layOverThighs } from './seatedCloth.ts';
 import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
@@ -156,7 +157,7 @@ export function createPerson(
                 [mesh, parts[part]],
                 [shining, shine[part]],
             ] as const) {
-                if (one.geometry !== EMPTY) one.geometry.dispose();
+                if (one.geometry !== EMPTY) discardShape(one.geometry);
                 // Both arms are alike, the left leg mirrors the right one, and each lets go of its own.
                 const own = shape?.clone();
                 one.geometry = (isMirrored && own ? mirrorShape(own) : own) ?? EMPTY;

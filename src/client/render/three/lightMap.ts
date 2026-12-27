@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { normalWorld, positionWorld, texture, uniform, vec3, vec4 } from 'three/tsl';
 import { tunable } from '../../tuning.ts';
 import type { PlacedLight } from './lightPool.ts';
+import { discardTexture } from './discardObject.ts';
 
 /** Texels per unit. Filtering smooths what is in between. */
 const DETAIL = 2;
@@ -34,7 +35,7 @@ export interface LitArea {
     /** Where most of the light comes from. Shorter if it comes from several sides. */
     directions: THREE.DataTexture;
     bounds: THREE.Vector4;
-    dispose(): void;
+    discard(): void;
     /** Lights outside the area are ignored. New ones are cheap, while removed ones start it over. */
     light(lights: readonly Light[]): void;
 }
@@ -149,9 +150,9 @@ export function createLitArea(area: Area): LitArea {
             map.needsUpdate = true;
             directions.needsUpdate = true;
         },
-        dispose() {
-            map.dispose();
-            directions.dispose();
+        discard() {
+            discardTexture(map);
+            discardTexture(directions);
         },
     };
 }

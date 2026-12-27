@@ -4,7 +4,7 @@ import type { Theme } from '../renderer.ts';
 import { createBillboard } from './billboard.ts';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
-import { createGlowingMaterial, createLayer, four, rgb } from './instances.ts';
+import { createFour, createGlowingMaterial, createLayer, four, rgb, setFour } from './instances.ts';
 import type { Stage } from './stage.ts';
 import { between, createStream } from './stage.ts';
 import type { TrailSpot } from './trailRibbons.ts';
@@ -34,6 +34,7 @@ export function createStarTrails(stage: Stage) {
     const layHaze = createHaze(stage);
     const layThreads = ENDS.map((end) => createThreads(stage, end));
     const glints = stage.layer(createGlints(stage.scene));
+    const [place, state] = [createFour(), createFour()];
 
     /**
      * Begins one. Call what it returns in every frame until all of it is gone, with where it is for as long as
@@ -48,13 +49,13 @@ export function createStarTrails(stage: Stage) {
         const next = createStream(STARS);
         let stars: Star[] = [];
         let last: Spot | undefined;
-        let place = 0;
+        let flown = 0;
 
         return (at: Spot | undefined, seconds: number): void => {
             const from = last ?? at;
-            if (at && from) place += Math.hypot(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
+            if (at && from) flown += Math.hypot(at[0] - from[0], at[1] - from[1], at[2] - from[2]);
             last = at;
-            for (const draw of layers) draw(at && { at, place });
+            for (const draw of layers) draw(at && { at, place: flown });
 
             if (at && from)
                 for (let i = next(seconds); i > 0; i--) {
@@ -88,8 +89,8 @@ export function createStarTrails(stage: Stage) {
                 if (aged <= 0) continue;
                 const light = Math.sin(aged * Math.PI) ** 2;
                 glints.add(
-                    [x, y + aged * 0.12, z, size * (0.6 + 0.4 * light)],
-                    [turn, light, 0, 0],
+                    setFour(place, x, y + aged * 0.12, z, size * (0.6 + 0.4 * light)),
+                    setFour(state, turn, light, 0, 0),
                     color,
                 );
             }

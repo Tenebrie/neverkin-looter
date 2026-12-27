@@ -4,7 +4,7 @@ title: 'Limits on what a player can do to the host'
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:50:00Z'
-updated_date: '2026-12-27T22:50:00Z'
+updated_date: '2026-12-28T01:36:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -19,7 +19,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Found by the audit of 2026-12-27. A proposal of the lead developer, to discuss with the user.
+Found by the audit of 2026-12-27. The user agreed on 2026-12-28 that the lead developer works on it.
 
 Only our own pages can connect since 2026-12-27. With `--host`, everyone in the same network can still open one:
 

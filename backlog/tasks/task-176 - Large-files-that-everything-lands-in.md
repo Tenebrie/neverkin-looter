@@ -4,7 +4,7 @@ title: 'Large files that everything lands in'
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:50:00Z'
-updated_date: '2026-12-27T22:50:00Z'
+updated_date: '2026-12-28T01:36:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -19,7 +19,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Found by the audit of 2026-12-27. A proposal of the lead developer, to discuss with the user.
+Found by the audit of 2026-12-27. The user agreed on 2026-12-28 that the lead developer works on it.
 
 - **`main.ts`** (1,422 lines) is about five modules that share 40 variables. What is open is listed by hand in seven places, and the lists differ. First cut:
   `openPanels.ts`, one table of what each panel blocks, and `playedWorld.ts`, everything that belongs to one connection. Reconnecting forgets to reset

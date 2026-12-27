@@ -1,10 +1,10 @@
 ---
 id: TASK-144
 title: 'One kit for the workshops'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-26T20:39:00Z'
-updated_date: '2026-12-27T02:31:00Z'
+updated_date: '2026-12-28T01:36:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58144
 workflow_history:
   - at: '2026-12-26T20:39:00Z'
     status: In Progress
+  - at: '2026-12-28T01:36:00Z'
+    status: Done
 ---
 
 ## Description

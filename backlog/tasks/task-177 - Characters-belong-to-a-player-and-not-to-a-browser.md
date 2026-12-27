@@ -4,7 +4,7 @@ title: 'Characters belong to a player and not to a browser'
 status: To Do
 assignee: []
 created_date: '2026-12-27T22:50:00Z'
-updated_date: '2026-12-27T22:50:00Z'
+updated_date: '2026-12-28T01:36:00Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -19,7 +19,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Found by the audit of 2026-12-27. A proposal of the lead developer, to discuss with the user.
+Found by the audit of 2026-12-27. The user agreed on 2026-12-28 that the lead developer works on it.
 
 A browser makes itself a random key, and whoever has it has the characters. Clearing the data of the page, another browser or an Electron client looks like
 having lost everything, although all of it is still in the save. Needed before Electron (TASK-174).

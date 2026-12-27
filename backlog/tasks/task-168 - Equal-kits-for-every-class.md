@@ -30,7 +30,7 @@ described in `docs/progression.md` there. A test holds the kits equal.
 - **Kit:** 2 basic, 2 secondary, 2 offense, 2 support, 1 movement and 1 utility.
 - **Warden,** once Sentinel: Stampede is movement and works on Space, Natural Nuisance opens at 3, Guardian's Fury at 4.
 - **Hexdealer:** The World is support. You Fool! is in the code and hidden, until every class gets a second utility.
-- **Colours** go by class, two for each.
+- **Colours** go by class, two for each, and every skill has a slight shade of its own.
 - **Saves** become format 8, which `dev` can't read until the branch is merged. The game keeps a copy from before.
 
 To watch in the playtest:

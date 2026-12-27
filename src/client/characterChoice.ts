@@ -56,12 +56,11 @@ export const listClassSkills = (content: Content, kind: string): Option[] =>
         return { value, name, description: '', ...(icon !== undefined && { icon }) };
     });
 
-/** The bodies that a class can have, its usual one first. */
+/** The bodies that a class can have, in the same order for every class. */
 export const listBodies = (content: Content, kind: string): Option[] =>
-    (content.classes?.[kind]?.bodies ?? []).map((value) => {
-        const { name = value, description = '' } = content.bodies?.[value] ?? {};
-        return { value, name, description };
-    });
+    Object.entries(content.bodies ?? {})
+        .filter(([value]) => content.classes?.[kind]?.bodies.includes(value))
+        .map(([value, { name = value, description = '' }]) => ({ value, name, description }));
 
 const GENDER_NAMES: Readonly<Record<Gender, string>> = {
     female: 'Female',

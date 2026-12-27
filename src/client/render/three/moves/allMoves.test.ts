@@ -71,18 +71,27 @@ it('strikes with one front hoof and then the other, on four legs only', () => {
     expect(getClip('whirl', 'fist', 4)).toEqual(getClip('whirl', 'fist'));
 });
 
-it.each([2, 4] as const)(
-    'a leap on %s legs leaves the ground at once, and flies as if thrown',
-    (legs) => {
-        const rise = getClip('leap', 'fist', legs)?.tracks.rise;
-        if (!rise) throw new Error('Never leaves the ground');
-        const read = (at: number) => sampleTrack(rise, at, { windup: 0.2, recovery: 0.42 });
-        // Without a wind-up in the game, there is little time to push off.
-        expect(read(0.08)).toBeCloseTo(0);
-        expect(read(0.2)).toBeGreaterThan(0.4);
-        // As high on the way down as on the way up.
-        for (const from of [0.05, 0.15, 0.25])
-            expect(read(0.45 - from)).toBeCloseTo(read(0.45 + from), 1);
-        expect(read(0.82)).toBeCloseTo(0);
-    },
-);
+it('a leap on two legs leaves the ground at once, and flies as if thrown', () => {
+    const rise = getClip('leap', 'fist', 2)?.tracks.rise;
+    if (!rise) throw new Error('Never leaves the ground');
+    const read = (at: number) => sampleTrack(rise, at, { windup: 0.2, recovery: 0.42 });
+    // Without a wind-up in the game, there is little time to push off.
+    expect(read(0.08)).toBeCloseTo(0);
+    expect(read(0.2)).toBeGreaterThan(0.4);
+    // As high on the way down as on the way up.
+    for (const from of [0.05, 0.15, 0.25])
+        expect(read(0.45 - from)).toBeCloseTo(read(0.45 + from), 1);
+    expect(read(0.82)).toBeCloseTo(0);
+});
+
+it('a leap on four legs begins and ends in bent legs, with one arc in between', () => {
+    const rise = getClip('leap', 'fist', 4)?.tracks.rise;
+    if (!rise) throw new Error('Never leaves the ground');
+    const read = (at: number) => sampleTrack(rise, at, { windup: 0, recovery: 0.42 });
+    expect(read(0)).toBeCloseTo(0);
+    expect(read(0.14)).toBeLessThan(-0.05);
+    expect(read(0.93)).toBeLessThan(-0.05);
+    for (const from of [0.1, 0.2, 0.3])
+        expect(read(0.535 - from)).toBeCloseTo(read(0.535 + from), 1);
+    expect(read(0.535)).toBeGreaterThan(0.8);
+});

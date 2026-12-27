@@ -101,6 +101,14 @@ const FOOTWORK = { ahead: 0.12, back: 0.1, wide: 1.35, lead: 0.16 };
 /** Where a Hexdealer's left hand is, under their cards, as seen from the waist. */
 const PALM = { x: 0.34, y: 0.28, z: -0.27 };
 
+/** What she tips around in the air, ahead of the middle of `body`, and from how high up. */
+const MIDDLE = -0.1;
+const LEVEL_AT = 0.2;
+/** Further than this from where she stands, as she gathers herself or flies, in metres, her stride no longer bounces her. */
+const LEAPS_AT = 0.07;
+/** How soon it stops to and begins again, per second. */
+const CALMS = 18;
+
 /** Standing still for longer than this is a stop, in seconds. */
 const PAUSE = 0.03;
 /** How quickly her hooves go from the order of a walk to that of a run, per second. */
@@ -130,7 +138,9 @@ export const createDryadOf =
         figure.scale.setScalar(SIZE);
         /** Lifts her front legs off the ground, while she stands on the others, or the other way around. */
         const rearUp = (angle: number, rise: number) => {
-            const hooves = angle > 0 ? HOOVES.hind : HOOVES.front;
+            // Around the hooves that are on the ground, or around her middle in the air.
+            const isUp = ramp(rise, 0, LEVEL_AT);
+            const hooves = (angle > 0 ? HOOVES.hind : HOOVES.front) * (1 - isUp) + MIDDLE * isUp;
             figure.rotation.z = angle;
             figure.position.set(hooves * (1 - Math.cos(angle)), rise - hooves * Math.sin(angle), 0);
         };
@@ -460,6 +470,8 @@ export const createDryadOf =
             hairAside: createSpring(1.7, 0.25, 0.6),
             /** Out of breath after running, slowly calming down. */
             winded: 0,
+            /** How much her stride moves the rest of her, from 0 in the air to 1. */
+            bounces: 1,
             breath: 0,
         };
         return {
@@ -498,8 +510,6 @@ export const createDryadOf =
                 still = isWalking ? 0 : still + step;
                 const run = getRun(pace);
                 if (isWalking) order += (run - order) * (1 - Math.exp(-step * REORDER));
-                const motionOfBody = moveBody(stride, pace, run);
-                bendTo(motionOfBody.bend * (cloths.length > 0 ? BEND_UNDER_CLOTH : 1));
                 // How the deer speeds up, slows down and turns, as she feels it: forward and to her right.
                 const settle = 1 - Math.exp(-step * 14);
                 const previous = motion.velocity.clone();
@@ -529,6 +539,13 @@ export const createDryadOf =
                     idleLeft.copy(cards.palm);
                 }
                 hands.update(pose, step, idleRight, idleLeft, -facing);
+                // Nothing bounces her while she is in the air, however fast she goes.
+                const isLeaping = Math.abs(stance.rise) > LEAPS_AT;
+                motion.bounces +=
+                    (Number(!isLeaping) - motion.bounces) * (1 - Math.exp(-step * CALMS));
+                const onGround = motion.bounces;
+                const motionOfBody = moveBody(stride, pace, run);
+                bendTo(motionOfBody.bend * onGround * (cloths.length > 0 ? BEND_UNDER_CLOTH : 1));
                 const rear = getRearing(stance);
                 const spun = stance.spin * Math.PI * 2;
                 turned.rotation.y = turning.left + spun;
@@ -545,10 +562,12 @@ export const createDryadOf =
                 deer.rotation.x = aside * 0.1;
                 // Down in front, around her hips, which stay where they are.
                 const kneeling = getKneeling(stance);
-                deer.rotation.z = motionOfBody.tip * ahead - kneeling;
+                deer.rotation.z = motionOfBody.tip * ahead * onGround - kneeling;
                 deer.position.set(
                     0.2 - 0.78 * (1 - Math.cos(kneeling)) - HIP * Math.sin(kneeling),
-                    motionOfBody.rise + HIP * (1 - Math.cos(kneeling)) - 0.78 * Math.sin(kneeling),
+                    motionOfBody.rise * onGround +
+                        HIP * (1 - Math.cos(kneeling)) -
+                        0.78 * Math.sin(kneeling),
                     0,
                 );
                 deer.position.x += stance.shift * 0.5 * (1 - pace);

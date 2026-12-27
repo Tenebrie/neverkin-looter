@@ -64,33 +64,45 @@ const FLIGHT: readonly Moment[] = [
 ];
 
 /**
+ * The same on four legs, which are long enough to push for a while and to catch her softly: down as she gathers
+ * herself, up and over in one arc, and down into her legs again. She is where she stands at 0.
+ */
+const BOUND = { from: 0.14, to: 0.93, deep: 0.1, high: 0.92, parts: 10 };
+const FLIGHT_ON_FOUR: readonly Moment[] = [
+    { at: 0, rise: 0 },
+    ...Array.from({ length: BOUND.parts + 1 }, (_, index) => {
+        const part = index / BOUND.parts;
+        return {
+            at: BOUND.from + (BOUND.to - BOUND.from) * part,
+            rise: (BOUND.high + BOUND.deep) * Math.sin(part * Math.PI) ** 2 - BOUND.deep,
+        };
+    }),
+    { at: 1, rise: -BOUND.deep * 0.8 },
+];
+
+/**
  * Down with both arms behind them, and off with everything they have: the arms swing ahead, one knee comes
  * up and the other leg stays behind, stretched from the push. They land on the leg ahead, and sink into it.
  */
 export const leap: FreeMove = {
     onFourLegs: [
-        ...FLIGHT,
-        // Down on her haunches, up with the front, over, and down on the front hooves first.
-        {
-            at: -0.35,
-            hand: [-0.06, 0.12, 0.34],
-            other: [-0.06, 0.12, -0.34],
-            sink: 0.2,
-            lean: 0.24,
-        },
-        { at: 0, hand: [-0.1, 0.14, 0.36], other: [-0.1, 0.14, -0.36], sink: 0.24, lean: 0.28 },
-        { at: 0.16, hand: [0.3, 0.42, 0.34], other: [0.34, 0.46, -0.34], sink: 0, lean: 0.2 },
-        { at: 0.45, hand: [0.16, 0.44, 0.42], other: [0.2, 0.46, -0.42], sink: 0, lean: 0.12 },
-        { at: 0.74, hand: [0.06, 0.4, 0.44], other: [0.08, 0.4, -0.44], sink: 0, lean: -0.04 },
-        { at: 0.88, hand: [0.12, 0.16, 0.36], other: [0.12, 0.16, -0.36], sink: 0.22, lean: 0.2 },
+        ...FLIGHT_ON_FOUR,
+        // Her arms come back as she gathers herself, and are carried up, out and down again by the rest of her.
+        { at: 0, hand: [0.06, 0.16, 0.36], other: [0.06, 0.16, -0.36], lean: 0.1 },
+        { at: 0.16, hand: [0, 0.14, 0.38], other: [0, 0.14, -0.38], lean: 0.24 },
+        { at: 0.38, hand: [0.26, 0.4, 0.38], other: [0.3, 0.42, -0.38], lean: 0.2 },
+        { at: 0.62, hand: [0.18, 0.46, 0.44], other: [0.2, 0.48, -0.44], lean: 0.06 },
+        { at: 0.84, hand: [0.08, 0.34, 0.44], other: [0.1, 0.34, -0.44], lean: 0 },
+        { at: 1, hand: [0.12, 0.2, 0.38], other: [0.12, 0.2, -0.38], lean: 0.12 },
         ...[
-            { at: -0.35, rear: 0, legs: 1, raise: 0, knee: 0, flare: 0 },
-            { at: 0, rear: 0.1 },
-            { at: 0.13, rear: 0.42, flare: 0.1 },
-            { at: 0.42, rear: 0, raise: -0.5, knee: 0.5, flare: 0.4 },
-            { at: 0.66, rear: -0.24, raise: -0.9, knee: 0.35, flare: 0.5 },
-            { at: 0.84, rear: -0.1, raise: -0.3, knee: 0.8, flare: 0.3 },
-            { at: 0.95, rear: 0, legs: 0.8 },
+            { at: 0, rear: 0, legs: 1, raise: 0, knee: 0, flare: 0 },
+            { at: 0.12, rear: -0.03 },
+            { at: 0.34, rear: 0.3, raise: -0.35, knee: 0.1, flare: 0.1 },
+            { at: 0.56, rear: 0.02, raise: -0.6, knee: 0.55, flare: 0.35 },
+            { at: 0.76, rear: -0.2, raise: -0.6, knee: 0.7, flare: 0.45 },
+            { at: 0.9, rear: -0.05, raise: -0.15, knee: 0.4, flare: 0.3 },
+            { at: 0.96, rear: 0 },
+            { at: 1, rear: 0, raise: 0, knee: 0, legs: 0.8 },
         ],
     ],
     moments: [

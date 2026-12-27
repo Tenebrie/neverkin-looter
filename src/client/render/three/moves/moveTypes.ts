@@ -54,7 +54,7 @@ export interface Carriage {
     shift: number;
     /** How far apart the feet are, with the one on the side of the weapon ahead, or behind if negative. */
     step: number;
-    /** How far they are off the ground, feet and all. */
+    /** How far they are off the ground, feet and all. Below 0, four legs bend for it. */
     rise: number;
     /** How often they turn around themselves to the left. It ends on a whole number. */
     spin: number;

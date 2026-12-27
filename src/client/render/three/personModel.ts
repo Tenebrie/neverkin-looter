@@ -28,6 +28,8 @@ const ANKLE = JOINTS.hip - JOINTS.leg * 2;
 const STANDING = JOINTS.hip - 0.004;
 /** The furthest that an ankle bends either way, in radians. */
 const ANKLE_BEND = 0.9;
+/** How soon the hips are as high as the feet allow, per second. A move is in a hurry. */
+const HIPS = { standing: 14, withMove: 90 };
 const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
 /** How much of a turn of the chest is in the waist. The rest is in the middle of the back. */
 const SPINE = { waist: 0.4 };
@@ -273,6 +275,8 @@ export function createPerson(
         );
     };
 
+    /** How high the feet allow the hips to be, followed twice so that they neither jump nor jerk. */
+    let [softened, eased] = [STANDING, STANDING];
     /** Where each leg goes, as of the last frame. */
     const places = legs.map((leg) => ({ leg, x: 0, z: 0, lift: 0, raise: 0, knee: 0, up: 0 }));
     /**
@@ -318,7 +322,12 @@ export function createPerson(
             const high = Math.sqrt(reach * reach - away * away) + ANKLE + place.lift;
             most = Math.min(most, high + (STANDING - high) * place.up);
         }
-        const whenStanding = most - stance.sink;
+        // Feet that step let go of them and catch them again all at once, and hips are too heavy for that.
+        const isMoving = weapons.mover.playing !== undefined || !isPlanted;
+        const settling = 1 - Math.exp(-step * (isMoving ? HIPS.withMove : HIPS.standing));
+        softened += (most - softened) * settling;
+        eased += (softened - eased) * settling;
+        const whenStanding = eased - stance.sink;
         const height = whenStanding + (whenRunning - stance.sink * 0.3 - whenStanding) * free;
 
         for (const [index, { leg, x, z, lift, raise, knee, up }] of places.entries()) {

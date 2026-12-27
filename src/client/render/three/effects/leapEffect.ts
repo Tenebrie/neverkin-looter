@@ -7,7 +7,7 @@ const DUST = 0x9c8a70;
 /** Between two handfuls of leaves, in world units. */
 const SPACING = 0.45;
 /** The part of the leap after which she is back on the ground. */
-const LANDED = 0.82;
+const LANDED = 0.86;
 
 /** Fresh ones and some that have been lying for a while. */
 const LEAVES = [0x6cc24a, 0x8fd14f, 0x4f9e3c, 0xd9b23c, 0xc97b2e] as const;

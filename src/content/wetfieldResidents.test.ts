@@ -50,6 +50,14 @@ describe('who lives in Wetfield', () => {
         }
     });
 
+    it('is not fuller in the first rifts than later, nor than the harbour by much', () => {
+        const count = (level: number, asked?: string) =>
+            seeds.reduce((sum, seed) => sum + open(seed, level, asked).monsters.length, 0);
+        for (const level of [1, 2, 3])
+            expect(count(level) / count(level, 'drownedHarbour')).toBeLessThan(1.25);
+        for (const seed of seeds) expect(open(seed, 1).monsters.length).toBeLessThan(150);
+    });
+
     it('has one Stray in a pack at most, of every sort of pack', () => {
         const countStrays = (pack: Pack) => pack.flat().filter(({ kind }) => kind === 'stray');
         for (const level of [2, 4, 7])

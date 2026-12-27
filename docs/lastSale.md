@@ -374,7 +374,8 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 
 ### Doorbuster, the crowd at the doors
 
-- **A swarm of 8 to 12** from level 1 on, as the halls felt empty. Thin, with one large paper bag each, 22 health and 2 damage.
+- **A swarm of 8 to 12** from level 1 on, as the halls felt empty. Before level 4 only in one hall and in some special packs, as the
+  first rifts were far too crowded (2026-12-27), and later at most one swarm in most halls. Thin, with one large paper bag each, 22 health and 2 damage.
 - **They run in bursts and freeze in between,** each in a pose from a shop window. Asleep, they stand among the mannequins.
 
 ### Browser, the mannequin with too many bags

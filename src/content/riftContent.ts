@@ -37,7 +37,7 @@ import { createCrowd, createEasyPack, createMixedPack, createStragglers } from '
 import { choosePlace } from './placeChoice.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
-import { rollCast } from './riftCasts.ts';
+import { isSwarm, leaveOutSwarm, rollCast } from './riftCasts.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
 
 type EntityKind = keyof typeof entities;
@@ -195,8 +195,15 @@ interface Dwellers {
 }
 
 /**
+ * The level from which on swarms are anywhere, and two at once in one of the rooms. Below, they are only in that room and in
+ * some of the special packs. The user found the first rifts far too crowded on 2026-12-27.
+ */
+const SWARMS_ANYWHERE_FROM = 4;
+
+/**
  * Who of this cast lives in this many rooms. A few of them hold something special, spread
- * over the whole way, and the more often a rare the deeper the rift.
+ * over the whole way, and the more often a rare the deeper the rift. Only the first pack of a room can be a swarm, but
+ * for the room that is about them.
  */
 function rollDwellers(
     rng: Rng,
@@ -207,27 +214,32 @@ function rollDwellers(
     const [special = [], otherSpecial = [], sideSpecial = []] = rollSpecialPacks(rng, cast, level);
     // Three on the way, and one in every second side room.
     const magicPlaces = 3 + Math.floor(rooms.branches / 2);
-    const magic = rollMagicPacks(rng, cast, level, magicPlaces);
+    const calm = leaveOutSwarm(cast);
+    const usual = level < SWARMS_ANYWHERE_FROM ? calm : cast;
+    const magic = rollMagicPacks(rng, usual, level, magicPlaces);
     const takeMagic = (): Pack => magic.pop() ?? [];
     // Something easy to begin with.
-    const first = [createEasyPack(rng, cast), createEasyPack(rng, cast)];
+    const first = [createEasyPack(rng, calm), createEasyPack(rng, calm)];
     const path = Array.from({ length: rooms.path - 1 }, (_, index): Fight => {
-        if (index < 2) return [index === 0 ? special : otherSpecial, createEasyPack(rng, cast)];
-        if (index < 5) return [takeMagic(), createMixedPack(rng, cast)];
+        if (index < 2) return [index === 0 ? special : otherSpecial, createEasyPack(rng, calm)];
+        if (index < 5) return [takeMagic(), createMixedPack(rng, calm)];
         if (index === 5)
-            return [createCrowd(rng, cast), createCrowd(rng, cast), createEasyPack(rng, cast)];
-        return [createMixedPack(rng, cast), createMixedPack(rng, cast)];
+            return [createCrowd(rng, cast), createCrowd(rng, usual), createEasyPack(rng, calm)];
+        return [createMixedPack(rng, usual), createMixedPack(rng, calm)];
     });
     // Side rooms are optional, so make them worth a fight.
     const branches = Array.from({ length: rooms.branches }, (_, index): Fight => {
-        if (index === 0) return [sideSpecial, createMixedPack(rng, cast)];
+        if (index === 0) return [sideSpecial, createMixedPack(rng, calm)];
         return [
-            index % 2 === 1 ? takeMagic() : createMixedPack(rng, cast),
-            createEasyPack(rng, cast),
+            index % 2 === 1 ? takeMagic() : createMixedPack(rng, usual),
+            createEasyPack(rng, calm),
         ];
     });
     return { first, path, branches };
 }
+
+const hasSwarm = (fight: Fight): boolean =>
+    fight.some((pack) => pack.some(([leader]) => leader && isSwarm(leader.kind)));
 
 /** Gives everyone a place. Those who would live in a quiet room join others, so that nobody is missing. */
 function settle(rng: Rng, plan: DungeonPlan, dwellers: Dwellers, setting: Setting): PlacedUnit[] {
@@ -241,7 +253,10 @@ function settle(rng: Rng, plan: DungeonPlan, dwellers: Dwellers, setting: Settin
         if (room) fights.set(room, [...(fights.get(room) ?? []), ...fight]);
     };
     const share = (rooms: readonly DungeonRoom[], list: readonly Fight[]) => {
-        for (const [index, fight] of list.entries()) add(rooms[index % rooms.length], fight);
+        // Those with a swarm first, so that each has a room of its own as long as there are enough.
+        const crowdedFirst = list.toSorted((a, b) => Number(hasSwarm(b)) - Number(hasSwarm(a)));
+        for (const [index, fight] of crowdedFirst.entries())
+            add(rooms[index % rooms.length], fight);
     };
     add(firstRoom, dwellers.first);
     share(path, dwellers.path);

@@ -4,6 +4,7 @@ import type { Pack } from './monsterPacks.ts';
 import { addEasyPack, createMagicPack, createMixedPack, createRarePack } from './monsterPacks.ts';
 import { shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
+import { leaveOutSwarm } from './riftCasts.ts';
 
 // How many rares a rift has, as the user wants it since 2026-12-26: none in the first, now and then one in the
 // second, and all of them from level 10 on. In between it grows evenly.
@@ -34,7 +35,7 @@ export function rollSpecialPacks(rng: Rng, cast: Cast, level: number): Pack[] {
         if (index < rares) return createRarePack(rng, cast);
         if (getNextFloat(rng) < magicChance) return createMagicPack(rng, cast);
         // One unit more, as a rare is as much to kill as several.
-        return addEasyPack(rng, cast, createMixedPack(rng, cast));
+        return addEasyPack(rng, leaveOutSwarm(cast), createMixedPack(rng, cast));
     });
     return shuffle(rng, packs);
 }

@@ -25,6 +25,9 @@ time. The mannequins stayed, so the Bloom learnt from them what people are.
 **Two rules that players can learn without a word:**
 
 - **Every mannequin that is scenery faces the boss.** They heard the show begin and turned to look. Whoever is lost can follow their eyes.
+- **Mannequins fall over and shatter** when someone walks into them or strikes there (the user, 2026-12-27), and their pieces
+  can be kicked around. Only for the eye: the rules don't know of it, see `PropDef.topples`. So a room can be full of them,
+  as the showroom is.
 - **Whoever carries bags is alive.** A mannequin with empty hands is always scenery. So an ambush is fair, and still works.
 
 From the atrium on, her song can be heard far away, and closer with every room.
@@ -368,6 +371,11 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 | **Vendling**    | ranged, 1 to 2   | 1          | 65     | Spitter                 |
 | **Stray**       | charger, 1       | 2          | 130    | between Grunt and Brute |
 | **Floor Model** | heavy, 1         | 4          | 250    | Brute                   |
+
+### Doorbuster, the crowd at the doors
+
+- **A swarm of 8 to 12** from level 1 on, as the halls felt empty. Thin, with one large paper bag each, 22 health and 2 damage.
+- **They run in bursts and freeze in between,** each in a pose from a shop window. Asleep, they stand among the mannequins.
 
 ### Browser, the mannequin with too many bags
 

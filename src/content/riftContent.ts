@@ -8,6 +8,7 @@ import type {
     PlacedMonster,
     Placement,
     Prop,
+    PropDef,
     RiftDef,
     RiftPlan,
     RoomPlan,
@@ -27,6 +28,7 @@ import {
 import type { entities } from './allEntities.ts';
 import type { PlaceName } from './allPlaces.ts';
 import { places } from './allPlaces.ts';
+import { props } from './allProps.ts';
 import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
 import type { PlaceDef } from './definePlace.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
@@ -77,6 +79,12 @@ const WIDEST = 12;
 /** How many places are tried for each monster, before it stands in the middle of its pack. */
 const TRIES = 12;
 
+/** How far everyone stands from the middle of what falls over at a touch, in metres. */
+const CLEAR = 0.85;
+const isFragile = (kind: string): boolean => {
+    const all: Readonly<Record<string, PropDef>> = props;
+    return all[kind]?.topples !== undefined;
+};
 /** How far from what it is taken for someone stands, at least and at most. Far enough for both to have room. */
 const BESIDE = [1.2, 2.6] as const;
 
@@ -109,6 +117,8 @@ function listLookalikes(
 /** Puts a pack around a spot, where nothing is between it and that, so that no corner splits it. */
 function gather(rng: Rng, pack: Pack, camp: Camp): PlacedUnit[] {
     const { dungeon, spot, chests } = camp;
+    // One can stand where these are, but would knock them over.
+    const fragile = camp.props.filter(({ kind }) => isFragile(kind));
     const spread = Math.min(WIDEST, 1.5 + pack.flat().length);
     const aside = () => (getNextFloat(rng) - 0.5) * spread;
     const besides = ({ x, y }: Spot): Spot => {
@@ -124,7 +134,9 @@ function gather(rng: Rng, pack: Pack, camp: Camp): PlacedUnit[] {
                 ? besides(lookalike.position)
                 : { x: spot.x + aside(), y: spot.y + aside() };
             const isAway = chests.every((chest) => distance(near, chest) >= AROUND_CHEST);
-            const isFree = !lookalike || beside.every((one) => distance(near, one) >= BESIDE[0]);
+            const isFree =
+                fragile.every(({ position }) => distance(near, position) >= CLEAR) &&
+                (!lookalike || beside.every((one) => distance(near, one) >= BESIDE[0]));
             if (!isAway || !isFree || !hasStraightWay(dungeon, spot, near, BODY)) continue;
             if (lookalike) beside.push(near);
             return near;

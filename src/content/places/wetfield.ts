@@ -165,6 +165,7 @@ export const wetfield = {
         { drawn: rooms.landing, weight: 1, rule: { at: 5 } },
         { drawn: rooms.fountainCourt, weight: 1 },
         { drawn: rooms.boutique, weight: 1, rule: 'beside' },
+        { drawn: rooms.showroom, weight: 1, rule: 'beside' },
         { drawn: rooms.teaWindow, weight: 1, rule: 'alwaysBeside' },
     ],
     layout: {

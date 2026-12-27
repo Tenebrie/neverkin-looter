@@ -57,30 +57,38 @@ describe('the dancer', () => {
         }
     });
 
-    it('keeps a short skirt on when all her petals are gone, whatever she wears', () => {
-        const { body, run, wear, petals, countPetals } = createOne();
-        /** The lowest edges of all cloth around her that is not a petal, seen from her hips. */
-        const getHems = () => {
-            const hems: number[] = [];
-            body.traverse((one) => {
-                if (!(one instanceof THREE.Mesh) || petals.includes(one as THREE.Mesh)) return;
-                const mesh = one as THREE.Mesh;
-                // Only cloth has room to move.
-                if (mesh.geometry.boundingSphere?.radius !== 1.6) return;
-                mesh.geometry.computeBoundingBox();
-                hems.push(mesh.geometry.boundingBox?.min.y ?? 0);
+    it('keeps the short petals on top when all others are gone, and they never let those through', () => {
+        const { body, materials, run, petals, countPetals } = createOne();
+        const over: THREE.Mesh[] = [];
+        body.traverse((one) => {
+            if (one instanceof THREE.Mesh && one.material === materials[2])
+                over.push(one as THREE.Mesh);
+        });
+        expect(over).toHaveLength(6);
+        run(60, 0);
+        expect(countPetals()).toBe(0);
+        expect(over.every(({ visible }) => visible)).toBe(true);
+        // One can't see through them, and they cover her thighs.
+        for (const { geometry, material } of over) {
+            expect((material as THREE.Material).transparent).toBe(false);
+            geometry.computeBoundingBox();
+            expect(geometry.boundingBox?.min.y).toBeLessThan(-0.25);
+        }
+
+        /** How far out silk is on average at one height, seen from her hips. */
+        const measure = (sheets: readonly THREE.Mesh[]) => {
+            const found = sheets.flatMap(({ geometry }) => {
+                const at = geometry.getAttribute('position');
+                return Array.from({ length: at.count }, (_, index) => index)
+                    .filter((index) => Math.abs(at.getY(index) + 0.12) < 0.06)
+                    .map((index) => Math.hypot(at.getX(index), at.getZ(index)));
             });
-            return hems;
+            return found.reduce((sum, one) => sum + one, 0) / found.length;
         };
-        for (const garments of [[], [getGarment('kneeSkirt', 0x802020)], []]) {
-            wear?.(garments);
-            run(60, 0);
-            expect(countPetals()).toBe(0);
-            const hems = getHems();
-            expect(hems).toHaveLength(1);
-            // Over her thighs, and well above her knees.
-            expect(hems[0]).toBeLessThan(-0.2);
-            expect(hems[0]).toBeGreaterThan(-0.42);
+        for (let turn = 0; turn < 40; turn++) {
+            body.rotation.y += 0.25;
+            run(1, 1);
+            if (turn > 15) expect(measure(over)).toBeGreaterThan(measure(petals));
         }
     });
 

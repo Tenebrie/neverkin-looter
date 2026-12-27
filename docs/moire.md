@@ -35,7 +35,8 @@ skills send them out.
 
 A full skirt is slow and safe. A short one is fast and fragile.
 
-Under the ribbons is a short petticoat, which isn't one of them and always stays, so that she is dressed with all six out.
+Over the ribbons lies a second tier of shorter petals, which aren't ribbons and always stay, so that she is dressed with all six
+out. They are of the same silk, but one can't see through them.
 
 ## Stitched: a new general mechanic
 

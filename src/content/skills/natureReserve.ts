@@ -37,7 +37,7 @@ export const natureReserve = definePlayerSkill({
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     values: { radius: 3.8, seconds: 8, thorns: 0, maxThrow: 9 },
-    ...costsSap(COST),
+    ...costsSap(COST, { hue: 14, light: -0.05 }),
     outlivesUser: true,
     async execute(ctx) {
         const { radius, seconds, thorns, maxThrow } = ctx.values;

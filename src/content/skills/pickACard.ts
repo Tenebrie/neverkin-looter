@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { CARD_THEME, applyCard, CARD_THEMES, CARD_VARIANTS, takeCard } from '../tarotCards.ts';
 import type { Card } from '../tarotCards.ts';
 import { CAST_PACE, definePlayerSkill, toRadians } from '../defineSkill.ts';
@@ -18,7 +19,7 @@ export const pickACard = definePlayerSkill({
     description: ({ damage, tower }) =>
         `Throw The Tower, [[Death]] and The Moon in a fan, always from left to right, for ${damage} damage each. You draw the first one that hits.\nThe Tower explodes for ${tower} damage. Death leaves enemies Withered. The Moon leaves them Slowed.`,
     icon: 'M1.5 9.5 L6.5 7 L10 17.5 L5 20 Z M9 3 L15 3 L15 14 L9 14 Z M17.5 7 L22.5 9.5 L19 20 L14 17.5 Z M12 15.5 L14 20 L12 23 L10 20 Z',
-    theme: CARD_THEME,
+    theme: shadeTheme(CARD_THEME, { hue: -7, light: 0.03 }),
     vfx: {
         ...{ cast: 'thrownCard', castLands: true, pose: 'deal' },
         castFan: FAN.map((card) => CARD_THEMES[card]),

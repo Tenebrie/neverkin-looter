@@ -97,6 +97,7 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
   second secondary, and level 5 the last one. You Fool! is in the code and hidden from the game.
 - **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
   for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
+  Each skill has a slight shade of its own, see `shadeTheme.ts`, and a test holds that no two are the same.
 - **Rift level** is chosen at the riftstone, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
   have higher bases from 6 on. Beating the boss opens the next for everyone, and

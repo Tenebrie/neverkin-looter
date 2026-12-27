@@ -37,7 +37,7 @@ const thrown = {
     moveFactor: CAST_PACE,
     area: { range: RANGE, arc: toRadians(8) },
     values,
-    ...costsSap(COST),
+    ...costsSap(COST, { hue: 6, light: 0.02 }),
     outlivesUser: true,
     async execute(ctx: SkillContext<typeof values>) {
         const { damage, speed, width, carry } = ctx.values;

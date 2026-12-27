@@ -1,3 +1,4 @@
+import { shadeTheme } from './shadeTheme.ts';
 import type { Actor, BuffDef, SelfContext, SkillContext, TieDef } from '../sim/api.ts';
 
 /** The cards a Hexdealer draws. Those in her hand are buffs of the same names. */
@@ -229,6 +230,8 @@ export const tarotTies = {
     [FLOOR.moon]: asLying('moon'),
 } satisfies Record<string, TieDef>;
 
+const HOUSE_THEME = shadeTheme(CARD_THEME, { hue: 18, light: 0.02 });
+
 export const tarotBuffs = {
     ...cards,
     [STUCK.tower]: asStuck(cards.tower),
@@ -239,7 +242,7 @@ export const tarotBuffs = {
         description: `Each card in your hand takes ${HOUSE.softens * 100}% off the damage you take. When you are hit, one of them jumps at whoever did it.`,
         onlyWhereMarked: true,
         icon: 'M11 1.5 L13 1.5 L16.6 10 L14.4 10 L12 4.4 L9.6 10 L7.4 10 Z M5 11.3 L19 11.3 L19 13 L5 13 Z M6 14.3 L8 14.3 L11.6 22.5 L9.4 22.5 L7 17 L4.6 22.5 L2.4 22.5 Z M16 14.3 L18 14.3 L21.6 22.5 L19.4 22.5 L17 17 L14.6 22.5 L12.4 22.5 Z',
-        theme: CARD_THEME,
+        theme: HOUSE_THEME,
         seconds: HOUSE.seconds,
         onHit(ctx, { source }) {
             const card = getTopCard(ctx);
@@ -251,7 +254,7 @@ export const tarotBuffs = {
     },
     /** One for every card, see `keepHouse`. */
     circling: {
-        theme: CARD_THEME,
+        theme: HOUSE_THEME,
         vfx: { mark: 'cardRing', full: HAND_SIZE },
         maxStacks: HAND_SIZE,
         damageTaken: 1 - HOUSE.softens,
@@ -263,7 +266,7 @@ export const tarotBuffs = {
         description: 'Cards you play stay in your hand',
         onlyWhereMarked: true,
         icon: 'M12 1 A11 11 0 1 0 12.01 1 Z M12 3.6 A8.4 8.4 0 1 1 11.99 3.6 Z M12 5 L13.6 10.4 L19 12 L13.6 13.6 L12 19 L10.4 13.6 L5 12 L10.4 10.4 Z',
-        theme: ARCANA_THEME,
+        theme: shadeTheme(ARCANA_THEME, { hue: -8, light: 0.06 }),
         vfx: { mark: 'halo' },
         seconds: WORLD_SECONDS,
     },

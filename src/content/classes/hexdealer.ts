@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { defineClass } from '../defineClass.ts';
 import { CARD_THEME, HAND_SIZE, shuffleCards } from '../tarotCards.ts';
 
@@ -9,7 +10,7 @@ export const hexdealer = defineClass({
         color: 0xa868ff,
         light: { color: 0xc9a4ff, intensity: 12, range: 9 },
     },
-    theme: CARD_THEME,
+    theme: shadeTheme(CARD_THEME, { hue: -20, light: 0.04 }),
     vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
     bodies: ['human', 'cervitaur'],
     wears: ['pointedHat', 'tarotDeck'],

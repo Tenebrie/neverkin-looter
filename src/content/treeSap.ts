@@ -1,3 +1,5 @@
+import { shadeTheme } from './shadeTheme.ts';
+import type { Shade } from './shadeTheme.ts';
 import type { ActorContext, BuffDef, SelfContext, SkillContext, TakenHit } from '../sim/api.ts';
 
 /** Briar's resource. It rises by itself, and faster when she or her friends get hurt. */
@@ -49,8 +51,8 @@ export function gainSap(
 }
 
 /** The parts of a skill's definition that make it cost sap, and show that. Later than its other colours. */
-export const costsSap = (sap: number) => ({
-    theme: SAP_THEME,
+export const costsSap = (sap: number, shade: Shade = {}) => ({
+    theme: shadeTheme(SAP_THEME, shade),
     canUse: (self: Pick<SelfContext, 'stacksOf'>) => self.stacksOf('sap') >= sap,
     getReadiness: (self: Pick<SelfContext, 'stacksOf'>) => Math.min(1, self.stacksOf('sap') / sap),
     changeSelf: (self: SelfContext) => self.take('sap', sap),

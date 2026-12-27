@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { defineClass } from '../defineClass.ts';
 import { LEAF_THEME } from '../forestLook.ts';
 import { gainSapForFriend, gainSapWhenHurt, raiseSap, SAP_LIMIT } from '../treeSap.ts';
@@ -10,7 +11,7 @@ export const warden = defineClass({
         color: 0x6fca4f,
         light: { color: 0xd8ffa0, intensity: 12, range: 9 },
     },
-    theme: LEAF_THEME,
+    theme: shadeTheme(LEAF_THEME, { hue: 13, light: 0.06 }),
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     bodies: ['cervitaur', 'human'],
     wears: ['ashSpear'],

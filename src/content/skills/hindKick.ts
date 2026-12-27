@@ -17,7 +17,7 @@ export const hindKick = definePlayerSkill({
         'M2 7 L4.6 8.4 L4 9.6 L1.4 8.2 Z M1 12.4 L4 12.4 L4 13.8 L1 13.8 Z ' +
         'M2 18.6 L4.6 17.2 L5.2 18.4 L2.6 19.8 Z M22 7 L19.4 8.4 L20 9.6 L22.6 8.2 Z ' +
         'M23 12.4 L20 12.4 L20 13.8 L23 13.8 Z M22 18.6 L19.4 17.2 L18.8 18.4 L21.4 19.8 Z',
-    ...forBriar('offense'),
+    ...forBriar('offense', { hue: -17, light: -0.02 }),
     vfx: { cast: 'kick', strike: { material: 'hoof', lands: 'slam' }, pose: 'kick' },
 
     scales: { damage: 'attack', tear: 'attack', spear: 'attack' },

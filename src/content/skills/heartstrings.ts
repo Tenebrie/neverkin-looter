@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import type { TieInUse } from '../../sim/api.ts';
 import { CAST_PACE, definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { costsRibbon, findAlong, getFarEnds, listSpendable, SILK_THEME } from '../ribbons.ts';
@@ -9,7 +10,7 @@ export const heartstrings = definePlayerSkill({
         `Hold to pull your ribbons home one by one, the closest to where you aim first. Each cuts everyone on its way for ${damage} damage, and whoever it was tied to for another ${torn}.\nCosts a ribbon that is out.`,
     // A heart, and the thread that comes out of it.
     icon: 'M9 5.2 C10.4 1.6 16.6 2 16.6 7 C16.6 11 12.4 14 9 17 C5.6 14 1.4 11 1.4 7 C1.4 2 7.6 1.6 9 5.2 Z M10.6 17 L12 15.6 C14.6 18.4 17 14.6 19 16.4 C21 18.2 19.4 20.6 22.6 21.4 L22.2 23.2 C17.4 22.4 19 19 17.8 18 C16.4 17 14 21 10.6 17 Z',
-    theme: SILK_THEME,
+    theme: shadeTheme(SILK_THEME, { hue: 10, light: 0.02 }),
     vfx: { isCloth: true, pose: 'pull', explosion: 'snip' },
     category: 'secondary',
 

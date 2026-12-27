@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { CAST_PACE, definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { flyToFirst } from '../straightFlight.ts';
 import {
@@ -24,7 +25,7 @@ export const fiftyTwoPickup = definePlayerSkill({
     description: ({ tower, other }) =>
         `Hold to throw your cards one by one, each at the first enemy in its way. The Tower deals ${tower} damage. [[Death]] and The Moon deal ${other}, and leave enemies Withered or Slowed.\nA card that kills falls to the ground. Walk over it to take it back.`,
     icon: 'M2 3 L8 1.5 L10.5 10.5 L4.5 12 Z M13 5 L20.5 3 L21.5 7 L14 9 Z M12 12 L17 10.5 L19.5 19 L14.5 20.5 Z M2.5 16 L9 14.5 L10.5 20.5 L4 22 Z',
-    theme: CARD_THEME,
+    theme: shadeTheme(CARD_THEME, { hue: 13, light: -0.03 }),
     vfx: {
         ...{ cast: 'thrownCard', castLands: true, pose: 'deal' },
         withBuff: TOP_CARD_COLORS,

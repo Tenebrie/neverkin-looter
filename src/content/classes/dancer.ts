@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { defineClass } from '../defineClass.ts';
 import { RIBBONS, SILK_THEME } from '../ribbons.ts';
 
@@ -9,7 +10,7 @@ export const dancer = defineClass({
         color: 0xc4ccff,
         light: { color: 0xcdd6ff, intensity: 13, range: 9 },
     },
-    theme: SILK_THEME,
+    theme: shadeTheme(SILK_THEME, { hue: -42, light: 0.02 }),
     vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
     bodies: ['human'],
     wears: ['silverNeedle'],

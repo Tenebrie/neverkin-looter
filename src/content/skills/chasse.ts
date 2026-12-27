@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { isTied, ROSE_THEME } from '../ribbons.ts';
 
@@ -10,7 +11,7 @@ export const chasse = definePlayerSkill({
         `Hold to dance where you are moving, or towards the cursor when standing still. Each step deals ${damage} damage to enemies around you.\nEvery other step ties a ribbon to one of them.`,
     // Two shoes, one chasing the other.
     icon: 'M2 5 L5 4.4 C6 7.4 8.4 9.6 12.4 10.4 C14 10.8 14.4 12.4 13 12.8 C9.4 13.4 6 12.4 4.4 10 L4.4 13 L2.8 13 Z M9.6 13.6 L12.6 13 C13.6 16 16 18.2 20 19 C21.6 19.4 22 21 20.6 21.4 C17 22 13.6 21 12 18.6 L12 21.6 L10.4 21.6 Z M2 17 L7.6 17 L7.6 18.4 L2 18.4 Z M4 20.2 L8.4 20.2 L8.4 21.6 L4 21.6 Z',
-    theme: ROSE_THEME,
+    theme: shadeTheme(ROSE_THEME, { hue: -14, light: 0.02 }),
     vfx: {
         isCloth: true,
         cast: 'chasse',

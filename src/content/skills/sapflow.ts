@@ -40,7 +40,7 @@ export const sapflow = definePlayerSkill({
     area: { range: 1, arc: toRadians(60) },
     values: { healing: HEALING, now: 0.3, radius: 3, maxThrow: 12, flight: 0.3 },
     outlivesUser: true,
-    ...costsSap(COST),
+    ...costsSap(COST, { hue: -6, light: 0.03 }),
     // Once she is hurt enough that none of it is wasted, and has the sap for it.
     shines: (self) => self.stacksOf('sap') >= COST && self.healthLeft <= 1 - HEALING,
     async execute(ctx) {

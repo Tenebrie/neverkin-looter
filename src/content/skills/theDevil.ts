@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import type { Actor, SkillContext } from '../../sim/api.ts';
 import { toRadians, definePlayerSkill, CAST_PACE } from '../defineSkill.ts';
 import { limitThrow } from '../limitThrow.ts';
@@ -32,7 +33,7 @@ export const theDevil = definePlayerSkill({
     description: ({ damage, delay }) =>
         `Throw a trap that springs after ${delay} s. It deals ${damage} damage, and enemies hit are Pulled to its middle.\nThey then share every [[Condition]] that any of them has, except those that stun.`,
     icon: 'M4 2 C4 7 6 9 8 9.5 A6 6 0 0 1 16 9.5 C18 9 20 7 20 2 C23 8 21 12 18 13 A6.2 6.2 0 0 1 6 13 C3 12 1 8 4 2 Z M11 19 L13 19 L13 23 L11 23 Z',
-    theme: ARCANA_THEME,
+    theme: shadeTheme(ARCANA_THEME, { hue: -18, light: -0.06 }),
     vfx: { cast: 'throw', pose: 'deal', flight: 'card', explosion: 'moonburst' },
     category: 'offense',
 

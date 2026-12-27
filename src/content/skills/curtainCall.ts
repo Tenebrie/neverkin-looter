@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { RIBBONS, SILK_THEME } from '../ribbons.ts';
@@ -11,7 +12,7 @@ export const curtainCall = definePlayerSkill({
     description: ({ damage, delay }) =>
         `Let your whole dress fall. Enemies around you are Immobilized, and after ${delay} s each ribbon you wore unravels for ${damage} damage.\nThe ribbons lie all around you, until they come home or you wind them in.`,
     icon: 'M1.5 2 L22.5 2 L22.5 4.5 L1.5 4.5 Z M2.5 5.5 L10 5.5 C9.5 11 7.5 15 3 17 L3 22.5 L1.5 22.5 Z M21.5 5.5 L14 5.5 C14.5 11 16.5 15 21 17 L21 22.5 L22.5 22.5 Z M12 10 A2 2 0 1 0 12.01 10 Z M10.5 15 L13.5 15 L18 22.5 L6 22.5 Z',
-    theme: SILK_THEME,
+    theme: shadeTheme(SILK_THEME, { hue: 20, light: -0.03 }),
     vfx: {
         isCloth: true,
         pose: 'curtsy',

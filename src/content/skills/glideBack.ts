@@ -1,3 +1,4 @@
+import { shadeTheme } from '../shadeTheme.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SILK_THEME } from '../ribbons.ts';
 import { glissade } from './glissade.ts';
@@ -10,7 +11,7 @@ export const glideBack = definePlayerSkill({
     name: 'Glissade',
     description: () => 'Be pulled back to the end of the ribbon that you left behind',
     icon: glissade.icon,
-    theme: SILK_THEME,
+    theme: shadeTheme(SILK_THEME, { hue: -30 }),
     vfx: { pose: 'glide', cast: 'glissade', castFollows: true, ghosts: true },
 
     windup: 0,

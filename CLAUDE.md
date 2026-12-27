@@ -49,6 +49,7 @@ What each is for. Its options are in the comment at the top of its script, which
   in one place after another, and lists what no test noticed. Long runs go through `npm run remote`.
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
   whole game and drains the battery. The rules say when to run it.
+- `node scripts/measureGarbage.ts`: how much garbage effects and bodies leave per second, which Firefox stops to clear away.
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
 - `npm run numbers`: plays thousands of rifts and fights through, and writes what they come to for the number workshop.

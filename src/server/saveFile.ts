@@ -79,7 +79,8 @@ export function createSaveFile(
     const replaceFile = (file: string, text: string) => {
         mkdirSync(dirname(file), { recursive: true });
         const temporary = `${file}.${process.pid}.tmp`;
-        writeFileSync(temporary, text);
+        // On the disk before it takes the place of the last one, or a power cut could leave neither.
+        writeFileSync(temporary, text, { flush: true });
         renameSync(temporary, file);
     };
     const readIfThere = (file: string) =>

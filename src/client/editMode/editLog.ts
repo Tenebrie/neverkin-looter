@@ -155,5 +155,3 @@ export function createEditLog(
         },
     };
 }
-
-export type EditLog = ReturnType<typeof createEditLog>;

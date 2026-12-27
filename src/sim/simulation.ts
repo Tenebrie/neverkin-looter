@@ -20,13 +20,13 @@ import { getStats } from './stats.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
-import { getFormName } from './forms.ts';
 import { controlActor } from './control.ts';
 import type { SimEvent } from './events.ts';
 import { applySkillChoice } from './skillChoice.ts';
 import { createExperience } from './experience.ts';
 import { createGroundSource } from './ground.ts';
 import { asItIs } from './healing.ts';
+import { changeItems } from './itemChange.ts';
 import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { spreadActors } from './movement.ts';
 import { findGroup } from './presence.ts';
@@ -293,18 +293,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     /** What a player does with their items and with entities, after they have moved. */
     const handle = (actor: Actor, { item, interact, choice, ride: wish }: Partial<ActorInput>) => {
         if (item) {
-            const before = actor.inventory;
-            const form = getFormName(content, actor);
-            loot.act(actor, item);
-            if (getFormName(content, actor) !== form) {
-                // Whatever they were doing, they were someone else.
+            if (changeItems(content, actor, () => loot.act(actor, item))) {
                 abilities.cancel(actor.id);
-                actor.action = null;
                 emit({ type: 'transform', actor: actor.id, position: { ...actor.position } });
             }
-            settleLostAffixes(content, actor, before);
-            // Taking off what gave health takes it away.
-            actor.health = Math.min(actor.health, getMaxHealth(content, actor));
         }
         if (interact !== undefined) rifts.interact(actor, interact, choice);
         if (wish !== undefined) ride(content, world, actor, wish);

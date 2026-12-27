@@ -104,6 +104,11 @@ export type ClientMessage =
     | { type: 'ping'; at: number }
     /** Measurements for the server's log. Development only. */
     | { type: 'stats'; stats: Record<string, unknown> }
+    /**
+     * Which skills the player has in which slots, chosen while the game is paused, when no input is used. While it
+     * runs, the choice goes with an input.
+     */
+    | { type: 'skills'; choice: SkillChoice }
     /** Where the player's attention went, for their analytics. Not kept unless they want that. */
     | { type: 'attention'; attention: Attention }
     /** What the player thinks of a sound, by the name of its file, for the server's log. */
@@ -225,6 +230,10 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
     }
     if (message.type === 'stats' && isRecord(message.stats)) {
         return { type: 'stats', stats: message.stats };
+    }
+    if (message.type === 'skills') {
+        const choice = toSkillChoice(message.choice);
+        return choice && { type: 'skills', choice };
     }
     if (message.type === 'attention' && isRecord(message.attention)) {
         const attention = toAttention(message.attention);

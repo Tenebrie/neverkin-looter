@@ -32,8 +32,6 @@ const ANSWER_MS = 3000;
 /** With more than this, a list of all that could come of it would fill the window. */
 const MOST_LISTED = 12;
 
-export type CraftPicker = ReturnType<typeof createCraftPicker>;
-
 export function createCraftPicker(
     host: HTMLElement,
     content: Content,

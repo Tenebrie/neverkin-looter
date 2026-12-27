@@ -19,9 +19,7 @@ it('tells players that they are still running out a leap', () => {
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     hero.velocity = { x: 13, y: 0 };
     hero.runOut = 40;
-    const encode = createSnapshotEncoder(content, hero.id) as unknown as (
-        snapshot: object,
-    ) => Uint8Array;
+    const encode = createSnapshotEncoder(hero.id) as unknown as (snapshot: object) => Uint8Array;
     const { tick, actors, plainEntities, drops } = world;
     const data = encode({ tick, paused: false, ack: 0, actors, plainEntities, drops, events: [] });
     const [own] = createSnapshotDecoder()(data).actors;

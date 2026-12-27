@@ -15,6 +15,8 @@ export type CheckRun = {
     /** Both are null when git couldn't tell. */
     commit: string | null;
     dirty: boolean | null;
+    /** What git calls everything that was checked, changes that aren't committed included. Older runs have none. */
+    tree?: string | null;
     ok: boolean;
     seconds: number;
     steps: Record<string, number>;
@@ -152,15 +154,18 @@ export function summarizeTrend(history: CheckRun[], count = USUAL_RUNS): string[
 }
 
 /**
- * Tests that failed in a run and passed in another on the same commit without any changes, so by
- * chance, the most frequent first.
+ * Tests that failed in a run and passed in another of exactly the same files, so by chance, the most
+ * frequent first.
  */
 export function listFlaky(history: CheckRun[]): string[] {
-    const clean = history.filter((run) => run.commit !== null && run.dirty === false);
+    /** The same for two runs only if they checked the same. */
+    const nameOf = ({ tree, commit, dirty }: CheckRun) =>
+        tree ?? (dirty === false ? commit : null) ?? undefined;
+    const known = history.filter((run) => nameOf(run) !== undefined);
     const counts = new Map<string, number>();
-    for (const run of clean) {
-        const hasPassed = clean.some(
-            (other) => other.ok && other.commit === run.commit && other.kind === run.kind,
+    for (const run of known) {
+        const hasPassed = known.some(
+            (other) => other.ok && nameOf(other) === nameOf(run) && other.kind === run.kind,
         );
         if (!hasPassed) continue;
         for (const name of run.failed ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);

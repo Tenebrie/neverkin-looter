@@ -135,13 +135,9 @@ export interface BuffDef {
     /** Added to their stats, once for every stack. */
     stats?: StatLine;
     /**
-     * Added to the stats of the next hit of their skills that lands, once, which uses it up. Not to
-     * their stats otherwise. Hits of items and strikes neither get it nor use it up.
-     */
-    nextHit?: StatLine;
-    /**
-     * Damage that every stack adds to that same hit, by type. It grows with what increases their damage
-     * and with a critical hit, but not with their weapon or the skill.
+     * Damage that every stack adds to the next hit of their skills that lands, by type, which uses it up. It
+     * grows with what increases their damage and with a critical hit, but not with their weapon or the skill.
+     * Hits of items and strikes neither get it nor use it up.
      */
     nextHitDamage?: DamageAmounts;
     /** What their damage is made of while they have it, in place of `ActorDef.types`. */
@@ -539,6 +535,85 @@ function applyBuff(
         giveBuff(content, actor, part, source, {
             stacks: Math.max(1, Math.round(whole * getUnitShare(actor))),
         });
+}
+
+/** The stacks of these parts one by one, with all the harm of each part in its first one, the worst first. */
+const listStacks = (parts: readonly BuffPart[]): BuffPart[] =>
+    parts
+        .flatMap(({ stacks, ticksLeft, harm }) =>
+            Array.from({ length: stacks }, (_, index) => ({
+                ...{ stacks: 1, ticksLeft },
+                ...(harm && index === 0 && { harm }),
+            })),
+        )
+        .sort(compareStacks);
+
+const getHarmOf = ({ harm, ticksLeft }: BuffPart) => (harm?.perSecond ?? 0) * ticksLeft;
+const compareStacks = (a: BuffPart, b: BuffPart) =>
+    getHarmOf(b) - getHarmOf(a) || b.ticksLeft - a.ticksLeft;
+
+/** For each stack the worse of the two, the worst of one next to the worst of the other. The oldest come first. */
+function mergeParts(had: readonly BuffPart[], copied: readonly BuffPart[]): BuffPart[] {
+    const [own, others] = [listStacks(had), listStacks(copied)];
+    return Array.from({ length: Math.max(own.length, others.length) }, (_, index) => {
+        const [mine, other] = [own[index], others[index]];
+        if (mine && (!other || compareStacks(mine, other) <= 0)) return mine;
+        const { harm, ...rest } = other!;
+        // It begins here and now, and does only what is left of it.
+        return { ...rest, ...(harm && { harm: { ...harm, ticks: rest.ticksLeft } }) };
+    }).sort((a, b) => a.ticksLeft - b.ticksLeft);
+}
+
+/**
+ * Gives `to` a buff as `from` has it, with everything that it carries: who gave it, how long it still lasts, but no
+ * longer than it usually would on them, and what it does until then. It isn't added to what they have of it already.
+ * They end up with the worse of the two, so copying it again changes nothing. What composure resists only builds up by
+ * the stacks that they lack.
+ */
+export function copyBuff(
+    content: Content,
+    from: Readonly<Pick<Actor, 'buffs'>>,
+    to: Actor,
+    buff: BuffName,
+): void {
+    const copied = from.buffs[buff];
+    if (!copied) return;
+    const { source } = copied;
+    const had = to.buffs[buff];
+    const { builtUpBy, stacksEndAlone = false, strongestStays = false } = getBuffDef(content, buff);
+    const missing = copied.stacks - (had?.stacks ?? 0);
+    if (builtUpBy !== undefined || getBuildsUpTo(content, buff) !== undefined) {
+        if (missing > 0) giveBuff(content, to, buff, source, { stacks: missing });
+        return;
+    }
+    const isWorse = missing > 0 || (missing === 0 && copied.ticksLeft > (had?.ticksLeft ?? 0));
+    if (!isWorse && !stacksEndAlone) return;
+    const healing = Math.max(0, (copied.healing ?? 0) - (had?.healing ?? 0));
+    applyBuff(content, to, buff, source, {
+        stacks: strongestStays ? copied.stacks : Math.max(0, missing),
+        healing: asItIs(healing),
+        gathered: addShare({}, copied.gathered ?? {}, Math.max(0, missing) / copied.stacks),
+    });
+    const given = to.buffs[buff];
+    if (!given) return;
+    const parts =
+        stacksEndAlone && copied.parts
+            ? keepNewest(mergeParts(had?.parts ?? [], copied.parts), given.stacks)
+            : undefined;
+    const lent = { ...had?.lent };
+    for (const [id, one] of Object.entries(copied.lent ?? {}))
+        if (one.thorns > (lent[Number(id)]?.thorns ?? 0)) lent[Number(id)] = one;
+    const ticksLeft = parts
+        ? Math.max(...parts.map((part) => part.ticksLeft))
+        : Math.max(had?.ticksLeft ?? 0, Math.min(given.ticksLeft, copied.ticksLeft));
+    to.buffs = {
+        ...to.buffs,
+        [buff]: {
+            ...{ ...given, ticksLeft },
+            ...(parts && { parts }),
+            ...(Object.keys(lent).length > 0 && { lent }),
+        },
+    };
 }
 
 /** Whether something holds them in place, whatever it is. */

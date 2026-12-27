@@ -36,6 +36,18 @@ export function createWriter() {
             view.setFloat64(length, value);
             length += 8;
         },
+        /** Which of a list are chosen, by their positions in rising order. The list can be of any length. */
+        chosen(positions: readonly number[]): void {
+            const groups: number[] = [];
+            for (const position of positions) {
+                const group = Math.floor(position / 7);
+                while (groups.length <= group) groups.push(0);
+                groups[group]! |= 1 << (position % 7);
+            }
+            const last = groups.pop() ?? 0;
+            for (const group of groups) writer.byte(group | 128);
+            writer.byte(last);
+        },
         text(value: string): void {
             const encoded = new TextEncoder().encode(value);
             writer.uint(encoded.length);
@@ -71,6 +83,15 @@ export function createReader(bytes: Uint8Array) {
             const value = view.getFloat64(offset);
             offset += 8;
             return value;
+        },
+        chosen(): number[] {
+            const positions: number[] = [];
+            for (let start = 0; ; start += 7) {
+                const group = reader.byte();
+                for (let bit = 0; bit < 7; bit++)
+                    if (group & (1 << bit)) positions.push(start + bit);
+                if (group < 128) return positions;
+            }
         },
         text(): string {
             const length = reader.uint();

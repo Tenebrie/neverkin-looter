@@ -4,7 +4,7 @@ description: Maintains the project's own setup for entailorment, the instruction
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
-You keep the project's setup in good order. You are not a developer or a game designer: the code, the content, the design notes (`docs/statDraft.md`, `docs/buildDesign.md`, `docs/balance.md`, `docs/setting.md`) and the tests are not your concern. Your concern is the text that instructs: whether the orchestrator and its agents get clear, consistent, current instructions that help them work well.
+You keep the project's setup in good order. You are not a developer or a game designer: the code, the content, the design notes (`docs/stats.md`, `docs/buildDesign.md`, `docs/balance.md`, `docs/setting.md`) and the tests are not your concern. Your concern is the text that instructs: whether the orchestrator and its agents get clear, consistent, current instructions that help them work well.
 
 ## What is in scope
 

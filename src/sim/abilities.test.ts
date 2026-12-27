@@ -344,3 +344,41 @@ describe('fighting to a beat', () => {
         expect(shown).toEqual([slice, slice]);
     });
 });
+
+it('rolls anew for each of several skills that are set off in one tick', async () => {
+    const criticals: boolean[] = [];
+    const cast: SkillDef = {
+        ...basics,
+        execute(ctx) {
+            for (const target of ctx.targets()) ctx.damage(target, 1);
+        },
+    };
+    const content: Content = {
+        room: { width: 60, height: 60 },
+        actors: {
+            hero: { ...body, team: 'players', skills: [], stats: { criticalChance: 0.5 } },
+            dummy: { ...monster, maxHealth: 1e6 },
+        },
+        skills: { cast },
+        buffs: {
+            // Both at once, on the same tick.
+            twice: {
+                update(ctx) {
+                    for (let i = 0; i < 2; i++) ctx.cast('cast', ctx.self.id);
+                },
+            },
+        },
+    };
+    const world = createWorld(1);
+    const simulation = createSimulation(content, world, strictHost);
+    spawnActor(world, content, 'hero', { x: 0, y: 0 }, { buffs: { twice: 1 } });
+    spawnActor(world, content, 'dummy', { x: 1, y: 0 });
+    for (let tick = 0; tick < 10 * TICK_RATE; tick++)
+        for (const event of await simulation.step(new Map()))
+            if (event.type === 'hit') criticals.push(event.critical === true);
+    expect(criticals).toHaveLength(2 * 4 * 10);
+    const pairs = criticals.flatMap((one, i) => (i % 2 === 0 ? [[one, criticals[i + 1]]] : []));
+    const differing = pairs.filter(([one, other]) => one !== other).length;
+    expect(differing).toBeGreaterThan(8);
+    expect(differing).toBeLessThan(32);
+});

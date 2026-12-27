@@ -1,6 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import type { IncomingMessage } from 'node:http';
 import { get } from 'node:http';
 import { get as getSecurely } from 'node:https';
 import type { AddressInfo, Server } from 'node:net';
@@ -8,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
+import { isOwnPage } from '../src/server/webSocketServer.ts';
 import type { Certificate } from './playCertificate.ts';
 import { getCertificate } from './playCertificate.ts';
 import { createGate } from './playGate.ts';
@@ -83,6 +85,26 @@ it('serves the page and the game at one port, over http and https', async () => 
     const long = 'x'.repeat(200_000);
     expect(await talk(`ws://${at}/?player=me`, long)).toBe(`/?player=me ${long}`);
     expect(await talk(`wss://${at}/?player=me`, long)).toBe(`/?player=me ${long}`);
+});
+
+it('passes on where a page is from, by which the game tells its own from those of other websites', async () => {
+    const at = await open({ certificate });
+    const port = at.split(':')[1];
+    const ask = async (origin: string) => {
+        const asked = once(game, 'connection') as Promise<[unknown, IncomingMessage]>;
+        const headers = { host: `192.0.2.7:${port}` };
+        const socket = new WebSocket(`wss://${at}/`, {
+            rejectUnauthorized: false,
+            origin,
+            headers,
+        });
+        const [, request] = await asked;
+        if (socket.readyState !== socket.OPEN) await once(socket, 'open');
+        socket.close();
+        return isOwnPage(request.headers);
+    };
+    expect(await ask(`https://192.0.2.7:${port}`)).toBe(true);
+    expect(await ask('https://example.com')).toBe(false);
 });
 
 it('sends those on other computers on to https, with who they are', async () => {

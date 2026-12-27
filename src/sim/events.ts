@@ -24,7 +24,7 @@ export type SimEvent =
           skill: SkillName;
           position: Vec2;
           facing: number;
-          /** How much further than usual it went, if its weapon made a difference. */
+          /** How much further than usual it went, if at all, see `getReachNow`. */
           reach?: number;
           /** What it fired, if that goes by more than its definition, see `SkillDef.fanBy`. */
           fan?: Fan;

@@ -44,6 +44,17 @@ it('drops a connection that no longer answers, and keeps one that says nothing b
     expect(joined.map(({ from }) => from)).toEqual([{ page: 'one', window: 2 }, {}]);
 });
 
+it('lets nobody in from the page of another website', async () => {
+    const url = `ws://127.0.0.1:${server.port}/`;
+    const stranger = new WebSocket(url, { origin: 'https://example.com' });
+    stranger.on('error', () => {});
+    await once(stranger, 'close');
+    expect(joined).toHaveLength(0);
+    const own = new WebSocket(url, { origin: 'http://localhost:3000' });
+    await once(own, 'open');
+    expect(joined).toHaveLength(1);
+});
+
 it('goes on after a tick that throws, and says so', async () => {
     const printed = vi.spyOn(console, 'error').mockImplementation(() => {});
     let ticks = 0;

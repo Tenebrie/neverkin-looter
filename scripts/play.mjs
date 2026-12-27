@@ -205,9 +205,19 @@ const answer = async (from, request) => {
     }
 };
 
+/** The path that is asked for, or undefined if it is malformed, which anyone can send. */
+const readPath = (url = '/') => {
+    try {
+        return normalize(decodeURIComponent(new URL(url, 'http://x').pathname));
+    } catch {
+        return undefined;
+    }
+};
+
 const answerPage = (request, response) => {
     const { dist } = playing;
-    const path = normalize(decodeURIComponent(new URL(request.url ?? '/', 'http://x').pathname));
+    const path = readPath(request.url);
+    if (path === undefined) return void response.writeHead(400).end();
     const file = join(dist, path);
     if (path === '/' || !file.startsWith(dist) || !existsSync(file) || extname(file) === '') {
         // Never kept, because the next build has another one.

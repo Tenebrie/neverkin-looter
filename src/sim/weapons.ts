@@ -27,8 +27,6 @@ export interface WeaponDef {
     pairedShare?: number;
     /** How fast it attacks: 1.2 is a fifth faster than bare hands. */
     speed?: number;
-    /** Multiplies how far skills with a value that scales with `weapon` reach. 1 if missing. */
-    reach?: number;
 }
 
 /**

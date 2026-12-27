@@ -27,5 +27,5 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-It goes by who was there when the rift opened. Co-op scaling of packs and bosses from statDraft.md isn't built.
+It goes by who was there when the rift opened. Co-op scaling of packs and bosses from stats.md isn't built.
 <!-- SECTION:DESCRIPTION:END -->

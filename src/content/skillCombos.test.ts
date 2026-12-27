@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { isStunned } from '../sim/actorStats.ts';
-import { giveBuff } from '../sim/buffs.ts';
+import { getHarmLeft, giveBuff } from '../sim/buffs.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -105,6 +105,23 @@ it('The Devil has everyone share their conditions, but neither marks nor stuns',
     expect('judged' in second.buffs || 'judged' in third.buffs).toBe(false);
     expect('frozen' in first.buffs || 'frozen' in second.buffs).toBe(false);
 });
+
+it.each(['wounded', 'burning'])(
+    'The Devil spreads what %s does, and not only its icon',
+    async (name) => {
+        const { hero, enemies, run, slotOf } = arena('hexdealer', [
+            [5, -1],
+            [6, 1],
+        ]);
+        const [had, got] = enemies;
+        if (!had || !got) throw new Error('Nobody there');
+        giveBuff(content, had, name, hero.id, { harm: 5000 });
+        await run(1 / 60, slotOf('theDevil'));
+        await run(0.9);
+        expect(getHarmLeft(got.buffs[name])).toBeGreaterThan(1000);
+        expect(getHarmLeft(got.buffs[name])).toBeCloseTo(getHarmLeft(had.buffs[name]));
+    },
+);
 
 it('Withered takes more from whoever a stronger spell power gave it to', async () => {
     const lose = async (isArmed: boolean) => {

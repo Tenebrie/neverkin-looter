@@ -1,10 +1,10 @@
 ---
 id: TASK-153
 title: "The Dancer's skills get their turn"
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T23:36:00Z'
-updated_date: '2026-12-27T06:45:00Z'
+updated_date: '2026-12-27T06:54:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -15,6 +15,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-27T06:45:00Z'
     status: In Progress
+  - at: '2026-12-27T06:54:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -27,7 +29,14 @@ Built on the branch `dancer`, which also has everything of `shaken-cans`. The de
 - Changed: Stitch is a utility skill on 1 with three charges, Pas de Deux heals and deals little, every third lash ties two ribbons,
   Pirouette deals more and has a cooldown of 8 s, and ribbons stay out for 10 s.
 - Her silk is pearl again while she deals physical damage, with steel only where she cuts.
-- The simulated players count her now, and she is close to the curve at level 1.
+- The simulated players count her now, and she is close to the curve at level 1 and to the Sentinel later.
 
 For the user to judge: whether filling up by undressing feels good, and both ways to play her, bare or dressed. The new skills
 have sounds of older ones.
+
+Known and left:
+
+- Chassé, like every dash, also works while Immobilized or Slowed. No monster gives players either of them yet.
+- Someone who has chosen their skills before may still have Stitch on the right button, and then has to place Heartstrings themselves.
+- Frame times of Chassé, Fan Dance and Costume Change aren't measured, as `npm run perf` only uses what is on the bar. Heartstrings was
+  only measured without ribbons out.

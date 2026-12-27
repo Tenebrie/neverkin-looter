@@ -68,9 +68,8 @@ describe('the dancer', () => {
         run(60, 0);
         expect(countPetals()).toBe(0);
         expect(over.every(({ visible }) => visible)).toBe(true);
-        // One can't see through them, and they cover her thighs.
-        for (const { geometry, material } of over) {
-            expect((material as THREE.Material).transparent).toBe(false);
+        // They cover her thighs.
+        for (const { geometry } of over) {
             geometry.computeBoundingBox();
             expect(geometry.boundingBox?.min.y).toBeLessThan(-0.25);
         }

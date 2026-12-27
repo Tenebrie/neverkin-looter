@@ -36,7 +36,7 @@ skills send them out.
 A full skirt is slow and safe. A short one is fast and fragile.
 
 Over the ribbons lies a second tier of shorter petals, which aren't ribbons and always stay, so that she is dressed with all six
-out. They are of the same silk, but one can't see through them.
+out. They are of the same silk, dense over her hips and translucent towards the hem.
 
 ## Stitched: a new general mechanic
 

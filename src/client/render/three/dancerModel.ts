@@ -389,9 +389,9 @@ const createDancerOf =
         const painted = createMaterial(0xffffff);
         painted.vertexColors = true;
         const silk = createMaterial(0xffffff);
-        weaveSilk(silk, true);
+        weaveSilk(silk, 'sheer');
         const denseSilk = createMaterial(0xffffff);
-        weaveSilk(denseSilk, false);
+        weaveSilk(denseSilk, 'dense');
         const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
 
         const needle = new THREE.Mesh(createNeedle(), bright);

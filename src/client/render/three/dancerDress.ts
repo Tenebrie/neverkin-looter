@@ -6,6 +6,7 @@ import {
     normalView,
     positionViewDirection,
     sin,
+    smoothstep,
     uv,
     vec3,
     vertexColor,
@@ -76,19 +77,27 @@ const silkOpacity = edge
     .add(uv().y.oneMinus().mul(0.18))
     .add(0.36)
     .clamp(0, 0.95);
+/** Dense over the hips, and letting the ribbons and legs under it shine through towards the hem. */
+const denseOpacity = smoothstep(0.2, 0.9, uv().y)
+    .mul(-0.5)
+    .add(0.96)
+    .add(moire.mul(0.08))
+    .add(edge.max(0.001).pow(1.4).mul(0.25))
+    .clamp(0, 0.96);
 const createGlow = () =>
     mix(tint(0xc4ccff), tint(0xff9fd4), moire)
         .mul(edge.max(0.001).pow(2).mul(0.7).add(moire.mul(0.2)).add(uv().y.mul(0.06)))
         .add(vec3(0.02, 0.022, 0.04));
 
-/** Makes a plain material into silk, which one can see through if it is sheer. */
-export function weaveSilk(material: THREE.MeshStandardNodeMaterial, isSheer: boolean): void {
+/** Makes a plain material into silk, sheer like a ribbon or dense like what always covers her. */
+export function weaveSilk(
+    material: THREE.MeshStandardNodeMaterial,
+    weave: 'sheer' | 'dense',
+): void {
     material.colorNode = silkColor;
-    if (isSheer) {
-        material.opacityNode = silkOpacity;
-        material.transparent = true;
-        material.depthWrite = false;
-    }
+    material.opacityNode = weave === 'sheer' ? silkOpacity : denseOpacity;
+    material.transparent = true;
+    material.depthWrite = false;
     material.side = THREE.DoubleSide;
     material.roughness = 0.35;
     addSharedShine(material, 'silk', createGlow);
@@ -418,6 +427,19 @@ export function createDress(
     const petals = create(LONG, sheer);
     const over = create(OVER, dense);
     for (const { mesh } of [...petals, ...over]) hips.add(mesh);
+    // What is nearest of the dense ones is found first, and only that is drawn. Otherwise it would depend on where she
+    // faces which of them show through each other.
+    const nearest = new THREE.MeshBasicNodeMaterial({
+        ...{ colorWrite: false, transparent: true, side: THREE.DoubleSide },
+        ...{ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 },
+    });
+    for (const { mesh } of over) {
+        const finder = new THREE.Mesh(mesh.geometry, nearest);
+        finder.userData['castsShadow'] = false;
+        finder.renderOrder = 2;
+        mesh.renderOrder = 3;
+        hips.add(finder);
+    }
     const toLocal = new THREE.Matrix4();
     return {
         /** Takes a colour, or its own if there is none. */

@@ -1,10 +1,10 @@
 ---
 id: TASK-135
 title: 'Attacks of the Sentinel that feel right'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-26T17:15:00Z'
-updated_date: '2026-12-26T18:24:00Z'
+updated_date: '2026-12-27T05:55:00Z'
 labels: []
 milestone: m-1
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-26T17:48:00Z'
     status: In Progress
+  - at: '2026-12-27T05:55:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -41,4 +43,6 @@ Built on `dev`, for the user's next test:
 - Guardian's Fury with a ranged weapon fires a fan. From about 5 m on its thorns are charged, and deal the damage of the edge as well.
 - Guardian's Fury and Stampede show and sound their hits, and guns push less.
 - Hind Kick's plain kick deals 300% instead of 475%, as the user agreed. What pinned enemies and spears add is as before.
+
+All that needed no design is in `dev` (2026-12-27) and waits for the user's verdict.
 <!-- SECTION:DESCRIPTION:END -->

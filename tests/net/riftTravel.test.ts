@@ -8,6 +8,7 @@ import { createMeter } from '../../src/net/meter.ts';
 import type { ServerMessage } from '../../src/net/protocol.ts';
 import { createGame } from '../../src/server/game.ts';
 import { TICK_RATE } from '../../src/sim/config.ts';
+import { getActorDef } from '../../src/sim/content.ts';
 import { isInside } from '../../src/sim/dungeon.ts';
 import { createRng, getNextFloat } from '../../src/sim/rng.ts';
 import type { ActorInput, Vec2 } from '../../src/sim/world.ts';
@@ -234,7 +235,7 @@ it('sends the map of a rift once, and after that only how far along it is', asyn
         expect(game.world.rift?.closesAt !== undefined).toBe(isClosing);
         for (const { session } of [a, b]) expect(session.world.rift).toEqual(game.world.rift);
     }
-    const boss = game.world.actors.find(({ kind }) => kind === 'unhugged');
+    const boss = game.world.actors.find((actor) => getActorDef(content, actor).loot === 'boss');
     if (!boss) throw new Error('No boss');
     boss.health = 0;
     await run(0.5);

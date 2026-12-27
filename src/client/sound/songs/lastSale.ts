@@ -94,10 +94,10 @@ const PARTS: Readonly<Record<string, Part>> = {
     /** Each loudspeaker has an instrument of its own, which goes with it. */
     chorus: (bar, isHeard) => [
         ...playPad(bar, 0.45),
-        ...beatDrum('kick', EVERY_BEAT, 0.85),
-        ...(isHeard('left') ? playArpeggio('bell', bar, 4, 0.3) : []),
-        ...(isHeard('middle') ? playMelody(bar, 0, 0.6) : []),
-        ...(isHeard('right') ? [...playBass(bar, 0.75), ...beatDrum('clap', [1, 3], 0.6)] : []),
+        ...beatDrum('kick', EVERY_BEAT, 0.65),
+        ...(isHeard('left') ? playArpeggio('bell', bar, 4, 0.75) : []),
+        ...(isHeard('middle') ? playMelody(bar, 0, 1) : []),
+        ...(isHeard('right') ? [...playBass(bar, 0.6), ...beatDrum('clap', [1, 3], 0.6)] : []),
     ],
     /** The music stops for a bar while the lights go out. */
     encore: (bar) =>
@@ -105,9 +105,9 @@ const PARTS: Readonly<Record<string, Part>> = {
             ? []
             : [
                   ...playPad(bar, 0.35),
-                  ...playBass(bar, 0.8),
-                  ...playMelody(bar, 12, 0.5),
-                  ...beatDrum('kick', EVERY_BEAT, 1),
+                  ...playBass(bar, 0.65),
+                  ...playMelody(bar, 12, 0.75),
+                  ...beatDrum('kick', EVERY_BEAT, 0.8),
                   ...beatDrum('clap', [1, 3], 0.6),
                   ...beatDrum('hat', BETWEEN, 0.5),
               ],

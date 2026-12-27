@@ -34,7 +34,7 @@ function findWay(
     return way;
 }
 
-test('a rift in Wetfield can be walked from its entrance to its end, and leads home', async ({
+test('a rift in Wetfield can be walked from its entrance to its end, and leads home once its boss is dead', async ({
     page,
     game,
 }, testInfo) => {
@@ -48,7 +48,8 @@ test('a rift in Wetfield can be walked from its entrance to its end, and leads h
     await runCommand(page, 'rift --in wetfield');
     const player = game.world.actors.find(({ kind }) => kind === 'player');
     const { rift } = game.world;
-    if (!player || !rift?.exit) throw new Error('No rift');
+    const boss = game.world.actors.find(({ kind }) => kind === 'fountainDiva');
+    if (!player || !rift || !boss) throw new Error('No rift with a boss');
     expect(rift.tileset).toBe('wetfield');
     await expect.poll(async () => (await readPosition(page)).x).toBeGreaterThan(900);
     await page.waitForTimeout(500);
@@ -56,13 +57,18 @@ test('a rift in Wetfield can be walked from its entrance to its end, and leads h
 
     // Someone lives there, and would be in the way of a walk.
     const isDweller = ({ kind, asleep }: { kind: string; asleep?: boolean }) =>
-        asleep === true && ['browser', 'vendling'].includes(kind);
+        asleep === true &&
+        ['browser', 'doorbuster', 'vendling', 'stray', 'floorModel'].includes(kind);
     expect(game.world.actors.filter(isDweller).length).toBeGreaterThan(30);
     game.world.actors = game.world.actors.filter((one) => !isDweller(one));
 
-    const { exit } = rift;
-    // The lamps stand at the edges of passages, which leaves enough room between them.
-    const props = rift.props.filter(({ kind }) => !kind.startsWith('signpost'));
+    boss.health = 0;
+    await expect.poll(() => game.world.rift?.completedAt).toBeGreaterThan(0);
+    // It opens where she stood.
+    const exit = rift.boss?.home;
+    if (!exit) throw new Error('No way home');
+    // The lamps stand at the edges of passages, which leaves enough room between them, and the grates lie in the floor.
+    const props = rift.props.filter(({ kind }) => !/^(signpost|grate)/.test(kind));
     const way = findWay(rift.dungeon, props, [player.position, exit]);
     expect(way.length).toBeGreaterThan(40);
     // On foot, with the keys, always towards the cell that comes next.

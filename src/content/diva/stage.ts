@@ -38,6 +38,11 @@ export const CONES: Readonly<Record<Voice, { facing: number; arc: number }>> = {
 /** How far from her they stand. */
 const SPEAKERS_AT = 3.4;
 
+/** Where those come in who are late for the show, by the doors on both sides. */
+export const LATECOMERS: readonly Vec2[] = [-1, 1].flatMap((side) =>
+    [3.5, 5, 6.5].map((y) => ({ x: side * 15.5, y })),
+);
+
 /** What she remembers. */
 export interface DivaMemory {
     home?: Vec2;

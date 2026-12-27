@@ -451,7 +451,7 @@ lifts her head. Nothing hurts yet.
 
 - **Fountain fields.** The round grates light up mint, and on beat 1 water shoots out of all of them. In the next bar it is the
   stars' turn, in pink. So players step one field over every 2 s, and in between fight as they like.
-- **The hem.** Every other phrase, the arms at the bottom of her gown lift and slap down, up to 5 m from the fountain. Melee
+- **The hem.** In the last bar of a phrase, the arms at the bottom of her gown lift and slap down, up to 5 m from the fountain. Melee
   steps back for a beat and returns. The fields rest in that bar.
 
 ### Chorus: call and answer, 65% to 30%
@@ -490,8 +490,8 @@ gallery, one pair of plastic hands claps.
 ### Length
 
 About 90 s with fitting gear, so about 2,200 health at level 1, by the 25 damage per second in `balance.md`. The budget there says 40 to
-60 s for a boss, which is only two or three phrases per part. A part begins at the next bar after her health passes the mark, so at
-most 2 s later. Whoever is very strong skips to the last part they have reached.
+60 s for a boss, which is only two or three phrases per part. A part begins once the phrase is over in which her health passes the mark, so
+at most 8 s later, and a song is never cut off in the middle. Whoever is very strong skips to the last part they have reached.
 
 ### What the composer needs to know
 

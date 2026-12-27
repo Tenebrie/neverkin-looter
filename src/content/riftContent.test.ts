@@ -24,6 +24,10 @@ const large = new Set<string>(
     Object.values(places).flatMap(({ pieces }) => pieces.map(({ piece }) => piece.prop)),
 );
 
+/** A rift in the harbour, which most of this is about. Others have tests of their own. */
+const openHarbour = (seed: number, players = 1, level = 1) =>
+    rift.generate(createRng(seed), players, level, { seen: [], asked: 'drownedHarbour' });
+
 const seeds = Array.from({ length: 40 }, (_, seed) => seed);
 
 it.each(seeds)(
@@ -40,7 +44,7 @@ it.each(seeds)(
 );
 
 it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
-    const { dungeon, props, monsters, boss, entities = [] } = rift.generate(createRng(seed), 1);
+    const { dungeon, props, monsters, boss, entities = [] } = openHarbour(seed, 1);
     const { origin, cell, rows } = dungeon;
     /** Whether it is one of the large things that a room names, which lie on cells of their own. */
     const isLarge = ({ kind, position: { x, y } }: { kind: string; position: Vec2 }) =>
@@ -78,7 +82,7 @@ it.each(seeds)('puts everything in a rift on open floor (seed %i)', (seed) => {
 });
 
 it.each(seeds)('has a pillar on every cell for one, and one kind in a room (seed %i)', (seed) => {
-    const { dungeon, props, tileset } = rift.generate(createRng(seed), 1);
+    const { dungeon, props, tileset } = openHarbour(seed, 1);
     expect(Object.keys(content.tilesets)).toContain(tileset);
     const standing = props.filter(({ kind }) => pillars.includes(kind));
     const cells = dungeon.rows.join('').split('o').length - 1;
@@ -96,7 +100,7 @@ it.each(seeds)('has a pillar on every cell for one, and one kind in a room (seed
 
 describe('who lives in a rift', () => {
     const kindsAt = (level: number, seed: number) => [
-        ...new Set(rift.generate(createRng(seed), 1, level).monsters.map(({ kind }) => kind)),
+        ...new Set(openHarbour(seed, 1, level).monsters.map(({ kind }) => kind)),
     ];
 
     it('are at most three kinds, and not the same ones every time', () => {
@@ -136,7 +140,7 @@ describe('who lives in a rift', () => {
     it('have someone to help them from level 5 on, who is never without them', () => {
         const helped = (level: number) =>
             seeds.flatMap((seed) => {
-                const { monsters } = rift.generate(createRng(seed), 1, level);
+                const { monsters } = openHarbour(seed, 1, level);
                 const menders = monsters.filter(({ kind }) => kind === 'mender');
                 for (const { position } of menders) {
                     const isNear = ({ kind, position: other }: (typeof monsters)[number]) =>
@@ -153,7 +157,7 @@ describe('who lives in a rift', () => {
 
     it('come in groups of different sizes, and rare ones alone or as a swarm', () => {
         for (const level of [1, 2, 3]) {
-            const { monsters } = rift.generate(createRng(level), 1, level);
+            const { monsters } = openHarbour(level, 1, level);
             const sizes = new Set(monsters.map(({ unit }) => unit?.size));
             for (const size of [1, 2, 3]) expect(sizes).toContain(size);
             for (const { kind, buffs, unit } of monsters)
@@ -164,7 +168,7 @@ describe('who lives in a rift', () => {
     it('are never too many in all', () => {
         for (const level of [3, 5, 10])
             for (const seed of seeds)
-                expect(rift.generate(createRng(seed), 1, level).monsters.length).toBeLessThan(260);
+                expect(openHarbour(seed, 1, level).monsters.length).toBeLessThan(260);
     });
 });
 
@@ -173,7 +177,7 @@ describe('the rares of a rift', () => {
     /** How many units with a rank each of many rifts has. */
     const countAt = (level: number, rank: 'rare' | 'magic') =>
         many.map((seed) => {
-            const { monsters } = rift.generate(createRng(seed), 1, level);
+            const { monsters } = openHarbour(seed, 1, level);
             const ranked = monsters.filter(({ buffs }) => buffs && rank in buffs);
             return new Set(ranked.map(({ unit }) => unit?.id)).size;
         });
@@ -210,7 +214,7 @@ describe('the rares of a rift', () => {
 describe('the monsters of a rift', () => {
     const spawnAll = (seed: number, players: number, level = 1) => {
         const world = createWorld();
-        const { monsters, boss } = rift.generate(createRng(seed), players, level);
+        const { monsters, boss } = openHarbour(seed, players, level);
         return [...monsters, ...(boss ? [boss] : [])].map((one) =>
             spawnActor(world, content, one.kind, one.position, one),
         );
@@ -264,7 +268,7 @@ describe('the monsters of a rift', () => {
     it('are led by a boss with a type of its own and two modifiers, not always the same', () => {
         const seen = new Set<string>();
         for (const seed of seeds) {
-            const { boss } = rift.generate(createRng(seed), 1);
+            const { boss } = openHarbour(seed, 1);
             if (!boss) throw new Error('No boss');
             const actor = spawnActor(createWorld(), content, boss.kind, { x: 0, y: 0 }, boss);
             const names = Object.keys(actor.buffs).filter((name) => 'name' in getBuff(name));

@@ -1,4 +1,5 @@
 import { content } from '../../src/content/gameContent.ts';
+import { getActorDef } from '../../src/sim/content.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { expect, openRift, test } from './fixtures.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
@@ -30,7 +31,7 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     await expect(page.getByText('Open a rift')).toBeVisible();
     await openRift(page);
     await expect.poll(() => game.world.rift).not.toBeNull();
-    const boss = game.world.actors.find(({ kind }) => kind === 'unhugged');
+    const boss = game.world.actors.find((actor) => getActorDef(content, actor).loot === 'boss');
     const { rift } = game.world;
     if (!boss || !rift) throw new Error('No boss');
     // Only the boss matters here, and it stays asleep.
@@ -58,7 +59,9 @@ test('shows how a friend is doing, what dying means, and how a rift ends', async
     await expect(bar).toContainText('Fallen');
     boss.health = 0.01;
     giveBuff(content, boss, 'withered', self.id);
-    await expect(page.locator('#victory')).toContainText('finally been hugged');
+    await expect(page.locator('#victory')).toContainText(
+        content.rift.getVictory?.(rift.tileset) ?? 'No victory',
+    );
     await expect(friendPage.locator('#victory')).toContainText(/Rift completed in \d+:\d\d/);
     await page.waitForTimeout(700);
     await page.screenshot({ path: testInfo.outputPath('heart.png') });

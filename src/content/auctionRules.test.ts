@@ -62,7 +62,13 @@ async function tryOut(kind: string, skill: string, buffs: Record<string, number>
             [monster.id, { ...still, ...use }],
         ]);
         for (const event of await simulation.step(inputs))
-            if (event.type === 'hit' && event.target === hero.id && !event.cause)
+            // Whoever it calls for pays for their own attacks.
+            if (
+                event.type === 'hit' &&
+                event.target === hero.id &&
+                event.source === monster.id &&
+                !event.cause
+            )
                 dealt += event.amount;
     }
     return { price, dealt, hasMarks: Object.keys(hero.buffs).length > 0 };

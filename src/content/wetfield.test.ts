@@ -85,13 +85,13 @@ describe('a rift in Wetfield', () => {
         }
     });
 
-    it('comes up by chance once its boss is finished', () => {
+    it('comes up by chance', () => {
         const drawn = new Set(
             seeds.map(
                 (seed) => rift.generate(createRng(seed), 1, 1, { seen: [] }).tileset as string,
             ),
         );
-        expect(drawn.has('wetfield')).toBe((places.wetfield.opens as string) === 'byChance');
+        expect(drawn).toContain('wetfield');
     });
 
     it('has the diva at its end, who never gets what would take her off the beat', () => {

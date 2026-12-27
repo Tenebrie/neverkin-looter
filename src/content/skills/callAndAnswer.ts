@@ -1,7 +1,7 @@
 import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
 import { getPart, PHRASE } from '../diva/parts.ts';
 import type { Voice } from '../diva/stage.ts';
-import { CONES, EARSHOT, getHome, getSpeakerSpot, VOICES } from '../diva/stage.ts';
+import { CONES, EARSHOT, getHome, getSpeakerSpot, LATECOMERS, VOICES } from '../diva/stage.ts';
 import { defineMonsterSkill } from '../defineSkill.ts';
 
 const NOTES = 4;
@@ -45,6 +45,8 @@ export const callAndAnswer = defineMonsterSkill({
         const home = getHome(user);
         if ((ctx.stacks['divaSpeakersUp'] ?? 0) === 0) {
             for (const voice of VOICES) ctx.summon('loudspeaker', getSpeakerSpot(home, voice));
+            for (const { x, y } of LATECOMERS)
+                ctx.summon('browser', { x: home.x + x, y: home.y + y });
             ctx.give(user, 'divaSpeakersUp');
         }
         const isThere = (voice: Voice) =>

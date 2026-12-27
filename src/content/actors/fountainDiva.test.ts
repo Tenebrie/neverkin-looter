@@ -7,7 +7,15 @@ import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { ENCORE_BELOW } from '../diva/parts.ts';
 import type { Voice } from '../diva/stage.ts';
-import { CONES, EARSHOT, FIELD_RADIUS, FIELDS, getSpeakerSpot, VOICES } from '../diva/stage.ts';
+import {
+    CONES,
+    EARSHOT,
+    FIELD_RADIUS,
+    FIELDS,
+    getSpeakerSpot,
+    LATECOMERS,
+    VOICES,
+} from '../diva/stage.ts';
 import { content } from '../gameContent.ts';
 import { fountainCourt } from '../rooms/fountainCourt.ts';
 import { composeCall } from '../skills/callAndAnswer.ts';
@@ -130,6 +138,19 @@ describe('the Fountain Diva', () => {
                 new Set(
                     VOICES.filter((voice) => voice !== broken).map((voice) => CONES[voice].facing),
                 ),
+            );
+    });
+
+    it('has six latecomers in her audience, who come in by the doors once', async () => {
+        const { world } = await perform(0.5, 40);
+        const late = world.actors.filter(({ kind }) => kind === 'browser');
+        expect(late).toHaveLength(LATECOMERS.length);
+        const { plan } = fountainCourt;
+        const row = plan.findIndex((line) => line.includes('*'));
+        const column = plan[row]?.indexOf('*') ?? 0;
+        for (const { x, y } of LATECOMERS)
+            expect('.RS').toContain(
+                plan[Math.floor(row + 0.5 + y / 2)]?.[Math.floor(column + 0.5 + x / 2)],
             );
     });
 

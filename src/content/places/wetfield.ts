@@ -258,6 +258,5 @@ export const wetfield = {
     // She would get faster than her song, or lightning would strike off its beat.
     bossNever: ['frenzied', 'stormbound'],
     victory: 'The show is over, and somebody claps',
-    // Until she looks and sounds as she should.
-    opens: 'whenAsked',
+    opens: 'byChance',
 } as const satisfies PlaceDef;

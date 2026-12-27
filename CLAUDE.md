@@ -92,7 +92,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run models:flicker -- [glb files]`: where our own models flicker, as two of their surfaces lie in
   the same plane. Run it on every piece that you build.
 - `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
-- `npm run models:slackwater` and `npm run models:harbour`: build a kit of props in Blender.
+- `npm run models:slackwater`, `models:harbour` and `models:wetfield`: build a kit of props in Blender.
 
 ### Organising
 

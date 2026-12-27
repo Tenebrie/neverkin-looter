@@ -698,6 +698,14 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **What nobody can see isn't drawn, nor does it move.** `sight.ts` tells whether the camera sees something that
   stands still, or its shadow. The shadow map takes in the whole town, so without this everyone in it would be
   drawn into it every frame. Whoever is out of sight stops moving, so nothing may depend on their pose.
+- **The beat is the world's clock.** At 120 BPM a beat is 30 ticks, counted from tick 0, see `beat.ts`. Skills wait for a beat with
+  `waitForBeat`, so fights and music agree without telling each other anything.
+- **Music follows the fight, never the other way round.** An actor says what they sing, `ActorDef.sings`: a song, its part and which
+  instruments are silent. Each client works that out from what it sees, and plays it on the beat of the world that it shows.
+- **A skill lasts for as long as anything that it started still waits,** also if its own code is done, so that whoever dies or is
+  stopped leaves nothing behind. `outlivesUser` is the exception, and a decision of each skill.
+- **Whoever is summoned is as strong as the rift,** as buffs with `passesOn` go along by themselves.
+- **What can't hurt anyone is up to each client,** such as mannequins that fall over: the simulation doesn't know of them.
 - **Lamps show the way, for now,** in colours that each place chooses: one for where the way to the boss goes on, and one for side rooms.
   They differ in brightness or shape too. Other lights of that place must look like neither, and none like danger or the Bloom.
 - **How a rift looks is a tileset, which is data:** its walls and how likely each is, its ground, and which props

@@ -12,7 +12,7 @@ export const dancer = defineClass({
     },
     theme: shadeTheme(SILK_THEME, { hue: -42, light: 0.02 }),
     vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
-    bodies: ['human'],
+    bodies: ['human', 'avian'],
     wears: ['silverNeedle'],
     stats: { attackDamage: 5, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: [

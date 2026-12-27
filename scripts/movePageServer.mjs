@@ -41,7 +41,7 @@ export async function serveMovePage(page, { gameFolder = ROOT, port = 0, asks = 
     ];
     /** The text of a file that the page asks for, as JavaScript. */
     const read = (url) => {
-        if (/^\/scripts\/move\w+Page\.mjs$|^\/scripts\/moveScene\.mjs$/.test(url))
+        if (/^\/scripts\/(move|body)\w+Page\.mjs$|^\/scripts\/moveScene\.mjs$/.test(url))
             return readFileSync(join(ROOT, url), 'utf8');
         for (const [start, folder] of folders) {
             if (!url.startsWith(start)) continue;

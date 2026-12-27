@@ -42,7 +42,7 @@ const createThread = (side: number, ease: number): THREE.BufferGeometry =>
  * A bodice that leaves her shoulders bare, with threads of pearl that run down to its point. Hers is close
  * at the waist, and `ease` lets it out there, in metres.
  */
-function createBodice(ease = 0): Garment {
+export function createBodice(ease = 0): Garment {
     const main = color(MIDNIGHT);
     return {
         slot: 'torso',
@@ -383,7 +383,7 @@ function waltz(now: AtRest): void {
 }
 
 /** Moiré: someone without a face, in a dress of six ribbons that come and go. */
-const createDancerOf =
+export const createDancerOf =
     (getLook: () => PersonLook): CreateShape =>
     (_model, _radius, createMaterial) => {
         const painted = createMaterial(0xffffff);
@@ -411,9 +411,12 @@ const createDancerOf =
         const person = createPerson(getLook(), painted, { idle: waltz, after, own: NEEDLE });
         const { body, hips, legs, stance, chest, headParts, anchors } = person;
         chest.add(inHand);
-        const crescent = new THREE.Mesh(createCrescent(), bright);
-        crescent.userData['castsShadow'] = false;
-        headParts.all.add(crescent);
+        // Only someone without a face of their own needs one.
+        if (!getLook().anatomy) {
+            const crescent = new THREE.Mesh(createCrescent(), bright);
+            crescent.userData['castsShadow'] = false;
+            headParts.all.add(crescent);
+        }
 
         const along = legs.map(({ thigh, shin }) => [
             { part: thigh, down: 0, at: new THREE.Vector3() },

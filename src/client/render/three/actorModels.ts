@@ -4,6 +4,7 @@ import { shadeBody } from './shadows.ts';
 import type { Vec2 } from '../../../sim/world.ts';
 import type { ActorModel, ActorView, DressView, ModelLight, PlainActorModel } from '../renderer.ts';
 import { tipBody } from './tippedBodies.ts';
+import { createBirdDancer, createBirdHexdealer, createBirdWarden } from './birdModel.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
 import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
 import { createDiva } from './monsters/divaModel.ts';
@@ -204,6 +205,9 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     dryad: createDryad,
     dryadMan: createDryadMan,
     dryadEnby: createDryadEnby,
+    birdDancer: createBirdDancer,
+    birdHexdealer: createBirdHexdealer,
+    birdWarden: createBirdWarden,
     honse: createHonse,
     spitter: createSpitter,
     browser: createBrowser,

@@ -13,7 +13,7 @@ export const warden = defineClass({
     },
     theme: shadeTheme(LEAF_THEME, { hue: 13, light: 0.06 }),
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
-    bodies: ['cervitaur', 'human'],
+    bodies: ['cervitaur', 'human', 'avian'],
     wears: ['ashSpear'],
     stats: {
         attackDamage: 5,

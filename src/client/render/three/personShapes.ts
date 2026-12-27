@@ -80,9 +80,48 @@ export interface Garment {
     cloth?: readonly ClothSpec[];
 }
 
-/** What makes someone who they are. The body underneath is the same for everyone. */
+/** Where on someone more can grow, such as wings, and what it moves along with. */
+export interface GrowingPlaces {
+    /** From the hips up, turning with the chest. */
+    chest: THREE.Object3D;
+    /** Turns to where they walk. */
+    pelvis: THREE.Object3D;
+}
+
+/** How someone moves right now, for what grows on them. */
+export interface Growth {
+    clock: number;
+    step: number;
+    /** From 0, standing, to 1, running. */
+    pace: number;
+    /** How fast they get ahead and to their right, in metres per second. */
+    ahead: number;
+    aside: number;
+    /** How high a move has them off the ground, in metres. */
+    rise: number;
+}
+
+/** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
+export interface Anatomy {
+    /** Their head, painted, without what `PersonLook.hair` adds. */
+    createHead: () => THREE.BufferGeometry;
+    /** Limbs of another shape, each in the space of its part. */
+    limbs: ByPart<THREE.BufferGeometry>;
+    /** Fur or feathers, painted, which clothes hide on every part that they have something on. */
+    down: ByPart<readonly THREE.BufferGeometry[]>;
+    /**
+     * How far their hips are below those of a human who stands straight, in metres. Their legs bend backwards,
+     * as those of birds seem to: what looks like a knee is a heel.
+     */
+    crouch: number;
+    /** Adds what else grows on them, and returns what moves it. */
+    grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
+}
+
+/** What makes someone who they are. The body underneath is a human's, unless they have an `anatomy`. */
 export interface PersonLook {
     build: PersonBuild;
+    anatomy?: Anatomy;
     skin: THREE.Color;
     /** What is always there, on the head and hanging from it: hair, a beard, glasses. */
     hair: ByPart<readonly THREE.BufferGeometry[]>;
@@ -294,24 +333,25 @@ export interface DressedShapes {
 
 /** Dresses someone in garments, and in their own clothes wherever those leave a slot free. */
 export function dressPerson(look: PersonLook, garments: readonly Garment[]): DressedShapes {
-    const { build, skin, hair, under, clothes } = look;
+    const { build, skin, hair, under, clothes, anatomy } = look;
     const layers = LAYERS.flatMap((slot) => {
         const garment = [...garments, ...clothes].find((one) => one.slot === slot);
         if (!garment) return [];
         return [garment.isUsual ? fitGarment(garment, build) : garment];
     });
-    const body: ByPart<THREE.BufferGeometry> = createBody(build);
+    const body: ByPart<THREE.BufferGeometry> = { ...createBody(build), ...anatomy?.limbs };
     const parts: DressedShapes['parts'] = {};
     const shine: DressedShapes['shine'] = {};
     for (const part of PARTS) {
         const isBare = layers.some(({ bares }) => bares?.includes(part));
+        const isClothed = layers.some(({ cover, add }) => cover?.[part] ?? add?.[part]);
         const covers = [
             isBare ? undefined : under[part],
             ...layers.map(({ cover }) => cover?.[part]),
         ].reverse();
         const base = body[part];
         const shapes = [
-            ...(part === 'head' ? [createHead(skin)] : []),
+            ...(part === 'head' ? [anatomy?.createHead() ?? createHead(skin)] : []),
             ...(base
                 ? [
                       paintShape(base, (corner, normal, middle) => {
@@ -326,6 +366,7 @@ export function dressPerson(look: PersonLook, garments: readonly Garment[]): Dre
                   ]
                 : []),
             ...(hair[part] ?? []),
+            ...(isClothed ? [] : (anatomy?.down[part] ?? [])),
             ...layers.flatMap(({ add }) => add?.[part] ?? []),
         ];
         if (shapes.length > 0) parts[part] = mergeShapes(shapes);

@@ -65,7 +65,7 @@ const share = (create: () => PersonLook) => {
 };
 
 /** The Hexdealer: a person whose left hand holds cards that float, and whose right hand deals them. */
-const createWitchOf =
+export const createWitchOf =
     (getLook: () => PersonLook): CreateShape =>
     (_model, _radius, createMaterial) => {
         const painted = createMaterial(0xffffff);

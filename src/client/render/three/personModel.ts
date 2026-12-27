@@ -6,13 +6,13 @@ import { createCloth } from './cloth.ts';
 import { layOverThighs } from './seatedCloth.ts';
 import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
-import type { Garment, PersonLook, PersonPart } from './personShapes.ts';
+import type { Garment, Growth, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { mirrorShape, ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
 import { createArmMover } from './arms.ts';
-import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
+import { bendLeg, createFooting, mixBends, reachWithLeg, turnKnee } from './legs.ts';
 import type { Held, WeaponHands } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
@@ -25,7 +25,7 @@ const STRIDE = { angle: 0.8, slow: 1.3, fast: 3.1 };
 const RUNNING = 7.5;
 /** How high the hips are over an ankle at the end of a straight leg, and when someone just stands. */
 const ANKLE = JOINTS.hip - JOINTS.leg * 2;
-const STANDING = JOINTS.hip - 0.004;
+const UPRIGHT = JOINTS.hip - 0.004;
 /** The furthest that an ankle bends either way, in radians. */
 const ANKLE_BEND = 0.9;
 /** How soon the hips are as high as the feet allow, per second. A move is in a hurry. */
@@ -100,7 +100,11 @@ export function createPerson(
     material: THREE.Material,
     { idle, after, own }: PersonOptions = {},
 ) {
-    const { build } = look;
+    const { build, anatomy } = look;
+    const crouch = anatomy?.crouch ?? 0;
+    const standingHeight = UPRIGHT - crouch;
+    /** How far a knee is bent for that, in radians. */
+    const crouched = 2 * Math.acos(1 - crouch / (JOINTS.leg * 2));
     /** For what shines by itself, such as an ember. */
     const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
     const EMPTY = new THREE.BufferGeometry();
@@ -267,8 +271,8 @@ export function createPerson(
         const angle = (stride + phase) * Math.PI * 2;
         const lifted = Math.max(0, Math.cos(angle)) * pace;
         running.aside = -side * 0.09 * (1 - pace);
-        running.ahead = Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * 0.35;
-        running.knee = 0.06 + 0.14 * pace + lifted * 1.45;
+        running.ahead = Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * 0.35 + crouched / 2;
+        running.knee = 0.06 + 0.14 * pace + lifted * 1.45 + crouched;
         return (
             Math.cos(running.ahead) * JOINTS.leg +
             Math.cos(running.ahead - running.knee) * JOINTS.leg
@@ -276,7 +280,7 @@ export function createPerson(
     };
 
     /** How high the feet allow the hips to be, followed twice so that they neither jump nor jerk. */
-    let [softened, eased] = [STANDING, STANDING];
+    let [softened, eased] = [standingHeight, standingHeight];
     /** Where each leg goes, as of the last frame. */
     const places = legs.map((leg) => ({ leg, x: 0, z: 0, lift: 0, raise: 0, knee: 0, up: 0 }));
     /**
@@ -310,7 +314,7 @@ export function createPerson(
         footing.update(stand, step, targets, turning.coming);
 
         /** As high as both feet allow that are on the ground. */
-        let most = STANDING;
+        let most = standingHeight;
         for (const [index, place] of places.entries()) {
             const { side } = place.leg;
             const foot = footing.feet[index] ?? NOWHERE;
@@ -320,7 +324,7 @@ export function createPerson(
             const away = Math.min(0.7, Math.hypot(place.x, place.z));
             const reach = JOINTS.leg * 2 * 0.985;
             const high = Math.sqrt(reach * reach - away * away) + ANKLE + place.lift;
-            most = Math.min(most, high + (STANDING - high) * place.up);
+            most = Math.min(most, high + (standingHeight - high) * place.up);
         }
         // Feet that step let go of them and catch them again all at once, and hips are too heavy for that.
         const isMoving = weapons.mover.playing !== undefined || !isPlanted;
@@ -341,6 +345,7 @@ export function createPerson(
             mixBends(standing, raised, up);
             run(leg);
             mixBends(standing, running, free);
+            if (anatomy) turnKnee(standing);
             bendLeg(leg, standing);
             // Soles lie flat on the ground, and hang as they come off it.
             const inStride = Math.max(0, Math.cos((stride + leg.phase) * Math.PI * 2)) * free;
@@ -510,6 +515,12 @@ export function createPerson(
         weapons.place(doing.right, doing.left);
         Object.assign(doing, { clock, step, pace, pose });
         after?.(doing);
+        moveGrowth?.(
+            Object.assign(growth, {
+                ...{ clock, step, pace, rise: stance.rise },
+                ...{ ahead: going.forward, aside: going.right },
+            }),
+        );
         // The head keeps looking where they aim, and in a spin it stays there as long as it can.
         head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 + turning.look;
         head.rotation.z =
@@ -546,6 +557,8 @@ export function createPerson(
             if (seat) cloth.update(clock, step, [], (point) => layOverThighs(point, legs));
             else cloth.update(clock, step, alongLegs);
     };
+    const moveGrowth = anatomy?.grow({ chest, pelvis }, material);
+    const growth: Growth = { clock: 0, step: 0, pace: 0, ahead: 0, aside: 0, rise: 0 };
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };

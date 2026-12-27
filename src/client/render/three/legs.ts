@@ -58,6 +58,15 @@ export function mixBends(from: LegBend, to: Readonly<LegBend>, part: number): vo
     from.knee += (to.knee - from.knee) * part;
 }
 
+/**
+ * Bends a leg the other way, with its knee behind it, and leaves the foot where it is. Only for legs whose parts are
+ * equally long.
+ */
+export function turnKnee(bend: LegBend): void {
+    bend.ahead -= bend.knee;
+    bend.knee = -bend.knee;
+}
+
 export function bendLeg({ thigh, shin }: Leg, { aside, ahead, knee }: Readonly<LegBend>): void {
     thigh.rotation.set(aside, 0, ahead);
     shin.rotation.z = -knee;

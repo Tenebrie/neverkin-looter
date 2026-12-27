@@ -12,7 +12,7 @@ export const hexdealer = defineClass({
     },
     theme: shadeTheme(CARD_THEME, { hue: -20, light: 0.04 }),
     vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
-    bodies: ['human', 'cervitaur'],
+    bodies: ['human', 'cervitaur', 'avian'],
     wears: ['pointedHat', 'tarotDeck'],
     stats: { attackDamage: 5, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: [

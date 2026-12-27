@@ -29,7 +29,11 @@ half-bird-hybrids". Raptors, with a short hooked beak, are the favourite, then b
 beaks. The secretary bird is the one that the user loves, and "we can have both", which was
 taken as that and the falcon, as two heads for one body. For women, the user's favourite faces are
 `ladybird-lashes` (a secretary bird with loose quills and peach eyeshadow) and `ladybird-kite` (a smooth slate grey cap, white cheeks
-and a tiny black beak), both in `logs/concepts/2026-12-27_17-54-22-scenes`. Its first heads all looked male, also the Dancer's: a woman needs a softer and less
+and a tiny black beak), both in `logs/concepts/2026-12-27_17-54-22-scenes`. A third is `ladyfalcon-pearl` (a
+pearl and lilac gyrfalcon with a crescent circlet) in `logs/concepts/2026-12-27_18-12-25-scenes`, but with a smaller head, as large ones look
+childish. "That also gives us 3 base looks for the three classes! I.e. three birb types."
+Suggested by the lead developer, not agreed: the gyrfalcon for the Dancer, the secretary bird for the Sentinel, as real ones hunt by stomping, and the
+dark-capped one for the Hexdealer. Its first heads all looked male, also the Dancer's: a woman needs a softer and less
 angry one. The second set of concept art has them (`logs/concepts/2026-12-27_17-28-08-scenes`, only on the Mac). Arms and wings are separate: the first pictures mixed them up.
 
 **Slots:** those of a human, and one for wings.

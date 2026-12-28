@@ -24,10 +24,7 @@ export interface AttackHit {
     reach: (others: readonly Actor[]) => Actor[];
 }
 
-type OwnVfx = Pick<
-    NonNullable<SkillDef['vfx']>,
-    'withBuff' | 'variants' | 'isCloth' | 'ribbons' | 'trail'
->;
+type OwnVfx = Pick<NonNullable<SkillDef['vfx']>, 'withBuff' | 'variants' | 'isCloth' | 'trail'>;
 
 /** `damage` is the share that each attack deals. A heavy one after light ones deals `HEAVY.damage` times as much. */
 type Values = Record<string, number> & { damage: number };

@@ -163,8 +163,6 @@ export interface SkillVfx {
         | 'thrownCard';
     /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
     isCloth?: boolean;
-    /** So many ribbons are tied to the weapon. They fly along behind what is shot from it, or else hang on the weapon itself. */
-    ribbons?: number;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
     /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */

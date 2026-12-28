@@ -22,7 +22,7 @@ function tieRibbons(ctx: SkillContext, targets: readonly Actor[], count: number)
     }
 }
 
-/** One, two… and three. The ribbon hangs on whatever is in her hands, or flies along with what she shoots. */
+/** One, two… and three. The ribbons only show once they hold someone, and the attacks look like those of her weapon. */
 export const ribbonLash = defineWeaponSkill('ribbonLash', 'needle', {
     name: 'Ribbon Lash',
     description: ({ beside }, style) => {
@@ -42,8 +42,8 @@ export const ribbonLash = defineWeaponSkill('ribbonLash', 'needle', {
         },
     },
     theme: SILK_THEME,
-    vfx: { isCloth: true, ribbons: TIES.light, variants: CUT },
-    heavyVfx: { isCloth: true, ribbons: TIES.heavy, variants: CUT },
+    vfx: { isCloth: true, variants: CUT },
+    heavyVfx: { isCloth: true, variants: CUT },
     category: 'basic',
 
     scales: { damage: 'attack' },

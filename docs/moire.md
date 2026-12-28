@@ -65,7 +65,7 @@ Numbers are in the skills' files. Any ribbon that is out counts, whatever it hol
 
 | Category  | Skill              | Level | What it does                                                                                                                                     |
 | --------- | ------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Basic     | **Ribbon Lash**    | 1     | Two light attacks and a heavy one with her weapon, which a ribbon is tied to. A light hit ties one ribbon, and a heavy one two.                  |
+| Basic     | **Ribbon Lash**    | 1     | Two light attacks and a heavy one with her weapon. A light hit ties one ribbon, and a heavy one two.                                             |
 | Basic     | **Chassé**         | 1     | A dancing step in the direction she moves, which cuts everyone around her. Every other step ties a ribbon. For spell power.                      |
 | Secondary | **Heartstrings**   | 1     | A light attack with her weapon that pulls one ribbon home, the closest to the cursor. It cuts everyone on its way, and whoever it held the most. |
 | Secondary | **Fan Dance**      | 4     | Calls a ribbon home and hits everyone in front of her, harder for each ribbon she wears. For spell power.                                        |

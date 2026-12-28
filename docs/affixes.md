@@ -52,12 +52,12 @@ From the user's draft (2026-12-24). They give their item a tag or another weak t
 the affixes that ask for it. What takes both hands has stronger versions of the first two, which are affixes of
 their own with the same name.
 
-| Member                                                               | What it does, from level 1, and from 6                                          | Slots                                |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
-| **Supporting**                                                       | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
-| **Worried**                                                          | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands     | gloves, weapons for spells           |
-| **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Honed** | The weak alignment becomes fire, cold, static, kinetic or physical              | weapons of any other type            |
-| **Healing**                                                          | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
+| Member                                                                              | What it does, from level 1, and from 6                                          | Slots                                |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------ |
+| **Supporting**                                                                      | Supporting, and 5–10, 8–15 Healing Power. Twice that for both hands             | weapon, off hand, gloves, hat, chest |
+| **Worried**                                                                         | Supporting, and 2–4%, 4–6% move speed in a group. Twice that for both hands     | gloves, weapons for spells           |
+| **Kindled**, **Rimebound**, **Electrified**, **Weighted**, **Overgrown**, **Honed** | The weak alignment becomes fire, cold, static, kinetic, nature or physical      | weapons of any other type            |
+| **Healing**                                                                         | The weak alignment becomes Life, which heals allies and does nothing to enemies | weapons                              |
 
 Life heals 10% of the damage it would have been, and leaves Regeneration. Both are guesses for now, in
 `damageTypes.ts` and `ailments.ts`. No other affix gives Life, and nothing asks for Life items yet.

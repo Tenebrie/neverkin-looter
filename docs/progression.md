@@ -94,6 +94,10 @@ more loot than before.
 Alone, all of it has dropped before the first rift ends. `docs/balance.md` has the numbers. **Later uses** (the user), not built: the first weapon of
 a new base, a reward at level 20, and a sample of what was just unlocked.
 
+- **The first sets** (the user, 2026-12-28): clothes of one outfit, so that a new player looks dressed, and a weapon that shows off something. The Warden is a gardener with two
+  swords, one of them Overgrown, for swinging both. The Hexdealer is a courier with a rare staff, static with strong fire on it, for elements. The Dancer comes from the gala with
+  a foil, for fighting with one weapon.
+
 ## The pace of levels
 
 The user's, 2026-12-28, in `levelPace.ts`. The first level comes after about ten monsters, and whoever rushes is level 10 in about 40 minutes.

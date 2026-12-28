@@ -20,7 +20,7 @@ describe.each(everyone)('the first loot of a %s who is a %s', (kind, body) => {
             expect(findRecipeProblem(openFor(content, kind), recipe, 1)).toBeUndefined();
     });
 
-    it('has something for every slot, one weapon, and nothing that is left over', () => {
+    it('has something for every slot, a weapon to try, and nothing that is left over', () => {
         const { slots = [] } = getActorDef(content, actor).body ?? {};
         const clothes = slots.filter(({ takes }) => takes !== 'weapon');
         for (const slot of clothes) {
@@ -28,12 +28,14 @@ describe.each(everyone)('the first loot of a %s who is a %s', (kind, body) => {
             const fitting = defs.filter((def) => fitsSlot(def, slot));
             expect(fitting, slot.name).toHaveLength(alike.length);
         }
-        expect(defs.filter(({ weapon }) => weapon)).toHaveLength(1);
-        expect(defs).toHaveLength(clothes.length + 1);
+        const weapons = defs.filter(({ weapon }) => weapon);
+        expect(weapons.length).toBeGreaterThan(0);
+        expect(defs).toHaveLength(clothes.length + weapons.length);
     });
 
-    it('is common, or magic with one affix that needs no condition', () => {
-        for (const { affixes = [] } of lootQueue) {
+    it('has clothes that are common, or magic with one affix that needs no condition', () => {
+        for (const { kind: item, affixes = [] } of lootQueue) {
+            if (getItemDef(content, item).weapon) continue;
             expect(['common', 'magic']).toContain(getRarityFor(affixes.length));
             expect(affixes.length).toBeLessThanOrEqual(1);
             for (const one of affixes) {
@@ -45,11 +47,11 @@ describe.each(everyone)('the first loot of a %s who is a %s', (kind, body) => {
         }
     });
 
-    it('finishes no outfit', () => {
-        const outfits = Map.groupBy(
-            [...new Set(defs)].filter(({ outfit }) => outfit !== undefined),
-            ({ outfit }) => outfit,
-        );
-        for (const [name, pieces] of outfits) expect(pieces.length, name).toBeLessThanOrEqual(3);
+    it('matches: all clothes that outfits have are of the same one', () => {
+        const ofOutfits = defs.filter(({ outfit }) => outfit !== undefined);
+        expect(new Set(ofOutfits.map(({ outfit }) => outfit)).size).toBe(1);
+        const others = defs.filter(({ outfit, weapon }) => !outfit && !weapon);
+        // No outfit of the first levels has a belt.
+        expect(others.map(({ wornOn }) => wornOn)).toEqual(['waist']);
     });
 });

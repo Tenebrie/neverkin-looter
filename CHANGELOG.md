@@ -70,6 +70,10 @@ What is a surprise isn't in here.
 #### World
 
 - No passage in a rift is longer than 28 m
+- Added birds, as a third body for every class. They have wings, a tail, and talons where others wear shoes.
+  - Try: A bird in a straw hat with a Ballast Gun
+- Feet stay where they are put. Whoever turns takes steps, instead of being turned like a figurine.
+  - Try: Spin around as fast as you can, as anything
 
 #### Interface
 

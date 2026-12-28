@@ -1,7 +1,7 @@
 ---
 id: TASK-86
 title: How two weapons work together
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-23T19:20:00Z'
 labels: []
@@ -11,6 +11,9 @@ dependencies:
 priority: medium
 type: enhancement
 ordinal: 47040
+workflow_history:
+  - at: '2026-12-28T17:34:00Z'
+    status: Acceptance
 ---
 
 ## Description

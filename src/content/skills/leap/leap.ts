@@ -1,14 +1,14 @@
 import { defineBodyDodge, toRadians } from '../../defineSkill.ts';
 
 const SECONDS = 0.5;
-const EVADE_SECONDS = 0.24;
+const DODGE_SECONDS = 0.24;
 const DISTANCE = 6.6;
 
 /** A dodge for someone with four legs. Longer than a roll, over anything low, and nobody steers in the air. */
 export const leap = defineBodyDodge({
     name: 'Leap',
     description: () =>
-        `Leap where you are moving, or towards the cursor when standing still, over anything that isn't too tall or too wide. Enemies make room where you land. Attacks miss you for the first ${EVADE_SECONDS} s.\n[[Interrupting]].`,
+        `Leap where you are moving, or towards the cursor when standing still, over anything that isn't too tall or too wide. Enemies make room where you land. Attacks miss you for the first ${DODGE_SECONDS} s.\n[[Interrupting]].`,
     icon: 'M2 19 C5 8 14 5 19 11 L21.5 8.5 L22.5 17 L14 16 L16.6 13.4 C13 9.5 7 11.5 5 19 Z',
     category: 'movement',
     vfx: { pose: 'leap', cast: 'custom', castFollows: true, ghosts: true },
@@ -19,7 +19,7 @@ export const leap = defineBodyDodge({
     moveFactor: 1,
     area: { range: 0.8, arc: toRadians(360) },
     aimBy: 'movement',
-    evades: EVADE_SECONDS,
+    dodges: DODGE_SECONDS,
     interrupts: true,
     carries: { by: 'leap', distance: DISTANCE },
     execute() {},

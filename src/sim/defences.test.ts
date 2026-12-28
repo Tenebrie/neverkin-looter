@@ -5,6 +5,7 @@ import {
     defend,
     getArmor,
     getBarrier,
+    getEvasionCharges,
     getResistance,
     getResistanceFactor,
     getResistanceLeft,
@@ -46,6 +47,94 @@ function setup(stats: StatLine) {
     };
     return { game, world, target, hit, wait };
 }
+
+describe('evasion', () => {
+    it('uses as many charges as a hit needs, and wastes what is left of the last one', () => {
+        const { game, target, hit } = setup({ evasion: 15 });
+        expect(getEvasionCharges(game, target)).toBe(2);
+        expect(hit(4)).toMatchObject({ dealt: 0, evaded: 4, isEvaded: true });
+        expect(getEvasionCharges(game, target)).toBe(1);
+        expect(hit(40)).toMatchObject({ dealt: 25, evaded: 15, isEvaded: false });
+        expect(getEvasionCharges(game, target)).toBe(0);
+        expect(hit(4)).toMatchObject({ dealt: 4, evaded: 0, isEvaded: false });
+    });
+
+    it('takes two for a hit as large as both, and no third for what isn’t even a rounding error', () => {
+        const { game, target, hit } = setup({ evasion: 0.1, evasionCharges: 5 });
+        // Three times 0.1 is a little more than 0.3.
+        expect(hit(0.1 * 3).isEvaded).toBe(true);
+        expect(getEvasionCharges(game, target)).toBe(4);
+    });
+
+    it('goes before all else, so that a hit it takes completely wears nothing down', () => {
+        const all = {
+            evasion: 10,
+            armor: 50,
+            coldResistance: 50,
+            physicalResistance: 50,
+            barrier: 5,
+        };
+        const { target, hit } = setup(all);
+        hit(10);
+        expect(target.ablation).toBeUndefined();
+        expect(target.barrier).toBeUndefined();
+        // 10 of 20 are left for armor, which halves that, and then for the resistance.
+        const { evaded, resisted, dealt } = hit(20, { physical: 1 });
+        expect([evaded, resisted, dealt]).toEqual([10, 2.5, 2.5]);
+    });
+
+    it('takes its part of every type alike', () => {
+        const { hit } = setup({ evasion: 10 });
+        expect(hit(40, { cold: 0.75, fire: 0.25 }).parts).toEqual({ cold: 15, fire: 5 });
+    });
+
+    it('brings charges back one after another, also in a fight, and sooner with recovery', () => {
+        const plain = setup({ evasion: 10 });
+        const springy = setup({ evasion: 10, evasionRecovery: 1 });
+        const count = ({ game, target }: typeof plain) => getEvasionCharges(game, target);
+        for (const { hit } of [plain, springy]) hit(20);
+        plain.wait(3.9);
+        expect(count(plain)).toBe(0);
+        // Too much for no charge at all, but it is no reason to wait longer.
+        plain.hit(100);
+        plain.wait(0.2);
+        expect(count(plain)).toBe(1);
+        plain.wait(3.7);
+        expect(count(plain)).toBe(1);
+        plain.wait(0.3);
+        expect(count(plain)).toBe(2);
+        expect(plain.target.evasion).toBeUndefined();
+        springy.wait(2.1);
+        expect(count(springy)).toBe(1);
+        springy.wait(2);
+        expect(count(springy)).toBe(2);
+    });
+
+    it('lets hits below its threshold through without a charge', () => {
+        const { game, target, hit } = setup({ evasion: 10, evasionThreshold: 5 });
+        expect(hit(4.9)).toMatchObject({ dealt: 4.9, evaded: 0 });
+        expect(getEvasionCharges(game, target)).toBe(2);
+        expect(hit(5).isEvaded).toBe(true);
+        expect(getEvasionCharges(game, target)).toBe(1);
+    });
+
+    it('has more charges with those from items, and none without any evasion', () => {
+        const more = setup({ evasion: 10, evasionCharges: 1 });
+        expect(getEvasionCharges(more.game, more.target)).toBe(3);
+        const none = setup({ evasionCharges: 1, evasionThreshold: 5, evasionRecovery: 1 });
+        expect(getEvasionCharges(none.game, none.target)).toBe(0);
+        expect(none.hit(20)).toMatchObject({ dealt: 20, evaded: 0 });
+        expect(none.target.evasion).toBeUndefined();
+    });
+
+    it('stays used while the item that it is from is off', () => {
+        const { game, world, target, hit } = setup({ evasion: 10 });
+        hit(20);
+        for (let i = 0; i < 5 * TICK_RATE; i++) recover(content({}), world, target);
+        expect(getEvasionCharges(content({}), target)).toBe(0);
+        expect(getEvasionCharges(game, target)).toBe(1);
+    });
+});
 
 describe('armor', () => {
     it('takes more off small hits than big ones', () => {

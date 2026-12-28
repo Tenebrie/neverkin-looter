@@ -154,7 +154,7 @@ describe('a dodge', () => {
                 recovery: rollTicks / TICK_RATE,
                 cooldown: 1,
                 aimBy: 'movement',
-                evades: 6 / TICK_RATE,
+                dodges: 6 / TICK_RATE,
                 interrupts: true,
                 values: { speed: 20 },
                 carries: {

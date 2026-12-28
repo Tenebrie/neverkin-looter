@@ -61,7 +61,7 @@ const content: Content = {
             recovery: 10 / TICK_RATE,
             moveFactor: 1,
             area: { range: 1, arc: Math.PI * 2 },
-            evades: 5 / TICK_RATE,
+            dodges: 5 / TICK_RATE,
             execute() {},
         },
     },

@@ -32,7 +32,7 @@ export async function flySpine(
             state = 'asking';
             // It flies on until someone says that it hit them.
             void ctx.explode(at, width, damage * getLostPower(ctx)).then((hits) => {
-                state = hits.some(({ landed }) => landed) ? 'stopped' : 'free';
+                state = hits.some((hit) => hit.landed || hit.evaded) ? 'stopped' : 'free';
             });
         }
         await ctx.wait(STEP);

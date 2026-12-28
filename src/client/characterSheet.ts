@@ -2,10 +2,14 @@ import { getMaxHealth, getWalkPace } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import {
+    countEvasion,
     getArmor,
     getBarrier,
     getBarrierPause,
+    getEvasionCharges,
+    getEvasionSeconds,
     getMaxBarrier,
+    getMaxEvasionCharges,
     getResistance,
     getResistanceFactor,
     getResistanceLeft,
@@ -155,6 +159,21 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                   ).join(', ')
                 : undefined,
         );
+        const charges = getMaxEvasionCharges(content, player);
+        if (charges > 0)
+            line(
+                defence,
+                'Evasion',
+                whole(stats.evasion),
+                `${getEvasionCharges(content, player)} / ${charges} [[evasion charges]], one every ${round(getEvasionSeconds(content, player))} s\n` +
+                    (stats.evasionThreshold > 0
+                        ? `hits below ${whole(stats.evasionThreshold)} use none\n`
+                        : '') +
+                    SAMPLE_HITS.map((hit) => {
+                        const { evaded } = countEvasion(stats, charges, hit);
+                        return `a hit of ${hit} → ${whole(hit - evaded)}`;
+                    }).join(', '),
+            );
         const maxBarrier = getMaxBarrier(content, player);
         if (maxBarrier > 0)
             line(
@@ -176,9 +195,17 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 resisted.length > 0
                     ? `each 1% of resistance holds ${round(getResistanceFactor(content, player))} damage`
                     : 'does nothing without resistance',
+            ...(charges === 0 && {
+                evasionCharges: 'do nothing without evasion',
+                evasionRecovery: 'does nothing without evasion',
+                evasionThreshold: 'does nothing without evasion',
+            }),
         };
+        // The line about evasion has all of these.
+        const said: readonly StatName[] =
+            charges > 0 ? ['evasionCharges', 'evasionRecovery', 'evasionThreshold'] : [];
         for (const stat of MORE_DEFENCE)
-            if (stats[stat] !== 0)
+            if (stats[stat] !== 0 && !said.includes(stat))
                 line(
                     defence,
                     getStatName(content, stat),
@@ -226,6 +253,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 player.inventory?.worn,
                 Object.keys(player.buffs),
                 player.ablation,
+                player.evasion?.spent,
                 Math.round(getWalkPace(content, player) * 100),
                 Math.round(player.barrier?.left ?? -1),
                 // What conditions of affixes add, as they come and go.

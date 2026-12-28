@@ -29,6 +29,8 @@ import {
 } from './skillVfx.ts';
 
 const HIT_THEME = { hot: 0xffffff, main: 0xffc27a, deep: 0xff5a1c };
+/** The colours of evasion, wherever something shows them. Plain in content that has none. */
+export const getEvasionTheme = (content: Content) => content.glossary?.evasion?.theme ?? HIT_THEME;
 const LEVEL_THEME = { hot: 0xfffbe6, main: 0xffd878, deep: 0x8a5a10 };
 /** How far the burst goes when a bet turns out to be of a rarity. */
 const BET_RADIUS = { common: 0.6, magic: 0.8, rare: 1.2, legendary: 1.8, unique: 2.4 };
@@ -81,7 +83,12 @@ export function describeEventEffects(
         case 'skill':
             return describeSkill(content, event, actors);
         case 'hit':
-            return describeHit(content, event, actors, hits, landed);
+            return [
+                ...describeHit(content, event, actors, hits, landed),
+                ...((event.evaded ?? 0) > 0 ? describeEvasion(content, event, actors, false) : []),
+            ];
+        case 'evade':
+            return describeEvasion(content, event, actors, true);
         case 'heal': {
             const target = actors.get(event.target);
             const dress = target && getTypeDress(content, event.damageType, target.kind);
@@ -209,7 +216,7 @@ const shareRibbons = (ribbons: number, shots: number): number[] => {
 
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
     const { actor, kind, skill, facing, reach = 1, fan, healsWith, hand } = event;
-    const { area, recovery, evades, channel } = getSkillDef(content, skill);
+    const { area, recovery, dodges, channel } = getSkillDef(content, skill);
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
@@ -277,10 +284,30 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     }
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {
-        const follow = { actor, ticks: toTicks(evades ?? recovery) };
+        const follow = { actor, ticks: toTicks(dodges ?? recovery) };
         effects.push({ ...shape, ...dress, style: nameStyle(content, skill, vfx.trail), follow });
     }
     return effects;
+}
+
+/** A hit slides off someone, further away from them if it never touched them. */
+function describeEvasion(
+    content: Content,
+    { source, target }: Pick<EventOf<'evade'>, 'source' | 'target'>,
+    actors: ActorsById,
+    isAll: boolean,
+): NewEffect[] {
+    const evader = actors.get(target);
+    if (!evader) return [];
+    const { position } = evader;
+    const from = actors.get(source)?.position ?? position;
+    const facing = Math.atan2(position.y - from.y, position.x - from.x);
+    const radius = getRadius(content, evader) * (isAll ? 1.7 : 1.15);
+    const height = getActorDef(content, evader).model?.height;
+    const follow = { actor: target, ticks: toTicks(EFFECT_SECONDS.evade) };
+    const theme = getEvasionTheme(content);
+    const look = { theme, position, facing, radius, ...(height !== undefined && { height }) };
+    return [{ style: 'evade', ...look, follow }];
 }
 
 function describeHit(

@@ -29,7 +29,7 @@ const push: Content['skills'][string] = {
 };
 /** Nothing hits them for a second, wherever they stand. */
 const vanish: Content['skills'][string] = {
-    ...{ windup: 0, recovery: 1, evades: 1, moveFactor: 0, area: { range: 1, arc: 1 } },
+    ...{ windup: 0, recovery: 1, dodges: 1, moveFactor: 0, area: { range: 1, arc: 1 } },
     execute() {},
 };
 
@@ -45,6 +45,7 @@ function meet(changes: Partial<Content> = {}) {
             stray: { ...stray, maxHealth: 100 },
             pusher: { ...player, maxHealth: 1000, skills: ['push'] },
             hero: { ...player, maxHealth: 1000, skills: ['dodge', 'punch', 'vanish'] },
+            slippery: { ...player, maxHealth: 1000, stats: { evasion: 5 }, skills: [] },
         },
         skills: {
             ...{ dodge, punch, vanish, push },
@@ -115,7 +116,7 @@ describe('Checkout', () => {
         expect(hitsOn(hero)).toEqual([5]);
     });
 
-    it('passes whoever evades it, and takes the next one', async () => {
+    it('passes whoever dodges it, and takes the next one', async () => {
         const { spawn, launch, control, run, hitsOn } = meet();
         const [hero, next] = [spawn('hero', [3, 0]), spawn('hero', [8, 0])];
         const cart = launch();
@@ -124,6 +125,18 @@ describe('Checkout', () => {
         await run(0.6);
         expect(hitsOn(hero)).toEqual([]);
         expect(next.carriedBy).toBe(cart.id);
+    });
+
+    it('passes whoever evades it, who needs one charge for that and no more', async () => {
+        const { spawn, launch, run, hitsOn } = meet();
+        const evader = spawn('slippery', [3, 0]);
+        const next = spawn('hero', [8, 0]);
+        const cart = launch();
+        await run(3, () => next.carriedBy !== undefined);
+        expect(next.carriedBy).toBe(cart.id);
+        expect(evader.carriedBy).toBeUndefined();
+        expect(hitsOn(evader)).toEqual([]);
+        expect(evader.evasion?.spent).toBe(1);
     });
 
     it('carries only one, and nobody whom another one carries', async () => {

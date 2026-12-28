@@ -297,7 +297,7 @@ export function defineStatic(numbers: StaticNumbers) {
         seconds: fresh,
         drains: drain,
         maxStacks: 100,
-        shedByEvading: true,
+        shedByDodging: true,
     };
 
     const shocked: BuffDef = {

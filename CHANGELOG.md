@@ -37,6 +37,10 @@ What is a surprise isn't in here.
 - Added Stubborn, which gives Fortitude: your resistances hold more before they wear down. On one piece it is hardly worth a shrug, with resistance on all of them it is worth standing still for.
   - Try: Padded and Cushioned on everything you wear, two Stubborn ones, and a Brute
 - Healthy is on belts and hats, too
+- Added Evasion: two charges beside your health, each of which takes a fixed amount off a hit. A hit that you evade completely never happened, and leaves no status either.
+  - Try: Stand in a Brute’s smash, then in a pack of rats, and see which of them the charges like
+- The Courier’s and Stormchaser’s outfits have Evasion instead of Armor. Yours have changed as well.
+- Added Slippery for stronger charges, Nimble for one more, Springy for having them back sooner, and Unbothered, which saves them for hits that are worth it
 - Added two outfits for level 8 and up: Welder’s, with Barrier and Ferocity, and Beekeeper’s, with Armor and Tempo.
 - Outfits can have an implicit: one piece does something of its own while you wear two others of the same outfit.
   - Try: Welder’s Gauntlets give 20 Attack Damage while you hold no weapon. Beekeeper’s Veil has bees, and they take your side.

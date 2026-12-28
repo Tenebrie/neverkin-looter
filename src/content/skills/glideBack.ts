@@ -3,7 +3,7 @@ import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { SILK_THEME } from '../ribbons.ts';
 import { glissade } from './glissade.ts';
 
-const EVADE_SECONDS = 0.18;
+const DODGE_SECONDS = 0.18;
 const BACK_SECONDS = 0.24;
 
 /** Home again, as if nothing had happened. */
@@ -18,7 +18,7 @@ export const glideBack = definePlayerSkill({
     recovery: BACK_SECONDS,
     moveFactor: 1,
     area: { range: 0.8, arc: toRadians(360) },
-    evades: EVADE_SECONDS,
+    dodges: DODGE_SECONDS,
     interrupts: true,
     followsAim: false,
     carries: { by: 'return', to: 'glided' },

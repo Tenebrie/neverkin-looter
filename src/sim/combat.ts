@@ -21,7 +21,7 @@ import { findRollEnd } from './movement.ts';
 import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getHarm, getMainType } from './stats.ts';
-import { interrupt, findOpponents, isEvading } from './skills.ts';
+import { interrupt, findOpponents, isDodging } from './skills.ts';
 import { createSight } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { WeaponTurn } from './weaponTurns.ts';
@@ -32,10 +32,11 @@ const HEAVY_PUSH = 0.5;
 /** How long a player may take to answer before the server decides for them. */
 const VERDICT_SECONDS = 0.5;
 
-export interface Hit {
-    landed: boolean;
-    amount: number;
-}
+/** What became of an attack: only one that landed did anything. */
+export type Hit =
+    | { landed: true; amount: number }
+    /** `evaded` if it got to them, and evasion took all of it. Something that goes on must not hit them again. */
+    | { landed: false; amount: 0; evaded?: true };
 
 /** A player's answer to an `incoming` event: where they were when they saw it land. */
 export interface Verdict {
@@ -84,11 +85,11 @@ export interface Attack {
     unforeseen?: true;
     /**
      * Already through the target's defences, such as a share of a hit that was: no damage taken,
-     * armor, resistance or barrier counts again, and none of them wears down.
+     * evasion, armor, resistance or barrier counts again, and none of them wears down.
      */
     defended?: boolean;
     /**
-     * Asked once as it lands, before anything takes from it: what to multiply it by, and whether
+     * Asked once as it gets to them, before anything takes from it: what to multiply it by, and whether
      * that makes it critical. For what only a hit that lands gets and uses up, and for what goes by
      * the target as the hit finds it.
      */
@@ -117,7 +118,7 @@ export interface CombatHost {
     /** Someone took a hit, which may have killed them. */
     onHit?: (actor: Actor, hit: Dealt) => void;
     /**
-     * Someone took a hit and lives, and this much of each type got past their armor, resistances
+     * Someone took a hit and lives, and this much of each type got past their evasion, armor, resistances
      * and barrier, as an amount and as a share of the whole hit. Damage types leave their effects
      * through this. `buildUp` is the hit's own, see `Attack.buildUp`.
      */
@@ -169,6 +170,7 @@ interface Pending {
 }
 
 const MISS: Hit = { landed: false, amount: 0 };
+const EVADED: Hit = { landed: false, amount: 0, evaded: true };
 const PHYSICAL: DamageMix = { physical: 1 };
 /** Smaller differences are floating point noise. */
 const SAME_PLACE = 0.001;
@@ -258,8 +260,12 @@ export function createCombat(
         const landed = { ...attack, critical, types };
         const taken = defended ? boosted : boosted * getDamageTaken(content, target);
         const from = world.actors.find(({ id }) => id === source);
+        const result = defended
+            ? passDefences(taken, types)
+            : defend(content, world, target, taken, types, from);
         const {
             dealt: amount,
+            evaded,
             shielded,
             resisted,
             resistedByType,
@@ -267,9 +273,15 @@ export function createCombat(
             broken,
             parts,
             barrierBroken,
-        } = defended
-            ? passDefences(taken, types)
-            : defend(content, world, target, taken, types, from);
+        } = result;
+        if (result.isEvaded) {
+            // It never touched them, so nothing goes by it but what is seen and heard.
+            emit({
+                ...{ type: 'evade', source, target: target.id, amount: evaded },
+                ...(hitId !== undefined && { hitId }),
+            });
+            return EVADED;
+        }
         loseHealth(target, amount - shielded);
         const isDeadly = target.health === 0;
         emit({
@@ -278,6 +290,7 @@ export function createCombat(
             target: target.id,
             amount,
             damageType: mainType,
+            ...(evaded > 0 && { evaded }),
             ...(shielded > 0 && { shielded }),
             ...(resisted > 0 && { resisted }),
             ...(critical && { critical }),
@@ -336,12 +349,12 @@ export function createCombat(
     const isReached = (area: Area, target: Actor, attacker: number) =>
         isWithin(groundOf(world), area, sight.positionOf(target, attacker), radiusOf(target));
     const isHittable = (area: Area, target: Actor, attacker: number) =>
-        !isEvading(content, target) && isReached(area, target, attacker);
+        !isDodging(content, target) && isReached(area, target, attacker);
 
     const decide = ({ attack, area, hitId, onResult }: Pending, position: Vec2) => {
         const { target } = attack;
         const landed =
-            !isEvading(content, target) &&
+            !isDodging(content, target) &&
             isWithin(groundOf(world), area, position, radiusOf(target));
         onResult(landed ? apply(attack, hitId) : MISS);
     };
@@ -406,7 +419,7 @@ export function createCombat(
         touchedBy: (user: Actor, area: Area): Actor[] =>
             findOpponents(world, content, user).filter(
                 (target) =>
-                    !isEvading(content, target) &&
+                    !isDodging(content, target) &&
                     touches(area, sight.positionOf(target, user.id), radiusOf(target)),
             ),
 

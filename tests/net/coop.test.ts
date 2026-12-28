@@ -35,6 +35,14 @@ const content: Content = {
     actors: {
         hero: { ...hero, respawnTime: 1 },
         dummy: { ...body, team: 'monsters', moveSpeed: 0, skills: [] },
+        // The same as a biter, all the time.
+        nibbler: {
+            ...body,
+            team: 'monsters',
+            moveSpeed: 0,
+            skills: ['nibble'],
+            think: (_world, _content, actor) => ({ move: still, aim: actor.position, skill: 0 }),
+        },
         // Claws everything around it, over and over.
         biter: {
             ...body,
@@ -115,7 +123,7 @@ const content: Content = {
             moveFactor: 1,
             area: { range: 1, arc: Math.PI },
             aimBy: 'movement',
-            evades: 0.2,
+            dodges: 0.2,
             interrupts: true,
             carries: {
                 by: 'dash',
@@ -163,6 +171,15 @@ const content: Content = {
                     await ctx.wait(0.3);
                     spot.x += 4;
                 }
+            },
+        },
+        nibble: {
+            windup: 0.1,
+            recovery: 0.25,
+            moveFactor: 0,
+            area: { range: 2, arc: Math.PI * 2 },
+            execute(ctx) {
+                for (const target of ctx.targets()) ctx.damage(target, 3);
             },
         },
         claw: {
@@ -841,6 +858,72 @@ describe.each([0, 100, 250])('being attacked with %i ms of lag', (lag) => {
         expect(onServer(b).health).toBe(30);
         expect(b.events.filter(({ type }) => type === 'hit')).toHaveLength(1);
         expect(disagreements).toEqual([]);
+    });
+
+    it('shows a hit evaded the moment they see it land, in part or completely, as the server has it', async () => {
+        // The claw deals 10, so two charges take 8 of it, and one that is worth it all.
+        for (const [evasion, left, shown] of [
+            [4, 28, { type: 'hit', amount: 2, evaded: 8 }],
+            [12, 30, { type: 'evade', amount: 10 }],
+        ] as const) {
+            const slippery: Content = {
+                ...content,
+                actors: { ...content.actors, hero: { ...hero, stats: { evasion } } },
+            };
+            const { game, join, run, onServer } = setup(lag, slippery);
+            const [a, b] = [join(), join()];
+            b.input = { move: { x: 0, y: 1 }, aim: ahead };
+            await run(1);
+            spawnActor(game.world, slippery, 'biter', { x: 2, y: 0 });
+            let evadedAfter: number | undefined;
+            let landedAfter: number | undefined;
+            const about = (client: Client) =>
+                client.events.filter(
+                    (event) =>
+                        (event.type === 'hit' || event.type === 'evade') &&
+                        event.target === idOf(a),
+                );
+            for (let frame = 0; frame < 90; frame++) {
+                await run(1 / TICK_RATE);
+                if (about(a).length > 0) evadedAfter ??= frame;
+                if (a.events.some(({ type }) => type === 'skill')) landedAfter ??= frame;
+            }
+            expect((evadedAfter ?? Infinity) - (landedAfter ?? 0)).toBeLessThanOrEqual(1);
+            expect(onServer(a).health).toBe(left);
+            // Once for each of them, and the same.
+            for (const client of [a, b]) expect(about(client)).toMatchObject([shown]);
+            const own = a.session.world.actors.find(({ id }) => id === idOf(a));
+            expect(own?.evasion?.spent).toBe(onServer(a).evasion?.spent);
+        }
+    });
+
+    it('ends up showing every hit as the server has it, while charges run out and come back', async () => {
+        const slippery: Content = {
+            ...content,
+            actors: {
+                ...content.actors,
+                hero: { ...hero, maxHealth: 1000, stats: { evasion: 2, evasionRecovery: 4 } },
+            },
+        };
+        const { game, join, run, onServer } = setup(lag, slippery);
+        const [a, b] = [join(), join()];
+        b.input = { move: { x: 0, y: 1 }, aim: ahead };
+        await run(1);
+        const nibbler = spawnActor(game.world, slippery, 'nibbler', { x: 1, y: 0 });
+        await run(10);
+        nibbler.health = 0;
+        await run(1);
+        const lastShown = (client: Client) => {
+            const shown = new Map<number, string>();
+            for (const event of client.events)
+                if ((event.type === 'hit' || event.type === 'evade') && event.hitId !== undefined)
+                    if (event.target === idOf(a)) shown.set(event.hitId, event.type);
+            return shown;
+        };
+        const seen = lastShown(b);
+        expect(new Set(seen.values())).toEqual(new Set(['hit', 'evade']));
+        expect(lastShown(a)).toEqual(seen);
+        expect(onServer(a).health).toBeLessThan(1000);
     });
 
     it('does not let a silent player off', async () => {

@@ -106,6 +106,11 @@ export interface Actor extends Entity {
     stamina?: number;
     /** How much better or worse than usual it bears each buff that takes away control, see `composure.ts`. */
     composure?: Readonly<Record<BuffName, ComposureShift>>;
+    /**
+     * How many of its evasion charges are used, and how far the next one is on its way back, from 0 to 1. All are there
+     * if missing.
+     */
+    evasion?: { spent: number; recovered: number };
     /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
     barrier?: { left: number; since: number };
     /**

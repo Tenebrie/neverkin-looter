@@ -73,14 +73,14 @@ const content: Content = {
             recovery: 10 / TICK_RATE,
             moveFactor: 1,
             area: { range: 1, arc: Math.PI * 2 },
-            evades: 5 / TICK_RATE,
+            dodges: 5 / TICK_RATE,
             execute() {},
         },
     },
     buffs: {
         marked: { maxStacks: 99 },
         frosty: { stats: { coldIncreased: 0.5 } },
-        charged: { seconds: 5, maxStacks: 99, shedByEvading: true },
+        charged: { seconds: 5, maxStacks: 99, shedByDodging: true },
         ticking: {
             seconds: 5,
             react: { pulse: (_, step) => void seen.push(['physical', step]) },
@@ -204,7 +204,7 @@ describe('damage types', () => {
         expect(player.health).toBe(100);
     });
 
-    it('can be shed by evading', async () => {
+    it('can be shed by dodging', async () => {
         const { player, run } = setup();
         player.buffs = { charged: { stacks: 1, ticksLeft: 100, source: 0 } };
         await run(3, roll);

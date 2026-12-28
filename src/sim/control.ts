@@ -94,8 +94,8 @@ function slowToWalk(content: Content, actor: Actor, { moveSpeed }: ActorDef): vo
 
 /** Whether they dodge by dashing, which ends where it says, rather than sliding on as a charge does. */
 function isDodgeDash(content: Content, { skill }: Action): boolean {
-    const { carries, evades } = getSkillDef(content, skill);
-    return carries?.by === 'dash' && evades !== undefined;
+    const { carries, dodges } = getSkillDef(content, skill);
+    return carries?.by === 'dash' && dodges !== undefined;
 }
 
 /** Less than this in a turn isn't moving, in world units. */

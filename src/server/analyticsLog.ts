@@ -159,6 +159,7 @@ export function createAnalyticsLog(
     const describeState = (content: Content, now: World, actor: Actor) => ({
         ...{ tick: now.tick, type: 'state', id: actor.id, position: actor.position },
         ...{ health: actor.health, maxHealth: getMaxHealth(content, actor) },
+        ...(actor.evasion && { evasionSpent: actor.evasion.spent }),
         ...(actor.barrier && { barrier: actor.barrier.left }),
         buffs: Object.fromEntries(
             Object.entries(actor.buffs).map(([name, { stacks }]) => [name, stacks]),

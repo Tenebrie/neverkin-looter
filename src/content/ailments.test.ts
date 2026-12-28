@@ -294,8 +294,8 @@ describe('static', () => {
     });
 
     it('is shed by a dodge, but Shocked is not', () => {
-        expect(buffs.staticBuildUp.shedByEvading).toBe(true);
-        expect(buffs.shocked.shedByEvading).toBeFalsy();
+        expect(buffs.staticBuildUp.shedByDodging).toBe(true);
+        expect(buffs.shocked.shedByDodging).toBeFalsy();
         expect(buffs.shocked.stuns).toBeFalsy();
     });
 });

@@ -495,7 +495,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Carries the user along once it takes effect, instead of letting them walk and turn. */
     carries?: DashDef<Values> | LeapDef | ReturnDef;
     /** Attacks on an area miss the user for this many seconds after it takes effect. */
-    evades?: number;
+    dodges?: number;
     /**
      * Goes on after the recovery for as long as its key is held and `pay` agrees, which is asked
      * first thing and then every so many seconds. Clients replay it.

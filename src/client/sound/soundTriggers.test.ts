@@ -84,7 +84,7 @@ const content: Content = {
         shine: skill({ cast: 'nova' }),
         pound: skill({ pose: 'overhead', explosion: 'slam' }, { windup: 0.5 }),
         storm: skill({ explosion: 'lightning' }),
-        roll: skill({ trail: 'afterimage' }, { evades: 0.2 }),
+        roll: skill({ trail: 'afterimage' }, { dodges: 0.2 }),
         smash: skill({ windup: 'area', cast: 'slam' }, { windup: 1 }),
         spit: skill({ explosion: 'burst', isSudden: true }),
         scratch: skill({ windup: 'area', cast: 'claw' }, { windup: 0.4 }),
@@ -172,6 +172,12 @@ describe('hits', () => {
         expect(hearEvents(hit(self, wolf, { damageType }))).toEqual(['zap own', 'hit own']);
         const strike = hit(self, wolf, { damageType, cause: 'strike' });
         expect(hearEvents(strike)).toEqual(['zap own']);
+    });
+
+    it('are wind when evaded, along with the hit if some of it lands', () => {
+        expect(hearEvents(hit(wolf, self, { evaded: 2 }))).toEqual(['hit danger', 'evaded own']);
+        const evade: SimEvent = { type: 'evade', source: wolf.id, target: self.id, amount: 5 };
+        expect(hearEvents(evade)).toEqual(['evaded own']);
     });
 
     it('are heard on someone who has just gone', () => {

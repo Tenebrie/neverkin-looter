@@ -10,7 +10,8 @@ import type { Snapshot } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
-import { getRadius } from '../sim/actorStats.ts';
+import { getDamageTaken, getRadius } from '../sim/actorStats.ts';
+import { defend } from '../sim/defences.ts';
 import { controlActor } from '../sim/control.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
@@ -22,7 +23,7 @@ import type { OnExecute } from '../sim/skills.ts';
 import { changeItems } from '../sim/itemChange.ts';
 import { findCarrier, followCarrier } from '../sim/carrying.ts';
 import { findMount, followMount } from '../sim/riding.ts';
-import { isEvading } from '../sim/skills.ts';
+import { isDodging } from '../sim/skills.ts';
 import type { Actor, ActorInput, Vec2, World } from '../sim/world.ts';
 import { createForesight } from './foresight.ts';
 import { createSkillPrediction } from './prediction.ts';
@@ -208,8 +209,13 @@ export function createSession(
     let saw: number | undefined;
     /** Attacks we have just seen land near us, and still have to judge. */
     let incoming: Incoming[] = [];
-    /** Hits on us that we already showed, because we judged them ourselves. */
-    const shownHits = new Set<number>();
+    /**
+     * Hits on us that we already showed, because we judged them ourselves: as what, the input that tells the server,
+     * and the evasion charges that they use, which it only knows of from then on.
+     */
+    const shownHits = new Map<number, { as: 'hit' | 'evade'; seq: number; used: number }>();
+    /** The last input that the server had from us. */
+    let acknowledged = 0;
     /**
      * Who picked us up, by what we have seen and the server may not know yet, and the input that tells it. From
      * then on the server says whether we are carried.
@@ -256,18 +262,49 @@ export function createSession(
         if (pickedUp !== undefined) world.drops = world.drops.filter(({ id }) => id !== pickedUp);
     };
 
+    /** What a hit will do to us, after all that stands in its way, as far as we know. The server goes by its own. */
+    const foreseeHit = (actor: Actor, { hitId, source, target, amount, damageType }: Incoming) => {
+        const { spent = 0, recovered = 0 } = actor.evasion ?? {};
+        let expected = spent;
+        for (const hit of shownHits.values()) if (hit.seq > acknowledged) expected += hit.used;
+        const struck = { ...actor, evasion: { spent: expected, recovered } };
+        const taken = amount * getDamageTaken(content, actor);
+        const defended = defend(content, world, struck, taken, { [damageType]: 1 });
+        const { isEvaded, evaded, shielded, resisted } = defended;
+        // It goes with the next input.
+        const used = struck.evasion.spent - expected;
+        shownHits.set(hitId, { as: isEvaded ? 'evade' : 'hit', seq: seq + 1, used });
+        const about = { source, target, hitId };
+        ownEvents.push(
+            isEvaded
+                ? { type: 'evade', ...about, amount: evaded }
+                : {
+                      ...{ type: 'hit', ...about, amount: defended.dealt, damageType },
+                      ...(evaded > 0 && { evaded }),
+                      ...(shielded > 0 && { shielded }),
+                      ...(resisted > 0 && { resisted }),
+                  },
+        );
+        return defended;
+    };
+
     /** Says where we were when we saw attacks land, and shows those that touched us. */
     const judgeIncoming = (actor: Actor): Verdict[] => {
         const judged = incoming;
         incoming = [];
         if (actor.health <= 0) return [];
-        return judged.map(({ hitId, source, target, amount, damageType, area, picksUp }) => {
+        return judged.map((hit) => {
+            const { hitId, source, area, picksUp } = hit;
             const radius = getRadius(content, actor);
             const ground = groundFor(world);
-            if (!isEvading(content, actor) && isWithin(ground, area, actor.position, radius)) {
-                shownHits.add(hitId);
-                ownEvents.push({ type: 'hit', source, target, amount, damageType, hitId });
-                if (picksUp && actor.ridesOn === undefined && actor.carriedBy === undefined) {
+            if (!isDodging(content, actor) && isWithin(ground, area, actor.position, radius)) {
+                const { isEvaded } = foreseeHit(actor, hit);
+                if (
+                    picksUp &&
+                    !isEvaded &&
+                    actor.ridesOn === undefined &&
+                    actor.carriedBy === undefined
+                ) {
                     actor.carriedBy = source;
                     // With the next input goes what we judge now.
                     picked = { by: source, seq: seq + 1 };
@@ -279,8 +316,12 @@ export function createSession(
 
     /** Whether we showed this ourselves before the server told us, which it did after this input of ours. */
     const isShown = (event: SimEvent, ack: number): boolean => {
-        if (event.type === 'hit' && event.hitId !== undefined && shownHits.delete(event.hitId))
-            return true;
+        if ((event.type === 'hit' || event.type === 'evade') && event.hitId !== undefined) {
+            const shown = shownHits.get(event.hitId);
+            shownHits.delete(event.hitId);
+            // If a charge was back sooner or later than we thought, the server's is shown as well.
+            if (shown) return shown.as === event.type;
+        }
         if (event.type === 'telegraph' || event.type === 'cancel') return event.source === playerId;
         return isOurs(event) && foresight.confirm(event, ack);
     };
@@ -310,6 +351,7 @@ export function createSession(
 
         for (const { event } of snapshot.events) if (isOurs(event)) missed.set(event, snapshot.ack);
         foresight.forget(snapshot.ack);
+        acknowledged = snapshot.ack;
 
         const own = snapshot.actors.find(({ id }) => isOwn(id));
         if (!own) return;

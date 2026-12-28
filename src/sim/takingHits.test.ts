@@ -31,6 +31,7 @@ const content: Content = {
         },
         rat: monster,
         shielded: { ...monster, stats: { barrier: 4 } },
+        slippery: { ...monster, stats: { evasion: 10 } },
         nailedDown: { ...monster, fixed: true },
     },
     skills: {},
@@ -133,6 +134,49 @@ describe('taking a hit', () => {
         expect(combat.push(post, { x: 2, y: 0 }, 0.5)).toBe(false);
         expect(rat.drag).toBeTruthy();
         expect(post.drag).toBeFalsy();
+    });
+});
+
+describe('evading a hit', () => {
+    const createHost = () => ({
+        onHit: vi.fn(),
+        onHurt: vi.fn(),
+        onTypes: vi.fn<NonNullable<CombatHost['onTypes']>>(),
+        onLanded: vi.fn(),
+    });
+
+    it('completely means that it never landed, so nobody hears of it and nothing follows', () => {
+        const host = createHost();
+        const { combat, events, add } = setUp(host);
+        const target = add('slippery');
+        const hit = combat.attack({ source: 7, target, amount: 20 }, () => {});
+        expect(hit).toEqual({ landed: false, amount: 0, evaded: true });
+        expect(target.health).toBe(100);
+        expect(events).toEqual([{ type: 'evade', source: 7, target: target.id, amount: 20 }]);
+        for (const listener of Object.values(host)) expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('in part leaves as much less of its status, as an amount and as a share', () => {
+        const host = createHost();
+        const { combat, events, add } = setUp(host);
+        const target = add('slippery');
+        combat.attack({ source: 7, target, amount: 40, types: { cold: 1 } }, () => {});
+        expect(target.health).toBe(80);
+        expect(events).toMatchObject([{ type: 'hit', amount: 20, evaded: 20 }]);
+        expect(host.onTypes.mock.calls[0]?.[2]).toEqual({ cold: { amount: 20, share: 0.5 } });
+        // Without a charge left, all of it is there.
+        combat.attack({ source: 7, target, amount: 40, types: { cold: 1 } }, () => {});
+        expect(events[1]).not.toHaveProperty('evaded');
+        expect(host.onTypes.mock.calls[1]?.[2]).toEqual({ cold: { amount: 40, share: 1 } });
+    });
+
+    it('is not for what is already through the defences, nor for what lasts', () => {
+        const { combat, add } = setUp();
+        const target = add('slippery');
+        combat.attack({ source: 7, target, amount: 5, defended: true }, () => {});
+        combat.wear(target, 5, 7);
+        expect(target.health).toBe(90);
+        expect(target.evasion).toBeUndefined();
     });
 });
 

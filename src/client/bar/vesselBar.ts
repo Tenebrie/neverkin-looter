@@ -11,6 +11,7 @@ import { createResistanceGauges } from '../resistanceGauges.ts';
 import { createSkillBar } from '../skillBar.ts';
 import { LOOKS } from './allLooks.ts';
 import { BAR, ORB_SIZE } from './barLayout.ts';
+import { createEvasionCharges } from './evasionCharges.ts';
 import type { BarPicture } from './barPainter.ts';
 import { createBarPainter } from './barPainter.ts';
 import { createButtonMotion } from './buttonMotion.ts';
@@ -55,6 +56,7 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
     const healthOrb = create('vessel', bar);
     healthOrb.id = 'health';
     const healthText = create('amount', healthOrb);
+    const evasionCharges = createEvasionCharges(healthOrb, content);
     const resourceOrb = create('vessel', bar);
     resourceOrb.id = 'resource';
     const resourceText = create('amount', resourceOrb);
@@ -120,6 +122,7 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
             experienceBar.show(player);
             const inOrder = buffBar.show(player);
             resistanceGauges.show(player);
+            evasionCharges.show(player);
 
             buttons.move(states, seconds);
             health.move(describeHealth(content, player), seconds);

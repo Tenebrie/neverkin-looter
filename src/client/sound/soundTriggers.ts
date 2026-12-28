@@ -61,6 +61,8 @@ const FIRED: ReadonlySet<StrikeMaterial | undefined> = new Set(['shot', 'magic']
 /** How long before it lands a swing is heard, in seconds. The recordings are loudest until about then. */
 export const SWING_LEAD = 0.09;
 
+/** How much quieter evading a part of a hit is, in dB, as the hit is heard too. */
+const SOFTER_IN_PART = 4;
 /** Shorter warnings than this come too often to be heard, as the claws of a crowd do. */
 const SHORTEST_WARNING = 0.6;
 /** A warning this close to its area is meant for us, in world units. */
@@ -186,13 +188,26 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             onCue(cue, importance, position);
     };
 
+    /** Wind, instead of the hit or along with it. */
+    const hearEvasion = (
+        { target }: Pick<EventOf<'evade'>, 'target'>,
+        self: number,
+        find: (id: number) => Actor | undefined,
+        softer = 0,
+    ) => {
+        const evader = find(target);
+        if (!evader) return;
+        const importance = getImportance(target, evader.kind, self);
+        onCue('evaded', importance, evader.position, { note: 5, softer });
+    };
+
     const hearSkill = (
         { actor, kind, skill, position, hand }: EventOf<'skill'>,
         self: number,
         find: (id: number) => Actor | undefined,
     ) => {
         const importance = getImportance(actor, kind, self);
-        if (getSkillDef(content, skill).evades !== undefined) {
+        if (getSkillDef(content, skill).dodges !== undefined) {
             onCue('dodge', importance, position);
             return;
         }
@@ -263,9 +278,9 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             return;
         }
         const { skill, elapsed } = action;
-        const { windup, evades } = getSkillDef(content, skill);
+        const { windup, dodges } = getSkillDef(content, skill);
         const left = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
-        if (left > SWING_LEAD || evades !== undefined || swung.has(id)) return;
+        if (left > SWING_LEAD || dodges !== undefined || swung.has(id)) return;
         const swings = listHandAttacks(content, actor, skill, getTurn(actor)).flatMap(
             (attack) => getSwing(attack.skill, kind, actor, attack.turn) ?? [],
         );
@@ -289,7 +304,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         riftsClosed: number,
         time: number,
     ) => {
-        if (event.type === 'hit') hearHit(event, self, find);
+        if (event.type === 'hit') {
+            hearHit(event, self, find);
+            if (event.evaded) hearEvasion(event, self, find, SOFTER_IN_PART);
+        } else if (event.type === 'evade') hearEvasion(event, self, find);
         else if (event.type === 'skill') hearSkill(event, self, find);
         else if (event.type === 'explosion') {
             // Heard also where nobody stands.

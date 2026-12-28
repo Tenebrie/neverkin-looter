@@ -2,7 +2,8 @@
 // Usage: npm run shields -- [--level 1]
 //
 // Everyone stands still, wears a whole outfit without a weapon and has no other affixes than those named, each with the
-// middle of what it can roll at that level. Statuses are left out.
+// middle of what it can roll at that level. Statuses are left out, and so is what classes do to protect themselves, such
+// as the Dancer's ribbons, which take a quarter off everything while she wears all six.
 import { parseArgs } from 'node:util';
 import type { affixes } from '../src/content/allAffixes.ts';
 import { outfits } from '../src/content/allOutfits.ts';
@@ -62,7 +63,18 @@ const CASES: Readonly<Record<string, Wearing>> = {
         outfit: 'dredgersOutfit',
         affixes: { torso: ['healthy'], head: ['healthy'] },
     },
-    'Courier’s': { outfit: 'couriersOutfit' },
+    'evasion (Courier’s)': { outfit: 'couriersOutfit' },
+    '+ Nimble': { outfit: 'couriersOutfit', affixes: { feet: ['nimble'] } },
+    '+ Springy': { outfit: 'couriersOutfit', affixes: { feet: ['springy'] } },
+    '+ Unbothered': { outfit: 'couriersOutfit', affixes: { hands: ['unbothered'] } },
+    '+ 2 Slippery': {
+        outfit: 'couriersOutfit',
+        affixes: { torso: ['slippery'], legs: ['slippery'] },
+    },
+    '+ Nimble, 2 Slippery': {
+        outfit: 'couriersOutfit',
+        affixes: { feet: ['nimble'], torso: ['slippery'], legs: ['slippery'] },
+    },
     'barrier (Lineworker’s)': { outfit: 'lineworkersOutfit' },
     '+ 2 Humming': {
         outfit: 'lineworkersOutfit',
@@ -70,21 +82,26 @@ const CASES: Readonly<Record<string, Wearing>> = {
     },
 };
 
-interface Attack {
+interface Hit {
     amount: number;
     types: DamageMix;
     /** In seconds. */
-    at: readonly number[];
+    at: number;
 }
 
-const every = (count: number, seconds: number) =>
-    Array.from({ length: count }, (_, index) => index * seconds);
+const KINETIC: DamageMix = { kinetic: 1 };
+const PHYSICAL: DamageMix = { physical: 1 };
 
-const ATTACKS: Readonly<Record<string, Attack>> = {
-    'smash of 40': { amount: 40, types: { kinetic: 1 }, at: [0] },
-    'can of 18': { amount: 18, types: { kinetic: 1 }, at: [0] },
-    '10 bites of 4 in 5 s': { amount: 4, types: { physical: 1 }, at: every(10, 0.5) },
-    '3 smashes in 6 s': { amount: 40, types: { kinetic: 1 }, at: every(3, 3) },
+const repeat = (amount: number, types: DamageMix, count = 1, seconds = 0): Hit[] =>
+    Array.from({ length: count }, (_, index) => ({ amount, types, at: index * seconds }));
+
+const ATTACKS: Readonly<Record<string, readonly Hit[]>> = {
+    'smash of 40': repeat(40, KINETIC),
+    'can of 18': repeat(18, KINETIC),
+    '10 bites of 4 in 5 s': repeat(4, PHYSICAL, 10, 0.5),
+    '3 smashes in 6 s': repeat(40, KINETIC, 3, 3),
+    // Rats first, as they so often are.
+    '6 nips of 2, a smash': [...repeat(2, PHYSICAL, 6, 0.3), { amount: 40, types: KINETIC, at: 2 }],
 };
 
 function dress(world: World, { outfit, affixes: wanted = {} }: Wearing, types: DamageMix) {
@@ -102,7 +119,7 @@ function dress(world: World, { outfit, affixes: wanted = {} }: Wearing, types: D
             affixes: (wanted[wornOn] ?? []).map((asked) => {
                 // Whoever stacks a resistance has the one that helps here.
                 const isResisting = (resisting as readonly string[]).includes(asked);
-                const id = isResisting ? (types.kinetic ? 'cushioned' : 'padded') : asked;
+                const id = isResisting ? (types.physical ? 'padded' : 'cushioned') : asked;
                 const affix = getAffixDef(content, id);
                 if (!(wornOn in affix.rollsOn))
                     throw new Error(`${affix.name} doesn’t roll on ${kind}`);
@@ -117,30 +134,40 @@ function dress(world: World, { outfit, affixes: wanted = {} }: Wearing, types: D
 }
 
 /** The health that an attack takes, which may be more than there is. */
-function suffer(wearing: Wearing, { amount, types, at }: Attack): number {
+function suffer(wearing: Wearing, hits: readonly Hit[]): number {
     const world = createWorld(1);
-    const actor = dress(world, wearing, types);
-    const hits = new Set(at.map((seconds) => Math.round(seconds * TICK_RATE)));
+    // The largest hit says which resistance fits.
+    const largest = hits.toSorted((one, other) => other.amount - one.amount)[0];
+    const actor = dress(world, wearing, largest?.types ?? PHYSICAL);
+    const last = Math.max(...hits.map(({ at }) => at)) * TICK_RATE;
     let lost = 0;
-    for (let tick = 0; tick <= Math.max(...hits); tick++, world.tick++) {
+    for (let tick = 0; tick <= last; tick++, world.tick++) {
         recover(content, world, actor);
-        if (!hits.has(tick)) continue;
-        const hit = defend(content, world, actor, amount * getPowerFactor(LEVEL), types);
-        lost += hit.dealt - hit.shielded;
+        for (const { amount, types, at } of hits) {
+            if (Math.round(at * TICK_RATE) !== tick) continue;
+            const hit = defend(content, world, actor, amount * getPowerFactor(LEVEL), types);
+            lost += hit.dealt - hit.shielded;
+        }
     }
     return lost;
 }
 
+/** The mean of the shares of their health that the attacks take. */
+const MEAN = 'mean share';
 const width = Math.max(...Object.keys(CASES).map((name) => name.length));
 console.log(`The health that attacks take at level ${LEVEL}, where amounts have grown with it.`);
 console.log(
-    `Smashes and cans are kinetic, bites physical, and Padded stands for the one that fits.\n`,
+    `Smashes and cans are kinetic, bites and nips physical, and Padded stands for the one that fits.\n`,
 );
-console.log(`${''.padEnd(width)}  health  ${Object.keys(ATTACKS).join('  ')}`);
+console.log(`${''.padEnd(width)}  health  ${Object.keys(ATTACKS).join('  ')}  ${MEAN}`);
 for (const [name, wearing] of Object.entries(CASES)) {
     const health = getMaxHealth(content, dress(createWorld(1), wearing, {}));
     const cells = Object.entries(ATTACKS).map(([title, attack]) =>
         suffer(wearing, attack).toFixed(0).padStart(title.length),
     );
-    console.log(`${name.padEnd(width)}  ${health.toFixed(0).padStart(6)}  ${cells.join('  ')}`);
+    const shares = Object.values(ATTACKS).map((attack) => suffer(wearing, attack) / health);
+    const all = `${((shares.reduce((sum, one) => sum + one, 0) / shares.length) * 100).toFixed(0)}%`;
+    console.log(
+        `${name.padEnd(width)}  ${health.toFixed(0).padStart(6)}  ${cells.join('  ')}  ${all.padStart(MEAN.length)}`,
+    );
 }

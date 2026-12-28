@@ -76,8 +76,17 @@ because they count once for each friend. Proposed instead:
 
 ## Surviving
 
-**Armor, Resistance and Barrier each fail in a different way:** armor against big hits, resistance
+**Armor, Evasion, Resistance and Barrier each fail in a different way:** armor against big hits, evasion against swarms, resistance
 in long fights, and barrier against hits without a pause. Each is strong where another is weak.
+
+### Evasion charges
+
+- **A hit uses as many charges as it needs,** each of which takes a fixed amount off, and wastes what is left of the last one. Whoever has any
+  evasion has two charges, and one comes back every 4 s, one after another, also in a fight.
+- **It goes before all else.** What it takes completely never touched them: no status, no push, nothing that reacts to being hit. What it takes in
+  part builds up its status in part.
+- **Small hits are what it is bad at,** as each uses a charge. Unbothered lets those below an amount through instead.
+- It isn't dodging, which is what skills such as the dodge roll do, and why Light is about Dodge Recovery.
 
 ### Resistances wear down
 

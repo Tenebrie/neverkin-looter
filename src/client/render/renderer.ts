@@ -251,6 +251,8 @@ export const EFFECT_SECONDS = {
     /** A resistance that took all of every hit breaks. */
     /** Its radius is the body that breaks, and its ring reaches `SHATTER_REACH` times as far. */
     shatter: 0.7,
+    /** A hit slides off someone, all of it or a part. `facing` points away from the attacker. */
+    evade: 0.55,
     /** Left behind by someone moving fast. `position` moves along with them for a while. */
     afterimage: 0.65,
     hooves: 0.55,

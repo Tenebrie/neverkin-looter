@@ -147,6 +147,17 @@ it('gives a resistance to one of the two types that armor works against, or fort
     expect(describeOne('stubborn', 25)).toEqual(line('+25% fortitude'));
 });
 
+it('says in a few words what each affix does for evasion', () => {
+    const describeOne = (id: string, value: number) =>
+        describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value });
+    const line = (text: string) => [{ text, conditional: false }];
+    expect(describeOne('slippery', 3)).toEqual(line('+3 evasion'));
+    expect(describeOne('nimble', 1)).toEqual(line('+1 evasion charge'));
+    expect(describeOne('nimble', 2)).toEqual(line('+2 evasion charges'));
+    expect(describeOne('springy', 25)).toEqual(line('+25% evasion recovery'));
+    expect(describeOne('unbothered', 4)).toEqual(line('Hits below 4 use no evasion charge'));
+});
+
 it('marks only keywords that exist, in what affixes say', () => {
     const keywords = getKeywords(content);
     const unknown = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, { tiers }]) =>
@@ -182,7 +193,7 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
     expect(growing.sort()).toEqual(
         [
             ...['healthy', 'rested', 'mighty', 'soothing', 'precise', 'ferocious', 'hasty'],
-            ...['rhythmic', 'sturdy', 'humming', 'restless'],
+            ...['rhythmic', 'sturdy', 'slippery', 'humming', 'restless', 'unbothered'],
             ...['ofLastOrders', 'ofTheHarvest', 'ofTheLifeline'],
             ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.

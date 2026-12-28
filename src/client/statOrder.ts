@@ -19,6 +19,9 @@ export const MORE_OFFENCE: readonly SelfNamed[] = [
 /** The same of its defence. */
 export const MORE_DEFENCE: readonly SelfNamed[] = [
     'vampirism',
+    'evasionCharges',
+    'evasionRecovery',
+    'evasionThreshold',
     'barrierSooner',
     'naturalHealthRecovery',
     'resourceLimit',
@@ -34,7 +37,15 @@ const ORDER: readonly StatName[] = [
     ...(['criticalChance', 'precision', 'criticalDamage', 'ferocity', 'haste', 'tempo'] as const),
     ...(['moreDamage', 'areaOfEffect'] as const),
     ...MORE_OFFENCE,
-    ...(['health', 'armor', 'barrier', 'healingPower', 'thorns', 'movementSpeed'] as const),
+    ...([
+        'health',
+        'armor',
+        'evasion',
+        'barrier',
+        'healingPower',
+        'thorns',
+        'movementSpeed',
+    ] as const),
     ...MORE_DEFENCE,
     ...HARMFUL_TYPES.map(resistanceOf),
     // Not on the sheet, as they are sentences.

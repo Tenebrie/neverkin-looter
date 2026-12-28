@@ -27,7 +27,7 @@ export interface Snapshot {
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
-     * is there, and of their barrier only what is left. Their resistances are whole, and
+     * is there, and of their barrier only what is left. Their resistances and evasion charges are whole, and
      * their experience is exact. What the affixes of anyone's items remember isn't there, nor what
      * `ACTOR_FIELDS` keeps from the receiving player.
      */

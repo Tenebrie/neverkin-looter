@@ -67,6 +67,7 @@ const WORTH: Readonly<Record<Exclude<BaseStat, `${string}Resistance`>, number>> 
     attackDamage: 19,
     spellPower: 2,
     armor: 4.4,
+    evasion: 3,
     health: 2,
     barrier: 2,
     naturalHealthRecovery: 40,

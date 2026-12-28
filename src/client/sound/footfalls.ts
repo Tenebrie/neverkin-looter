@@ -48,7 +48,7 @@ export function createFootfalls(content: Content) {
 
     /** Whether their feet carry them, rather than a leap or a roll. */
     const isWalking = ({ health, action }: Actor) =>
-        health > 0 && !(action && getSkillDef(content, action.skill).evades !== undefined);
+        health > 0 && !(action && getSkillDef(content, action.skill).dodges !== undefined);
 
     return {
         /**

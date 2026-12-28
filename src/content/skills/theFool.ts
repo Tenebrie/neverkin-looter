@@ -21,7 +21,7 @@ export const theFool = definePlayerSkill({
     moveFactor: 1,
     area: { range: 0.8, arc: toRadians(360) },
     aimBy: 'movement',
-    evades: SECONDS,
+    dodges: SECONDS,
     interrupts: true,
     values: { distance: 6 },
     carries: {

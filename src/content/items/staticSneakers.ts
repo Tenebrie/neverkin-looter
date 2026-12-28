@@ -31,7 +31,7 @@ export const staticSneakers = defineItem({
     hint: 'Get out of the way, and leave a shock behind',
     react: {
         update(ctx) {
-            if (!ctx.isEvading()) return;
+            if (!ctx.isDodging()) return;
             for (const enemy of ctx.opponentsNear(ctx.self.position, REACH)) {
                 if (ctx.stacksOf(enemy, 'sparked') > 0) continue;
                 ctx.give(enemy, 'sparked');

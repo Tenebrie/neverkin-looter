@@ -202,7 +202,7 @@ describe('the base stats of clothes', () => {
         const { main, others } = listBaseStats(content, def);
         expect(others).toEqual([]);
         expect(Object.keys(stats).length).toBeGreaterThan(0);
-        const names = isForFeet ? ['Move Speed'] : ['Armor', 'Barrier'];
+        const names = isForFeet ? ['Move Speed'] : ['Armor', 'Evasion', 'Barrier'];
         expect(names).toContain(main?.name);
     });
 });

@@ -36,6 +36,7 @@ import {
     fire,
     moonburst,
 } from './effects/explosionEffect.ts';
+import { createEvade } from './effects/evadeEffect.ts';
 import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
@@ -245,6 +246,7 @@ export function createEffects(
         reveal: createReveal(stage, layStars),
         levelUp: createLevelUp(stage, layStars),
         shatter: createShatter(stage),
+        evade: createEvade(stage),
         afterimage: createAfterimage(stage),
         ribbon: createTiedRibbon(stage, silk),
         homecoming: createHomecoming(stage, silk),

@@ -1,6 +1,12 @@
 import { HEAVY } from './attacks/weaponAttacks.ts';
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
-import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE, MOST_VAMPIRISM } from '../sim/api.ts';
+import {
+    ASSIST_SECONDS,
+    COMPOSURE,
+    EVASION,
+    LEVELS_TO_DOUBLE,
+    MOST_VAMPIRISM,
+} from '../sim/api.ts';
 import { PRESENCE, words } from './gameWords.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
@@ -80,6 +86,12 @@ const HEART =
 
 /** A heart with a plus cut out. */
 const HEALTH_RECOVERY_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3 L15.7 12.7 L13.2 12.7 L13.2 15.2 L10.8 15.2 L10.8 12.7 L8.3 12.7 L8.3 10.3 L10.8 10.3 Z`;
+
+/** Three gusts of wind that go around something. */
+const EVASION_ICON =
+    'M1.5 5 L13.5 5 A3 3 0 1 0 10.8 1.8 L12.6 2.7 A1.1 1.1 0 1 1 13.5 3 L1.5 3 Z ' +
+    'M1.5 10.2 L18.5 10.2 A3.4 3.4 0 1 0 15.3 5.8 L17.3 6.5 A1.3 1.3 0 1 1 18.5 8 L1.5 8 Z ' +
+    'M4 15.4 L15.5 15.4 A1.4 1.4 0 1 1 14.2 17.4 L12.2 18.2 A3.6 3.6 0 1 0 15.5 13.2 L4 13.2 Z';
 
 /** A small heart in a shell with six sides. */
 const BARRIER_ICON =
@@ -228,6 +240,23 @@ export const glossary = {
             'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones. It goes before [[Resistance]], which wears down less for it.',
         icon: ARMOR_ICON,
         iconColor: 0xc9d2ea,
+    },
+    evasion: {
+        name: 'Evasion',
+        description: `Each [[evasion charge]] takes this much off a hit, which uses as many as it needs. Having any gives you ${EVASION.charges} charges.`,
+        icon: EVASION_ICON,
+        // As its charges have, and what is seen of a hit that it takes.
+        theme: { hot: 0xeafffa, main: 0x7ce6d4, deep: 0x14504a },
+    },
+    evasionCharges: {
+        name: 'Evasion Charge',
+        description: `One comes back every ${EVASION.seconds} s, also in a fight. A hit that you evade completely never touched you.`,
+        iconColor: 0x7ce6d4,
+    },
+    evasionRecovery: {
+        name: 'Evasion Recovery',
+        description: '[[Evasion charges]] come back that much faster',
+        iconColor: 0x7ce6d4,
     },
     resistance: {
         name: 'Resistance',

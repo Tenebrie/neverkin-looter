@@ -15,7 +15,7 @@ import type { AffixState } from './items.ts';
 import { getItemDef } from './items.ts';
 import { turnActor } from './movement.ts';
 import type { BuffName, SkillName } from './names.ts';
-import { isEvading } from './skills.ts';
+import { isDodging } from './skills.ts';
 import type { DamageMix, DamageType, Stats } from './stats.ts';
 import { getMainType, getStats, isOnLowHealth } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -114,7 +114,7 @@ export interface MomentContext {
     readonly isPlayer: boolean;
     /** How long ago counts as recent for it, in seconds. */
     readonly recently: number;
-    isEvading(): boolean;
+    isDodging(): boolean;
     isOnLowHealth(actor: Actor): boolean;
     /** What everything adds up to for someone, as `getStats` has it. */
     statsOf(actor: Actor): Stats;
@@ -268,7 +268,7 @@ export function createMoments(
             get recently() {
                 return (content.words?.recently ?? 0) + getStats(content, self).recentlyLonger;
             },
-            isEvading: () => isEvading(content, self),
+            isDodging: () => isDodging(content, self),
             isOnLowHealth: (actor) => isOnLowHealth(content, actor),
             statsOf: (actor) => getStats(content, actor),
             stacksOf: (actor, buff) => actor.buffs[buff]?.stacks ?? 0,

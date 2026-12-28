@@ -148,6 +148,14 @@ export type StatName =
     | 'health'
     /** Against physical and kinetic hits, better against small ones. */
     | 'armor'
+    /** What each evasion charge takes off a hit. Nobody has charges without any, see `defences.ts`. */
+    | 'evasion'
+    /** How many evasion charges someone has beyond the usual ones. */
+    | 'evasionCharges'
+    /** A share faster for evasion charges to come back. */
+    | 'evasionRecovery'
+    /** Hits smaller than this use no evasion charge. */
+    | 'evasionThreshold'
     /** A second bar over health, that fills up again after a pause. */
     | 'barrier'
     /** Seconds sooner that the barrier starts to fill up again after a hit. */
@@ -207,6 +215,10 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     lowHealthMargin: 0,
     health: 0,
     armor: 0,
+    evasion: 0,
+    evasionCharges: 0,
+    evasionRecovery: 0,
+    evasionThreshold: 0,
     barrier: 0,
     barrierSooner: 0,
     vampirism: 0,
@@ -234,6 +246,9 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'spellPower',
     'health',
     'armor',
+    'evasion',
+    'evasionCharges',
+    'evasionThreshold',
     'barrier',
     'barrierSooner',
     'naturalHealthRecovery',

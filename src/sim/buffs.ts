@@ -5,7 +5,7 @@ import { TICK_RATE } from './config.ts';
 import { FULL_BUILD_UP, gainComposure, resistBuildUp, settleComposure } from './composure.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
-import { isEvading } from './skills.ts';
+import { isDodging } from './skills.ts';
 import type { Healing } from './healing.ts';
 import { amountOf, asItIs } from './healing.ts';
 import type { BuffContext, Reactions, Replayed } from './moments.ts';
@@ -199,8 +199,8 @@ export interface BuffDef {
     react?: Reactions<BuffContext>;
     /** What it does as its time runs out, which clients replay. */
     replay?: Pick<Replayed, 'end'>;
-    /** Gone as soon as its owner evades, such as with a dodge roll. */
-    shedByEvading?: boolean;
+    /** Gone as soon as its owner dodges, such as with a dodge roll. */
+    shedByDodging?: boolean;
 }
 
 /**
@@ -747,7 +747,7 @@ export function createBuffEffects(
         /** Call once per tick. Not everyone loses or gains health on the same one. */
         update(actor: Actor): void {
             for (const name of Object.keys(actor.buffs)) {
-                if (getBuffDef(content, name).shedByEvading && isEvading(content, actor))
+                if (getBuffDef(content, name).shedByDodging && isDodging(content, actor))
                     takeBuff(actor, name);
             }
             for (const [name, { from }] of Object.entries(actor.buffs)) {

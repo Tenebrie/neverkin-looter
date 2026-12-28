@@ -15,12 +15,16 @@ import {
 } from './stats.ts';
 import type { Actor, World } from './world.ts';
 
-// What stands between a hit and someone's health: armor, resistances that wear down as they are
-// used, and a barrier that fills up again after a pause. In that order, so that whatever takes from a hit
-// without a cost comes first: what armor took, no resistance has to wear down for, and it holds longer.
+// What stands between a hit and someone's health: evasion charges, armor, resistances that wear down as they are
+// used, and a barrier that fills up again after a pause. In that order. Whoever evades all of a hit was never touched, so
+// nothing else may have had a part in it. Armor then costs nothing, and what it took, no resistance has to wear down for.
 
 /** Armor takes half off a hit this many times its size. */
 const ARMOR_SCALE = 5;
+/** The evasion charges that anyone with evasion has, and how many seconds one of them takes to come back, by nature. */
+export const EVASION = { charges: 2, seconds: 4 };
+/** Absorbs floating point error, so that a hit as large as a charge doesn't need two. */
+const TINY = 1e-6;
 /** The damage that a point of resistance holds, as a share of maximum health. */
 const RESISTANCE_FACTOR = 0.01;
 /** A resistance starts to refill after this long without a hit of its type. */
@@ -31,6 +35,34 @@ const RESISTANCE_REFILL = 5;
 const BARRIER_PAUSE = 4;
 /** How long an empty barrier takes to fill up again. */
 const BARRIER_REFILL = 2;
+
+/** How many evasion charges someone has when all are back. None without evasion. */
+export function getMaxEvasionCharges(content: Content, actor: Actor): number {
+    const { evasion, evasionCharges } = getStats(content, actor);
+    return evasion > 0 ? Math.max(0, EVASION.charges + Math.floor(evasionCharges)) : 0;
+}
+
+/** How many of them they could use now. */
+export const getEvasionCharges = (content: Content, actor: Actor): number =>
+    Math.max(0, getMaxEvasionCharges(content, actor) - (actor.evasion?.spent ?? 0));
+
+/** Seconds that an evasion charge takes to come back. */
+export const getEvasionSeconds = (content: Content, actor: Actor): number =>
+    EVASION.seconds / Math.max(0.1, 1 + getStats(content, actor).evasionRecovery);
+
+/**
+ * What evasion takes off a hit of this size: as many charges as it needs, of which the last may be more than that. What
+ * it leaves goes on to the other defences.
+ */
+export function countEvasion(
+    { evasion, evasionThreshold }: Pick<Stats, 'evasion' | 'evasionThreshold'>,
+    charges: number,
+    hit: number,
+): { evaded: number; used: number } {
+    if (evasion <= 0 || hit <= 0 || hit < evasionThreshold) return { evaded: 0, used: 0 };
+    const used = Math.min(charges, Math.ceil(hit / evasion - TINY));
+    return { evaded: Math.min(hit, used * evasion), used };
+}
 
 /** Its armor, after what its buffs melt away. With stats for one hit, that against it. */
 export function getArmor(
@@ -74,6 +106,10 @@ export const getBarrier = (content: Content, actor: Actor): number =>
 
 /** What a hit did, after every defence. */
 export interface Defended {
+    /** What evasion took away. */
+    evaded: number;
+    /** It took away all of it, so that the hit never touched them. */
+    isEvaded: boolean;
     /** What it took from barrier and health together. */
     dealt: number;
     /** The part of that which the barrier took. */
@@ -93,12 +129,12 @@ export interface Defended {
 }
 
 /**
- * Takes a hit through armor, resistances and barrier, which wear down as they do. Of only harmful types,
+ * Takes a hit through evasion, armor, resistances and barrier, which wear down as they do. Of only harmful types,
  * see `getHarm`. What its affixes add against whoever it is `from` counts too.
  */
 export function defend(
     content: Content,
-    world: World,
+    world: Pick<World, 'tick'>,
     target: Actor,
     amount: number,
     types: DamageMix,
@@ -108,6 +144,13 @@ export function defend(
     const stats =
         (from && getAgainstStats(content, target, usual, () => getTargetState(content, from))) ??
         usual;
+    const { evaded, used } = countEvasion(stats, getEvasionCharges(content, target), amount);
+    if (used > 0) {
+        const { spent = 0, recovered = 0 } = target.evasion ?? {};
+        target.evasion = { spent: spent + used, recovered };
+    }
+    const reaching = amount - evaded;
+    if (evaded > 0 && reaching <= 0) return { ...passDefences(0, types), evaded, isEvaded: true };
     const armor = getArmor(content, target, stats);
     const factor = getResistanceFactor(content, target);
     let dealt = 0;
@@ -120,7 +163,7 @@ export function defend(
     const resistedByType: Partial<Record<DamageType, number>> = {};
     for (const [type, share] of Object.entries(types) as [DamageType, number][]) {
         if (isHealingType(type)) continue;
-        let part = amount * share;
+        let part = reaching * share;
         if (part > mainPart) [mainType, mainPart] = [type, part];
         if (WEAPON_TYPES.includes(type)) part = reduceByArmor(armor, part);
         const resistance = getResistance(content, target, type, stats);
@@ -143,11 +186,16 @@ export function defend(
     if (getMaxBarrier(content, target) > 0 && dealt > 0)
         target.barrier = { left: barrier - shielded, since: world.tick };
     const barrierBroken = barrier > 0 && shielded >= barrier;
-    return { dealt, shielded, resisted, resistedByType, mainType, broken, parts, barrierBroken };
+    return {
+        ...{ evaded, isEvaded: false, dealt, shielded, resisted, resistedByType },
+        ...{ mainType, broken, parts, barrierBroken },
+    };
 }
 
 /** What a hit that is already through the defences deals: all of it, and nothing wears down. */
 export const passDefences = (amount: number, types: DamageMix): Defended => ({
+    evaded: 0,
+    isEvaded: false,
     dealt: amount,
     shielded: 0,
     resisted: 0,
@@ -163,12 +211,21 @@ export const getBarrierPause = (content: Content, actor: Actor): number =>
     Math.max(0, BARRIER_PAUSE - getStats(content, actor).barrierSooner);
 
 /**
- * Call once per tick for the living: refills barrier and resistances. Returns whether its barrier
+ * Call once per tick for the living: refills evasion, barrier and resistances. Returns whether its barrier
  * filled up again.
  */
 export function recover(content: Content, world: World, actor: Actor): boolean {
     const stats = getStats(content, actor);
     let refilled = false;
+    if (actor.evasion) {
+        // One after another, also without the item that they are from, so that taking it off is no way to have them back.
+        const { spent } = actor.evasion;
+        const recovered =
+            actor.evasion.recovered + 1 / (getEvasionSeconds(content, actor) * TICK_RATE);
+        if (recovered < 1 - TINY) actor.evasion = { spent, recovered };
+        else if (spent > 1) actor.evasion = { spent: spent - 1, recovered: 0 };
+        else delete actor.evasion;
+    }
     if (actor.barrier) {
         const max = getMaxBarrier(content, actor);
         const { left, since } = actor.barrier;

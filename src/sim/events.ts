@@ -58,6 +58,8 @@ export type SimEvent =
           amount: number;
           /** The type of most of it. */
           damageType: DamageType;
+          /** What evasion took away before all else. All of it makes an `evade` instead. */
+          evaded?: number;
           /** The part of the amount that the barrier took. */
           shielded?: number;
           /** What resistances took away before that, and so wore down. */
@@ -73,6 +75,16 @@ export type SimEvent =
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
           unforeseen?: true;
       })
+    /** Evasion took all of a hit, which so never landed. */
+    | {
+          type: 'evade';
+          source: number;
+          target: number;
+          /** What the hit would have dealt. */
+          amount: number;
+          /** As for a hit. */
+          hitId?: number;
+      }
     /** An alignment that heals reached an ally. Never a hit, so nothing reacts to it as to one. */
     | {
           type: 'heal';

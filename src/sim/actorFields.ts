@@ -172,6 +172,14 @@ export const ACTOR_FIELDS = {
         restoring: fresh,
         owner: notPlayers,
     },
+    evasion: {
+        death: fresh,
+        classChange: fresh,
+        leaving: kept,
+        restart: fresh,
+        restoring: fresh,
+        owner: numbers,
+    },
     barrier: {
         death: fresh,
         classChange: fresh,

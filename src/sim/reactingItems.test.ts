@@ -65,7 +65,7 @@ const items: Record<string, ItemDef> = {
         ...trinket,
         react: {
             update(ctx) {
-                if (ctx.isEvading()) heard.push('evading');
+                if (ctx.isDodging()) heard.push('dodging');
             },
         },
     },
@@ -123,7 +123,7 @@ const content: Content = {
             recovery: 10 / TICK_RATE,
             moveFactor: 1,
             area: { range: 1, arc: Math.PI * 2 },
-            evades: 5 / TICK_RATE,
+            dodges: 5 / TICK_RATE,
             execute() {},
         },
         burn: {
@@ -210,5 +210,5 @@ it('tells items every tick, and what their wearer is doing', async () => {
     await step({ skill: 1 });
     await step();
     expect(heard.length).toBeGreaterThan(0);
-    expect(new Set(heard)).toEqual(new Set(['evading']));
+    expect(new Set(heard)).toEqual(new Set(['dodging']));
 });

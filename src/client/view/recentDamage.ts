@@ -5,6 +5,7 @@ import type { SimEvent } from '../../sim/events.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { DamageNumber } from '../damageNumbers.ts';
 import { getProgress } from '../timing.ts';
+import { getEvasionTheme } from './eventEffects.ts';
 import type { ActorsById } from './actorsById.ts';
 
 const SHOWN_TICKS = toTicks(0.8);
@@ -68,6 +69,14 @@ export function createRecentDamage(content: Content) {
                     color: content.damageTypes?.[event.damageType].theme.main,
                     kind: 'healed',
                 });
+                return;
+            }
+            if (event.type === 'evade') {
+                const evader = actors.get(event.target);
+                if (!evader || event.target !== self) return;
+                const { amount } = event;
+                const color = getEvasionTheme(content).main;
+                add(evader, time, { amount, text: 'Evaded', color, kind: 'evaded' });
                 return;
             }
             if (event.type !== 'hit') return;

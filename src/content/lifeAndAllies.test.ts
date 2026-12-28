@@ -38,7 +38,7 @@ const arrow: SkillDef = {
         }
     },
 };
-const roll: SkillDef = { ...quick, evades: 0.05, execute: () => {} };
+const roll: SkillDef = { ...quick, dodges: 0.05, execute: () => {} };
 
 function setup(types: ActorDef['types'], more: Partial<ActorDef> = {}) {
     const hero: ActorDef = {

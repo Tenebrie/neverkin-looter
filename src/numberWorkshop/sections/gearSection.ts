@@ -39,7 +39,7 @@ const INCLUDED: readonly GearStat[] = ['attackDamage', 'health', 'weaponSpeed'];
 const PICTURED: readonly GearStat[] = [
     ...(['attackWithWeapon', 'spellPower', 'weaponSpeedNow', 'moreDamage'] as const),
     ...(['might', 'precision', 'ferocity', 'haste'] as const),
-    ...(['maxHealth', 'armor', 'barrier', 'thorns'] as const),
+    ...(['maxHealth', 'armor', 'evasion', 'barrier', 'thorns'] as const),
 ];
 
 const formatTenths = (value: number): string => (Math.round(value * 10) / 10).toLocaleString('en');

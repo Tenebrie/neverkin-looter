@@ -30,7 +30,7 @@ pieces exist.
 ## Numbers
 
 **Clothes have one or two base stats, never more** (the user, 2026-12-25). The first is what the piece is for:
-armor or barrier, or move speed on feet and hooves. The second is anything else, and is smaller in the
+armor, evasion or barrier, or move speed on feet and hooves. The second is anything else, and is smaller in the
 tooltip, like a weapon's attack speed. Whatever else a piece gives is an affix. A test holds every item to it.
 
 An outfit has a statline for its whole set of pieces, shared out by slot: chest 45%, legs 35%,
@@ -118,8 +118,8 @@ Look: orange insulated canvas with reflective strips, copper fittings and rubber
 
 ### Courier's
 
-Fast on the broken roads between city-states. **Light armor, and haste.** Whole outfit: armor 5,
-haste 12.
+Fast on the broken roads between city-states. **Evasion, and haste.** Whole outfit: evasion 12,
+haste 12. With the hat, each charge takes 14 off a hit.
 
 Look: patched technical fabric in faded teal and black, bright reflective tape, a little mud.
 
@@ -177,7 +177,7 @@ feet or hooves.
   and an orrery for a hat.
 - **Diver's** (after Dredger's: armor and health): those who patch the sea side of the Dykewall. Canvas, rubber and copper, a diving helmet, and
   air tanks on the saddle.
-- **Stormchaser's** (after Courier's: light armor and haste): people who drive towards what everyone else drives away from, and sell the
+- **Stormchaser's** (after Courier's: evasion and haste): people who drive towards what everyone else drives away from, and sell the
   weather report. Flying leather, sheepskin, goggles, and a weather station on the saddle.
 - **Welder's** (after Lineworker's: barrier and Ferocity): those who hold the Dykewall together. Scorched leather, blued steel, a mask with
   a glowing window, huge gauntlets, and gas bottles on the saddle.

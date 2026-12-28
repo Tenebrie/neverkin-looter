@@ -28,7 +28,7 @@ const content: Content = {
         },
         roll: {
             ...{ windup: 0, recovery: 0.3, cooldown: 2, moveFactor: 1, area },
-            ...{ interrupts: true, evades: 0.2, execute: () => {} },
+            ...{ interrupts: true, dodges: 0.2, execute: () => {} },
         },
     },
 };

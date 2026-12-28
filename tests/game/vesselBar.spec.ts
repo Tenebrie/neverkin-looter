@@ -73,3 +73,27 @@ test('a hand of cards can be pointed at in its orb', async ({ page, game }) => {
     await page.locator('#buff-bar .buff.card').hover();
     await expect(page.locator('#buff-bar .buff.card .tooltip')).toBeVisible();
 });
+
+test('evasion charges stand along the orb of health, and show when some are used', async ({
+    page,
+    game,
+}) => {
+    await play(page, 'dancer');
+    await page.goto('/?renderer=flat');
+    const own = () => game.world.actors.find(({ kind }) => kind === 'dancer');
+    await expect.poll(own).toBeDefined();
+    const dancer = own();
+    if (!dancer?.inventory) throw new Error('Nobody is there');
+    const charges = page.locator('#evasion .charge');
+    dancer.inventory = { ...dancer.inventory, worn: {} };
+    await expect(charges).toHaveCount(0);
+    const torso = { id: 9001, kind: 'couriersWindbreaker', level: 1 };
+    dancer.inventory = { ...dancer.inventory, worn: { torso } };
+    await expect(charges).toHaveCount(2);
+    await expect(page.locator('#evasion')).toHaveAttribute('data-state', 'full');
+    dancer.evasion = { spent: 1, recovered: 0 };
+    await expect(page.locator('#evasion')).toHaveAttribute('data-state', 'used');
+    await expect(page.locator('#evasion .charge[data-state="returning"]')).toHaveCount(1);
+    // One comes back by itself.
+    await expect(page.locator('#evasion')).toHaveAttribute('data-state', 'full');
+});

@@ -607,9 +607,9 @@ export function createAbilities(
         let ranTo: Vec2 = { ...skillArea.position };
         /**
          * What it knows about those it asked: from where on to ask again, or nothing while the answer is still on
-         * its way. Those it has hit aren't asked again.
+         * its way. Those it has met aren't asked again.
          */
-        const asked = new Map<number, Vec2 | 'waiting' | 'hit'>();
+        const asked = new Map<number, Vec2 | 'waiting' | 'met'>();
 
         const isInUse = () =>
             mayAct() && user.action?.executed === true && lastUses.get(user) === ability.use;
@@ -859,7 +859,7 @@ export function createAbilities(
                 const near = new Set(combat.targetsIn(user, getLane(from)));
                 for (const target of world.actors) {
                     const last = asked.get(target.id);
-                    if (last === 'waiting' || last === 'hit') continue;
+                    if (last === 'waiting' || last === 'met') continue;
                     if (last) asked.set(target.id, to);
                     // Whoever answered late is asked about all of the way since.
                     if (!near.has(target)) continue;
@@ -872,9 +872,10 @@ export function createAbilities(
                         undefined,
                         false,
                         takes,
-                    ).then(({ landed }) => {
-                        asked.set(target.id, landed ? 'hit' : to);
-                        if (landed && takes) carrying.pickUp(user, target);
+                    ).then((hit) => {
+                        // Whoever evaded it is past it as well.
+                        asked.set(target.id, hit.landed || hit.evaded ? 'met' : to);
+                        if (hit.landed && takes) carrying.pickUp(user, target);
                     });
                 }
             },

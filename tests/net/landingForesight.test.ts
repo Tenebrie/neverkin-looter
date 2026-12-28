@@ -19,7 +19,7 @@ const content: Content = {
     skills: {
         leap: {
             ...{ windup: 0, recovery: 0.5, cooldown: 2.4, moveFactor: 1, interrupts: true },
-            ...{ area: { range: 1, arc: 1 }, aimBy: 'movement', evades: 0.24 },
+            ...{ area: { range: 1, arc: 1 }, aimBy: 'movement', dodges: 0.24 },
             carries: { by: 'leap', distance: 6.6 },
             execute() {},
         },

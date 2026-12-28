@@ -4,7 +4,7 @@ import { defineOutfit } from '../defineOutfit.ts';
 export const couriersOutfit = defineOutfit({
     name: 'Courier’s',
     look: 'Patched technical fabric in faded teal and black, bright reflective tape, a little mud.',
-    stats: { armor: 5, haste: 12 },
+    stats: { evasion: 12, haste: 12 },
     pieces: {
         couriersCyclingCap: {
             name: 'Cycling Cap',

@@ -67,6 +67,10 @@ const OWN_FIELDS: {
         }),
     ),
     luck: number,
+    evasion: define<NonNullable<Actor['evasion']>>()(
+        [({ spent }) => spent, ({ recovered }) => recovered],
+        ([spent, recovered]) => ({ spent, recovered }),
+    ),
     barrier: define<NonNullable<Actor['barrier']>>()(
         [({ left }) => left, ({ since }) => since],
         ([left, since]) => ({ left, since }),

@@ -91,18 +91,19 @@ second.
 Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
 Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Family        | Members (one per item)                                                                                    | Slots                          |
-| ------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                                                  | weapon, hat                    |
-| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                                                  | weapon, gloves                 |
-| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                                            | gloves, hat, belt              |
-| **Vigor**     | **Healthy** +7–12 Health                                                                                  | chest, legs, back, belt, hat   |
-| **Padding**   | **Padded** +10–15% Physical Resistance · **Cushioned** +10–15% Kinetic Resistance, up to 20% from level 6 | chest, legs, back, gloves, hat |
-| **Fortitude** | **Stubborn** +40–60% Fortitude, up to 90% from level 6                                                    | chest, belt, legs, back        |
-| **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery                | belt                           |
-| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                                | chest, legs, back              |
-| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second                         | weapon, gloves, hat            |
-| **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery                      | belt                           |
+| Family        | Members (one per item)                                                                                                                     | Slots                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                                                                                   | weapon, hat                                                 |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                                                                                   | weapon, gloves                                              |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                                                                             | gloves, hat, belt                                           |
+| **Vigor**     | **Healthy** +7–12 Health                                                                                                                   | chest, legs, back, belt, hat                                |
+| **Padding**   | **Padded** +10–15% Physical Resistance · **Cushioned** +10–15% Kinetic Resistance, up to 20% from level 6                                  | chest, legs, back, gloves, hat                              |
+| **Fortitude** | **Stubborn** +40–60% Fortitude, up to 90% from level 6                                                                                     | chest, belt, legs, back                                     |
+| **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery                                                 | belt                                                        |
+| **Guard**     | **Sturdy** +3–5 Armor · **Slippery** +2–4 Evasion · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                                     | chest, legs, back                                           |
+| **Evasion**   | **Nimble** +1 Evasion Charge · **Springy** +20–30% Evasion Recovery, up to 45% from level 6 · **Unbothered**: hits below 3–5 use no charge | boots and hooves; Springy also belt; Unbothered hat, gloves |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second                                                          | weapon, gloves, hat                                         |
+| **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery                                                       | belt                                                        |
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and

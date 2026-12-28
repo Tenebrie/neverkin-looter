@@ -1,7 +1,13 @@
 import { getMaxHealth } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef } from '../../sim/content.ts';
-import { getMaxBarrier, reduceByArmor } from '../../sim/defences.ts';
+import {
+    countEvasion,
+    getEvasionSeconds,
+    getMaxBarrier,
+    getMaxEvasionCharges,
+    reduceByArmor,
+} from '../../sim/defences.ts';
 import { getSlotsFor } from '../../sim/inventory.ts';
 import type { Item } from '../../sim/items.ts';
 import { getItemDef } from '../../sim/items.ts';
@@ -26,13 +32,20 @@ const SKILLS: Readonly<Record<Build, { attack: number; spell: number }>> = {
 
 /** How much more they care about dealing damage than about surviving it. */
 const TOUGHNESS_WEIGHT = 0.5;
+/** So that nobody stands there forever. */
+const LEAST_LOST = 0.01;
 
 /** How long someone stands in front of an ideal mob of a level that hits once a second, without healing. */
 export function getSecondsToDie(content: Content, actor: Actor, level: number): number {
     const hit = getExpected(IDEAL_MOB.damagePerSecond, level);
-    const { armor } = getStats(content, actor);
+    const stats = getStats(content, actor);
     const pool = getMaxHealth(content, actor) + getMaxBarrier(content, actor);
-    return pool / reduceByArmor(armor, hit);
+    const plain = reduceByArmor(stats.armor, hit);
+    // What a charge saves, first with all that they have, and then with each as it comes back.
+    const saved = plain - reduceByArmor(stats.armor, hit - countEvasion(stats, 1, hit).evaded);
+    const charges = getMaxEvasionCharges(content, actor);
+    const returning = charges > 0 ? Math.min(1, 1 / getEvasionSeconds(content, actor)) : 0;
+    return (pool + charges * saved) / Math.max(LEAST_LOST, plain - returning * saved);
 }
 
 /** What gear is worth to someone. Only to be compared with that of other gear at the same level. */

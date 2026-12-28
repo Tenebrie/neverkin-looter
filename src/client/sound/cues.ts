@@ -205,6 +205,11 @@ const OTHER_CUES = defineCues({
         candidates: ['dodge-clothJump5', 'dodge-clothJump7'],
         ...{ loudness: -6, pitch: 3, variation: 1.5, voices: 2 },
     },
+    /** Evasion takes a hit, and wind goes past. A stand-in, higher than any swing, and unlike the cloth of a dodge. */
+    evaded: {
+        candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
+        ...{ loudness: 1, pitch: 2, variation: 1.5, voices: 3 },
+    },
     /** An item flies out of whoever dropped it. */
     drop: {
         candidates: ['loot-leatherDrop1', 'loot-leatherDrop2'],

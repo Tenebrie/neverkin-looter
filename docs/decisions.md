@@ -305,7 +305,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   skill can't be given where a buff belongs, and `contentNames.test.ts` finds every name written in
   content by its type, also in code, such as `stacksOf('chilled')`, where a wrong one would only ever
   be 0. Give a new field or method that takes a name one of these types, and it is checked too.
-- **Whether someone evades an attack follows from the skill they are using.** The server knows that
+- **Whether someone dodges an attack follows from the skill they are using.** The server knows that
   for every input, so players never have to claim it.
 - **Cooldowns start when a skill takes effect,** so an interrupted one costs nothing. They are plain
   data on the actor, predicted like movement. Dying clears them.
@@ -501,15 +501,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Attack speed without a limit is safe:** a skill starts, lands and ends within one tick at most, so there are up
   to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.
   Many hits in one tick are remembered as one entry.
-- **A hit goes through layers in `defences.ts`:** armor against physical and kinetic, then a
-  resistance for each type, then the barrier. Resistances wear down by what they take, and refill by
+- **A hit goes through layers in `defences.ts`:** evasion charges, armor against physical and kinetic, then a
+  resistance for each type, then the barrier. A hit that evasion takes completely never landed: it is an `evade` event instead of a
+  `hit`, and `Hit.evaded` tells skills that go on not to hit the same one again. Clients put a hit on their own player through the same
+  layers when they foresee it, with the charges that the server may not know to be used yet, and show the server's version as well if that
+  differs. In code, dodging is what skills do and evading what charges do. Resistances wear down by what they take, and refill by
   themselves, faster with Natural Resistance Recovery only. What is left of them and of the barrier is part of the actor, so the
   snapshot carries it.
 - **A damage type leaves its effect through its own `onHit`,** defined in content next to its name and
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
   was its type and reached the body, and what the hitter's powers come to. So an effect can have two
   halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
-  `ailments.ts`. Buffs can act four times a second through `pulse`, and `shedByEvading` lets a dodge
+  `ailments.ts`. Buffs can act four times a second through `pulse`, and `shedByDodging` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
   on the server alone, so clients show it from there.
 - **All content reacts to the same moments,** by the names in `Reactions` in `moments.ts`, with one set of tools:

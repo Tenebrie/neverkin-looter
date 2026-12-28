@@ -374,10 +374,10 @@ export function getRecoveryProgress(actor: Actor, content: Content): number | un
 }
 
 /** Whether attacks miss this actor right now. */
-export function isEvading(content: Content, { action }: Actor): boolean {
+export function isDodging(content: Content, { action }: Actor): boolean {
     if (!action?.executed) return false;
-    const { windup, evades = 0 } = getSkillDef(content, action.skill);
-    return evades > 0 && action.elapsed <= (windup + evades) * TICK_RATE + TINY;
+    const { windup, dodges = 0 } = getSkillDef(content, action.skill);
+    return dodges > 0 && action.elapsed <= (windup + dodges) * TICK_RATE + TINY;
 }
 
 /** Starts a skill, if the actor can use it now. */

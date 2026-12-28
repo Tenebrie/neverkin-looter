@@ -45,6 +45,10 @@ const NAMES: Partial<Record<StatName, string>> = {
     lowHealthMargin: 'Low Health',
     health: 'Health',
     armor: 'Armor',
+    evasion: 'Evasion',
+    evasionCharges: 'Evasion Charges',
+    evasionRecovery: 'Evasion Recovery',
+    evasionThreshold: 'Evasion Threshold',
     barrier: 'Barrier',
     barrierSooner: 'Barrier Refills Sooner',
     naturalHealthRecovery: 'Natural Health Recovery',
@@ -103,11 +107,12 @@ export interface BaseStatText {
 
 /**
  * The order of the stats of a base item, of which the first that it has is what it is for: speed for shoes,
- * and armor or barrier for other clothes. Resistances come after all of these.
+ * and armor, evasion or barrier for other clothes. Resistances come after all of these.
  */
 const BASE_ORDER: readonly StatName[] = [
     'movementSpeed',
     'armor',
+    'evasion',
     'barrier',
     'spellPower',
     'attackDamage',
@@ -184,6 +189,9 @@ function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
     const percent = `${Math.round(value * 100)}%`;
     if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
+    if (stat === 'evasionCharges')
+        return `${formatStat(stat, value)} evasion charge${Math.abs(value) === 1 ? '' : 's'}`;
+    if (stat === 'evasionThreshold') return `Hits below ${round(value)} use no evasion charge`;
     if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
     if (stat === 'strikeOnTarget')
         return `Your [[Lightning]] deals ${percent} [[more]] damage to its main target`;

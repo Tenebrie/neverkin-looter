@@ -49,9 +49,10 @@ import {
 } from './affixes/mightFamily.ts';
 import { ferocious, precise } from './affixes/criticalFamily.ts';
 import { hasty, rhythmic } from './affixes/paceFamily.ts';
-import { humming, spiked, sturdy } from './affixes/guardFamily.ts';
+import { humming, slippery, spiked, sturdy } from './affixes/guardFamily.ts';
 import { resinous, sprouting } from './affixes/resourceFamily.ts';
-import { light, quiet } from './affixes/evasiveFamilies.ts';
+import { light, quiet } from './affixes/lightAndQuiet.ts';
+import { nimble, springy, unbothered } from './affixes/evasionFamily.ts';
 import { purposeful, quick, restless } from './affixes/movementFamily.ts';
 import { ofFootwork } from './affixes/ofFootwork.ts';
 import { ofLastOrders } from './affixes/ofLastOrders.ts';
@@ -144,6 +145,7 @@ export const affixes = {
     hasty,
     rhythmic,
     sturdy,
+    slippery,
     humming,
     spiked,
     healthy,
@@ -170,6 +172,9 @@ export const affixes = {
     restless,
     light,
     quiet,
+    nimble,
+    springy,
+    unbothered,
     // Suffixes: habits, and whatever has a condition.
     brimming,
     ofTheLightningRod,

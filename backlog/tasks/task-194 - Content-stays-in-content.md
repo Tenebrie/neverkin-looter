@@ -1,10 +1,10 @@
 ---
 id: TASK-194
 title: Content stays in content
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T16:49:00Z'
-updated_date: '2026-12-28T16:49:00Z'
+updated_date: '2026-12-28T17:36:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60194
 workflow_history:
   - at: '2026-12-28T16:49:00Z'
     status: To Do
+  - at: '2026-12-28T17:36:00Z'
+    status: In Progress
 ---
 
 ## Description

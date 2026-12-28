@@ -57,6 +57,13 @@ export const thrustAfter = (seconds: Value): Value => {
 export const secondsUntilThrust = (part: Value): Value =>
     part.clamp(0, 1).oneMinus().sqrt().oneMinus().mul(THRUST_SECONDS);
 
+/** Seconds that a push takes to roll over all of a circle. It is heavier than a blade, and so slower. */
+const PUSH_SECONDS = 0.23;
+
+/** When a push gets to a part of its way, from 0 to 1. */
+export const secondsUntilPush = (part: Value): Value =>
+    part.clamp(0, 1).oneMinus().sqrt().oneMinus().mul(PUSH_SECONDS);
+
 /** The weapon that a swing comes from, as seen from its user. */
 export interface SwungWeapon {
     /** How far away it ends, on the ground, and how high that is. */

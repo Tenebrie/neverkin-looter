@@ -40,7 +40,7 @@ import { createEvade } from './effects/evadeEffect.ts';
 import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
-import { createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
+import { createBoxing, createHooves, createKick, createShove } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
@@ -235,6 +235,7 @@ export function createEffects(
         shot: createShot(stage, looks),
         pellets: createPellets(stage, looks),
         kick: createKick(stage, looks),
+        shove: createShove(stage, looks),
         quills: createQuills(stage),
         quillShot: createQuills(stage),
         spores: createSpores(stage),

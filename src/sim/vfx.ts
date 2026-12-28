@@ -154,6 +154,8 @@ export interface SkillVfx {
         /** One of the many small ones that a weapon fires at once. */
         | 'pellets'
         | 'kick'
+        /** The weight of a whole body behind one thing, over the slice that it hits. */
+        | 'shove'
         | 'quills'
         | 'quillShot'
         | 'needle'

@@ -849,6 +849,7 @@ export function createPerson(
         settle,
         getSweep: weapons.mover.getSweep,
         aim: weapons.mover.aim,
+        feet: legs.map(({ ankle }) => ({ joint: ankle, down: 0 })),
         getFeetDown: () => treads.down,
         hold: weapons.hold,
         anchors,

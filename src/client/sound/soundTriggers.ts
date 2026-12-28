@@ -28,7 +28,7 @@ import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
 const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
     ...(['slash', 'claw', 'throw', 'slam', 'thrust', 'lunge', 'spear'] as const),
-    ...(['kick', 'needle'] as const),
+    ...(['kick', 'shove', 'needle'] as const),
 ]);
 /** Swings of the body alone, whose skills show no cast. */
 const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);

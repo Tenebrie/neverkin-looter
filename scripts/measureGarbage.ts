@@ -111,7 +111,11 @@ const measureEffect = (style: EffectStyle): Measured => {
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const effects = createEffects(scene, camera, light, () => undefined);
-    const hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
+    const hands = {
+        findWeaponEnd: () => undefined,
+        findSweep: () => undefined,
+        findKick: () => [],
+    };
     const contacts = createContacts(() => undefined);
     // What lasts as long as its cause is there all the time, and everything else begins again and again.
     const frames = Math.round(getEffectSeconds(style) * FRAMES);

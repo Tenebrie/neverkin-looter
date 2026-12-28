@@ -3,7 +3,7 @@ import { defineBasicAttack, toRadians } from '../defineSkill.ts';
 /** The basket, into someone's hip. It has all of its weight behind it. */
 export const shove = defineBasicAttack({
     theme: { hot: 0xffe4d0, main: 0xff4a2c, deep: 0x7a1408 },
-    vfx: { pose: 'shove', cast: 'kick', strike: { material: 'blunt' } },
+    vfx: { pose: 'shove', cast: 'shove', strike: { material: 'blunt' } },
 
     windup: 0.22,
     recovery: 1.1,

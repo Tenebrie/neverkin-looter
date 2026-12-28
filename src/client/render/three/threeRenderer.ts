@@ -8,6 +8,7 @@ import { measureShape } from './bodyShape.ts';
 import type { Touchable } from './contacts.ts';
 import { createContacts } from './contacts.ts';
 import type { Hands } from './stage.ts';
+import { findKickingFeet } from './kickingFeet.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, measureBody, placeBody } from './actorModels.ts';
 import { createActorBars } from './actorBars.ts';
@@ -163,6 +164,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const hands: Hands = {
         findWeaponEnd: (id, facing, hand) => getWeaponEnd(models.get(id)?.anchors, facing, hand),
         findSweep: (id, isLeft) => models.get(id)?.getSweep?.(isLeft),
+        findKick: (id, facing) => findKickingFeet(models.get(id)?.feet ?? [], facing),
     };
     const drops = createDropModels(scene, glow);
     const bars = createActorBars(scene);

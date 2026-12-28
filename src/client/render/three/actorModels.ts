@@ -1,3 +1,4 @@
+import type { Foot } from './kickingFeet.ts';
 import * as THREE from 'three/webgpu';
 import { allowCoats, allowLeaving } from './bodyCoats.ts';
 import { shadeBody } from './shadows.ts';
@@ -53,6 +54,8 @@ export interface BuiltActor {
     materials: readonly THREE.MeshStandardNodeMaterial[];
     /** Where worn things go, on those that can wear them. They move along with the body. */
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
+    /** The ends of their legs, on those who can kick. */
+    feet?: readonly Foot[];
     /** What hats can hide, on those whose heads don't fit into every hat. */
     headParts?: HeadParts;
     /** Puts on garments, on those whose clothes can change. */
@@ -99,6 +102,7 @@ type Shape = Pick<
     | 'aim'
     | 'getFeetDown'
     | 'anchors'
+    | 'feet'
     | 'headParts'
 >;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;

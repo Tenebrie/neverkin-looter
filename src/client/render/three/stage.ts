@@ -60,6 +60,8 @@ export interface Hands {
     findWeaponEnd: FindWeaponEnd;
     /** Which way their weapon sweeps, see `Mover.getSweep`. */
     findSweep: (actor: number, isLeft?: boolean) => 1 | -1 | undefined;
+    /** The ends of the feet that they kick with, see `findKickingFeet`. Empty for those without legs. */
+    findKick: (actor: number, facing: number) => readonly THREE.Vector3[];
 }
 
 interface Shock {
@@ -99,7 +101,11 @@ export function createStage(
         ...{ touch: () => undefined, findLevel: () => undefined, findSlope: () => 0 },
         findSize: () => 1,
     };
-    let hands: Hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
+    let hands: Hands = {
+        findWeaponEnd: () => undefined,
+        findSweep: () => undefined,
+        findKick: () => [],
+    };
     /** For those without hands. */
     let nextTurn: 1 | -1 = 1;
 
@@ -239,6 +245,10 @@ export function createStage(
             nextTurn = nextTurn === 1 ? -1 : 1;
             return nextTurn;
         },
+
+        /** Where the feet are that this kicks with. */
+        findKick: ({ user, facing }: Pick<EffectView, 'user' | 'facing'>) =>
+            user === undefined ? [] : hands.findKick(user, facing),
 
         /**
          * Where an attack met the body that it hit, whenever it is asked, as that moves on. Without a body, it is where

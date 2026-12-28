@@ -167,7 +167,9 @@ export const EFFECT_SECONDS = {
     shot: 0.35,
     /** The same for each of many small ones. */
     pellets: 0.35,
+    /** Both hooves at once, over a circle whose middle is half its radius ahead. */
     kick: 0.4,
+    shove: 0.4,
     /** A fan of spines. As long as `quillVolley`'s fly to the end of their range, which a test checks. */
     quills: 0.8,
     /** One spine after another. As long as `quillShot`'s fly, the same. */

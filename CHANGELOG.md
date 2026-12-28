@@ -11,6 +11,8 @@ What is a surprise isn't in here.
 
 - **Melee attacks:** Their effects now fill all of the ground that they hit, from the weapon to the edge, and leave a trace of their type on it
   - Try: A fire weapon, then a cold one, and then `give theFence`
+- **Hind Kick:** Its effect now rolls out from the hooves, the way that enemies fly, and leaves a trace of its type on all of the ground that it hits
+  - Try: Kick a pack of rats with a fire weapon, then with a cold one
 - **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings

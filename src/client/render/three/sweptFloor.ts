@@ -43,9 +43,9 @@ const GUST = 0.13;
  */
 export function createSweptFloor(stage: Stage, { lasts, strays, paint }: TraceLook): LaySwept {
     const material = createFloorMaterial();
-    const { radius, reach, strength, seed, facing, x, z, isLane } = readArea();
+    const { radius, reach, strength, seed, facing, x, z, isLane, isCircle } = readArea();
     const { corner, spot } = createSweptSpot(lasts, {
-        from: reach.mul(select(isLane, 0, 0.3)),
+        from: reach.mul(select(isLane.or(isCircle), 0, 0.3)),
         to: radius,
     });
     material.positionNode = placeCorner(corner, float(0.024));
@@ -56,7 +56,7 @@ export function createSweptFloor(stage: Stage, { lasts, strays, paint }: TraceLo
     // It is driven outwards, or ahead, for a moment, and then lies still.
     const driven = since.max(0).mul(-9).exp().oneMinus().mul(0.5);
     const moved = select(
-        spot.isAhead.greaterThan(0.5),
+        spot.isAhead.greaterThan(0.5).or(isCircle),
         vec2(driven, 0),
         vec2(driven, driven.mul(0.6)),
     );
@@ -73,8 +73,12 @@ export function createSweptFloor(stage: Stage, { lasts, strays, paint }: TraceLo
         .mul(since.mul(-4).exp());
     const isThere = ramp(0, 0.03, since).mul(isWithin(spot, noise.x.add(noise.y).mul(strays)));
     const left = ramp(1, 0.4, aged).mul(isThere).mul(strength.clamp(0, 1));
-    const wind = pressed.negate().add(dust.mul(0.35)).add(1);
-    material.colorNode = painted.light.mul(left);
+    // What a push drives before it is left lying at the edge of its circle.
+    const bank = select(isCircle, ramp(0.42, 0.06, spot.toEdge), float(0))
+        .mul(lines.mul(0.6).add(0.4))
+        .mul(since.max(0).mul(-3.2).exp());
+    const wind = pressed.negate().add(dust.mul(0.35)).add(bank.mul(0.5)).add(1);
+    material.colorNode = painted.light.add(main.mul(bank).mul(0.22)).mul(left);
     material.opacityNode = mix(1, painted.floor.mul(wind), left);
     return keepAreas(stage, material, { lasts, order: -4 });
 }

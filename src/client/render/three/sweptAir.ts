@@ -1,11 +1,18 @@
 import type * as THREE from 'three/webgpu';
-import { abs, float, max, min, mix, select, uv, vec2 } from 'three/tsl';
+import { abs, cos, float, max, min, mix, select, sin, uv, vec2 } from 'three/tsl';
 import { ramp } from './colorRamp.ts';
 import { createSheerMaterial, four } from './instances.ts';
 import type { Stage } from './stage.ts';
 import { passedAfter, rolledOut, secondsUntil, secondsUntilThrust, thrustAfter } from './sweeps.ts';
 import type { LaySwept } from './sweptAreas.ts';
-import { createSweptSpot, isWithin, keepAreas, placeCorner, readArea } from './sweptAreas.ts';
+import {
+    createSweptSpot,
+    followPush,
+    isWithin,
+    keepAreas,
+    placeCorner,
+    readArea,
+} from './sweptAreas.ts';
 
 type Value = THREE.Node<'float'>;
 
@@ -32,10 +39,13 @@ export const EDGE_HEIGHT = 0.55;
 /** The same for what slides off a thrust, and how quickly it does, per second. */
 const LOWEST = 0.12;
 const SLIDES = 13;
+/** How high a push lifts the air in front of it, in metres. */
+const CREST = 0.5;
 
 /**
  * The air that a weapon takes along: thin streaks from the blade to the edge. Behind a swing they roll outwards after it. A
- * thrust pushes them apart, and they slide off along both sides of the weapon until they are as wide as what it hits.
+ * thrust pushes them apart, and they slide off along both sides of the weapon until they are as wide as what it hits. A push
+ * drives them before it over all of a circle.
  */
 export function createSweptAir(
     stage: Stage,
@@ -43,23 +53,31 @@ export function createSweptAir(
 ): LaySwept {
     const material = createSheerMaterial();
     const area = readArea();
-    const { seconds, radius, reach, height, passed, way, strength, seed, isAhead, isLane } = area;
+    const { seconds, radius, reach, height, passed, way, strength, seed } = area;
+    const { isAhead, isLane, isCircle, straight } = area;
     // A lane is as wide at its user as at its end, so more of it is seen there.
-    const from = select(isAhead, reach.mul(select(isLane, 0.25, 0.45)), reach.mul(0.6));
+    const swungFrom = select(isAhead, reach.mul(select(isLane, 0.25, 0.45)), reach.mul(0.6));
+    const from = select(isCircle, float(0), swungFrom);
     const to = select(isAhead, max(radius.mul(thrustAfter(seconds)), reach), radius);
     const { corner, spot } = createSweptSpot(LASTS, { from, to });
     const sinceCorner = seconds.sub(secondsUntil(corner.turned.div(area.arc).mul(way).add(0.5)));
-    const rolled = select(isAhead, 1, rolledOut(sinceCorner));
+    const rolled = select(isAhead.or(isCircle), 1, rolledOut(sinceCorner));
     // Only as far out as it has rolled, which makes it a spiral that begins at the weapon.
     const reaches = min(corner.reaches, mix(reach, radius, rolled).max(from));
     const outer = reaches.sub(reach).div(radius.sub(reach).max(0.1)).clamp(0, 1);
     // What a thrust pushes aside sinks as it slides off, down to the ground that is hit.
     const pushedFor = seconds.sub(secondsUntilThrust(reaches.div(radius.max(0.01)))).max(0);
     const sunk = pushedFor.mul(-SLIDES).exp().oneMinus();
-    material.positionNode = placeCorner(
-        { ...corner, reaches },
-        select(isAhead, mix(height, LOWEST, sunk), mix(height, EDGE_HEIGHT, outer)),
+    // A push falls off from where it began, and what it drives before it is lifted as it passes.
+    const push = followPush(
+        cos(corner.turned).mul(corner.reaches),
+        sin(corner.turned).mul(corner.reaches),
     );
+    const late = seconds.sub(push.until).mul(17);
+    const crest = late.mul(late).negate().exp().mul(CREST);
+    const fallen = mix(LOWEST, height, push.away.mul(-1.3).exp()).add(crest);
+    const swept = select(isAhead, mix(height, LOWEST, sunk), mix(height, EDGE_HEIGHT, outer));
+    material.positionNode = placeCorner({ ...corner, reaches }, select(isCircle, fallen, swept));
 
     const { flow, part, since, aged } = spot;
     const own = seed.mul(1.7);
@@ -112,15 +130,35 @@ export function createSweptAir(
     const off = aside.sub(spread);
     const bow = ramp(0.1, 0, abs(off)).mul(ramp(0, 0.02, since));
     const wake = ramp(0.03, -0.04, off).mul(ramp(-0.9, 0.05, off));
-    const slides = read(along.sub(since.mul(3)), aside.sub(spread), float(0));
+    // The same streaks for what is pushed out over a circle, which has none of its own to save the work.
+    const { onwards } = spot;
+    const slides = read(
+        select(isCircle, along.sub(since.mul(3.2)), along.sub(since.mul(3))),
+        select(isCircle, across, aside.sub(spread)),
+        float(0),
+    );
     const begins = ramp(0, 0.7, along.sub(from));
     const pushed = bow
         .mul(slides.mul(0.8).add(0.4))
         .add(wake.mul(slides.mul(0.9).add(0.12)))
         .mul(begins);
 
+    // Thickest ahead, where it goes, and only a breath of it behind. It banks up at the edge, which stays to be seen.
+    const isPushed = ramp(0, 0.012, since);
+    const crested = since.max(0).mul(-17).exp().mul(isPushed);
+    const facing = mix(float(1), ramp(-0.55, 0.8, onwards).mul(1.35).add(0.06), straight);
+    const banked = ramp(0.5, 0.05, spot.toEdge).mul(0.55);
+    const driven = slides
+        .mul(0.8)
+        .add(0.06)
+        .add(crested.mul(slides.mul(0.7).add(0.45)))
+        .mul(facing)
+        .add(banked.mul(slides.mul(0.7).add(0.3)).mul(facing.mul(0.6).add(0.4)))
+        .mul(isPushed)
+        .mul(ramp(0, 0.4, spot.out));
+
     const fades = aged.oneMinus().max(0).pow(1.7);
-    const shown = select(isAhead, pushed, swung)
+    const shown = select(isCircle, driven, select(isAhead, pushed, swung))
         .mul(isWithin(spot, float(0), 0.05))
         .mul(fades)
         .mul(much);
@@ -129,7 +167,7 @@ export function createSweptAir(
     material.colorNode = mix(
         main,
         hot,
-        max(front, bow)
+        select(isCircle, crested, max(front, bow))
             .mul(heat)
             .add(streaks.mul(heat * 0.4))
             .clamp(0, 1),

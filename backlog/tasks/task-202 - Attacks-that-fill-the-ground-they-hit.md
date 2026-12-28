@@ -37,5 +37,5 @@ The user, 2026-12-28, with pictures of a cutlass whose slash glows two metres be
 - **Maul:** the slam stays, and is only for these. Two of them make a double slam.
 - What is shot stays as it is.
 
-Skills that build on a heavy attack have to be looked at: Aerial Slam throws enemies up, Natural Nuisance has its roots where it lands, Judgement is a single one.
+Weapons come first, and skills follow as needed (the user). No heavy attack is bent to suit a skill. What a skill loses by it is listed for later.
 <!-- SECTION:DESCRIPTION:END -->

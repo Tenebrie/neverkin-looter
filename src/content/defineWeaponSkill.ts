@@ -1,6 +1,7 @@
 import type { Actor, SelfContext, SkillContext, SkillDef, Vec2 } from '../sim/api.ts';
+import type { Struck } from './attacks/attackShapes.ts';
 import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAttacks.ts';
-import { bareHands, HEAVY, weaponAttacks } from './attacks/weaponAttacks.ts';
+import { bareHands, HEAVY, turnAround, weaponAttacks } from './attacks/weaponAttacks.ts';
 import { CAST_PACE, definePlayerSkill } from './defineSkill.ts';
 import type { WeaponKind } from './weaponKinds.ts';
 
@@ -23,40 +24,54 @@ export interface AttackHit {
     reach: (others: readonly Actor[]) => Actor[];
 }
 
+type OwnVfx = Pick<
+    NonNullable<SkillDef['vfx']>,
+    'withBuff' | 'variants' | 'isCloth' | 'ribbons' | 'trail'
+>;
+
 /** `damage` is the share that each attack deals. A heavy one after light ones deals `HEAVY.damage` times as much. */
 type Values = Record<string, number> & { damage: number };
 
 /**
- * Which attacks of the weapon a skill consists of: only light ones, a heavy one alone, or so many light ones and then a
- * heavy one, which the buff counts and forgets after a while.
+ * Which attacks of the weapon a skill consists of: only light ones, one that goes in every direction at once, a heavy one
+ * alone, or so many light ones and then a heavy one, which the buff counts and forgets after a while.
  */
-export type WeaponCombo = 'light' | 'heavy' | { lights: number; buff: string };
+export type WeaponCombo = 'light' | 'allAround' | 'heavy' | { lights: number; buff: string };
 
 /** What a weapon skill is with any weapon. The rest comes from the attacks of the weapon, see `weaponAttacks.ts`. */
 export interface WeaponSkillDef<Own extends Values, Combo extends WeaponCombo = WeaponCombo>
     extends
         Required<Pick<SkillDef<Own>, 'name' | 'icon' | 'theme' | 'category' | 'values'>>,
-        Pick<SkillDef<Own>, 'scales' | 'adds' | 'canUse' | 'changeSelf'> {
+        Pick<
+            SkillDef<Own>,
+            'scales' | 'adds' | 'canUse' | 'getReadiness' | 'shines' | 'changeSelf' | 'outlivesUser'
+        > {
     /** What it is called and looks like with weapons that attack in another way than its main one. */
     styles?: Partial<Record<AttackStyle, Partial<Pick<SkillDef, 'name' | 'icon'>>>>;
     /** Stands after what the attacks do. */
     description: (values: Own, style: AttackStyle) => string;
     /** On top of what each attack shows. */
-    vfx?: Pick<NonNullable<SkillDef['vfx']>, 'withBuff' | 'variants'>;
+    vfx?: OwnVfx;
+    /** The same for a heavy attack after light ones, if it shows something else. */
+    heavyVfx?: Combo extends string ? never : OwnVfx;
     /** Seconds that each attack winds up and recovers. A heavy one after light ones takes longer, see `HEAVY`. */
     pace: Pick<SkillDef, 'windup' | 'recovery'>;
     combo: Combo;
-    /** Only for a heavy attack alone, as a combo goes on and on. */
-    cooldown?: Combo extends 'heavy' ? NonNullable<SkillDef['cooldown']> : never;
+    /** Only for what is a single attack, as all others go on and on. */
+    cooldown?: Combo extends 'heavy' | 'allAround' ? NonNullable<SkillDef['cooldown']> : never;
     /**
      * How its heavy attacks use two weapons: as two attacks at once, each in full, which goes without saying, or as
      * one attack of the main hand with the damage and the types of both.
      */
-    twoWeapons?: Combo extends 'light' ? never : 'double' | 'combined';
+    twoWeapons?: Combo extends 'light' | 'allAround' ? never : 'double' | 'combined';
     /** How far a single shot may go past someone and still meet them, for a skill that has to hit. */
     margin?: number;
+    /** As it takes effect, before anyone is hit. Once in each use, however many weapons attack. */
+    onStart?: (ctx: SkillContext<Own>) => void;
+    /** Where the attack comes down first, whether or not it hits anyone. Once in each use, for that of the main hand. */
+    onLand?: (ctx: SkillContext<Own>, at: Vec2) => void | Promise<void>;
     /** What it returns doesn't matter, but if that is a promise, `onEnd` waits for it. */
-    onHit: (ctx: SkillContext<Own>, hit: AttackHit) => unknown;
+    onHit?: (ctx: SkillContext<Own>, hit: AttackHit) => unknown;
     /** Once all that a weapon's attack fired has landed and `onHit` is done, with everyone whom it hit, dead or alive. */
     onEnd?: (ctx: SkillContext<Own>, hit: readonly Actor[]) => void | Promise<void>;
 }
@@ -75,7 +90,7 @@ function oncePerEnemy(
     { met }: Pick<SkillContext, 'met'>,
     attack: Pick<AttackHit, 'isHeavy' | 'isShot' | 'facing'>,
     onHit: (hit: AttackHit) => void,
-): Parameters<AttackDef['strike']>[2] {
+): (struck: Struck) => void {
     const reach = (others: readonly Actor[]) => {
         const fresh = others.filter(({ id }) => !met.has(id));
         for (const { id } of fresh) met.add(id);
@@ -112,10 +127,13 @@ export function defineWeaponSkill<Own extends Values>(
         pace,
         cooldown,
         margin,
+        onStart,
+        onLand,
         onHit,
         onEnd,
         changeSelf,
         vfx,
+        heavyVfx = vfx,
         description,
         values,
         styles = {},
@@ -133,6 +151,7 @@ export function defineWeaponSkill<Own extends Values>(
             isHeavy,
             times = { windup: 1, recovery: 1, damage: 1 },
             count,
+            ownVfx = vfx,
         }: {
             style: AttackStyle;
             isHeavy: boolean;
@@ -140,6 +159,7 @@ export function defineWeaponSkill<Own extends Values>(
             times?: Record<keyof typeof HEAVY, number>;
             /** What it does to the combo that it is a part of. */
             count?: (self: SelfContext) => void;
+            ownVfx?: OwnVfx | undefined;
         },
     ) => {
         const { area, fan } = attack;
@@ -148,13 +168,14 @@ export function defineWeaponSkill<Own extends Values>(
             ...rest,
             ...styles[style],
             twoWeapons: isHeavy ? twoWeapons : ('inTurn' as const),
-            vfx: { ...attack.vfx, ...vfx },
+            vfx: { ...attack.vfx, ...ownVfx },
             needs,
             windup: pace.windup * times.windup,
             recovery: pace.recovery * times.recovery,
             ...(cooldown !== undefined && { cooldown }),
             moveFactor: CAST_PACE,
             area,
+            ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),
             values,
             ...(isShot && { outlivesUser: true }),
             ...(fan &&
@@ -168,21 +189,27 @@ export function defineWeaponSkill<Own extends Values>(
             },
             async execute(ctx: SkillContext<Own>) {
                 const { facing } = ctx.user;
+                // With both weapons at once, the main hand speaks for both.
+                const leads = ctx.side !== -1;
+                if (leads) onStart?.(ctx);
                 const hit: Actor[] = [];
                 const told: unknown[] = [];
-                const tell = oncePerEnemy(ctx, { isHeavy, isShot, facing }, (one) => {
+                const onStruck = oncePerEnemy(ctx, { isHeavy, isShot, facing }, (one) => {
                     hit.push(...one.targets);
                     const reach = (more: readonly Actor[]) => {
                         const fresh = one.reach(more);
                         hit.push(...fresh);
                         return fresh;
                     };
-                    told.push(onHit(ctx, { ...one, reach }));
+                    told.push(onHit?.(ctx, { ...one, reach }));
                 });
-                await attack.strike(ctx, ctx.values.damage * times.damage, tell, margin);
-                if (!onEnd) return;
+                const listener = {
+                    onStruck,
+                    onLand: leads ? (at: Vec2) => told.push(onLand?.(ctx, at)) : undefined,
+                };
+                await attack.strike(ctx, ctx.values.damage * times.damage, listener, margin);
                 await Promise.all(told);
-                await onEnd(ctx, hit);
+                await onEnd?.(ctx, hit);
             },
         };
     };
@@ -190,13 +217,14 @@ export function defineWeaponSkill<Own extends Values>(
     const buildAll = (
         own: string,
         needs: WeaponKind | 'melee',
-        { style, light, heavy }: WeaponAttacks,
+        attacks: WeaponAttacks,
         variations?: readonly string[],
     ): [string, SkillDef][] => {
+        const { style, light, heavy } = attacks;
         const listed = variations && { variations };
         if (typeof combo === 'string') {
             const isHeavy = combo === 'heavy';
-            const attack = isHeavy ? heavy : light;
+            const attack = { light, heavy, allAround: turnAround(attacks) }[combo];
             const words = isHeavy ? `[[Heavy Attack]]: ${lowerFirst(attack.words)}` : attack.words;
             const only = definePlayerSkill<Own>({
                 ...build(attack, needs, { style, isHeavy }),
@@ -218,7 +246,13 @@ export function defineWeaponSkill<Own extends Values>(
         });
         const startOver = (self: SelfContext) => self.take(buff);
         const heavyDef = definePlayerSkill<Own>({
-            ...build(heavy, needs, { style, isHeavy: true, times: HEAVY, count: startOver }),
+            ...build(heavy, needs, {
+                style,
+                isHeavy: true,
+                times: HEAVY,
+                count: startOver,
+                ownVfx: heavyVfx,
+            }),
             description: (shown) =>
                 `${heavy.words} for ${toPercent(HEAVY.damage)} of ${shown.damage} damage.\n${description(shown, style)}`,
         });

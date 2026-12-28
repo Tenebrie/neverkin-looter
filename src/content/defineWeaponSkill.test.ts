@@ -145,7 +145,7 @@ it.each([
 );
 
 type Single = WeaponSkillDef<{ damage: number }>;
-const basics: Omit<Single, 'combo' | 'cooldown' | 'twoWeapons'> = {
+const basics: Omit<Single, 'combo' | 'cooldown' | 'twoWeapons' | 'heavyVfx'> = {
     ...{ name: 'Single', description: () => '', icon: 'M0 0 Z', category: 'basic' },
     ...{ theme: { hot: 0, main: 0, deep: 0 }, values: { damage: 1 } },
     ...{ scales: { damage: 'attack' }, pace: { windup: 0.2, recovery: 0.2 } },
@@ -156,6 +156,9 @@ describe('a skill of only one kind of attack', () => {
     const light = defineWeaponSkill('single', 'sword', { ...basics, combo: 'light' });
     const heavy = defineWeaponSkill('single', 'sword', {
         ...{ ...basics, combo: 'heavy', cooldown: 3 },
+    });
+    const allAround = defineWeaponSkill('single', 'sword', {
+        ...{ ...basics, combo: 'allAround', cooldown: 3 },
     });
 
     it.each([
@@ -177,12 +180,35 @@ describe('a skill of only one kind of attack', () => {
         expect(all['singleStaff']?.area).toEqual(weaponAttacks.staff[attack].area);
     });
 
+    it('goes all around as far as the light attack, whatever that is', () => {
+        const all: Readonly<Record<string, SkillDef>> = allAround;
+        expect(Object.keys(all)).toHaveLength(Object.keys(weaponAttacks).length + 1);
+        for (const def of Object.values(all)) {
+            expect(def.area.arc).toBeCloseTo(Math.PI * 2);
+            expect(def.hitsAllAround).toBe(true);
+            // It is still a light one, so two weapons take turns.
+            expect(def.twoWeapons).toBe('inTurn');
+            expect(def.cooldown).toBe(3);
+            expect(def.vfx?.pose).toBe('pirouette');
+        }
+        expect(all['single']?.area.range).toBe(weaponAttacks.sword.light.area.range);
+        expect(all['singleStaff']?.area.range).toBe(weaponAttacks.staff.light.area.range);
+    });
+
     it('can’t be written with what only another combo has', () => {
         const wrong = () => [
             // @ts-expect-error Light attacks take turns, whatever a skill says.
             defineWeaponSkill('w', 'sword', { ...basics, combo: 'light', twoWeapons: 'double' }),
             // @ts-expect-error Those that go on and on have no cooldown.
             defineWeaponSkill('w', 'sword', { ...basics, combo: 'light', cooldown: 3 }),
+            defineWeaponSkill('w', 'sword', {
+                ...basics,
+                combo: 'allAround',
+                // @ts-expect-error What goes all around is a light attack too.
+                twoWeapons: 'double',
+            }),
+            // @ts-expect-error Only a combo of both shows something else for the heavy one.
+            defineWeaponSkill('w', 'sword', { ...basics, combo: 'heavy', heavyVfx: {} }),
             // @ts-expect-error There is no heavy attack beside the light one.
             'singleHeavy' satisfies keyof typeof light,
         ];

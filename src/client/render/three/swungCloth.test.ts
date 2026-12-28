@@ -49,6 +49,16 @@ it('stays in the hand wherever that goes, while its tip keeps its full length', 
     }
 });
 
+it('comes down from above and in front, and ends where it is aimed', () => {
+    const cloth = { ...create(1), over: 2, swing: { from: 0, past: 0, speed: 24 } };
+    const [startX, startHeight] = getClothPoint(cloth, at, 1, 0);
+    expect(startX).toBeLessThan(at.position.x);
+    expect(startHeight).toBeGreaterThan(2);
+    const [x, height] = getClothPoint(cloth, at, 1, 0.3);
+    expect(x).toBeGreaterThan(at.position.x + 4.5);
+    expect(height).toBeLessThan(1.5);
+});
+
 it('never jumps', () => {
     const cloth = create(1);
     const speeds = Array.from({ length: 60 }, (_, i) => getAside(cloth, 1, i / 120)).map(

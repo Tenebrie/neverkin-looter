@@ -9,8 +9,6 @@ import type { ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { RIBBONS } from './ribbons.ts';
-import { ribbonLash } from './skills/ribbonLash.ts';
-import { thirdBeat } from './skills/thirdBeat.ts';
 import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const STILL = { x: 0, y: 0 };
@@ -158,17 +156,16 @@ describe('a stitch', () => {
     });
 });
 
-it('ties two ribbons with every third lash, and hits harder with the tip', async () => {
-    const { world, run, lost, worn } = ballroom([[4.4, 0]]);
-    await run(0.3, { skill: 0 });
-    const [atTip = 0] = lost();
-    const close = ballroom([[2, 0]]);
-    await close.run(0.3, { skill: 0 });
-    expect(atTip).toBeCloseTo((close.lost()[0] ?? 0) * 2, 0);
-    expect(worn()).toBe(RIBBONS);
-    // The rest of the first, the second, and up to where the third hits.
-    await run(ribbonLash.windup + 2 * ribbonLash.recovery + thirdBeat.windup + 0.1, { skill: 0 });
-    expect(world.ties?.map(({ kind }) => kind)).toEqual(['held', 'held']);
+it('ties a ribbon with each light lash, and two with the heavy one', async () => {
+    const { world, run, worn } = ballroom([[2, 0]]);
+    const counts = [];
+    for (let lash = 0; lash < 3; lash++) {
+        await run(1 / 60, { skill: 0 });
+        await run(1);
+        counts.push(RIBBONS - worn());
+    }
+    expect(counts).toEqual([1, 2, 4]);
+    expect(new Set(world.ties?.map(({ kind }) => kind))).toEqual(new Set(['held']));
 });
 
 it('winds everyone in with a Pirouette, and wears the whole dress again', async () => {

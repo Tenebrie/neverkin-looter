@@ -28,7 +28,7 @@ async function use(skill: string, types: DamageMix, aimsAtAlly: boolean) {
     const user: ActorDef = {
         ...{ ...base, team: 'players', types, stats: { attackDamage: 10, spellPower: 10 } },
         // The first leaves ribbons, for those that pull them in or cut with them.
-        skills: ['thirdBeat', skill],
+        skills: ['ribbonLashHeavy', skill],
     };
     const content: Content = {
         ...game,
@@ -75,7 +75,7 @@ async function use(skill: string, types: DamageMix, aimsAtAlly: boolean) {
         if (tick % 60 === 0) {
             for (const [name, stacks] of Object.entries(SUPPLIES))
                 giveBuff(content, self, name, self.id, { stacks });
-            for (const { buff, stacks } of listFollowUps(slot === 0 ? 'thirdBeat' : skill))
+            for (const { buff, stacks } of listFollowUps(slot === 0 ? 'ribbonLashHeavy' : skill))
                 giveBuff(content, self, buff, self.id, { stacks });
             self.position = { x: 0, y: 0 };
             self.cooldowns = {};

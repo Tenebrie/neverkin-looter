@@ -293,7 +293,6 @@ Missing from the measurements:
 
 - **Resistances and their wearing down, natural recovery, vampirism and thorns.** None of them count towards staying alive.
 - **Moving, dodging and missing.** Everybody stands still and always hits, so these are upper limits.
-- **Distance.** Moiré's ribbon deals double with its tip, further away than 2.6 m.
 - **Mementos.** Nobody crafts, so real gear is better than this.
 - **Groups.** One player gets all the loot here.
 - **Uniques** count for their stats alone, and nobody turns into something else.

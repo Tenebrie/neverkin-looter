@@ -14,6 +14,8 @@ export interface SwungCloth {
     lag: number;
     /** How far to the side it begins, and how far past the aim it ends, in radians. `speed` is how soon. */
     swing: { from: number; past: number; speed: number };
+    /** How far up it begins, in radians, if it comes down on the ground rather than round from the side. */
+    over?: number;
     /** For how long it is swung, in seconds, before all but the end in the hand begins to sink. */
     swung: number;
 }
@@ -32,7 +34,7 @@ const swingOut = (value: number) => 1 - (1 + value) * Math.exp(-value);
 
 /** Where a part of it is, from 0 at the hand to 1 at the tip, this long after the swing began. */
 export function getClothPoint(
-    { facing, radius, turn, lag, swing, swung: until }: SwungCloth,
+    { facing, radius, turn, lag, swing, over = 0, swung: until }: SwungCloth,
     { position, hand }: { position: Readonly<Vec2>; hand: readonly [number, number, number] },
     part: number,
     seconds: number,
@@ -40,14 +42,23 @@ export function getClothPoint(
     const then = Math.max(0, seconds - lag * part);
     const swung = swingOut(swing.speed * then);
     const angle = facing + turn * ((swing.from + swing.past) * swung - swing.from + DRIFT * then);
-    const out = radius * part * (COILED + (1 - COILED) * swingOut(swing.speed * 1.3 * then));
+    const length = radius * part * (COILED + (1 - COILED) * swingOut(swing.speed * 1.3 * then));
+    const raised = over * (1 - swung);
+    const out = length * Math.cos(raised);
     const [x, y, z] = hand;
     // Its end stays in the hand, and further out it goes where it was thrown.
     const free = 1 - (1 - part) ** 2;
     const sunk = SINKING * part * Math.max(0, seconds - until) ** 2;
     return [
         x + (position.x + Math.cos(angle) * out - x) * free,
-        Math.max(0.1, y + (HEIGHT - y) * free + Math.sin(part * Math.PI) * LIFT - sunk),
+        Math.max(
+            0.1,
+            y +
+                (HEIGHT - y) * free +
+                Math.sin(part * Math.PI) * LIFT +
+                length * Math.sin(raised) -
+                sunk,
+        ),
         z + (position.y + Math.sin(angle) * out - z) * free,
     ];
 }

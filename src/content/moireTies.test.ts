@@ -66,8 +66,9 @@ describe('a pair stitched more than once', () => {
         }
         expect(enemies[0]!.buffs['stitched']).toBeDefined();
         const before = lost();
+        // Until her needle has got there.
         await run(1 / 60, { skill: 0 });
-        await run(0.3);
+        await run(0.5);
         const [first = 0, second = 0] = lost().map((now, i) => now - before[i]!);
         expect(first).toBeGreaterThan(0);
         expect(second / first).toBeCloseTo(0.3);
@@ -83,8 +84,9 @@ describe('a pair stitched more than once', () => {
         await run(1 / 60, { skill: STITCH }, [[twin.id, { move: STILL, aim, skill: STITCH }]]);
         await run(0.6);
         const before = lost();
+        // Until her needle has got there.
         await run(1 / 60, { skill: 0 });
-        await run(0.3);
+        await run(0.5);
         const [first = 0, second = 0] = lost().map((now, i) => now - before[i]!);
         expect(second / first).toBeCloseTo(0.3);
     });

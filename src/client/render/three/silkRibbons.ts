@@ -174,7 +174,7 @@ export function createSilkWhips(scene: THREE.Object3D) {
     paintSilk(material, twistAt(uv().x), tip.w, near.w);
     const strip = new THREE.PlaneGeometry(1, 1, 56, 1);
     const names = ['hand', 'near', 'far', 'tip', 'hot', 'main'];
-    const layer = createLayer(scene, strip, material, names, 64);
+    const layer = createLayer(scene, strip, material, names, 128);
     layer.mesh.renderOrder = 4;
     return layer;
 }

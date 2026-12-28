@@ -28,7 +28,6 @@ import { chasse } from './skills/chasse.ts';
 import { costumeChange } from './skills/costumeChange.ts';
 import { fanDance } from './skills/fanDance.ts';
 import { heartstrings } from './skills/heartstrings.ts';
-import { thirdBeat } from './skills/thirdBeat.ts';
 import { stitch } from './skills/stitch.ts';
 import { pirouette } from './skills/pirouette.ts';
 import { pasDeDeux } from './skills/pasDeDeux.ts';
@@ -96,7 +95,7 @@ export const skills = {
     hoofboxing,
     guardiansFury,
     guardiansFuryVolley,
-    naturalNuisance,
+    ...naturalNuisance,
     natureReserve,
     sapflow,
     pinningSpear,
@@ -105,14 +104,13 @@ export const skills = {
     stampede,
     dodgeRoll,
     leap,
-    ribbonLash,
+    ...ribbonLash,
     chasse,
-    heartstrings,
+    ...heartstrings,
     fanDance,
     costumeChange,
-    thirdBeat,
     stitch,
-    pirouette,
+    ...pirouette,
     pasDeDeux,
     waltzCut,
     curtainCall,

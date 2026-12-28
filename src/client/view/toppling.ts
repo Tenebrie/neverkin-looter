@@ -26,7 +26,7 @@ const STRIKING: ReadonlySet<EffectStyle> = new Set([
     ...(['slash', 'claw', 'kick', 'boop', 'thrust', 'lunge', 'slam', 'flourish'] as const),
     ...([
         'lash',
-        'wideLash',
+        'fallingLash',
         'needle',
         'pirouette',
         'chasse',

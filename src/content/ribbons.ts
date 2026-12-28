@@ -106,6 +106,20 @@ export function findAlong(ctx: SkillContext, from: Vec2, to: Vec2, hits: HitsWit
         );
 }
 
+/** What is seen where a ribbon cuts, for `SkillVfx.variants`. */
+export const CUT = { cut: { explosion: 'snip' } } as const;
+
+/** The ribbon that flies along with a light shot also cuts others this close to whoever it hits, for this share of the damage. */
+export const BESIDE = { beside: 0.5, radius: 1.2 };
+
+export const cutBeside = (
+    ctx: SkillContext<{ damage: number } & typeof BESIDE>,
+    target: Actor,
+): void => {
+    const { damage, beside, radius } = ctx.values;
+    void ctx.explode(target, radius, damage * beside, { spares: target, variant: 'cut' });
+};
+
 /** Hidden, so what it counts to is up to the skills. */
 export const isTied = (ctx: SkillContext, target: Actor): boolean =>
     ctx.ties().some(({ ends }) => ends.some(({ actor }) => actor?.id === target.id));

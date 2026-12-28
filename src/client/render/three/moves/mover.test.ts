@@ -236,3 +236,45 @@ describe('a move with either hand at once', () => {
         expect(most(frames, 'leftY')).toBeLessThan(most(frames, 'rightY') - 0.15);
     });
 });
+
+describe('aiming', () => {
+    /** What a thrust looks like as it hits, for whom it goes this far down. */
+    const hit = (slope: number, move: Move = 'thrust') => {
+        const mover = createMover();
+        mover.hold({ main: 'blade' });
+        for (let progress = -1; progress <= 0.05; progress += 0.03) {
+            mover.aim(slope);
+            mover.update({ name: move, progress, lasts: LASTS }, 0.012, STANCE);
+        }
+        return { ...mover.shown };
+    };
+
+    it('takes the hand and the weapon down to someone low, and up to someone in the air', () => {
+        const [level, low, high] = [hit(0), hit(0.6), hit(-0.5)];
+        expect(low.rightPitch).toBeLessThan(level.rightPitch - 0.4);
+        expect(low.rightY).toBeLessThan(level.rightY - 0.05);
+        expect(low.lean).toBeGreaterThan(level.lean);
+        expect(high.rightPitch).toBeGreaterThan(level.rightPitch + 0.3);
+        expect(high.rightY).toBeGreaterThan(level.rightY);
+    });
+
+    it('leaves a blow at the ground as it is, more or less', () => {
+        const [level, low] = [hit(0, 'overhead'), hit(0.9, 'overhead')];
+        expect(low.rightPitch).toBeGreaterThan(Math.min(level.rightPitch, -1.1) - 0.05);
+    });
+
+    it('goes over to someone else without a jump', () => {
+        expectNoJump((step) => {
+            const mover = createMover();
+            mover.hold({ main: 'blade' });
+            const frames: Stance[] = [];
+            for (let now = 0; now < 0.7; now += step) {
+                mover.aim(now < 0.3 ? 0.7 : 0);
+                const progress = now < 0.38 ? now / 0.38 - 1 : (now - 0.38) / 0.36;
+                mover.update({ name: 'thrust', progress, lasts: LASTS }, step, STANCE);
+                frames.push({ ...mover.shown });
+            }
+            return frames;
+        }, 'aiming');
+    });
+});

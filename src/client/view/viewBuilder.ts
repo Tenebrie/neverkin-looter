@@ -12,6 +12,7 @@ import { createLastingEffects } from './lastingEffects.ts';
 import { createOneOffEffects } from './oneOffEffects.ts';
 import { createRecentDamage } from './recentDamage.ts';
 import { createRecentHits } from './recentHits.ts';
+import { createRecoils } from './recoils.ts';
 import type { FindRollEnd } from './warnings.ts';
 import { createWarnings } from './warnings.ts';
 
@@ -34,12 +35,13 @@ export function createViewBuilder(
     let lastEffectId = 0;
     const createEffectId = () => ++lastEffectId;
 
-    const hits = createRecentHits();
-    const damage = createRecentDamage(content);
+    const hits = createRecentHits(content);
     const warnings = createWarnings(content, createEffectId, { findStop, findRollEnd });
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
-    const actorViews = createActorViews(content, hits);
+    const recoils = createRecoils(content);
+    const actorViews = createActorViews(content, hits, recoils);
+    const damage = createRecentDamage(content, actorViews.liftOf);
 
     /** As last shown. Events about someone may come after they are gone. */
     let actors: ActorsById = new Map();
@@ -49,6 +51,16 @@ export function createViewBuilder(
         record(events: readonly SimEvent[], time: number, self?: number): void {
             for (const event of events) {
                 hits.record(event, actors, time);
+                if (event.type === 'hit' && event.amount > 0 && !event.cause) {
+                    const { target } = event;
+                    recoils.hit(
+                        target,
+                        hits.directionOf(target),
+                        hits.kindOf(target),
+                        actors,
+                        time,
+                    );
+                }
                 damage.record(event, actors, time, self);
                 warnings.record(event, time);
                 oneOffEffects.record(event, actors, time);

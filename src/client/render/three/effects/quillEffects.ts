@@ -35,13 +35,13 @@ function burstQuills(
 /** Spines shaken loose, each on its way, with a pale glow: a fan of them, or one behind the other. */
 export const createQuills =
     (stage: Stage): FlyingEffect =>
-    (view, { share }) => {
+    (view, { share, getLevel }) => {
         burstQuills(stage, view, share);
         const { radius, theme } = view;
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         return ({ part, heading, ended }, { position }) => {
             const out = 0.3 + (radius - 0.3) * part;
-            const height = HEIGHT.start + (HEIGHT.end - HEIGHT.start) * part;
+            const height = getLevel(out, HEIGHT.start + (HEIGHT.end - HEIGHT.start) * part);
             const at = [
                 position.x + Math.cos(heading) * out,
                 height,

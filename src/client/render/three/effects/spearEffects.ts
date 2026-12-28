@@ -37,12 +37,14 @@ export const createThrust =
     (stage: Stage, looks: Looks, { sparks, thick, shake, weight }: ThrustStyle): Effect =>
     (effect, { seed, share }) => {
         const look = getLook(looks, effect.look);
-        const { position, facing, radius, theme } = effect;
+        const { position, facing, radius, theme, aim } = effect;
         // Plain light is what the streak is made of anyway.
         const coat = effect.look && look.coating({ theme, seed, share });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
+        // At whoever is in its way, or else shortly before its end.
+        const far = aim ? Math.min(aim.away, radius) : radius * 0.9;
+        const reached = { x: position.x + x * far, y: position.y + z * far };
         const ground = touchGround(stage, looks, effect);
         if (weight >= WEIGHTS.charged)
             ground.leave('burst', {
@@ -50,7 +52,8 @@ export const createThrust =
                 ...{ radius: 1.1, weight: weight * share * 0.6 },
             });
         const findEnd = stage.watchWeaponEnd();
-        const from = findEnd(effect)?.tip.y ?? HEIGHT;
+        const met = aim && stage.findLevel(aim.at, effect.user);
+        const from = met ?? findEnd(effect)?.tip.y ?? HEIGHT;
         if (shake > 0) {
             stage.shake(effect, shake);
             stage.flash({ theme, position: reached }, 30, 0.2, 8);
@@ -141,7 +144,7 @@ const SHAFT = 0.085;
  */
 export const createSpearThrow =
     (stage: Stage, looks: Looks): FlyingEffect =>
-    (effect, { seed, share }) => {
+    (effect, { seed, share, getLevel }) => {
         const { facing, radius, theme } = effect;
         const look = getLook(looks, effect.look);
         const start = { theme, seed, share };
@@ -156,7 +159,7 @@ export const createSpearThrow =
             const middle = 0.4 + flown;
             const left = getBodyLeft(ended);
             const flying: Flying = {
-                at: [position.x + x * middle, HEIGHT, position.y + z * middle],
+                at: [position.x + x * middle, getLevel(middle, HEIGHT), position.y + z * middle],
                 ...{
                     yaw: facing + (drift?.turn ?? 0),
                     pitch: 0,

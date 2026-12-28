@@ -138,6 +138,22 @@ describe('movement', () => {
         expect(speedOf(actor.velocity)).toBeCloseTo(4.5);
     });
 
+    it('walks as fast during attacks with weapons as the world says', () => {
+        const { actor } = setup();
+        const { aim } = content.skills;
+        const armed = {
+            ...content,
+            skills: { aim, cut: { ...aim!, attack: 'light' }, chop: { ...aim!, attack: 'heavy' } },
+        } as Content;
+        const getPace = (skill: string) => {
+            actor.action = { skill, elapsed: 0, executed: false, aim: origin };
+            return getWalkPace(armed, actor, { attackPace: { light: 0.8 } });
+        };
+        expect(getPace('cut')).toBeCloseTo(0.8);
+        expect(getPace('chop')).toBeCloseTo(0.5);
+        expect(getPace('aim')).toBeCloseTo(0.5);
+    });
+
     it('moves faster with move speed', async () => {
         const { world, actor, run } = setup();
         actor.inventory = { bag: [], worn: { feet: { id: world.nextId++, kind: 'boots' } } };

@@ -3,8 +3,9 @@ import type { EffectView } from '../../renderer.ts';
 import type { Draw, Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import type { HitView } from '../looks/elementLook.ts';
 import type { Stage } from '../stage.ts';
-import { between, easeOut } from '../stage.ts';
+import { between, CHEST, easeOut } from '../stage.ts';
 
 /** From this radius on it is where the sap lands, and below it is someone who gets some. */
 const SPLASH_RADIUS = 2;
@@ -74,8 +75,16 @@ export const createMend =
     (stage: Stage, looks: Looks): Effect =>
     (effect, { seed, share }) => {
         const { theme } = effect;
-        if (effect.look)
-            return getLook(looks, effect.look).hit(effect, { share, seed, isBlow: false });
+        if (effect.look) {
+            // It goes into all of them rather than to where something met them.
+            const { hit } = getLook(looks, effect.look);
+            const place = (now: EffectView): HitView => {
+                const level = now.follows === undefined ? undefined : stage.findLevel(now.follows);
+                return { ...now, level: level ?? CHEST };
+            };
+            const draw = hit(place(effect), { share, seed, isBlow: false, size: 1 });
+            return draw && ((now, seconds) => draw(place(now), seconds));
+        }
         stage.burst('sparks', 9, effect, {
             speed: [0.1, 0.5],
             up: [0.9, 2.2],
@@ -90,7 +99,7 @@ export const createMend =
         return ({ position: { x, y }, radius, progress }) => {
             const left = (1 - progress) ** 2 * share;
             const size = radius * (0.8 + 0.7 * easeOut(progress));
-            stage.glows.add([x, 0.9, y, size * 2.2], rgb(theme.main, 0.55 * left));
+            stage.glows.add([x, CHEST, y, size * 2.2], rgb(theme.main, 0.55 * left));
             stage.rings.add(
                 [x, y, size, 0],
                 [progress, 0, 0.9 * left, 0],

@@ -20,7 +20,7 @@ import { ramp } from '../colorRamp.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
@@ -133,27 +133,27 @@ export function createColdLook(stage: Stage): Look {
         },
 
         /** Frost that is there in an instant, and falls apart into dust that glitters. */
-        hit(effect, { share, seed, isBlow }) {
+        hit(effect, { share, seed, isBlow, size: large }) {
             const { theme } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = isBlow ? 0.95 : 0.8;
+            const size = (isBlow ? 0.95 : 0.8) * large;
             stage.burst('sparks', Math.ceil(20 * share), effect, {
                 speed: [0.5, 4],
                 up: [-0.3, 1.8],
                 color: () => rgb(Math.random() < 0.7 ? theme.hot : theme.main, between(2, 5)),
                 life: [0.3, 0.8],
                 size: [0.012, 0.028],
-                from: 0.45,
-                height: CHEST,
+                from: 0.2 * large,
+                height: effect.level,
                 drag: 5,
                 gravity: 1.6,
             });
             const { x, y } = effect.position;
             for (let i = 0; i < 2; i++)
-                sinkMist([x, CHEST + between(0, 0.3), y], 0.42 * size, share);
-            return ({ position, progress }) =>
+                sinkMist([x, effect.level + between(-0.1, 0.1), y], 0.42 * size, share);
+            return ({ position, level, progress }) =>
                 bursts.add(
-                    [position.x, CHEST + 0.2, position.y, size],
+                    [position.x, level, position.y, size],
                     [seed, progress, 0.6 + 0.4 * share, 0],
                     hot,
                     main,

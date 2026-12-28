@@ -5,7 +5,7 @@ import { ramp } from '../colorRamp.ts';
 import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import { paintBolt, random } from './boltPath.ts';
 import type { Look } from './elementLook.ts';
@@ -139,13 +139,13 @@ export function createStaticLook(stage: Stage): Look {
         },
 
         /** A few tiny forks that jump over whoever is hit. */
-        hit({ theme, position, facing }, { share, seed, isBlow }) {
+        hit({ theme, position, level, facing }, { share, seed, isBlow, size: large }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const count = Math.max(2, Math.round((isBlow ? 5 : 4) * share));
-            const reach = isBlow ? 1.15 : 0.95;
+            const reach = (isBlow ? 1.15 : 0.95) * large;
             for (let i = Math.ceil(6 * share); i > 0; i--)
-                crackle([position.x, CHEST, position.y], theme);
-            return ({ position: { x, y }, progress }) => {
+                crackle([position.x, level, position.y], theme);
+            return ({ position: { x, y }, level, progress }) => {
                 const bright = 1 - progress ** 2;
                 for (const { jump, left } of getAfterimages(seed))
                     for (let i = 0; i < count; i++) {
@@ -155,13 +155,13 @@ export function createStaticLook(stage: Stage): Look {
                         const far = reach * (0.75 + 0.25 * Math.sin(jump * 3.1 + i));
                         const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
                         bolts.add(
-                            [x + dx * 0.35, CHEST, y + dz * 0.35, jump + i * 9.1],
-                            [x + dx * far, CHEST + up * reach, y + dz * far, 0.055],
+                            [x + dx * 0.08, level, y + dz * 0.08, jump + i * 9.1],
+                            [x + dx * far, level + up * reach, y + dz * far, 0.055],
                             [1.6 * bright * left, 0.17, 0, 0],
                             ...[hot, main],
                         );
                     }
-                stage.glows.add([x, CHEST, y, 0.7], rgb(theme.main, 0.8 * bright * share));
+                stage.glows.add([x, level, y, 0.7], rgb(theme.main, 0.8 * bright * share));
             };
         },
     };

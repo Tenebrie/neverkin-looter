@@ -57,6 +57,8 @@ export interface BuiltActor {
     wear?: (garments: readonly Garment[]) => void;
     /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
     getSweep?: (isLeft?: boolean) => 1 | -1 | undefined;
+    /** Has the weapon of a move in use go this far down to whom it is meant for, on those with hands, see `Mover.aim`. */
+    aim?: (slope: number) => void;
     /** For each foot, whether it is on the ground, on those whose footfalls are heard. */
     getFeetDown?: () => readonly boolean[];
     /** Has them sit there, or stand again without one, on those who can. Call before `sway`. */
@@ -91,6 +93,7 @@ type Shape = Pick<
     | 'wear'
     | 'hold'
     | 'getSweep'
+    | 'aim'
     | 'getFeetDown'
     | 'anchors'
     | 'headParts'

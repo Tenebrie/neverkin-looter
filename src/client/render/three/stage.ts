@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
+import type { Contact, Contacts } from './contacts.ts';
 import { addShock, calmDown } from './cameraShake.ts';
 import { createFloorLights } from './floorLights.ts';
 import { createFloorNoise } from './floorNoise.ts';
@@ -88,6 +89,10 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
     let shaken = 0;
     let clock = 0;
     let focus = { x: 0, y: 0 };
+    let contacts: Contacts = {
+        ...{ touch: () => undefined, findLevel: () => undefined, findSlope: () => 0 },
+        findSize: () => 1,
+    };
     let hands: Hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
     /** For those without hands. */
     let nextTurn: 1 | -1 = 1;
@@ -227,9 +232,29 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
             return nextTurn;
         },
 
+        /**
+         * Where an attack met the body that it hit, whenever it is asked, as that moves on. Without a body, it is where
+         * the effect is.
+         */
+        touch({ struck, user, facing, position }: EffectView): Contact {
+            const contact = struck === undefined ? undefined : contacts.touch(struck, user, facing);
+            const still = new THREE.Vector3(position.x, CHEST, position.y);
+            return contact ?? (() => still);
+        },
+        /** How high an attack meets someone, see `Contacts`. */
+        findLevel: (target: number, by?: number) => contacts.findLevel(target, by),
+        findSize: ({ struck }: Pick<EffectView, 'struck'>) =>
+            struck === undefined ? 1 : contacts.findSize(struck),
+
         /** Returns the seconds since the last frame. */
-        beginFrame(now: number, newFocus: typeof focus, newHands: Hands): number {
+        beginFrame(
+            now: number,
+            newFocus: typeof focus,
+            newHands: Hands,
+            newContacts: Contacts,
+        ): number {
             hands = newHands;
+            contacts = newContacts;
             const seconds = now - clock;
             clock = now;
             focus = newFocus;

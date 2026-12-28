@@ -7,7 +7,7 @@ import { getMaxHealth } from './actorStats.ts';
 import type { Buff } from './buffs.ts';
 import { giveBuff } from './buffs.ts';
 import type { Verdict } from './combat.ts';
-import type { Content } from './content.ts';
+import type { AttackKind, Content } from './content.ts';
 import { getActorDef, getUsualBody, isPlayer } from './content.ts';
 import { getExperienceAt } from './levels.ts';
 import type { Entity } from './entities.ts';
@@ -257,10 +257,13 @@ export interface ActorInput {
 }
 
 /**
- * How quickly players get going and stop, in units per second squared, in place of what their bodies say. For
+ * How quickly players get going and stop, in units per second squared, in place of what their bodies say, and more. For
  * trying numbers out, see `game` in the terminal.
  */
-export type Handling = Partial<Record<'acceleration' | 'braking', number>>;
+export type Handling = Partial<Record<'acceleration' | 'braking', number>> & {
+    /** Instead of `SkillDef.moveFactor`, for attacks with weapons. */
+    attackPace?: Partial<Record<AttackKind, number>>;
+};
 
 export function createWorld(seed = 0): World {
     return {

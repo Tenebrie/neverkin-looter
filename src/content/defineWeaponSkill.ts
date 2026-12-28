@@ -174,6 +174,7 @@ export function defineWeaponSkill<Own extends Values>(
             recovery: pace.recovery * times.recovery,
             ...(cooldown !== undefined && { cooldown }),
             moveFactor: CAST_PACE,
+            attack: isHeavy ? ('heavy' as const) : ('light' as const),
             area,
             ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),
             values,

@@ -7,6 +7,7 @@ import { LEAVE_SECONDS } from '../render/renderer.ts';
 import { createActorViews } from './actorViews.ts';
 import { createLastingEffects } from './lastingEffects.ts';
 import { createRecentHits } from './recentHits.ts';
+import { createRecoils } from './recoils.ts';
 
 const theme = { hot: 0xffffff, main: 0xff0000, deep: 0x330000 };
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
@@ -81,7 +82,7 @@ it('removes the marks at once that have no such ending', () => {
 });
 
 it('covers a body as far as the strongest buff that leaves the same on it', () => {
-    const views = createActorViews(content, createRecentHits());
+    const views = createActorViews(content, createRecentHits(content), createRecoils(content));
     const lookAt = (stacks: Record<string, number>) => {
         const rat = give(spawnRat(), stacks);
         return views.view(new Map([[rat.id, rat]]), 0)[0]?.coats;

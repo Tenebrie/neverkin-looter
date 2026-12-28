@@ -181,6 +181,66 @@
                 pointer-events: none;
                 user-select: none;
             }
+            #hits-panel {
+                position: fixed;
+                top: 60px;
+                left: 12px;
+                z-index: var(--layer-profiler);
+                width: 440px;
+                padding: 10px 12px;
+                border-radius: 6px;
+                background: rgb(10 10 22 / 88%);
+                color: #c9c6d8;
+                font: 500 12px/20px system-ui;
+                font-variant-numeric: tabular-nums;
+                user-select: none;
+            }
+            #hits-panel[hidden] {
+                display: none;
+            }
+            #hits-panel .buttons {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 8px;
+            }
+            #hits-panel button {
+                flex: 1;
+                padding: 4px 6px;
+                border: 0;
+                border-radius: 4px;
+                background: rgb(255 255 255 / 10%);
+                color: inherit;
+                font: inherit;
+            }
+            #hits-panel button:hover {
+                background: rgb(255 255 255 / 20%);
+            }
+            #hits-panel button.chosen {
+                background: #ffd878;
+                color: #1a1a2a;
+            }
+            #hits-panel .sliders {
+                display: grid;
+                grid-template-columns: 92px repeat(2, minmax(0, 1fr));
+                gap: 2px 10px;
+            }
+            #hits-panel .kind {
+                color: #fff;
+                font-weight: 700;
+            }
+            #hits-panel label {
+                display: flex;
+                gap: 6px;
+            }
+            #hits-panel label span {
+                width: 34px;
+                text-align: right;
+            }
+            #hits-panel input {
+                flex: 1;
+                min-width: 0;
+                accent-color: #ffd878;
+            }
             #profiler {
                 position: fixed;
                 top: 22px;

@@ -24,6 +24,10 @@ What is a surprise isn't in here.
   - Try: A bird in a straw hat with a Ballast Gun
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
+- **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
+  - Try: A rapier, a spear and a pistol against a pack of rats
+- **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
+  - Try: `gym`, then open the sliders and switch between As before and New
 
 #### Balance
 

@@ -418,6 +418,9 @@ export const SKILL_CATEGORIES = [
 ] as const;
 export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
 
+/** What a weapon does with one use of a skill: one of its usual attacks, or a slower one that deals more. */
+export type AttackKind = 'light' | 'heavy';
+
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
@@ -488,6 +491,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     cooldown?: number | { seconds: number; charges?: number; backOnMiss?: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
+    /** Which attack of a weapon it is, for skills that attack with whatever is in hand. */
+    attack?: AttackKind;
     area: SkillArea;
     /** Monsters only use it on someone further away than this, in world units. */
     leastDistance?: number;

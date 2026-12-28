@@ -1,3 +1,4 @@
+import { getRadius } from '../../sim/actorStats.ts';
 import { spreadFan } from '../../sim/area.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
@@ -18,6 +19,9 @@ import { FULL_CIRCLE } from './skillVfx.ts';
 const LANDING_REACH = 1.8;
 /** The same ahead of it, in metres: we may hear of a hit a moment before what we see gets there. */
 const LANDING_AHEAD = 3;
+
+/** What flies ends at a body this part of its radius from its middle, as bodies fill most of that. */
+const INSIDE = 0.8;
 
 /** How large the sparks are where something flies into a wall. */
 const WALL_IMPACT = 0.5;
@@ -206,8 +210,11 @@ export function createOneOffEffects(
         actors: ActorsById,
         time: number,
     ): Playing | undefined => {
-        const at = actors.get(target)?.position;
-        if (!at) return undefined;
+        const hit = actors.get(target);
+        if (!hit) return undefined;
+        const at = hit.position;
+        /** From there on it would be inside of them. */
+        const surface = getRadius(content, hit) * INSIDE;
         /**
          * How far along the way it flew they are, and how far from it. They may be behind it by now: our own flies
          * ahead of the server, and news of what it hit takes a while. Undefined if they are too far ahead, or it has
@@ -223,11 +230,11 @@ export function createOneOffEffects(
             if (along < -LANDING_REACH || along > radius * flight.part + LANDING_AHEAD)
                 return undefined;
             const miss = Math.abs(x * Math.sin(facing) - y * Math.cos(facing));
-            const part = Math.min(1, Math.max(0, along / radius));
+            const part = Math.min(1, Math.max(0, (along - surface) / radius));
             // It flies the rest of the way if it isn't there yet.
             const left = Math.max(0, part - flight.part) * takes * effect.ticks;
             const landed = { at: time + left, part, shown: Math.max(part, flight.part) };
-            return { effect, miss, landed };
+            return { effect, miss, landed, aim: { at: target, away: Math.max(0, along) } };
         };
         // The one that went straightest at them, as others of a fan fly on beside it, and of those the first.
         const straightest = playing
@@ -235,8 +242,8 @@ export function createOneOffEffects(
             .filter(({ miss }) => miss < LANDING_REACH)
             .sort((a, b) => a.miss - b.miss)
             .slice(0, shots);
-        for (const { effect, landed } of straightest) {
-            effect.landed = landed;
+        for (const { effect, landed, aim } of straightest) {
+            Object.assign(effect, { landed, aim });
             // Whatever was behind them.
             effect.crashes = [];
         }
@@ -270,7 +277,7 @@ export function createOneOffEffects(
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
-                const { edge, look, isLeft, madeOf, isHeavy, ribbons } = effect;
+                const { edge, look, isLeft, madeOf, isHeavy, ribbons, aim, struck } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
                 const from = {
@@ -284,6 +291,8 @@ export function createOneOffEffects(
                     ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),
                     ...(isLeft && { isLeft }),
+                    ...(aim && { aim }),
+                    ...(struck !== undefined && { struck }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };
                 const progress = Math.min(1, getProgress(startedAt, ticks, time));

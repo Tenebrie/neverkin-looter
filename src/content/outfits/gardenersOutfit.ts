@@ -9,8 +9,9 @@ export const gardenersOutfit = defineOutfit({
         gardenersStrawHat: {
             name: 'Straw Hat',
             wornOn: 'head',
-            alt: 'A wide-brimmed hat of woven straw, frayed at one edge, with a sage-green ribbon tied around the crown and one fresh pink flower with two green leaves stuck in it.',
+            alt: 'A low, wide-brimmed sun hat of woven golden straw, much wider than it is tall, seen from the front and a little above, its round brim level and frayed at one edge, with a sage-green ribbon tied around the crown and one fresh pink flower with two green leaves stuck in the ribbon.',
             wornModel: { name: 'strawHat', color: 0xb89a5c, trim: 0x5f7d4a },
+            picture: { style: 'facetedFantasy', seed: 13, size: 512 },
         },
         gardenersSmock: {
             name: 'Smock',

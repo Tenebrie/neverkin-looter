@@ -11,8 +11,9 @@ export const galaOutfit = defineOutfit({
         galaFascinator: {
             name: 'Fascinator',
             wornOn: 'head',
-            alt: 'A fascinator: a small tilted disc of gathered violet velvet, embroidered with fine glowing thread, with one long, curved violet feather sweeping up from it and back.',
+            alt: 'A fascinator: a small, round, flat hat like a tilted saucer, of gathered violet velvet, with a flower embroidered in glowing lilac thread on its top, and one long violet feather that rises from its edge and curves back over it in a wide arc.',
             wornModel: { name: 'fascinator', color: 0x43285c, trim: 0x7a5a9c },
+            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
         },
         galaGown: {
             name: 'Gown',

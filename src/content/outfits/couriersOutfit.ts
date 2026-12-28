@@ -9,8 +9,9 @@ export const couriersOutfit = defineOutfit({
         couriersCyclingCap: {
             name: 'Cycling Cap',
             wornOn: 'head',
-            alt: 'A small, soft cotton cycling cap in faded teal with a black stripe over the middle and a strip of bright yellow-green reflective tape along it, its short black peak flipped up.',
+            alt: 'A small, soft, round cotton cycling cap in faded teal, seen from the front and a little from the side, with one black stripe that runs over the top of the crown from the forehead to the neck, a strip of bright yellow-green reflective tape along the middle of the stripe, and a short black peak flipped up against the front.',
             wornModel: { name: 'cyclingCap', color: 0x3f6e6c, trim: 0xb9c45a },
+            picture: { style: 'facetedFantasy', seed: 11, size: 512 },
         },
         couriersWindbreaker: {
             name: 'Windbreaker',

@@ -11,8 +11,9 @@ export const bartendersOutfit = defineOutfit({
         bartendersFlatCap: {
             name: 'Flat Cap',
             wornOn: 'head',
-            alt: 'A soft flat cap of charcoal-grey wool in eight panels, one of them wine-red, with a short peak, a narrow wine-red band inside the edge and a small brass button on top, a little crooked.',
+            alt: 'A soft, low flat cap, much wider than it is tall, seen from the side and a little above, with a short, flat grey peak pointing to the left, plain smooth panels of charcoal-grey wool with one of them wine-red, one small brass button on the very top, and a narrow wine-red band as its lowest edge.',
             wornModel: { name: 'flatCap', color: 0x34323a, trim: 0x5a2430 },
+            picture: { style: 'facetedFantasy', seed: 23, size: 512 },
         },
         bartendersWaistcoat: {
             name: 'Waistcoat',

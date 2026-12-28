@@ -25,6 +25,19 @@ const inShader = (name: string) => `instance_${name}`;
 export const four = (name: string) => attribute(inShader(name), 'vec4');
 
 /**
+ * Shows something only while there is any of it, but always the first time, however little there is. That way its shader is
+ * ready before anyone needs it, instead of causing a hitch. What is out of sight still costs three.js as much
+ * work in every frame as what is seen.
+ */
+export function createPresence(mesh: THREE.Object3D): (isThere: boolean) => void {
+    let isPrepared = false;
+    return (isThere) => {
+        mesh.visible = isThere || !isPrepared;
+        isPrepared = true;
+    };
+}
+
+/**
  * Many copies of a shape, drawn at once. Each has a few groups of four numbers, which the material
  * reads with `four`.
  */
@@ -60,6 +73,7 @@ export function createInstances(
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     parent.add(mesh);
+    const setPresence = createPresence(mesh);
 
     return {
         mesh,
@@ -75,11 +89,9 @@ export function createInstances(
                 group.needsUpdate = true;
             }
         },
-        /**
-         * An instance of all zeros must be invisible, and one is always drawn. That way shaders are
-         * ready before the first effect needs them, instead of causing a hitch.
-         */
+        /** Call every frame. An instance of all zeros must be invisible, as one is drawn the first time, see `createPresence`. */
         show(count: number): void {
+            setPresence(count > 0);
             geometry.instanceCount = Math.max(1, count);
         },
     };
@@ -90,7 +102,6 @@ export function createLayer(...options: Parameters<typeof createInstances>) {
     const instances = createInstances(...options);
     const nothing: Four[] = options[3].map(() => [0, 0, 0, 0]);
     let count = 0;
-    let isPrepared = false;
     return {
         mesh: instances.mesh,
         /** One for each group. Not a list of any length, which would be made anew for every instance. */
@@ -107,12 +118,10 @@ export function createLayer(...options: Parameters<typeof createInstances>) {
         },
         /** Draws what was added since the last call. */
         flush(): void {
-            instances.mesh.visible = count > 0 || !isPrepared;
+            instances.show(count);
             if (!instances.mesh.visible) return;
-            isPrepared = true;
             if (count === 0) instances.write(0, nothing);
             instances.upload(0, Math.max(1, count));
-            instances.show(count);
             count = 0;
         },
     };
@@ -147,6 +156,8 @@ export const createGlowingMaterial = () =>
         depthWrite: false,
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide,
+        // Light adds up to the same in any order, so there is no need to draw the backs before the fronts.
+        forceSinglePass: true,
     });
 
 /**

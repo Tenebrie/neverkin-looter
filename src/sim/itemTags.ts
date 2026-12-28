@@ -29,8 +29,15 @@ export const getWeaponTags = ({
     ];
 };
 
+/** The tags of each definition, which never changes, as they are asked for all the time. */
+const known = new WeakMap<Tagged, readonly string[]>();
+
 /** Every tag of an item: what follows from its definition, and those of its own. */
-export const getItemTags = (def: Tagged): string[] => [...getWeaponTags(def), ...(def.tags ?? [])];
+export function getItemTags(def: Tagged): readonly string[] {
+    const tags = known.get(def) ?? [...getWeaponTags(def), ...(def.tags ?? [])];
+    known.set(def, tags);
+    return tags;
+}
 
 /** Whether an item has a tag, see `SkillDef.needs` and `AffixDef.rollsOn`. */
 export const hasTag = (def: Tagged, tag: string): boolean => getItemTags(def).includes(tag);

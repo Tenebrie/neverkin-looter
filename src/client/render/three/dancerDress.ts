@@ -219,17 +219,23 @@ const [one, two, wanted, moved] = Array.from({ length: 4 }, () => new THREE.Vect
 /** How far up a spot has to go to lie over a leg, if that is raised. */
 function getDrape(at: THREE.Vector3, leg: DressLeg, drape: Drape): number {
     let most = 0;
+    // Without arrays or `Math.hypot`, for which Chrome makes objects of numbers, as this runs thousands of times a frame.
     for (let index = 0; index + 1 < leg.length; index++) {
-        const [from, to] = [leg[index], leg[index + 1]];
+        const from = leg[index];
+        const to = leg[index + 1];
         if (!from || !to) continue;
-        const [x, z] = [to.x - from.x, to.z - from.z];
-        const flat = Math.hypot(x, z);
-        const raised = ramp(flat / Math.hypot(flat, to.y - from.y), drape.from, drape.all);
+        const x = to.x - from.x;
+        const z = to.z - from.z;
+        const flat = Math.sqrt(x * x + z * z);
+        const rise = to.y - from.y;
+        const raised = ramp(flat / Math.sqrt(flat * flat + rise * rise), drape.from, drape.all);
         if (raised <= 0) continue;
         const along = ((at.x - from.x) * x + (at.z - from.z) * z) / (flat * flat);
         // In front of the hip and past the foot, it falls again.
         const part = Math.min(1, Math.max(0, along));
-        const away = Math.hypot(at.x - from.x - part * x, at.z - from.z - part * z) / drape.wide;
+        const ahead = at.x - from.x - part * x;
+        const aside = at.z - from.z - part * z;
+        const away = Math.sqrt(ahead * ahead + aside * aside) / drape.wide;
         if (away >= 1) continue;
         const short = from.y + part * (to.y - from.y) + drape.above - at.y;
         most = Math.max(most, short * raised * (1 - away ** 4));
@@ -237,6 +243,8 @@ function getDrape(at: THREE.Vector3, leg: DressLeg, drape: Drape): number {
     return most;
 }
 
+/** `Math.hypot` without what it leaves behind, see `getDrape`. */
+const getFar = (x: number, z: number) => Math.sqrt(x * x + z * z);
 const soften = (part: number) => part * part * (3 - 2 * part);
 
 /** One petal of silk, whose spots each keep their own way through the world, and are pulled home. */
@@ -310,8 +318,10 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
     const points = spots.map(({ at }) => at.clone());
 
     const write = (toLocal: THREE.Matrix4) => {
-        for (const [index, { at }] of spots.entries()) {
-            one.copy(at).applyMatrix4(toLocal);
+        for (let index = 0; index < SPOTS; index++) {
+            const spot = spots[index];
+            if (!spot) continue;
+            one.copy(spot.at).applyMatrix4(toLocal);
             position.setXYZ(index, one.x, one.y, one.z);
             points[index]?.copy(one);
         }
@@ -322,7 +332,8 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
                     Math.min(COLUMNS - 1, Math.max(0, column)),
             );
         for (let index = 0; index < SPOTS; index++) {
-            const [column, row] = [index % COLUMNS, Math.floor(index / COLUMNS)];
+            const column = index % COLUMNS;
+            const row = Math.floor(index / COLUMNS);
             read(row + 1, column, one).sub(read(row - 1, column, moved));
             read(row, column + 1, two).sub(read(row, column - 1, moved));
             one.cross(two).normalize();
@@ -346,7 +357,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
             step: number,
             isWorn: boolean,
             flare: number,
-            { toWorld, toLocal, ground, legs, isChanged }: Around,
+            { toWorld, toLocal, ground, legs, knees, isChanged }: Around,
         ) {
             const change = Math.min(
                 1,
@@ -364,11 +375,13 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
                 isPlaced = false;
                 return;
             }
-            const knees = legs.flatMap((leg) => leg.slice(1));
             const shape = { flare, rolled: soften(rolled), clock, changed: soften(changed) };
             const steps = Math.min(6, Math.max(1, Math.ceil(step / MAX_STEP)));
             const part = Math.min(step, steps * MAX_STEP) / steps;
-            for (const spot of spots) {
+            // As in `getDrape`, nothing in here makes objects.
+            for (let index = 0; index < SPOTS; index++) {
+                const spot = spots[index];
+                if (!spot) continue;
                 const { u, v, at, home, velocity } = spot;
                 hang(wanted, petal, u, v, shape, tier, cut).applyMatrix4(toWorld);
                 moved.subVectors(wanted, home);
@@ -393,18 +406,22 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
                 one.subVectors(at, home).clampLength(0, 0.1 + 0.55 * down);
                 at.addVectors(home, one);
                 // A sudden turn swings it around her, rather than straight through her.
-                const [cx, cz] = [toWorld.elements[12] ?? 0, toWorld.elements[14] ?? 0];
-                const least = 0.85 * Math.hypot(home.x - cx, home.z - cz);
-                const reach = Math.hypot(at.x - cx, at.z - cz);
+                const cx = toWorld.elements[12] ?? 0;
+                const cz = toWorld.elements[14] ?? 0;
+                const least = 0.85 * getFar(home.x - cx, home.z - cz);
+                const reach = getFar(at.x - cx, at.z - cz);
                 if (reach < least && reach > 0.001) {
                     at.x = cx + ((at.x - cx) * least) / reach;
                     at.z = cz + ((at.z - cz) * least) / reach;
                 }
                 // Legs lift it from inside. Only outwards, or a knee would push what is behind it in.
-                for (const leg of knees) {
-                    const level = (leg.y - at.y) / LEG_ROOM.high;
-                    const [x, z] = [leg.x - cx, leg.z - cz];
-                    const far = Math.hypot(x, z);
+                for (let which = 0; which < knees.length; which++) {
+                    const knee = knees[which];
+                    if (!knee) continue;
+                    const level = (knee.y - at.y) / LEG_ROOM.high;
+                    const x = knee.x - cx;
+                    const z = knee.z - cz;
+                    const far = getFar(x, z);
                     if (Math.abs(level) >= 1 || far < 0.001 || far >= LEG_ROOM.free) continue;
                     const along = ((at.x - cx) * x + (at.z - cz) * z) / far;
                     const aside = ((at.x - cx) * z - (at.z - cz) * x) / far;
@@ -422,7 +439,10 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
                     at.z += z * pushed;
                 }
                 // Over a leg that is raised, rather than under it, where it would hang through.
-                for (const leg of legs) at.y += getDrape(at, leg, cut.drape ?? DRAPE);
+                for (let which = 0; which < legs.length; which++) {
+                    const leg = legs[which];
+                    if (leg) at.y += getDrape(at, leg, cut.drape ?? DRAPE);
+                }
                 at.y = Math.max(ground + 0.03 + 0.01 * petal, at.y);
             }
             isPlaced = true;
@@ -440,6 +460,8 @@ interface Around {
     toLocal: THREE.Matrix4;
     ground: number;
     legs: readonly DressLeg[];
+    /** The same without the hips, of all legs. */
+    knees: readonly THREE.Vector3[];
     isChanged: boolean;
 }
 
@@ -459,6 +481,8 @@ export function createDress(
     const nearest = new THREE.MeshBasicNodeMaterial({
         ...{ colorWrite: false, transparent: true, side: THREE.DoubleSide },
         ...{ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 },
+        // Only depth, for which the order of backs and fronts makes no difference.
+        forceSinglePass: true,
     });
     for (const { mesh } of over) {
         const finder = new THREE.Mesh(mesh.geometry, nearest);
@@ -485,7 +509,8 @@ export function createDress(
         ) {
             hips.updateWorldMatrix(true, false);
             toLocal.copy(hips.matrixWorld).invert();
-            const around = { toWorld: hips.matrixWorld, toLocal, ground, legs, isChanged };
+            const knees = legs.flatMap((leg) => leg.slice(1));
+            const around = { toWorld: hips.matrixWorld, toLocal, ground, legs, knees, isChanged };
             const gone = PETALS - Math.round(worn * PETALS);
             petals.forEach((petal, index) =>
                 petal.update(clock, step, LEAVING.indexOf(index) >= gone, flare, around),

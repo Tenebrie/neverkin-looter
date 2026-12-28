@@ -18,6 +18,15 @@ export function createSight() {
     /** The corners of a box, and where the shadows of these end. Everything in shade is between them. */
     const points = Array.from({ length: 16 }, () => new THREE.Vector3());
 
+    /** Whether all of it is on the side of a plane that can't be seen. */
+    const isBehind = (plane: THREE.Plane): boolean => {
+        for (let index = 0; index < points.length; index++) {
+            const point = points[index];
+            if (point && plane.distanceToPoint(point) >= 0) return false;
+        }
+        return true;
+    };
+
     return {
         /** From here on, it goes by this camera, and by this place that the light with shadows is at. */
         look(camera: THREE.Camera, lightAt: THREE.Vector3): void {
@@ -26,8 +35,10 @@ export function createSight() {
             light.copy(lightAt);
         },
         canSee({ min, max }: THREE.Box3): boolean {
+            // Plain loops, as this runs for everything in town in every frame, and whatever it made would be garbage.
             for (let index = 0; index < 8; index++) {
-                const [corner, end] = [points[index], points[index + 8]];
+                const corner = points[index];
+                const end = points[index + 8];
                 if (!corner || !end) continue;
                 corner.set(
                     index & 1 ? max.x + MARGIN : min.x - MARGIN,
@@ -38,9 +49,11 @@ export function createSight() {
                 const reach = end.y < 0 ? (LOWEST - light.y) / end.y : ENDLESS;
                 end.multiplyScalar(Math.min(Math.max(reach, 1), ENDLESS)).add(light);
             }
-            return frustum.planes.every((plane) =>
-                points.some((point) => plane.distanceToPoint(point) >= 0),
-            );
+            for (let index = 0; index < frustum.planes.length; index++) {
+                const plane = frustum.planes[index];
+                if (plane && isBehind(plane)) return false;
+            }
+            return true;
         },
     };
 }

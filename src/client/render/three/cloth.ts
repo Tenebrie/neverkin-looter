@@ -312,7 +312,10 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             at.addScaledVector(velocity, step);
             at.addScaledVector(carried, -step);
             let isOverLeg = false;
-            for (const leg of legs) {
+            // By index, as `for ... of` makes an object for each step in Firefox, many thousands a frame.
+            for (let which = 0; which < legs.length; which++) {
+                const leg = legs[which];
+                if (!leg) continue;
                 const away = Math.abs(leg.y - at.y) / LEG.height;
                 const aside = Math.abs((at.x - leg.x) * out.z - (at.z - leg.z) * out.x) / LEG.width;
                 // Round for a drape, so that a leg never lets go of it all at once.
@@ -349,9 +352,11 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     };
     const move: Cloth['update'] = (clock, step, legs, follow) => {
         if (follow || isBent) {
-            for (const { rest, straight } of spots) {
-                rest.copy(straight);
-                follow?.(rest);
+            for (let index = 0; index < spots.length; index++) {
+                const spot = spots[index];
+                if (!spot) continue;
+                spot.rest.copy(spot.straight);
+                follow?.(spot.rest);
             }
             measure();
             isBent = follow !== undefined;
@@ -372,7 +377,10 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         }
         if (step <= 0) return;
         turned.setFromMatrix4(moved);
-        for (const { rest, carried, velocity } of spots) {
+        for (let index = 0; index < spots.length; index++) {
+            const spot = spots[index];
+            if (!spot) continue;
+            const { rest, carried, velocity } = spot;
             // How fast the place where it is sewn on moves through the world.
             carried.copy(rest).sub(was.copy(rest).applyMatrix4(moved)).divideScalar(step);
             carried.clampLength(0, 14);

@@ -787,9 +787,13 @@ export function createPerson(
     /** Moves what lies over clothes, once those are where they are in this frame. */
     const settle = () => {
         let index = 0;
+        // By index, as `for ... of` makes an object for each step in Firefox, and these are all points of the clothes.
         for (const points of draped)
-            for (const point of points)
-                drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
+            for (let which = 0; which < points.length; which++) {
+                const point = points[which];
+                if (point)
+                    drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
+            }
         moveGrowth?.(growth);
     };
     const moveGrowth = anatomy?.grow({ chest, pelvis, head, crest }, material);

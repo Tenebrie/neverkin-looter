@@ -31,3 +31,14 @@ it('leaves out what it has no room for', () => {
     layer.flush();
     expect(read(layer, 'place', 1)).toEqual([1, 1, 1, 1]);
 });
+
+it('is drawn once without any, to prepare its shader, and then only with some', () => {
+    const layer = createTestLayer(2);
+    const flush = () => {
+        layer.flush();
+        return layer.mesh.visible;
+    };
+    expect([flush(), flush()]).toEqual([true, false]);
+    layer.add([1, 1, 1, 1], rgb(0));
+    expect([flush(), flush()]).toEqual([true, false]);
+});

@@ -24,6 +24,10 @@ The user, 2026-12-28: collect what the lead developer does in one night while no
 **The night ends when every box is ticked,** or has a line about what stands in its way, and not when it feels finished. Before the last message, read this list again. Last time
 `main.ts` was left open for no other reason. Anything that isn't on the list comes after it.
 
+**Stopping early is always fine when something is wrong** (the user, 2026-12-28), and takes no permission: something broke, the computer struggles, a part turns out to be a bad idea, it would take
+something that isn't allowed, or the same thing has failed several times. Then leave `dev` working, write down what happened, and go on with another part if that is safe, or end the night.
+An unfinished list is a good result, and nothing on it is worth a risk or a shortcut.
+
 Before the night, with the user:
 
 - [ ] Names, looks and stats of the 14 new outfits (TASK-183): two at 6, six at 11 and six at 16

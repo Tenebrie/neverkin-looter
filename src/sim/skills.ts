@@ -187,9 +187,11 @@ export function isDodge(content: Content, actor: Wielder, skill: SkillName): boo
     return [dodge, ...otherDodges].includes(getListedOf(content, skill));
 }
 
-/** How often a skill can be used before it cools down, and how long each time takes to come back. */
-export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>
-    typeof cooldown === 'number' ? { seconds: cooldown, charges: 1 } : cooldown;
+/** How often a skill can be used before it cools down, how long each time takes to come back, and see `SkillDef.cooldown`. */
+export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) => ({
+    ...{ charges: 1, backOnMiss: 0 },
+    ...(typeof cooldown === 'number' ? { seconds: cooldown } : cooldown),
+});
 
 /** Ticks until a skill has all its charges back. Its variations share them. */
 export const getCooldown = (
@@ -200,6 +202,14 @@ export const getCooldown = (
 
 export function setCooldown(content: Content, actor: Actor, skill: SkillName, ticks: number): void {
     actor.cooldowns[getListedOf(content, skill)] = ticks;
+}
+
+/** Gives a use that has met nobody the share of its cooldown back that its skill says. */
+export function returnCooldown(content: Content, actor: Actor, skill: SkillName): void {
+    const { seconds, backOnMiss } = getRecharge(getSkillDef(content, skill));
+    if (backOnMiss <= 0) return;
+    const left = getCooldown(content, actor, skill) - seconds * backOnMiss * TICK_RATE;
+    setCooldown(content, actor, skill, Math.max(0, left));
 }
 
 /** The area of a skill as far as it reaches right now, see `getReachNow`. */
@@ -230,11 +240,12 @@ export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): s
     if (listed === undefined || !isUnlocked(content, actor, slot)) return undefined;
     const inTurn = listVariationsInTurn(content, actor, listed);
     const skill = inTurn[(actor.swings ?? 0) % inTurn.length] ?? listed;
-    const next = findDueFollowUp(content, actor, skill);
-    if (next === undefined) return skill;
+    const due = findDueFollowUp(content, actor, skill);
+    const next = due ?? skill;
+    if (!usesBoth(content, actor, next)) return next;
     // Both hands do it, so it is no one's turn, and the main hand leads.
     const [first = skill] = inTurn;
-    return usesBoth(content, actor, next) ? (findDueFollowUp(content, actor, first) ?? next) : next;
+    return due === undefined ? first : (findDueFollowUp(content, actor, first) ?? due);
 }
 
 /** The follow-up of a skill, if it is due and its user can use it. */

@@ -7,10 +7,10 @@ import { expect, runCommand, test } from './fixtures.ts';
 
 test.use({ spawns: false });
 
-/** Puts these in the hands of the Warden. */
-function arm(game: Game, main: string, off?: string) {
-    const own = game.world.actors.find(({ kind }) => kind === 'warden');
-    if (!own) throw new Error('No Warden');
+/** Puts these in the hands of the player. */
+function arm(game: Game, main: string, off?: string, wearer = 'warden') {
+    const own = game.world.actors.find(({ kind }) => kind === wearer);
+    if (!own) throw new Error(`No ${wearer}`);
     const mainHand = { id: game.world.nextId++, kind: main };
     own.inventory = {
         bag: [],
@@ -41,6 +41,17 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     expect(amounts[0]).not.toBe(amounts[1]);
     const text = (await slot.locator('.tooltip').textContent()) ?? '';
     for (const amount of amounts) expect(text).toMatch(new RegExp(`\\b${amount}\\b`));
+});
+
+test('the tooltip of Judgement says what two weapons deal together', async ({ page, game }) => {
+    await page.goto('/?renderer=flat');
+    await runCommand(page, 'class hexdealer');
+    await expect(page.locator('.slot[data-skill="judgement"]')).toBeVisible();
+    arm(game, 'flarePistol', 'nailGun', 'hexdealer');
+    const tooltip = page.locator('.slot[data-skill="judgementHandgun"] .tooltip');
+    await expect(tooltip).toContainText(/for \d+ \(.+\) and \d+ \(.+\) damage/);
+    arm(game, 'flarePistol', 'harbourCutlass', 'hexdealer');
+    await expect(tooltip).toContainText('Together with Judgement');
 });
 
 test('the character sheet says how fast Thrust or Thorn Shot is with a sword and a pistol', async ({

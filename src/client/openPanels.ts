@@ -73,8 +73,6 @@ interface PanelRules {
     drawsWhilePaused: 'always' | 'asThePointerMoves' | 'never';
     /** What the player is busy with, for their analytics. Undefined if whatever is under it says so. */
     activity: Activity | undefined;
-    /** Whether reports list it. */
-    isReported: boolean;
 }
 
 const NOTHING_KEPT: Keeps = { target: false, skillBar: false };
@@ -103,14 +101,12 @@ const BAG: PanelRules = {
     keeps: NOTHING_KEPT,
     drawsWhilePaused: 'never',
     activity: 'inventory',
-    isReported: true,
 };
 /** Only ever open together with the bag, which says the rest. */
 const describeBeside = (activity: BesideName): PanelRules => ({
     ...BAG,
     blocks: { ...BAG.blocks, characterSheet: true },
     activity,
-    isReported: false,
 });
 
 /**
@@ -143,7 +139,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: NOTHING_KEPT,
         drawsWhilePaused: 'never',
         activity: 'cards',
-        isReported: false,
     },
     menu: {
         blocks: {
@@ -169,7 +164,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: { target: true, skillBar: false },
         drawsWhilePaused: 'asThePointerMoves',
         activity: 'menu',
-        isReported: true,
     },
     terminal: {
         blocks: {
@@ -196,7 +190,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: { target: false, skillBar: true },
         drawsWhilePaused: 'always',
         activity: 'menu',
-        isReported: true,
     },
     edits: {
         blocks: {
@@ -223,7 +216,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         // For the tooltips that are to be edited.
         drawsWhilePaused: 'always',
         activity: 'menu',
-        isReported: false,
     },
     report: {
         blocks: {
@@ -250,7 +242,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: NOTHING_KEPT,
         drawsWhilePaused: 'never',
         activity: 'menu',
-        isReported: false,
     },
     votes: {
         blocks: {
@@ -276,7 +267,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: NOTHING_KEPT,
         drawsWhilePaused: 'never',
         activity: 'menu',
-        isReported: false,
     },
     // It covers the page and takes its own keys, so nothing has to ask about it.
     confirm: {
@@ -303,7 +293,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: NOTHING_KEPT,
         drawsWhilePaused: 'never',
         activity: undefined,
-        isReported: false,
     },
     choice: {
         blocks: {
@@ -329,7 +318,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         keeps: NOTHING_KEPT,
         drawsWhilePaused: 'never',
         activity: 'talk',
-        isReported: true,
     },
     skills: {
         blocks: {
@@ -356,7 +344,6 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
         // What is arranged there shows at once.
         drawsWhilePaused: 'always',
         activity: 'skills',
-        isReported: true,
     },
     locker: describeBeside('locker'),
     shop: describeBeside('shop'),
@@ -384,7 +371,7 @@ export interface OpenPanels {
     /** What the player is busy with, if anything is open. */
     readonly activity: Activity | undefined;
     /** Which are open, for a report. */
-    describe(): Partial<Record<PanelName, boolean>>;
+    describe(): Record<PanelName, boolean>;
     /** Closes those that don't outlast this. */
     close(on: 'onLeaving' | 'onReconnecting'): void;
 }
@@ -409,12 +396,10 @@ export function createOpenPanels(panels: Readonly<Record<PanelName, Panel>>): Op
             return name && PANEL_RULES[name].activity;
         },
         describe: () =>
-            Object.fromEntries(
-                PANEL_NAMES.filter((name) => PANEL_RULES[name].isReported).map((name) => [
-                    name,
-                    panels[name].isOpen(),
-                ]),
-            ),
+            Object.fromEntries(PANEL_NAMES.map((name) => [name, panels[name].isOpen()])) as Record<
+                PanelName,
+                boolean
+            >,
         close(on) {
             for (const name of PANEL_NAMES) {
                 const { isOpen, [on]: close } = panels[name];

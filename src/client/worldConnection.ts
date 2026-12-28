@@ -53,6 +53,8 @@ export function createWorldConnection({
             // Coming back by itself would throw the other tab out, which would do the same. The menu asks.
             else if (!isReplaced)
                 setTimeout(() => {
+                    // Whoever left meanwhile is connected again already.
+                    if (hasLeft) return;
                     onReconnecting();
                     connect();
                 }, RECONNECT_MS);

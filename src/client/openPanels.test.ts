@@ -93,13 +93,10 @@ describe('open panels', () => {
     });
 
     it('are named in reports', () => {
-        expect(open('inventory', 'locker', 'terminal').panels.describe()).toEqual({
-            menu: false,
-            terminal: true,
-            choice: false,
-            skills: false,
-            inventory: true,
-        });
+        const described = Object.entries(open('inventory', 'locker', 'votes').panels.describe());
+        expect(described.flatMap(([name, isOpen]) => (isOpen ? [name] : [])).sort()).toEqual([
+            ...['inventory', 'locker', 'votes'],
+        ]);
     });
 
     it('close when the world goes away, unless they stay or are closed already', () => {

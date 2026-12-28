@@ -136,6 +136,14 @@ it('stops walking as soon as the connection is lost, and connects again a moment
     expect(log).toEqual(['connected', 'reconnecting', 'connected']);
 });
 
+it('connects only once for whoever leaves before it has connected again', () => {
+    const { world, log, lose } = setUp();
+    lose();
+    world.leave();
+    vi.runAllTimers();
+    expect(log).toEqual(['connected', 'closed', 'leaving', 'connected']);
+});
+
 it('connects again at once after leaving, and only once', () => {
     const { world, log, lose } = setUp();
     world.leave();

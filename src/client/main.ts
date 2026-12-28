@@ -132,8 +132,12 @@ const panels = createOpenPanels({
     edits: { isOpen: () => editMode.isOn, onLeaving: 'stays', onReconnecting: 'stays' },
     report: { isOpen: () => reportBox.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
     votes: { isOpen: () => voteList.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
-    // It closes itself once what it asks about is no longer possible.
-    confirm: { isOpen: () => confirmBox.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
+    // In another world, yes could be about something else by the same id.
+    confirm: {
+        isOpen: () => confirmBox.isOpen,
+        onLeaving: () => confirmBox.close(),
+        onReconnecting: () => confirmBox.close(),
+    },
     // It closes itself without a player.
     choice: { isOpen: () => choiceBox.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
     skills: {

@@ -2,7 +2,6 @@ import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, ItemDef } from '../sim/api.ts';
-import { giveBuff } from '../sim/buffs.ts';
 import type { EventOf, SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -40,7 +39,7 @@ const content: Content = {
     },
     classes: {
         ...game.classes,
-        warden: { ...warden, skills: ['aerialSlam', 'guardiansFury'], stats: { spellPower: 0 } },
+        warden: { ...warden, skills: ['aerialSlam'], stats: { spellPower: 0 } },
     },
     skills: {
         ...game.skills,
@@ -51,7 +50,7 @@ const content: Content = {
 };
 /** How far the heavy attack of a spear pushes by itself, whatever the skill does. */
 const SWEPT = 2;
-const [BUILDER, FURY] = [0, 1];
+const BUILDER = 0;
 
 function setUp(held: readonly string[], spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
@@ -67,21 +66,18 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
     };
     const posts = spots.map(([x, y]) => spawnActor(world, content, 'post', { x, y }));
     /** Attacks once, and returns what came of it until everything had landed, without the sap that rises by itself. */
-    const attack = async (slot = BUILDER) => {
+    const attack = async () => {
         const events: SimEvent[] = [];
         const before = posts.map(({ position }) => position.x);
         briar.buffs = Object.fromEntries(
             Object.entries(briar.buffs).filter(([name]) => name !== 'sap' && name !== 'rising'),
         );
-        if (slot === FURY) giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
-        const thrown = new Set<number>();
         let [ticks, sap] = [0, 0];
         for (let tick = 0; tick < 75; tick++) {
             const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };
-            const asked = tick === 0 ? { ...input, skill: slot } : input;
+            const asked = tick === 0 ? { ...input, skill: BUILDER } : input;
             events.push(...(await simulation.step(new Map([[briar.id, asked]]))));
             if (briar.action) ticks++;
-            for (const { id, buffs } of posts) if (buffs.airborne) thrown.add(id);
             // Before any more has risen, which takes a second.
             if (tick === 50) sap = briar.buffs.sap?.stacks ?? 0;
         }
@@ -93,7 +89,6 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
                 hits.flatMap(({ target, amount }) => (target === id ? [Math.round(amount)] : [])),
             ),
             pushed: posts.map(({ position }, index) => position.x - (before[index] ?? 0)),
-            areThrown: posts.map(({ id }) => thrown.has(id)),
         };
     };
     return { attack };
@@ -102,19 +97,14 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
 describe('Aerial Slam', () => {
     it.each([
         ['spear', SWEPT],
-        ['sword', values.push],
-        ['maul', values.push],
-    ])(
-        'nudges with the light attacks of a %s, and pushes with the heavy one',
-        async (weapon, push) => {
-            const { attack } = setUp([weapon], [[2, 0]]);
-            const pushes = [await attack(), await attack(), await attack()];
-            const expected = [values.nudge, values.nudge, push];
-            pushes.forEach(({ pushed }, index) =>
-                expect(pushed[0]).toBeCloseTo(expected[index]!, 1),
-            );
-        },
-    );
+        ['sword', 0],
+        ['maul', 0],
+    ])('adds nothing to how a %s pushes', async (weapon, push) => {
+        const { attack } = setUp([weapon], [[2, 0]]);
+        const pushes = [await attack(), await attack(), await attack()];
+        const expected = [0, 0, push];
+        pushes.forEach(({ pushed }, index) => expect(pushed[0]).toBeCloseTo(expected[index]!, 1));
+    });
 
     it('splashes with light shots, and knocks back with the heavy one', async () => {
         const { attack } = setUp(
@@ -125,14 +115,12 @@ describe('Aerial Slam', () => {
             ],
         );
         for (let light = 0; light < 2; light++) {
-            const { hits, pushed, areThrown } = await attack();
-            expect(areThrown).toEqual([false, false]);
+            const { hits, pushed } = await attack();
             expect(hits).toEqual([[20], [10]]);
             expect(pushed).toEqual([0, 0]);
         }
-        const { pushed, areThrown } = await attack();
-        expect(pushed[0]).toBeCloseTo(values.knock, 1);
-        expect(areThrown).toEqual([true, true]);
+        const { pushed } = await attack();
+        expect(pushed[0]).toBeCloseTo(values.push, 1);
     });
 
     it('slams with both weapons, in full, but pushes and brings sap only once', async () => {
@@ -148,7 +136,7 @@ describe('Aerial Slam', () => {
         expect([single.sap, both.sap]).toEqual([values.heavySap, values.heavySap]);
     });
 
-    it('throws up whoever either of two weapons hits', async () => {
+    it('hits with either of two weapons', async () => {
         const { attack } = setUp(
             ['maul', 'maul'],
             [
@@ -158,17 +146,7 @@ describe('Aerial Slam', () => {
         );
         await attack();
         await attack();
-        const { hits, areThrown } = await attack();
-        expect(areThrown).toEqual([true, true]);
+        const { hits } = await attack();
         expect(hits).toEqual([[40 * HEAVY.damage], [40 * HEAVY.damage]]);
     });
-});
-
-it('slashes in turns in Guardian’s Fury, each as fast as its own weapon', async () => {
-    const { attack } = setUp(['sword', 'heavySword'], [[2, 0]]);
-    const slashes = [await attack(FURY), await attack(FURY), await attack(FURY)];
-    const [quick = 0, slow = 0, again = 0] = slashes.map(({ ticks }) => ticks);
-    expect(Math.abs(slow - 2 * quick)).toBeLessThanOrEqual(2);
-    expect(Math.abs(again - quick)).toBeLessThanOrEqual(1);
-    for (const { hits } of slashes) expect(hits[0]).toHaveLength(1);
 });

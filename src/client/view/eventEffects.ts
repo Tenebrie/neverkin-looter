@@ -6,7 +6,7 @@ import { findAim } from './aims.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
-import { findActorDefOfKind, getActorDef, getSkillDef, isPlayer } from '../../sim/content.ts';
+import { findActorDefOfKind, getActorDef, getSkillDef } from '../../sim/content.ts';
 import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
@@ -17,7 +17,6 @@ import type { Vec2 } from '../../sim/world.ts';
 import { nameStyle } from './customEffects.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
-import { getSideways } from './drift.ts';
 import type { RecentHits } from './recentHits.ts';
 import type { Dressed } from './skillVfx.ts';
 import {
@@ -68,11 +67,6 @@ export interface NewEffect extends Pick<
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
     landsFor?: number;
-    /**
-     * Set if whoever fires it is moving: how fast to the right of where it flies, in metres per second, and how far away
-     * the first one is that it may hit, if anyone. See `getDrift`.
-     */
-    momentum?: { sideways: number; target: number | undefined };
     /** Where it comes from, if it flies. */
     origin?: EffectView['position'];
 }
@@ -241,16 +235,13 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const dresses =
             castFan?.map((one) => colorOver(usual, one)) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length, hand));
-        const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
-            const sideways = velocity && getSideways(velocity, heading);
             // Each of a fan goes its own way, and a blade goes through all of its area.
             const way = shots.length > 1 ? { range: radius, arc: 0 } : area;
             const aim = user && findAim(content, actors, user, { position, facing: heading }, way);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
                 ...(aim && { aim }),
-                ...(sideways && { momentum: { sideways, target: aim?.away } }),
             });
         }
     }

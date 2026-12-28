@@ -117,7 +117,7 @@ const STRIKE_CUES = {
             ...['shot-beefyClean1', 'shot-beefyClean2', 'shot-beefyClean3', 'shot-beefyClean4'],
             ...['shot-beefyRounded1', 'shot-beefyRounded2', 'shot-beefyRounded3'],
         ],
-        ...{ loudness: 1, pitch: 2.5, variation: 1.5, voices: 3, isSudden: true },
+        ...{ loudness: -1, pitch: 2.5, variation: 1.5, voices: 3, isSudden: true },
     },
     shotHit: {
         candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],

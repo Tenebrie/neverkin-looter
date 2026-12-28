@@ -41,7 +41,15 @@ export interface WeaponSkillDef<Own extends Values, Combo extends WeaponCombo = 
         Required<Pick<SkillDef<Own>, 'name' | 'icon' | 'theme' | 'category' | 'values'>>,
         Pick<
             SkillDef<Own>,
-            'scales' | 'adds' | 'canUse' | 'getReadiness' | 'shines' | 'changeSelf' | 'outlivesUser'
+            | 'scales'
+            | 'adds'
+            | 'canUse'
+            | 'getReadiness'
+            | 'shines'
+            | 'changeSelf'
+            | 'outlivesUser'
+            | 'growsBy'
+            | 'knockback'
         > {
     /** What it is called and looks like with weapons that attack in another way than its main one. */
     styles?: Partial<Record<AttackStyle, Partial<Pick<SkillDef, 'name' | 'icon'>>>>;

@@ -56,6 +56,7 @@ the text.
 | Weapon Skill      | a skill that uses the light and heavy attacks of your weapon              |
 | Light Attack      | a light one, a normal attack. "A heavy one" is Heavy Attack               |
 | Tree Sap          | sap                                                                       |
+| knockback         | push, for how far hits and skills send enemies. "70% less knockback"      |
 | tier              | T1 is the best one. Never higher or lower: better and worse               |
 | Barrier Retention | barrier fades more slowly and settles higher                              |
 | evade             | dodge, for a hit that evasion charges take away                           |

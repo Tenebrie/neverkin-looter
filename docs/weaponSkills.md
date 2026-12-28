@@ -2,7 +2,7 @@
 
 How a skill adopts what the weapon does. The idea is the user's, 2026-12-28: a weapon defines the pattern of its attacks, and a weapon skill takes that and
 changes it, so that a shotgun or an assault rifle works with every one of them. The details are the lead developer's, and only decided where it says so.
-All skills in the table below but Guardian's Fury are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
+All skills in the table below are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
 
 ## Agreed
 
@@ -89,7 +89,7 @@ Agreed with the user on 2026-12-28, from their questions, and built on the branc
   - `double`, which goes without saying: two attacks at the same moment, each with its own shape, its full damage and its own element. Two slams land side by side.
   - `combined`: one attack with the damage of both added up, made of the elements of both by how much damage each brings. With two kinds of weapon, it has the shape of the main hand's
     (the lead developer), whoever's turn it was. No skill uses it yet.
-- **A skill of only light attacks gets no more damage from a second weapon like the first,** as with Guardian's Fury (the lead developer). It gets their turns, elements and affixes. What a second weapon
+- **A skill of only light attacks gets no more damage from a second weapon like the first,** as with Heartstrings (the lead developer). It gets their turns, elements and affixes. What a second weapon
   is worth comes from heavy attacks.
 - **For the skill, both are one attack.** `onHit` comes once for each enemy, and `isFirst` once in all, however many weapons and shots hit. An item that does something once for each swing does it once too.
 - **A heavy attack with both takes no turn,** so each weapon gets as many light ones.
@@ -100,7 +100,7 @@ Agreed with the user on 2026-12-28, from their questions, and built on the branc
   staff. A test checks it.
 - **Taking a weapon off in the middle** leaves the attack to the other one, unless it was the main hand's and the other is of another kind. Then it stops, and is due again.
 
-Skills that aren't built from attacks take turns at the average speed of both, unless they say `twoWeapons: 'inTurn'`, as Guardian's Fury does. So a second weapon like the first gives them nothing.
+Skills that aren't built from attacks take turns at the average speed of both, unless they say `twoWeapons: 'inTurn'`. So a second weapon like the first gives them nothing.
 
 Damage per second, measured on 2026-12-28 with plain weapons of the first level, against one and three enemies:
 
@@ -186,8 +186,8 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 | Dancer    | Ribbon Lash   | Heartstrings    | Pirouette        |
 
 - **Aerial Slam:** light, light, heavy. Built. Light swings nudge, light shots also hit those right next to whoever they meet, and heavy attacks throw everyone up.
-- **Guardian's Fury** has attacks of its own, and stays as it was (decided while building Aerial Slam). It is a wide slash with everything that isn't shot, also with a spear, whose light attack is a narrow thrust, and a fan of thorns with
-  everything that is. Of a weapon's own attack, only the range of a handgun would be left.
+- **Guardian's Fury:** heavy, on and on, each with more Area of Effect than the last (the user, 2026-12-28). Built. Attack damage makes it stronger, and spell power makes it grow faster. It has 70% less knockback (the user), or the
+  spear would push everyone out of it. Two weapons deal twice what one does, as both strike every time, so its damage is set between the two. Before, it had a slash and a fan of thorns of its own.
 - **Natural Nuisance:** a single heavy attack. Built. The roots burst out in waves from where it lands, also if it hits nobody, and without a warning, as the attack is one. With two weapons, they come once. A blow lands
   as far ahead as it reaches, where they could be sent up to 9 m away before, and a shot still gets that far.
 - **Fabulous Draw:** light, light, heavy, with the next card in the attack. A heavy hit also sets the card off.
@@ -204,14 +204,14 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 ## The order
 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
-2. Aerial Slam. Built, and waits for the user. It plays as before with one weapon. Guardian's Fury keeps its attacks, so seven files became three.
+2. Aerial Slam. Built, and waits for the user. It plays as before with one weapon.
 3. The rest of the skills above. All are built, and wait for the user.
 4. A shotgun, as a base weapon of the higher bases, from level 8 on (the user), and an assault rifle later. The shotgun is built, as the Ballast Gun, and waits for the user. No skill had to change for it, which was the test of the whole idea. What its tooltip says is
    `WeaponDef.pellets`, which its attacks go by. Pellets that reach an enemy at the same moment land as one hit, with one number.
 
 ## Open
 
-- **Guardian's Fury with a maul or a deck** is the same slash as with a sword, as it isn't made of their attacks. A maul could get a wider one of its own.
+- **Guardian's Fury hardly grows with a needle or a deck,** as Area of Effect does nothing for a needle that flies in a line, and has cards only fly further.
 - **A rapier hits one enemy at a time with Aerial Slam now,** as its heavy attack is a lunge and no slam. Against three side by side it deals half as much as before, and throws up fewer.
 - **A deck hits one enemy at a time now,** as it throws cards. Before, Fabulous Draw hit everyone around her with any weapon. Against three enemies it deals half as much, measured on 2026-12-28.
 - **52 Pickup with two pistols against several enemies** deals less than Fabulous Draw, 37.5 to 48.1 against three, as only heavy shots burst. It was so before as well.

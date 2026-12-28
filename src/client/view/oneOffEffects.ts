@@ -10,7 +10,6 @@ import { getEffectSeconds } from '../render/three/skillEffects.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
-import { getDrift } from './drift.ts';
 import { describeEventEffects } from './eventEffects.ts';
 import type { RecentHits } from './recentHits.ts';
 import { FULL_CIRCLE } from './skillVfx.ts';
@@ -23,8 +22,7 @@ const LANDING_AHEAD = 3;
 /** What flies ends at a body this part of its radius from its middle, as bodies fill most of that. */
 const INSIDE = 0.8;
 
-/** The last part of its way on which something goes out that hits nobody. It hits until the end, but nothing is seen past that. Trails
- * go by it too, see `trailRibbons.ts`. */
+/** The last part of its way on which something goes out that hits nobody. It hits until the end, but nothing is seen past that. */
 const GOES_OUT = 0.25;
 /** How large the sparks are where something flies into a wall. */
 const WALL_IMPACT = 0.5;
@@ -70,17 +68,9 @@ const getFlightTime = (style: EffectStyle): number => {
 /** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
 function listFlights(effect: Playing, time: number): FlightView[] {
     const { style, radius, waves = [], startedAt, ticks, landed } = effect;
-    const { momentum } = effect;
     const flight = findFlight(style);
     if (!flight || flight === 'atOnce') return [];
     const { takes, abreast = 1, starts = [0] } = flight;
-    const pace = radius / ((takes * ticks) / TICK_RATE);
-    /** Something this part of the way along, which ends after so many metres at the latest. */
-    const place = (part: number, stop: number) => {
-        if (!momentum) return { part };
-        const home = Math.max(0.1, Math.min(stop, momentum.target ?? stop));
-        return { part, drift: getDrift(momentum.sideways, { flown: part * radius, home, pace }) };
-    };
     return waves.flatMap(({ ways }, wave) => {
         const start = starts[wave] ?? 0;
         return ways.flatMap(({ heading, stop }, way) => {
@@ -99,18 +89,18 @@ function listFlights(effect: Playing, time: number): FlightView[] {
             const { how, part: at } = end;
             if (how === 'spent') {
                 const out = (Math.min(1, part) - (1 - GOES_OUT)) / GOES_OUT;
-                if (out <= 0) return [{ ...one, ...place(part, stop) }];
+                if (out <= 0) return [{ ...one, part }];
                 const gone = out * SPENT_SECONDS + Math.max(0, seconds);
                 return [
                     {
                         ...one,
-                        ...place(Math.min(1, part), stop),
+                        part: Math.min(1, part),
                         ended: { seconds: gone, how, part: at },
                     },
                 ];
             }
-            if (seconds < 0) return [{ ...one, ...place(part, stop) }];
-            return [{ ...one, ...place(end.shown, stop), ended: { seconds, how, part: at } }];
+            if (seconds < 0) return [{ ...one, part }];
+            return [{ ...one, part: end.shown, ended: { seconds, how, part: at } }];
         });
     });
 }

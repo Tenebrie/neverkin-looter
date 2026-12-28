@@ -547,12 +547,14 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
     /**
-     * How many times as far as its `area` it reaches, by its values and by what its user had just before
-     * using it.
+     * Area of Effect that only this skill gets, as a share on top of its user's own, by its values and by what they had just
+     * before using it.
      */
-    reachBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
+    growsBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
+    /** The part of the usual way that it pushes anyone, and that hits of its attacks knock them, see `knocks.ts`. */
+    knockback?: number;
     /**
-     * What it fires if that is more than one shot, by the same as `reachBy` and by the weapon it is used with, if any.
+     * What it fires if that is more than one shot, by the same as `growsBy` and by the weapon it is used with, if any.
      * Its effect shows as many.
      */
     fanBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>, weapon: WeaponDef | undefined): Fan;

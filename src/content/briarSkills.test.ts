@@ -47,24 +47,6 @@ function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear
     return { world, briar, dummies, events, run, slotOf, lostBy, sapOf, countHits };
 }
 
-it.each([
-    ['ashSpear', 'aerialSlamHeavy'],
-    ['lightningStaff', 'aerialSlamStaffHeavy'],
-])('throws enemies up with every third hit of %s', async (weapon, finish) => {
-    const { dummies, events, run } = setUp([[2.6, 0]], weapon, 0);
-    const [dummy] = dummies;
-    const isFinishing = () =>
-        events.some((event) => event.type === 'skill' && event.skill === finish);
-    for (let i = 0; i < 240 && !isFinishing(); i++) {
-        expect(dummy?.buffs).not.toHaveProperty('airborne');
-        await run(1 / 60, 0);
-    }
-    expect(isFinishing()).toBe(true);
-    await run(2 / 60);
-    for (let i = 0; i < 24 && !dummy?.buffs.airborne; i++) await run(1 / 60);
-    expect(dummy?.buffs).toHaveProperty('airborne');
-});
-
 it.each(['ashSpear', 'lightningStaff'])(
     'gets 5 sap for each hit of %s and 10 for the third, however many are hit',
     async (weapon) => {
@@ -137,31 +119,6 @@ it('stuns the closest enemy with a single boop, which has to come back first', a
     expect(lostBy(near)).toBeGreaterThan(0);
     expect(far?.buffs).not.toHaveProperty('stunned');
     expect(briar.cooldowns).toHaveProperty('hoofboop');
-});
-
-it('slashes wider and for more sap each time while held, until the sap runs out', async () => {
-    const { events, run, slotOf, sapOf } = setUp([]);
-    await run(12, slotOf('guardiansFury'));
-    const reaches = events.flatMap((event) =>
-        event.type === 'skill' && event.skill === 'guardiansFury' ? [event.reach ?? 1] : [],
-    );
-    // 5, 6, 7 and so on out of 100, and what rises meanwhile.
-    expect(reaches.length).toBeGreaterThanOrEqual(10);
-    expect(reaches.slice(0, 8)).toEqual(reaches.slice(0, 8).toSorted((a, b) => a - b));
-    expect(new Set(reaches.slice(0, 8)).size).toBe(8);
-    expect(sapOf()).toBeLessThan(30);
-});
-
-it('cuts deepest at the far edge of a slash', async () => {
-    const { dummies, run, slotOf, lostBy } = setUp([
-        [1.3, 0],
-        [3.4, 0],
-    ]);
-    await run(1 / 60, slotOf('guardiansFury'));
-    await run(0.4);
-    const [near, far] = dummies;
-    expect(lostBy(near)).toBeGreaterThan(0);
-    expect(lostBy(far)).toBeGreaterThan(lostBy(near) * 1.3);
 });
 
 it('leaves a spear in everyone it goes through, and pins only those in the air', async () => {

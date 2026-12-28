@@ -84,27 +84,28 @@ So two of the same deal 41% more than one, a little less than the 47% of their a
 
 ## Which skills
 
-Kits have two skills in most categories. So these change skills that are there, rather than adding more. Several come very close already.
+Agreed with the user on 2026-12-28. Every class has a builder, a spender and one more that use the weapon (the user's rule). They are skills that exist already, so the kits stay equal, and the other half of each kit needs no weapon.
 
-| Class     | Builder                          | Spender                           | Offense   |
-| --------- | -------------------------------- | --------------------------------- | --------- |
-| Warden    | Aerial Slam: light, light, heavy | Guardian's Fury: light, on and on | open      |
-| Hexdealer | Fabulous Draw                    | 52 Pickup                         | open      |
-| Dancer    | Ribbon Lash: light, light, heavy | Fan Dance                         | Pirouette |
+| Class     | Builder       | Spender         | Offense          |
+| --------- | ------------- | --------------- | ---------------- |
+| Warden    | Aerial Slam   | Guardian's Fury | Natural Nuisance |
+| Hexdealer | Fabulous Draw | 52 Pickup       | Judgement        |
+| Dancer    | Ribbon Lash   | Heartstrings    | Pirouette        |
 
-- **Fabulous Draw:** light, light, heavy. The next card is in the attack, so a sword swings it and a gun shoots it. Hitting someone draws it, and a heavy hit sets it off at once as well.
-- **52 Pickup:** light, for as long as there are cards. Each attack spends one, which goes off where it hits. A rifle sends one card with each burst, and not one with each shot.
-- **Hexdealer's offense:** a single heavy attack with The Fool's luck in it: it deals between nothing and three times as much, and one that kills gives back its cooldown.
-- **Ribbon Lash:** what it does today, every third one wider with two ribbons, but with the weapon. The ribbon hangs on the blade, or flies with the bullet.
-- **Fan Dance:** a heavy attack, wider for each ribbon that she wears.
-- **Pirouette:** light attacks in all directions while she spins. With a rifle that is as silly as it sounds.
-- **Warden's offense:** she rears up, and her next three attacks are heavy ones.
+- **Aerial Slam:** light, light, heavy. **Guardian's Fury:** light, on and on.
+- **Natural Nuisance:** a single heavy attack. The roots burst out in waves from where it lands.
+- **Fabulous Draw:** light, light, heavy, with the next card in the attack. A heavy hit also sets the card off.
+- **52 Pickup:** light, for as long as there are cards. Each attack spends one, which goes off where it hits, however many shots there are.
+- **Judgement:** a single heavy attack. The first one it hits is Judged. Today it always hits whoever is closest to the cursor, so watch whether having to hit is worth it.
+- **Ribbon Lash:** light, light, heavy. The ribbon is tied to the weapon, and a heavy hit ties two.
+- **Heartstrings:** light, on and on. Each attack pulls a ribbon home. It is the spender rather than Fan Dance, as it lives off attack damage like Ribbon Lash. Chassé and Fan Dance stay the pair for spell power.
+- **Pirouette:** light attacks in all directions while she spins.
 
 ## The order
 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
-2. 52 Pickup, and then the Dancer.
-3. A shotgun and an assault rifle, which should need no change to any skill. That is the test of the whole idea.
+2. The rest of the skills above, the Hexdealer's first and then the Dancer's.
+3. A shotgun, as a base weapon from level 6 on (the user), and an assault rifle later. They should need no change to any skill. That is the test of the whole idea.
 4. Aerial Slam and Guardian's Fury last, and only if they play as they do today. Seven files would become two.
 
 ## Open

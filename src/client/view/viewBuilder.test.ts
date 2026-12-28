@@ -718,6 +718,9 @@ describe('the end of what flies', () => {
     };
     const FLIGHT = EFFECT_SECONDS.shot * 60;
 
+    /** Two metres of ten away, less most of their radius of half a metre. */
+    const SURFACE = 0.16;
+
     it.each(['hit', 'heal'] as const)('is where they are whom it reached with a %s', (type) => {
         const { look, reach, near } = shoot();
         // It is seen further on by the time that we hear of it, and draws back from there.
@@ -727,7 +730,7 @@ describe('the end of what flies', () => {
         expect(one?.flights).toEqual([
             {
                 ...{ index: 0, heading: 0, part: expect.closeTo(0.5) as number },
-                ended: { seconds: 0, how: 'landed', part: expect.closeTo(0.2) as number },
+                ended: { seconds: 0, how: 'landed', part: expect.closeTo(SURFACE) as number },
             },
         ]);
     });
@@ -738,7 +741,7 @@ describe('the end of what flies', () => {
         expect(getEnd(look(FLIGHT * 0.15), 'shot')).toBeUndefined();
         // It is spoken for by then.
         reach(far, FLIGHT * 0.15);
-        expect(getEnd(look(FLIGHT * 0.25), 'shot')?.part).toBeCloseTo(0.2);
+        expect(getEnd(look(FLIGHT * 0.25), 'shot')?.part).toBeCloseTo(SURFACE);
     });
 
     it('comes once, whoever else is hit afterwards', () => {
@@ -746,6 +749,49 @@ describe('the end of what flies', () => {
         reach(near, FLIGHT * 0.3);
         look(FLIGHT * 0.3);
         reach(far, FLIGHT * 0.45);
-        expect(getEnd(look(FLIGHT * 0.45), 'shot')?.part).toBeCloseTo(0.2);
+        expect(getEnd(look(FLIGHT * 0.45), 'shot')?.part).toBeCloseTo(SURFACE);
+    });
+});
+
+describe('whom an attack is meant for', () => {
+    const setUp = (vfx: SkillVfx, range = 3) => {
+        const world = createWorld();
+        const used: SkillDef = {
+            ...{ vfx, windup: 0.3, recovery: 0.5, moveFactor: 1, area: { range, arc: 1 } },
+            execute() {},
+        };
+        const [hero, near, far, behind] = [0, 2, 2.6, -1].map((x) =>
+            spawnActor(world, content, x === 0 ? 'hero' : 'dummy', { x, y: 0 }),
+        ) as [Actor, Actor, Actor, Actor];
+        hero.facing = 0;
+        hero.action = { skill: 'used', elapsed: 1, executed: false, aim: { x: 5, y: 0 } };
+        const builder = createViewBuilder({ ...content, skills: { used } });
+        const look = (time: number) => builder.view(world.actors, origin, time);
+        look(0);
+        return { builder, look, hero, near, far, behind };
+    };
+
+    it('is the first enemy in its way, for the pose and for what it shows', () => {
+        const { builder, look, hero, near } = setUp({ cast: 'slash', pose: 'slash' });
+        expect(look(1).actors.find(({ id }) => id === hero.id)?.pose?.aimsAt).toBe(near.id);
+        const { id: actor, kind, position } = hero;
+        builder.record([{ type: 'skill', actor, kind, skill: 'used', position, facing: 0 }], 1);
+        const slash = look(1).effects.find(({ style }) => style === 'slash');
+        expect(slash?.aim).toEqual({ at: near.id, away: 2 });
+    });
+
+    it('is nobody for what comes down on the ground, or where nobody is', () => {
+        const slam = setUp({ explosion: 'slam', pose: 'overhead' });
+        expect(slam.look(1).actors[0]?.pose).not.toHaveProperty('aimsAt');
+        const short = setUp({ cast: 'slash', pose: 'slash' }, 1);
+        expect(short.look(1).actors[0]?.pose).not.toHaveProperty('aimsAt');
+    });
+
+    it('is told by a hit, with who did it', () => {
+        const { builder, look, hero, near } = setUp({ cast: 'slash' });
+        const from = { source: hero.id, target: near.id, damageType: 'physical' as const };
+        builder.record([{ type: 'hit', ...from, amount: 1 }], 1);
+        const impact = look(1).effects.find(({ style }) => style === 'impact');
+        expect(impact).toMatchObject({ struck: near.id, user: hero.id });
     });
 });

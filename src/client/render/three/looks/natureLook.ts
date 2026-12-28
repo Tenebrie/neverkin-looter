@@ -4,7 +4,7 @@ import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream, easeOut } from '../stage.ts';
+import { between, createStream, easeOut } from '../stage.ts';
 import { paintStem, pick } from '../tendrils.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
@@ -179,10 +179,10 @@ export function createNatureLook(stage: Stage): Look {
         },
 
         /** Brambles that lash out of whoever is hit, and wither. */
-        hit(effect, { share, seed, isBlow }) {
+        hit(effect, { share, seed, isBlow, size: large }) {
             const { theme, facing } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = (isBlow ? 1 : 0.8) * (0.6 + 0.4 * share);
+            const size = (isBlow ? 1 : 0.8) * (0.6 + 0.4 * share) * large;
             const count = Math.max(3, Math.round((isBlow ? 6 : 5) * share));
             const shoots = Array.from({ length: count }, (_, i) => ({
                 angle: facing + (i / count) * Math.PI * 2 + between(-0.4, 0.4),
@@ -192,24 +192,24 @@ export function createNatureLook(stage: Stage): Look {
             }));
             const { x: atX, y: atY } = effect.position;
             for (let i = Math.ceil(9 * share); i > 0; i--)
-                shed(theme, [atX, CHEST + 0.25, atY], {
+                shed(theme, [atX, effect.level + 0.1, atY], {
                     ...{ away: 0.55, size: 0.12 },
                     delay: between(0, 0.12),
                 });
-            return ({ position: { x, y }, progress }) => {
+            return ({ position: { x, y }, level, progress }) => {
                 const grown = easeOut(Math.min(1, progress * 3.2));
                 const left = Math.min(1, (1 - progress) * 2.2);
                 for (const [i, { angle, reach, up, arch }] of shoots.entries()) {
                     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
                     stage.tendrils.add(
-                        [x + dx * 0.15, CHEST, y + dz * 0.15, seed + i * 3],
-                        [x + dx * reach, CHEST + up, y + dz * reach, 0.085],
+                        [x + dx * 0.05, level, y + dz * 0.05, seed + i * 3],
+                        [x + dx * reach, level + up, y + dz * reach, 0.085],
                         [grown, left, 0.02, arch],
                         ...[hot, main],
                     );
                 }
                 stage.glows.add(
-                    [x, CHEST, y, 0.7 * size],
+                    [x, level, y, 0.7 * size],
                     rgb(theme.main, 0.5 * share * (1 - progress) ** 2),
                 );
             };

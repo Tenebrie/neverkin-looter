@@ -6,11 +6,11 @@ import { ramp } from '../colorRamp.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { LayMark } from '../floorMarks.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream, easeOut, TAU } from '../stage.ts';
+import { between, createStream, easeOut, TAU } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import { breakUnderSlams } from './dents.ts';
 import type { Look } from './elementLook.ts';
-import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
+import { createLightBody, getLaid, getPointAlong, getPower, glance } from './elementLook.ts';
 
 type Value = THREE.Node<'float'>;
 type Point = readonly [number, number, number];
@@ -148,31 +148,31 @@ export function createPhysicalLook(stage: Stage, layDent: LayMark): Look {
         },
 
         /** One clean cut straight through, a glint where it ends, and sparks that way. */
-        hit(effect, { share, seed, isBlow }) {
-            const { theme, position, facing } = effect;
+        hit(effect, { share, seed, isBlow, size: large }) {
+            const { theme, position, level, facing } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const side = Math.floor(seed * 7) % 2 === 0 ? 1 : -1;
             const tilt = side * (0.55 + Math.sin(seed * 5) * 0.35);
-            const size = isBlow ? 1.05 : 0.85;
+            const size = (isBlow ? 1.05 : 0.85) * large;
             for (let i = Math.ceil((isBlow ? 22 : 15) * share); i > 0; i--) {
-                const angle = facing + side * 0.5 + between(-0.55, 0.55);
+                const angle = glance(facing, side);
                 const fast = between(4, 13);
                 strike(
                     theme,
-                    [position.x, CHEST + between(0, 0.3), position.y],
+                    [position.x, level + between(-0.08, 0.08), position.y],
                     [Math.cos(angle) * fast, between(0, 4.5), Math.sin(angle) * fast],
                 );
             }
-            return ({ position: { x, y }, progress }) => {
+            return ({ position: { x, y }, level, progress }) => {
                 cuts.add(
-                    [x, CHEST + 0.25, y, size],
+                    [x, level, y, size],
                     [tilt, progress, 0.65 + 0.35 * share, seed],
                     ...[hot, main],
                 );
                 const left = Math.max(0, 1 - progress * 1.6);
                 if (left > 0)
                     glints.add(
-                        [x, CHEST + 0.25, y, size * 0.5 * easeOut(Math.min(1, progress * 8))],
+                        [x, level, y, size * 0.5 * easeOut(Math.min(1, progress * 8))],
                         [tilt, left ** 2 * share, 0, 0],
                         ...[hot, main],
                     );

@@ -6,7 +6,7 @@ import type { Four } from '../instances.ts';
 import { four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
-import { between, CHEST, createStream } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 import { breakUnderSlams } from './dents.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong } from './elementLook.ts';
@@ -86,48 +86,45 @@ export function createPlainLook(stage: Stage, layDent: LayMark): Look {
         fleck: throwFleck,
 
         /** Sparks that fly on, and larger ones with a blow. */
-        hit(effect, { share, seed, isBlow }) {
-            const { theme, position, facing } = effect;
-            stage.burst('sparks', Math.ceil(13 * share), effect, {
+        hit(effect, { share, seed, isBlow, size }) {
+            const { theme, position, level, facing } = effect;
+            // Back from the body rather than through it.
+            const thrown = { position, facing: facing + Math.PI };
+            stage.burst('sparks', Math.ceil(13 * share), thrown, {
                 speed: [4, 14],
                 up: [1, 6],
                 color: () => rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(1.8, 4.5)),
                 life: [0.15, 0.45],
                 size: [0.03, 0.065],
-                spread: 1.5,
-                height: CHEST,
+                spread: 3.4,
+                height: level,
                 drag: 3.5,
                 gravity: 14,
                 stretch: 0.04,
             });
             if (isBlow)
-                stage.burst((one) => throwFleck(theme, one), Math.ceil(5 * share), effect, {
+                stage.burst((one) => throwFleck(theme, one), Math.ceil(5 * share), thrown, {
                     speed: [3, 8],
                     up: [1, 5],
                     color: () => rgb(theme.main, between(0.6, 1.2)),
                     life: [0.25, 0.5],
                     size: [0.05, 0.11],
-                    spread: 2,
-                    height: CHEST,
+                    spread: 3.4,
+                    height: level,
                     drag: 3,
                     gravity: 12,
                 });
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            // On the side that the blow came from, so that the body doesn't hide it.
-            const at = {
-                x: position.x - Math.cos(facing) * 0.35,
-                y: position.y - Math.sin(facing) * 0.35,
-            };
-            return ({ position: now, progress }) => {
+            return ({ position: at, level: high, progress }) => {
                 const glow = rgb(theme.main, share * (1 - progress) ** 2, 1.5);
-                stage.glows.add([now.x, CHEST, now.y, 0.9 + progress], glow);
+                stage.glows.add([at.x, high, at.y, (0.9 + progress) * size], glow);
                 if (!isBlow) return;
                 const left = Math.max(0, 1 - progress * 1.6) ** 2;
                 stage.glows.add(
-                    [at.x, CHEST + 0.2, at.y, 0.7 + progress * 0.8],
+                    [at.x, high, at.y, (0.7 + progress * 0.8) * size],
                     rgb(theme.hot, 1.5 * left * share),
                 );
-                stage.rings.add([at.x, at.y, 1, 0], [progress, seed, 1.2 * share, 0], hot, main);
+                stage.rings.add([at.x, at.y, size, 0], [progress, seed, 1.2 * share, 0], hot, main);
             };
         },
     };

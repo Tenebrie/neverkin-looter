@@ -3,6 +3,7 @@ import type { Draw } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Particle } from '../particles.ts';
 import type { Stage } from '../stage.ts';
+import { between } from '../stage.ts';
 import type { GroundLook } from './groundLook.ts';
 
 /** Something long that flies or is thrust, as it is in this frame. All in metres and radians. */
@@ -59,6 +60,18 @@ export interface Swing {
     progress: number;
 }
 
+/** A hit on a body. Its position is on the surface of that, on the side that the blow came from, and it stays there. */
+export interface HitView extends EffectView {
+    /** How high above the ground it is. */
+    level: number;
+}
+interface HitStart extends Omit<PartStart, 'theme'> {
+    /** For what should be seen more clearly. */
+    isBlow: boolean;
+    /** How large it is, compared with one on somebody as tall as a person. */
+    size: number;
+}
+
 /** What something is made of, for everything that an effect may show of it. */
 export interface Look {
     /** Its standard projectile. Skills may bring another body, and still take the rest. */
@@ -77,11 +90,8 @@ export interface Look {
     spark: (theme: Theme, usual: Particle) => void;
     /** What flies about where its power goes off, larger than a spark. `usual` is how something of that size would fly. */
     fleck: (theme: Theme, usual: Particle) => void;
-    /** On whoever is hit, in the direction of the blow. `isBlow` for what should be seen more clearly. */
-    hit: (
-        effect: EffectView,
-        start: Omit<PartStart, 'theme'> & { isBlow: boolean },
-    ) => Draw | undefined;
+    /** On whoever is hit, in the direction of the blow. */
+    hit: (hit: HitView, start: HitStart) => ((hit: HitView, seconds: number) => void) | undefined;
     /**
      * What an explosion is, within its flash and its ring: a `ball` that burns away, or something of its own. `share` also
      * counts how large the explosion is meant to look.
@@ -90,6 +100,13 @@ export interface Look {
     /** What becomes of the ground, or `untouched` for a type that does nothing to it so far. */
     ground: 'untouched' | GroundLook;
 }
+
+/**
+ * Which way something flies that a blow knocks off a body, if that went towards `facing`: aside and back rather than
+ * through it. `side` is 1 to the right or -1.
+ */
+export const glance = (facing: number, side = Math.random() < 0.5 ? 1 : -1): number =>
+    facing + side * between(1.25, 2.5);
 
 /** A point on what flies, this far ahead of its middle. */
 export function getPointAlong({ at, yaw, pitch }: Flying, ahead: number) {

@@ -404,6 +404,12 @@ export interface FlightEnd {
 }
 
 /** Something that happens over a moment. How it looks is up to the renderer. */
+/** Whom an attack meets, by id, and how far from where it comes from they are, in metres. */
+export interface Aim {
+    at: number;
+    away: number;
+}
+
 export interface EffectView {
     /** The same from frame to frame, and never reused. */
     id: number;
@@ -425,6 +431,10 @@ export interface EffectView {
     height?: number;
     /** Who does it, by id, if anyone. */
     user?: number;
+    /** Whom it is on its way to, so that it comes to where their body is. */
+    aim?: Aim;
+    /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */
+    struck?: number;
     /** They do it with their left hand. */
     isLeft?: boolean;
     /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
@@ -535,6 +545,8 @@ export interface ActorView {
         isLeft?: boolean;
         left?: Pose;
         heading?: number;
+        /** Whom it is meant for, by id, so that arms and weapons go where the body is. */
+        aimsAt?: number;
         lasts?: { windup: number; recovery: number };
     };
     /** How high it is above the ground, in world units. */

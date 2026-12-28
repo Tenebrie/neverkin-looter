@@ -35,11 +35,11 @@ export function createViewBuilder(
     const createEffectId = () => ++lastEffectId;
 
     const hits = createRecentHits();
-    const damage = createRecentDamage(content);
     const warnings = createWarnings(content, createEffectId, { findStop, findRollEnd });
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const actorViews = createActorViews(content, hits);
+    const damage = createRecentDamage(content, actorViews.liftOf);
 
     /** As last shown. Events about someone may come after they are gone. */
     let actors: ActorsById = new Map();

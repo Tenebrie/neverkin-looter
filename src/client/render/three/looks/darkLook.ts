@@ -7,7 +7,7 @@ import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
-import { between, CHEST, createStream } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
@@ -115,11 +115,11 @@ export function createDarkLook(stage: Stage): Look {
         },
 
         /** One short cut, and a few drops. */
-        hit(effect, { share, seed, isBlow }) {
+        hit(effect, { share, seed, isBlow, size: large }) {
             const { theme } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const tilt = -0.65 + Math.sin(seed * 5) * 0.45 + (Math.floor(seed * 7) % 2) * Math.PI;
-            const size = isBlow ? 0.56 : 0.46;
+            const size = (isBlow ? 0.56 : 0.46) * large;
             stage.burst('sparks', Math.ceil(9 * share), effect, {
                 speed: [1.5, 4.5],
                 up: [1, 3.2],
@@ -127,14 +127,14 @@ export function createDarkLook(stage: Stage): Look {
                 life: [0.35, 0.6],
                 size: [0.014, 0.028],
                 spread: 1.8,
-                height: CHEST,
+                height: effect.level,
                 drag: 1.5,
                 gravity: 12,
                 stretch: 0.025,
             });
-            return ({ position: { x, y }, progress }) =>
+            return ({ position: { x, y }, level, progress }) =>
                 cuts.add(
-                    [x, CHEST + 0.25, y, size],
+                    [x, level, y, size],
                     [tilt, progress, 0.6 + 0.4 * share, 0],
                     ...[hot, main],
                 );

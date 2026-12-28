@@ -17,11 +17,15 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
     const ground = stage.layer(createSweptGround(stage.scene));
 
     return (effect, { seed, share }) => {
-        const { position, facing, arc, radius, theme, edge } = effect;
+        const { position, facing, arc, radius, theme, edge, aim, user } = effect;
+        const met = aim && stage.findLevel(aim.at, user);
         const { x, y } = position;
         const turn = stage.getSweep(effect);
         const look = getLook(looks, effect.look);
 
+        // As high as whoever swings holds the blade, or lower for whom it goes down to.
+        const level = met === undefined ? 1.55 : Math.min(1.55, met + 0.15);
+        const isLow = level < 0.9;
         for (let i = 0; i < 34; i++) {
             // Follow the blade's edge as it passes.
             const part = Math.random();
@@ -30,7 +34,11 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
             const onwards = angle + (Math.PI / 2) * turn;
             const speed = between(3, 11);
             look.spark(theme, {
-                position: [x + Math.cos(angle) * at, between(0.6, 1.2), y + Math.sin(angle) * at],
+                position: [
+                    x + Math.cos(angle) * at,
+                    isLow ? level + between(-0.1, 0.2) : between(0.6, 1.2),
+                    y + Math.sin(angle) * at,
+                ],
                 velocity: [
                     Math.cos(onwards) * speed + Math.cos(angle) * 3,
                     between(0, 4),
@@ -53,7 +61,7 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const drawEdge = look.edge({ theme, seed, share });
         const isOnGround = edge !== undefined;
         // Close to the ground if that is lit too, so that both end in the same place on screen.
-        const height = isOnGround ? 0.6 : 1.55;
+        const height = isOnGround ? 0.6 : level;
         return ({ progress }) => {
             drawEdge({ x, y, height, facing, radius, arc, turn, isOnGround, progress });
             // Below the blade, and then where it ended until it has gone out.

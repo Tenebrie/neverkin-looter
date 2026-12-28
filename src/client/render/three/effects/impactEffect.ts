@@ -4,6 +4,7 @@ import { getLook } from '../looks/allLooks.ts';
 import type { HitView } from '../looks/elementLook.ts';
 import { touchGround } from '../looks/groundLook.ts';
 import type { EffectView } from '../../renderer.ts';
+import { hitFeel } from '../../../hitFeel.ts';
 import type { Stage } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
 
@@ -14,7 +15,8 @@ const BEHIND = 0.45;
 export const createImpact =
     (stage: Stage, looks: Looks, isBlow = false): Effect =>
     (effect, { share, seed }) => {
-        stage.shake(effect, 0.035 * share);
+        const feel = hitFeel[effect.isHeavy ? 'heavy' : 'light'];
+        stage.shake(effect, feel.shake.value * share);
         // Bright and short, as it may come several times a second.
         if (isBlow) stage.flash(effect, 26 * share, 0.12, 5);
         const { position, facing } = effect;
@@ -32,7 +34,7 @@ export const createImpact =
             return { ...now, position: { x, y: z }, level };
         };
         const { hit } = getLook(looks, effect.look);
-        const size = stage.findSize(effect);
+        const size = stage.findSize(effect) * feel.size.value;
         const drawHit = hit(place(effect), { share, seed, isBlow, size });
         return (now, seconds) => {
             drawHit?.(place(now), seconds);

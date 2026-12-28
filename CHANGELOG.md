@@ -30,6 +30,8 @@ What is a surprise isn't in here.
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 - **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
   - Try: A rapier, a spear and a pistol against a pack of rats
+- **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
+  - Try: `gym`, then open the sliders and switch between As before and New
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 

@@ -57,7 +57,9 @@ test('the gym has a pack that wakes when hit and comes back twice, and one leave
             listPack().every(({ id }) => !before.includes(id)),
         );
         expect(listPack().length).toBeGreaterThan(0);
-        // The last swing may still have hit someone. Outside, everybody forgets about it.
+        // Or the last swing would still go on beside those of the next round.
+        await expect.poll(() => player.action).toBeNull();
+        // It may still have hit someone. Outside, everybody forgets about it.
         await runCommand(page, 'gym drownedHarbour --level 1');
         await expect.poll(() => listPack().every(({ asleep }) => asleep)).toBe(true);
     }

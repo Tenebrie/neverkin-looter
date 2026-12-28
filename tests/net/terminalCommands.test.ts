@@ -559,6 +559,18 @@ describe('the player', () => {
         expect(game.world.handling).toEqual({ braking: 60 });
     });
 
+    it('has players walk as fast during attacks as told, until told otherwise', () => {
+        client.run('game braking 60');
+        client.run('game lightPace 0.8');
+        client.run('game heavyPace 0.2');
+        const attackPace = { light: 0.8, heavy: 0.2 };
+        expect(game.world.handling).toEqual({ braking: 60, attackPace });
+        client.run('game lightPace');
+        expect(game.world.handling).toEqual({ braking: 60, attackPace: { heavy: 0.2 } });
+        client.run('game heavyPace');
+        expect(game.world.handling).toEqual({ braking: 60 });
+    });
+
     it('lets enemies attack all at once, until told otherwise', () => {
         expect(client.run('game auction off')).toBe('The auction is off');
         expect(game.world.auction).toBe('off');

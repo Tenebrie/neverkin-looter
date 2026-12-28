@@ -26,6 +26,7 @@ import { createPlaces } from './places.ts';
 import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { profiler } from '../../profiler/profiler.ts';
+import { knockBody } from './tippedBodies.ts';
 import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './builtWorn.ts';
 import { dressActor, getWornKey } from './wornModels.ts';
@@ -49,6 +50,8 @@ const cameraFov = tunable('camera.fov', 40, {
 const CLOSE = { distance: 6, angle: 20, height: 1.15 };
 /** The part of the way there that is left after a second. */
 const ZOOM_LEFT = 0.0005;
+/** Bodies are made for a jolt from 0 to 1, and still look whole with this much. */
+const MOST_JOLT = 1.4;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
@@ -271,6 +274,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 barsShown,
                 flash = 0,
                 pose,
+                recoil,
                 lift: rises = 0,
                 radius = 0,
                 size = 1,
@@ -342,7 +346,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 model.sit?.(seat);
                 model.aim?.(pose?.aimsAt === undefined ? 0 : contacts.findSlope(id, pose.aimsAt));
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose, health, dress, state);
+                const thrown = recoil ? Math.hypot(recoil.flinch.x, recoil.flinch.y) : 0;
+                const jolt = Math.min(MOST_JOLT, Math.max(Math.min(1, flash), thrown));
+                if (!still) model.sway?.(clock, step, jolt, pose, health, dress, state);
+                // After its feet were placed, or it would seem to walk.
+                if (recoil) knockBody(model.body, recoil);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

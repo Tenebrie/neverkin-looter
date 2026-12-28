@@ -17,11 +17,15 @@ import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
 import type { ActorModel, ActorView, DressView, WornView } from '../render/renderer.ts';
+import { EFFECT_FLIGHTS } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 import { findAim } from './aims.ts';
 import { getHop } from './hops.ts';
 import { createLeftovers } from './leftovers.ts';
 import type { RecentHits } from './recentHits.ts';
+import type { Recoils } from './recoils.ts';
+import { dragBlade } from './bladeDrag.ts';
+import { hitFeel } from '../hitFeel.ts';
 import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
@@ -54,7 +58,12 @@ function getWornModels(
 }
 
 /** The bodies: where everyone is, and what can be seen of their health, skills and buffs. */
-export function createActorViews(content: Content, hits: RecentHits) {
+export function createActorViews(
+    content: Content,
+    hits: RecentHits,
+    recoils: Pick<Recoils, 'update' | 'forgetMissing'>,
+) {
+    const drags = createDrags(content);
     const healthGhosts = createBarGhosts();
     const lifts = createLifts(content);
     const leftovers = createLeftovers(hits);
@@ -65,7 +74,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const health = actor.health / getMaxHealth(content, actor);
         const hasBarrier = (actor.barrier ?? 0) > 0 || getSettledBarrier(content, actor) > 0;
         const barrier = (actor.barrier ?? 0) / getBarrierScale(content, actor);
-        const pose = getPose(content, actor, actors);
+        const pose = drags.slow(actor, actors, getPose(content, actor, actors));
+        const recoil = recoils.update(id, time);
         const lift =
             lifts.update(actor, time) +
             getHop(content, actor, time) +
@@ -97,6 +107,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             ...(claimed > 0 && { claimed }),
             flash: hits.flashOf(id, time),
             ...(pose && { pose }),
+            ...(recoil && { recoil }),
             ...(lift > 0 && { lift }),
             ...(actor.ridesOn !== undefined && { ridesOn: actor.ridesOn }),
             ...(size !== 1 && { size }),
@@ -120,6 +131,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
             });
             healthGhosts.update(healths, time);
             lifts.forgetMissing(actors);
+            recoils.forgetMissing(actors);
+            drags.forgetMissing(actors);
             const present = all.map((actor) => describeActor(actor, actors, time));
             return [...present, ...leftovers.update(present, time)];
         },
@@ -129,6 +142,43 @@ export function createActorViews(content: Content, hits: RecentHits) {
 
         /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
         healthGhostOf: (id: number): number | undefined => healthGhosts.of(id),
+    };
+}
+
+/**
+ * Has blades drag as they meet a body, in the pose of whoever strikes. Whether they do is known as the attack takes
+ * effect, without hearing of the hit, so that it comes at the right moment with any lag.
+ */
+function createDrags(content: Content) {
+    /** The attack that each one is in the middle of, once it has taken effect. */
+    const struck = new Map<number, { skill: SkillName; elapsed: number; met: boolean }>();
+    return {
+        slow(actor: Actor, actors: ActorsById, pose: ActorView['pose']): ActorView['pose'] {
+            const { id, action } = actor;
+            const def = action && getSkillDef(content, action.skill);
+            if (!pose || !action?.executed || !def?.attack || pose.progress < 0) {
+                struck.delete(id);
+                return pose;
+            }
+            const { skill, elapsed } = action;
+            const { cast } = getSkillVfx(content, skill, actor.kind);
+            if (cast && cast in EFFECT_FLIGHTS) return pose;
+            const before = struck.get(id);
+            // Less by a moment is the server correcting it.
+            const isSame = before?.skill === skill && elapsed >= before.elapsed - 1;
+            const met = isSame
+                ? before.met
+                : findAim(content, actors, actor, actor, def.area) !== undefined;
+            struck.set(id, { skill, elapsed, met });
+            if (!met) return pose;
+            const { recovery } = getSeconds(content, actor, skill);
+            const seconds = hitFeel[def.attack].drag.value;
+            return { ...pose, progress: dragBlade(pose.progress, seconds, recovery) };
+        },
+
+        forgetMissing(actors: ActorsById): void {
+            for (const id of struck.keys()) if (!actors.has(id)) struck.delete(id);
+        },
     };
 }
 

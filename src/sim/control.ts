@@ -203,8 +203,8 @@ function act(
         }
         dashActor(actor, { heading, speed }, def, ground);
     } else {
-        const speed = getWalkPace(content, actor);
         const handling = isPlayer(content, actor) ? ground.handling : undefined;
+        const speed = getWalkPace(content, actor, handling);
         if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
         const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
         moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });

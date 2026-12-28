@@ -794,4 +794,37 @@ describe('whom an attack is meant for', () => {
         const impact = look(1).effects.find(({ style }) => style === 'impact');
         expect(impact).toMatchObject({ struck: near.id, user: hero.id });
     });
+
+    it('has the blade drag as it meets a body, and only then, and tells heavy attacks from light ones', () => {
+        const strike = (range: number, attack: 'light' | 'heavy') => {
+            const world = createWorld();
+            const used: SkillDef = {
+                ...{ vfx: { cast: 'slash', pose: 'slash' }, windup: 0.3, recovery: 0.5 },
+                ...{ moveFactor: 1, area: { range, arc: 1 }, attack },
+                execute() {},
+            };
+            const hero = spawnActor(world, content, 'hero', origin);
+            const near = spawnActor(world, content, 'dummy', { x: 2, y: 0 });
+            hero.facing = 0;
+            hero.action = { skill: 'used', elapsed: 19, executed: true, aim: { x: 5, y: 0 } };
+            const builder = createViewBuilder({ ...content, skills: { used } });
+            builder.view(world.actors, origin, 0);
+            const from = { source: hero.id, target: near.id, damageType: 'physical' as const };
+            builder.record([{ type: 'hit', ...from, amount: 1 }], 0);
+            hero.action = { ...hero.action, elapsed: 21 };
+            const { actors, effects } = builder.view(world.actors, origin, 2);
+            return {
+                progress: actors.find(({ id }) => id === hero.id)?.pose?.progress ?? 0,
+                recoil: actors.find(({ id }) => id === near.id)?.recoil,
+                impact: effects.find(({ style }) => style === 'impact'),
+            };
+        };
+        const [light, heavy, missed] = [strike(3, 'light'), strike(3, 'heavy'), strike(1, 'heavy')];
+        expect(missed.progress).toBeGreaterThan(0.05);
+        expect(heavy.progress).toBeLessThan(missed.progress / 2);
+        expect(heavy.impact?.isHeavy).toBe(true);
+        expect(light.impact?.isHeavy).toBeUndefined();
+        expect(heavy.recoil?.give.x).toBeGreaterThan(light.recoil?.give.x ?? 0);
+        expect(light.recoil?.give.x).toBeGreaterThan(0);
+    });
 });

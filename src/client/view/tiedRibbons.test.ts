@@ -14,7 +14,7 @@ const show = (skill: SkillName, fan?: Fan) =>
             ...{ position: { x: 0, y: 0 }, facing: 0, ...(fan && { fan }) },
         },
         new Map(),
-        createRecentHits(),
+        createRecentHits(content),
     ).map(({ style, ribbons = 0 }) => [style, ribbons] as const);
 
 it('hangs ribbons on a blade, as many as it ties', () => {

@@ -404,6 +404,14 @@ export interface FlightEnd {
 }
 
 /** Something that happens over a moment. How it looks is up to the renderer. */
+/** Both point away from whoever hit it. */
+export interface RecoilView {
+    /** How far from where it stands it is, in metres. */
+    give: Vec2;
+    /** How far it is thrown out of its pose, where 1 is a lot. */
+    flinch: Vec2;
+}
+
 /** Whom an attack meets, by id, and how far from where it comes from they are, in metres. */
 export interface Aim {
     at: number;
@@ -419,7 +427,7 @@ export interface EffectView {
     look?: ElementLook;
     /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
     madeOf?: { look: ElementLook; theme: Theme };
-    /** Something that flies as part of a heavy attack. */
+    /** Something that flies as part of a heavy attack, or a hit of one. */
     isHeavy?: boolean;
     /** So many ribbons are tied to it: to what flies in it, or else to the weapon that swings it. */
     ribbons?: number;
@@ -549,6 +557,8 @@ export interface ActorView {
         aimsAt?: number;
         lasts?: { windup: number; recovery: number };
     };
+    /** How a hit has just knocked it, only for the eye. */
+    recoil?: RecoilView;
     /** How high it is above the ground, in world units. */
     lift?: number;
     /** Whose back it sits on, by id. */

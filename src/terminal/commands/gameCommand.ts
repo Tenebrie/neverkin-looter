@@ -1,7 +1,7 @@
 import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
-import type { Handling } from '../../sim/world.ts';
+import type { AttackKind } from '../../sim/content.ts';
 import type { Argument } from '../defineCommand.ts';
 import type { WorldContext } from '../worldContext.ts';
 
@@ -26,18 +26,37 @@ interface NumberRule {
     set: (context: WorldContext, value: number | undefined) => void;
 }
 
-const handle = (part: keyof Handling, help: string): GameRule => ({
+/** With a value for this key, or without one. */
+const change = <Values extends object, Key extends keyof Values & string>(
+    values: Values | undefined,
+    key: Key,
+    value: Values[Key] | undefined,
+): Partial<Values> => {
+    const others = Object.entries(values ?? {}).filter(([other]) => other !== key);
+    return Object.fromEntries(
+        value === undefined ? others : [...others, [key, value]],
+    ) as Partial<Values>;
+};
+
+const handle = (part: 'acceleration' | 'braking', help: string): GameRule => ({
     by: 'number',
     help: `${help}, in units per second squared, where a run is 7 units per second`,
     ...{ usual: undefined, least: 5, most: 500 },
     set({ world }, value) {
-        const { acceleration, braking }: { [part in keyof Handling]: number | undefined } = {
-            ...world.handling,
-            [part]: value,
-        };
+        world.handling = change(world.handling, part, value);
+    },
+});
+
+const setPace = (kind: AttackKind): GameRule => ({
+    by: 'number',
+    help: `how fast players walk during a ${kind} attack with a weapon, compared with their usual speed`,
+    ...{ usual: undefined, least: 0, most: 1 },
+    set({ world }, value) {
+        const { attackPace, ...rest } = world.handling ?? {};
+        const paces = change(attackPace, kind, value);
         world.handling = {
-            ...(acceleration !== undefined && { acceleration }),
-            ...(braking !== undefined && { braking }),
+            ...rest,
+            ...(Object.keys(paces).length > 0 && { attackPace: paces }),
         };
     },
 });
@@ -51,6 +70,8 @@ const RULES = {
     },
     acceleration: handle('acceleration', 'how quickly players get going'),
     braking: handle('braking', 'how quickly players stop and turn'),
+    lightPace: setPace('light'),
+    heavyPace: setPace('heavy'),
     auction: {
         by: 'switch',
         help: 'whether enemies take turns to attack a player, rather than all at once',

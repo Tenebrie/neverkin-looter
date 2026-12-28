@@ -314,6 +314,7 @@ function describeHit(
     const at = {
         ...{ position, facing, radius, struck: target },
         ...(source !== target && { user: source }),
+        ...(hits.kindOf(target) === 'heavy' && { isHeavy: true }),
     };
     const hitter = actors.get(source);
     // What strikes by itself doesn't look like what they are doing meanwhile.

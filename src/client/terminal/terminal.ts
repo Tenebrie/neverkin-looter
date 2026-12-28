@@ -23,6 +23,8 @@ import { createDebugCommand } from './debugCommand.ts';
 import { elementCommand } from './elementCommand.ts';
 import { poseCommand } from './poseCommand.ts';
 import type { ProfilerSwitch } from './profilerCommand.ts';
+import type { HitsSwitch } from './hitsCommand.ts';
+import { createHitsCommand } from './hitsCommand.ts';
 import { createProfilerCommand } from './profilerCommand.ts';
 import { soundWorkshopCommand } from './soundWorkshopCommand.ts';
 import { riftWorkshopCommand } from './riftWorkshopCommand.ts';
@@ -60,6 +62,7 @@ export function createTerminal(
         getSound,
         getDebugViews,
         getProfiler,
+        getHits,
         getChanges,
         send,
         ...options
@@ -72,6 +75,7 @@ export function createTerminal(
         getSound: () => VolumeControl;
         getDebugViews: () => DebugViews;
         getProfiler: () => ProfilerSwitch;
+        getHits: () => HitsSwitch;
         getChanges: () => ChangesPanel;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
@@ -96,6 +100,7 @@ export function createTerminal(
         createVolumeCommand(getSound),
         createDebugCommand(getDebugViews),
         createProfilerCommand(getProfiler),
+        createHitsCommand(getHits),
         createChangesCommand(getChanges),
         itemWorkshopCommand,
         soundWorkshopCommand,

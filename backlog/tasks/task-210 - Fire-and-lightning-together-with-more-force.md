@@ -1,10 +1,10 @@
 ---
 id: TASK-210
 title: 'Fire and lightning together with more force'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T23:19:00Z'
-updated_date: '2026-12-28T23:19:00Z'
+updated_date: '2026-12-28T23:43:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60210
 workflow_history:
   - at: '2026-12-28T23:19:00Z'
     status: To Do
+  - at: '2026-12-28T23:43:00Z'
+    status: In Progress
 ---
 
 ## Description

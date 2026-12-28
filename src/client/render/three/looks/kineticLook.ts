@@ -91,7 +91,7 @@ export function createKineticLook(stage: Stage, layDent: GroundLook['leave']): L
         pull: 10,
 
         /** Air that can't get out of the way fast enough: a hard, short streak. */
-        coating({ theme }) {
+        coating({ theme, size = 1 }) {
             const [hot, main] = [rgb(theme.hot, 1.4), rgb(theme.main, 1.1)];
             return (flying) => {
                 const { length, thick, shown } = flying;
@@ -102,27 +102,32 @@ export function createKineticLook(stage: Stage, layDent: GroundLook['leave']): L
                     main,
                 );
                 stage.glows.add(
-                    [...getPointAlong(flying, length * 0.4), 0.3],
+                    [...getPointAlong(flying, length * 0.4), 0.3 * size],
                     rgb(theme.main, 0.45 * getPower(flying) * shown),
                 );
             };
         },
 
-        trail({ theme, share, ...way }) {
-            const drawScratch = layScratch({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const smoke = createStream(38 * share);
-            const sparks = createStream(38 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawScratch = layScratch({
+                hot: rgb(theme.hot),
+                main: rgb(theme.main),
+                ...way,
+                size,
+            });
+            const smoke = createStream(38 * share * size);
+            const sparks = createStream(38 * share * size);
             return (flying, seconds) => {
                 drawScratch(getLaid(flying, -0.1));
                 const [dx, dz] = [Math.cos(flying.yaw), Math.sin(flying.yaw)];
                 for (let i = smoke(seconds); i > 0; i--) {
-                    const [x, height, z] = getPointAlong(flying, -between(0, 1));
+                    const [x, height, z] = getPointAlong(flying, -between(0, 1) * size);
                     const aside = between(-0.25, 0.25);
                     kickUp(
                         x,
                         z,
                         [dx * 0.8 - dz * aside, between(0.1, 0.35), dz * 0.8 + dx * aside],
-                        0.14,
+                        0.14 * size,
                         height,
                     );
                 }

@@ -86,6 +86,7 @@ import { createSlash } from './effects/slashEffect.ts';
 import { createBlare } from './effects/blareEffect.ts';
 import { createGeyser } from './effects/geyserEffect.ts';
 import { createAirburst } from './effects/airburstEffect.ts';
+import { createMuzzle } from './effects/muzzleEffect.ts';
 import { createPellets } from './effects/pelletsEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
@@ -130,7 +131,7 @@ export type Effect = (effect: EffectView, start: Start) => Draw | undefined;
  */
 export type FlyingEffect = (effect: EffectView, start: FlightStart) => DrawFlight;
 
-type DrawFlight = (flight: FlightView, effect: EffectView, seconds: number) => void;
+export type DrawFlight = (flight: FlightView, effect: EffectView, seconds: number) => void;
 
 interface Start {
     /** Something random, to make each one look different. */
@@ -142,7 +143,7 @@ interface Start {
 }
 
 /** The same for something that flies. */
-interface FlightStart extends Start {
+export interface FlightStart extends Start {
     /** Every height on its way goes through this, so that it comes to the body that it hits. */
     getLevel: FlightLevel;
 }
@@ -221,6 +222,7 @@ export function createEffects(
         })),
         shot: createShot(stage, looks),
         pellets: createPellets(stage, looks),
+        muzzle: createMuzzle(stage, looks),
         kick: createKick(stage, looks),
         shove: createShove(stage, looks),
         quills: createQuills(stage),

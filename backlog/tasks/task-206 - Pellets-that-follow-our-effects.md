@@ -1,10 +1,10 @@
 ---
 id: TASK-206
 title: 'Pellets that follow our effects'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T22:40:00Z'
-updated_date: '2026-12-28T22:40:00Z'
+updated_date: '2026-12-28T23:43:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60206
 workflow_history:
   - at: '2026-12-28T22:40:00Z'
     status: In Progress
+  - at: '2026-12-28T23:43:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -29,4 +31,6 @@ projectiles that are each a single png of 5 pellets or something."
 - Pellets go out at the end of their range, as shots do.
 
 The rattle in its sound is gone since the same evening ("awful, completely mismatched").
+
+Built on 2026-12-28. To try: every element with one and with both barrels, and whether the double blast shakes the camera too much in Guardian's Fury (`shake` in `BLASTS.heavy`, `muzzleEffect.ts`).
 <!-- SECTION:DESCRIPTION:END -->

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { measureShape } from './bodyShape.ts';
 import type { Touchable } from './contacts.ts';
-import { createContacts } from './contacts.ts';
+import { createContacts, spreadMarks } from './contacts.ts';
 import { createFlightLevel } from './flightLevels.ts';
 
 /** A plain box that stands somewhere, facing along x: this long, this high and this wide. */
@@ -93,6 +93,28 @@ describe('a hit', () => {
     it('goes up with someone in the air', () => {
         const target = createBox(RAT, { x: 2, lift: 2 });
         expect(meet(target).findLevel(2, 1)).toBeGreaterThan(2);
+    });
+
+    it.each([
+        ['a rat', RAT],
+        ['a giant', GIANT],
+    ] as const)('of many pellets shows all over the side of %s that they came from', (_, sizes) => {
+        const contacts = meet(createBox(sizes, { x: 2 }));
+        const marks = spreadMarks(12, 3).map((aside) =>
+            contacts.touch(2, 1, FROM_LEFT, aside)!().clone(),
+        );
+        const [, height, wide] = sizes;
+        const [aside, up] = [marks.map(({ z }) => z), marks.map(({ y }) => y)];
+        for (const { x } of marks) expect(x).toBeLessThan(2);
+        for (const y of up) expect(y).toBeGreaterThan(0);
+        for (const y of up) expect(y).toBeLessThan(height);
+        expect(Math.min(...aside)).toBeLessThan(-wide * 0.15);
+        expect(Math.max(...aside)).toBeGreaterThan(wide * 0.15);
+        expect(Math.max(...up) - Math.min(...up)).toBeGreaterThan(height * 0.2);
+        const gaps = marks.flatMap((one, index) =>
+            marks.slice(index + 1).map((other) => one.distanceTo(other)),
+        );
+        expect(Math.min(...gaps)).toBeGreaterThan(0);
     });
 
     it('stays on whoever it hit as they move, and where it was once they are gone', () => {

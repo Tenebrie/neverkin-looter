@@ -28,9 +28,33 @@ const CLOSEST = 0.4;
 /** Tells where a hit is now, as it stays on whoever it hit. */
 export type Contact = () => THREE.Vector3;
 
+/** Where on that side of a body, for one of several hits: how far around it, in radians, and how far up, from -1 to 1. */
+export interface Aside {
+    turn: number;
+    up: number;
+}
+
+/** How far apart several marks on one side of a body are at most. */
+const SPREAD: Aside = { turn: 1, up: 0.75 };
+/** The angle that the seeds of a sunflower turn by, so that no two are close however many there are. */
+const GOLDEN = 2.4;
+
+/** Where so many hits at once meet a body: evenly over the side that they come from. */
+export const spreadMarks = (count: number, seed: number): Aside[] =>
+    Array.from({ length: count }, (_, index) => {
+        const out = Math.sqrt((index + 0.5) / count);
+        const angle = seed + index * GOLDEN;
+        return { turn: Math.cos(angle) * out * SPREAD.turn, up: Math.sin(angle) * out * SPREAD.up };
+    });
+
 export interface Contacts {
     /** Undefined if whoever was hit is gone. `facing` is which way the attack went. */
-    touch(target: number, by: number | undefined, facing: number): Contact | undefined;
+    touch(
+        target: number,
+        by: number | undefined,
+        facing: number,
+        aside?: Aside,
+    ): Contact | undefined;
     /** How high above the ground an attack by someone meets someone else. */
     findLevel(target: number, by?: number): number | undefined;
     /** How large a mark on someone is, compared with one on a person. */
@@ -70,12 +94,14 @@ export function createContacts(find: (id: number) => Touchable | undefined): Con
     };
 
     return {
-        touch(target, by, facing) {
+        touch(target, by, facing, { turn: around, up } = { turn: 0, up: 0 }) {
             const met = find(target);
             if (!met) return undefined;
             const { body } = met;
-            const level = findOwnLevel(met, by);
-            const direction = findSide(met, facing);
+            const { low, high } = met.shape;
+            const wanted = findOwnLevel(met, by) + (up * (high - low)) / 2;
+            const level = Math.min(high, Math.max(low, wanted));
+            const direction = findSide(met, facing) + around;
             const reach = met.shape.getReach(level, direction) * DEPTH;
             const own = new THREE.Vector3(
                 Math.cos(direction) * reach,

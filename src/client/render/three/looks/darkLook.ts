@@ -53,30 +53,30 @@ export function createDarkLook(stage: Stage): Look {
         pull: 5,
 
         /** A thread of silk, wound around it. */
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, thick, flown, shown } = flying;
                 threads.add(
                     [...getPointAlong(flying, length * 0.25), seed],
-                    [...getPointAlong(flying, -length * 0.7), 0.026 * getPower(flying)],
-                    [flown, shown, thick * 0.4 + 0.04, 0],
+                    [...getPointAlong(flying, -length * 0.7), 0.026 * size * getPower(flying)],
+                    [flown, shown, thick * 0.4 + 0.04 * size, 0],
                     hot,
                     main,
                 );
                 const tip = getPointAlong(flying, length * 0.35);
-                stage.glows.add([...tip, 0.34], rgb(theme.main, 0.55 * shown));
+                stage.glows.add([...tip, 0.34 * size], rgb(theme.main, 0.55 * shown));
             };
         },
 
-        trail({ theme, share, ...way }) {
-            const drawSilk = laySilk({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const drops = createStream(34 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawSilk = laySilk({ hot: rgb(theme.hot), main: rgb(theme.main), ...way, size });
+            const drops = createStream(34 * share * size);
             return (flying, seconds) => {
                 const { yaw } = flying;
                 drawSilk(getLaid(flying, 0.2));
                 for (let i = drops(seconds); i > 0; i--)
-                    drip(theme, getPointAlong(flying, -between(0.1, 1.2)), [
+                    drip(theme, getPointAlong(flying, -between(0.1, 1.2) * size), [
                         Math.cos(yaw) * 2.2,
                         between(-0.2, 0.6),
                         Math.sin(yaw) * 2.2,

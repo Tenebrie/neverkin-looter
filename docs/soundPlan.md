@@ -130,6 +130,8 @@ whether the method works, before there is any system to regret.
   and a skill that strikes with something else, or harder, says so in `SkillVfx.strike`. A cell without
   sounds borrows those of the closest material, or else the ones for any, so new skills and weapons need
   nothing of their own. Unique sounds are extras.
+- **Elements are heard above the weapon,** see `elementSounds.ts`: as they are let go, as they land and as they go off. A weapon is quieter under one, and a staff is only its element. With two elements, both are heard. The
+  terminal's `element` changes the sounds too.
 - A warning swells until the area is hit, and `struck` is heard right then, whether it hits anyone or not. The mixer
   fits the swell to the time there is: it stretches a little, then waits or leaves out the beginning. Then it fades in,
   as it would begin in the middle of something loud.
@@ -171,8 +173,8 @@ whether the method works, before there is any system to regret.
 
 - Splice has enough real sound effects, most of them recorded for games and in sets of variants. Searching
   with few plain words and tags works better than long descriptions.
-- Sounds of one cue should be siblings, alike in texture and length. Searching by the name of a file that fits
-  finds its family.
+- Sounds of one cue should be alike in texture and length. Files of the same name with another number often aren't: "they're not siblings! They're
+  often so darn different, and I HATE IT!" (the user, 2026-12-28). So each one is heard before it is bought, and a single good one that varies in pitch is better than several.
 - Before buying, the user listens to numbered links and says yes or no to each.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.

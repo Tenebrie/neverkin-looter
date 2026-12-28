@@ -33,6 +33,11 @@ export interface PartStart {
     seed: number;
     /** Lower if it begins together with many others. */
     share: number;
+    /**
+     * How large it is, where 1 is a shot by itself, and that if left out. All that isn't sized by what flies goes by it: how
+     * wide a trail or a glow is, and how much comes off.
+     */
+    size?: number;
 }
 
 /** The same for a trail: where on its way it is charged, and where it is spent, in metres. */

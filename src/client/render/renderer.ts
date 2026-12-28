@@ -175,6 +175,8 @@ export const EFFECT_SECONDS = {
     shot: 0.35,
     /** The same for each of many small ones. */
     pellets: 0.35,
+    /** What all of those leave the weapon with. */
+    muzzle: 0.4,
     /** Both hooves at once, over a circle whose middle is half its radius ahead. */
     kick: 0.4,
     shove: 0.4,
@@ -317,6 +319,8 @@ export interface Flight {
     abreast?: number;
     /** The parts of its time at which one sets off. */
     starts?: readonly number[];
+    /** One of many pellets: all of a shot leave the weapon in one blast, and each is seen by itself where it hits. */
+    isSmall?: boolean;
 }
 
 const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
@@ -327,7 +331,7 @@ const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
  */
 export const EFFECT_FLIGHTS = {
     shot: { takes: 1 },
-    pellets: { takes: 1 },
+    pellets: { takes: 1, isSmall: true },
     thorn: { takes: 1 },
     thrownCard: { takes: 1 },
     spear: { takes: 0.8 },
@@ -352,6 +356,12 @@ export type FlyingStyle = {
 
 export const isFlyingStyle = (style: EffectStyle): style is FlyingStyle =>
     style in EFFECT_FLIGHTS && EFFECT_FLIGHTS[style as keyof Flights] !== 'atOnce';
+
+/** Whether it is one of many pellets, see `Flight.isSmall`. */
+export const isSmallFlight = (style: string): boolean => {
+    const flight = (EFFECT_FLIGHTS as Partial<Record<string, Flight | 'atOnce' | 'thrown'>>)[style];
+    return typeof flight === 'object' && flight.isSmall === true;
+};
 
 /**
  * Seconds that what lasts as long as a buff or a skill takes to go once that is over, such as for flames to go out. All
@@ -430,7 +440,7 @@ export interface EffectView {
     look?: ElementLook;
     /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
     madeOf?: { look: ElementLook; theme: Theme };
-    /** Something that flies or swings as part of a heavy attack, or a hit of one. */
+    /** Something that flies or swings as part of a heavy attack, a hit of one, or the blast that its pellets leave the weapon with. */
     isHeavy?: boolean;
     /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */
     strength?: number;
@@ -446,6 +456,8 @@ export interface EffectView {
     aim?: Aim;
     /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */
     struck?: number;
+    /** How many pellets it is the hit of. Without it, it is a whole hit. */
+    pellets?: number;
     /** They do it with their left hand. */
     isLeft?: boolean;
     /** Whom it moves along with, by id, for what comes from the weapon in their hand. */

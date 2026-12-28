@@ -11,7 +11,7 @@ import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
-import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
+import { EFFECT_SECONDS, isSmallFlight, SHATTER_REACH } from '../render/renderer.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { nameStyle } from './customEffects.ts';
@@ -48,7 +48,16 @@ const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 /** An effect that an event sets off. Without an arc it goes all around. */
 export interface NewEffect extends Pick<
     EffectView,
-    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'strength' | 'position' | 'radius' | 'aim' | 'struck'
+    | 'theme'
+    | 'look'
+    | 'madeOf'
+    | 'isHeavy'
+    | 'strength'
+    | 'position'
+    | 'radius'
+    | 'aim'
+    | 'struck'
+    | 'pellets'
 > {
     style: EffectStyle;
     facing?: number;
@@ -71,13 +80,16 @@ export interface NewEffect extends Pick<
     origin?: EffectView['position'];
 }
 
+/** What flew into someone. */
+type Landed = Dressed & Pick<NewEffect, 'style'>;
+
 /** What every kind of event looks like. `landed` is what flew into whoever a hit is about, if anything did. */
 export function describeEventEffects(
     content: Content,
     event: SimEvent,
     actors: ActorsById,
     hits: RecentHits,
-    landed?: Dressed,
+    landed?: Landed,
 ): NewEffect[] {
     switch (event.type) {
         case 'skill':
@@ -188,7 +200,7 @@ const isHeavyShot = ({ castLands = false, explosion }: SkillVfx): boolean =>
 
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
     const { actor, kind, skill, facing, fan, healsWith, hand, strength } = event;
-    const { recovery, dodges, channel } = getSkillDef(content, skill);
+    const { recovery, dodges, channel, attack } = getSkillDef(content, skill);
     const area = getUsedArea(content, event);
     const { range: radius, arc = 0, width } = area;
     const user = actors.get(actor);
@@ -231,6 +243,13 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
         };
         const { castFan } = vfx;
+        if (isSmallFlight(vfx.cast))
+            effects.push({
+                ...{ ...shape, ...dress, style: 'muzzle', user: actor, arc: fan?.arc ?? arc },
+                ...(isLeft && { isLeft }),
+                ...(height !== undefined && { height }),
+                ...(attack === 'heavy' && { isHeavy: true }),
+            });
         const shots = spreadFan(facing, fan ?? { shots: castFan?.length ?? 1, arc });
         const dresses =
             castFan?.map((one) => colorOver(usual, one)) ??
@@ -276,10 +295,10 @@ function describeEvasion(
 
 function describeHit(
     content: Content,
-    { source, target, critical, cause, hand }: EventOf<'hit'>,
+    { source, target, critical, cause, hand, shots = 1 }: EventOf<'hit'>,
     actors: ActorsById,
     hits: RecentHits,
-    landed?: Dressed,
+    landed?: Landed,
 ): NewEffect[] {
     const position = actors.get(target)?.position;
     if (!position) return [];
@@ -307,11 +326,13 @@ function describeHit(
     // Of a fan of several types, each hit looks like the shot that it was.
     const plain: Dressed = { theme: HIT_THEME };
     const { theme, look, madeOf } = landed ?? vfx ?? plain;
-    if (look) return [{ ...at, style: vfx?.impact ?? 'impact', theme, look }];
+    const flown = landed?.style ?? vfx?.cast;
+    const pellets = flown !== undefined && isSmallFlight(flown) && { pellets: shots };
     const style = vfx?.impact ?? 'impact';
+    if (look) return [{ ...at, ...pellets, style, theme, look }];
     return [
         {
-            ...{ ...at, style, theme: vfx?.impact ? theme : HIT_THEME },
+            ...{ ...at, ...pellets, style, theme: vfx?.impact ? theme : HIT_THEME },
             ...(madeOf && { madeOf }),
         },
     ];

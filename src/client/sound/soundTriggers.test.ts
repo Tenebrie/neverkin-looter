@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { MementoDef } from '../../sim/crafting.ts';
@@ -10,6 +10,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { DropView } from '../render/renderer.ts';
+import { shownElement } from '../shownElement.ts';
 import { CUES } from './cues.ts';
 import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
@@ -80,6 +81,7 @@ const content: Content = {
                 needs: 'shot',
             },
         ),
+        blastShot: skill({ cast: 'shot', explosion: 'burst' }, { scales: { damage: 'attack' } }),
         smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
         pound: skill({ pose: 'overhead', explosion: 'slam' }, { windup: 0.5 }),
@@ -328,6 +330,66 @@ describe('what strikes', () => {
             aim: { x: 1, y: 0 },
         };
         expect(hear({})).toEqual(['bladeSwing friend']);
+    });
+});
+
+describe('an element', () => {
+    let gunner: Actor;
+    beforeEach(() => {
+        gunner = spawn('gunner', { x: 0, y: 0 });
+        gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind: 'pistol' } } };
+    });
+    afterEach(() => shownElement.show(undefined));
+    const hold = (kind: string) => {
+        gunner.inventory = { bag: [], worn: { weapon: { id: 900, kind } } };
+    };
+
+    it('is heard above the weapon that fires it', () => {
+        shownElement.show('cold');
+        expect(hearEvents(use(gunner, 'snipe'))).toEqual(['coldCast friend', 'shotSwing friend']);
+        expect(softest).toBeGreaterThan(0);
+        shownElement.show('physical');
+        softest = 0;
+        expect(hearEvents(use(gunner, 'snipe'))).toEqual(['shotSwing friend']);
+        expect(softest).toBe(0);
+    });
+
+    it('is all there is to hear of a staff', () => {
+        hold('rod');
+        shownElement.show('fire');
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual(['fireCast friend']);
+        shownElement.show('physical');
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual(['magicSwing friend']);
+    });
+
+    it('is heard with the second one, if it is made of two', () => {
+        hold('rod');
+        shownElement.show(['fire', 'static']);
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual([
+            'fireCast friend',
+            'staticCast friend',
+        ]);
+    });
+
+    it('is heard as it lands and as it goes off', () => {
+        shownElement.show('fire');
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['fireHit friend', 'hit friend']);
+        const { id, kind, position } = gunner;
+        const burst: SimEvent = {
+            ...{ type: 'explosion', source: id, kind, skill: 'blastShot', position, radius: 2 },
+        };
+        expect(hearEvents(burst)).toEqual(['blast friend']);
+        shownElement.show('cold');
+        expect(hearEvents(burst)).toEqual(['poof friend']);
+    });
+
+    it('of a monster is only heard as it hits', () => {
+        shownElement.show('fire');
+        expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);
+        expect(hearEvents(hit(wolf, self, { damageType: 'static' }))).toEqual([
+            'zap danger',
+            'hit danger',
+        ]);
     });
 });
 

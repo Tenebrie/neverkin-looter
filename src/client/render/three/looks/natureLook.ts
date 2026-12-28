@@ -52,31 +52,33 @@ export function createNatureLook(stage: Stage): Look {
         pull: 6,
 
         /** A tendril that is wound around it. */
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, thick, shown } = flying;
                 stage.tendrils.add(
                     [...getPointAlong(flying, -length * 0.75), seed],
-                    [...getPointAlong(flying, length * 0.35), 0.075],
-                    [1, shown, thick * 0.5 + 0.035, 0],
+                    [...getPointAlong(flying, length * 0.35), 0.075 * size],
+                    [1, shown, thick * 0.5 + 0.035 * size, 0],
                     hot,
                     main,
                 );
                 stage.glows.add(
-                    [...getPointAlong(flying, length * 0.2), 0.32],
+                    [...getPointAlong(flying, length * 0.2), 0.32 * size],
                     rgb(theme.main, 0.3 * getPower(flying) * shown),
                 );
             };
         },
 
-        trail({ theme, share, ...way }) {
-            const drawVine = layVine({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const leaves = createStream(95 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawVine = layVine({ hot: rgb(theme.hot), main: rgb(theme.main), ...way, size });
+            const leaves = createStream(95 * share * size);
             return (flying, seconds) => {
                 drawVine(getLaid(flying, 0.1));
                 for (let i = leaves(seconds); i > 0; i--)
-                    shed(theme, getPointAlong(flying, -between(0.1, 0.8)), {
+                    shed(theme, getPointAlong(flying, -between(0.1, 0.8) * size), {
+                        // Smaller ones, but still leaves.
+                        ...{ away: 0.12 * size, size: 0.05 + 0.05 * size },
                         delay: between(0.01, 0.16),
                     });
             };

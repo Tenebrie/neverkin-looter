@@ -477,6 +477,7 @@ describe('what flies into a wall', () => {
         needle: skill({ cast: 'needle' }),
         quills: skill({ cast: 'quills' }),
         chop: skill({ cast: 'slash' }),
+        scatter: skill({ cast: 'pellets', castLands: true }),
     };
     /** With a wall at x = 4. `look` tells what is there at a part of the time of that effect. */
     const shoot = (name: keyof typeof skills, style: SharedStyle, facing = 0, fan?: Fan) => {
@@ -547,6 +548,55 @@ describe('what flies into a wall', () => {
         const ended = look(time).filter((one) => one.style === 'pellets' && !isStillFlying(one));
         expect(countFlying(time)).toBe(2);
         for (const { facing } of ended) expect(Math.abs(facing)).toBeLessThan(0.2);
+    });
+
+    it.each([
+        ['light', undefined],
+        ['heavy', true],
+    ] as const)(
+        'leaves the weapon in one blast of a %s attack, however many pellets',
+        (attack, isHeavy) => {
+            const pellets = { ...skill({ cast: 'pellets', castLands: true }), attack };
+            const builder = createViewBuilder({ ...content, skills: { pellets } });
+            const hero = spawnActor(createWorld(), content, 'dummy', origin);
+            const look = (time: number) => builder.view([hero], origin, time).effects;
+            look(0);
+            const { id: actor, kind, position } = hero;
+            const fan = { shots: 12, arc: 0.8 };
+            const used = { actor, kind, skill: 'pellets', position, facing: 0, fan };
+            builder.record([{ type: 'skill', ...used }], 0);
+            const muzzles = look(1).filter(({ style }) => style === 'muzzle');
+            expect(muzzles).toHaveLength(1);
+            expect(muzzles[0]).toMatchObject({ user: actor, facing: 0, arc: 0.8 });
+            expect(muzzles[0]?.isHeavy).toBe(isHeavy);
+        },
+    );
+
+    it('shows each pellet where it hits, at a body and at a wall, and one shot as a whole hit', () => {
+        const world = createWorld();
+        const [hero, target] = [0, 2].map((x) =>
+            spawnActor(world, content, 'dummy', { x, y: 0 }),
+        ) as [Actor, Actor];
+        const { id: actor, kind, position } = hero;
+        const hitWith = (cast: 'pellets' | 'shot', shots: number) => {
+            const used = skill({ cast, castLands: true });
+            const builder = createViewBuilder({ ...content, skills: { used } });
+            const look = (time: number) => builder.view(world.actors, origin, time).effects;
+            look(0);
+            const event = { actor, kind, skill: 'used', position, facing: 0 };
+            builder.record([{ type: 'skill', ...event, fan: { shots: 6, arc: 0.6 } }], 0);
+            const time = EFFECT_SECONDS.pellets * 60 * 0.3;
+            look(time);
+            const hit = { source: hero.id, target: target.id, amount: 4 };
+            const landed = { ...hit, damageType: 'physical', ...(shots > 1 && { shots }) } as const;
+            builder.record([{ type: 'hit', ...landed }], time);
+            return look(time).filter(({ style }) => style === 'impact');
+        };
+        expect(hitWith('pellets', 4)).toMatchObject([{ pellets: 4 }]);
+        expect(hitWith('pellets', 1)).toMatchObject([{ pellets: 1 }]);
+        expect(hitWith('shot', 1)[0]).not.toHaveProperty('pellets');
+        const [spark] = shoot('scatter', 'pellets')(0.45).filter(({ style }) => style === 'impact');
+        expect(spark).toMatchObject({ pellets: 1, position: { x: 4, y: 0 } });
     });
 
     it('ends each of those that fly side by side in one effect by itself', () => {

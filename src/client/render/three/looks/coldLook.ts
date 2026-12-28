@@ -72,23 +72,28 @@ export function createColdLook(stage: Stage): Look {
 
         /** A breath of cold around the tip. */
         coating:
-            ({ theme }) =>
+            ({ theme, size = 1 }) =>
             (flying) =>
                 stage.glows.add(
-                    [...getPointAlong(flying, flying.length * 0.3), 0.34],
+                    [...getPointAlong(flying, flying.length * 0.3), 0.34 * size],
                     rgb(theme.main, 0.35 * getPower(flying) * flying.shown),
                 ),
 
-        trail({ theme, share, ...way }) {
-            const drawFrost = layFrostTrail({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const mist = createStream(14 * share);
-            const glints = createStream(26 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawFrost = layFrostTrail({
+                hot: rgb(theme.hot),
+                main: rgb(theme.main),
+                ...way,
+                size,
+            });
+            const mist = createStream(14 * share * size);
+            const glints = createStream(26 * share * size);
             return (flying, seconds) => {
                 drawFrost(getLaid(flying, 0.3));
                 for (let i = mist(seconds); i > 0; i--)
-                    sinkMist(getPointAlong(flying, -between(0.3, 1.4)), 0.24);
+                    sinkMist(getPointAlong(flying, -between(0.3, 1.4) * size), 0.24 * size);
                 for (let i = glints(seconds); i > 0; i--)
-                    glint(getPointAlong(flying, -between(0.1, 1.2)), theme);
+                    glint(getPointAlong(flying, -between(0.1, 1.2) * size), theme, 0.1 * size);
             };
         },
 

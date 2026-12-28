@@ -44,22 +44,22 @@ export function createPlainLook(stage: Stage, layDent: GroundLook['leave']): Loo
 
         // In its own colour, as that says what it deals.
         coating:
-            ({ theme }) =>
+            ({ theme, size = 1 }) =>
             (flying) => {
                 const { flare, shown } = flying;
-                const [size, bright] =
+                const [wide, bright] =
                     flare === undefined ? [0.45, 0.9] : [0.6 + 0.6 * flare, 1.5 + flare];
                 stage.glows.add(
-                    [...getPointAlong(flying, flying.length * 0.2), size],
+                    [...getPointAlong(flying, flying.length * 0.2), wide * size],
                     rgb(theme.main, bright * shown),
                 );
             },
 
         /** Light that fades, and a few sparks. */
-        trail({ theme, share, ...way }) {
+        trail({ theme, share, size = 1, ...way }) {
             const main = rgb(theme.main);
-            const drawLight = layLight({ hot: rgb(theme.hot), main, ...way });
-            const sparks = createStream(45 * share);
+            const drawLight = layLight({ hot: rgb(theme.hot), main, ...way, size });
+            const sparks = createStream(45 * share * size);
             return (flying, seconds) => {
                 drawLight(getLaid(flying, 0));
                 for (let i = sparks(seconds); i > 0; i--)

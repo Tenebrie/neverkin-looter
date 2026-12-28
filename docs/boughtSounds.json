@@ -60,6 +60,18 @@
         "page": "https://splice.com/sounds/sample/bc0210f35ebf5652e9d2bc52df075f9b43faa5d5980ad697db7ca0f9fbf28778/esm-qg-cinematic-fx-ambience-nature-loop-calm-gurgle-ripple-wav",
         "id": "7a1dcc5f-e8a7-470a-b693-4263f7866dd8"
     },
+    "barkEarth5": {
+        "file": "ESM_MMO_Game_Magic_Designed_Earth_Cast_05.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/64601c2e5579601adb67e31f568a179a8d563e330eeda5a75004154a55af3f85/esm-mmo-game-magic-designed-earth-cast-05-wav",
+        "id": "9a4b7235-4123-49c5-85b0-9f42c776a6f7"
+    },
+    "barkStone9": {
+        "file": "ESM_EMWI_FX_whoosh_stone_mutate_magic_spell_dark_cast_09.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/2798eb8548d0151ae0ba67bb0418896021488f26f2701e47b9b65eb3e8ff6b0c/esm-emwi-fx-whoosh-stone-mutate-magic-spell-dark-cast-09-wav",
+        "id": "5d11e56c-7953-4e38-b013-f4fecb8b65ce"
+    },
     "bladeHit-swordKill1": {
         "file": "ESM_Sword_Kill_1_Sound_FX_Military_Gore_Blood.wav",
         "maker": "Epic Stock Media",
@@ -205,6 +217,30 @@
         "id": "3880cd19-5bb0-4294-9230-36e555844f10",
         "rejected": "Shorter and brighter than the one that was liked"
     },
+    "fireCast-designed3": {
+        "file": "ESM_MMO_Game_Magic_Designed_Fire_Cast_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f4f4f1f134fc49d657c6e46b7d290943bfb633377dc4784db8c4e74d8de3a70f/esm-mmo-game-magic-designed-fire-cast-03-wav",
+        "id": "469927cf-ef6d-470a-80cb-a625cf89662f"
+    },
+    "fireCast-designed4": {
+        "file": "ESM_MMO_Game_Magic_Designed_Fire_Cast_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/dab022f048e05525d3a67a036675856a108fcd62ff8b16a2cbe53cf7b2d065f6/esm-mmo-game-magic-designed-fire-cast-04-wav",
+        "id": "5c5bdf0a-1bb6-4fb6-b5b1-2f0d17a4b5bf"
+    },
+    "fireHit-flameBurst7": {
+        "file": "ESM_EMWI_FX_impact_fire_immediate_flame_burst_explosion_sizzle_crackle_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1ca53cccb597d94ad457871fd7ee87d4a69dbaece1969b841dc91c734dab032f/esm-emwi-fx-impact-fire-immediate-flame-burst-explosion-sizzle-crackle-07-wav",
+        "id": "5309e845-cbad-4340-b8f9-62474e449dbb"
+    },
+    "forceCast-poof": {
+        "file": "ESM_QG_Cinematic_FX_magic_stock_poof_hit_impact.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/e04fa3c4a37ca87670fe5736fb910cb4eab5b17d4a4768ca35c0ad0d48f9600c/esm-qg-cinematic-fx-magic-stock-poof-hit-impact-wav",
+        "id": "dedfe9db-20bc-4c9b-9d70-f3079e0b9396"
+    },
     "frogRibbit1": {
         "file": "ESM_GT_cinematic_fx_animals_frog_ribbit_01_foley.wav",
         "maker": "Epic Stock Media",
@@ -267,6 +303,18 @@
         "page": "https://splice.com/sounds/sample/b548b77eb60d38968ea47c1ae57e708c567e819c80e7c1a729746f9613bd5634/humanswallow-s08hu-496-wav",
         "id": "b622ad04-e208-450d-a88c-de6e0317f16f"
     },
+    "iceCast11": {
+        "file": "ESM_MMO_Game_Magic_Designed_Ice_Cast_11.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/95ac6162b5e510c1e8b6bea18a4e360021b898849b24784b13c23a8e2099deaa/esm-mmo-game-magic-designed-ice-cast-11-wav",
+        "id": "9eaf36e5-6dba-4e91-99eb-f8ac4ad5d71e"
+    },
+    "iceCast13": {
+        "file": "ESM_MMO_Game_Magic_Designed_Ice_Cast_13.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/4891dd0bda68922bafffa5fa10a0064f8049ff91e271a5c511e45baf83e1ccf9/esm-mmo-game-magic-designed-ice-cast-13-wav",
+        "id": "8b34e0d6-cfa5-4bc9-b444-5ea344d46b5e"
+    },
     "kalimbaSoftC2": {
         "file": "TL_Kalimba_OneShots_C2_SoftTape_Kalimba_01.wav",
         "maker": "Touch Loops",
@@ -311,6 +359,12 @@
         "page": "https://splice.com/sounds/sample/af6a2ad70c5b9f266f13f1d8196a5c98d2e003287b49e2b6c5eda3d26671c5c2/esm-fx-alert-game-win-challenge-match-tonal-stinger-04-wav",
         "id": "9600c57e-cc21-4455-a0ac-d04b58759437",
         "rejected": "Not liked"
+    },
+    "lifeCast-flutter": {
+        "file": "ESM_Fantasy_Flutter_Pick_Up_Magic_Spell_Cast_Conjure_Craft_Mobile_App_Special.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f7d91be2d44076f41e6958905d1874a9402b4d265a2859cb797ec645bf33636c/esm-fantasy-flutter-pick-up-magic-spell-cast-conjure-craft-mobile-app-special-wav",
+        "id": "73bef81b-c913-4d28-80df-5282c9a286ff"
     },
     "lightningArea3": {
         "file": "ESM_MMO_Game_Magic_Designed_Lightning_Area_03.wav",
@@ -470,6 +524,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
         "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
+    },
+    "natureCast-acid4": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_04.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0e6c2f9a442312bbc1d01c09adcb112ff15fca705ae1611538c8bbf6e2ba651b/esm-mmo-game-magic-designed-acid-cast-04-wav",
+        "id": "c73e451f-e6a6-49d6-a56c-44a5b59daa2f"
     },
     "pickUp-clothGrab4": {
         "file": "ESM_SPG_fx_action_grab_pick_up_cloth_movement_grasp_04.wav",
@@ -657,6 +717,12 @@
         "page": "https://splice.com/sounds/sample/c1ffb359a5e0cbe0ebf51c7858e4dd54eb87ead84a6c2430172045305a08c48b/esm-spg-fx-action-transaction-cash-register-ding-coins-01-wav",
         "id": "be4f9c29-1578-4d54-964c-cece41cba3e7"
     },
+    "shadowCast": {
+        "file": "ESM_Fantasy_Game_Magic_Shadow_Instant_Cast_Spell_A_Accent_Medieval_.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/959e7494f0dee7882e9f1fec800d1e1aa64091fca7f6c63c75b70a24003f4382/esm-fantasy-game-magic-shadow-instant-cast-spell-a-accent-medieval-wav",
+        "id": "72cabec1-c528-42df-a04e-736cb396d7c0"
+    },
     "shattered-plasticBox": {
         "file": "ESM_GB_fx_foley_one_shot_plasimpt_smash_box_plastic_impact_destroy_scatter.wav",
         "maker": "Epic Stock Media",
@@ -788,6 +854,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/3118c39c823f5b4adae0e5bebe8407b4ae7e4f9cebe8d23b5c74a6a7971e9cd2/esm-christmas-magic-positive-coin-treasure-touch-1-sparkle-glitter-game-wav",
         "id": "0b64cfa3-bf88-409e-9f57-931770580b0d"
+    },
+    "spiritCast-darkWhoosh2": {
+        "file": "ESM_Magic_Game_Dark_Spell_Whoosh_2_Fantasy_Cast_Craft_Mobile_App_Special_Touch_Pickup.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/759e03b6c4fc584b6b82347093291124142d00969da46a3144ba6af45de4e45a/esm-magic-game-dark-spell-whoosh-2-fantasy-cast-craft-mobile-app-special-touch-pickup-wav",
+        "id": "6af68d7e-1bd9-4cf2-ab9e-bc2768e8ecdb"
     },
     "stepMetal-grate": {
         "file": "FF_HN_foley_footsteps_metal_grate_step_single.wav",

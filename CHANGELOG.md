@@ -54,6 +54,9 @@ What is a surprise isn't in here.
 - **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
   - Try: A heavy attack into a pack of rats
 - **Cursor:** Now turns red on enemies, and flashes when you hit one
+- **Shotguns:** Each pellet is now a small shot of its type with a trail of its own, and hits where it lands on the enemy
+  - Try: A Ballast Gun, a light attack and then a heavy one
+- **Shotguns:** Now fire with a blast of air, sparks and smoke, which is a lot larger from both barrels at once
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 - **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
@@ -193,6 +196,10 @@ What is a surprise isn't in here.
 
 #### Sound
 
+- **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
+  - Try: A fire weapon, then a cold one, and then a staff
+- **Nature Reserve:** Now sounds like bark that grows
+- **Handguns and shotguns:** Shots are now 20% quieter
 - Dice of other players can no longer be heard, and their winnings only up close
 
 #### Fixes

@@ -1,3 +1,4 @@
+import { getRadius } from '../../sim/actorStats.ts';
 import { describe, expect, it } from 'vitest';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
@@ -703,6 +704,22 @@ describe('the end of what flies', () => {
         expect(steps.every((step) => step > 0)).toBe(true);
         expect(parts.at(-1)).toBeLessThanOrEqual(1 + COASTING / 10);
         expect(getParts(10.5).at(-1)).toBeLessThanOrEqual(1.05);
+    });
+
+    it('goes out before whoever stands past its range, as it would look like a hit', () => {
+        const world = createWorld();
+        const hero = spawnActor(world, content, 'hero', origin);
+        const foe = spawnActor(world, content, 'dummy', { x: 11.1, y: 0 });
+        const builder = createViewBuilder({ ...content, skills: { shot } });
+        const look = (time: number) =>
+            builder.view(world.actors, origin, time).effects[0]?.flights?.[0]?.part ?? 0;
+        look(0);
+        const { id: actor, kind, position } = hero;
+        builder.record([{ type: 'skill', actor, kind, skill: 'shot', position, facing: 0 }], 0);
+        const parts = [0, 5, 20, 40].map((ticks) => look(EFFECT_SECONDS.shot * 60 + ticks));
+        const surface = foe.position.x - getRadius(content, foe);
+        expect(Math.max(...parts) * 10).toBeLessThan(surface - 0.25);
+        expect(Math.max(...parts) * 10).toBeGreaterThan(10.1);
     });
 
     const shoot = () => {

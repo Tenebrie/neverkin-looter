@@ -5,11 +5,18 @@ import type { Content } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { Ground } from '../../sim/ground.ts';
 import type { EffectStyle, EffectView, Flight, FlightView } from '../render/renderer.ts';
-import { COASTING, EFFECT_FLIGHTS, END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
+import {
+    COASTING,
+    EFFECT_FLIGHTS,
+    END_SECONDS,
+    isFlyingStyle,
+    SHOT_GIRTH,
+} from '../render/renderer.ts';
 import { getEffectSeconds } from '../render/three/skillEffects.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
+import { findAim } from './aims.ts';
 import { getDrift } from './drift.ts';
 import { describeEventEffects } from './eventEffects.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -29,7 +36,9 @@ const WALL_IMPACT = 0.5;
 /** Those that set off at the same moment in an effect that flies. */
 interface Wave {
     /** Which way each of them flies, from left to right, how far it gets before a wall stops it, and how much room it has beyond its range. */
-    ways: readonly { heading: number; stop: number; room: number }[];
+    ways: { heading: number; stop: number; room: number }[];
+    /** Whether those who stand beyond its range have been taken from its room. */
+    isSpent?: boolean;
 }
 /** When something flies into a wall, as a part of its effect's time, and what that looks like. */
 interface Crash {
@@ -191,6 +200,37 @@ export function createOneOffEffects(
         if (due.length > 0) effect.crashes = crashes.slice(due.length);
     };
 
+    /**
+     * What has just got to the end of its range flies on until it has gone out, but only as far as nobody is in its way, or it
+     * would look as if it hit them.
+     */
+    const stopShort = (effect: Playing, actors: ActorsById, time: number): void => {
+        const flight = findFlight(effect.style);
+        const user = effect.user === undefined ? undefined : actors.get(effect.user);
+        if (!flight || flight === 'atOnce' || !user) return;
+        const { position, radius, startedAt, ticks, waves = [] } = effect;
+        for (const [index, wave] of waves.entries()) {
+            const ends = startedAt + ((flight.starts?.[index] ?? 0) + flight.takes) * ticks;
+            if (wave.isSpent || time < ends) continue;
+            wave.isSpent = true;
+            for (const way of wave.ways) {
+                const from = {
+                    position: {
+                        x: position.x + Math.cos(way.heading) * radius,
+                        y: position.y + Math.sin(way.heading) * radius,
+                    },
+                    facing: way.heading,
+                };
+                const beyond = { range: way.room + SHOT_GIRTH, width: SHOT_GIRTH * 2 };
+                const aim = findAim(content, actors, user, from, beyond);
+                const met = aim && actors.get(aim.at);
+                if (!met) continue;
+                const free = aim.away - getRadius(content, met) - SHOT_GIRTH;
+                way.room = Math.min(way.room, Math.max(0, free));
+            }
+        }
+    };
+
     /** If whoever it follows is gone, it stays where they were last seen. */
     const follow = (effect: Playing, actors: ActorsById, time: number) => {
         if (!effect.follow || time - effect.startedAt > effect.follow.ticks) return;
@@ -267,6 +307,7 @@ export function createOneOffEffects(
             for (const effect of flown) {
                 setOffDue(effect, actors, time);
                 crash(effect, time);
+                stopShort(effect, actors, time);
             }
             playing = [...flown, ...playing].filter(
                 (effect) =>

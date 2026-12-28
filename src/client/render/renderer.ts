@@ -372,8 +372,13 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
 export const END_SECONDS = 1.3;
-/** How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there. */
+/**
+ * How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there, so it stops
+ * before whoever is in its way.
+ */
 export const COASTING = 1;
+/** How far around its middle a shot touches others, in metres, as `SHOT_WIDTH` has it for the rules. */
+export const SHOT_GIRTH = 0.3;
 
 /** One of those that fly in an effect. */
 export interface FlightView {

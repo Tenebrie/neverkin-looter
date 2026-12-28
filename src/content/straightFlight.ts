@@ -4,6 +4,10 @@ import { toVector } from './direction.ts';
 /** Between two looks at what it touches, in seconds. */
 const STEP = 1 / 60;
 
+/** How far something has flown a step later. The last step ends right at its range, so that it hits all the way. Past that, it is over. */
+export const flyOn = (flown: number, step: number, range: number): number =>
+    flown < range ? Math.min(flown + step, range) : Infinity;
+
 /**
  * Something that flies straight ahead of its user until it meets someone, or a wall. Returns where it ended, and which
  * opponent it met there, if any. Aimed at an ally, it ends at them. `seconds` is how long it would take to the end of the skill's range.
@@ -18,7 +22,7 @@ export async function flyToFirst(
     const hits = { by: 'projectile', damage, pierces: false } as const;
     /** Where it last looked. Nowhere at first, so that it meets nobody behind its user. */
     let from: Vec2 | undefined;
-    for (let flown = width; flown <= ctx.range; flown += step) {
+    for (let flown = width; flown <= ctx.range; flown = flyOn(flown, step, ctx.range)) {
         const way = toVector(facing, flown);
         const at = { x: start.x + way.x, y: start.y + way.y };
         const [target] = ctx.opponents(at, width, { from: from ?? at, hits });
@@ -68,7 +72,11 @@ export async function flyFan(
             .length;
     let flying = [...ctx.shots];
     // Nowhere before at first, so that they meet nobody behind their user.
-    for (let flown = width, before = width; flown <= ctx.range; before = flown, flown += step) {
+    for (
+        let flown = width, before = width;
+        flown <= ctx.range;
+        before = flown, flown = flyOn(flown, step, ctx.range)
+    ) {
         const damage = damageAt(flown);
         const hits = {
             by: 'projectile' as const,

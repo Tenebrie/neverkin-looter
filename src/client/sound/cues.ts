@@ -67,6 +67,15 @@ const ZAP: CueDef<never> = {
     ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true },
 };
 
+/** An element that leaves a weapon or a hand. Most have a single recording, so it varies a lot. */
+const CAST = {
+    ...{ loudness: -3, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
+} as const;
+/** The same as it lands, along with the hit itself. */
+const ELEMENT_HIT = {
+    ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
+} as const;
+
 /**
  * What strikes sound like, by when it is heard and what strikes, see `strikeCells.ts`. The first three are
  * for everything that has no sounds of its own, so new skills and weapons are never silent.
@@ -123,15 +132,12 @@ const STRIKE_CUES = {
         candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],
         ...HIT,
     },
-    magicSwing: {
-        ...ZAP,
-        candidates: [
-            ...['magicSwing-lightningCast1', 'magicSwing-lightningCast7'],
-            ...['magicSwing-lightningCast9', 'magicSwing-lightningProjectile1'],
-            ...['magicSwing-lightningProjectile2'],
-        ],
+    /** Only for what has no element with a sound of its own, see `elementSounds.ts`. */
+    magicSwing: { ...CAST, candidates: ['forceCast-poof'] },
+    magicHit: {
+        candidates: ['shotHit-body54388', 'shotHit-body54389', 'shotHit-human2181'],
+        ...HIT,
     },
-    magicHit: { candidates: ['magicHit-flame1', 'magicHit-flame4'], ...HIT },
 } as const satisfies Readonly<
     Record<StrikeMoment, CueDef<'thump'>> & Partial<Record<CellName, CueDef<'thump'>>>
 >;
@@ -152,6 +158,36 @@ const OTHER_CUES = defineCues({
     },
     /** Static damage. */
     zap: ZAP,
+    staticCast: {
+        ...ZAP,
+        candidates: [
+            ...['magicSwing-lightningCast1', 'magicSwing-lightningCast7'],
+            ...['magicSwing-lightningCast9', 'magicSwing-lightningProjectile1'],
+            ...['magicSwing-lightningProjectile2'],
+        ],
+        spacing: 0.04,
+    },
+    fireCast: { ...CAST, candidates: ['fireCast-designed3', 'fireCast-designed4'] },
+    fireHit: {
+        ...ELEMENT_HIT,
+        candidates: ['fireHit-flameBurst7', 'magicHit-flame1', 'magicHit-flame4'],
+    },
+    coldCast: { ...CAST, candidates: ['coldCast-ice11', 'coldCast-ice13'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
+    natureCast: {
+        ...CAST,
+        candidates: ['natureCast-acid3', 'natureCast-acid4', 'natureCast-acid11'],
+    },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-acid2'] },
+    forceCast: { ...CAST, candidates: ['forceCast-poof'] },
+    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
+    spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
+    lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
+    /** Something grows to protect someone. */
+    bark: {
+        candidates: ['bark-fence'],
+        ...{ loudness: -3, pitch: 2, variation: 1.5, voices: 2 },
+    },
     // Stand-ins from what we have, for skills without sounds of their own, see `CAST_SOUNDS`.
     cardThrow: {
         candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
@@ -160,10 +196,24 @@ const OTHER_CUES = defineCues({
     },
     /** Magic that isn't thrown at anyone. */
     conjure: {
-        candidates: ['magicSwing-lightningProjectile1', 'magicSwing-lightningProjectile2'],
+        candidates: ['lifeCast-flutter'],
         ...{ loudness: -9, pitch: 3, variation: 1.5, voices: 2 },
     },
-    /** Magic goes off. */
+    /** The ground breaks open. */
+    earthBurst: {
+        candidates: ['earthBurst-impact7'],
+        ...{ loudness: -2, pitch: 3, variation: 2, voices: 3, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -5 }],
+        spacing: 0.05,
+    },
+    /** What goes off whose element has no sound for that. */
+    poof: {
+        candidates: ['forceCast-poof'],
+        ...{ loudness: -4, pitch: 3, variation: 2, voices: 4, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -5 }],
+        spacing: 0.05,
+    },
+    /** Fire goes off. */
     blast: {
         candidates: ['magicHit-flame1', 'magicHit-flame4'],
         ...{ loudness: -4, pitch: 3, variation: 2, voices: 4, isSudden: true },

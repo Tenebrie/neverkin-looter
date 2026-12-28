@@ -1,7 +1,7 @@
 import { getRadius, getSize } from '../../sim/actorStats.ts';
 import { getSkillOfHand, getUsedArea } from '../../sim/skills.ts';
 import { usesBoth } from '../../sim/stats.ts';
-import { spreadFan } from '../../sim/area.ts';
+import { placeOnWay, spreadFan } from '../../sim/area.ts';
 import { findAim } from './aims.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
@@ -254,12 +254,15 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const dresses =
             castFan?.map((one) => colorOver(usual, one)) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length, hand));
-        for (const [index, heading] of shots.entries()) {
+        for (const [index, shot] of shots.entries()) {
+            const { heading } = shot;
+            const from = placeOnWay(position, shot, 0);
             // Each of a fan goes its own way, and a blade goes through all of its area.
             const way = shots.length > 1 ? { range: radius, arc: 0 } : area;
-            const aim = user && findAim(content, actors, user, { position, facing: heading }, way);
+            const aim =
+                user && findAim(content, actors, user, { position: from, facing: heading }, way);
             effects.push({
-                ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
+                ...{ ...cast, ...(dresses[index] ?? dress), position: from, facing: heading },
                 ...(aim && { aim }),
             });
         }

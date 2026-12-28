@@ -21,7 +21,7 @@ All skills in the table below are built this way: `src/content/attacks/weaponAtt
 | Rapier        | a quick thrust             | a dash through everyone in a line  |
 | Maul          | a slow, wide swing         | a slam, larger than any other      |
 | Handgun       | a shot                     | a charged shot, which bursts       |
-| Shotgun       | 6 pellets in a cone        | both barrels: twice as many, wider |
+| Shotgun       | 6 pellets in a messy bunch | both barrels: twice as many, wider |
 | Assault rifle | 3 shots, one after another | a long burst that sweeps           |
 | Staff         | a bolt                     | a ball that bursts                 |
 | Tarot deck    | a thrown card              | a fan of three                     |
@@ -35,6 +35,11 @@ else on a hit, see `isShot`. What is shot flies on without its user.
 
 **Reach is close to the models** (the user, 2026-12-28), so that nothing is hit far beyond the blade: a sword swings 3.1 far and 90 degrees wide, a maul 3.3 and 140, a rapier thrusts 3.5, and a spear 4.1. Tables
 below were measured before that.
+
+**A shotgun's pellets fly almost straight** (the user, 2026-12-29), "closer to irl shotguns rather than game ones that shoot in a cone": a bunch 0.55 m wide that spreads by 11 degrees, and 0.95 m by 17 from both barrels.
+Where each goes is chance (`Fan.bunch`).
+
+**A rapier in either hand dashes,** and the other weapon strikes on the way. This came about by accident, and the user loves it: "don't you dare "fix" that". The dash gets as many times longer as its lane does with Area of Effect.
 
 **Thrusts hit a lane** (the user, 2026-12-28), as wide at the weapon as at its end, since a cone looked odd: 1.2 wide for a rapier, 1.1 for its dash, which is 5.5 long, and 1.6 for a spear. That is as much ground as their cones covered.
 

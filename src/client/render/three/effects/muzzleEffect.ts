@@ -1,3 +1,4 @@
+import { hitFeel } from '../../../hitFeel.ts';
 import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
@@ -12,12 +13,12 @@ import { findMuzzle, isAllAround, placeAhead } from './shotEffect.ts';
 /** What one barrel does, and what both do at once. `push` is how far ahead of the muzzle the air is pushed, in metres. */
 const BLASTS = {
     light: {
-        ...{ push: 1.5, strength: 0.8, shake: 0.14, light: 34, lights: 6 },
+        ...{ push: 1.5, strength: 0.8, light: 34, lights: 6 },
         ...{ sparks: 16, fast: 12, smoke: 11, puff: 0.3, lasts: 1.5 },
         ...{ tongues: [0], long: 1.3, thick: 0.19, weight: 0.5 },
     },
     heavy: {
-        ...{ push: 2.5, strength: 1, shake: 0.28, light: 85, lights: 10 },
+        ...{ push: 2.5, strength: 1, light: 85, lights: 10 },
         ...{ sparks: 30, fast: 16, smoke: 18, puff: 0.4, lasts: 2.2 },
         ...{ tongues: [-0.13, 0.13], long: 2.3, thick: 0.27, weight: 1 },
     },
@@ -43,7 +44,8 @@ export const createMuzzle =
     (effect, { seed, share }) => {
         const { theme, facing, arc, position } = effect;
         const look = getLook(looks, effect.look);
-        const blast = BLASTS[effect.isHeavy ? 'heavy' : 'light'];
+        const kind = effect.isHeavy ? 'heavy' : 'light';
+        const blast = BLASTS[kind];
         const { ahead, high, aside } = findMuzzle(stage, effect);
         const ending = placeAhead(effect, ahead);
         const at = { x: ending.x + aside.x, y: ending.y + aside.y };
@@ -52,7 +54,7 @@ export const createMuzzle =
         const spread = isAround ? Math.PI * 2 : arc + WIDER;
 
         stage.flash({ theme, position: from.position }, blast.light * share, 0.14, blast.lights);
-        stage.shake(effect, blast.shake * share);
+        stage.shake(effect, hitFeel[kind].shake.value * share);
         if (effect.isHeavy) stage.wave(from, blast.push * 0.85);
 
         const ground = { ...position, facing, radius: ahead + blast.push, theme, seed };

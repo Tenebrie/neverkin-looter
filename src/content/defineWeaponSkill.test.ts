@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { NO_STEPS } from '../../tests/support/noSteps.ts';
 import type { ItemDef, SkillDef } from '../sim/api.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -47,6 +48,7 @@ const fixed = {
 function setup(kind: string | undefined) {
     heard.length = 0;
     const world = createWorld(1);
+    world.handling = NO_STEPS;
     const simulation = createSimulation(fixed, world, strictHost);
     const player = spawnActor(world, fixed, 'warden', { x: 0, y: 0 }, { body: 'human' });
     player.inventory = { bag: [], worn: kind ? { mainHand: { id: 900, kind } } : {} };
@@ -238,6 +240,7 @@ it('tells of everyone whom an attack has hit once all of it has landed', async (
     });
     const known = { ...fixed, skills: { ...content.skills, ...skills } };
     const world = createWorld(1);
+    world.handling = NO_STEPS;
     const simulation = createSimulation(known, world, strictHost);
     const player = spawnActor(world, known, 'warden', { x: 0, y: 0 }, { body: 'human' });
     player.inventory = { bag: [], worn: { mainHand: { id: 900, kind: 'sword' } } };

@@ -15,6 +15,8 @@ What is a surprise isn't in here.
   - Try: Kick a pack of rats with a fire weapon, then with a cold one
 - **Rapiers:** Heavy attacks now dash 4 m through everyone in a line (previously a lunge on the spot). Aim close by to stay where you are.
   - Try: Dash through a pack of rats, turn around, and do it again
+- **Rapiers:** With a second weapon, heavy attacks now dash whichever hand holds the rapier, and the other weapon strikes on the way. Area of Effect makes the dash longer.
+  - Try: Guardian’s Fury with a rapier and a maul
 - **Spears:** Heavy attacks are now a wide sweep that pushes enemies back by 2 m (previously a slam)
   - Try: Let a pack of rats surround you, then sweep them away
 - **Swords:** Heavy attacks are now a slash in almost a half circle (previously a slam). Two swords slash in opposite directions and cross in front of you.
@@ -46,10 +48,16 @@ What is a surprise isn't in here.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Hits of light and heavy attacks now push enemies away and make them flinch, less if they are heavy themselves. Bosses stay where they are. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
+- **Steps:** You now take a short step into each melee attack, where you walk, or towards the cursor if you stand still. `hits` in the terminal has sliders for it.
+  - Try: Fight a pack with a sword, then set Steps in to 0 and do it again
+- **Camera:** Now falls behind a little when you dash, and catches up smoothly
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists
 - **Reeling:** Enemies that lose a good part of their health to one hit now reel, and can neither walk nor attack until they stand upright again. A third of it breaks off their attack, even a charge under way, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a rat with a heavy attack while it charges at you
+- **Blades:** A swing or thrust now hits enemies one after the other, as the blade gets to them, rather than all at once
+  - Try: A heavy attack with a sword into a pack of rats
+- **Warnings:** The sound of a warning now stops when its attack is broken off
 - **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
   - Try: A heavy attack into a pack of rats
 - **Cursor:** Now turns red on enemies, and flashes when you hit one
@@ -60,6 +68,9 @@ What is a surprise isn't in here.
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 - **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
   - Try: The same slam at level 1 with nothing else on, and with everything that you have
+- **Shots:** Heavy shots are now larger, with a wider trail
+  - Try: Aerial Volley with a fire pistol
+- **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
 - **Shots:** No longer break the floor below when they burst in the air
 
 #### Balance
@@ -195,6 +206,10 @@ What is a surprise isn't in here.
 
 #### Sound
 
+- **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
+  - Try: A fire weapon, then a cold one, and then a staff
+- **Nature Reserve:** Now sounds like bark that grows
+- **Handguns and shotguns:** Shots are now 20% quieter
 - Dice of other players can no longer be heard, and their winnings only up close
 
 #### Fixes

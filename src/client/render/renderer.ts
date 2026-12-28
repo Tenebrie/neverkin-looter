@@ -63,8 +63,16 @@ export interface Renderer {
      * wasn't drawn, or without feet that can be told apart.
      */
     getFeetDown?(entityId: number): readonly boolean[] | undefined;
+    /** How an actor's weapon sweeps, as of the last rendered view. Undefined if it doesn't. */
+    getSweep?(entityId: number, isLeft: boolean, facing: number): SweepView | undefined;
     /** The next frame rendered, without what the page draws on top. */
     capture(): Promise<ImageBitmap>;
+}
+
+/** How a weapon sweeps: to the right if `way` is 1, and which way it points now from its user, in radians. */
+export interface SweepView {
+    way: 1 | -1;
+    points: number | undefined;
 }
 
 /** A rectangle on screen, in window pixels. */

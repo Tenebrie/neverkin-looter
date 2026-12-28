@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
+import { NO_STEPS } from '../../../tests/support/noSteps.ts';
 import { giveBuff } from '../../sim/buffs.ts';
 import type { SimEvent } from '../../sim/events.ts';
 import { createSimulation } from '../../sim/simulation.ts';
@@ -19,6 +20,7 @@ const nextOf = ({ buffs }: Actor) => NEXT.filter((name) => name in buffs);
 /** With a sword, which hits everyone in front of her, unless told otherwise. */
 async function setup(enemies: number, kind = 'harbourCutlass') {
     const world = createWorld(1);
+    world.handling = NO_STEPS;
     const simulation = createSimulation(content, world, strictHost);
     const witch = spawnActor(world, content, 'hexdealer', { x: 0, y: 0 });
     witch.inventory = { bag: [], worn: { mainHand: { id: 900, kind } } };

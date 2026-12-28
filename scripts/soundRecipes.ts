@@ -99,6 +99,18 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'magicSwing-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
+    // The first of its two waves.
+    'coldCast-ice13': [{ raw: 'iceCast13', cut: { from: 0.25, seconds: 0.5 }, fade: 0.2 }],
+    // From where a long swell is there.
+    'coldCast-ice11': [{ raw: 'iceCast11', cut: { from: 0.8, seconds: 0.8 }, fade: 0.45 }],
+    'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
+    // Its first boom, without the tail.
+    'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
+    // Bark that closes, and stone that grows around it.
+    'bark-fence': [
+        { raw: 'barkEarth5' },
+        { raw: 'barkStone9', cut: { from: 0.95, seconds: 1.1 }, fade: 0.5, at: 0.15, loudness: -4 },
+    ],
     // A storm strikes the ground.
     'thunder-lightningArea3': [
         { raw: 'lightningArea3', cut: { from: 0, seconds: 1.5 }, fade: 0.9, loudness: -2.5 },

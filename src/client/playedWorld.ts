@@ -9,6 +9,8 @@ import { createAimEase, createLockOn, createLockOnMark } from './lockOn.ts';
 import { createPressAim } from './pressAim.ts';
 import type { Session } from './session.ts';
 import { createOwnBars } from './shownBars.ts';
+import type { HitMoments } from './view/hitMoments.ts';
+import { createHitMoments } from './view/hitMoments.ts';
 import { createViewBuilder } from './view/viewBuilder.ts';
 import type { WalkToGoal } from './walkToGoal.ts';
 import {
@@ -30,6 +32,7 @@ export type Goal =
 export interface PlayedWorld {
     readonly session: Session;
     readonly viewBuilder: ReturnType<typeof createViewBuilder>;
+    readonly hitMoments: HitMoments;
 
     /** Whether this connection knows which character or class we want, as far as we have said. */
     hasAsked: boolean;
@@ -96,6 +99,7 @@ export function createPlayedWorld(content: Content, session: Session): PlayedWor
             (from, to) => session.ground.findStop(from, to),
             (from, to, radius) => findRollEnd(session.ground, from, to, radius),
         ),
+        hitMoments: createHitMoments(content),
         hasAsked: false,
         isGoingBack: false,
         wasPlaying: false,

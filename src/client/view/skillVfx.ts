@@ -92,6 +92,24 @@ function findPairLook(
     return shapes[one]?.[other] ?? shapes[other]?.[one];
 }
 
+/**
+ * The types that a player's skill is made of, as the terminal's `element` has it: the largest first, and a second one only
+ * if both show. None if it takes no type.
+ */
+export function listShownTypes(
+    content: Content,
+    skill: string,
+    user: User,
+    turn?: WeaponTurn,
+): readonly DamageType[] {
+    if (isEnemy(content, user.kind)) return [];
+    const own = content.skills[skill]?.damageType;
+    const mix = own ? { [own]: 1 } : findTakenMix(content, skill, user.kind, user, turn);
+    if (!mix) return [];
+    const shown = shownElement.applyToMix(mix);
+    return getMainPair(shown) ?? [getMainType(shown)];
+}
+
 /** Something in other colours than those of what it is made of, which only shows in what it leaves behind. */
 export const colorOver = (dress: Dressed | undefined, theme: Theme): Dressed => ({
     theme,

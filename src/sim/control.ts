@@ -23,7 +23,10 @@ import {
     turnActor,
 } from './movement.ts';
 import type { Action, OnExecute } from './skills.ts';
-import { getCarriesNow, goesSideways, interrupt, updateAction } from './skills.ts';
+import { getCarriesNow, goesSideways, interrupt, listHandAttacks, updateAction } from './skills.ts';
+import { getAreaNow } from './stats.ts';
+import { takeStrikeStep } from './strikeSteps.ts';
+import { getTurn } from './weaponTurns.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
 /**
@@ -117,6 +120,18 @@ function getDashPart(
     return { from: Math.max(0, (begins + ends) / 2), share: Math.max(0, ends - begins) / long };
 }
 
+/** How many times as long as usual the lane of a step is right now, by the attack of whichever hand takes it. */
+function getLonger(content: Content, actor: Actor, carries: DashDef): number {
+    const { action } = actor;
+    if (!action) return 1;
+    const attack = listHandAttacks(content, actor, action.skill, getTurn(actor, action)).find(
+        ({ skill }) => getSkillDef(content, skill).carries === carries,
+    );
+    if (!attack) return 1;
+    const { area } = getSkillDef(content, attack.skill);
+    return getAreaNow(content, actor, attack.skill, attack.turn).range / area.range;
+}
+
 /** Less than this in a turn isn't moving, in world units. */
 const MOVED = 1e-4;
 
@@ -207,7 +222,8 @@ function act(
         const pace = getSkillSpeed(content, actor, actor.action.skill);
         const { from, share } = getDashPart(carries, skill, actor.action, pace);
         const { slowed = 1 } = actor.action;
-        const speed = slowed * pace * share * carries.speed(from, skill.values ?? {});
+        const longer = carries.step ? getLonger(content, actor, carries) : 1;
+        const speed = slowed * longer * pace * share * carries.speed(from, skill.values ?? {});
         const { steering } = carries;
         let heading = actor.facing;
         if (steering !== 'none' && steering.by === 'moving') {
@@ -225,5 +241,6 @@ function act(
         if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
         const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
         moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });
+        if (isPlayer(content, actor)) takeStrikeStep(content, actor, input, ground);
     }
 }

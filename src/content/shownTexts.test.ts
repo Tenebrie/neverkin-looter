@@ -24,6 +24,6 @@ it('leaves out skills that no class has, and has what implicits say', () => {
 it('says what each pellet of a shotgun deals', () => {
     const texts = Object.fromEntries(listShownTexts(content, { everyWeapon: true }));
     expect(texts['skills.ribbonLashShotgun']).toMatch(
-        /^Shoot a cone of pellets, each for \d+% of \d+ damage\./,
+        /^Shoot a bunch of pellets, each for \d+% of \d+ damage\./,
     );
 });

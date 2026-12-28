@@ -225,6 +225,19 @@ describe('what leads up to something', () => {
     });
 });
 
+it('go silent with the last thing that they are about', () => {
+    const warn = (about: string, time: number) =>
+        voices.play([{ ...call('warning', 'danger'), about }], time);
+    warn('one', 0);
+    warn('two', 0.01);
+    expect(playingOf('warning')).toHaveLength(1);
+    voices.hush('one');
+    voices.hush('someone else');
+    expect(playingOf('warning')).toHaveLength(1);
+    voices.hush('two');
+    expect(playingOf('warning')).toHaveLength(0);
+});
+
 describe('limits', () => {
     it('let the oldest of a cue give way', () => {
         for (const time of [0, 0.1, 0.2]) voices.play([call('hit')], time);

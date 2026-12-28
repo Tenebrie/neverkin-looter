@@ -1,3 +1,4 @@
+import { createCameraLag } from './cameraLag.ts';
 import * as THREE from 'three/webgpu';
 import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
@@ -37,6 +38,11 @@ const cameraDistance = tunable('camera.distance', 23.854, {
     least: 5,
     most: 80,
     help: 'How far the camera is from our character',
+});
+const cameraLag = tunable('camera.lag', 0.11, {
+    least: 0,
+    most: 0.6,
+    help: 'How long the camera takes to catch up with a dash, in seconds, roughly. At 0 it never falls behind',
 });
 const cameraAngle = tunable('camera.angle', 56.976, {
     least: 5,
@@ -212,6 +218,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
     let isFirstFrame = true;
+    const follow = createCameraLag();
 
     let lastTime = 0;
     let clock = 0;
@@ -247,7 +254,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     ? wantedCloseness
                     : closeness + left * (1 - ZOOM_LEFT ** step);
             lastTime = time;
-            placeCamera(focus, askedCamera);
+            const followed = follow(focus, step, cameraLag.value);
+            placeCamera(followed, askedCamera);
             profiler.time('places', () => {
                 places.show(
                     { rift, isInRift, entities, focus, drops: dropViews, toppled, actors, dimmed },
@@ -432,12 +440,20 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.updateMatrixWorld();
             passTimer.time(() => post.render(waves, shake, air));
             frames.take();
-            placeCamera(focus, askedCamera);
+            placeCamera(followed, askedCamera);
         },
 
         capture: () => frames.capture(),
 
         getFeetDown: (entityId) => models.get(entityId)?.getFeetDown?.(),
+        getSweep(entityId, isLeft, facing) {
+            const way = hands.findSweep(entityId, isLeft);
+            if (way === undefined) return undefined;
+            const tip = hands.findWeaponEnd(entityId, facing, isLeft ? 'offHand' : undefined)?.tip;
+            const body = models.get(entityId)?.body.position;
+            const points = tip && body && Math.atan2(tip.z - body.z, tip.x - body.x);
+            return { way, points };
+        },
 
         // The corners of the box around its body, where the body last stood. Those behind the camera would
         // come out mirrored, so they don't count, and without any others it is nowhere on the screen.

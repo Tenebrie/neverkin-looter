@@ -11,7 +11,7 @@ const WAITS = 40;
 const FORGETS = 7;
 
 /** The part of its way that a knock of the server has come: it moves in its tick already, and in the picture on the way there. */
-const getRealPart = (sinceTick: number): number =>
+export const getRealKnockPart = (sinceTick: number): number =>
     sinceTick >= 0
         ? getKnockPart(sinceTick + 1)
         : getKnockPart(1) * Math.max(0, 1 + sinceTick / SNAPSHOT_TICKS);
@@ -51,7 +51,7 @@ export function createKnockLeads(findStop: Ground['findStop']) {
     const getEnd = ({ shown, real }: Pair, time: number): 'going' | 'over' => {
         const isThrough =
             (!shown || getKnockPart(time - shown.at) >= 1) &&
-            (!real || getRealPart(time - real.at) >= 1);
+            (!real || getRealKnockPart(time - real.at) >= 1);
         const since = Math.max(shown?.at ?? 0, real?.at ?? 0);
         return isThrough && ((shown && real) || time - since > WAITS) ? 'over' : 'going';
     };
@@ -74,7 +74,7 @@ export function createKnockLeads(findStop: Ground['findStop']) {
                 const ahead = { x: 0, y: 0 };
                 for (const [way, getPart, sign] of [
                     [pair.shown, getKnockPart, 1],
-                    [pair.real, getRealPart, -1],
+                    [pair.real, getRealKnockPart, -1],
                 ] as const) {
                     if (!way) continue;
                     const part = getPart(time - way.at) * sign;

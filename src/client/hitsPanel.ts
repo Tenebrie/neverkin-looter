@@ -1,6 +1,7 @@
 import type { AttackKind, Content } from '../sim/content.ts';
 import { KNOCK } from '../sim/knocks.ts';
 import { SET_BACK } from '../sim/setBacks.ts';
+import { STRIKE_STEP } from '../sim/strikeSteps.ts';
 import type { Handling } from '../sim/world.ts';
 import type { FeelName } from './hitFeel.ts';
 import { FEEL_NAMES, FEEL_PARTS, getFeelKey, hitFeel } from './hitFeel.ts';
@@ -19,6 +20,7 @@ const LABELS: Record<FeelName, string> = {
     flash: 'Flash',
     size: 'Impact size',
     drag: 'Blade drags',
+    follows: 'Follows the blade',
     thrown: 'Thrown by death',
     fades: 'Gone after',
 };
@@ -126,6 +128,22 @@ export function createHitsPanel(
                 readKept: () => getHandling()?.attackPace?.[kind],
             }),
         ),
+        ...KINDS.map((kind) =>
+            createWorldSetting({
+                ...{ column: kind, label: 'Steps in', least: 0, most: 2, before: 0 },
+                help: 'How far you step into each blow of a melee weapon, in metres',
+                line: `game step${kind === 'light' ? 'Light' : 'Heavy'}`,
+                usual: STRIKE_STEP[kind],
+                readKept: () => getHandling()?.step?.[kind],
+            }),
+        ),
+        createWorldSetting({
+            ...{ column: 'both', label: 'Steps where you walk', least: 0, most: 1 },
+            help: 'At 0 you always step towards the cursor, and at 1 wherever you walk. Standing still, it is towards the cursor',
+            line: 'game stepWalking',
+            usual: STRIKE_STEP.walking,
+            readKept: () => getHandling()?.step?.walking,
+        }),
         ...KINDS.map((kind) =>
             createWorldSetting({
                 ...{ column: kind, label: 'Sets back', least: 0, most: 0.5, before: 0 },

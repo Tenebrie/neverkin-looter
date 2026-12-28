@@ -1,3 +1,4 @@
+import { hitFeel } from '../../../hitFeel.ts';
 import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
@@ -41,7 +42,7 @@ export const createAirburst =
             drag: 2.5,
         });
         stage.flash(effect, 150 * share, 0.35, 12);
-        stage.shake(effect, 0.35 * share);
+        stage.shake(effect, hitFeel.heavy.shake.value * share);
         stage.wave(effect, radius * 1.5);
         const ground = touchGround(stage, looks, effect);
         const weight = getAreaWeight(radius) * scale;

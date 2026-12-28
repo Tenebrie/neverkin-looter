@@ -384,6 +384,7 @@ describe('hits and shots', () => {
         poke: skill({ cast: 'thrust' }),
         bash: skill({ cast: 'slash', castEdge: 0.7, impact: 'blow' }),
         volley: skill({ cast: 'thorn', castLands: true }),
+        pierce: { ...skill({ cast: 'thrust' }), area: { range: 3, width: 1, widens: 1 } },
     };
     const createFight = () => {
         const world = createWorld();
@@ -443,6 +444,17 @@ describe('hits and shots', () => {
         };
         expect(countAfter()).toBe(0);
         expect(countAfter('strike')).toBe(1);
+    });
+
+    it('are as wide and as long as the lane that was hit, and go to whoever is in it', () => {
+        const { hero, builder, look } = createFight();
+        const { id: actor, kind, position } = hero;
+        const used = { actor, kind, skill: 'pierce', position, reach: 2, wide: 1.5 } as const;
+        builder.record([{ type: 'skill', ...used, facing: 0 }], 0);
+        const [ahead] = look(1);
+        expect(ahead).toMatchObject({ style: 'thrust', radius: 6, width: 1.5, aim: { away: 2 } });
+        builder.record([{ type: 'skill', ...used, facing: Math.PI / 2 }], 1);
+        expect(look(2).at(-1)).not.toHaveProperty('aim');
     });
 
     it('show where a slash is at its strongest', () => {

@@ -28,7 +28,7 @@ export function createPass(gl: WebGL2RenderingContext, fragment: string): Pass {
                 `${gl.getProgramInfoLog(program)}`,
         );
     for (const shader of shaders) gl.deleteShader(shader);
-    const setters = new Map<string, (values: number[]) => void>();
+    const setters: { name: string; set: (values: number[]) => void; values: number[] }[] = [];
     const count = Number(gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) ?? 0);
     for (let index = 0; index < count; index++) {
         const info = gl.getActiveUniform(program, index);
@@ -43,13 +43,20 @@ export function createPass(gl: WebGL2RenderingContext, fragment: string): Pass {
             [gl.SAMPLER_2D]: (values: number[]) => gl.uniform1iv(at, values),
         }[info.type];
         // Arrays are called after their first element.
-        if (set) setters.set(info.name.replace('[0]', ''), set);
+        if (set) setters.push({ name: info.name.replace('[0]', ''), set, values: [] });
     }
     return (uniforms) => {
         gl.useProgram(program);
-        for (const [name, set] of setters) {
-            const value = uniforms[name];
-            if (value !== undefined) set(typeof value === 'number' ? [value] : [...value]);
+        // The same arrays every time, and by index, as this runs hundreds of times a frame.
+        for (let index = 0; index < setters.length; index++) {
+            const setter = setters[index];
+            const value = setter && uniforms[setter.name];
+            if (!setter || value === undefined) continue;
+            const { set, values } = setter;
+            values.length = typeof value === 'number' ? 1 : value.length;
+            for (let at = 0; at < values.length; at++)
+                values[at] = typeof value === 'number' ? value : (value[at] ?? 0);
+            set(values);
         }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     };

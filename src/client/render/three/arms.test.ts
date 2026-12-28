@@ -25,6 +25,13 @@ describe.each([1, -1])('an arm on side %s', (side) => {
         expect(aim(0.1, 1, 0.1).z * side).toBeGreaterThan(0.6);
     });
 
+    it('has its elbow out to the side with the hand behind the back, but not with it behind the head', () => {
+        const tucked = aim(-0.45, -0.75, -0.3);
+        expect(tucked.z * side).toBeGreaterThan(0.9);
+        expect(tucked.x).toBeGreaterThan(0);
+        expect(aim(-0.45, 0.75, -0.3).angleTo(tucked)).toBeGreaterThan(0.3);
+    });
+
     it('ends in the hand, in one piece', () => {
         const move = createArmMover({ length: LENGTH, least: 0.2, most: 0.99 });
         const hand = new THREE.Vector3(0.3, 0.3, side * 0.1);

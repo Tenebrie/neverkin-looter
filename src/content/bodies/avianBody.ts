@@ -12,7 +12,7 @@ export const avianBody = defineBody({
     braking: 80,
     maxHealth: 100,
     dodge: 'dodgeRoll',
-    height: 2.1,
+    height: 2.3,
     // By class. The men and those in between are still to be made.
     models: {
         dancer: { female: 'birdDancer' },

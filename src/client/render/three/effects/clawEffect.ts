@@ -14,6 +14,9 @@ const CUTS = [
     { out: 0.84, much: 1 },
 ] as const;
 
+/** Claws are there all at once, see `createBlades`. */
+const NO_WEAPON = [0, 0, 0, 0] as const;
+
 /** Three cuts next to each other, thin and white where the claws are, in their own colour behind, and then gone. */
 export function createClaw(stage: Stage): Effect {
     const blades = stage.layer(createClawCuts(stage));
@@ -45,6 +48,7 @@ export function createClaw(stage: Stage): Effect {
                 [position.x, 1.3, position.y, facing],
                 [radius, arc, 1, 1],
                 [progress, seed, 1, turn],
+                NO_WEAPON,
                 hot,
                 main,
             );

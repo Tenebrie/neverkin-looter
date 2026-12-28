@@ -2,14 +2,18 @@ import { isHeavy } from '../../sim/actorStats.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { AttackKind, Content } from '../../sim/content.ts';
 import { getActorDef, isPlayer } from '../../sim/content.ts';
-import type { Vec2 } from '../../sim/world.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { FeelName } from '../hitFeel.ts';
 import { hitFeel } from '../hitFeel.ts';
 import type { RecoilView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
 
 /** How much of it is left for someone heavy. */
-const HEAVY_SHARE = { giveWay: 0.35, flinch: 0.5 };
+export const HEAVY_SHARE = { giveWay: 0.35, flinch: 0.5 };
+/** Whether someone is too heavy to be knocked about like others. */
+export const isSteadfast = (content: Content, actor: Actor): boolean =>
+    isHeavy(content, actor) || getActorDef(content, actor).stamina !== undefined;
+
 /** Many hits at once push no further than this many alone. */
 const MOST = 1.6;
 /** A push has all but gone after this many times the time that it takes to get furthest. */
@@ -66,7 +70,7 @@ export function createRecoils(content: Content) {
             const actor = actors.get(target);
             if (!actor || isPlayer(content, actor)) return;
             const feel = hitFeel[kind];
-            const isHard = isHeavy(content, actor) || getActorDef(content, actor).stamina;
+            const isHard = isSteadfast(content, actor);
             const before = all.get(target);
             const pushBy = (part: 'giveWay' | 'flinch', takes: FeelName, was?: Push) =>
                 push(was, toward, {

@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import { abs, cos, floor, fract, max, mix, mx_noise_float, sin, vec2, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, easeOut } from '../stage.ts';
@@ -37,7 +39,13 @@ export function createNatureLook(stage: Stage): Look {
             delay,
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 6, torn: 0.5, sways: 0.2, much: 0.65, hot: 0.4 }),
+        trace: layNatureTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         body: createLightBody(stage, { bright: 1.1, wide: 0.8, sharp: 1 }),
         bright: 0.6,
@@ -76,11 +84,12 @@ export function createNatureLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius * 1.02, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -265,9 +274,9 @@ const createBrambleBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.4,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
-            const at = vec2(u.mul(6.5), depth.mul(1.3));
+            const at = vec2(along, depth.mul(1.3));
             const age = behind.max(0).mul(0.8).add(progress.mul(0.9));
             const stem = paintStem(
                 at.x,
@@ -304,6 +313,53 @@ const createBrambleBlades = (scene: THREE.Scene) =>
             return {
                 color: mix(green, stem.color, stem.cover).add(hot.mul(line.mul(1.2))),
                 opacity: max(cover, line).mul(ramp(0, 0.02, behind)),
+            };
+        },
+    });
+
+/** Moss and small leaves that come up where it passed, and wither. */
+const layNatureTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.5, strays: 0.3 },
+        paint({ ground, seed, noise, swept, part, since, aged, hot, main }) {
+            const grown = ramp(0, 0.28, since.sub(noise.x.add(0.4).mul(0.12)));
+            const thick = swept.x
+                .mul(0.6)
+                .add(noise.y.mul(0.7))
+                .add(noise.z.mul(0.5))
+                .add(part.mul(0.3));
+            const moss = ramp(-0.05, 0.5, thick.sub(aged.mul(0.4))).mul(grown);
+            /** Leaves of one size, none of them where one would expect the next. */
+            const strew = (often: number, offset: number) => {
+                const cells = ground
+                    .mul(often)
+                    .add(seed)
+                    .add(offset)
+                    .add(vec2(noise.x, noise.y).mul(0.9));
+                const row = floor(cells.y);
+                const inRow = vec2(cells.x.add(pick(row.add(offset)).mul(9)), cells.y);
+                const own = pick(floor(inRow.x).add(row.mul(17)).add(offset));
+                const other = pick(own.mul(91).add(3));
+                const at = fract(inRow).sub(0.5).sub(vec2(own, other).sub(0.5).mul(0.4));
+                const [c, s] = [cos(own.mul(40)), sin(own.mul(40))];
+                const [x, y] = [at.x.mul(c).add(at.y.mul(s)), at.y.mul(c).sub(at.x.mul(s))];
+                const wide = max(x.add(0.3).mul(x.negate().add(0.3)), 0)
+                    .mul(1.5)
+                    .mul(grown);
+                const isThere = ramp(0.6, 0.62, other).mul(ramp(-0.15, 0.1, thick));
+                const cover = ramp(0.03, -0.02, abs(y).sub(wide))
+                    .mul(isThere)
+                    .mul(ramp(0.95, 0.75, aged.add(own.mul(0.25))));
+                return { cover, lit: ramp(-0.08, 0.08, y).mul(0.4).add(own.mul(0.3)).add(0.25) };
+            };
+            const [large, small] = [strew(4.2, 0), strew(6.8, 31)];
+            const leaves = max(large.cover, small.cover);
+            const lit = mix(small.lit, large.lit, large.cover);
+            return {
+                light: main
+                    .mul(moss.mul(0.1))
+                    .add(mix(main, hot, 0.12).mul(leaves.mul(lit).mul(0.6))),
+                floor: max(moss.mul(0.35), leaves.mul(0.7)).oneMinus(),
             };
         },
     });

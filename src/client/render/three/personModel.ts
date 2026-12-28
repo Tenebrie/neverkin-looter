@@ -11,6 +11,7 @@ import type { Garment, Growth, HatSeat, HeldHead, PersonLook, PersonPart } from 
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { mirrorShape, ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
+import { findRest } from './freeHand.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
 import { createArmMover } from './arms.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg, turnKnee } from './legs.ts';
@@ -63,6 +64,8 @@ const HAT: HatSeat = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6, isDeep: fal
  * much of it is in the waist. The rest is in the middle of the back.
  */
 const LEANING = { running: 0.4, seated: 0.5, withMove: 0.5, waist: 0.62 };
+/** How far above the hips a hand rests behind the back, and up to which `pace` it does, as both arms swing in a run. */
+const BEHIND_BACK = { up: 0.2, pace: 0.55 };
 /** How far a head that stays level goes along with the ups and downs of the body, per second, and how far it stays behind. */
 const STEADY = { rate: 5, most: 0.018 };
 
@@ -200,6 +203,8 @@ export function createPerson(
     const alongLegs = Array.from({ length: 14 }, () => new THREE.Vector3());
 
     let wearing: readonly Garment[] = [];
+    /** Where a hand lies behind the back, over what they wear, in the space of the chest. */
+    let handRest = new THREE.Vector3();
     const wear = (garments: readonly Garment[]) => {
         wearing = garments;
         const { parts, shine, cloth } = dressPerson(look, garments, draped.flat());
@@ -217,6 +222,11 @@ export function createPerson(
         }
         for (const cloth of cloths) cloth.remove();
         cloths = cloth.map((spec) => createCloth(spec, material));
+        handRest = findRest(
+            posture?.handBehind ?? BEHIND_BACK.up,
+            [parts.chest, parts.hips],
+            cloth,
+        );
         for (const { mesh } of cloths) pelvis.add(mesh);
         if (!anatomy) return;
         worn = [
@@ -286,11 +296,20 @@ export function createPerson(
     }));
     for (const { upper, lower } of arms) upper.name = lower.name = 'arm';
     const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
+    const toHands = new THREE.Matrix4();
 
     /** How far they lean back from running and speeding up, which weapons make up for. */
     let swayed = 0;
     const weapons = createWeaponHands(handSpace, {
         getTip: () => swayed,
+        findBack(out) {
+            out.copy(handRest);
+            if (handSpace !== chest) {
+                handSpace.updateMatrix();
+                out.applyMatrix4(toHands.copy(handSpace.matrix).invert());
+            }
+            return !seat && pace < BEHIND_BACK.pace;
+        },
         isLeftBusy,
         ...(own && { own }),
         createSpear: () => {
@@ -720,6 +739,7 @@ export function createPerson(
         );
         if (posture) leanInto(posture.lean, bent, step);
         weapons.stick(step);
+        weapons.rest();
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
             arm.hand.y += air * 0.004;
@@ -787,9 +807,13 @@ export function createPerson(
     /** Moves what lies over clothes, once those are where they are in this frame. */
     const settle = () => {
         let index = 0;
+        // By index, as `for ... of` makes an object for each step in Firefox, and these are all points of the clothes.
         for (const points of draped)
-            for (const point of points)
-                drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
+            for (let which = 0; which < points.length; which++) {
+                const point = points[which];
+                if (point)
+                    drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
+            }
         moveGrowth?.(growth);
     };
     const moveGrowth = anatomy?.grow({ chest, pelvis, head, crest }, material);

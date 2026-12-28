@@ -3,19 +3,14 @@ import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { getMaxHealth } from './actorStats.ts';
 import { createSelfContext } from './buffs.ts';
-import type { Content, SkillArea, SkillDef } from './content.ts';
+import type { SkillArea } from './area.ts';
+import type { Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
+import type { EventOf } from './events.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
 import { getSkillChoice, isOpenSlot } from './skillChoice.ts';
-import {
-    getReachNow,
-    getStats,
-    getWeapons,
-    getWeaponsFor,
-    usesBoth,
-    usesWeapons,
-} from './stats.ts';
+import { getAreaNow, getStats, getWeapons, getWeaponsFor, usesBoth, usesWeapons } from './stats.ts';
 import { getListedOf, getPressedAs, getVariations } from './skillVariations.ts';
 import type { ItemDef } from './items.ts';
 import type { WeaponDef } from './weapons.ts';
@@ -216,10 +211,20 @@ export function returnCooldown(content: Content, actor: Actor, skill: SkillName)
     setCooldown(content, actor, skill, Math.max(0, left));
 }
 
-/** The area of a skill as far as it reaches right now, see `getReachNow`. */
-export function getArea(content: Content, actor: Actor, skill: SkillName): SkillArea {
+/** The area of a skill as large as it is right now, with the weapon whose turn it is. */
+export const getArea = (content: Content, actor: Actor, skill: SkillName): SkillArea =>
+    getAreaNow(content, actor, skill, getTurn(actor));
+
+/** The area that a skill had as it was used. */
+export function getUsedArea(
+    content: Content,
+    { skill, reach = 1, wide }: Pick<EventOf<'skill'>, 'skill' | 'reach' | 'wide'>,
+): SkillArea {
     const { area } = getSkillDef(content, skill);
-    return { ...area, range: area.range * getReachNow(content, actor, skill, getTurn(actor)) };
+    const range = area.range * reach;
+    return area.width === undefined
+        ? { ...area, range, arc: wide ?? area.arc }
+        : { ...area, range, width: wide ?? area.width };
 }
 
 /** The level at which the skill in a slot opens, whichever variation is in it. */

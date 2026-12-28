@@ -56,6 +56,8 @@ export interface TurningShape extends AttackShape {
 }
 
 const FULL_CIRCLE = 360;
+/** How much wider a thrust gets for each part that it gets longer. */
+const THRUST_WIDENS = 2 / 3;
 /** Of single shots that go in every direction. So close together that nobody within 3.5 m is between two. */
 const SHOTS_AROUND = 15;
 /** How many times as many pellets as straight ahead, for about as many to hit someone a few steps away. */
@@ -88,9 +90,9 @@ const getMiddle = (targets: readonly Actor[]): Vec2 => ({
     y: targets.reduce((sum, { position }) => sum + position.y, 0) / targets.length,
 });
 
-/** Everyone within an arc, this far and this many degrees wide. */
-const sweep = (range: number, degrees: number): AttackShape => ({
-    area: { range, arc: toRadians(degrees) },
+/** Everyone whom an area touches at once. */
+const hitAll = (area: AttackShape['area']): AttackShape => ({
+    area,
     async strike(ctx, damage, { onStruck, onLand }) {
         onLand?.(getEndAhead(ctx));
         const hits = await Promise.all(
@@ -104,10 +106,20 @@ const sweep = (range: number, degrees: number): AttackShape => ({
     },
 });
 
-/** Everyone in front, or around whoever turns with it. */
+/** All around, as far as that. */
+const turn = (range: number): AttackShape =>
+    hitAll({ range, arc: toRadians(FULL_CIRCLE), widens: 1 });
+
+/** Everyone in front, this far and this many degrees wide, or around whoever turns with it. */
 export const swing = (range: number, degrees: number): TurningShape => ({
-    ...sweep(range, degrees),
-    allAround: sweep(range, FULL_CIRCLE),
+    ...hitAll({ range, arc: toRadians(degrees), widens: 1 }),
+    allAround: turn(range),
+});
+
+/** Everyone straight ahead, in a lane this long and wide in metres. With more ground, it gets longer rather than wider. */
+export const thrust = (range: number, width: number): TurningShape => ({
+    ...hitAll({ range, width, widens: THRUST_WIDENS }),
+    allAround: turn(range),
 });
 
 async function burst(

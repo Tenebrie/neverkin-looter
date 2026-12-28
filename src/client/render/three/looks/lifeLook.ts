@@ -3,6 +3,8 @@ import { abs, cos, exp, float, floor, fract, max, min, mix, sin, uv, vec2, vec3 
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, easeOut } from '../stage.ts';
@@ -32,7 +34,13 @@ export function createLifeLook(stage: Stage): Look {
             ...{ drag: 2.6, gravity: -0.7, swirl: 0.25 },
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 5, torn: 0.2, sways: 0.18, much: 0.5, hot: 0.6 }),
+        trace: layLifeTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         /** One large drop, which trembles. */
         body({ theme, seed }) {
@@ -74,11 +82,12 @@ export function createLifeLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -318,10 +327,10 @@ const createDewyBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.42,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along: metres, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             const age = behind.max(0).mul(0.7).add(progress.mul(0.9));
-            const cells = u.mul(19);
+            const cells = metres.mul(2.92);
             const own = pick(floor(cells).add(floor(seed.mul(17))));
             const along = fract(cells).sub(0.5);
             const film = ramp(1.05, 0.35, age).mul(0.2);
@@ -345,7 +354,7 @@ const createDewyBlades = (scene: THREE.Scene) =>
                 at.div(radius.max(0.001)).sub(vec2(-0.3, 0.35)).length(),
             );
             const edge = ramp(0.93, 0.975, v).mul(ramp(1, 0.99, v));
-            const wave = cos(u.mul(26).add(depth.mul(20)).add(seed))
+            const wave = cos(metres.mul(4).add(depth.mul(20)).add(seed))
                 .mul(0.5)
                 .add(0.5);
             const left = ramp(1, 0.62, progress.add(own.mul(0.14)));
@@ -358,6 +367,53 @@ const createDewyBlades = (scene: THREE.Scene) =>
                     .add(edge.mul(0.4))
                     .mul(left)
                     .mul(ramp(0, 0.02, behind)),
+            };
+        },
+    });
+
+/** A wet film that draws together into drops, and dries. */
+const layLifeTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.2, strays: 0.25 },
+        paint({ ground, seed, noise, swept, part, aged, fresh, hot, main }) {
+            // Thick enough to see only here and there, and drying from its edges.
+            const film = swept.x
+                .mul(0.8)
+                .add(noise.y.mul(0.5))
+                .add(part.mul(0.4))
+                .add(0.1)
+                .sub(aged.mul(0.7));
+            const wet = ramp(-0.2, 0.35, film);
+            /** Drops of all sizes, each with a light on one side, which get smaller as they dry. */
+            const drip = (often: number, offset: number) => {
+                const cells = ground
+                    .mul(often)
+                    .add(seed)
+                    .add(offset)
+                    .add(vec2(noise.y, noise.x).mul(0.8));
+                const own = pick(floor(cells.x).add(floor(cells.y).mul(17)).add(offset));
+                const other = pick(own.mul(91).add(3));
+                const at = fract(cells).sub(0.5).sub(vec2(own, other).sub(0.5).mul(0.5));
+                const size = other.mul(other).mul(0.24).sub(aged.mul(0.05)).max(0.001);
+                const away = at.length().div(size);
+                const cover = ramp(1.05, 0.85, away)
+                    .mul(ramp(0.02, 0.05, size))
+                    .mul(ramp(-0.3, 0, film));
+                const glint = ramp(0.4, 0.15, at.div(size).sub(vec2(-0.3, -0.35)).length());
+                return {
+                    cover,
+                    light: ramp(0.55, 1, away).mul(0.35).add(0.12),
+                    glint: glint.mul(cover),
+                };
+            };
+            const [large, small] = [drip(3.4, 0), drip(7, 31)];
+            const cover = max(large.cover, small.cover);
+            const light = mix(small.light, large.light, large.cover).mul(cover);
+            return {
+                light: main
+                    .mul(wet.mul(fresh.mul(0.2).add(0.05)).add(light))
+                    .add(hot.mul(max(large.glint, small.glint).mul(0.7))),
+                floor: wet.mul(0.2).add(cover.mul(0.25)).oneMinus(),
             };
         },
     });

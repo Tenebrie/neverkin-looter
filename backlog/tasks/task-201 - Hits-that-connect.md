@@ -4,7 +4,7 @@ title: Hits that connect
 status: In Progress
 assignee: []
 created_date: '2026-12-28T20:18:00Z'
-updated_date: '2026-12-28T20:18:00Z'
+updated_date: '2026-12-28T21:44:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -27,4 +27,15 @@ First, effects go where the weapon meets the body. Then sliders for everything e
 
 Then stagger, the user's idea: a hit sets back the attack that a monster is winding up, by a time that goes by the share of its health that it took, with its
 pose and its warning going back as well. All hits together set an attack back by no more than its own wind-up, heavy monsters resist, and bosses don't care.
+
+**Hits follow the blade** (the user, 2026-12-28): "the slash effect goes side to side, while the enemies are all hit at the same instance". Only the picture does it: the rules
+still hit everyone at once, and each enemy shows its hit when the blade gets there, by the timing of `sweeps.ts`. Sparks, number, sound, health bar,
+giving way and death wait together, about 0.15 s at most. After the stagger, as both are in the same files.
+
+**Hits really push** (the user, 2026-12-28): attacks feel more satisfying when bodies give way by about 0.5 m, "but it looks weird that it doesn't actually push them. I think even a small
+push would help." So attacks of weapons push for everyone in the world. First guess: 0.3 m for a light attack and 0.7 for a heavy one, a third of that for heavy enemies and rares, nothing
+for bosses, not through walls, and many hits at once no further than about one and a half. It is over in a moment, and nobody loses control by it. What the picture alone does
+becomes smaller, so that both together look like one push. `npm run danger` says what it does to difficulty. With sliders, right after the stagger.
+
+In `dev` since 2026-12-28: hits on the body, the sliders, bodies that are thrown by the hit that kills them, and a cursor that shows opponents and hits.
 <!-- SECTION:DESCRIPTION:END -->

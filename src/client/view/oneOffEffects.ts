@@ -277,7 +277,7 @@ export function createOneOffEffects(
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
-                const { edge, look, isLeft, madeOf, isHeavy, ribbons, aim, struck } = effect;
+                const { edge, look, isLeft, madeOf, isHeavy, ribbons, aim, struck, width } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
                 const from = {
@@ -291,6 +291,7 @@ export function createOneOffEffects(
                     ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),
                     ...(isLeft && { isLeft }),
+                    ...(width !== undefined && { width }),
                     ...(aim && { aim }),
                     ...(struck !== undefined && { struck }),
                     ...(effect.follow && { follows: effect.follow.actor }),

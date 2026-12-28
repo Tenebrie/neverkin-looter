@@ -140,18 +140,22 @@ export function growWings(
         for (const own of wings) {
             const { wing, side, lie } = own;
             let least = 0;
-            for (const point of beside) {
+            for (let index = 0; index < beside.length; index++) {
+                const point = beside[index];
+                if (!point) continue;
                 spot.copy(point).applyMatrix4(toChest).sub(wing.position);
                 const down = -spot.y;
-                const far = Math.hypot(down, spot.z);
+                const far = Math.sqrt(down * down + spot.z * spot.z);
                 if (down < 0.12 || far > LONGEST[0] + 0.05) continue;
                 least = Math.max(least, Math.atan2(side * spot.z, down) - getInnerEdge(far) + 0.03);
             }
             const speed = least > own.room ? ROOM.out : ROOM.back;
             own.room += (Math.min(HELD.most, least) - own.room) * (1 - Math.exp(-step * speed));
-            for (const [index, point] of clothes.entries()) {
-                const at = near[index]?.copy(point).applyMatrix4(toChest);
-                if (at) at.z -= side * 0.17;
+            // By index, as `for ... of` makes an object for each step in Firefox, and clothes have hundreds of points.
+            for (let index = 0; index < clothes.length; index++) {
+                const point = clothes[index];
+                const at = near[index];
+                if (point && at) at.copy(point).applyMatrix4(toChest).z -= side * 0.17;
             }
             const [lying = WING.slant] = lie(wanted, near, step);
             const elbow = elbows[side < 0 ? 0 : 1];

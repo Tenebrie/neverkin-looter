@@ -221,10 +221,10 @@ export function createStage(
 
         /**
          * Returns what tells where the weapon of whoever an effect follows ends, whenever it is asked. It stays with the
-         * hand that was ahead at first, whatever the other one does meanwhile.
+         * hand that was ahead at first, whatever the other one does meanwhile, unless it is told which hand.
          */
-        watchWeaponEnd() {
-            let hand: WeaponEnd['hand'] | undefined;
+        watchWeaponEnd(inHand?: WeaponEnd['hand']) {
+            let hand = inHand;
             return ({ follows, facing }: Pick<EffectView, 'follows' | 'facing'>) => {
                 if (follows === undefined) return undefined;
                 const end = hands.findWeaponEnd(follows, facing, hand);

@@ -9,6 +9,7 @@ import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
+import { TRACE } from '../sweptFloor.ts';
 
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
@@ -46,6 +47,24 @@ export const createThrust =
         const far = aim ? Math.min(aim.away, radius) : radius * 0.9;
         const reached = { x: position.x + x * far, y: position.y + z * far };
         const ground = touchGround(stage, looks, effect);
+        const end = stage.watchWeaponEnd()(effect)?.tip;
+        const { x: startsAt, y: startsAtY } = position;
+        const reach = end ? Math.hypot(end.x - startsAt, end.z - startsAtY) : radius * 0.5;
+        const swept = {
+            ...{
+                x: startsAt,
+                y: startsAtY,
+                facing,
+                radius,
+                way: 'ahead' as const,
+                // A punch goes as wide as a slice, and a thrust along a lane.
+                ...(effect.width === undefined ? { arc: effect.arc } : { width: effect.width }),
+            },
+            weapon: { reach: Math.min(radius * 0.8, reach), height: end?.y ?? HEIGHT, passed: 1 },
+            ...{ theme, seed, strength: 0.55 + 0.45 * share },
+        };
+        look.swept.air(swept);
+        look.swept.trace({ ...swept, strength: swept.strength * TRACE });
         if (weight >= WEIGHTS.charged)
             ground.leave('burst', {
                 ...{ x: reached.x, y: reached.y, angle: facing, seed },

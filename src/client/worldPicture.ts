@@ -11,6 +11,7 @@ import { findStares } from './eventNews.ts';
 import type { PlayedWorld } from './playedWorld.ts';
 import type { PointedNow, PointerTargets } from './pointerTargets.ts';
 import { profiler } from './profiler/profiler.ts';
+import type { createAimCursor } from './aimCursor.ts';
 import type { ActorView, DropView, Renderer } from './render/renderer.ts';
 import type { Frame } from './session.ts';
 import { shownPose } from './shownPose.ts';
@@ -39,6 +40,7 @@ export function createWorldPicture({
     dropLabels,
     hitboxes,
     collisionOverlay,
+    aimCursor,
 }: {
     content: Content;
     renderer: Renderer;
@@ -48,6 +50,7 @@ export function createWorldPicture({
     dropLabels: Pick<ReturnType<typeof createDropLabels>, 'pointedAt'>;
     hitboxes: Pick<ReturnType<typeof createHitboxOverlay>, 'show'>;
     collisionOverlay: Pick<ReturnType<typeof createCollisionOverlay>, 'show'>;
+    aimCursor: ReturnType<typeof createAimCursor>;
 }) {
     // Not of a connection: what was knocked over stays so after losing one, as it compares rifts by what is in them.
     const toppling = createToppling(content);
@@ -93,7 +96,8 @@ export function createWorldPicture({
         // Before drawing, so that the mark is under whoever was just locked on to.
         profiler.begin('pointer');
         const pointed = targets.update(player, { time, viewTime: view.time });
-        const { aimedAt, outline, mount, clickable, mark } = pointed;
+        const { aimedAt, outline, isOnOpponent, mount, clickable, mark } = pointed;
+        aimCursor.update({ isOnOpponent, events, self: player.id, time });
         hitboxes.show(() => targets.listAreas(player, plainEntities, clickable));
         collisionOverlay.show(
             { ground: session.ground, radius: getRadius(content, player), from: focus },

@@ -33,7 +33,14 @@ moves, sounds and looks, and the words with which a tooltip begins, such as "Swi
 It also says its **style**: `thrust`, `swing` or `shot`. That is all that a skill may know about it, so that it can have another name or icon with what is shot, and do something
 else on a hit, see `isShot`. What is shot flies on without its user.
 
-Where the attacks of the Warden and the Hexdealer differed, both have the Warden's, as those had been played for longer: a sword swings 3.6 far and 90 degrees wide, its cut and the slam
+**Reach is close to the models** (the user, 2026-12-28), so that nothing is hit far beyond the blade: a sword swings 3.1 far and 90 degrees wide, a maul 3.3 and 140, a rapier thrusts 3.5, and a spear 4.1. Tables
+below were measured before that.
+
+**Thrusts hit a lane** (the user, 2026-12-28), as wide at the weapon as at its end, since a cone looked odd: 1.2 wide for a rapier, 1.1 for its lunge, which is 5 long, and 1.6 for a spear. That is as much ground as their cones covered.
+
+**More Area of Effect covers exactly that much more ground,** also up close. A swing gets as much wider as longer, and the lane of a thrust a third as much, see `growArea`. Beyond a full circle, the rest goes into length.
+
+Where the attacks of the Warden and the Hexdealer differed, both have the Warden's, as those had been played for longer: the cut of a sword and the slam
 of a spear land 2.5 ahead with a radius of 2.8, and the burst of a handgun has one of 2.2.
 
 **A heavy attack winds up 1.69 times as long, recovers 1.43 times as long and deals 1.8 times as much,** as the third strike of Aerial Slam always has. So a combo is worth about the same with any

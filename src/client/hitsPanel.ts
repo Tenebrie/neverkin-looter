@@ -18,6 +18,8 @@ const LABELS: Record<FeelName, string> = {
     flash: 'Flash',
     size: 'Impact size',
     drag: 'Blade drags',
+    thrown: 'Thrown by death',
+    fades: 'Gone after',
 };
 
 /** Everything that can be tuned, by the line of the terminal that sets it. Missing are those as usual for the world. */

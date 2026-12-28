@@ -41,6 +41,14 @@
                     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ff4fa3' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
                         4 3,
                     default;
+                --cursor-opponent:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ff2a1a' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
+                        4 3,
+                    default;
+                --cursor-hit:
+                    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ffa58c' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
+                        4 3,
+                    default;
                 --cursor-hand:
                     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='6' stroke-linejoin='round'/%3E%3Cpath d='M4 3 L30 17 L18.5 20 L13 31 Z' fill='%23ffd23f' stroke='%23170d2b' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")
                         4 3,
@@ -69,6 +77,13 @@
             }
             canvas {
                 display: block;
+            }
+            /* On an opponent, and for a moment as one is hit, see `aimCursor.ts`. */
+            body[data-aim='opponent'] > canvas {
+                cursor: var(--cursor-opponent);
+            }
+            body[data-aim='hit'] > canvas {
+                cursor: var(--cursor-hit);
             }
             .hud {
                 position: fixed;

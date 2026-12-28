@@ -9,6 +9,8 @@ What is a surprise isn't in here.
 
 #### Features
 
+- **Melee attacks:** Their effects now fill all of the ground that they hit, from the weapon to the edge, and leave a trace of their type on it
+  - Try: A fire weapon, then a cold one, and then `give theFence`
 - **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings
@@ -26,19 +28,29 @@ What is a surprise isn't in here.
   - Try: Stand still for a while and watch her look around. Then put on a hat.
 - **Birds:** Necks now bend, and heads stay still while the body moves below them
 - **Birds:** No longer wear capes, hoods or high collars, which leaves room for wings. Wings now lift out of the way of elbows.
+- **Free hand:** With one sword, rapier or handgun, the other hand now rests behind the back, and comes out for large attacks
+  - Try: A Handgun in one hand and nothing in the other, on each body
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 - **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
-- **Setting back:** A hit that takes at least 5% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
+- **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists
+- **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
+  - Try: A heavy attack into a pack of rats
+- **Cursor:** Now turns red on enemies, and flashes when you hit one
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 
 #### Balance
 
+- **Area of Effect:** Melee attacks now also get wider (previously only longer). Thrusts mostly get longer.
+- **Mauls:** Light attacks now reach 3.3 m (previously 3.6)
+- **Rapiers:** Light attacks and lunges now hit in a straight line of the same width (previously a cone). Light attacks reach 3.5 m (previously 3.9).
+- **Spears:** Light attacks now hit in a straight line of the same width (previously a cone), and reach 4.1 m (previously 4.4)
+- **Swords:** Light attacks now reach 3.1 m (previously 3.6)
 - Maximum Health now increases with each level, from 100 at level 1 to 187 at level 10
   - Try: Take everything off and stand in front of a Brute
 - **Dual-wielding:** Heavy attacks now use both weapons at once

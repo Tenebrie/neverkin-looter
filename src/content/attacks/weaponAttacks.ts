@@ -10,6 +10,7 @@ import {
     shots,
     slam,
     swing,
+    thrust,
 } from './attackShapes.ts';
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
@@ -69,7 +70,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Swing at everyone in front of you',
             wordsAround: 'Swing at everyone around you',
-            ...swing(3.6, 90),
+            ...swing(3.1, 90),
             vfx: { cast: 'slash', pose: 'slash' },
         },
         heavy: {
@@ -83,13 +84,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Thrust ahead',
             wordsAround: 'Swing your blade at everyone around you',
-            ...swing(3.9, 30),
+            ...thrust(3.5, 1.2),
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
         heavy: {
             // Her body lunges, but she stays where she is, as she would end up behind whoever she hits.
             words: 'Lunge at everyone in a line',
-            ...swing(5, 26),
+            ...thrust(5, 1.1),
             vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
         },
     },
@@ -98,7 +99,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Thrust far ahead',
             wordsAround: 'Swing your weapon all the way around you',
-            ...swing(4.4, 34),
+            ...thrust(4.1, 1.6),
             vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
         },
         heavy: {
@@ -112,7 +113,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Swing wide at everyone in front of you',
             wordsAround: 'Swing your weapon all the way around you',
-            ...swing(3.6, 140),
+            ...swing(3.3, 140),
             vfx: { cast: 'slash', pose: 'slash' },
         },
         heavy: {

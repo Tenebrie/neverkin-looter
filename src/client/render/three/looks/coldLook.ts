@@ -17,6 +17,8 @@ import {
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Stage } from '../stage.ts';
@@ -56,7 +58,13 @@ export function createColdLook(stage: Stage): Look {
             drag: 1,
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 11, torn: 0.4, sways: 0.12, much: 0.55, hot: 0.8 }),
+        trace: layColdTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         body: createLightBody(stage, { bright: 1.15, wide: 0.6 }),
         bright: 1.05,
@@ -86,11 +94,12 @@ export function createColdLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius * 1.02, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     hot,
                     main,
                 );
@@ -299,10 +308,10 @@ const createFrostyBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.42,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             // In metres, about, for a blade of the usual length.
-            const at = vec2(u.mul(6.5), depth.mul(1.35));
+            const at = vec2(along, depth.mul(1.35));
             const { needles, grain, glints } = layFrost(at, seed);
             const passed = ramp(0, 0.015, behind);
             const age = behind.max(0).mul(0.9).add(progress.mul(0.9));
@@ -326,6 +335,37 @@ const createFrostyBlades = (scene: THREE.Scene) =>
                     line.mul(0.35).add(shine.mul(1.2)).add(0.95),
                 ),
                 opacity: shown.mul(passed),
+            };
+        },
+    });
+
+/** Rime: it grows in needles from wherever it is thickest, and is gone from its edges inwards. */
+const layColdTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.6, strays: 0.3 },
+        paint({ ground, seed, noise, swept, part, since, aged, hot, main }) {
+            const { needles, glints } = layFrost(ground.mul(0.6), seed);
+            const grown = since.max(0).mul(-9).exp().oneMinus();
+            const thick = noise.x
+                .mul(0.7)
+                .add(noise.y.mul(0.5))
+                .add(swept.y.mul(0.6))
+                .add(swept.w.mul(0.25));
+            const reach = thick
+                .add(grown.mul(0.25))
+                .add(part.mul(0.45))
+                .sub(0.2)
+                .sub(aged.mul(aged));
+            // A thin veil, and feathers of ice where there is more of it.
+            const veil = ramp(-0.15, 0.7, reach);
+            const feathers = needles.mul(ramp(0.05, 0.6, reach));
+            const shine = glints.mul(ramp(0.1, 0.4, reach));
+            return {
+                light: main
+                    .mul(veil.mul(0.2))
+                    .add(mix(main, hot, 0.6).mul(feathers.mul(0.3)))
+                    .add(hot.mul(shine.mul(0.8))),
+                floor: veil.mul(0.3).oneMinus(),
             };
         },
     });

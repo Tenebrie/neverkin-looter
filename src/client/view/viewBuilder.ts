@@ -8,6 +8,7 @@ import type { DamageNumber } from '../damageNumbers.ts';
 import type { View } from '../render/renderer.ts';
 import { createActorViews } from './actorViews.ts';
 import type { ActorsById } from './actorsById.ts';
+import { createKnownActors } from './knownActors.ts';
 import { createLastingEffects } from './lastingEffects.ts';
 import { createOneOffEffects } from './oneOffEffects.ts';
 import { createRecentDamage } from './recentDamage.ts';
@@ -40,22 +41,23 @@ export function createViewBuilder(
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const recoils = createRecoils(content);
-    const actorViews = createActorViews(content, hits, recoils);
+    const actorViews = createActorViews(content, hits, recoils, findStop);
     const damage = createRecentDamage(content, actorViews.liftOf);
 
-    /** As last shown. Events about someone may come after they are gone. */
-    let actors: ActorsById = new Map();
+    /** Everyone as last shown, also who has just gone, as what happened to them comes after that. */
+    const known = createKnownActors();
 
     return {
         /** Call with what has happened, before `view`. `self` is our own player. */
         record(events: readonly SimEvent[], time: number, self?: number): void {
+            const actors = known.all;
             for (const event of events) {
                 hits.record(event, actors, time);
                 if (event.type === 'hit' && event.amount > 0 && !event.cause) {
                     const { target } = event;
                     recoils.hit(
                         target,
-                        hits.directionOf(target),
+                        hits.directionOf(target) ?? 0,
                         hits.kindOf(target),
                         actors,
                         time,
@@ -74,7 +76,8 @@ export function createViewBuilder(
             time: number,
             ties: readonly Tie[] = [],
         ): Omit<View, 'entities' | 'drops' | 'rift' | 'isInRift'> {
-            actors = new Map(shown.map((actor) => [actor.id, actor]));
+            const actors: ActorsById = new Map(shown.map((actor) => [actor.id, actor]));
+            known.see(actors, time);
             hits.forgetOld(time);
             const { areas, flights } = warnings.view(actors, time);
             return {

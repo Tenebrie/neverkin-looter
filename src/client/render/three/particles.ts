@@ -356,7 +356,7 @@ export function createParticles(scene: THREE.Scene) {
         },
         advance(now: number): void {
             clock.value = now;
-            for (const pool of Object.values(pools)) pool.flush();
+            for (const pool of Object.values(pools)) pool.flush(now);
         },
     };
 }
@@ -382,9 +382,9 @@ function createPool(instances: ReturnType<typeof createInstances>) {
     const { capacity, mesh } = instances;
     let next = 0;
     let added = 0;
+    /** When the last of them will be gone. */
+    let goneAt = -Infinity;
     const written = createFour();
-    // Draw everything. Those not in use are skipped in the shader.
-    instances.show(capacity);
 
     return {
         mesh,
@@ -400,8 +400,11 @@ function createPool(instances: ReturnType<typeof createInstances>) {
             instances.writeGroup(3, next, setFour(written, drag, gravity, stretch, swirl));
             next = (next + 1) % capacity;
             added++;
+            goneAt = Math.max(goneAt, now + delay + life);
         },
-        flush(): void {
+        flush(now: number): void {
+            // All or none. Those not in use are skipped in the shader.
+            instances.show(now < goneAt ? capacity : 0);
             if (added === 0) return;
             if (added >= capacity) {
                 instances.upload(0, capacity);

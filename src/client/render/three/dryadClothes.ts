@@ -6,6 +6,7 @@ import { createFit, fitGarment, reachAt, USUAL } from './fitGarment.ts';
 import { mergeShapes, ramp } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
 import type { Cover, Garment, GarmentSlot, PersonPart } from './personShapes.ts';
+import { settleCape } from './personShapes.ts';
 
 /** From the bottom layer to the top one. She has no legs to dress, but hooves and a back. */
 const LAYERS: readonly GarmentSlot[] = ['torso', 'waist', 'hands', 'back'];
@@ -171,7 +172,7 @@ export function dressPart(
         ? garments.filter((garment) => garment.place === place)
         : LAYERS.flatMap((slot) => garments.filter((garment) => garment.slot === slot));
     const isTorso = part === 'chest' || part === 'hips';
-    const layers = isTorso ? worn.map((one) => fitGarment(one, build)) : worn;
+    const layers = isTorso ? worn.map((one) => settleCape(fitGarment(one, build), true)) : worn;
     const fits = FITS[part];
     const [there, back] = fits ?? [];
     const widen = isTorso && fits ? createWaistFit(fits) : undefined;

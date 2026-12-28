@@ -1,6 +1,6 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
-import { spreadFan, touches } from './area.ts';
+import { getWide, spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
 import { copyBuff, giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
@@ -22,7 +22,7 @@ import {
     getMainHealing,
     getNextHit,
     getFanNow,
-    getReachNow,
+    getAreaNow,
     getWidening,
     getSkillMix,
     getSkillValues,
@@ -940,7 +940,9 @@ export function createAbilities(
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
         const before = { ...user, buffs };
-        const reach = getReachNow(content, before, skill, turn);
+        const now = getAreaNow(content, before, skill, turn);
+        const reach = now.range / area.range;
+        const wide = getWide(now);
         const fan = getFanNow(content, before, skill, turn);
         // The weapon rolls once for each attack.
         const roll = hashToFloat(shared.luck, -2);
@@ -955,6 +957,7 @@ export function createAbilities(
             // Seen where it goes.
             facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
+            ...(wide !== getWide(area) && { wide }),
             ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
             ...(hand !== undefined && { hand }),
@@ -977,8 +980,7 @@ export function createAbilities(
         };
         if (used && !isDodge(content, user, skill) && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
-        const range = area.range * reach;
-        const placed = { ...area, range, position: { ...position }, facing };
+        const placed = { ...now, position: { ...position }, facing };
         const shots = fan ? spreadFan(facing, fan) : [facing];
         const ctx = createContext(ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt);
         running.add(ability);

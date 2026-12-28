@@ -39,10 +39,16 @@ export function createLyingChain({ root, links, above }: LyingChainOptions) {
         let { back, up } = root;
         for (const [index, { long, half }] of links.entries()) {
             let least = 0;
-            for (const { x, y, z } of points) {
+            // By index, and without arrays or `Math.hypot`, as this runs for all of the clothes in every frame, and what these
+            // make would be garbage.
+            for (let at = 0; at < points.length; at++) {
+                const point = points[at];
+                if (!point) continue;
+                const { x, y, z } = point;
                 if (x > -0.02 || Math.abs(z) > half + BETWEEN) continue;
-                const [out, down] = [-x - back, up - y];
-                const away = Math.hypot(out, down);
+                const out = -x - back;
+                const down = up - y;
+                const away = Math.sqrt(out * out + down * down);
                 if (away < above * 1.5 || away > long * AHEAD || (down < 0 && out < 0.03)) continue;
                 least = Math.max(least, Math.atan2(out, down) + Math.asin(above / away));
             }

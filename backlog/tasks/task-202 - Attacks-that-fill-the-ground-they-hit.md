@@ -38,4 +38,13 @@ The user, 2026-12-28, with pictures of a cutlass whose slash glows two metres be
 - What is shot stays as it is.
 
 Weapons come first, and skills follow as needed (the user). No heavy attack is bent to suit a skill. What a skill loses by it is listed for later.
+
+**After playing with it** (the user, 2026-12-28): the effect is great, with these changes:
+
+- **Thrusts are a lane, not a cone,** as a cone looks odd for a rapier and a spear. They cover as much ground as before: about 1.2 m wide for a rapier, 1.6 for a spear.
+- **The floor breaks by how strong the attack is,** compared with what the same attack deals with a plain weapon of its user's level. At that it is
+  quite faint, and the further above, the stronger, or it is the same from level 1 on and gets stale. Monsters have no gear, so theirs goes by the share of a player's health.
+- **What goes off in the air doesn't break the floor below.** Fire looks good as it is, kinetic is far too much.
+
+The first half is in `dev` since 2026-12-28: effects, reach, width and Area of Effect. The heavy attacks come next, once the stagger of TASK-201 is in.
 <!-- SECTION:DESCRIPTION:END -->

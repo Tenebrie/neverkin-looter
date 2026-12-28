@@ -1,4 +1,5 @@
 import { createFlames, createFrost, createIce } from './effects/ailmentMarks.ts';
+import type { Mix } from '../mixes.ts';
 import type * as THREE from 'three/webgpu';
 import type {
     AreaView,
@@ -154,9 +155,10 @@ export function createEffects(
     camera: THREE.PerspectiveCamera,
     light: LightMap,
     getPaving: () => Paving | undefined,
+    mixes: readonly Mix[],
 ) {
     const stage = createStage(scene, camera, light, getPaving);
-    const looks = createLooks(stage);
+    const looks = createLooks(stage, mixes);
     const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));
     const lockOnMarks = stage.layer(createLockOnMarks(scene));

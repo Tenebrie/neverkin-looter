@@ -9,8 +9,8 @@ import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
-import { paintBolt, random } from './boltPath.ts';
-import type { Look } from './elementLook.ts';
+import { followBolt, paintBolt, random } from './boltPath.ts';
+import type { Look, LookPath } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
 /** How often a second it leaps to another shape, and for how many leaps each of them is still seen. */
@@ -52,6 +52,7 @@ export function createStaticLook(stage: Stage): Look {
 
     return {
         swept,
+        path: PATH,
         ground: 'untouched',
         bright: 0.8,
         pull: 0,
@@ -282,17 +283,30 @@ const createCracklingBlades = (scene: THREE.Scene) =>
         },
     });
 
+/** How far the paths of its trace are from where the noise is zero, which makes long ones that branch and meet. The finer ones make them jagged. */
+const strayOnGround = (noise: THREE.Node<'vec4'>) =>
+    noise.x.add(noise.y.mul(0.35)).add(noise.w.mul(0.2));
+
+/** Metres between two corners of the edge of its blade, and how far those stand out. */
+const EDGE = { apart: 0.55, out: 0.2 };
+
+const PATH: LookPath = {
+    trail({ place, seed }) {
+        const { path, tried, isTried } = followBolt(place, seed);
+        // Most where another way was tried, and nothing by the next corner, where that is over.
+        return { aside: path, breaks: isTried.mul(ramp(0, 0.25, tried)).mul(ramp(1, 0.35, tried)) };
+    },
+    edge: (metres, seed) => jag(metres.div(EDGE.apart), 1, floor(seed.mul(17))).mul(EDGE.out),
+    trace: (noise) => abs(strayOnGround(noise)),
+};
+
 /** Paths that it took to the ground, which flicker once more and leave a dark line. */
 const layStaticTrace = (stage: Stage) =>
     createSweptFloor(stage, {
         ...{ lasts: 0.8, strays: 0.15 },
         paint({ noise, part, since, aged, hot, main }) {
-            // Along where the noise is zero, which makes long paths that branch and meet. The finer ones make them jagged.
             const jumps = floor(since.max(0).mul(20));
-            const strays = noise.x
-                .add(noise.y.mul(0.35))
-                .add(noise.w.mul(0.2))
-                .add(random(jumps).sub(0.5).mul(0.12));
+            const strays = strayOnGround(noise).add(random(jumps).sub(0.5).mul(0.12));
             const away = abs(strays);
             const path = ramp(0.022, 0.004, away);
             const around = away.mul(-16).exp();

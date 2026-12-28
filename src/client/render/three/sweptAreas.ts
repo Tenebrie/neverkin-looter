@@ -56,6 +56,27 @@ export type SweptArea = (SweptShape | PushedShape) & {
     strength: number;
 };
 
+/** How much ground it is, in square metres. */
+export const measureArea = (area: SweptArea): number => {
+    const { radius } = area;
+    if (area.way === 'out') return Math.PI * radius ** 2;
+    return area.width === undefined ? (area.arc / 2) * radius ** 2 : area.width * radius;
+};
+
+/** Somewhere on it, as likely in one place as in another. */
+export function pickSpotIn(area: SweptArea): { x: number; y: number } {
+    const { x, y, facing, radius } = area;
+    const aside = Math.random() - 0.5;
+    if (area.way !== 'out' && area.width !== undefined) {
+        const [ahead, right] = [Math.random() * radius, aside * area.width];
+        const [dx, dy] = [Math.cos(facing), Math.sin(facing)];
+        return { x: x + dx * ahead - dy * right, y: y + dy * ahead + dx * right };
+    }
+    const angle = facing + aside * (area.way === 'out' ? Math.PI * 2 : area.arc);
+    const out = Math.sqrt(Math.random()) * radius;
+    return { x: x + Math.cos(angle) * out, y: y + Math.sin(angle) * out };
+}
+
 /** What shaders are told of the way, besides 1 and -1. */
 const WAYS = { slice: 0, lane: 2, circle: 3 } as const;
 

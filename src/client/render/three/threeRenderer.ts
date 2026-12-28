@@ -26,6 +26,7 @@ import { loadModelFiles } from './modelFiles.ts';
 import { createPlaces } from './places.ts';
 import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
+import { listMixes } from '../mixes.ts';
 import { profiler } from '../../profiler/profiler.ts';
 import { knockBody } from './tippedBodies.ts';
 import { tunable } from '../../tuning.ts';
@@ -193,7 +194,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const onScreen = new THREE.Matrix4();
 
     await renderer.init();
-    const effects = createEffects(scene, camera, places.light, places.getPaving);
+    const effects = createEffects(
+        ...([scene, camera, places.light, places.getPaving, listMixes(content)] as const),
+    );
     const post = createPost(renderer, scene, camera);
     const passTimer = createPassTimer(renderer, scene);
     /** Reused, to tell the colour of a glow. */

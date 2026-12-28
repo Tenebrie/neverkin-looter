@@ -110,7 +110,7 @@ const measureEffect = (style: EffectStyle): Measured => {
     camera.position.set(0, 20, 13);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const effects = createEffects(scene, camera, light, () => undefined);
+    const effects = createEffects(scene, camera, light, () => undefined, []);
     const hands = {
         findWeaponEnd: () => undefined,
         findSweep: () => undefined,

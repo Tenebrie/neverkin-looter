@@ -2,6 +2,7 @@ import type { EffectView } from '../../renderer.ts';
 import type { Draw, Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
+import { getLook } from '../looks/allLooks.ts';
 import type { createSilkArcs, createSilkLines, createSilkWhips } from '../silkRibbons.ts';
 import type { SwungCloth } from '../swungCloth.ts';
 import { getClothPoint } from '../swungCloth.ts';
@@ -43,7 +44,7 @@ export const createShed =
         const { position, theme } = from;
         const dye = getDye(from);
         stage.burst(
-            dye ? (usual) => looks[dye].spark(theme, usual) : 'sparks',
+            dye ? (usual) => getLook(looks, dye).spark(theme, usual) : 'sparks',
             count,
             { position, facing },
             {
@@ -84,7 +85,7 @@ export const createBurn =
                     between(-0.08, 0.08),
             ) as [number, number, number];
             const fast = speed * between(0.2, 1);
-            looks[dye].fleck(from.theme, {
+            getLook(looks, dye).fleck(from.theme, {
                 position: mixed,
                 velocity: [Math.cos(facing) * fast, between(0.4, 1.6), Math.sin(facing) * fast],
                 life: between(0.3, 0.6),

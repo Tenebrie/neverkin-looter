@@ -57,8 +57,12 @@ type TypesAfter<Type, All = typeof DAMAGE_TYPES> = All extends readonly [infer F
         : TypesAfter<Type, Rest>
     : never;
 
-/** What something made of two types has the shape of. It has the colours of the other, unless it has its own. */
-export type PairLook<Type extends DamageType = DamageType> = Type | { shape: Type; theme: Theme };
+/**
+ * What something made of two types has the shape of. It has the colours of the other, unless it has its own. If one of them is what it
+ * `leaves`, it strikes in its shape, and that breaks out where it struck, in its own colours.
+ */
+export type PairLook<Type extends DamageType = DamageType> =
+    Type | { shape: Type; theme: Theme; leaves?: Type };
 
 /** What each pair of types looks like together, once for each. */
 export type PairShapes = {

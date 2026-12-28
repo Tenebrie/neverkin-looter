@@ -3,13 +3,12 @@ import type { PairShapes } from '../sim/api.ts';
 /** A bolt darkens as it cools, which makes navy of the blue of cold. So this is lighter, and as bright as a yellow one. */
 const ICE_BOLT = { hot: 0xffffff, main: 0xa4f0ff, deep: 0x1f7fd0 };
 
-/** The orange of fire turns to a dull red as a bolt cools. So this stays hot, from white gold to a deep orange. */
-const FIRE_BOLT = { hot: 0xfff3c4, main: 0xff9a2e, deep: 0xc02a04 };
+/** White-hot, as the orange of fire turns to a dull red as a bolt cools. The flames that it leaves have their own colours. */
+const FIRE_BOLT = { hot: 0xfffaea, main: 0xff9a2e, deep: 0xc02a04 };
 
 /**
  * What something looks like that is made of two types: which of them it has the shape of. It has the colours of the
- * other,
- * unless it names some of its own. Physical is never the colour, as grey flames are only dull.
+ * other, unless it names some of its own. Physical is never the colour, as grey flames are only dull.
  */
 export const pairShapes: PairShapes = {
     physical: {
@@ -20,9 +19,9 @@ export const pairShapes: PairShapes = {
         ...{ fire: 'kinetic', cold: 'kinetic', static: 'kinetic', nature: 'kinetic' },
         ...{ force: 'kinetic', spirit: 'kinetic', life: 'kinetic' },
     },
-    // A blue flame, a green one, and so on.
+    // A blue flame, a green one, and so on. But lightning sets the air on fire.
     fire: {
-        static: { shape: 'static', theme: FIRE_BOLT },
+        static: { shape: 'static', theme: FIRE_BOLT, leaves: 'fire' },
         ...{ cold: 'fire', nature: 'fire', force: 'fire', spirit: 'fire', life: 'fire' },
     },
     cold: {

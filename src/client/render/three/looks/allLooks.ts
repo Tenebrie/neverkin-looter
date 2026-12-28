@@ -1,12 +1,16 @@
+import type { Mix, MixName } from '../../mixes.ts';
+import { nameMix } from '../../mixes.ts';
 import type { ElementLook } from '../../renderer.ts';
 import type { Stage } from '../stage.ts';
 import { createColdLook } from './coldLook.ts';
 import { createDents } from './dents.ts';
-import type { Look } from './elementLook.ts';
+import type { Look, LookPath } from './elementLook.ts';
 import { createFireLook } from './fireLook.ts';
 import { createForceLook } from './forceLook.ts';
+import type { GroundLook } from './groundLook.ts';
 import { createKineticLook } from './kineticLook.ts';
 import { createLifeLook } from './lifeLook.ts';
+import { mixLooks } from './mixedLook.ts';
 import { createNatureLook } from './natureLook.ts';
 import { createDarkLook } from './darkLook.ts';
 import { createPhysicalLook } from './physicalLook.ts';
@@ -14,24 +18,42 @@ import { createPlainLook } from './plainLook.ts';
 import { createSpiritLook } from './spiritLook.ts';
 import { createStaticLook } from './staticLook.ts';
 
-export type Looks = Record<ElementLook | 'plain', Look>;
+/** Those of a single element, and the mixes that content asks for. */
+export type Looks = Record<ElementLook | 'plain', Look> & Partial<Record<MixName, Look>>;
 
-/** Every look by its name. `plain` is for whatever only has its colours. */
-export const createLooks = (stage: Stage): Looks => {
+/**
+ * How each is made. With a path, it breaks out along that, in a mix with what has it. So far only fire goes by it, and all others stay
+ * straight.
+ */
+const CREATORS: Record<
+    ElementLook | 'plain',
+    (stage: Stage, layDent: GroundLook['leave'], path?: LookPath) => Look
+> = {
+    plain: createPlainLook,
+    fire: (stage, _, path) => createFireLook(stage, path),
+    static: createStaticLook,
+    cold: createColdLook,
+    physical: createPhysicalLook,
+    dark: createDarkLook,
+    nature: createNatureLook,
+    force: createForceLook,
+    spirit: createSpiritLook,
+    kinetic: createKineticLook,
+    life: createLifeLook,
+};
+
+/** Every look by its name, with these mixes. `plain` is for whatever only has its colours. */
+export const createLooks = (stage: Stage, mixes: readonly Mix[]): Looks => {
     const layDent = createDents(stage);
-    return {
-        plain: createPlainLook(stage, layDent),
-        fire: createFireLook(stage),
-        static: createStaticLook(stage),
-        cold: createColdLook(stage),
-        physical: createPhysicalLook(stage, layDent),
-        dark: createDarkLook(stage),
-        nature: createNatureLook(stage),
-        force: createForceLook(stage),
-        spirit: createSpiritLook(stage),
-        kinetic: createKineticLook(stage, layDent),
-        life: createLifeLook(stage),
-    };
+    const looks = Object.fromEntries(
+        Object.entries(CREATORS).map(([name, create]) => [name, create(stage, layDent)]),
+    ) as Looks;
+    for (const mix of mixes) {
+        const strike = looks[mix.strikes];
+        const left = CREATORS[mix.leaves](stage, layDent, strike.path);
+        looks[nameMix(mix)] = mixLooks(strike, left, mix.theme);
+    }
+    return looks;
 };
 
 /** A look, but with the parts that something brings along itself. */
@@ -40,6 +62,6 @@ export const getLook = (
     name: keyof Looks = 'plain',
     own: Partial<Look> = {},
 ): Look => ({
-    ...looks[name],
+    ...(looks[name] ?? looks.plain),
     ...own,
 });

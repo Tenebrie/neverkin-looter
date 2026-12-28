@@ -6,7 +6,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import { giveBuff } from '../../sim/buffs.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { shownElement } from '../shownElement.ts';
-import { getSkillVfx } from './skillVfx.ts';
+import { getFanDress, getSkillVfx } from './skillVfx.ts';
 import { createViewBuilder } from './viewBuilder.ts';
 
 const color = (main: number) => ({ hot: main, main, deep: main });
@@ -210,14 +210,17 @@ describe('what is made of two types', () => {
             glowing: gloves({ fire: 0.3 }),
             unlisted: gloves({ fire: 0.5, nature: 0.5 }),
             special: gloves({ cold: 0.5, nature: 0.5 }),
+            striking: gloves({ static: 0.5, fire: 0.5 }),
         },
         damageTypes: {
             ...types,
             cold: { name: 'Cold', theme: cold, vfx: { look: 'cold' } },
+            static: { name: 'Static', theme: words, vfx: { look: 'static' } },
         } as NonNullable<Content['damageTypes']>,
         pairShapes: {
             ...{ physical: { fire: 'physical' }, fire: { cold: 'fire' } },
             cold: { nature: { shape: 'cold', theme: card } },
+            ...{ static: { fire: { shape: 'static', theme: card, leaves: 'fire' } } },
         } as unknown as NonNullable<Content['pairShapes']>,
     };
     const see = (glove: string, kind = 'hero') => {
@@ -234,6 +237,17 @@ describe('what is made of two types', () => {
 
     it('has colours of its own if the pair names some', () => {
         expect(see('special')).toEqual({ look: 'cold', theme: card });
+    });
+
+    it('strikes as one and leaves the other behind if the pair says so, and so does each of a fan', () => {
+        const striking = { look: 'static+fire', theme: card };
+        expect(see('striking')).toEqual(striking);
+        const { actor } = spawn('hero', 'striking');
+        const seeFan = (glove: string) =>
+            getFanDress(pairs, 'volley', 'hero', spawn('hero', glove).actor, 4);
+        expect(seeFan('striking')).toEqual([striking, striking, striking, striking]);
+        expect(new Set(seeFan('half').map((one) => one?.look)).size).toBe(2);
+        expect(getSkillVfx(pairs, 'volley', 'imp', '', actor).look).toBeUndefined();
     });
 
     it('looks like one of them if there is hardly any of the other, or nothing is said', () => {

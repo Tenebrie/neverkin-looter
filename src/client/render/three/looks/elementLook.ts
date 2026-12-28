@@ -1,3 +1,4 @@
+import type * as THREE from 'three/webgpu';
 import type { EffectView, Theme } from '../../renderer.ts';
 import type { Draw } from '../effects.ts';
 import { rgb } from '../instances.ts';
@@ -6,7 +7,10 @@ import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import type { LaySwept } from '../sweptAreas.ts';
 import type { SwungWeapon } from '../sweeps.ts';
+import type { TrailSpot } from '../trailRibbons.ts';
 import type { GroundLook } from './groundLook.ts';
+
+type Value = THREE.Node<'float'>;
 
 /** Something long that flies or is thrust, as it is in this frame. All in metres and radians. */
 export interface Flying {
@@ -80,6 +84,18 @@ interface HitStart extends Omit<PartStart, 'theme'> {
     size: number;
 }
 
+/** The way that something takes, in shaders. */
+export interface LookPath {
+    /** How far a trail is to the side of its straight way, in metres, and where something breaks out of it, from 0 to 1. */
+    trail: (spot: Pick<TrailSpot, 'place' | 'seed'>) => { aside: Value; breaks: Value };
+    /** The same for the edge of a blade, so many metres along its swing. */
+    edge: (metres: Value, seed: Value) => Value;
+    /** 0 along the paths of its trace, and more the further it is from them. */
+    trace: (noise: THREE.Node<'vec4'>) => Value;
+}
+
+type Blast = (effect: EffectView, start: Omit<PartStart, 'theme'>) => Draw;
+
 /** What something is made of, for everything that an effect may show of it. */
 export interface Look {
     /** Its standard projectile. Skills may bring another body, and still take the rest. */
@@ -92,6 +108,8 @@ export interface Look {
     coating: Part;
     /** What the body leaves behind, where it was. */
     trail: Part<TrailPartStart>;
+    /** Where its trail, its blade and its trace go, for what breaks out along them in a mix. Without it, straight on. */
+    path?: LookPath;
     /** The edge of a blade that swings. */
     edge: (start: PartStart) => (swing: Swing) => void;
     /** What a weapon does all over the ground that it hits: `air` between it and the edge, and a `trace` on the floor. */
@@ -103,10 +121,10 @@ export interface Look {
     /** On whoever is hit, in the direction of the blow. */
     hit: (hit: HitView, start: HitStart) => ((hit: HitView, seconds: number) => void) | undefined;
     /**
-     * What an explosion is, within its flash and its ring: a `ball` that burns away, or something of its own. `share` also
-     * counts how large the explosion is meant to look.
+     * What an explosion is, within its flash and its ring: a `ball` that burns away, that with something `around` it, or only
+     * something of its own. `share` also counts how large the explosion is meant to look.
      */
-    blast: 'ball' | ((effect: EffectView, start: Omit<PartStart, 'theme'>) => Draw);
+    blast: 'ball' | { around: Blast } | Blast;
     /** What becomes of the ground, or `untouched` for a type that does nothing to it so far. */
     ground: 'untouched' | GroundLook;
 }

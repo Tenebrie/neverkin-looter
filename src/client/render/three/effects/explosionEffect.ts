@@ -52,7 +52,8 @@ export function createExplosion(stage: Stage, looks: Looks, style: Style): Effec
         const power = radius / 2;
         const many = (count: number) => Math.ceil(count * share * amount);
         const { fleck, blast } = getLook(looks, effect.look);
-        if (blast === 'ball') {
+        const isBall = typeof blast !== 'function';
+        if (isBall) {
             stage.burst('sparks', many(190 * power), effect, {
                 speed: [4 * power, 17 * power],
                 up: [2, 12 * power],
@@ -112,11 +113,13 @@ export function createExplosion(stage: Stage, looks: Looks, style: Style): Effec
 
         const [hot, main, deep] = [rgb(theme.hot), rgb(theme.main), rgb(theme.deep)];
         const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];
-        const drawOwn =
-            blast === 'ball' ? undefined : blast(effect, { seed, share: share * amount });
+        const start = { seed, share: share * amount };
+        const drawOwn = isBall ? undefined : blast(effect, start);
+        const drawAround = typeof blast === 'object' ? blast.around(effect, start) : undefined;
         return (now, seconds) => {
             const { progress } = now;
             drawFlare(seconds);
+            drawAround?.(now, seconds);
             if (drawOwn) drawOwn(now, seconds);
             else balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
             const ring: Four = [

@@ -19,6 +19,8 @@ What is a surprise isn't in here.
   - Try: Let a pack of rats surround you, then sweep them away
 - **Swords:** Heavy attacks are now a slash in almost a half circle (previously a slam). Two swords slash in opposite directions and cross in front of you.
   - Try: Two swords of different damage types
+- **Fire and static:** Together, now a white-hot bolt that sets the air on fire, burns on along its path and lands in a burst of flames
+  - Try: `give lightningStaff` and `give kindlingPouch`, wear both, and use light and heavy attacks
 - **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings

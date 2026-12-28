@@ -34,6 +34,8 @@ interface TrailLook {
     /** How much of that the shortest-lived ones are short of, from 0 to 1, and how often that changes in a metre. */
     uneven: number;
     patches: number;
+    /** Seconds until a spot breaks out after it was laid. At once if left out. */
+    late?: number;
     /** How many corners a piece has. */
     corners: number;
     /** Whether it turns with its own bends, as a thin ribbon does. Broad ones would fold over. */
@@ -107,7 +109,8 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     const size = four('main').w;
     const spotAt = (part: Value): TrailSpot => {
         const place = mix(state.x, state.y, part);
-        const age = mix(from.w, to.w, part).max(0);
+        const laid = mix(from.w, to.w, part);
+        const age = (look.late === undefined ? laid : laid.sub(look.late)).max(0);
         const patch = mx_noise_float(vec3(place.mul(look.patches), state.z, 41))
             .mul(0.7)
             .add(0.5)
@@ -155,7 +158,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
     return ({ hot, main, seed, edge, range, begins, size = 1 }: TrailStart) => {
         const pace = getPace(size);
-        const path = createTrailPath(look.life / pace);
+        const path = createTrailPath((look.life + (look.late ?? 0)) / pace);
         let start = begins;
         return (now?: { at: readonly [number, number, number]; place: number }): void => {
             if (now) {

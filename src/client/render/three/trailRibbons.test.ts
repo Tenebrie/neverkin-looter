@@ -9,7 +9,7 @@ type Layer = ReturnType<typeof createLayer>;
 const LIFE = 0.8;
 
 /** Lays a straight trail along x, from 1 metre of its way to 5, within 0.2 seconds. Looks at what shaders are told of it later. */
-function layTrail(size?: number) {
+function layTrail(size?: number, late?: number) {
     let layer: Layer | undefined;
     const stage = {
         scene: new THREE.Scene(),
@@ -17,6 +17,7 @@ function layTrail(size?: number) {
         layer: (added: Layer) => (layer = added),
     };
     const begin = createTrailRibbons(stage as unknown as Stage, {
+        ...(late !== undefined && { late }),
         ...{ life: LIFE, uneven: 0, patches: 1, corners: 4, turns: false },
         half: () => float(0.1),
         drift: () => vec3(0, 0, 0),
@@ -63,4 +64,10 @@ it('goes sooner if it is small, all of it', () => {
     // What was laid last is as old as it gets after half of its usual life. Then nothing is left to draw.
     expect(small(0.2 + LIFE / 2 + 0.01).isSeen).toBe(false);
     expect(usual(0.2 + LIFE / 2 + 0.01).isSeen).toBe(true);
+});
+
+it('is kept for longer if it breaks out late, so that it can live out its time', () => {
+    const over = 0.2 + LIFE + 0.05;
+    expect(layTrail()(over).isSeen).toBe(false);
+    expect(layTrail(1, 0.1)(over).isSeen).toBe(true);
 });

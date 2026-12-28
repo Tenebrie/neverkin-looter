@@ -19,6 +19,7 @@ import type {
 import type { Theme } from '../../sim/theme.ts';
 import type { BodyCoat, BodyState, ElementLook, Pose } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
+import type { LookName } from './mixes.ts';
 
 export type {
     BodyCoat,
@@ -429,9 +430,9 @@ export interface EffectView {
     style: EffectStyle;
     theme: Theme;
     /** Of the damage type it is made of. Without one, only the theme tells types apart. */
-    look?: ElementLook;
+    look?: LookName;
     /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
-    madeOf?: { look: ElementLook; theme: Theme };
+    madeOf?: { look: LookName; theme: Theme };
     /** Something that flies or swings as part of a heavy attack, a hit of one, or the blast that its pellets leave the weapon with. */
     isHeavy?: boolean;
     /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */

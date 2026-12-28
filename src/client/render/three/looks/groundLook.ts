@@ -4,6 +4,7 @@ import type { NewMark } from '../agingMarks.ts';
 import { createFour, setFour, setRgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import type { Looks } from './allLooks.ts';
+import { getLook } from './allLooks.ts';
 
 /** What touches the ground: something that hit someone above it, something that went off there, or a blow on the ground itself. */
 export type Touch = 'hit' | 'burst' | 'slam';
@@ -34,7 +35,7 @@ const FLARE = { in: 0.03, out: 0.55 };
  */
 export function touchGround(stage: Stage, looks: Looks, effect: EffectView) {
     const { theme, look, madeOf, strength = 1 } = effect;
-    const known = looks[look ?? madeOf?.look ?? 'plain'].ground;
+    const known = getLook(looks, look ?? madeOf?.look).ground;
     // Without a look of its own, it is at least as heavy as plain light is.
     const ground = known === 'untouched' && !look ? looks.plain.ground : known;
     const [place, shape, tint] = [createFour(), createFour(), createFour()];

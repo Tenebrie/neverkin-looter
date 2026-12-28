@@ -154,8 +154,10 @@ export interface DamageTypeDef {
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
-    /** The buff that `onHit` leaves, so that tooltips can name it. */
+    /** The status that its hits lead to, so that tooltips can name it. What fills up before is no status. */
     ailment?: BuffName;
+    /** What fills up on the way there, in one word: `Bleed` for `Bleed Buildup`. The name of the type, unless set. */
+    buildsUp?: string;
     /**
      * Other buffs that count as its status, for what goes by whether someone has one, such as what
      * its ailment fills up to. Its `ailment` always counts.

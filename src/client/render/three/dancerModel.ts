@@ -451,6 +451,7 @@ export const createDancerOf =
             headParts,
             sit: person.sit,
             getSweep: person.getSweep,
+            aim: person.aim,
             getFeetDown: person.getFeetDown,
             hold: person.hold,
             sway(clock, step, flash, given, _health, dressed = WHOLE_DRESS) {

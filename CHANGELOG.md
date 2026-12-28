@@ -28,6 +28,10 @@ What is a surprise isn't in here.
 - **Birds:** No longer wear capes, hoods or high collars, which leaves room for wings. Wings now lift out of the way of elbows.
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
+- **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
+  - Try: A rapier, a spear and a pistol against a pack of rats
+- **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
+  - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 
 #### Balance
 
@@ -145,6 +149,7 @@ What is a surprise isn't in here.
 - The game now resumes when you return to its tab, unless you had paused it yourself
 - The slot “Beast Back” is now called “Barding”
 - Skills, items, affixes and explanations now use the same words everywhere, and several say more exactly what they do
+- Buildups are now called Bleed, Burn, Chill, Daze and Poison Buildup (previously Bleeding, Burning, Chilled, Dazed and Poisoned)
 - Slots are now called Hat, Belt, Gloves and Boots (previously Head, Waist, Hands and Feet)
 - Added this list
   - Try: Mark the lines that you have tried

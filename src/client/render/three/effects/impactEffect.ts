@@ -1,14 +1,16 @@
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import type { HitView } from '../looks/elementLook.ts';
 import { touchGround } from '../looks/groundLook.ts';
+import type { EffectView } from '../../renderer.ts';
 import type { Stage } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
 
 /** How far behind whoever is hit its mark is, as they would hide it otherwise. */
 const BEHIND = 0.45;
 
-/** What hits looks like what it is made of, and shakes the camera a little. */
+/** What hits looks like what it is made of, where it met the body, and shakes the camera a little. */
 export const createImpact =
     (stage: Stage, looks: Looks, isBlow = false): Effect =>
     (effect, { share, seed }) => {
@@ -24,9 +26,16 @@ export const createImpact =
             ...{ radius: 0.7 + weight, angle: facing, weight, seed },
         });
         const drawFlare = ground.flare(position.x, position.y, 2.1, (isBlow ? 0.9 : 0.7) * share);
-        const drawHit = getLook(looks, effect.look).hit(effect, { share, seed, isBlow });
+        const getContact = stage.touch(effect);
+        const place = (now: EffectView): HitView => {
+            const { x, y: level, z } = getContact();
+            return { ...now, position: { x, y: z }, level };
+        };
+        const { hit } = getLook(looks, effect.look);
+        const size = stage.findSize(effect);
+        const drawHit = hit(place(effect), { share, seed, isBlow, size });
         return (now, seconds) => {
-            drawHit?.(now, seconds);
+            drawHit?.(place(now), seconds);
             drawFlare(seconds);
         };
     };

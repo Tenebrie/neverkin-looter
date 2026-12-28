@@ -15,7 +15,7 @@ import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream } from '../stage.ts';
+import { between, createStream } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
 import { getLaid, getPointAlong, getPower } from './elementLook.ts';
@@ -166,26 +166,26 @@ export function createSpiritLook(stage: Stage): Look {
         },
 
         /** A veil that opens around whoever is hit, and wisps that pass through them and on. */
-        hit({ theme, position, facing }, { share, seed, isBlow }) {
+        hit({ theme, position, level, facing }, { share, seed, isBlow, size: large }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = isBlow ? 1.1 : 0.9;
+            const size = (isBlow ? 1.1 : 0.9) * large;
             for (let i = Math.ceil((isBlow ? 7 : 5) * share); i > 0; i--) {
                 const angle = facing + between(-0.7, 0.7);
                 const fast = between(2, 5);
                 release(
                     theme,
                     [
-                        position.x - Math.cos(facing) * 0.3 + between(-0.15, 0.15),
-                        CHEST + between(-0.1, 0.5),
-                        position.y - Math.sin(facing) * 0.3 + between(-0.15, 0.15),
+                        position.x + between(-0.15, 0.15),
+                        level + between(-0.2, 0.2),
+                        position.y + between(-0.15, 0.15),
                     ],
                     [Math.cos(angle) * fast, between(-0.1, 0.9), Math.sin(angle) * fast],
                     { size: 0.11 },
                 );
             }
-            return ({ position: { x, y }, progress }) =>
+            return ({ position: { x, y }, level, progress }) =>
                 veils.add(
-                    [x, CHEST + 0.2 + progress * 0.25, y, size],
+                    [x, level + progress * 0.25, y, size],
                     [seed, progress, 0.6 + 0.4 * share, 0],
                     ...[hot, main],
                 );

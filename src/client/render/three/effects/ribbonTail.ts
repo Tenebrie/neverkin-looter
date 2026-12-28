@@ -1,6 +1,7 @@
 import type { EffectView, FlightView } from '../../renderer.ts';
 import type { FlyingEffect } from '../effects.ts';
 import { getEmission } from '../flightEnds.ts';
+import type { FlightLevel } from '../flightLevels.ts';
 import type { Stage } from '../stage.ts';
 import { createStream } from '../stage.ts';
 import type { Silk } from './ribbonEffects.ts';
@@ -34,7 +35,13 @@ export function getTailPoint(
         height = 1.8,
     }: Pick<EffectView, 'position' | 'facing' | 'radius' | 'height'>,
     { part: flown, drift, ended }: Pick<FlightView, 'part' | 'drift' | 'ended'>,
-    { part, side, clock, seed }: { part: number; side: number; clock: number; seed: number },
+    {
+        part,
+        side,
+        clock,
+        seed,
+        getLevel = (_, usual) => usual,
+    }: { part: number; side: number; clock: number; seed: number; getLevel?: FlightLevel },
 ): Point {
     const since = ended?.seconds ?? 0;
     const head = radius * (ended ? ended.part : flown);
@@ -51,7 +58,9 @@ export function getTailPoint(
         position.x + Math.cos(heading) * far - Math.sin(heading) * aside,
         Math.max(
             0.08,
-            getHeight(height, far / radius) + Math.cos(clock * 11 + part * 4) * 0.1 * part - sunk,
+            getLevel(far, getHeight(height, far / radius)) +
+                Math.cos(clock * 11 + part * 4) * 0.1 * part -
+                sunk,
         ),
         position.y + Math.sin(heading) * far + Math.cos(heading) * aside,
     ];
@@ -60,7 +69,7 @@ export function getTailPoint(
 /** The ribbons that are tied to something that flies. They lag behind it, and settle where it ended. */
 export const createRibbonTail =
     (stage: Stage, { whips, shed }: Silk): FlyingEffect =>
-    (start, { seed }) => {
+    (start, { seed, getLevel }) => {
         const [hot, main] = paintRibbon(start);
         const { ribbons = 1 } = start;
         const threads = createStream(45);
@@ -74,7 +83,13 @@ export const createRibbonTail =
                 const side =
                     ribbons === 1 ? Math.sign(Math.sin(seed * 9)) || 1 : ribbon % 2 ? -1 : 1;
                 const [head, near, far, tip] = PARTS.map((at) =>
-                    getTailPoint(effect, flight, { part: at, side, clock: stage.clock, seed: own }),
+                    getTailPoint(effect, flight, {
+                        part: at,
+                        side,
+                        clock: stage.clock,
+                        seed: own,
+                        getLevel,
+                    }),
                 ) as [Point, Point, Point, Point];
                 whips.add(
                     [...head, own],

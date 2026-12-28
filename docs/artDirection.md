@@ -51,6 +51,8 @@ and kinetic, and the other elements follow once the user has played it.
 - **An element says what it does to the ground** in the `ground` of its look, see `groundLook.ts`. Effects ask for it, and skills don't know of it.
 - **Light and marks change the floor that is there,** see `floorPaint.ts`: they darken or brighten it, so that its seams, its
   shadows and its colour stay.
+- **What breaks is a shape, not a picture.** Cracks and the pieces between them are drawn as flat facets, see `brokenFloor.ts`,
+  each as bright as the light of the place falls on a surface that leans that way, see `LightMap.facing`.
 - **Marks stay and age where they were made.** Another hit in the same place makes one heavier rather than adding another.
 
 ## How we check

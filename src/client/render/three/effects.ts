@@ -96,10 +96,14 @@ import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
 import { createWindfall } from './effects/windfallEffect.ts';
 import { createReveal } from './effects/revealEffect.ts';
+import type { Contacts } from './contacts.ts';
 import { getEmission } from './flightEnds.ts';
+import type { FlightLevel } from './flightLevels.ts';
+import { createFlightLevel } from './flightLevels.ts';
 import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { LightMap } from './lightMap.ts';
+import type { Paving } from './pavingJoints.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
@@ -126,7 +130,7 @@ export type Effect = (effect: EffectView, start: Start) => Draw | undefined;
  * after that has ended, see `FlightView`. `seconds` gets less as it dies and is 0 once it has hit something, so that
  * nothing new comes off it.
  */
-export type FlyingEffect = (effect: EffectView, start: Start) => DrawFlight;
+export type FlyingEffect = (effect: EffectView, start: FlightStart) => DrawFlight;
 
 /** An effect as far aside as one that flies in it is. All that flies is placed from here, never from where it began. */
 const moveAside = (now: EffectView, { drift, heading }: FlightView): EffectView => {
@@ -149,13 +153,20 @@ interface Start {
     scale: number;
 }
 
+/** The same for something that flies. */
+interface FlightStart extends Start {
+    /** Every height on its way goes through this, so that it comes to the body that it hits. */
+    getLevel: FlightLevel;
+}
+
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
 export function createEffects(
     scene: THREE.Scene,
     camera: THREE.PerspectiveCamera,
     light: LightMap,
+    getPaving: () => Paving | undefined,
 ) {
-    const stage = createStage(scene, camera, light);
+    const stage = createStage(scene, camera, light, getPaving);
     const looks = createLooks(stage);
     const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));
@@ -273,9 +284,12 @@ export function createEffects(
         if (custom) return custom(effect, start);
         if (!isFlyingStyle(style))
             return styles[style as Exclude<SharedStyle, FlyingStyle>](effect, start);
-        const drawFlight = styles[style](effect, start);
-        const drawTail = effect.ribbons ? tieRibbons(effect, start) : undefined;
+        const { getLevel, update } = createFlightLevel(stage, effect.user);
+        update(effect.aim, 0);
+        const drawFlight = styles[style](effect, { ...start, getLevel });
+        const drawTail = effect.ribbons ? tieRibbons(effect, { ...start, getLevel }) : undefined;
         return (now, seconds) => {
+            update(now.aim, seconds);
             for (const flight of now.flights ?? []) {
                 const placed = moveAside(now, flight);
                 drawFlight(flight, placed, getEmission(flight.ended) * seconds);
@@ -305,8 +319,9 @@ export function createEffects(
             now: number,
             { focus, areas, effects, lockOn }: Pick<View, 'focus' | 'areas' | 'effects' | 'lockOn'>,
             hands: Hands,
+            contacts: Contacts,
         ): ReturnType<Stage['endFrame']> {
-            const seconds = stage.beginFrame(now, focus, hands);
+            const seconds = stage.beginFrame(now, focus, hands, contacts);
 
             const starting = new Map<EffectStyle, number>();
             for (const { id, style } of effects) {

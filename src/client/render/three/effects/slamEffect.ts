@@ -61,7 +61,7 @@ export const createSlam =
             drag: 0.7,
             gravity: 26,
         });
-        // Dust that rolls away along the ground, and some that hangs where it was hit.
+        // Dust that rolls away along the ground, and some that hangs where it was hit and settles.
         stage.burst('smoke', Math.ceil(20 * share), effect, {
             speed: [3, 7],
             up: [0.1, 0.8],
@@ -72,14 +72,16 @@ export const createSlam =
             height: 0.2,
             drag: 3,
         });
-        stage.burst('smoke', Math.ceil(7 * share), effect, {
+        stage.burst('smoke', Math.ceil(9 * share), effect, {
             speed: [0.2, 1],
             up: [0.6, 1.8],
             color: () => rgb(DUST, between(0.2, 0.4)),
-            life: [0.9, 1.6],
+            life: [1.1, 2.4],
             size: [0.6, 1.2],
-            from: radius * 0.4,
+            from: radius * 0.45,
             drag: 2,
+            // It settles again.
+            gravity: 0.7,
         });
         stage.burst((one) => look.spark(theme, one), Math.ceil(45 * share), effect, {
             speed: [6, 18],

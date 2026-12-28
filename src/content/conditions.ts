@@ -46,8 +46,12 @@ const BUILD_UP_SECONDS = 8;
 const BUILD_UP_DRAINS = 5;
 
 /** What fills up until someone loses control, see `BuffDef.builtUpBy`. */
-const defineBuildUp = (to: string, look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>): BuffDef => ({
-    name: `${to} Buildup`,
+const defineBuildUp = (
+    name: string,
+    to: string,
+    look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>,
+): BuffDef => ({
+    name: `${name} Buildup`,
     description: `When full, they are ${to}. [[Composure]] slows it, and wears down. It drains after ${BUILD_UP_SECONDS} s.`,
     ...look,
     vfx: { meter: true, ...look.vfx },
@@ -58,12 +62,12 @@ const defineBuildUp = (to: string, look: Pick<BuffDef, 'icon' | 'theme' | 'vfx'>
 });
 
 export const controlBuildUps = {
-    airborneBuildUp: defineBuildUp('Airborne', {
+    airborneBuildUp: defineBuildUp('Airborne', 'Airborne', {
         icon: AIRBORNE_ICON,
         theme: AIR_THEME,
         vfx: { jolts: true },
     }),
-    stunnedBuildUp: defineBuildUp('Stunned', { icon: STUNNED_ICON, theme: STUN_THEME }),
+    stunnedBuildUp: defineBuildUp('Stun', 'Stunned', { icon: STUNNED_ICON, theme: STUN_THEME }),
 } satisfies Record<string, BuffDef>;
 
 export const conditions = {

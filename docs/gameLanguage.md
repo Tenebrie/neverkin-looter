@@ -68,9 +68,9 @@ by the same pattern. Where there is little room, they are Health Recovery and Re
 
 Three words for what is on someone, never one for another:
 
-- **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned and Regeneration. The game counts Static Buildup as one as well,
-  see [Open](#open).
-- **Buildup:** the bar that fills up first and then becomes a status. Some have names of their own: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Chilled is
+- **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned and Regeneration.
+- **Buildup:** the bar that fills up first and then becomes a status. Static Buildup is one, and Shocked its status. As a stat, it is one word: Bleed Buildup, Poison
+  Buildup, like Bleed Intensity. Some have names of their own on whoever has them: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Chilled is
   a buildup and a status at once, as it slows until it freezes. A buildup **fills**, is **full**, and **drains**.
 - **Condition:** everything that hampers or harms someone: every harmful status, and also Slowed, Withered, Pinned, Immobilized, Impaled, Stitched, Stunned and Airborne.
 
@@ -119,10 +119,3 @@ For `CHANGELOG.md`:
 
 A prefix is one word for how someone is or acts: Daring, Puffing, Steadfast. A suffix is "of" and a thing
 or a habit: of the Harvest, of Rapid Slashes. In the code, the id is the name: `daring`, `ofRapidSlashes`.
-
-## Open
-
-For the user to decide:
-
-- **Static Buildup** is a buildup by its name, and counts as a status for affixes such as Cruel. Either Shocked alone is the status, or the text says both.
-- **Intensity and Buildup** use different forms: Bleed Intensity and Bleeding Buildup, Poison Intensity and Poisoned Buildup.

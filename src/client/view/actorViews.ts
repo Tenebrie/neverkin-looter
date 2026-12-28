@@ -18,6 +18,7 @@ import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
 import type { ActorModel, ActorView, DressView, WornView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
+import { findAim } from './aims.ts';
 import { getHop } from './hops.ts';
 import { createLeftovers } from './leftovers.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -58,13 +59,13 @@ export function createActorViews(content: Content, hits: RecentHits) {
     const lifts = createLifts(content);
     const leftovers = createLeftovers(hits);
 
-    const describeActor = (actor: Actor, time: number): ActorView => {
+    const describeActor = (actor: Actor, actors: ActorsById, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
         const { radius, model = PLAIN_MODEL, body } = getActorDef(content, actor);
         const health = actor.health / getMaxHealth(content, actor);
         const hasBarrier = (actor.barrier ?? 0) > 0 || getSettledBarrier(content, actor) > 0;
         const barrier = (actor.barrier ?? 0) / getBarrierScale(content, actor);
-        const pose = getPose(content, actor);
+        const pose = getPose(content, actor, actors);
         const lift =
             lifts.update(actor, time) +
             getHop(content, actor, time) +
@@ -119,9 +120,12 @@ export function createActorViews(content: Content, hits: RecentHits) {
             });
             healthGhosts.update(healths, time);
             lifts.forgetMissing(actors);
-            const present = all.map((actor) => describeActor(actor, time));
+            const present = all.map((actor) => describeActor(actor, actors, time));
             return [...present, ...leftovers.update(present, time)];
         },
+
+        /** How high above the ground they are. As of the last view. */
+        liftOf: (id: number): number => lifts.of(id),
 
         /** The ghost of their health bar, see `createBarGhosts`. As of the last view. */
         healthGhostOf: (id: number): number | undefined => healthGhosts.of(id),
@@ -129,7 +133,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
 }
 
 /** What the skill in use makes the body do. */
-function getPose(content: Content, actor: Actor): ActorView['pose'] {
+function getPose(content: Content, actor: Actor, actors: ActorsById): ActorView['pose'] {
     if (!actor.action) return undefined;
     const [first, second] = listHandMoves(content, actor, actor.action.skill, getTurn(actor)).map(
         (move) => getHandPose(content, actor, move),
@@ -138,13 +142,17 @@ function getPose(content: Content, actor: Actor): ActorView['pose'] {
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
     if (!first || progress === undefined) return undefined;
     const { name, isLeft } = first;
-    const { heading } = actor.action;
+    const { heading, skill } = actor.action;
+    // What comes down on the ground goes there by itself.
+    const { cast } = getSkillVfx(content, skill, actor.kind);
+    const aim = cast && findAim(content, actors, actor, actor, getSkillDef(content, skill).area);
     return {
         ...{ name, progress },
         ...(MOVES.has(name) && { lasts: getSeconds(content, actor, actor.action.skill) }),
         ...(isLeft && { isLeft }),
         ...(second && { left: second.name }),
         ...(heading !== undefined && { heading }),
+        ...(aim && { aimsAt: aim.at }),
     };
 }
 
@@ -293,6 +301,8 @@ function createLifts(content: Content) {
             lifts.set(id, { ...lift, startedAt, height, updatedAt: time });
             return Math.max(0, height);
         },
+
+        of: (id: number): number => lifts.get(id)?.height ?? 0,
 
         forgetMissing(actors: ActorsById): void {
             for (const id of lifts.keys()) if (!actors.has(id)) lifts.delete(id);

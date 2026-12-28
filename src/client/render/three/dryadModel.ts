@@ -497,6 +497,7 @@ export const createDryadOf =
             anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
             headParts: { all: face },
             getSweep: hands.mover.getSweep,
+            aim: hands.mover.aim,
             getFeetDown: () => treads.down,
             hold: hands.hold,
             wear,

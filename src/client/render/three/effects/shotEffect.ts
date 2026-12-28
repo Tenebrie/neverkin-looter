@@ -17,7 +17,7 @@ import { WEIGHTS } from '../strikeWeights.ts';
  */
 export const createShot =
     (stage: Stage, looks: Looks, own?: (look: Look) => Partial<Look>): FlyingEffect =>
-    (effect, { seed, share }) => {
+    (effect, { seed, share, getLevel }) => {
         const { position, facing, radius, theme, height = 1.8, edge = Infinity } = effect;
         const { isHeavy = false } = effect;
         const usual = getLook(looks, effect.look);
@@ -60,7 +60,7 @@ export const createShot =
             const flown = out - ahead;
             // By how far it is, not by how long it has flown, or it would sink before it sets off.
             const sinks = Math.min(1, flown / (radius - ahead));
-            const level = high + (Math.min(high, 1.2) - high) * sinks;
+            const level = getLevel(out, high + (Math.min(high, 1.2) - high) * sinks);
             const flying: Flying = {
                 at: [from.x + x * out, level, from.y + z * out],
                 ...{ yaw: facing + (drift?.turn ?? 0), pitch: 0, flown },

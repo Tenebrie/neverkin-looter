@@ -56,6 +56,7 @@ Math.random = () => {
 };
 // Only now, as they ask the page for things while they load.
 const { createActorModel } = await import('../src/client/render/three/actorModels.ts');
+const { createContacts } = await import('../src/client/render/three/contacts.ts');
 const { createEffects } = await import('../src/client/render/three/effects.ts');
 const { getEffectSeconds, skillEffects } =
     await import('../src/client/render/three/skillEffects.ts');
@@ -106,8 +107,9 @@ const measureEffect = (style: EffectStyle): Measured => {
     camera.position.set(0, 20, 13);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const effects = createEffects(scene, camera, light);
+    const effects = createEffects(scene, camera, light, () => undefined);
     const hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
+    const contacts = createContacts(() => undefined);
     // What lasts as long as its cause is there all the time, and everything else begins again and again.
     const frames = Math.round(getEffectSeconds(style) * FRAMES);
     const draw = (frame: number) => {
@@ -130,7 +132,7 @@ const measureEffect = (style: EffectStyle): Measured => {
             return { id: round * MANY + index, style, position, origin, progress, ...rest };
         });
         const view = { focus: { x: 0, y: 0 }, areas: [], effects: shown };
-        effects.show(frame / FRAMES, view, hands);
+        effects.show(frame / FRAMES, view, hands, contacts);
     };
     return measure(style, draw, scene);
 };

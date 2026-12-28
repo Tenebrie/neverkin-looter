@@ -18,7 +18,7 @@ const SMOKE = [0.42, 0.4, 0.38, 0] as const;
  */
 export const createPellets =
     (stage: Stage, looks: Looks): FlyingEffect =>
-    (effect, { share }) => {
+    (effect, { share, getLevel }) => {
         const { position, facing, radius, theme, height = 1.8 } = effect;
         const look = getLook(looks, effect.look);
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
@@ -59,8 +59,8 @@ export const createPellets =
             }
             const place = (grain: (typeof grains)[number], far: number) => {
                 const heading = grain.heading + (drift?.turn ?? 0);
-                const level =
-                    high + (Math.min(high, 1.1) - high + grain.rise) * Math.min(1, far / radius);
+                const sunk = (Math.min(high, 1.1) - high) * Math.min(1, far / radius);
+                const level = getLevel(far, high + sunk) + grain.rise * Math.min(1, far / radius);
                 return [
                     from.x + Math.cos(heading) * far,
                     level,

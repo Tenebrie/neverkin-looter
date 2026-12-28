@@ -1,5 +1,14 @@
 import * as THREE from 'three/webgpu';
-import { normalWorld, positionWorld, texture, uniform, vec3, vec4 } from 'three/tsl';
+import {
+    float,
+    luminance,
+    normalWorld,
+    positionWorld,
+    texture,
+    uniform,
+    vec3,
+    vec4,
+} from 'three/tsl';
 import { tunable } from '../../tuning.ts';
 import type { PlacedLight } from './lightPool.ts';
 import { discardTexture } from './discardObject.ts';
@@ -161,12 +170,16 @@ export function createLitArea(area: Area): LitArea {
     };
 }
 
+const getLuminance = ({ r, g, b }: THREE.Color) => r * 0.2126 + g * 0.7152 + b * 0.0722;
+
 /** Lets materials read the light of the area that is being shown. */
 export function createLightMap(first: LitArea) {
     const map = texture(first.texture);
     const directions = texture(first.directions);
     const bounds = uniform(first.bounds.clone());
     const waver = uniform(1);
+    const main = { at: uniform(new THREE.Vector3()), candela: uniform(0) };
+    const ambient = uniform(0);
     const place = (point: THREE.Node<'vec2'>) => point.sub(bounds.xy).mul(bounds.zw);
     return {
         /** The light on a surface, depending on which way it faces. Read where it is, unless told. */
@@ -184,6 +197,32 @@ export function createLightMap(first: LitArea) {
             const found = directions.sample(place(point)).xyz;
             return vec3(found.x, found.y.mul(1.5).add(0.05), found.z).normalize();
         },
+        /**
+         * How many times as bright the floor would be here if it leaned that way, by all the light of the place. `lean` is
+         * the flat part of its normal. Made for corners rather than pixels, as light changes little from one to the next.
+         */
+        facing(lean: THREE.Node<'vec2'>, point: THREE.Node<'vec2'>): THREE.Node<'float'> {
+            const up = lean.dot(lean).oneMinus().max(0).sqrt();
+            const normal = vec3(lean.x, up, lean.y);
+            const at = place(point);
+            const toMain = main.at.sub(vec3(point.x, 0, point.y));
+            const fromMain = main.candela.div(toMain.dot(toMain).max(1));
+            const mainWay = toMain.normalize();
+            const found = directions.sample(at).level(float(0)).xyz;
+            const lampWay = vec3(found.x, found.y.mul(1.5).add(0.05), found.z).normalize();
+            // The map has what falls on level floor, and those far to the side would blind whatever faces them.
+            const lamps = luminance(map.sample(at).level(float(0)).rgb)
+                .mul(waver)
+                .mul(Math.PI)
+                .div(lampWay.y.max(0.35));
+            const getLight = (up: THREE.Node<'vec3'>) =>
+                fromMain
+                    .mul(up.dot(mainWay).max(0))
+                    .add(lamps.mul(up.dot(lampWay).max(0)))
+                    .add(ambient);
+            const [leaning, level] = [getLight(normal), getLight(vec3(0, 1, 0))];
+            return leaning.div(level.max(0.0001)).min(2.4);
+        },
         /** Light in rgb, and the distance to the closest wall in a. */
         at(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec4'> {
             const found = map.sample(place(point));
@@ -192,6 +231,12 @@ export function createLightMap(first: LitArea) {
         /** How far a point is from where the floor ends, at walls and at water. Negative beyond that. */
         toFloorEdge(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'float'> {
             return directions.sample(place(point)).a;
+        },
+        /** What shines on everything besides the lamps, for `facing`. */
+        follow({ position, color, intensity }: THREE.SpotLight, all: THREE.AmbientLight): void {
+            main.at.value.copy(position);
+            main.candela.value = intensity * getLuminance(color);
+            ambient.value = all.intensity * getLuminance(all.color);
         },
         /** `left` is the share of all light that is left, from 0 to 1. */
         show(area: LitArea, clock: number, left: number): void {

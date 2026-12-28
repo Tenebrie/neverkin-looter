@@ -8,7 +8,7 @@ import { easeOut, TAU } from '../stage.ts';
 
 /** A card thrown flat from her hand, straight ahead to the end of its range. */
 export function createThrownCard(stage: Stage, layStars: StarTrails): FlyingEffect {
-    return ({ theme, radius: range }, { seed }) => {
+    return ({ theme, radius: range }, { seed, getLevel }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const drawStars = layStars({ theme, seed, range: range - 0.4 });
         return ({ part, ended }, { position, facing, radius }, seconds) => {
@@ -17,17 +17,18 @@ export function createThrownCard(stage: Stage, layStars: StarTrails): FlyingEffe
             const aside = getBow(part, seed) * 0.25;
             const x = position.x + Math.cos(facing) * far - Math.sin(facing) * aside;
             const z = position.y + Math.sin(facing) * far + Math.cos(facing) * aside;
+            const level = getLevel(far, 1.05);
             const size = 0.75 * getBodyLeft(ended);
             if (size > 0)
                 stage.cards.add(
-                    [x, 1.05, z, size],
+                    [x, level, z, size],
                     [-1.35, 0, stage.clock * 26 + seed, 1.8],
                     hot,
                     main,
                 );
             const light = getLightLeft(ended);
-            if (light > 0) stage.glows.add([x, 1.05, z, 0.75], rgb(theme.main, 0.45 * light));
-            drawStars(getEmission(ended) > 0 ? [x, 1.05, z] : undefined, seconds);
+            if (light > 0) stage.glows.add([x, level, z, 0.75], rgb(theme.main, 0.45 * light));
+            drawStars(getEmission(ended) > 0 ? [x, level, z] : undefined, seconds);
         };
     };
 }

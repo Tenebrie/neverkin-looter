@@ -824,6 +824,7 @@ export function createPerson(
         },
         settle,
         getSweep: weapons.mover.getSweep,
+        aim: weapons.mover.aim,
         getFeetDown: () => treads.down,
         hold: weapons.hold,
         anchors,

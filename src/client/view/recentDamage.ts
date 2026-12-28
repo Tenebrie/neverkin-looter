@@ -1,5 +1,6 @@
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
+import { getSize } from '../../sim/actorStats.ts';
 import { getActorDef } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
 import type { Actor } from '../../sim/world.ts';
@@ -20,7 +21,7 @@ type Entry = Omit<DamageNumber, 'progress'> & { startedAt: number; target: numbe
  * Remembers what floats up as a number: critical hits, what we take ourselves, and what our healing
  * gives back or anyone's gives us.
  */
-export function createRecentDamage(content: Content) {
+export function createRecentDamage(content: Content, getLift: (id: number) => number = () => 0) {
     let entries: Entry[] = [];
 
     /** The first lane without a recent number on the same target. */
@@ -51,7 +52,8 @@ export function createRecentDamage(content: Content) {
             target: target.id,
             lane: findFreeLane(target.id, time),
             position: { ...target.position },
-            height: getActorDef(content, target).model?.height ?? 1,
+            height: (getActorDef(content, target).model?.height ?? 1) * getSize(content, target),
+            lift: getLift(target.id),
             startedAt: time,
         });
     };

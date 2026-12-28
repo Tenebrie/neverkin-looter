@@ -877,6 +877,10 @@
                 left: calc(50% + 15em);
                 padding: 1.6em 0;
             }
+            /* Higher up by what the difficulties take, so that the button stays clear of our health. */
+            #choice[data-controls]:has(.difficulty) .panel {
+                top: calc(46% - 17em);
+            }
             #choice .controls {
                 right: calc(50% + 15em);
                 width: 25em;
@@ -976,6 +980,38 @@
             }
             #choice .tier[data-locked] .label {
                 color: #b5a99c;
+            }
+            /* How hard it is to be, above the levels, and lined up with them. */
+            #choice .difficulty {
+                display: grid;
+                grid-template-columns: 1.4em 1fr;
+                align-items: center;
+            }
+            #choice .options {
+                display: grid;
+                grid-auto-columns: 1fr;
+                grid-auto-flow: column;
+                gap: 0.4em;
+                margin-left: -0.2em;
+            }
+            #choice .option {
+                height: 2em;
+                padding: 0;
+                border-radius: 1em;
+                background: rgb(240 207 142 / 13%);
+                text-align: center;
+            }
+            #choice .option:hover {
+                background: rgb(240 207 142 / 30%);
+            }
+            #choice .option[aria-pressed='true'] {
+                background: #f0cf8e;
+                color: #1d1208;
+                text-shadow: none;
+            }
+            #choice .difficulty .note {
+                grid-column: 2;
+                margin-top: 0.5em;
             }
             #choice .note {
                 color: #c4bccf;

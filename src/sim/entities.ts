@@ -56,6 +56,8 @@ export interface EntityContext {
     readonly rift: Rift | null;
     /** The `value` of what the player picked from its `controls`, if they were asked. */
     readonly choice: number | undefined;
+    /** The `value` of the one of its `difficulties` that they picked with it, if any. */
+    readonly difficulty: string | undefined;
     /**
      * Makes items, of these kinds as keys into `Content.items` or as rolled, and drops them around
      * the entity for the user.
@@ -65,8 +67,11 @@ export interface EntityContext {
     dropLoot(rank: string): void;
     /** Puts an entity of another kind in its place, such as an opened chest. */
     replaceWith(kind: string): void;
-    /** At a level that is open, which is the highest one unless told. Does nothing at any other. */
-    openRift(level?: number): void;
+    /**
+     * At a level that is open, which is the highest one unless told, and one of `RiftDef.difficulties`, which is
+     * the first unless told. Does nothing for any other.
+     */
+    openRift(level?: number, difficulty?: string): void;
     /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
     closeRift(): void;
     /** Changes one's mind about closing it. */
@@ -88,18 +93,29 @@ export interface EntityTier {
         value: number;
         /** What choosing it does, such as "Open rift 5". */
         does: string;
-        /** What else to know about it. */
-        note: string;
+        /** What else to know about it, or that for each of the `difficulties`, by their `value`. */
+        note: string | Readonly<Record<string, string>>;
         isOpen: boolean;
     }[];
     /** What opens the first of them. */
     opensBy: string;
 }
 
+/** How hard something can be, for the player to choose one next to the level. */
+export interface EntityDifficulty {
+    /** Tells them apart, see `EntityContext.difficulty`. */
+    value: string;
+    label: string;
+    /** What to know about it, whatever the level. */
+    note: string;
+}
+
 /** What the interface shows of an entity before the player uses it. Using it is one button in each. */
 export type EntityControls =
     | {
           readonly asks: 'level';
+          /** The usual one first. Nothing to choose, if missing. */
+          readonly difficulties?: readonly EntityDifficulty[];
           /** The usual level is the highest that is open. */
           readonly tiers: readonly EntityTier[];
       }

@@ -46,7 +46,8 @@ two pairs, so she gets twice as much: that is part of the point of having four l
 on them always include move speed, and a player may give up some of it for another stat of
 equal worth, such as 10% speed, or 5% with some damage.
 
-**One attack damage is worth two spell power,** as the user's sheet in `balance.md` says. What each comes to in play is in the number workshop.
+**Clothes never give attack damage or spell power** (the user, 2026-12-28), as those who fight wore nothing else then. They give Might, Precision, Haste and
+the like instead, which suit every class and weapon. Power comes from the class and its weapon.
 
 **From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
 as in `defineHigherBase.ts`. Its belt gives another 15% of the whole outfit on top. The first outfits and
@@ -60,8 +61,8 @@ drawn, so that the pieces look like one outfit.
 
 ### Bartender's
 
-Smart, and able to handle trouble at closing time. **Armor and attack damage.** Whole outfit:
-armor 10, attack damage 6.
+Smart, and able to handle trouble at closing time. **Armor and Might.** Whole outfit:
+armor 10, Might 12.
 
 Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
 mended.
@@ -99,8 +100,8 @@ dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof 
 
 ### Lineworker's
 
-The people who climb the patched power lines between towns. **Barrier and static resistance.**
-Whole outfit: barrier 32, static resistance 60.
+The people who climb the patched power lines between towns. **Barrier and Ferocity.**
+Whole outfit: barrier 32, Ferocity 36.
 
 Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
 
@@ -134,8 +135,8 @@ Look: patched technical fabric in faded teal and black, bright reflective tape, 
 
 ### Gardener's
 
-The people who grow food on roofs, in tunnels and in old car parks. **Armor and health
-recovery.** Whole outfit: armor 10, health recovery 1.4.
+The people who grow food on roofs, in tunnels and in old car parks. **Armor and Tempo.**
+Whole outfit: armor 10, Tempo 12.
 
 Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 
@@ -150,7 +151,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 ### Gala
 
 What was left of the last great parties of the 2070s, worn by people who never stopped going.
-**Barrier, and spell power.** Whole outfit: barrier 30, spell power 12.
+**Barrier, and Precision.** Whole outfit: barrier 30, Precision 12.
 
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.
@@ -170,13 +171,14 @@ little frayed.
 What each piece looks like is in its file in `src/content/outfits`. All have eight pieces: hat, chest, belt, gloves, legs or back, and
 feet or hooves.
 
-- **Tidewarden's** (after Bartender's: armor and attack damage): the guards of the Dykewall and the harbours. Navy wool, brass buttons, a lantern
+- **Tidewarden's** (after Bartender's: armor and Might): the guards of the Dykewall and the harbours. Navy wool, brass buttons, a lantern
   at the hip, and signal flags on the saddle. The Tidewarden's Sabre was theirs already.
-- **Stargazer's** (after Gala: barrier and spell power): from a planetarium that kept its shows going. Midnight velvet with glowing stars,
+- **Stargazer's** (after Gala: barrier and Precision): from a planetarium that kept its shows going. Midnight velvet with glowing stars,
   and an orrery for a hat.
 - **Diver's** (after Dredger's: armor and health): those who patch the sea side of the Dykewall. Canvas, rubber and copper, a diving helmet, and
   air tanks on the saddle.
 - **Stormchaser's** (after Courier's: light armor and haste): people who drive towards what everyone else drives away from, and sell the
   weather report. Flying leather, sheepskin, goggles, and a weather station on the saddle.
 
-Lineworker's and Gardener's have nothing after them yet. An idea for the latter is **Beekeeper's**.
+**Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
+Lineworker's and Gardener's have nothing after them yet, so nothing from level 6 on gives Ferocity or Tempo. An idea for the latter is **Beekeeper's**.

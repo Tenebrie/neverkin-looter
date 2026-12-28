@@ -255,8 +255,8 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         return { type: 'report', note, image, client, ...(ui && { ui }) };
     }
     if (message.type === 'input' && isCount(message.seq) && isRecord(message.input)) {
-        const { move, aim, ally, skill, interact, choice, ride, item, skillChoice, saw, verdicts } =
-            message.input;
+        const { move, aim, ally, skill, interact, choice, difficulty } = message.input;
+        const { ride, item, skillChoice, saw, verdicts } = message.input;
         if (!isVec2(move) || !isVec2(aim)) return undefined;
         const action = item === undefined ? undefined : toItemAction(item);
         if (item !== undefined && !action) return undefined;
@@ -265,6 +265,8 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
         if (ally !== undefined && !isCount(ally)) return undefined;
         if (skill !== undefined && !isSkillSlot(skill)) return undefined;
         if (choice !== undefined && !isCount(choice)) return undefined;
+        // Whether there is such a difficulty is up to the game.
+        if (difficulty !== undefined && !isName(difficulty)) return undefined;
         if (interact !== undefined && interact !== true && !isCount(interact)) return undefined;
         if (ride !== undefined && ride !== 'off' && !isCount(ride)) return undefined;
         if (saw !== undefined && !Number.isFinite(saw)) return undefined;
@@ -279,6 +281,7 @@ export function parseClientMessage(data: Message): ClientMessage | undefined {
                 ...(skill !== undefined && { skill }),
                 ...(interact !== undefined && { interact }),
                 ...(choice !== undefined && { choice }),
+                ...(difficulty !== undefined && { difficulty }),
                 ...(ride !== undefined && { ride }),
                 ...(action && { item: action }),
                 ...(chosen && { skillChoice: chosen }),

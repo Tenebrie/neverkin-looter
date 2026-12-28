@@ -57,6 +57,28 @@ Anything between is fine too, such as 85% attack damage and 18% spell power. Wit
 and statuses such as bleeding turn those into 17 and 33. Someone with 20 attack damage, or 40 spell power, and nothing of the other gets 20 from a
 pure builder, and a hybrid 10, so gear and skills have to match.
 
+## What a difficulty asks for
+
+The user, 2026-12-28. Simulated players, who wear whatever they find, are at about 1.8 times the curve from level 6 on, as gear got better.
+
+- **Normal puts them on par again:** monsters have 1.8 times the health at level 10, and deal the same damage.
+- **Hard expects a build:** 3 times the health and 1.4 times the damage. The numbers are in `difficulties.ts`, and `progression.md` has more about both.
+- **A single hit on Hard can take more** than the half of a health bar that a test allows on Normal, by up to 1.4 times.
+
+## What an affix gives
+
+The user, 2026-12-28. In damage, for one affix whose tier is T3 on an item of the player's own level:
+
+| Affix                                                                      | Damage     |
+| -------------------------------------------------------------------------- | ---------- |
+| Always, such as Mighty                                                     | 5%         |
+| With a condition, such as against Burning, while moving or after a dodge   | 10% to 20% |
+| With a rare one: against Stunned, Airborne, Frozen or Dazed, on low health | 30% to 40% |
+
+- **Whoever specialises may go above the curve.** Six pieces with a condition for Might come to about 90% on average rolls, as a reward.
+- **Ferocity has three times as many points as Might,** as it counts for critical hits only. Precision and haste with a condition have fewer.
+- **Armor, thorns and health** with a condition stay about as they were.
+
 ## A draft budget for each category of skill
 
 A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one
@@ -101,7 +123,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
     far less exact.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
-- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels. Until 2026-12-28 the affixes there
+  were still those of level 10, which made everyone fall behind. Now the middle player stays at about 3 times the curve from level 10 to 50 against one enemy, but health doesn't keep up.
 
 ## Where the game was on 2026-12-26
 
@@ -157,8 +180,8 @@ Measured before anything was changed for the curve. The workshop has the current
   simulated player for attack damage held one next to a fast gun.
 - **Simulated players choose weapons by stats alone.** On 2026-12-27 most of those for attack damage hold two Bolt Throwers, a middling pair in a fight, and none the Overlock,
   which deals 59% more than the middle one for a Warden. What each weapon is worth comes from fights, see Weapons in the number workshop.
-- **An outfit for spell power gives twice the points of one for attack damage,** as each is worth half: a piece of the Gala outfit 12 spell power, and one of the Bartender's
-  6 attack damage (2026-12-27, both were 8 before). Weapons for attacks bring damage of their own.
+- **Clothes gave attack damage and spell power until 2026-12-28.** All simulated players wore only those that did. Without them, the middle one is at about 1.8 times the
+  curve from level 6 to 50 against one enemy, instead of 3.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.

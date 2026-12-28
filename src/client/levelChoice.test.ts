@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest';
-import { findLevel, getHighestIn, slideLevel } from './levelChoice.ts';
+import {
+    findLevel,
+    getHighestIn,
+    getNextDifficulty,
+    getNote,
+    slideLevel,
+    startDifficulty,
+} from './levelChoice.ts';
 
 const tiers = [
     [1, 2],
@@ -29,4 +36,21 @@ it('goes to the highest open level of a tier, if it has one', () => {
     ]);
     expect(findLevel(tiers, 4)?.value).toBe(4);
     expect(findLevel(tiers, 5)).toBeUndefined();
+});
+
+it('begins with the difficulty that was chosen last, or the first, and goes round them', () => {
+    const all = [{ value: 'easy' }, { value: 'grim' }];
+    expect([undefined, 'grim', 'gone'].map((last) => startDifficulty(all, last))).toEqual([
+        'easy',
+        'grim',
+        'easy',
+    ]);
+    expect(startDifficulty([], 'grim')).toBeUndefined();
+    expect(['easy', 'grim'].map((from) => getNextDifficulty(all, from))).toEqual(['grim', 'easy']);
+    expect(getNextDifficulty([])).toBeUndefined();
+});
+
+it('says about a level what holds for the difficulty, or for all', () => {
+    expect(getNote({ note: { easy: 'Mice', grim: 'Rats' } }, 'grim')).toBe('Rats');
+    expect(getNote({ note: 'Rats' }, 'easy')).toBe('Rats');
 });

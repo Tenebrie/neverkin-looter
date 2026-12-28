@@ -509,6 +509,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   the damage they deal. So a skill's damage counts it once, with the statuses it leaves, and nothing
   else may scale by rift level as well. What outlives a monster asks `getLostPower`, because the dead
   have no buffs. Players don't scale: a level gives a skill, and power comes from gear.
+- **A difficulty is buffs too,** one for each in `difficulties.ts`, with a stack for each level up to 10, next to `riftborn`. The simulation
+  only knows `RiftDef.difficulties`: keys, of which the first is the usual one, names, and the odds for affix tiers there. `Rift.difficulty` is
+  missing for the first, as in older worlds. An input carries it next to the chosen level, and an unknown one opens nothing. The
+  auction of attacks leaves out all that a rift adds to damage, or else those who hit harder would attack less often.
 - **Level follows from experience and is never stored,** see `levels.ts`. The thresholds and what
   monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
   measures real rifts against them and says what they should be. Experience is part of the actor, so

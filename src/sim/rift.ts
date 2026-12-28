@@ -1,3 +1,4 @@
+import type { TierOdds } from './affixes.ts';
 import type { BuffName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
@@ -33,6 +34,8 @@ export interface Rift extends RiftStatus {
     readonly props: readonly Prop[];
     /** Chosen by whoever opened it. 1 if missing, as in worlds saved before it could be. */
     readonly level?: number;
+    /** Chosen with it, as a key into `RiftDef.difficulties`. The first of them if missing. */
+    readonly difficulty?: string;
     /** How it looks, as a key into `Content.tilesets`. The first of them if missing. */
     readonly tileset?: string;
     /** Its boss by id, and where that lives. Filled in for worlds saved before it was kept. */
@@ -48,6 +51,7 @@ export const getRiftBase = ({
     dungeon,
     props,
     level,
+    difficulty,
     tileset,
     boss,
     exit,
@@ -56,6 +60,7 @@ export const getRiftBase = ({
     dungeon,
     props,
     ...(level !== undefined && { level }),
+    ...(difficulty !== undefined && { difficulty }),
     ...(tileset !== undefined && { tileset }),
     ...(boss && { boss }),
     ...(exit && { exit }),
@@ -103,13 +108,28 @@ export interface PlaceWish {
     asked?: string | undefined;
 }
 
+/** How hard a rift can be besides its level. What it does to monsters is up to `RiftDef.getCrowdBuffs`. */
+export interface RiftDifficulty {
+    name: string;
+    /** What to know about it, whatever the level. */
+    text: string;
+    /** For the affixes of what monsters and chests drop there. */
+    tierOdds: TierOdds;
+}
+
 export interface RiftDef {
     /**
      * `players` is how many there are, so that it can be harder for more of them. `level` is
      * how hard it was opened at, which decides who lives there and how strong they are. 1 if
-     * missing.
+     * missing. `difficulty` only decides how strong they are, and is the first if missing.
      */
-    generate: (rng: Rng, players: number, level?: number, wish?: PlaceWish) => RiftPlan;
+    generate: (
+        rng: Rng,
+        players: number,
+        level?: number,
+        wish?: PlaceWish,
+        difficulty?: string,
+    ) => RiftPlan;
     /** An entity that stands in the town while the rift is open. */
     portal: Placement;
     /** Where players arrive in the town. */
@@ -125,8 +145,40 @@ export interface RiftDef {
      * the highest open one opens the next. There is only one level if missing.
      */
     levels?: { highest: number; open?: number };
-    /** The buffs of everyone who lives in a rift of this level, with this many players. */
-    getCrowdBuffs?: (players: number, level: number) => Readonly<Record<BuffName, number>>;
+    /** What rifts can be opened at, at any level. The first is the usual one. Without them, all are alike. */
+    difficulties?: Readonly<Record<string, RiftDifficulty>>;
+    /** The buffs of everyone who lives in a rift of this level and difficulty, with this many players. */
+    getCrowdBuffs?: (
+        players: number,
+        level: number,
+        difficulty?: string,
+    ) => Readonly<Record<BuffName, number>>;
+}
+
+type Difficulties = RiftDef['difficulties'];
+
+/** The key of the usual difficulty, if there are any. */
+const getUsualDifficulty = (difficulties: Difficulties = {}): string | undefined =>
+    Object.keys(difficulties)[0];
+
+/** The difficulty of a rift, with its key. Undefined if there are none. */
+export function getDifficulty(
+    { difficulties = {} }: Pick<RiftDef, 'difficulties'>,
+    { difficulty }: Pick<Rift, 'difficulty'>,
+): { key: string; def: RiftDifficulty } | undefined {
+    const isKnown = difficulty !== undefined && Object.hasOwn(difficulties, difficulty);
+    const key = isKnown ? difficulty : getUsualDifficulty(difficulties);
+    const def = key === undefined ? undefined : difficulties[key];
+    return key !== undefined && def ? { key, def } : undefined;
+}
+
+/** The name of the difficulty of a rift where it is worth saying. Undefined for the usual one. */
+export function getSpecialDifficulty(
+    def: Pick<RiftDef, 'difficulties'>,
+    rift: Pick<Rift, 'difficulty'>,
+): string | undefined {
+    const found = getDifficulty(def, rift);
+    return found?.key === getUsualDifficulty(def.difficulties) ? undefined : found?.def.name;
 }
 
 /** The highest level that rifts can be opened at now. */
@@ -157,6 +209,15 @@ export function createMonsterPlacer(
         actor.asleep = true;
         return actor;
     };
+}
+
+/** What a player chose when using something, as in `EntityContext`. */
+type UseWish = Partial<Pick<EntityContext, 'choice' | 'difficulty'>>;
+
+/** What a rift is to be like besides its level. */
+interface OpeningWish extends Pick<PlaceWish, 'asked'> {
+    /** One of `RiftDef.difficulties`, which is the first if missing. */
+    difficulty?: string | undefined;
 }
 
 export type Rifts = ReturnType<typeof createRifts>;
@@ -226,14 +287,18 @@ export function createRifts(
 
     const open = (
         level = getOpenRiftLevel(content, world),
-        highest = getOpenRiftLevel(content, world),
-        asked?: string,
+        {
+            highest = getOpenRiftLevel(content, world),
+            asked,
+            difficulty,
+        }: OpeningWish & { highest?: number | undefined } = {},
     ) => {
         if (world.rift || !content.rift) return;
         if (!Number.isInteger(level) || level < 1 || level > highest) return;
-        const { generate, portal } = content.rift;
+        const { generate, portal, difficulties = {} } = content.rift;
+        if (difficulty !== undefined && !Object.hasOwn(difficulties, difficulty)) return;
         const seen = world.riftPlaces ?? [];
-        const plan = generate(world.rng, listPlayers().length, level, { seen, asked });
+        const plan = generate(world.rng, listPlayers().length, level, { seen, asked }, difficulty);
         const { tileset } = plan;
         if (tileset !== undefined)
             world.riftPlaces = [...seen.filter((name) => name !== tileset), tileset];
@@ -248,6 +313,8 @@ export function createRifts(
             ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
             ...{ ...end, portal: spawnEntity(world, portal).id },
             ...(tileset !== undefined && { tileset }),
+            ...(difficulty !== undefined &&
+                difficulty !== getUsualDifficulty(difficulties) && { difficulty }),
         };
         listPlayers().forEach(getUsedTo);
         // Large ones, or those next to a wall, may not quite fit where they were put.
@@ -310,11 +377,16 @@ export function createRifts(
         for (const one of going) combat.heal(one, asItIs(getMaxHealth(content, one)));
     };
 
-    const contextFor = (actor: Actor, entity: Entity, choice?: number): EntityContext => ({
+    const contextFor = (
+        actor: Actor,
+        entity: Entity,
+        { choice, difficulty }: UseWish = {},
+    ): EntityContext => ({
         entity,
         user: actor,
         rift: world.rift,
         choice,
+        difficulty,
         dropItems: (items) =>
             loot.drop(items, entity.position, actor.id, {
                 solid: content.entities?.[entity.kind]?.solid ?? 0,
@@ -327,7 +399,7 @@ export function createRifts(
             removeEntities(world, ({ id }) => id === entity.id);
             spawnEntity(world, { ...entity, kind });
         },
-        openRift: (level) => open(level),
+        openRift: (level, difficulty) => open(level, { difficulty }),
         closeRift: close,
         keepRift: keep,
         enterRift: () => enter(actor),
@@ -346,11 +418,11 @@ export function createRifts(
 
         /**
          * Opens a rift at any level there is, whether or not it has been earned, in place of the one
-         * that is open. Whoever is in that one goes home. It is in the place that is asked for, or in any.
+         * that is open. Whoever is in that one goes home.
          */
-        replace(level: number, asked?: string): void {
+        replace(level: number, wish: OpeningWish = {}): void {
             collapse();
-            open(level, content.rift?.levels?.highest, asked);
+            open(level, { ...wish, highest: content.rift?.levels?.highest });
         },
 
         /** Where the boss of the open rift lives, or lived, or where the way home is without one. */
@@ -358,7 +430,7 @@ export function createRifts(
 
         /** Uses what is in reach, see `findUsable`, in the way the player chose if they were asked. */
         /** With what has this id, or with whatever is closest. */
-        interact(actor: Actor, what: number | true, choice?: number): void {
+        interact(actor: Actor, what: number | true, wish: UseWish = {}): void {
             const found =
                 what === true
                     ? findUsable(content, world, actor)
@@ -366,7 +438,7 @@ export function createRifts(
             if (typeof found?.def.interact !== 'function') return;
             const { entity } = found;
             tellUse(actor, entity);
-            found.def.interact(contextFor(actor, entity, choice));
+            found.def.interact(contextFor(actor, entity, wish));
         },
 
         /** Call after a player has moved. */

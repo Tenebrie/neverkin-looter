@@ -4,7 +4,7 @@ import { content as gameContent } from '../../content/gameContent.ts';
 import { defineAffix } from '../../sim/affixes.ts';
 import type { Content } from '../../sim/content.ts';
 import { definePlayerSkill } from '../../content/defineSkill.ts';
-import type { Item } from '../../sim/items.ts';
+import type { Item, ItemDef } from '../../sim/items.ts';
 import { getStats } from '../../sim/stats.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { runBasicFight } from './basicFight.ts';
@@ -93,16 +93,29 @@ it('fills and spends in turns, and averages over whole rounds', async () => {
 });
 
 it('wears what is better for what someone wants, and leaves the rest', () => {
-    const dress = (build: 'attack' | 'spell') => {
-        const actor = spawnActor(createWorld(1), content, 'hexdealer', { x: 0, y: 0 });
-        const found: Item[] = [
-            { id: 900, kind: 'workGloves', level: 1 },
-            { id: 901, kind: 'galaGloves', level: 1 },
-        ].filter(({ kind }) => content.items?.[kind]);
-        const count = wearBest(content, actor, found, 1, build);
-        return { count, stats: getStats(content, actor), worn: actor.inventory?.worn.hands?.kind };
+    const gloves = (stats: ItemDef['stats']): ItemDef => ({
+        ...{ name: '', wornOn: 'hands', shape: ['#'], icon: '' },
+        ...(stats && { stats }),
+    });
+    const own = {
+        ...content,
+        items: {
+            ...content.items,
+            heavy: gloves({ attackDamage: 3 }),
+            bright: gloves({ spellPower: 6 }),
+        },
     };
-    expect(dress('attack')).toMatchObject({ count: 1, worn: 'workGloves' });
+    const dress = (build: 'attack' | 'spell') => {
+        const actor = spawnActor(createWorld(1), own, 'hexdealer', { x: 0, y: 0 });
+        const found: Item[] = [
+            { id: 900, kind: 'heavy', level: 1 },
+            { id: 901, kind: 'bright', level: 1 },
+        ];
+        const count = wearBest(own, actor, found, 1, build);
+        return { count, stats: getStats(own, actor), worn: actor.inventory?.worn.hands?.kind };
+    };
+    expect(dress('attack')).toMatchObject({ count: 1, worn: 'heavy' });
+    expect(dress('spell')).toMatchObject({ count: 1, worn: 'bright' });
     expect(dress('attack').stats.attackDamage).toBeGreaterThan(2);
 });
 

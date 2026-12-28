@@ -1,4 +1,5 @@
-import { INTERACT } from './bindings.ts';
+import { DIFFICULTY, INTERACT } from './bindings.ts';
+import type { ControlMemory } from './controlPanel.ts';
 import { createChoicePanel, createControlPanel } from './controlPanel.ts';
 import { create } from './elements.ts';
 import { createSurfacePainter } from './paint/surfacePainter.ts';
@@ -40,7 +41,7 @@ export function pickByDigit(code: string): number | undefined {
  * has no numbers. The arrows mark another one, and the key that opened it, or Enter, picks what is marked, so
  * pressing that key twice takes the usual one. A thing has one button instead, which that key always presses,
  * and Enter does unless something to say is marked. The arrows to the left and right and the numbers choose
- * what the button does. Escape or walking away closes it all. The player can still move meanwhile.
+ * what the button does, and a key of its own goes on to the next difficulty. Escape or walking away closes it all. The player can still move meanwhile.
  */
 export function createChoiceBox(
     host: HTMLElement,
@@ -60,6 +61,7 @@ export function createChoiceBox(
     let smallTalkCount = 0;
     /** What there is to do with the thing that is used, if it is one. */
     let controls: ReturnType<typeof createControlPanel> | undefined;
+    const memory: ControlMemory = {};
     let marked = 0;
     /** What was said last. */
     let says: string | undefined;
@@ -134,7 +136,7 @@ export function createChoiceBox(
         mark(controls ? BUTTON : smallTalkCount);
     };
     const drawControls = (now: MenuControls) => {
-        controls ??= createControlPanel(box, { onUse: use, onChoose: () => mark(BUTTON) });
+        controls ??= createControlPanel(box, { memory, onUse: use, onChoose: () => mark(BUTTON) });
         controls.show(now);
     };
 
@@ -167,6 +169,7 @@ export function createChoiceBox(
             else if (moved !== undefined) mark(moved);
             else if (code === 'ArrowLeft') controls?.slide(-1);
             else if (code === 'ArrowRight') controls?.slide(1);
+            else if (code === DIFFICULTY.code && controls) controls.switchDifficulty();
             else if (number !== undefined && controls) controls.goToTier(number);
             else if (number !== undefined) pick(smallTalkCount + number);
             else if (code === INTERACT.code && controls) use();

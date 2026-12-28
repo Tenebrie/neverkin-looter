@@ -1,6 +1,8 @@
 import type { EntityDef, Rift } from '../../sim/api.ts';
+import { getSpecialDifficulty } from '../../sim/api.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
 import { collectionTable } from '../collectionTable.ts';
+import { difficulties } from '../difficulties.ts';
 import { TOWN_SCALE } from '../townScale.ts';
 import { describeRiftPower } from '../riftPower.ts';
 
@@ -15,6 +17,18 @@ function describeRunning({ closesAt, completedAt }: Rift) {
         ? { note: 'Its boss is beaten', does: 'Close the rift', value: CLOSE }
         : { note: 'Its boss still lives', does: 'Abandon the rift', value: CLOSE };
 }
+
+/** Such as "Rift 4", or "Rift 4, Hard". */
+const getTitle = (rift: Rift): string =>
+    [`Rift ${rift.level ?? 1}`, getSpecialDifficulty({ difficulties }, rift)]
+        .filter(Boolean)
+        .join(', ');
+
+/** What to know about a level, for each difficulty. */
+const describeLevel = (level: number) =>
+    Object.fromEntries(
+        Object.keys(difficulties).map((name) => [name, describeRiftPower(level, name)]),
+    );
 
 /** The conduit: a rig around a hole in the deck, down to the Bloom. Opens and closes rifts. */
 export const riftstone = {
@@ -36,16 +50,19 @@ export const riftstone = {
     prompt: (rift) => (rift ? describeRunning(rift).does : 'Open a rift'),
     controls: (rift, openRiftLevel) =>
         rift
-            ? { asks: 'once', title: `Rift ${rift.level ?? 1}`, ...describeRunning(rift) }
+            ? { asks: 'once', title: getTitle(rift), ...describeRunning(rift) }
             : {
                   asks: 'level',
+                  difficulties: Object.entries(difficulties).map(([value, { name, text }]) => ({
+                      ...{ value, label: name, note: text },
+                  })),
                   tiers: collectionTable.tiers.map(({ from, to }) => ({
                       label: `Rifts ${from}–${to}`,
                       collects: { from, to },
                       levels: Array.from({ length: to - from + 1 }, (_, index) => ({
                           value: from + index,
                           does: `Open rift ${from + index}`,
-                          note: describeRiftPower(from + index),
+                          note: describeLevel(from + index),
                           isOpen: from + index <= openRiftLevel,
                       })),
                       opensBy: `Beat the boss of rift ${from - 1} to open these`,
@@ -55,7 +72,7 @@ export const riftstone = {
         // Whoever was asked gets what they picked or nothing, whatever a friend did to the rift meanwhile.
         if (ctx.choice === CLOSE) ctx.closeRift();
         else if (ctx.choice === KEEP) ctx.keepRift();
-        else if (ctx.choice !== undefined) ctx.openRift(ctx.choice);
+        else if (ctx.choice !== undefined) ctx.openRift(ctx.choice, ctx.difficulty);
         else if (!ctx.rift) ctx.openRift();
         else if (ctx.rift.closesAt === undefined) ctx.closeRift();
         else ctx.keepRift();

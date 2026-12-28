@@ -5,7 +5,8 @@ import type { Content } from './content.ts';
 import type { DungeonOptions } from './dungeon.ts';
 import { carveDungeon, isInside, isOpen } from './dungeon.ts';
 import { createGround } from './ground.ts';
-import { getOpenRiftLevel } from './rift.ts';
+import type { Rift } from './rift.ts';
+import { getDifficulty, getOpenRiftLevel, getRiftBase, getSpecialDifficulty } from './rift.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
@@ -570,6 +571,89 @@ describe('the level of a rift', () => {
         await run(0.1);
         expect(told).toEqual([1]);
         expect(getOpenRiftLevel(leveled, world)).toBe(1);
+    });
+
+    /** One whose stone passes on what was chosen, with what `generate` was told. */
+    function setupDifficulties() {
+        const { rift, entities } = content;
+        if (!rift || !entities?.stone) throw new Error('No rift');
+        const told: (string | undefined)[] = [];
+        const odds = [1, 1, 1, 1, 1] as const;
+        const played: Content = {
+            ...content,
+            entities: {
+                ...entities,
+                stone: {
+                    ...entities.stone,
+                    interact(ctx) {
+                        if (!ctx.rift) ctx.openRift(ctx.choice, ctx.difficulty);
+                        else if (ctx.rift.closesAt === undefined) ctx.closeRift();
+                        else ctx.keepRift();
+                    },
+                },
+            },
+            rift: {
+                ...rift,
+                levels: { highest: 3 },
+                difficulties: {
+                    easy: { name: 'Easy', text: '', tierOdds: odds },
+                    grim: { name: 'Grim', text: '', tierOdds: odds },
+                },
+                generate(rng, players, level, _wish, difficulty) {
+                    told.push(difficulty);
+                    return rift.generate(rng, players, level);
+                },
+            },
+        };
+        const name = (one: Pick<Rift, 'difficulty'>) =>
+            getSpecialDifficulty(played.rift ?? {}, one);
+        return { ...setup(1, played), told, played, name };
+    }
+    const chooseGrim = { interact: true, choice: 1, difficulty: 'grim' } as const;
+
+    it('goes with a difficulty, which is kept unless it is the first', async () => {
+        const { world, told, run, use, name } = setupDifficulties();
+        await run(1 / 60, chooseGrim);
+        expect(world.rift).toMatchObject({ level: 1, difficulty: 'grim' });
+        expect(world.rift && name(world.rift)).toBe('Grim');
+        spawnActor(world, content, 'hero', world.rift?.dungeon.entrance ?? still);
+        // Closing it, and then not.
+        await use();
+        await use();
+        expect(world.rift?.closesAt).toBeUndefined();
+        expect(world.rift?.difficulty).toBe('grim');
+        expect(world.rift && getRiftBase(world.rift).difficulty).toBe('grim');
+        expect(told).toEqual(['grim']);
+    });
+
+    it('goes with the first difficulty where none is chosen, or where a world has none', async () => {
+        const { world, run, use, played, name } = setupDifficulties();
+        await run(1 / 60, { ...chooseGrim, difficulty: 'easy' });
+        expect(world.rift).not.toHaveProperty('difficulty');
+        await use();
+        await run(0.1);
+        await use();
+        expect(world.rift).not.toHaveProperty('difficulty');
+        expect(getDifficulty(played.rift ?? {}, {})?.key).toBe('easy');
+        // Such as one from a version that had it.
+        expect(getDifficulty(played.rift ?? {}, { difficulty: 'gone' })?.key).toBe('easy');
+        expect(name({})).toBeUndefined();
+        expect(getDifficulty({}, {})).toBeUndefined();
+    });
+
+    it('opens nothing on a difficulty that there isn’t', async () => {
+        const { world, run } = setupDifficulties();
+        for (const difficulty of ['worse', 'Grim', 'toString', ''])
+            await run(1 / 60, { ...chooseGrim, difficulty });
+        expect(world.rift).toBeNull();
+    });
+
+    it('opens the next on any difficulty', async () => {
+        const { world, played, run, find } = setupDifficulties();
+        await run(1 / 60, chooseGrim);
+        find('boss').health = 0;
+        await run(0.1);
+        expect(getOpenRiftLevel(played, world)).toBe(2);
     });
 
     it('stays the same when someone changes their mind about closing it', async () => {

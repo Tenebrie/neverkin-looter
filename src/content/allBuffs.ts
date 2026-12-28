@@ -12,6 +12,7 @@ import { broken } from './breakBar.ts';
 import { conditions, controlBuildUps } from './conditions.ts';
 import { conga } from './congaLine.ts';
 import { divaBuffs } from './diva/parts.ts';
+import { difficultyBuffs } from './difficulties.ts';
 import { dizzy } from './dizziness.ts';
 import { eliteBuffs } from './eliteModifiers.ts';
 import { capacitor } from './items/capacitorVest.ts';
@@ -50,6 +51,7 @@ export const buffs = {
     ...bossAlignments,
     ...eliteBuffs,
     riftborn,
+    ...difficultyBuffs,
     shielded,
     warded,
     capacitor,

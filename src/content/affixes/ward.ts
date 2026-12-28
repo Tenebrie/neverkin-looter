@@ -45,7 +45,7 @@ export const sharedBarrier: BuffDef = {
 export const sharing = defineAffix({
     ...ward,
     name: 'Sharing',
-    tiers: [{ level: 1, min: 10, max: 10 }],
+    tiers: [{ level: 1, min: 6, max: 10 }],
     grows: true,
     describe: (value) =>
         `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
@@ -68,7 +68,7 @@ const RETORT_SPELL = 0.25;
 export const retorting = defineAffix({
     ...ward,
     name: 'Retorting',
-    tiers: [{ level: 1, min: 6, max: 6 }],
+    tiers: [{ level: 1, min: 4, max: 6 }],
     grows: true,
     describe: (value) =>
         `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell Power]] as force to enemies within ${RETORT_RADIUS} m`,

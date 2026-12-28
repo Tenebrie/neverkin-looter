@@ -58,6 +58,9 @@ they may sort and warn, never decide.
 - **Matching works.** CLAP (`laion/larger_clap_general`) named 31 of 32 right out of the 16, 27 when they were cut to a second and 23 at 0.3 seconds. It may know some of them from its training. Of ours, which it can't know, it
   named 6 of 7 right, and put the last one second. It hears short noises as wind.
 - **Describing doesn't yet.** Qwen2.5-Omni 7B took a crackling fire for a camera shutter and fireworks for a door, always sure of itself. It got 6 of 16 right.
+- **On our bought sounds matching is weaker:** 7 of 19 right out of 12 descriptions, and 11 among its first three, where guessing gives
+  2 and 5. It knows swords, fire and deep impacts. It doesn't know magic ice or acid, so it can't rule those out. Bring
+  every file to the same loudness first, as 24-bit ones are read as far too loud otherwise.
 
 ### 4. Sounds as formulas
 
@@ -94,8 +97,10 @@ What we know about Splice:
   cancelling. It forbids passing on the raw files. So they **stay out of git**, and a list of what was
   bought goes in instead. It also forbids training models on them. The terms of 2026-11-02 say not to
   "use the Sounds as source or training material for generative or other types of artificial intelligence
-  models", which may or may not include a local model that only listens. Until Splice or the user has
-  answered that, no model hears a bought sound.
+  models". The user read them and decided (2026-12-29) that a model may listen under these conditions: the
+  sound is bought first, the model runs on this Mac, nothing is trained or tuned on it, and what the model
+  says is only for keeping or rejecting that sound and is thrown away afterwards. No previews, and no
+  collection of what models heard. If Splice ever says otherwise, that holds.
 
 ## Rules that make it work blind
 

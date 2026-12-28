@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import { abs, float, floor, fract, max, mix, uv, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createGlowingMaterial, createLayer, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
@@ -43,7 +45,13 @@ export function createStaticLook(stage: Stage): Look {
             stretch: 0.05,
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 13, torn: 1, sways: 0.1, much: 0.5, hot: 0.9 }),
+        trace: layStaticTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         bright: 0.8,
         pull: 0,
@@ -99,11 +107,12 @@ export function createStaticLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius * 1.03, arc * 1.15, 0.5, 1],
                     [progress, seed, 1.7, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -224,7 +233,7 @@ const createCracklingBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.34,
         material: createGlowingMaterial(),
-        paint({ u, v, behind, swept, progress, seed }) {
+        paint({ along, v, behind, swept, progress, seed }) {
             const time = progress.mul(5);
             const line = (
                 jump: Value,
@@ -234,7 +243,9 @@ const createCracklingBlades = (scene: THREE.Scene) =>
                 offset: number,
                 width: number,
             ) => {
-                const away = abs(v.sub(jag(u, corners, jump.add(offset)).mul(stray).add(middle)));
+                const away = abs(
+                    v.sub(jag(along.div(6.5), corners, jump.add(offset)).mul(stray).add(middle)),
+                );
                 const glow = ramp(width * 7, 0, away)
                     .max(0)
                     .pow(2)
@@ -266,6 +277,37 @@ const createCracklingBlades = (scene: THREE.Scene) =>
             return {
                 color: mix(four('main').xyz, four('hot').xyz.mul(1.5), core),
                 opacity: core.add(glow).mul(left),
+            };
+        },
+    });
+
+/** Paths that it took to the ground, which flicker once more and leave a dark line. */
+const layStaticTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 0.8, strays: 0.15 },
+        paint({ noise, part, since, aged, hot, main }) {
+            // Along where the noise is zero, which makes long paths that branch and meet. The finer ones make them jagged.
+            const jumps = floor(since.max(0).mul(20));
+            const strays = noise.x
+                .add(noise.y.mul(0.35))
+                .add(noise.w.mul(0.2))
+                .add(random(jumps).sub(0.5).mul(0.12));
+            const away = abs(strays);
+            const path = ramp(0.022, 0.004, away);
+            const around = away.mul(-16).exp();
+            const flickers = random(jumps.add(5))
+                .mul(0.6)
+                .add(0.5)
+                .mul(ramp(0.65, 0.05, aged));
+            const much = part.mul(0.7).add(0.3);
+            return {
+                light: mix(main, hot, path).mul(
+                    path.mul(1.2).add(around.mul(0.2)).mul(flickers).mul(much),
+                ),
+                floor: ramp(0.05, 0.005, away)
+                    .mul(ramp(1, 0.3, aged))
+                    .mul(-0.4)
+                    .add(1),
             };
         },
     });

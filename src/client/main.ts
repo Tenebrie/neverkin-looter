@@ -49,6 +49,7 @@ import type { PlayedWorld } from './playedWorld.ts';
 import { createPlayedWorld } from './playedWorld.ts';
 import { createPlayerActivity } from './playerActivity.ts';
 import { createPlayerTick } from './playerTick.ts';
+import { createAimCursor } from './aimCursor.ts';
 import { createPointerTargets } from './pointerTargets.ts';
 import { profiler } from './profiler/profiler.ts';
 import { createHitsPanel } from './hitsPanel.ts';
@@ -354,9 +355,10 @@ const playerTick = createPlayerTick({
     ...{ content, renderer, input, camera, panels, talk, items },
     ...{ inventory, skillMenu, vesselBar, say, getPlayed },
 });
+const aimCursor = createAimCursor(document.body);
 const drawPicture = createWorldPicture({
     ...{ content, renderer, camera, sound, targets, dropLabels },
-    ...{ hitboxes, collisionOverlay },
+    ...{ hitboxes, collisionOverlay, aimCursor },
 });
 const showInterface = createWorldInterface({
     ...{ content, renderer, camera, input, panels, dropNames, damageNumbers, labels },

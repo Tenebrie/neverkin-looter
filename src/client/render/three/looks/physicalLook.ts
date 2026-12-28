@@ -1,8 +1,11 @@
 import * as THREE from 'three/webgpu';
-import { abs, fract, max, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
+import { abs, floor, fract, max, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
+import { pick } from '../tendrils.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { LayMark } from '../floorMarks.ts';
 import type { Stage } from '../stage.ts';
@@ -41,7 +44,13 @@ export function createPhysicalLook(stage: Stage, layDent: LayMark): Look {
             ...{ drag: 2.2, gravity: 13, stretch: 0.045 },
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 15, torn: 0.4, sways: 0.03, much: 1, hot: 1 }),
+        trace: layPhysicalTrace(stage),
+    };
+
     return {
+        swept,
         ground: breakUnderSlams(layDent),
         body: createLightBody(stage, { bright: 1.5, wide: 0.55, sharp: 1 }),
         bright: 0.55,
@@ -84,11 +93,12 @@ export function createPhysicalLook(stage: Stage, layDent: LayMark): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -313,20 +323,15 @@ function createCuts(scene: THREE.Scene) {
 /** A sheet of brushed steel behind an edge as bright as can be, which wears away along its scratches. */
 const createBrushedBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
-        width: 0.32,
+        width: 0.42,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             const age = behind.max(0).mul(0.75).add(progress.mul(0.85));
-            const { color, scratches } = paintSteel(
-                u.mul(6.5),
-                depth.mul(0.8),
-                progress.mul(-7),
-                seed,
-            );
+            const { color, scratches } = paintSteel(along, depth.mul(0.8), progress.mul(-7), seed);
             // Thinner towards the inside, and gone from there.
             const left = ramp(0, 0.4, age.oneMinus().sub(depth).add(scratches.mul(0.55)));
-            const sheet = left.mul(ramp(1, 0.3, depth)).mul(ramp(1, 0.65, progress));
+            const sheet = left.mul(ramp(1, 0.3, depth)).mul(ramp(1.1, 0.65, progress));
             const edge = ramp(0.93, 0.975, v)
                 .mul(ramp(1, 0.988, v))
                 .mul(ramp(1, 0.25, age));
@@ -335,9 +340,35 @@ const createBrushedBlades = (scene: THREE.Scene) =>
             const hot = four('hot').xyz;
             return {
                 color: color.add(hot.mul(edge.mul(1.5).add(tip.mul(0.8)))),
-                opacity: max(sheet.mul(0.9), edge)
+                opacity: max(sheet.mul(1.1).min(1), edge)
                     .mul(ramp(0, 0.012, behind))
                     .mul(ramp(1, 0.8, progress)),
+            };
+        },
+    });
+
+/** Scratches in the way of the blade, thin and pale, which catch the light as it passes. */
+const layPhysicalTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 0.8, strays: 0.06 },
+        paint({ flow, seed, noise, swept, part, fresh, aged, hot }) {
+            // Bundles of them with bare floor between, each a little longer or shorter than the next.
+            const lane = flow.y.mul(19).add(noise.x.mul(0.8)).add(noise.y.mul(0.5)).add(seed);
+            const own = pick(floor(lane));
+            const thin = ramp(0.22, 0.03, abs(fract(lane).sub(0.5)));
+            const along = ramp(
+                0.0,
+                0.35,
+                swept.x.add(noise.x.mul(0.6)).add(own.mul(0.45)).sub(0.22),
+            );
+            const scratch = thin.mul(along).mul(own.mul(own)).mul(part.mul(part));
+            const left = aged.oneMinus().max(0);
+            const sheen = ramp(-0.1, 0.4, swept.y.add(swept.z.mul(0.6))).mul(fresh);
+            return {
+                light: hot.mul(
+                    scratch.mul(fresh.mul(0.7).add(0.07)).mul(left).add(sheen.mul(0.09)),
+                ),
+                floor: scratch.mul(left).mul(0.45).add(1),
             };
         },
     });

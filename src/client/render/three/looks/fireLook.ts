@@ -5,6 +5,7 @@ import {
     cos,
     float,
     max,
+    min,
     mix,
     mx_fractal_noise_float,
     mx_noise_float,
@@ -15,14 +16,16 @@ import {
     vec3,
 } from 'three/tsl';
 import type { Theme } from '../../renderer.ts';
-import { EFFECT_SECONDS } from '../../renderer.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import type { Four } from '../instances.ts';
 import { createFour, createLayer, createSheerMaterial, four, rgb, setFour } from '../instances.ts';
 import { createFloorMarks } from '../floorMarks.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
+import { getPassed, rolledOut, secondsUntil } from '../sweeps.ts';
 import { between, createStream, easeOut, TAU } from '../stage.ts';
 import type { Look, Swing } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
@@ -61,7 +64,13 @@ export function createFireLook(stage: Stage): Look {
             swirl: 0.3,
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 5, torn: 0.7, sways: 0.3, much: 0.55, hot: 0.5 }),
+        trace: layFireTrace(stage),
+    };
+
     return {
+        swept,
         // Almost lost in the flames.
         body: createLightBody(stage, { bright: 0.9 }),
         bright: 0.8,
@@ -118,7 +127,7 @@ export function createFireLook(stage: Stage): Look {
                 const { x, y, height, facing, radius, arc, turn } = now;
                 /** Where flames still are: a spot that the blade has passed, and which way it went there. */
                 const pickSpot = (deep: number) => {
-                    const passed = getSwept(swing.getAge());
+                    const passed = Math.min(1, getPassed(swing.getAge()));
                     const angle = facing + (between(passed * 0.35, passed) - 0.5) * arc * turn;
                     const out = radius * between(1 - deep, 1);
                     const at = [
@@ -328,15 +337,10 @@ const createFlameTrails = (stage: Stage) =>
         },
     });
 
-/** Seconds that a blade takes from where its swing begins to where that ends. */
-const SWEEP_SECONDS = EFFECT_SECONDS.slash / 2.6;
 /** How long its flames burn where it ends, which is longer than where it began. */
 const BURN_SECONDS = 0.62;
-/** How far in from the edge flames reach at most, as a part of the radius. */
-const FLAME_DEPTH = 0.42;
-
-/** How much of its arc a blade has passed after so many seconds. It slows down towards the end. */
-const getSwept = (age: number) => 1 - (1 - Math.min(1, age / SWEEP_SECONDS)) ** 2;
+/** How far in from the edge flames reach at most, in metres. */
+const FLAME_DEPTH = 2;
 
 /**
  * What a burning blade leaves along its way: white-hot where it passes, then flames that tear, rise and burn out where
@@ -347,8 +351,8 @@ function createSwungFlames(stage: Stage) {
     const [radius, arc, turn] = [shape.x, shape.y, shape.z];
     const [clock, seed] = [state.x, state.y];
     const material = createSheerMaterial();
-    const ageAt = (along: THREE.Node<'float'>) =>
-        clock.sub(along.oneMinus().max(0).sqrt().oneMinus().mul(SWEEP_SECONDS));
+    const [reach, height] = [shape.w, state.z];
+    const ageAt = (along: THREE.Node<'float'>) => clock.sub(secondsUntil(along));
 
     const along = positionGeometry.x.add(0.5);
     const inwards = positionGeometry.y.add(0.5).oneMinus();
@@ -362,12 +366,15 @@ function createSwungFlames(stage: Stage) {
         .add(0.02);
     const sway = mx_noise_float(vec3(along.mul(6), inwards.mul(1.5), seed.add(age.mul(3))));
     const loose = age.mul(inwards.mul(0.6).add(0.4));
-    const out = radius.mul(inwards.mul(deep).oneMinus()).add(sway.mul(loose).mul(0.55));
+    // It comes off the blade and rolls out from there.
+    const edge = mix(reach, radius, rolledOut(age));
+    const out = max(edge.sub(inwards.mul(deep)), min(edge, 0.3)).add(sway.mul(loose).mul(0.55));
+    const outer = out.sub(reach).div(radius.sub(reach).max(0.1)).clamp(0, 1);
     const onwards = angle.add(loose.mul(turn).mul(0.12));
     material.positionNode = vec3(
         place.x.add(cos(onwards).mul(out)),
-        place.y
-            .add(along.sub(0.5).mul(0.5))
+        mix(height, place.y, outer)
+            .add(along.sub(0.5).mul(0.3))
             .add(inwards.mul(0.25))
             .add(loose.mul(sway.add(1.1)).mul(0.9))
             .max(0.08),
@@ -379,7 +386,7 @@ function createSwungFlames(stage: Stage) {
     const behind = v.oneMinus();
     const here = ageAt(u);
     const metres = u.mul(arc).mul(radius);
-    const depth = behind.mul(radius).mul(FLAME_DEPTH);
+    const depth = behind.mul(FLAME_DEPTH);
     // They lean back from where the blade went, as it drags them along.
     const licks = mx_fractal_noise_float(
         vec3(
@@ -449,11 +456,11 @@ function createSwungFlames(stage: Stage) {
             if (swings.some(isOver)) swings = swings.filter((one) => !isOver(one));
             for (const { born, seed, hot, main, now } of swings) {
                 if (!now) continue;
-                const { x, y, height, facing, radius, arc, turn } = now;
+                const { x, y, height, facing, radius, arc, turn, weapon } = now;
                 layer.add(
                     setFour(written[0], x, height, y, facing),
-                    setFour(written[1], radius * 1.03, arc * 1.12, turn, 0),
-                    setFour(written[2], clock - born, seed, 0, 0),
+                    setFour(written[1], radius * 1.03, arc * 1.12, turn, weapon.reach),
+                    setFour(written[2], clock - born, seed, weapon.height, 0),
                     hot,
                     main,
                 );
@@ -526,6 +533,47 @@ const createScorches = (stage: Stage) =>
             return {
                 light: glow.mul(lit).mul(1.25),
                 floor: dark.mul(ash.mul(-0.1).add(0.88)).oneMinus(),
+            };
+        },
+    });
+
+/** Soot in the way of the flames, and embers in it that go dark one after another. */
+const layFireTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.5, strays: 0.3 },
+        paint({ swept, noise, part, since, aged, hot, main }) {
+            const uneven = swept.x.mul(0.9).add(noise.y.mul(0.6)).add(noise.z.mul(0.35));
+            // Most of it further out, where the flames are.
+            const much = ramp(0.05, 0.75, part);
+            const soot = ramp(-0.4, 0.35, uneven.add(much.mul(0.3)).sub(0.15)).mul(
+                ramp(1, 0.3, aged),
+            );
+            const heat = since.max(0).mul(-3.6).exp();
+            // Embers in clusters, along cracks that close as they cool.
+            const open = heat.mul(0.13).add(0.012);
+            const veins = ramp(
+                open,
+                0,
+                abs(noise.y.mul(0.8).add(noise.z.mul(0.5)).add(swept.y.mul(0.3))).add(
+                    noise.w.mul(0.12),
+                ),
+            );
+            const lit = veins
+                .mul(ramp(0.05, 0.45, uneven.add(heat.mul(0.15))))
+                .mul(ramp(0.02, 0.4, heat));
+            const glow = mix(main.mul(vec3(0.75, 0.3, 0.15)), hot, ramp(0.7, 1, heat).mul(0.4));
+            const lies = ramp(-0.2, 0.45, uneven).mul(heat.mul(heat));
+            return {
+                light: glow
+                    .mul(lit)
+                    .add(
+                        main
+                            .mul(vec3(1, 0.5, 0.3))
+                            .mul(lies)
+                            .mul(0.26),
+                    )
+                    .mul(much.mul(0.65).add(0.35)),
+                floor: soot.mul(much.mul(0.5).add(0.5)).mul(-0.6).add(1),
             };
         },
     });

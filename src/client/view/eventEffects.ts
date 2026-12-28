@@ -1,5 +1,5 @@
 import { getRadius, getSize } from '../../sim/actorStats.ts';
-import { getSkillOfHand } from '../../sim/skills.ts';
+import { getSkillOfHand, getUsedArea } from '../../sim/skills.ts';
 import { usesBoth } from '../../sim/stats.ts';
 import { spreadFan } from '../../sim/area.ts';
 import { findAim } from './aims.ts';
@@ -201,8 +201,9 @@ const shareRibbons = (ribbons: number, shots: number): number[] => {
 };
 
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
-    const { actor, kind, skill, facing, reach = 1, fan, healsWith, hand } = event;
-    const { area, recovery, dodges, channel } = getSkillDef(content, skill);
+    const { actor, kind, skill, facing, fan, healsWith, hand } = event;
+    const { recovery, dodges, channel } = getSkillDef(content, skill);
+    const { range: radius, arc = 0 } = getUsedArea(content, event);
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
@@ -224,9 +225,8 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         (changed?.theme && colorOver(usual, changed.theme));
     const { theme, look, madeOf } = own ?? usual;
     const dress: Dressed = { theme, ...(look && { look }), ...(madeOf && { madeOf }) };
-    // Whatever goes along a lane goes straight ahead.
-    const { arc = 0 } = area;
-    const shape = { position, facing, radius: area.range * reach, arc };
+    // Whatever goes along a lane goes straight ahead, without an arc.
+    const shape = { position, facing, radius, arc };
     const effects: NewEffect[] = [];
     const { ribbons = 0 } = vfx;
     const flies = vfx.cast !== undefined && vfx.cast in EFFECT_FLIGHTS;
@@ -310,7 +310,7 @@ function describeHit(
     const position = actors.get(target)?.position;
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
-    const facing = hits.directionOf(target);
+    const facing = hits.directionOf(target) ?? 0;
     const at = {
         ...{ position, facing, radius, struck: target },
         ...(source !== target && { user: source }),
@@ -394,7 +394,7 @@ function describeDeath(
         style: 'death',
         theme: createPlainTheme(getActorColor(content, kind)),
         position,
-        facing: hits.directionOf(actor),
+        facing: hits.directionOf(actor) ?? 0,
         radius: getRadius(content, actors.get(actor) ?? { kind, buffs: {} }),
     };
     const special = findActorDefOfKind(content, kind)?.vfx?.death;

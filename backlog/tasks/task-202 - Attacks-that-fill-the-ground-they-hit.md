@@ -38,4 +38,6 @@ The user, 2026-12-28, with pictures of a cutlass whose slash glows two metres be
 - What is shot stays as it is.
 
 Weapons come first, and skills follow as needed (the user). No heavy attack is bent to suit a skill. What a skill loses by it is listed for later.
+
+The first half is in `dev` since 2026-12-28: effects, reach, width and Area of Effect. The heavy attacks come next, once the stagger of TASK-201 is in.
 <!-- SECTION:DESCRIPTION:END -->

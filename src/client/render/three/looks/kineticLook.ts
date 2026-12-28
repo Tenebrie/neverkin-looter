@@ -16,6 +16,8 @@ import {
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import type { LayMark } from '../floorMarks.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createSlugs } from '../slugs.ts';
@@ -65,7 +67,13 @@ export function createKineticLook(stage: Stage, layDent: LayMark): Look {
             ...{ drag: 0.8, gravity: 22 },
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 7, torn: 0.9, sways: 0, much: 0.6, hot: 0.6 }),
+        trace: layKineticTrace(stage),
+    };
+
     return {
+        swept,
         body({ theme }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
@@ -136,11 +144,12 @@ export function createKineticLook(stage: Stage, layDent: LayMark): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -358,7 +367,7 @@ const createSteelBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.36,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             const lanes = depth.mul(11);
             const lane = floor(lanes);
@@ -366,10 +375,10 @@ const createSteelBlades = (scene: THREE.Scene) =>
             const age = behind.max(0).mul(0.8).add(progress.mul(0.8));
             const inLane = abs(fract(lanes).sub(0.5)).mul(2);
             const line = ramp(1, 0.75, inLane.add(depth.mul(0.45)).add(age.mul(0.4)));
-            const dash = pick(vec2(floor(u.mul(own.mul(9).add(9)).add(own.mul(5))), lane));
+            const dash = pick(vec2(floor(along.mul(own.mul(1.4).add(1.4)).add(own.mul(5))), lane));
             const lasts = dash.mul(0.5).add(0.45).sub(depth.mul(0.45));
             const there = ramp(lasts, lasts.sub(0.04), age);
-            const grain = mx_noise_float(vec3(u.mul(3), depth.mul(30), seed))
+            const grain = mx_noise_float(vec3(along.mul(0.46), depth.mul(30), seed))
                 .mul(0.35)
                 .add(0.75);
             const rim = ramp(0.93, 0.95, v)
@@ -387,6 +396,20 @@ const createSteelBlades = (scene: THREE.Scene) =>
                     max(rim, cos(age.mul(3)).max(0).mul(0.4)),
                 ),
                 opacity: max(rim, sheet.mul(0.8)).mul(ramp(0, 0.01, behind)),
+            };
+        },
+    });
+
+/** Dust that was swept aside, in short, hard strokes, and what is bare between them. */
+const layKineticTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 0.9, strays: 0.1 },
+        paint({ swept, noise, aged, fresh, main }) {
+            const strokes = ramp(-0.05, 0.3, swept.y.add(swept.z.mul(0.7)).add(noise.w.mul(0.25)));
+            const left = aged.oneMinus().max(0);
+            return {
+                light: main.mul(strokes.mul(fresh).mul(0.35)),
+                floor: strokes.mul(0.42).sub(0.2).mul(left).add(1),
             };
         },
     });

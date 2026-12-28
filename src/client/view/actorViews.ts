@@ -13,6 +13,7 @@ import type { SkillName } from '../../sim/names.ts';
 import type { Pose, PoseByWeapon } from '../../sim/vfx.ts';
 import { ALL_MOVES } from '../../sim/vfx.ts';
 import type { WeaponDef } from '../../sim/weapons.ts';
+import type { Ground } from '../../sim/ground.ts';
 import type { Actor } from '../../sim/world.ts';
 import { createBarGhosts } from '../barGhosts.ts';
 import { getBuffMeter, getClaimedHealth } from '../buffMeters.ts';
@@ -62,11 +63,13 @@ export function createActorViews(
     content: Content,
     hits: RecentHits,
     recoils: Pick<Recoils, 'update' | 'forgetMissing'>,
+    /** Ends whoever is thrown at walls. Leave it out where there are none. */
+    findStop?: Ground['findStop'],
 ) {
     const drags = createDrags(content);
     const healthGhosts = createBarGhosts();
     const lifts = createLifts(content);
-    const leftovers = createLeftovers(hits);
+    const leftovers = createLeftovers(content, hits, findStop);
 
     const describeActor = (actor: Actor, actors: ActorsById, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
@@ -134,7 +137,7 @@ export function createActorViews(
             recoils.forgetMissing(actors);
             drags.forgetMissing(actors);
             const present = all.map((actor) => describeActor(actor, actors, time));
-            return [...present, ...leftovers.update(present, time)];
+            return [...present, ...leftovers.update(present, time, actors)];
         },
 
         /** How high above the ground they are. As of the last view. */

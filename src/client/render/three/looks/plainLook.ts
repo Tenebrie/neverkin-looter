@@ -1,6 +1,8 @@
 import { float, mix, mx_noise_float, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import type { LayMark } from '../floorMarks.ts';
 import type { Four } from '../instances.ts';
 import { four, rgb } from '../instances.ts';
@@ -28,7 +30,13 @@ export function createPlainLook(stage: Stage, layDent: LayMark): Look {
         });
     };
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 9, torn: 0.3, sways: 0.05, much: 0.75, hot: 0.7 }),
+        trace: layPlainTrace(stage),
+    };
+
     return {
+        swept,
         body: createLightBody(stage, {}),
         bright: 1,
         ground: breakUnderSlams(layDent),
@@ -69,13 +77,14 @@ export function createPlainLook(stage: Stage, layDent: LayMark): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot, 1.5), rgb(theme.main, 1.3)];
-            return ({ x, y, height, facing, radius, arc, turn, isOnGround, progress }) => {
+            return ({ x, y, height, facing, radius, arc, turn, weapon, isOnGround, progress }) => {
                 const state = (brightness: number): Four => [progress, seed, brightness, turn];
                 const shape = [radius, arc * 1.15, 0.5, 1] as const;
-                blades.add([x, height, y, facing], shape, state(2.8), hot, main);
+                const from: Four = [weapon.reach, weapon.height, 0, 0];
+                blades.add([x, height, y, facing], shape, state(2.8), from, hot, main);
                 if (isOnGround) return;
                 const inner = [radius * 0.82, arc, -0.4, 1] as const;
-                blades.add([x, height - 0.2, y, facing], inner, state(0.8), main, main);
+                blades.add([x, height, y, facing], inner, state(0.8), from, main, main);
             };
         },
 
@@ -156,5 +165,16 @@ const createLightTrails = (stage: Stage) =>
             const core = away.mul(away).mul(-14).exp().mul(left.max(0).pow(4));
             const color = mix(four('main').xyz, four('hot').xyz, core.mul(0.6)).mul(glow);
             return { color, opacity: glow.mul(0.1) };
+        },
+    });
+
+/** Light that lies in the grooves of the floor for a moment. */
+const layPlainTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 0.55, strays: 0.1 },
+        paint({ swept, aged, main }) {
+            const lines = ramp(0.08, 0.4, swept.y.add(swept.w.mul(0.5)));
+            const light = lines.mul(aged.oneMinus().max(0).pow(2));
+            return { light: main.mul(light.mul(0.3)), floor: light.mul(0.15).add(1) };
         },
     });

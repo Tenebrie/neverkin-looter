@@ -49,6 +49,18 @@ describe('parseMoveSheetArgs', () => {
         expect(rows.every(({ isTransition }) => isTransition)).toBe(true);
     });
 
+    it('draws moments that are evenly apart, for as long as those last', () => {
+        const { rows } = parseMoveSheetArgs([
+            ...['walk', '--every', '0.1', '--after', '1', '--bodies', 'witch'],
+        ]);
+        const { moments = [], parts = [], lasts } = rows[0] ?? {};
+        const span = ((lasts?.windup ?? 0) + (lasts?.recovery ?? 0)) * 1.15;
+        expect((moments[0] ?? 0) * span).toBeCloseTo(1);
+        expect(((moments[1] ?? 0) - (moments[0] ?? 0)) * span).toBeCloseTo(0.1);
+        expect(parts[0]).toMatchObject({ seconds: 1 + 0.1 * moments.length });
+        expect(() => parseMoveSheetArgs(['walk', '--every', 'x'])).toThrow('Not two times');
+    });
+
     it('says what is wrong instead of drawing someone who does nothing', () => {
         expect(() => parseMoveSheetArgs([])).toThrow(MOVE_SHEET_USAGE);
         expect(() => parseMoveSheetArgs(['slosh'])).toThrow('There is no move slosh');

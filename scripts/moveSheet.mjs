@@ -7,6 +7,7 @@
 //   npm run moves:sheet -- slash --weapons sword --running            while running
 //   npm run moves:sheet -- lash --commit main --out logs/moves/before.png     as it was there
 //   npm run moves:sheet -- stand,run,turn --weapons spear             carried, without any move
+//   npm run moves:sheet -- walk,startAndStop --every 0.05 --after 1   evenly, seconds apart, from so many seconds on
 //   npm run moves:sheet -- run --bodies birdWarden --close            only from the hips down, to see feet on the floor
 // Weapons are the names in WEAPON_NAMES of src/sim/models.ts, or none, which is the default. Two of them
 // are written as sword+handgun. Bodies are names of models, such as witchMan. `--lasts 0.05,0.13` is how

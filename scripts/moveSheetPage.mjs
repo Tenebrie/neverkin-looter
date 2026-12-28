@@ -53,7 +53,10 @@ export async function drawMove({
                 facing: part.isTurning
                     ? Math.PI * ((Math.floor((index * STEP) / SPIN) + 1) % 2)
                     : 0,
-                speed: part.isRunning ? RUN : 0,
+                speed:
+                    index * STEP < (part.stopsAt ?? Infinity)
+                        ? (part.speed ?? (part.isRunning ? RUN : 0))
+                        : 0,
                 isLast,
             }));
         const made = [];

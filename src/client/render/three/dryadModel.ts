@@ -13,7 +13,7 @@ import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
 import { createFloatingCards } from './floatingCards.ts';
 import { createArmMover } from './arms.ts';
-import type { Leg, LegBend, Stand } from './legs.ts';
+import type { FootLimits, Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
 import type { HoofPlace } from './deerGait.ts';
 import { bendBack, getRun, getStrideLength, moveBody, placeHoof, SETS_OFF } from './deerGait.ts';
@@ -122,6 +122,9 @@ const CALMS = 18;
 const PAUSE = 0.03;
 /** How quickly her hooves go from the order of a walk to that of a run, per second. */
 const REORDER = 2.5;
+
+/** How far a hoof may be from where it belongs: her legs are long, and hooves look the same however they are turned. */
+const HOOF_LIMITS: FootLimits = { turn: Infinity, ball: 0, away: 0.3, apart: 0.04 };
 
 /** Where her legs are, and when each lands, see `deerGait.ts`: front left and right, then hind left and right. */
 const LEGS = [
@@ -239,6 +242,11 @@ export const createDryadOf =
             shin.position.y = -THIGH;
             thigh.add(shin);
             deer.add(thigh);
+            // Where the hoof stands.
+            const end = new THREE.Group();
+            end.name = 'foot';
+            end.position.y = -SHINS[isHind ? 'hind' : 'front'];
+            shin.add(end);
             add(thigh, thighShape);
             dressable.push({
                 part: 'hoof',
@@ -340,7 +348,7 @@ export const createDryadOf =
 
         // Her hooves, which stay where they are while she stands.
         const spots = legs.map(({ x, z }) => ({ x: x + deer.position.x, z }));
-        const footing = createFooting(spots);
+        const footing = createFooting(spots, HOOF_LIMITS);
         const striding = createStriding(spots.length);
         const treads = createTreads(spots.length);
         /** Since she last moved, in seconds. */
@@ -619,7 +627,7 @@ export const createDryadOf =
                 }
                 going.x = isBoxing ? motion.velocity.x * FOOTWORK.lead : 0;
                 going.z = isBoxing ? motion.velocity.y * FOOTWORK.lead : 0;
-                footing.update(stand, step, targets, turning.coming, going);
+                footing.update(stand, step, targets, { coming: turning.coming, going });
                 /** Her hind legs do what a move says once her haunches are up, or all of her, as far as it says. */
                 const hindRaise = stance.raiseLeft + stance.raiseRight;
                 const hindKnee = stance.kneeLeft + stance.kneeRight;
@@ -664,6 +672,11 @@ export const createDryadOf =
                     const last = hooves[index] ?? hoof;
                     hoof.sub(last).clampLength(0, furthest / SIZE);
                     hoof.copy(last.add(hoof));
+                    // Nor does it cross the one next to it, but goes around while that one stands, or whichever is later.
+                    const beside = hooves[index % 2 ? index - 1 : index + 1] ?? hoof;
+                    const room = (hoof.z - beside.z) * Math.sign(leg.z);
+                    if (room < HOOF_LIMITS.apart && (index % 2 === 1 || hoof.y > beside.y))
+                        hoof.z = beside.z + HOOF_LIMITS.apart * Math.sign(leg.z);
                     hoof.sub(leg.thigh.position);
                     reachWithLeg(leg, hoof.x, hoof.y, hoof.z, bent);
                     if (isHind) {

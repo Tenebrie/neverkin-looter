@@ -438,13 +438,16 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
 }
 
 /** Widens into the chest, with rows of feathers that lie over whatever is worn below them. */
-export function createNeck({ pale, nape, face }: Plumage): THREE.BufferGeometry[] {
+export function createNeck({ pale, nape, face }: Plumage): {
+    skin: THREE.BufferGeometry;
+    feathers: readonly THREE.BufferGeometry[];
+} {
     const paintNeck: Paint = (_corner, normal, middle) =>
         paint
             .copy(Math.abs(Math.atan2(middle.z, middle.x)) > 1.75 ? nape : pale)
             .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
     /** Around from the front, where it begins, where it ends, how wide it is and how far its tip stands off. */
-    const feathers: readonly (readonly [number, number, number, number, number])[] = [
+    const places: readonly (readonly [number, number, number, number, number])[] = [
         [0, 0.585, 0.425, 0.05, 0.03],
         [0.48, 0.6, 0.45, 0.052, 0.028],
         [0.95, 0.6, 0.475, 0.054, 0.022],
@@ -457,7 +460,7 @@ export function createNeck({ pale, nape, face }: Plumage): THREE.BufferGeometry[
         [1.75, 0.7, 0.575, 0.042, 0.02],
         [2.45, 0.7, 0.565, 0.044, 0.024],
     ];
-    const plumes = feathers.flatMap(([around, from, to, width, off]) =>
+    const plumes = places.flatMap(([around, from, to, width, off]) =>
         (around === 0 ? [1] : SIDES).map((side) =>
             growFeather(THROAT, mirror([around, from], side), mirror([around, to], side), {
                 ...{ width, off },
@@ -466,7 +469,7 @@ export function createNeck({ pale, nape, face }: Plumage): THREE.BufferGeometry[
             }),
         ),
     );
-    return [paintShape(THROAT.createShape(), paintNeck), ...plumes];
+    return { skin: paintShape(THROAT.createShape(), paintNeck), feathers: plumes };
 }
 
 /** Long black quills with a broad end, loose, as if she had put them behind her ear. */

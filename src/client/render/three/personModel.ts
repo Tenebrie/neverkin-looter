@@ -38,9 +38,13 @@ const UP = new THREE.Vector3(0, 1, 0);
 const ASIDE = new THREE.Vector3(0, 0, 1);
 /** How far a leg stretches at most that has to end exactly where a foot is, see `reachWithLeg`. */
 const FIRM = 0.968;
+/** How much lower the hips of someone are whose legs bend backwards when they walk, and when they run besides, and how far those go up and down. */
+const LOW = { walk: 0.018, run: 0.022 };
+const BOUNCE = 0.007;
+/** When those are highest, as a part of a stride. */
+const PEAKS = { walk: 0.56, run: 0.68 };
 /** Faster than this, in metres a second, a move that has the legs carries someone along without steps. */
 const CARRIED_FROM = 4.5;
-const mix = (from: number, to: number, part: number) => from + (to - from) * part;
 /** Which part of what someone wears on hips and chest a tail may lie on, in metres from the hips. */
 const BEHIND = { x: -0.03, low: -0.12, high: 0.24, aside: 0.13 };
 const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
@@ -182,18 +186,20 @@ export function createPerson(
         add(thigh, 'thigh', side < 0);
         add(shin, 'shin', side < 0);
         const ankle = group(shin, 0, -JOINTS.leg);
-        const sole = group(ankle, 0, JOINTS.leg);
-        sole.name = 'foot';
-        add(sole, 'foot', side < 0);
+        ankle.name = 'foot';
+        add(group(ankle, 0, JOINTS.leg), 'foot', side < 0);
+        const moveToes = anatomy?.growFoot(ankle, material);
         const leg: Leg = { thigh, shin, upper: JOINTS.leg, lower: JOINTS.leg };
-        return { ...leg, ankle, side, phase: side < 0 ? 0 : 0.5 };
+        return { ...leg, ankle, moveToes, side, phase: side < 0 ? 0 : 0.5 };
     });
     let cloths: readonly Cloth[] = [];
     /** Along both legs, as seen from the pelvis, for cloth to lie on. */
     const alongLegs = Array.from({ length: 14 }, () => new THREE.Vector3());
 
+    let wearing: readonly Garment[] = [];
     const wear = (garments: readonly Garment[]) => {
-        const { parts, shine, cloth } = dressPerson(look, garments);
+        wearing = garments;
+        const { parts, shine, cloth } = dressPerson(look, garments, draped.flat());
         for (const { part, mesh, shine: shining, isMirrored } of meshes) {
             for (const [one, shape] of [
                 [mesh, parts[part]],
@@ -387,7 +393,7 @@ export function createPerson(
             target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
             target.isLoose = !isPlanted || place.up > 0.01 || stance.rise > 0.01;
         }
-        footing.update(stand, step, targets, turning.coming);
+        footing.update(stand, step, targets, { coming: turning.coming });
 
         /** As high as both feet allow that are on the ground. */
         let most = standingHeight;
@@ -431,6 +437,9 @@ export function createPerson(
             const tilt = leg.thigh.rotation.z + leg.shin.rotation.z;
             const level = Math.max(-ANKLE_BEND, Math.min(ANKLE_BEND, -tilt));
             leg.ankle.rotation.set(-leg.thigh.rotation.x * flat, 0, level * flat);
+            // It stays on the ground as it is while the body turns over it.
+            const askew = (footing.feet[index]?.yaw ?? 0) * flat * (1 - free);
+            if (askew !== 0) leg.ankle.quaternion.multiply(soleTurn.setFromAxisAngle(UP, askew));
         }
         // Where the feet are at the end of a run is where they stay.
         if (!isPlanted) {
@@ -450,11 +459,18 @@ export function createPerson(
     const [soleTurn, legTurn] = [new THREE.Quaternion(), new THREE.Quaternion()];
     /** How far the middle of the hips is ahead of the body, in someone who stands so much, from 0 in a run to 1. */
     const getHipsAhead = (stands: number) => (stance.shift - back) * stands;
-    /** How much they have no ground under them, from 0 to 1. */
-    let aloft = 0;
+    /** How far their hips are from where they are at rest, which changes softly whatever they start or stop. */
+    const heights = createSpring(1.6, 1);
+    /** And how far those go up and down with every step, which begins and ends as softly. */
+    const bounces = { walk: createSpring(1.6, 1), run: createSpring(1.6, 1) };
+    /** How high hips can be over a foot that rests there. */
+    const getHighest = ({ x }: { x: number }, ahead: number) => {
+        const whole = JOINTS.leg * 2 * FIRM;
+        return Math.sqrt(Math.max(0.1, whole * whole - (x - ahead) ** 2)) + ANKLE;
+    };
     /**
      * The same as `moveLegs` for legs that bend backwards, and feet that are too large to hide how they stand. Those come
-     * first: the hips are as low as they have to be to reach whichever is on the ground, and ankles keep soles flat.
+     * first: they are put down where legs reach them, and roll up or leave the ground before those can't any more.
      */
     const walk = (facing: number, step: number, sideways: number, stands: number): number => {
         if (!walking) return standingHeight;
@@ -476,19 +492,32 @@ export function createPerson(
             target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
             target.isLoose = isInAir || place.up > 0.01;
         }
-        aloft += (Number(isInAir) - aloft) * (1 - Math.exp(-step * HIPS.standing));
         const ahead = getHipsAhead(stands);
         const [cos, sin] = [Math.cos(pelvis.rotation.y), Math.sin(pelvis.rotation.y)];
+        // A curve of its own, which the feet have to come along with, or else every step would pull them down.
+        const run = ramp(speed, 1.5, 6.5);
+        const deep = Math.min(...targets.map((target) => getHighest(target, ahead)));
+        const usual = Math.min(
+            standingHeight - LOW.walk * ramp(pace, 0, 0.3) - LOW.run * run,
+            deep,
+        );
+        // Highest in the middle of a step, and in a run while both feet are off the ground.
+        const going = ramp(pace, 0, 0.35);
+        const [walked, ran] = [BOUNCE * (1 - run) * going, BOUNCE * run * going];
+        const swing = (peak: number) => Math.cos((stride - peak) * Math.PI * 4);
+        const bounce =
+            bounces.walk.update(walked, 0, step) * swing(PEAKS.walk) +
+            bounces.run.update(ran, 0, step) * swing(PEAKS.run);
+        const base = heights.update(usual - standingHeight, 0, step) + standingHeight;
+        const sunk = stance.sink * (1 - 0.7 * (1 - stands));
+        const height = Math.max(0.35, base + bounce - sunk);
+        const down = height - ANKLE;
+        const whole = JOINTS.leg * 2 * FIRM;
         walking.update({
             ...{ stand, step, velocity, phase: stride - 0.25, heading: pelvis.rotation.y },
             ...{ coming: turning.coming, places: targets, ahead },
+            reach: Math.sqrt(Math.max(0.01, whole * whole - down * down)),
         });
-
-        // Up between two steps of a run, and down as a foot takes the weight.
-        const bounce = Math.cos((stride - 0.25 - 0.41) * Math.PI * 4) * 0.022 * pace * pace;
-        let most = standingHeight - 0.03 * pace + bounce - stance.sink * (1 - 0.7 * (1 - stands));
-        softened += (most - softened) * (1 - Math.exp(-step * HIPS.withMove));
-        most = softened;
         for (const [index, place] of places.entries()) {
             const foot = walking.feet[index];
             if (!foot) continue;
@@ -498,13 +527,7 @@ export function createPerson(
                 foot.z - sideways * stands - cos * side * hipWidth,
             ];
             Object.assign(place, { x: x * cos - z * sin, z: x * sin + z * cos, lift: foot.lift });
-            const reach = JOINTS.leg * 2 * FIRM;
-            const away = Math.min(reach * 0.8, Math.hypot(x, z));
-            const high = Math.sqrt(reach * reach - away * away) + ANKLE + foot.lift;
-            // What isn't on the ground doesn't hold them down.
-            most = Math.min(most, mix(high, Math.max(high, softened), Math.max(place.up, aloft)));
         }
-        const height = Math.max(0.35, most);
         for (const [index, { leg, x, z, lift, raise, knee, up }] of places.entries()) {
             const foot = walking.feet[index];
             if (!foot) continue;
@@ -516,13 +539,12 @@ export function createPerson(
             treads.update(index, Math.max(lift, up * 0.4, stance.rise) * build.size);
             // Level in the world, however the leg above it is turned.
             const flat = 1 - up;
+            const droop = leg.moveToes?.(foot) ?? 0;
             soleTurn
                 .setFromAxisAngle(UP, foot.yaw - pelvis.rotation.y)
-                .multiply(legTurn.setFromAxisAngle(ASIDE, -foot.droop));
+                .multiply(legTurn.setFromAxisAngle(ASIDE, -droop));
             legTurn.copy(leg.thigh.quaternion).multiply(leg.shin.quaternion).invert();
             leg.ankle.quaternion.identity().slerp(legTurn.multiply(soleTurn), flat);
-            // Toes close as they hang.
-            leg.ankle.scale.z = 1 - 0.4 * Math.min(1, foot.droop / 0.85);
         }
         return height;
     };
@@ -620,7 +642,7 @@ export function createPerson(
             heading += (turned - heading) * soften;
             const length = STRIDE.slow + (STRIDE.fast - STRIDE.slow) * pace;
             const strides = walking
-                ? distance / getStride(velocity.length(), build.size)
+                ? distance / getStride(Math.max(speed, velocity.length()), build.size)
                 : (way * distance) / (length * build.size);
             stride = (stride + strides + 1) % 1;
         } else heading *= 1 - soften * 0.5;
@@ -769,7 +791,8 @@ export function createPerson(
             if (!anatomy) return;
             draped.push(points);
             drapedBehind = draped.flat().map((point) => point.clone());
-            growth.clothes = [...worn, ...drapedBehind, ...heels];
+            // It covers something as well.
+            wear(wearing);
         },
         settle,
         getSweep: () => weapons.mover.getSweep(),

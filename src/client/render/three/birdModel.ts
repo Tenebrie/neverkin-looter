@@ -12,13 +12,13 @@ import {
 import {
     BARE_FROM,
     createShank,
-    createTalons,
     createThigh,
     createThighFeathers,
+    growTalons,
     paintScales,
-    TALONS,
 } from './birdLegs.ts';
 import type { Plumage } from './birdPlumage.ts';
+import { TALONS } from './birdToes.ts';
 import { CLAW, color } from './birdPlumage.ts';
 import { growTail } from './birdTail.ts';
 import { growWings } from './birdWings.ts';
@@ -84,6 +84,7 @@ const createChest = (build: PersonBuild) =>
 function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
     const { pale, main, thighs, legs, hands, crest } = plumage;
     const paintScale = paintScales(legs);
+    const neck = createNeck(plumage);
     return {
         build: HER_BUILD,
         skin: pale,
@@ -91,7 +92,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
             createHead: () => createHead(plumage),
             limbs: {
                 chest: createChest(HER_BUILD),
-                thigh: createThigh(),
+                thigh: createThigh(false),
                 shin: createShank(),
                 ...createArms(),
             },
@@ -99,10 +100,13 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 upperArm: createSleeve(plumage, false),
                 lowerArm: createSleeve(plumage, true),
                 thigh: createThighFeathers(thighs),
+                chest: neck.feathers,
             },
+            full: { thigh: createThigh(true) },
             posture: { crouch: 0.09, apart: 0.024, back: 0.09, lean: 0.3, foot: TALONS },
             head: HEAD_AT,
             hat: HAT_SEAT,
+            growFoot: growTalons(plumage),
             grow(places, material) {
                 const tail = growTail(plumage, places.pelvis, material);
                 const moveWings = growWings(plumage, places, material, tail.edges);
@@ -122,9 +126,8 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
             lowerArm: (_corner, _normal, middle) => paint.copy(middle.y > 0.08 ? hands : main),
         },
         hair: {
-            chest: createNeck(plumage),
+            chest: [neck.skin],
             crest: crest(),
-            foot: createTalons(plumage),
         },
         clothes,
     };

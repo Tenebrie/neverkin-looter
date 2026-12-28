@@ -11,8 +11,9 @@ import {
     paintShape,
     ramp,
 } from './loftShapes.ts';
-import type { FootShape } from './walkingFeet.ts';
+import type { Anatomy } from './personShapes.ts';
 import { JOINTS } from './personShapes.ts';
+import { ANKLE, bendToe, getDroop, JOINT, TOES } from './birdToes.ts';
 
 // The legs of a bird person: a strong feathered thigh, a heel that bends backwards where a human has a knee, a scaled
 // shank and talons.
@@ -24,15 +25,28 @@ export const BARE_FROM = -0.35;
 /** From one band of scales to the next, and how much of that is the dark line between them. */
 const BAND = { every: 0.052, line: 0.006 };
 
-/** What looks like a knee bends back, so that it has the point of a heel behind it. */
-export const createThigh = (): THREE.BufferGeometry =>
+/**
+ * What looks like a knee bends back, so that it has the point of a heel behind it. `isFull` is with the feathers that
+ * stand off it.
+ */
+export const createThigh = (isFull: boolean): THREE.BufferGeometry =>
     createUpright(
         [
-            [0.05, -0.004, 0.082, 0.1, 0.078],
-            [-0.05, 0.008, 0.098, 0.104, 0.084],
-            [-0.15, 0.012, 0.094, 0.092, 0.077],
-            [-0.24, 0.007, 0.075, 0.073, 0.061],
-            [-0.31, 0.002, 0.056, 0.057, 0.048],
+            ...(isFull
+                ? ([
+                      [0.05, -0.004, 0.082, 0.1, 0.078],
+                      [-0.05, 0.008, 0.098, 0.104, 0.084],
+                      [-0.15, 0.012, 0.094, 0.092, 0.077],
+                      [-0.24, 0.007, 0.075, 0.073, 0.061],
+                      [-0.31, 0.002, 0.056, 0.057, 0.048],
+                  ] as const)
+                : ([
+                      [0.05, -0.004, 0.066, 0.076, 0.066],
+                      [-0.05, 0.002, 0.066, 0.07, 0.062],
+                      [-0.15, 0.002, 0.06, 0.06, 0.054],
+                      [-0.24, 0, 0.052, 0.052, 0.046],
+                      [-0.31, 0, 0.046, 0.049, 0.042],
+                  ] as const)),
             [BARE_FROM, 0, 0.044, 0.047, 0.04],
             [-JOINTS.leg, 0, 0.034, 0.042, 0.036],
         ],
@@ -121,50 +135,74 @@ export function createThighFeathers(thighs: THREE.Color): THREE.BufferGeometry[]
     ];
 }
 
-/** How high the ankle is, and how far the claws reach ahead and back from there. */
-export const TALONS: FootShape = { ankle: JOINTS.hip - JOINTS.leg * 2, toes: 0.27, heel: 0.18 };
-
-/** Three toes ahead and one behind, each with a claw. Measured from the heel, as `PersonPart` says. */
-export function createTalons({ legs }: Plumage): THREE.BufferGeometry[] {
-    const ground = -(JOINTS.hip - JOINTS.leg);
-    const toe = (angle: number, length: number): THREE.BufferGeometry[] => {
-        const [x, z] = [Math.cos(angle), Math.sin(angle)];
-        const at = (out: number, up: number): Three => [x * out, ground + up, z * out];
-        const scales = createLoft(
-            [
-                { at: at(0.005, 0.068), size: [0.034, 0.032] },
-                { at: at(length * 0.35, 0.052), size: [0.027, 0.026] },
-                { at: at(length * 0.62, 0.03), size: [0.024, 0.024] },
-                { at: at(length * 0.86, 0.03), size: [0.025, 0.023] },
-                { at: at(length, 0.026), size: [0.017, 0.016] },
-            ],
-            { up: [0, 1, 0], sides: 6, start: 0.01, end: 0.004 },
-        );
-        const claw = createLoft(
-            [
-                { at: at(length * 0.93, 0.036), size: [0.017, 0.013] },
-                { at: at(length + 0.034, 0.046), size: [0.014, 0.0105] },
-                { at: at(length + 0.066, 0.028), size: [0.008, 0.007] },
-            ],
-            { up: [0, 1, 0], sides: 5, start: 0.004, end: 0.03 },
-        );
-        return [
-            paintShape(scales, (_corner, normal, middle) =>
-                paint
-                    .copy(legs)
-                    .multiplyScalar(
-                        (1 - 0.4 * ramp(normal.y, 0.2, -0.9)) *
-                            (Math.floor(Math.hypot(middle.x, middle.z) / 0.035) % 2 ? 0.84 : 1),
-                    ),
-            ),
-            paintShape(claw, paintIn(CLAW, 0.1), 0.02),
-        ];
+/** Toes that bend, each with a claw. Returns what moves them. */
+export const growTalons =
+    ({ legs }: Plumage): Anatomy['growFoot'] =>
+    (ankle, material) => {
+        const paintToe: Paint = (_corner, normal, middle) =>
+            paint
+                .copy(legs)
+                .multiplyScalar(
+                    (1 - 0.4 * ramp(normal.y, 0.2, -0.9)) *
+                        (Math.floor(middle.x / 0.035) % 2 ? 0.84 : 1),
+                );
+        const add = (parent: THREE.Object3D, shapes: readonly THREE.BufferGeometry[]) =>
+            parent.add(new THREE.Mesh(mergeShapes(shapes), material));
+        add(ankle, [paintShape(createKnob([0.002, 0.012, 0], 0.037), paintIn(legs))]);
+        const toes = TOES.map((toe) => {
+            const { long } = toe;
+            /** Where the outer joint is. */
+            const [out, down] = [long * JOINT.part, JOINT.up - ANKLE];
+            const base = new THREE.Group();
+            const outer = new THREE.Group();
+            base.name = 'toe';
+            outer.name = 'toeEnd';
+            base.rotation.order = 'YXZ';
+            outer.position.set(out, down, 0);
+            base.add(outer);
+            ankle.add(base);
+            /** From the ankle, and from the outer joint. */
+            const at = (part: number, up: number): Three => [long * part, up - ANKLE, 0];
+            const from = (part: number, up: number): Three => [long * part - out, up - JOINT.up, 0];
+            const inner = createLoft(
+                [
+                    { at: at(0.02, 0.068), size: [0.034, 0.032] },
+                    { at: at(0.36, 0.05), size: [0.027, 0.026] },
+                    { at: at(JOINT.part, JOINT.up), size: [0.0245, 0.0245] },
+                ],
+                { up: [0, 1, 0], sides: 6, start: 0.01, end: 0.012 },
+            );
+            const end = createLoft(
+                [
+                    { at: from(JOINT.part - 0.04, JOINT.up), size: [0.024, 0.024] },
+                    { at: from(0.86, 0.03), size: [0.025, 0.023] },
+                    { at: from(1, 0.026), size: [0.017, 0.016] },
+                ],
+                { up: [0, 1, 0], sides: 6, start: 0.01, end: 0.004 },
+            );
+            const beyond = (more: number, up: number): Three => [
+                long + more - out,
+                up - JOINT.up,
+                0,
+            ];
+            const claw = createLoft(
+                [
+                    { at: beyond(-0.01, 0.036), size: [0.017, 0.013] },
+                    { at: beyond(0.034, 0.046), size: [0.014, 0.0105] },
+                    { at: beyond(0.066, 0.028), size: [0.008, 0.007] },
+                ],
+                { up: [0, 1, 0], sides: 5, start: 0.004, end: 0.03 },
+            );
+            add(base, [paintShape(inner, paintToe)]);
+            add(outer, [paintShape(end, paintToe), paintShape(claw, paintIn(CLAW, 0.1), 0.02)]);
+            return { toe, base, outer };
+        });
+        return (pose) => {
+            for (const { toe, base, outer } of toes) {
+                const bend = bendToe(toe, pose);
+                base.rotation.set(0, -bend.angle, -bend.ankle);
+                outer.rotation.z = -bend.joint;
+            }
+            return getDroop(pose);
+        };
     };
-    return [
-        ...toe(0, 0.175),
-        ...toe(0.62, 0.145),
-        ...toe(-0.62, 0.145),
-        ...toe(Math.PI, 0.085),
-        paintShape(createKnob([0.004, ground + 0.08, 0], 0.037), paintIn(legs)),
-    ];
-}

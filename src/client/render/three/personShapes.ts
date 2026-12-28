@@ -1,8 +1,10 @@
+import type { Worn } from './coveredParts.ts';
+import { fillLimb, findHem, showFeathers } from './coveredParts.ts';
 import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
 import type { PersonBuild } from './personBuild.ts';
 import { getTorso } from './personBuild.ts';
-import type { FootShape } from './walkingFeet.ts';
+import type { FootPose, FootShape } from './walkingFeet.ts';
 import { fitGarment } from './fitGarment.ts';
 import type { Paint } from './loftShapes.ts';
 import {
@@ -124,7 +126,7 @@ export interface Posture {
     crouch: number;
     /** How much further apart each leg is from the middle than a human's of the same build. */
     apart: number;
-    /** What their feet look like from the side, by which they are kept on the ground. */
+    /** What their feet are like, by which they are kept on the ground. */
     foot: FootShape;
     /** How far the hips are behind the feet. */
     back: number;
@@ -138,13 +140,20 @@ export interface Anatomy {
     createHead: () => THREE.BufferGeometry;
     /** Limbs of another shape, each in the space of its part. */
     limbs: ByPart<THREE.BufferGeometry>;
-    /** Fur or feathers, painted, which clothes hide on every part that they have something on. */
+    /** Fur or feathers, painted, which grow only where clothes don't cover them, see `coveredParts.ts`. */
     down: ByPart<readonly THREE.BufferGeometry[]>;
+    /** Limbs where those can be seen, with the same corners as in `limbs`. */
+    full: ByPart<THREE.BufferGeometry>;
     posture: Posture;
     /** Where the middle of their head is above the hips, in the space of the chest, before `PersonBuild.size`. */
     head: { ahead: number; up: number };
     /** Where hats sit on it, from its middle. */
     hat: HatSeat;
+    /** Adds feet to an ankle, and returns what moves their toes and says how far the whole foot hangs, in radians. */
+    growFoot: (
+        ankle: THREE.Object3D,
+        material: THREE.Material,
+    ) => (pose: Readonly<FootPose>) => number;
     /** Adds what else grows on them, and returns what moves it. */
     grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
 }
@@ -364,24 +373,35 @@ export interface DressedShapes {
 }
 
 /** Dresses someone in garments, and in their own clothes wherever those leave a slot free. */
-export function dressPerson(look: PersonLook, garments: readonly Garment[]): DressedShapes {
+export function dressPerson(
+    look: PersonLook,
+    garments: readonly Garment[],
+    draped: readonly THREE.Vector3[] = [],
+): DressedShapes {
     const { build, skin, hair, under, clothes, anatomy } = look;
     const layers = LAYERS.flatMap((slot) => {
         const garment = [...garments, ...clothes].find((one) => one.slot === slot);
         if (!garment) return [];
         return [garment.isUsual ? fitGarment(garment, build) : garment];
     });
+    const cloth = tuckCloth(layers.flatMap((layer) => layer.cloth ?? []));
+    const hem = findHem(cloth, draped);
     const body: ByPart<THREE.BufferGeometry> = { ...createBody(build), ...anatomy?.limbs };
     const parts: DressedShapes['parts'] = {};
     const shine: DressedShapes['shine'] = {};
     for (const part of PARTS) {
         const isBare = layers.some(({ bares }) => bares?.includes(part));
-        const isClothed = layers.some(({ cover, add }) => cover?.[part] ?? add?.[part]);
         const covers = [
             isBare ? undefined : under[part],
             ...layers.map(({ cover }) => cover?.[part]),
         ].reverse();
-        const base = body[part];
+        const worn: Worn = {
+            covers: layers.flatMap(({ cover }) => cover?.[part] ?? []),
+            shapes: layers.flatMap(({ add }) => add?.[part] ?? []),
+            hem: part === 'thigh' ? hem : Infinity,
+        };
+        const [limb, full] = [body[part], anatomy?.full[part]];
+        const base = limb && full ? fillLimb(limb, full, worn) : limb;
         const shapes = [
             ...(part === 'head' ? [anatomy?.createHead() ?? createHead(skin)] : []),
             ...(base
@@ -398,14 +418,13 @@ export function dressPerson(look: PersonLook, garments: readonly Garment[]): Dre
                   ]
                 : []),
             ...(hair[part] ?? []),
-            ...(isClothed ? [] : (anatomy?.down[part] ?? [])),
-            ...layers.flatMap(({ add }) => add?.[part] ?? []),
+            ...showFeathers(anatomy?.down[part] ?? [], worn),
+            ...worn.shapes,
         ];
         if (shapes.length > 0) parts[part] = mergeShapes(shapes);
         const bright = layers.flatMap((layer) => layer.shine?.[part] ?? []);
         if (bright.length > 0) shine[part] = mergeShapes(bright);
     }
-    const cloth = tuckCloth(layers.flatMap((layer) => layer.cloth ?? []));
     const hasBelt = layers.some(({ slot }) => slot === 'waist');
     return { parts, shine, cloth: hasBelt ? cinchCloth(cloth) : cloth };
 }

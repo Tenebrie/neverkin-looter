@@ -80,7 +80,7 @@ describe('feet', () => {
         const stand = { x: 0, z: 0, turn: 0, size: 1 };
         footing.update(stand, 1 / 60, FOUR);
         stand.turn = 0.2;
-        footing.update(stand, 1 / 60, FOUR, 0.001);
+        footing.update(stand, 1 / 60, FOUR, { coming: 0.001 });
         for (let i = 0; i < 90; i++) footing.update(stand, 1 / 60, FOUR);
         for (const [index, { x, z }] of FOUR.entries()) {
             const foot = footing.feet[index];
@@ -100,7 +100,9 @@ describe('feet', () => {
             const reached = Math.min(1, frame / 12) + 0.04 * Math.exp(-frame / 40);
             if (frame > 0) body.rotation.y = angle * reached;
             const turn = turning.update(1 / 120, 17, true);
-            footing.update({ x: 0, z: 0, turn, size: 1 }, 1 / 120, FOUR, turning.coming);
+            footing.update({ x: 0, z: 0, turn, size: 1 }, 1 / 120, FOUR, {
+                coming: turning.coming,
+            });
             const isUp = footing.feet.map(({ lift }) => lift > 0.01);
             isUp.forEach(
                 (is, index) => (steps[index] = (steps[index] ?? 0) + Number(is && !wasUp[index])),

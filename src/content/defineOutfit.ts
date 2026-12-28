@@ -29,7 +29,7 @@ interface PieceDef {
     /** If not the usual one for its slot. */
     icon?: ItemDef['icon'];
     /** Its kept picture, as `npm run images -- --keep` prints it. */
-    picture?: { style: string; seed: number; size?: number };
+    picture?: Pick<NonNullable<ItemDef['image']>, 'style' | 'seed' | 'size'>;
 }
 
 interface OutfitLook<Kind extends string> {

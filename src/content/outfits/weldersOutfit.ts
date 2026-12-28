@@ -10,42 +10,48 @@ export const weldersOutfit = defineOutfit({
         weldersMask: {
             name: 'Mask',
             wornOn: 'head',
-            alt: 'A riveted steel welding helmet, a tall box of blued metal plates with a large rectangular window of glass at the front that glows bright amber as if there were a fire behind it, under a wide-brimmed dark brown leather hat.',
+            alt: 'A welder’s helmet made to be worn on a head: a rounded face shield of dark blued steel that narrows to a chin at the bottom, with one wide, low window at the height of the eyes that glows bright amber, rivets along its edges, a round hinge at each temple and a brown leather hood behind it.',
         },
         weldersApron: {
             name: 'Apron Coat',
             wornOn: 'torso',
             alt: 'A dark charcoal leather coat that ends at the hips, with a high collar, a heavy brown leather apron buckled over its chest with two steel rings, and small scorched holes with glowing orange edges along its hem. No legs.',
+            picture: { style: 'facetedFantasy', seed: { pc: 3 }, size: 512 },
         },
         weldersToolBelt: {
             name: 'Tool Belt',
             wornOn: 'waist',
-            alt: 'A wide brown leather belt closed into a ring and seen straight from the front, with a big square steel buckle, a small leather pouch at each side and a short brass torch nozzle hanging from it.',
+            alt: 'A wide, flat brown leather belt closed into a ring and seen straight from the front, with a big square steel buckle in the middle, and a row of three short steel tools held flat against each side by leather loops.',
         },
         weldersGauntlets: {
             name: 'Gauntlets',
             wornOn: 'hands',
             alt: 'A pair of long, thick brown leather welding gloves with five fingers each and wide stiff cuffs, the fingertips blackened by soot and a few orange sparks on them.',
+            picture: { style: 'facetedFantasy', seed: { pc: 1 }, size: 512 },
         },
         weldersChaps: {
             name: 'Chaps',
             wornOn: 'legs',
             alt: 'A pair of dark charcoal leather trousers, both legs straight and full length, with thick brown leather panels buckled over the front of each leg and scorched hems.',
+            picture: { style: 'facetedFantasy', seed: { pc: 3 }, size: 512 },
         },
         weldersForgeSaddle: {
             name: 'Forge Saddle',
             wornOn: 'back',
             alt: 'A dark leather saddle pad with two tall, slim steel gas bottles strapped along its side, one amber and one grey, with brass valves, a coiled black hose and a small brass torch with a blue flame.',
+            picture: { style: 'facetedFantasy', seed: { pc: 1 }, size: 512 },
         },
         weldersBoots: {
             name: 'Boots',
             wornOn: 'feet',
             alt: 'A pair of heavy, tall dark brown leather boots with large toe caps of steel that heat has turned blue and purple, and thick black soles.',
+            picture: { style: 'facetedFantasy', seed: { pc: 2 }, size: 512 },
         },
         weldersHoofCaps: {
             name: 'Hoof Caps',
             wornOn: 'hooves',
             alt: 'Two short dark leather boots made for a deer’s cloven hooves, standing upright side by side, each with a riveted steel cap over its two toes that heat has turned blue and purple, and a buckle around the top.',
+            picture: { style: 'facetedFantasy', seed: { pc: 2 }, size: 512 },
         },
     },
 });

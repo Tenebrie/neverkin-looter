@@ -4,7 +4,7 @@ title: Attacks that fill the ground they hit
 status: In Progress
 assignee: []
 created_date: '2026-12-28T20:29:00Z'
-updated_date: '2026-12-28T20:29:00Z'
+updated_date: '2026-12-28T20:32:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -26,5 +26,16 @@ The user, 2026-12-28, with pictures of a cutlass whose slash glows two metres be
 - **Thrusts are wider,** with effects at the sides of the weapon that show it. They "feel extra bad" now.
 - **More area makes both longer and wider,** a thrust quite a bit less in width.
 
-**Heavy attacks by weapon,** still to be settled: a slam is for clubs and the Fence, and two of them make a double slam. The user's ideas: two swords slash in opposite directions at once, a spear strikes wider with an extra push, and a rapier may dash through.
+**Area of Effect is ground:** 100% more is twice the ground, for swings, thrusts and circles alike. A swing gets longer and wider in equal parts, a thrust mostly longer.
+
+**A heavy attack for each kind of weapon,** once the new effects are in:
+
+- **Sword:** a wide slash, almost a half circle. Two swords slash in opposite directions at the same time and cross in front (the user).
+- **Rapier:** a dash through everyone in a line. As in Path of Exile (the user), it always goes the same distance, but only if the cursor is far enough away. Otherwise
+  its user stays put. So whoever fights in a combo decides each time.
+- **Spear:** a wide sweep with the shaft that pushes enemies back by about 2 m. The user wanted a wider strike with an extra push.
+- **Maul:** the slam stays, and is only for these. Two of them make a double slam.
+- What is shot stays as it is.
+
+Skills that build on a heavy attack have to be looked at: Aerial Slam throws enemies up, Natural Nuisance has its roots where it lands, Judgement is a single one.
 <!-- SECTION:DESCRIPTION:END -->

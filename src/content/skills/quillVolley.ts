@@ -17,6 +17,7 @@ export const quillVolley = defineBasicAttack({
     cooldown: 2.6,
     moveFactor: 0,
     area: { range: values.range, arc: values.spread },
+    aims: 'shot',
     values,
     outlivesUser: true,
     async execute(ctx) {

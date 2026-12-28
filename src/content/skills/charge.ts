@@ -1,4 +1,4 @@
-import { defineMonsterSkill, toRadians } from '../defineSkill.ts';
+import { defineMonsterSkill, toRadians, toTracking } from '../defineSkill.ts';
 import { BLOOM_THEME } from '../bloomTheme.ts';
 
 const SPEED = 13;
@@ -21,6 +21,7 @@ export const charge = defineMonsterSkill({
     moveFactor: 0.2,
     // How far away it starts from.
     area: { range: 8, arc: toRadians(20) },
+    tracks: toTracking('shot'),
     leastDistance: 3,
     values: { touch: 0.9 },
     carries: { by: 'dash', speed: () => SPEED, steering: { by: 'aim', speed: 1.2 } },

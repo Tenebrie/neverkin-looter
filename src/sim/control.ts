@@ -1,4 +1,5 @@
 import { updatePace } from './affixes.ts';
+import { getTrackingSpeed } from './aiming.ts';
 import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
@@ -126,7 +127,11 @@ function act(
     const canTurn = isOnTheWay || (isWindingUp ? current?.followsAim : !actor.action || !isBound);
     const turn = (aim: Vec2) =>
         def.turnSpeed === undefined ? aimActor(actor, aim) : turnActor(actor, aim, def.turnSpeed);
-    if (input && canTurn && turn(input.aim) && isWindingUp && actor.action) {
+    const tracking = getTrackingSpeed(content, actor);
+    if (tracking !== undefined) {
+        // It only turns. The spot that it was aimed at stays.
+        if (input) turnActor(actor, input.aim, tracking);
+    } else if (input && canTurn && turn(input.aim) && isWindingUp && actor.action) {
         actor.action.aim = { ...input.aim };
         if (input.ally === undefined) delete actor.action.ally;
         else actor.action.ally = input.ally;

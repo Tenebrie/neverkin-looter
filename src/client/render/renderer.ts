@@ -170,8 +170,8 @@ export const EFFECT_SECONDS = {
     kick: 0.4,
     /** A fan of spines. As long as `quillVolley`'s fly to the end of their range, which a test checks. */
     quills: 0.8,
-    /** One spine behind another. As long as `quillShot`'s fly, the same. */
-    quillShot: 0.92,
+    /** One spine after another. As long as `quillShot`'s fly, the same. */
+    quillShot: 1.6,
     /** Ribbons that hang on a weapon as it is swung or thrust. */
     lash: 0.5,
     /** The same as it comes down on the ground. */
@@ -298,6 +298,9 @@ export const getCustomStyle = (skill: string): CustomStyle => `custom ${skill}`;
 /** As many as `quillVolley` shoots. */
 export const QUILL_SPINES = 5;
 
+/** As many as `quillShot` shoots, one after another. */
+export const QUILL_SHOTS = 5;
+
 /** How something flies: straight from where it is used to the end of its radius, unless a wall stops it before. */
 export interface Flight {
     /** The part of its time that it takes to get there. */
@@ -322,7 +325,13 @@ export const EFFECT_FLIGHTS = {
     spear: { takes: 0.8 },
     needle: 'atOnce',
     quills: { takes: 1, abreast: QUILL_SPINES },
-    quillShot: { takes: SPINE_TAKES, starts: [0, 1 - SPINE_TAKES] },
+    quillShot: {
+        takes: SPINE_TAKES,
+        starts: Array.from(
+            { length: QUILL_SHOTS },
+            (_, index) => (index / (QUILL_SHOTS - 1)) * (1 - SPINE_TAKES),
+        ),
+    },
     orb: 'thrown',
     card: 'thrown',
 } as const satisfies Partial<Record<SharedStyle, Flight | 'atOnce' | 'thrown'>>;

@@ -1,4 +1,5 @@
 import type { LevelTable } from '../sim/api.ts';
+import { getPowerFactor } from '../sim/api.ts';
 import type { LootRankName } from './dropTable.ts';
 import { getRiftsUntil } from './levelPace.ts';
 
@@ -16,6 +17,8 @@ export const levelTable = {
         Math.round(getRiftsUntil(index + 2) * EXPERIENCE_PER_RIFT),
     ),
     distance: DISTANCE,
+    // Exactly as monsters hit harder, so that nobody gets frailer from one level to the next (the user).
+    health: getPowerFactor,
     worth: {
         // Close together, as early rifts have few with a rank, and are worth as much as later ones.
         ordinary: 14,

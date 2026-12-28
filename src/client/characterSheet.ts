@@ -15,6 +15,7 @@ import {
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
+import { getLevel } from '../sim/levels.ts';
 import { getListedSkill, listVariationsInTurn } from '../sim/skills.ts';
 import type { PointStat } from '../sim/statPoints.ts';
 import {
@@ -24,6 +25,7 @@ import {
     getPointShare,
 } from '../sim/statPoints.ts';
 import {
+    getBodyHealth,
     getStats,
     getWeapons,
     getWeaponSpeed,
@@ -147,7 +149,14 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
 
         const defence = section('Defense');
         const maxHealth = getMaxHealth(content, player);
-        line(defence, 'Health', `${whole(player.health)} / ${whole(maxHealth)}`);
+        const level = getLevel(content, player);
+        line(
+            defence,
+            'Health',
+            `${whole(player.health)} / ${whole(maxHealth)}`,
+            // At the first, there is nothing to tell apart yet.
+            level > 1 ? `${whole(getBodyHealth(content, player))} from level ${level}` : undefined,
+        );
         const armor = getArmor(content, player);
         line(
             defence,

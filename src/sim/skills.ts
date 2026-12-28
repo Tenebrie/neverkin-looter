@@ -37,6 +37,8 @@ export interface Action {
     aim: Vec2;
     /** The ally aimed at, see `ActorInput.ally`. */
     ally?: number;
+    /** The opponent it is meant for, see `ActorInput.target`. */
+    target?: number;
     /**
      * Which way it carries its user, if that isn't where they face, see `goesSideways`. From 0 up to a
      * full turn.
@@ -406,6 +408,7 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     actor.action = {
         ...{ skill, elapsed: actor.leftover, executed: false, aim },
         ...(isAimed && input.ally !== undefined && { ally: input.ally }),
+        ...(isAimed && input.target !== undefined && { target: input.target }),
         ...(isSideways && { heading: toHeading(heading) }),
     };
 }

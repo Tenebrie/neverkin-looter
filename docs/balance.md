@@ -88,6 +88,31 @@ the attack warns:
 - **A new monster** uses `defineWarnedAttack` with `getWarnedDamage`, or `defineBasicAttack`. `warnedAttacks.test.ts` plays every attack, measures its warning, and fails
   if it takes more than that allows, or so little that nobody minds.
 
+### How attacks aim
+
+The user, 2026-12-28: monsters turn after their target while they attack, so that moving still beats them, but only if one keeps moving or times it well.
+
+| What                        | Degrees a second | Which                                                     |
+| --------------------------- | ---------------- | --------------------------------------------------------- |
+| Shots, and what goes far    | 20               | Flurry Rat, a Stray's roll, a rat's charge as it winds up |
+| Strikes right in front      | 60               | Brute, Floor Model, claws, bites, bags and shoves         |
+| A Quill Rat's volley        | 45               | Five spines, 0.2 s apart, turning in between              |
+| What falls on a spot        | none             | Spitters, a Vendling's can                                |
+| What is all around its user | none             | A Browser's outburst, elite modifiers and the like        |
+
+- **What is warned of holds still for its last 0.2 s.** So a warning of a second turns by 47 degrees up close.
+- **What gives no warning turns until it lets go,** which is over so soon that only the Quill Rat's volley makes much of it.
+- **`node --no-warnings scripts/measureSidesteps.ts`** has someone walk to the side and counts the hits. `--step 0.5` has them stop after half a second.
+  2 m from a Brute, half a second used to be enough and no longer is. Six metres from a Quill Rat, three of its five spines hit whoever stops then, and none whoever walks on.
+
+### Surviving one mistake
+
+**Someone naked survives one use of any skill of any enemy but a boss,** from full health, standing still, in a rift of their own level, also from a rare one on Hard (the user,
+2026-12-28). `surviving.test.ts` plays all of them, from level 1 to 20. The largest take 73% then, a Brute's and a Floor Model's, and 40% from an ordinary one on Normal.
+
+**One breaks it:** the storm of someone Stormbound, when two of its bolts land on the same spot. That is about 3 in 100 of its storms for someone right beside it, and takes 101% from a rare one on
+Normal, 126% from a magic one on Hard and 142% from a rare one on Hard, with the static that follows. One bolt takes 67% at most. Up to the user.
+
 ### How dangerous rifts are
 
 `npm run danger` has simulated players clear whole rifts, who see a warning in time nine times out of ten. Per player and rift, all classes alone and in pairs, 24
@@ -103,6 +128,21 @@ rifts each, on 2026-12-28. Their levels came at the pace of that day, with level
 | Hard 5  | 15% → 34%                  | 1.2 → 2.4              | 0.7 → 1.1 | 72% → 65%      | 31 → 28                 |
 | Hard 10 | 24% → 53%                  | 1.4 → 5.2              | 0.8 → 2.9 | 81% → 76%      | 30 → 32                 |
 
+**With health by level and attacks that aim,** the same measurement, 18 rifts each, before and after on the same day. The numbers above were measured with players who
+reached level 10 with their first kill, as levels were counted in the wrong unit. That is fixed in both columns here:
+
+| Rift    | Warned hit, the middle one | Largest hit | Close calls, below 35% | Deaths    | At full health |
+| ------- | -------------------------- | ----------- | ---------------------- | --------- | -------------- |
+| 1       | 10% → 10%                  | 26% → 22%   | 2.9 → 1.8              | 1.9 → 1.3 | 42% → 44%      |
+| 5       | 31% → 23%                  | 73% → 53%   | 1.5 → 0.4              | 0.6 → 0.2 | 70% → 71%      |
+| 10      | 32% → 20%                  | 86% → 47%   | 1.3 → 0.2              | 0.4 → 0   | 86% → 83%      |
+| Hard 10 | 49% → 29%                  | 127% → 64%  | 3.7 → 2.0              | 2.4 → 0.7 | 78% → 73%      |
+
+- **Health outweighs aiming by far.** Rifts are a lot safer than before, also on Hard, before any item for defence is designed.
+- **A Brute's smash lands more often:** on 15 of 100 uses instead of 10 in rift 10, and 18 instead of 12 on Hard. The players step out of a warning again whenever it has caught up
+  with them, as people do, so they still get away from most.
+- **A Quill Rat's volley loses more to armor,** which takes most of small hits. At level 10 it deals about 30% less to the same player than its two spines did, though
+  both come to 10 before armor.
 - **They are hurt a little more than people.** In the game that the user played on 2026-12-27, a simulated Hexdealer and Warden die up to once in four rifts from rift 3 to 7, where
   nobody did, and are at full health for 77% to 94% of the time, where the two were for 85% and 96%. Their largest hits were alike, 26% to 38% next to 30%.
 - **In the first rifts they are much worse than people,** and die to basic attacks, which didn't change. They neither retreat nor learn. So rifts 1 to 3 only say what changed.

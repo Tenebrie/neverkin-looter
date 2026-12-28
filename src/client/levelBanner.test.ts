@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { ActorDef, Content, SkillDef } from '../sim/content.ts';
-import { getOpenedSkills } from './levelBanner.ts';
+import { getGainedHealth, getOpenedSkills } from './levelBanner.ts';
 
 const skill = (name: string): SkillDef => ({
     name,
@@ -37,4 +37,17 @@ it('names the skills that a new level opened, with their keys', () => {
     const chosenSkills = { 0: 'jab', 4: 'kick' };
     const all = getOpenedSkills(content, { kind: 'hero', chosenSkills }, 1, 3);
     expect(all.map(({ key, name }) => `${key} ${name}`)).toEqual(['1 Kick', 'K Charge']);
+});
+
+it('tells how much health came with it, as it shows elsewhere', () => {
+    const player = { kind: 'hero', buffs: {} };
+    expect(getGainedHealth(content, player, 1, 2)).toBe(0);
+    const levels = { thresholds: [1, 2], worth: { ordinary: 1, ranks: {} } };
+    const growing: Content = {
+        ...content,
+        levels: { ...levels, health: (level) => 1 + (level - 1) * 0.26 },
+    };
+    // From 10 to 12.6 and 15.2.
+    expect(getGainedHealth(growing, player, 1, 2)).toBe(3);
+    expect(getGainedHealth(growing, player, 1, 3)).toBe(5);
 });

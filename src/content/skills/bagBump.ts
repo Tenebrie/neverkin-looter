@@ -9,6 +9,7 @@ export const bagBump = defineBasicAttack({
     recovery: 0.8,
     moveFactor: 0.4,
     area: { range: 1.25, arc: toRadians(70) },
+    aims: 'strike',
     values: { damage: 2 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

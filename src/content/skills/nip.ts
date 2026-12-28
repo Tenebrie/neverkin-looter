@@ -11,6 +11,7 @@ export const nip = defineBasicAttack({
     // It stays at the heels of whoever walks on.
     moveFactor: 0.5,
     area: { range: 1.2, arc: toRadians(60) },
+    aims: 'strike',
     values: { damage: 2 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

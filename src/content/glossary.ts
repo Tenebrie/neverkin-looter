@@ -227,7 +227,7 @@ export const glossary = {
     },
     health: {
         name: 'Health',
-        description: 'How much you can take before you fall',
+        description: 'How much you can take before you fall. It grows with every level.',
         icon: HEART,
         // As it is in its orb.
         theme: { hot: 0xffb08a, main: 0xf4555c, deep: 0x5a0a16 },

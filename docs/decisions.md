@@ -329,11 +329,18 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **60 ticks per second, with drawing interpolated between ticks.** Smooth on fast displays, at
   the cost of up to one tick (17 ms) of delay.
 - **Mobs and players share one skill system.** A skill is a wind-up, an effect and a recovery.
-  Monsters can't turn during the wind-up, so attacks can be sidestepped. Those of players follow
-  their mouse until they take effect, see `SkillDef.followsAim`. Keep it small until more
-  skills exist. Monsters also turn at a speed of their own, `ActorDef.turnSpeed`, start a skill only
-  once they face where it goes, and don't turn until it is over, so stepping behind one buys a
-  moment. Players turn at once.
+  Those of players follow their mouse until they take effect, see `SkillDef.followsAim`. Keep it small until more
+  skills exist. Monsters turn at a speed of their own, `ActorDef.turnSpeed`, and start a skill only
+  once they face where it goes. Players turn at once.
+- **Monsters go on turning after their target while they attack,** slowly, see `aiming.ts` and `SkillDef.tracks`, so a single
+  step doesn't beat everything, and moving on does. The user turns, and its area, its warning and its shots go by where it faces, so
+  there is nothing else to keep in step. Clients are told nothing new: they see the facing of the same moment as everything else. What is warned of holds
+  still for the last 0.2 s, and what isn't turns until it lets go. An attack of a monster says what it `aims` with: a `strike`, a `shot`, or a `spot`, which
+  stays where it was chosen. `TURNING` in `defineSkill.ts` says how fast. What is all around its user has nothing to turn.
+- **An attack keeps to the one it was begun for,** `Action.target`, whoever is closer by now. Once that one is gone, it turns no further. Only
+  `keepTarget` knows, which every monster's wish goes through after the auction.
+- **Health grows with level by one function,** `LevelTable.health`, which multiplies what the body has. It is worked out from experience whenever it is
+  asked for, so saves know nothing of it.
 - **Everything moves in steps shorter than its radius,** and walls are checked after each, so no
   push or carry, however fast, takes anyone through a wall.
 - **Players and monsters pass through each other.** Precise body-blocking feels bad with lag.

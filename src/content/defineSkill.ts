@@ -1,4 +1,4 @@
-import type { SkillDef, SkillValues, StrikeMaterial } from '../sim/api.ts';
+import type { SkillDef, SkillValues, StrikeMaterial, TrackingDef } from '../sim/api.ts';
 import type { ItemTag } from './itemTags.ts';
 
 /** What the skill bar needs, on top of the rules. */
@@ -27,14 +27,55 @@ export const defineMonsterSkill = <Values extends SkillValues>(def: SkillDef<Val
 export const LONGEST_BASIC_WINDUP = 0.25;
 
 /**
+ * How fast monsters go on turning towards their target while an attack winds up, in degrees per second (the user). A shot from
+ * afar only needs a little. Up close, someone passes that in a blink, so what lands right in front turns faster.
+ */
+export const TURNING = { shot: 20, strike: 60 } as const;
+
+/**
+ * How an attack finds its target: a `shot`, or whatever else goes far, and a `strike` right in front, turn along as `TURNING`
+ * says, or as many degrees per second as one says instead. What comes down on a `spot` that was aimed at stays there. With
+ * `again`, it lets go several times, see `TrackingDef`.
+ */
+type Aims = Turning | 'spot' | { by: Turning; again: readonly number[] };
+type Turning = keyof typeof TURNING | { degrees: number };
+
+/** What is all around its user needs no aim. Everything else says how it does. */
+type Aimed = { hitsAllAround: true; aims?: undefined } | { hitsAllAround?: undefined; aims: Aims };
+
+/** See `Aims`. */
+export function toTracking(aims: Exclude<Aims, 'spot'>): TrackingDef {
+    const { by, again } =
+        typeof aims === 'object' && 'by' in aims ? aims : { by: aims, again: undefined };
+    const degrees = typeof by === 'string' ? TURNING[by] : by.degrees;
+    return { speed: toRadians(degrees), ...(again && { again }) };
+}
+
+/** The same skill, with what its `aims` come to. */
+function aim<Def extends object>({
+    aims,
+    ...def
+}: Def & Aimed): Omit<Def, 'aims'> & Pick<SkillDef, 'tracks'> {
+    return {
+        ...def,
+        ...(aims !== undefined && aims !== 'spot' && { tracks: toTracking(aims) }),
+    };
+}
+
+/**
  * What a monster does that players see coming, so that they can get out of it. It hurts a lot: `getWarnedDamage` says how
  * much, by how long it warns. Whatever a boss or an elite modifier does to players is one of these.
  */
 export const defineWarnedAttack = <Values extends SkillValues>(
-    def: Omit<SkillDef<Values>, 'isWarned'>,
-): SkillDef<Values> => ({ ...def, isWarned: true });
+    def: AttackDef<Values, 'isWarned'>,
+): SkillDef<Values> => ({ ...aim(def), isWarned: true });
 
-type BasicAttackDef<Values extends SkillValues> = Omit<SkillDef<Values>, 'vfx'> & {
+type AttackDef<Values extends SkillValues, Without extends keyof SkillDef> = Omit<
+    SkillDef<Values>,
+    Without | 'tracks' | 'hitsAllAround'
+> &
+    Aimed;
+type BasicAttackDef<Values extends SkillValues> = AttackDef<Values, 'vfx'> & {
     vfx: Omit<NonNullable<SkillDef<Values>['vfx']>, 'windup' | 'isSudden'>;
 };
 
@@ -47,7 +88,7 @@ export const defineBasicAttack = <Values extends SkillValues>(
 ): SkillDef<Values> => {
     if (def.windup > LONGEST_BASIC_WINDUP)
         throw new Error(`A basic attack winds up for ${LONGEST_BASIC_WINDUP} s at most`);
-    return { ...def, vfx: { ...def.vfx, isSudden: true } };
+    return { ...aim(def), vfx: { ...def.vfx, isSudden: true } };
 };
 
 /** How fast one walks while using most skills, as a share of the usual. Those that root one more say so themselves. */

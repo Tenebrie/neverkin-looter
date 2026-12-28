@@ -13,6 +13,8 @@ export interface LevelTable {
     thresholds: readonly number[];
     /** The level that new players start at. 1 if missing. */
     start?: number;
+    /** What the health of a player's body is multiplied by at a level. It stays the same if missing. */
+    health?: (level: number) => number;
     /**
      * The experience that a whole unit of monsters gives, see `getUnitShare`: by the ranks that kinds
      * and buffs give, see `ActorDef.loot`, of which the highest counts, or else as an ordinary one.
@@ -37,7 +39,7 @@ export const getExperienceAt = ({ thresholds }: LevelTable, level: number): numb
 /** The level of an actor. Monsters have no experience, and so are at 1. */
 export function getLevel(
     { levels }: Pick<Content, 'levels'>,
-    { experience }: Pick<Actor, 'experience'>,
+    { experience }: Partial<Pick<Actor, 'experience'>>,
 ): number {
     if (experience === undefined || !levels) return 1;
     return 1 + levels.thresholds.filter((from) => experience + TINY >= from).length;

@@ -1,5 +1,6 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
+import { keepTarget } from './aiming.ts';
 import { EMPTY_COLLECTION } from './collection.ts';
 import { createAttempt } from './attempt.ts';
 import { createAuction } from './auction.ts';
@@ -325,7 +326,9 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const input =
                 inputs.get(actor.id) ??
                 attempt(() =>
-                    isStunned(content, actor) ? undefined : auction.decide(actor, ground),
+                    isStunned(content, actor)
+                        ? undefined
+                        : keepTarget(world, content, actor, ground, auction.decide(actor, ground)),
                 );
             const turns = input === undefined || 'move' in input ? [input] : input;
             for (const turn of turns) {

@@ -39,6 +39,7 @@ export function createExperience(content: Content, world: World, emit: (event: S
         const level = getLevel(content, player);
         // Before their health, which it may add to.
         if (level !== from) growItems(content, player, () => world.nextId++);
+        if (level < from) player.health = Math.min(player.health, getMaxHealth(content, player));
         if (level <= from) return;
         // The dead get up in their own time, and then with full health as well.
         if (player.health > 0) player.health = getMaxHealth(content, player);

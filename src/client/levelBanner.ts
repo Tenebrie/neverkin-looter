@@ -4,7 +4,9 @@ import { getActorDef, getSkillDef } from '../sim/content.ts';
 import { getOpeningLevel } from '../sim/levels.ts';
 import { getSkillChoice, listChoosableSkills, OPEN_SLOTS } from '../sim/skillChoice.ts';
 import { getVariation } from '../sim/skills.ts';
+import type { Actor } from '../sim/world.ts';
 import type { Wielder } from '../sim/wornAffixes.ts';
+import { getBodyHealth } from '../sim/stats.ts';
 import { SKILLS, SLOTS } from './bindings.ts';
 import { create, createIcon, css } from './elements.ts';
 
@@ -30,12 +32,22 @@ export function getOpenedSkills(
     });
 }
 
-/** Tells us about our own new level and the skill it opened, for a moment. */
+/** How much more health someone's body has at one level than at another, as one sees it. */
+export const getGainedHealth = (
+    content: Content,
+    actor: Wielder & Pick<Actor, 'buffs'>,
+    from: number,
+    level: number,
+): number =>
+    Math.round(getBodyHealth(content, actor, level)) -
+    Math.round(getBodyHealth(content, actor, from));
+
+/** Tells us about our own new level with the health and the skill that it brought, for a moment. */
 export function createLevelBanner(host: HTMLElement, content: Content) {
     /** What is shown now, and the level that it began from. */
     let banner: { shown: HTMLElement; since: number } | undefined;
     return {
-        announce(player: Wielder, from: number, level: number): void {
+        announce(player: Wielder & Pick<Actor, 'buffs'>, from: number, level: number): void {
             // The next level may come while the last is still shown, which keeps what that opened.
             const since = Math.min(from, banner?.since ?? from);
             banner?.shown.remove();
@@ -44,6 +56,8 @@ export function createLevelBanner(host: HTMLElement, content: Content) {
             banner = now;
             shown.id = 'level-up';
             create('level', shown, `Level ${level}`);
+            const gained = getGainedHealth(content, player, since, level);
+            if (gained > 0) create('health', shown, `+${gained} Health`);
             const skills = create('skills', shown);
             for (const { key, name, def } of getOpenedSkills(content, player, since, level)) {
                 const opened = create('opened', skills);

@@ -234,6 +234,8 @@ export interface ActorInput {
      * skills that heal them, see `canHeal`.
      */
     ally?: number;
+    /** The opponent that someone without a player attacks or is about to, by id. An attack keeps to them, see `keepTarget`. */
+    target?: number;
     /** The skill to use. */
     skill?: SkillSlot;
     /** Use the entity with this id, if it is in reach, or the closest one that can be used. */

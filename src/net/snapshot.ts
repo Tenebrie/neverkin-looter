@@ -54,8 +54,8 @@ const POSITION_STEPS = 256;
 const HEALTH_STEPS = 16;
 const STAMINA_STEPS = 8;
 const ELAPSED_STEPS = 16;
-/** Steps in a full turn. */
-const FACING_STEPS = 256;
+/** Steps in a full turn. Finer than one sees, as the warnings of those who turn slowly turn along, also ten metres away. */
+const FACING_STEPS = 4096;
 const EVENT_DECIMALS = 1000;
 
 // Which parts of an actor follow.
@@ -491,7 +491,7 @@ export function createSnapshotEncoder(ownId: number) {
                 writer.int(now.x - before.x);
                 writer.int(now.y - before.y);
             }
-            if (parts & FACING) writer.byte(now.facing);
+            if (parts & FACING) writer.uint(now.facing);
             if (parts & HEALTH) writer.uint(now.health);
             if (parts & LABEL) writer.text(now.label);
             if (parts & BUFFS) {
@@ -517,7 +517,7 @@ export function createSnapshotEncoder(ownId: number) {
                 if (now.skill > 0) {
                     writer.byte(now.executed + now.turn * 2 + (now.heading > 0 ? 4 : 0));
                     writer.uint(now.elapsed);
-                    if (now.heading > 0) writer.byte(now.heading - 1);
+                    if (now.heading > 0) writer.uint(now.heading - 1);
                 }
             }
         }
@@ -732,7 +732,7 @@ export function createSnapshotDecoder() {
                 rough.x += reader.int();
                 rough.y += reader.int();
             }
-            if (parts & FACING) rough.facing = reader.byte();
+            if (parts & FACING) rough.facing = reader.uint();
             if (parts & HEALTH) rough.health = reader.uint();
             if (parts & LABEL) rough.label = reader.text();
             if (parts & BUFFS) {
@@ -759,7 +759,7 @@ export function createSnapshotDecoder() {
                 rough.executed = flags & 1;
                 rough.turn = (flags >> 1) & 1;
                 rough.elapsed = rough.skill > 0 ? reader.uint() : 0;
-                rough.heading = flags & 4 ? reader.byte() + 1 : 0;
+                rough.heading = flags & 4 ? reader.uint() + 1 : 0;
             }
             known.set(id, rough);
         }

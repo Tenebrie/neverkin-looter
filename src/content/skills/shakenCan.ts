@@ -43,6 +43,7 @@ export const shakenCan = defineWarnedAttack({
     cooldown: 3.2,
     moveFactor: 0.2,
     area: { range: 9.5, arc: toRadians(60) },
+    aims: 'spot',
     values: {
         damage: getWarnedDamage(0.9, { inPassing: true }),
         radius: 1.8,

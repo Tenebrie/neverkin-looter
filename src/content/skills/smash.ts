@@ -10,6 +10,7 @@ export const smash = defineWarnedAttack({
     recovery: 0.9,
     moveFactor: 0,
     area: { range: 4.4, arc: toRadians(85) },
+    aims: 'strike',
     values: { damage: getWarnedDamage(1) },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

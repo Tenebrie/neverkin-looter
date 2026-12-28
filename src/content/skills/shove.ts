@@ -9,6 +9,7 @@ export const shove = defineBasicAttack({
     recovery: 1.1,
     moveFactor: 0.4,
     area: { range: 1.8, arc: toRadians(70) },
+    aims: 'strike',
     values: { damage: 8 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

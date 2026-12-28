@@ -5,7 +5,13 @@ import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content as game } from '../gameContent.ts';
 import { toRadians } from '../defineSkill.ts';
-import { EFFECT_SECONDS, QUILL_SPINES } from '../../client/render/renderer.ts';
+import {
+    EFFECT_FLIGHTS,
+    EFFECT_SECONDS,
+    QUILL_SHOTS,
+    QUILL_SPINES,
+} from '../../client/render/renderer.ts';
+import { LAST_SPINE } from '../../client/render/three/ratModel.ts';
 import { FLIGHT } from '../quillFlight.ts';
 import { quillShot } from './quillShot.ts';
 import { quillVolley } from './quillVolley.ts';
@@ -88,33 +94,66 @@ it('turns its back first, then fires a fan of spines that can be stood between',
     for (const { health } of onLines) expect(health).toBeGreaterThan(85);
 });
 
-it('comes one behind the other from a common quill rat, and a step aside avoids both', async () => {
+/** What a common quill rat's spines do to someone 6 m away who walks to the side from the start, for so many seconds. */
+async function shootAt(walksFor: number, diesAfter = Infinity) {
     const world = createWorld(1);
-    const played = { ...game, actors: { ...game.actors, target } };
+    const walker = { ...target, moveSpeed: 7 };
+    const played = { ...game, actors: { ...game.actors, target: walker } };
     const simulation = createSimulation(played, world, strictHost);
     const rat = spawnActor(world, played, 'quillRat', { x: 0, y: 0 });
     rat.facing = 0;
-    const [near, aside] = [
-        { x: 3, y: 0 },
-        { x: 3, y: 1.2 },
-    ].map((spot) => spawnActor(world, played, 'target', spot));
-    const hits: number[] = [];
+    const hero = spawnActor(world, played, 'target', { x: 6, y: 0 });
+    const hits: { tick: number; amount: number }[] = [];
     for (let tick = 0; tick < 3 * 60; tick++) {
-        const input = { move: { x: 0, y: 0 }, aim: { x: 10, y: 0 } };
+        if (tick === Math.round(diesAfter * 60)) simulation.interventions.kill(rat, hero);
+        const aim = { ...hero.position };
+        const move = { x: 0, y: tick < walksFor * 60 ? 1 : 0 };
         const events = await simulation.step(
-            new Map([[rat.id, { ...input, ...(tick === 0 && { skill: 0 as const }) }]]),
+            new Map([
+                [rat.id, { move: { x: 0, y: 0 }, aim, ...(tick === 0 && { skill: 0 as const }) }],
+                [hero.id, { move, aim }],
+            ]),
         );
-        // Without the bleeding that they leave.
         for (const event of events)
-            if (event.type === 'hit' && event.target === near?.id && event.amount > 3)
-                hits.push(tick);
+            if (event.type === 'hit' && event.source === rat.id && !event.cause)
+                hits.push({ tick, amount: event.amount });
     }
+    return hits;
+}
+const { spines, apart, damage } = quillShot.values ?? {};
+
+it('comes one after another from a common quill rat, and all of it hits someone who stands', async () => {
+    const hits = await shootAt(0);
+    expect(hits).toHaveLength(spines ?? 0);
+    expect(hits.reduce((sum, { amount }) => sum + amount, 0)).toBeCloseTo(
+        (spines ?? 0) * (damage ?? 0),
+    );
+    const [first, second] = hits;
+    // It looks at what a spine touches every so often, so by a few ticks.
+    expect(Math.abs((second?.tick ?? 0) - (first?.tick ?? 0) - (apart ?? 0) * 60)).toBeLessThan(4);
+});
+
+it('misses whoever walks on, and catches whoever stops after a step with its last ones', async () => {
+    expect(await shootAt(3)).toEqual([]);
+    const caught = await shootAt(0.5);
+    expect(caught.length).toBeGreaterThan(1);
+    expect(caught.length).toBeLessThan(spines ?? 0);
+});
+
+it('ends with its rat, but for the spines that are on their way', async () => {
+    // Two have left by then, and neither has got there.
+    const hits = await shootAt(0, 0.2 + (apart ?? 0) * 1.5);
     expect(hits).toHaveLength(2);
-    expect(aside?.health).toBe(100);
 });
 
 it('flies as long as it is drawn', () => {
     expect(EFFECT_SECONDS.quills).toBeCloseTo(FLIGHT);
     expect(quillVolley.values?.spines).toBe(QUILL_SPINES);
-    expect(EFFECT_SECONDS.quillShot).toBeCloseTo(FLIGHT + (quillShot.values?.apart ?? 0));
+    const lastLeaves = ((spines ?? 0) - 1) * (apart ?? 0);
+    expect(EFFECT_SECONDS.quillShot).toBeCloseTo(FLIGHT + lastLeaves);
+    expect(spines).toBe(QUILL_SHOTS);
+    const { starts } = EFFECT_FLIGHTS.quillShot;
+    expect(starts.at(-1)! * EFFECT_SECONDS.quillShot).toBeCloseTo(lastLeaves);
+    // Its back stays turned until then.
+    expect(LAST_SPINE * quillShot.recovery).toBeCloseTo(lastLeaves);
 });

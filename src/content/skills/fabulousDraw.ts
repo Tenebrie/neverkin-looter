@@ -19,7 +19,7 @@ export const drawing: BuffDef = { seconds: 1.8, maxStacks: LIGHTS };
 export const fabulousDraw = defineWeaponSkill('fabulousDraw', 'tarotDeck', {
     name: 'Fabulous Draw',
     description: ({ tower, blast }) =>
-        `Your next card is in the attack. Hit someone to draw it.\nThe Tower explodes for ${tower} damage. [[Death]] leaves enemies Withered. The Moon leaves them Slowed.\nA [[Heavy Attack]] also sets the card off, for ${blast} damage to everyone near it.\nWith ${HAND_SIZE} cards in your hand there is no next one, so spend them.`,
+        `Attacks that hit draw your next card, which also affects those hit: The Tower explodes for ${tower} damage, [[Death]] leaves them Withered, and The Moon Slowed.\nWith a [[Heavy Attack]], the card also deals ${blast} damage nearby.\nWith ${HAND_SIZE} cards in your hand, you draw none.`,
     icon: 'M3 16 L8 4 L13 6 L8 18 Z M10 18 L14.5 6.5 L19 9 L13 20 Z M15.5 20 L20 10.5 L22.5 13 L18 21 Z',
     theme: CARD_THEME,
     vfx: { withBuff: NEXT_CARD_COLORS, variants: CARD_VARIANTS },

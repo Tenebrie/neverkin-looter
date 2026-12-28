@@ -10,7 +10,7 @@ const STATIC = { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 };
 export const capacitor: BuffDef = {
     name: 'Capacitor',
     icon: 'M5 6 L19 6 L19 9 L5 9 Z M5 15 L19 15 L19 18 L5 18 Z M11 2 L13 2 L13 6 L11 6 Z M11 18 L13 18 L13 22 L11 22 Z',
-    description: 'What your resistances took, stored up. It all comes out at once when full.',
+    description: `Fills with what your resistances take. When full, it explodes around you for ${DISCHARGE} damage.`,
     theme: STATIC,
     tile: 'meter',
     maxStacks: 100,
@@ -35,7 +35,7 @@ export const capacitorVest = defineItem({
     },
     // Whatever other resistances its wearer has fill it as well.
     stats: { armor: 3, staticResistance: 45 },
-    effect: 'Stores what your resistances take. When it is full, it discharges around you as the damage that filled it.',
+    effect: `Stores the damage your resistances take. When full, it explodes for ${DISCHARGE} damage of the type that filled it last.`,
     flavor: 'Issued to lineworkers after the Awakening, when the power lines started talking back',
     hint: 'Every hit you shrug off, it writes down',
     ownBuffs: ['capacitor'],

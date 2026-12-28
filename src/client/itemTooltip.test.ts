@@ -258,7 +258,7 @@ it('says what affixes come to as if the item was put on now', () => {
     expect(read({ left: foil })).toEqual(['+18 armor']);
     expect(read({ left: { id: 2, kind: 'foil' } })).toEqual(['+10 armor']);
     expect(describeAffix(content, foil, foil.affixes[0]!)).toEqual([
-        { text: 'Bold: 80%', conditional: true },
+        { text: 'Bold: +80%', conditional: true },
     ]);
 });
 
@@ -275,8 +275,8 @@ it('tells what always counts from what has a condition, and lights only what rol
         );
         return stressRolled(line ?? '', other);
     };
-    expect(read('mightAgainstBurning')).toBe('Gain *20* might against [[Burning]] enemies');
-    expect(read('ofTheSidestep')).toMatch(/^Gain \*20\* might for [\d.]+ s after dodging$/);
+    expect(read('mightAgainstBurning')).toBe('Gain *+20* might against [[Burning]] enemies');
+    expect(read('ofTheSidestep')).toMatch(/^Gain \*\+20\* might for [\d.]+ s after dodging$/);
     expect(stressRolled('+9 armor', '+19 armor')).toBe('*+9* armor');
 });
 

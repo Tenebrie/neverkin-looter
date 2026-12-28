@@ -103,6 +103,7 @@ import { createFlightLevel } from './flightLevels.ts';
 import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks.ts';
 import { rgb } from './instances.ts';
 import type { LightMap } from './lightMap.ts';
+import type { Paving } from './pavingJoints.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
@@ -163,8 +164,9 @@ export function createEffects(
     scene: THREE.Scene,
     camera: THREE.PerspectiveCamera,
     light: LightMap,
+    getPaving: () => Paving | undefined,
 ) {
-    const stage = createStage(scene, camera, light);
+    const stage = createStage(scene, camera, light, getPaving);
     const looks = createLooks(stage);
     const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));

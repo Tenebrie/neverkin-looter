@@ -9,7 +9,7 @@ const BACK_SECONDS = 0.24;
 /** Home again, as if nothing had happened. */
 export const glideBack = definePlayerSkill({
     name: 'Glissade',
-    description: () => 'Be pulled back to the end of the ribbon that you left behind',
+    description: () => 'Return to the end of the ribbon that you left behind',
     icon: glissade.icon,
     theme: shadeTheme(SILK_THEME, { hue: -30 }),
     vfx: { pose: 'glide', cast: 'glissade', castFollows: true, ghosts: true },

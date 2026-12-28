@@ -5,6 +5,7 @@ import type { BuffDef, MomentContext, SelfContext, SkillContext, TakenDamage } f
 /** Briar's resource. It rises by itself, and faster when she or her friends get hurt. */
 export const SAP_LIMIT = 100;
 const RISE = { amount: 1, seconds: 1 };
+export const SAP_PER_SECOND = RISE.amount / RISE.seconds;
 /** Sap for every point of damage. */
 const PER_DAMAGE = { own: 0.2, friend: 0.7 };
 
@@ -22,7 +23,7 @@ const DROPS = 100;
 
 /** What rose in a while. What doesn't make a whole one waits for the next time. */
 function gatherSap(self: SelfContext): void {
-    const perSecond = RISE.amount / RISE.seconds + self.statOf('resourceRecovery');
+    const perSecond = SAP_PER_SECOND + self.statOf('resourceRecovery');
     self.give('sapDrops', Math.round(perSecond * RISE.seconds * DROPS));
     const whole = Math.floor(self.stacksOf('sapDrops') / DROPS);
     if (whole === 0) return;
@@ -71,7 +72,7 @@ export const sapBuffs = {
     sap: {
         name: 'Tree Sap',
         description:
-            'What your other skills cost. Hit enemies with Aerial Slam and Hoofboxing to get it. It also rises slowly by itself, and when you or another ally are hurt.',
+            'What your other skills cost. Gain it by hitting with Aerial Slam and Hoofboxing, when you or another ally are hurt, and slowly over time.',
         theme: SAP_THEME,
         tile: 'gauge',
         maxStacks: SAP_LIMIT,

@@ -18,7 +18,7 @@ export { createRng, getNextFloat, getRandomInt } from './rng.ts';
 export { getPowerFactor, LEVELS_TO_DOUBLE } from './powerCurve.ts';
 export { BEAT, BEATS_IN_BAR, TICKS_PER_BEAT } from './beat.ts';
 export { COMPOSURE } from './composure.ts';
-export { BARRIER, EVASION } from './defences.ts';
+export { BARRIER, EVASION, RESISTANCE_PAUSE } from './defences.ts';
 export { MELEE_REACH } from './thorns.ts';
 export { FLAT_STATS } from './stats.ts';
 export { ASSIST_SECONDS } from './killCredit.ts';

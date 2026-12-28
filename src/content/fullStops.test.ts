@@ -7,7 +7,7 @@ const endsWrong = (text: string): boolean =>
     /\s/.test(text) && isSingleSentence(text) && /[^.]\.$/.test(text);
 
 it('ends no text that is a single sentence with a full stop', () => {
-    const texts = listShownTexts(content);
+    const texts = listShownTexts(content, { everyWeapon: true });
     expect(texts.length).toBeGreaterThan(500);
     expect(texts.filter(([, text]) => endsWrong(text))).toEqual([]);
 });

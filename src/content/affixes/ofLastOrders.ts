@@ -10,7 +10,7 @@ export const ofLastOrders = defineAffix({
     tiers: [{ level: 1, min: 2, max: 3 }],
     grows: true,
     describe: (value) =>
-        `Allies in your [[presence]] restore ${value} health on landing a [[killing blow]]`,
+        `Restore ${value} health to allies in your [[presence]] after they land a [[killing blow]]`,
     react: {
         allyKillOrAssist(ctx, { ally }) {
             if (ctx.friendsNear(ctx.self.position, PRESENCE).includes(ally))

@@ -17,7 +17,7 @@ export const ofTheOpening = defineAffix<Opened>({
     family: 'opening',
     rollsOn: { weapon: 'any', hands: 'any', head: 'any' },
     tiers: [{ level: 1, min: 40, max: 40 }],
-    describe: (value) => `Gain ${value}% [[more]] damage on [[Opening Strike]]`,
+    describe: (value) => `Deal ${value}% [[more]] damage with your [[Opening Strike]]`,
     state: { hit: [] },
     transient: true,
     react: {

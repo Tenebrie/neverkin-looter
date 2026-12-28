@@ -16,8 +16,8 @@ export const aerialSlam = defineWeaponSkill('aerialSlam', 'spear', {
     name: 'Aerial Slam',
     description: ({ sap, heavySap, beside }, style) => {
         const isShot = style === 'shot';
-        const splash = `Light ones also deal ${Math.round(beside * 100)}% of their damage to others right next to whoever they hit.\n`;
-        return `${isShot ? splash : ''}A [[Heavy Attack]] throws enemies up${isShot ? ' and back' : ''}: they are Airborne.\nHitting anyone gives ${sap} sap, or ${heavySap} with a [[Heavy Attack]].`;
+        const splash = `Light attacks also deal ${Math.round(beside * 100)}% of their damage to others right next to the target.\n`;
+        return `${isShot ? splash : ''}A [[Heavy Attack]] leaves enemies Airborne${isShot ? ' and pushes them back' : ''}.\nGain ${sap} [[Tree Sap]] if it hits, or ${heavySap} with a [[Heavy Attack]].`;
     },
     // A spear.
     icon: 'M2 20.5 L14 8.5 L12.5 7 L22 2 L17 11.5 L15.5 10 L3.5 22 Z',

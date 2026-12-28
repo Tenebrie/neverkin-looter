@@ -547,7 +547,7 @@ test('a bet at the gambler turns into something in the bag', async ({ page, game
     if (!first || !second) throw new Error('No bets');
     await page.mouse.move(...(await findCell(page, 'shelf', first.x, first.y)));
     await expect(page.locator('#item-tooltip .name')).toHaveText('Random Hat');
-    await expect(page.locator('#item-tooltip .fit')).toHaveText('Head');
+    await expect(page.locator('#item-tooltip .fit')).toHaveText('Hat');
     await expect(page.locator('#item-tooltip .hint')).toHaveText('At least magic. No refunds.');
     await page.waitForTimeout(400);
     await page.screenshot({ path: testInfo.outputPath('bets.png') });

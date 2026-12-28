@@ -22,7 +22,7 @@ export const MORE_DEFENCE: readonly SelfNamed[] = [
     'evasionCharges',
     'evasionRecovery',
     'evasionThreshold',
-    'barrierSooner',
+    'barrierRetention',
     'naturalHealthRecovery',
     'resourceLimit',
     'resourceRecovery',

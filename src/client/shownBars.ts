@@ -9,6 +9,9 @@ export type Bars = Pick<
 /** How long our own bars take to appear and to go, in seconds. */
 const FADE_SECONDS = 0.25;
 
+/** A barrier takes long for the very last bit, which is no news. */
+const NEARLY_ALL = 0.95;
+
 /** Whether there is anything to show: nobody wants to see a full bar over everyone. */
 export const hasNews = ({
     health = 1,
@@ -18,7 +21,10 @@ export const hasNews = ({
     claimed = 0,
 }: Bars): boolean =>
     health > 0 &&
-    (Math.min(health, healthGhost) < 1 || barrier < 1 || meter !== undefined || claimed > 0);
+    (Math.min(health, healthGhost) < 1 ||
+        barrier < NEARLY_ALL ||
+        meter !== undefined ||
+        claimed > 0);
 
 /** How visible someone's bars are, from 0 to 1. They go with the dead. */
 export function getBarOpacity(bars: Bars): number {

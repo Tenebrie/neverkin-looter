@@ -94,7 +94,7 @@ export interface BuffDef {
     isResource?: boolean;
     /**
      * Its stacks are how strong one giver makes it, so they don't add up. The strongest stays, and one as
-     * strong lets its time start over. Of a barrier, any fills up what is left by what it brings.
+     * strong lets its time start over.
      */
     strongestStays?: boolean;
     /**
@@ -446,7 +446,7 @@ function applyBuff(
     const def = getBuffDef(content, buff);
     const isPlayers = getActorDef(content, actor).team === 'players';
     const seconds = (isPlayers ? def.secondsOnPlayers : undefined) ?? def.seconds;
-    const { isResource = false, tether, remembersPlace, stats, stuns, shared = {} } = def;
+    const { isResource = false, tether, remembersPlace, stuns, shared = {} } = def;
     const maxStacks =
         (def.maxStacks ?? 1) + (isResource ? getStats(content, actor).resourceLimit : 0);
     const { strongestStays = false, stacksEndAlone = false, lastsRecently = false } = def;
@@ -460,16 +460,6 @@ function applyBuff(
     // What was still to come isn't lost.
     const healingLeft = (had?.healing ?? 0) + (healing ? amountOf(healing) : 0);
     const after = Math.min(maxStacks, strongestStays ? Math.max(before, stacks) : before + stacks);
-    // The barrier it adds comes full.
-    if (actor.barrier && stats?.barrier) {
-        const brought = strongestStays ? Math.min(after, stacks) : after - before;
-        const left = actor.barrier.left + stats.barrier * brought;
-        const room = getStats(content, actor).barrier + stats.barrier * (after - before);
-        actor.barrier = {
-            ...actor.barrier,
-            left: strongestStays ? Math.max(actor.barrier.left, Math.min(room, left)) : left,
-        };
-    }
     if (strongestStays && stacks < before) return;
     const longer = lastsRecently ? getStats(content, actor).recentlyLonger : 0;
     const ticksLeft = seconds === undefined ? Infinity : (seconds * lasts + longer) * TICK_RATE;

@@ -101,7 +101,7 @@ dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof 
 ### Lineworker's
 
 The people who climb the patched power lines between towns. **Barrier and Ferocity.**
-Whole outfit: barrier 32, Ferocity 36.
+Whole outfit: barrier 14, Ferocity 36.
 
 Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
 
@@ -151,7 +151,7 @@ Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 ### Gala
 
 What was left of the last great parties of the 2070s, worn by people who never stopped going.
-**Barrier, and Precision.** Whole outfit: barrier 30, Precision 12.
+**Barrier, and Precision.** Whole outfit: barrier 13, Precision 12.
 
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.

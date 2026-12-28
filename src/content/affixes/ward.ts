@@ -1,8 +1,9 @@
-import type { BuffDef } from '../../sim/api.ts';
+import type { AffixState, BuffDef } from '../../sim/api.ts';
 import type { AffixFamily } from '../defineAffix.ts';
 import { defineAffix } from '../defineAffix.ts';
+import { PRESENCE } from '../gameWords.ts';
 
-// Ward: answers through the barrier, as it breaks and as it comes back. They do nothing without a
+// Ward: answers through the barrier, by giving it away and by hitting back. They do nothing without a
 // barrier from somewhere else, which bases give. Only supporting items have them.
 
 const ward = {
@@ -17,66 +18,62 @@ const ward = {
     },
 } as const satisfies AffixFamily;
 
-export const quickcharge = defineAffix({
-    ...ward,
-    name: 'Quickcharge',
-    tiers: [{ level: 1, min: 1, max: 1 }],
-    stats: (value) => ({ barrierSooner: value }),
-});
+/** Seconds before it can happen again. By then most of what was given has faded, and one's own is back. */
+const SHARING_EVERY = 5;
+/** Less than this is as good as none, both for whoever gets some and for whoever gives it. */
+const HARDLY_ANY = 1;
 
-/** How far the friends may be, in world units. */
-const SHARED_REACH = 6;
-const SHARED_SECONDS = 6;
-
-/** What friends get when the wearer's barrier breaks. */
+/** Only to show who has just got some. What they got is their barrier. */
 export const sharedBarrier: BuffDef = {
-    name: 'Shared barrier',
-    description: `A barrier from another player whose own broke. Lasts ${SHARED_SECONDS} s.`,
+    name: 'Shared Barrier',
+    description: 'Another player has shared their [[Barrier]] with you',
     icon: 'M12 2 L20 5 V11 C20 16 16.5 20 12 22 C7.5 20 4 16 4 11 V5 Z M8 11 H16 V13 H8 Z M11 8 H13 V16 H11 Z',
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
-    seconds: SHARED_SECONDS,
-    // A stack for each point, so that the affix's value decides how much.
-    maxStacks: 1000,
-    strongestStays: true,
-    stats: { barrier: 1 },
+    seconds: 1.5,
+    vfx: { mark: 'bubble' },
 };
 
-/** Co-op: protects, and never multiplies damage. */
-export const sharing = defineAffix({
+/** Co-op: protects, and never multiplies damage. Goes to whoever needs it most. */
+export const sharing = defineAffix<AffixState & { at: number | null }>({
     ...ward,
     name: 'Sharing',
     tiers: [{ level: 1, min: 6, max: 10 }],
     grows: true,
     describe: (value) =>
-        `When your barrier breaks, other players within ${SHARED_REACH} m gain ${value} barrier for ${SHARED_SECONDS} s`,
+        `Share up to ${value} of your barrier with another player in your [[presence]] while they have none`,
+    details: `Once every ${SHARING_EVERY} s`,
+    state: { at: null },
     react: {
-        barrier(ctx, change) {
-            if (change !== 'broken') return;
-            for (const friend of ctx.friendsNear(ctx.self.position, SHARED_REACH)) {
-                if (friend === ctx.self) continue;
-                ctx.give(friend, 'sharedBarrier', Math.round(ctx.value));
-            }
+        update(ctx) {
+            const { self, state } = ctx;
+            const { at } = state;
+            if (at !== null && ctx.now - at < SHARING_EVERY && ctx.now >= at) return;
+            if (ctx.barrierOf(self) < HARDLY_ANY) return;
+            const [friend] = ctx
+                .friendsNear(self.position, PRESENCE)
+                .filter((one) => one !== self && ctx.barrierOf(one) < HARDLY_ANY)
+                .sort((one, other) => one.health - other.health || one.id - other.id);
+            if (!friend) return;
+            state.at = ctx.now;
+            ctx.shareBarrier(friend, ctx.value);
+            ctx.give(friend, 'sharedBarrier');
         },
     },
 });
 
-/** How far the force reaches, in world units. */
-const RETORT_RADIUS = 3;
-/** The share of spell power that it adds. */
-const RETORT_SPELL = 0.25;
-
+/** Values are in percent. It is no hit, so nobody retorts what was retorted. */
 export const retorting = defineAffix({
     ...ward,
     name: 'Retorting',
-    tiers: [{ level: 1, min: 4, max: 6 }],
-    grows: true,
+    tiers: [
+        { level: 1, min: 20, max: 25 },
+        { level: 6, min: 26, max: 30 },
+    ],
     describe: (value) =>
-        `When your barrier breaks, deals ${value} + [[${RETORT_SPELL * 100}%|Spell Power]] as force to enemies within ${RETORT_RADIUS} m`,
+        `Deal ${value}% of the damage that your barrier takes as force to whoever hit you`,
     react: {
-        barrier(ctx, change) {
-            if (change !== 'broken') return;
-            const amount = ctx.value + RETORT_SPELL * ctx.statsOf(ctx.self).spellPower;
-            ctx.explode(ctx.self.position, RETORT_RADIUS, amount, { force: 1 });
+        shielded(ctx, { by, amount }) {
+            if (by) ctx.damage(by, (amount * ctx.value) / 100, { force: 1 });
         },
     },
 });

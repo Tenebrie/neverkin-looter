@@ -128,7 +128,7 @@ describe('snapshots', () => {
             ...{ facing: -2, experience: 0, ridesOn: 0, carriedBy: 0, swings: 0, sinceDodge: 0 },
             action: { skill: 'swing', elapsed: 0, executed: true, aim: { x: -1, y: -0 }, ally: 0 },
             drag: { velocity: { x: -3, y: 0 }, ticksLeft: 1, along: true },
-            barrier: { left: 0, since: 0 },
+            barrier: 2,
         };
         const encode = createSnapshotEncoder(id);
         const decode = createSnapshotDecoder();
@@ -318,13 +318,13 @@ describe('snapshots', () => {
         const [ownBefore, otherBefore] = send();
         expect(ownBefore?.barrier).toBeUndefined();
         expect(otherBefore?.barrier).toBeUndefined();
-        hero.barrier = { left: 12.3, since: 4 };
+        hero.barrier = 12.3;
         hero.ablation = { cold: { lost: 2.5, since: 3 } };
-        grunt.barrier = { left: 7.3, since: 4 };
+        grunt.barrier = 7.3;
         const [own, other] = send();
         expect(own?.barrier).toEqual(hero.barrier);
         expect(own?.ablation).toEqual(hero.ablation);
-        expect(other?.barrier?.left).toBeCloseTo(7.3, 0);
+        expect(other?.barrier).toBeCloseTo(7.3, 0);
         expect(other?.ablation).toBeUndefined();
         delete hero.barrier;
         delete hero.ablation;

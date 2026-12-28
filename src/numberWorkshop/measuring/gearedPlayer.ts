@@ -2,9 +2,10 @@ import { getMaxHealth } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef } from '../../sim/content.ts';
 import {
+    BARRIER,
     countEvasion,
     getEvasionSeconds,
-    getMaxBarrier,
+    getSettledBarrier,
     getMaxEvasionCharges,
     reduceByArmor,
 } from '../../sim/defences.ts';
@@ -39,13 +40,16 @@ const LEAST_LOST = 0.01;
 export function getSecondsToDie(content: Content, actor: Actor, level: number): number {
     const hit = getExpected(IDEAL_MOB.damagePerSecond, level);
     const stats = getStats(content, actor);
-    const pool = getMaxHealth(content, actor) + getMaxBarrier(content, actor);
+    const pool = getMaxHealth(content, actor) + getSettledBarrier(content, actor);
     const plain = reduceByArmor(stats.armor, hit);
     // What a charge saves, first with all that they have, and then with each as it comes back.
     const saved = plain - reduceByArmor(stats.armor, hit - countEvasion(stats, 1, hit).evaded);
     const charges = getMaxEvasionCharges(content, actor);
     const returning = charges > 0 ? Math.min(1, 1 / getEvasionSeconds(content, actor)) : 0;
-    return (pool + charges * saved) / Math.max(LEAST_LOST, plain - returning * saved);
+    // Under fire, hardly any barrier is there to fade.
+    const generated = Math.max(0, stats.barrier) * BARRIER.fades;
+    const lost = plain - returning * saved - generated;
+    return (pool + charges * saved) / Math.max(LEAST_LOST, lost);
 }
 
 /** What gear is worth to someone. Only to be compared with that of other gear at the same level. */

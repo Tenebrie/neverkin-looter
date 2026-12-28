@@ -77,7 +77,7 @@ because they count once for each friend. Proposed instead:
 ## Surviving
 
 **Armor, Evasion, Resistance and Barrier each fail in a different way:** armor against big hits, evasion against swarms, resistance
-in long fights, and barrier against hits without a pause. Each is strong where another is weak.
+in long fights, and barrier against a big hit at once. Each is strong where another is weak.
 
 ### Evasion charges
 
@@ -94,6 +94,15 @@ Without any items, a player has the health of their body, which is 100 for human
 at level 10 and 373 at level 20. That is what monsters of a rift gain in damage, so a hit takes the same share at every level. Health on items comes on
 top as it is. What goes by maximum health grows along: what each point of resistance holds and refills, the most that Vampirism restores, how fast a status builds up, and
 everything that heals a share. What restores a fixed amount doesn't, such as Natural Health Recovery.
+
+### The barrier settles
+
+- **It is generated all the time and fades by 20% of itself a second,** so it settles where both are equal: 5 a second settles at 25. The stat on items is that number.
+- **Half of the way there takes 3.5 s,** from below and from above, and nothing interrupts it. So the first points are back fastest, and someone under fire has all that is
+  generated, as there is hardly any to fade. That is why it is best in long fights and against many small hits.
+- **Sealed has it fade more slowly,** so it settles as much higher but comes back no sooner.
+- **What someone gets from others** comes on top at once, also without a barrier of their own, and fades the same way. So a barrier can be above where it settles.
+- **It never breaks,** as it would do so all the time, and it starts from nothing after death and in a new game.
 
 ### Resistances wear down
 

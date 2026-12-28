@@ -15,6 +15,8 @@ What is a surprise isn't in here.
   - Try: Take one step out of a Brute’s warning and wait. Then keep walking.
 - Evasion: Charges that take a fixed amount off a hit. A hit that is evaded completely has no effect at all.
   - Try: Stand in a Brute’s smash, then in a pack of rats
+- Barrier: Now generated all the time, and fades by 20% of itself every second. It settles at the amount on your items.
+  - Try: Fight a pack of rats in Lineworker’s, then stand in a Brute’s smash
 - Implicits: Some items have an effect of their own while you wear 2 other pieces of their outfit
 - Rift difficulty: Rifts can be opened on Normal or Hard. At level 10, monsters on Hard have 67% more health and deal 40% more damage. T1 affixes drop twice as often.
   - Try: `rift 5 --difficulty hard`
@@ -50,6 +52,7 @@ What is a surprise isn't in here.
 - Nimble: +1 Evasion Charge (boots, hooves)
 - Overgrown: Turns the weak alignment of a weapon into nature (weapons)
 - Padded: +10–15% Physical Resistance (hat, chest, gloves, legs, back)
+- Sealed: Barrier settles 20–25% higher (belt, chest)
 - Slippery: +2–4 Evasion (chest, legs, back)
 - Springy: +20–30% Evasion Recovery (belt, boots, hooves)
 - Stubborn: +40–60% Fortitude (chest, belt, legs, back)
@@ -65,6 +68,15 @@ What is a surprise isn't in here.
 - Affixes with a condition now grant 10–20% more damage, or 30–40% if the condition is hard to meet
 - Alignment affixes now also grant 10% more buildup of their status
 - Alignment affixes can now drop on hats, with 40% (previously 30%)
+- Barrier no longer waits 4 s after a hit to refill
+- Emitter Belt: Now 7 Barrier (previously 25)
+- Gala outfit: Now 13 Barrier (previously 30)
+- Lineworker’s outfit: Now 14 Barrier (previously 32)
+- Humming: Now +2–4 Barrier (previously +7–12). Existing items are converted.
+- of the Lifeline: The granted barrier now fades (previously lasted 6 s)
+- Quickcharge is no longer available. Existing items now have Sealed.
+- Retorting: Now deals 20–25% of the damage your barrier takes as force to whoever hit you (previously when it broke)
+- Sharing: Now shares up to 6–10 of your barrier with a player who has none, every 5 s (previously when it broke)
 - Healthy can now drop on hats and belts
 - New characters now find a matching outfit in their first rift, and a weapon to go with it
   - Try: Start a new character

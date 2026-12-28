@@ -71,10 +71,7 @@ const OWN_FIELDS: {
         [({ spent }) => spent, ({ recovered }) => recovered],
         ([spent, recovered]) => ({ spent, recovered }),
     ),
-    barrier: define<NonNullable<Actor['barrier']>>()(
-        [({ left }) => left, ({ since }) => since],
-        ([left, since]) => ({ left, since }),
-    ),
+    barrier: number,
     pace: define<NonNullable<Actor['pace']>>()(
         [({ still }) => still, ({ moved }) => moved, ({ sinceRest }) => sinceRest],
         ([still, moved, sinceRest]) => ({ still, moved, sinceRest }),

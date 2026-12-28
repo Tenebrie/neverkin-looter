@@ -50,7 +50,7 @@ const NAMES: Partial<Record<StatName, string>> = {
     evasionRecovery: 'Evasion Recovery',
     evasionThreshold: 'Evasion Threshold',
     barrier: 'Barrier',
-    barrierSooner: 'Barrier Refills Sooner',
+    barrierRetention: 'Barrier Retention',
     naturalHealthRecovery: 'Natural Health Recovery',
     vampirism: 'Vampirism',
     healingPower: 'Healing Power',
@@ -90,7 +90,6 @@ const PER_SECOND: ReadonlySet<StatName> = new Set(['naturalHealthRecovery', 'res
 export function formatStat(stat: StatName, value: number): string {
     if (stat.endsWith('Resistance')) return `${round(value)}%`;
     if (PER_SECOND.has(stat)) return `${round(value)}/s`;
-    if (stat === 'barrierSooner') return `${round(value)} s`;
     if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
     return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
 }
@@ -188,10 +187,10 @@ export function listBaseStats(
 function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
     const percent = `${Math.round(value * 100)}%`;
-    if (stat === 'barrierSooner') return `Barrier refills ${round(value)} s sooner`;
+    if (stat === 'barrierRetention')
+        return `Barrier fades more slowly, and settles ${percent} higher`;
     if (stat === 'evasionCharges')
         return `${formatStat(stat, value)} evasion charge${Math.abs(value) === 1 ? '' : 's'}`;
-    if (stat === 'evasionThreshold') return `Hits below ${round(value)} use no evasion charge`;
     if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
     if (stat === 'strikeOnTarget')
         return `Your [[Lightning]] deals ${percent} [[more]] damage to its main target`;

@@ -1,13 +1,17 @@
 // Measures how dangerous rifts are: simulated players clear them, and everything that hurts them is counted.
 // Usage: npm run danger -- [--rifts 1,3,5,8,10] [--hard 5,10] [--runs <number, default 3>] [--notices 0.9]
 //                          [--workers <number, default 4>] [--alone | --pairs] [--skills]
+//                          [--outfits diversOutfit,weldersOutfit]
 //
 // Each run is another rift with another build. `--notices` is how often the players see a warning in time to get out,
 // see `Attention`. The default fits the recording that `docs/balance.md` tells about. `--skills` also prints
-// what each attack takes and how often it is used.
+// what each attack takes and how often it is used. With `--outfits`, everyone wears each of these in turn over all of their
+// slots, with the affixes of what they had there.
 import { setImmediate } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { outfits } from '../src/content/allOutfits.ts';
+import type { Outfit } from '../src/content/defineOutfit.ts';
 import { content as gameContent } from '../src/content/gameContent.ts';
 import { BUILD_NAMES } from '../src/numberWorkshop/expectedCurve.ts';
 import { createPlainContent } from '../src/numberWorkshop/measuring/plainContent.ts';
@@ -31,6 +35,7 @@ const { values } = parseArgs({
         alone: { type: 'boolean', default: false },
         pairs: { type: 'boolean', default: false },
         skills: { type: 'boolean', default: false },
+        outfits: { type: 'string', default: '' },
     },
 });
 
@@ -69,7 +74,15 @@ function listJobs(): DangerSetup[] {
         ...toLevels(values.rifts).map((rift) => ({ rift, difficulty: 'normal' })),
         ...toLevels(values.hard).map((rift) => ({ rift, difficulty: 'hard' })),
     ];
-    return rifts.flatMap((where) =>
+    const asked = values.outfits.split(',').filter(Boolean);
+    const outfitted = asked.map((name) => {
+        const outfit = (outfits as Record<string, Outfit<string> | undefined>)[name];
+        if (!outfit) throw new Error(`No outfit is called ${name}`);
+        return { clothes: outfit.kinds };
+    });
+    const wearing = outfitted.length > 0 ? outfitted : [{}];
+    const places = rifts.flatMap((where) => wearing.map((worn) => ({ ...where, ...worn })));
+    return places.flatMap((where) =>
         groups.flatMap((kinds, group) =>
             Array.from({ length: Number(values.runs) }, (_, run) => ({
                 ...{ ...where, kinds, attention },
@@ -95,7 +108,7 @@ function print(title: string, runs: readonly RiftDanger[]): void {
         0,
     );
     console.log(
-        `${title.padEnd(30)} health ${mean(players.map((one) => one.maxHealth))
+        `${title.padEnd(40)} health ${mean(players.map((one) => one.maxHealth))
             .toFixed(0)
             .padStart(
                 3,
@@ -144,7 +157,15 @@ async function main(): Promise<void> {
         }),
     );
     const all = jobs.map((job, index) => ({ job, result: results[index]! }));
-    const groups = Map.groupBy(all, ({ job }) => `${job.difficulty} ${job.rift}`);
+    const groups = Map.groupBy(all, ({ job }) =>
+        [
+            job.difficulty,
+            job.rift,
+            gameContent.items[job.clothes?.[0] as keyof typeof gameContent.items]?.outfit,
+        ]
+            .filter((part) => part !== undefined)
+            .join(' '),
+    );
     for (const [title, group] of groups) {
         for (const [kinds, runs] of Map.groupBy(group, ({ job }) => job.kinds.join('+')))
             print(

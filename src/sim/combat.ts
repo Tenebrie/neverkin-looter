@@ -144,8 +144,8 @@ export interface CombatHost {
     onLanded?: (attack: Attack, amount: number) => void;
     /** Someone's resistance against a type took this much of a hit. */
     onAbsorbed?: (actor: Actor, type: DamageType, amount: number) => void;
-    /** A hit emptied someone's barrier. */
-    onBarrierBroken?: (actor: Actor) => void;
+    /** Someone's barrier took this much of a hit. */
+    onShielded?: (actor: Actor, hit: Dealt) => void;
     /** Someone died, who had these buffs. `killer` hurt them last. */
     onDeath?: (actor: Actor, had: Actor['buffs'], killer: number) => void;
     /** Someone's stamina ran out. */
@@ -216,7 +216,7 @@ export function createCombat(
         onMended,
         onLanded,
         onAbsorbed,
-        onBarrierBroken,
+        onShielded,
         onHurt,
         onDeath,
         onBreak,
@@ -272,7 +272,6 @@ export function createCombat(
             mainType,
             broken,
             parts,
-            barrierBroken,
         } = result;
         if (result.isEvaded) {
             // It never touched them, so nothing goes by it but what is seen and heard.
@@ -303,7 +302,7 @@ export function createCombat(
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
             if (part > 0) onAbsorbed?.(target, type, part);
-        if (barrierBroken) onBarrierBroken?.(target);
+        if (shielded > 0) onShielded?.(target, { amount: shielded, source });
         onHit?.(target, { amount, source, ...(attack.cause && { cause: attack.cause }) });
         if (isDeadly) die(target, source);
         // What reacted to the hit may have killed them first.

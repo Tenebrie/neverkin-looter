@@ -36,8 +36,6 @@ let builtUp: number[] = [];
 /** How much each type's status was built up by, as its effect saw it. */
 let buildUps: Partial<Record<DamageType, number[]>> = {};
 const recordBuildUp = (type: DamageType, buildUp: number) => (buildUps[type] ??= []).push(buildUp);
-/** What the wearer's barrier did, as its affix heard it. */
-let barrierChanges: string[] = [];
 
 const content: Content = {
     words: { lowHealth: 0.5, stationary: 1, recently: 4 },
@@ -196,7 +194,6 @@ const content: Content = {
     },
     buffs: {
         guarded: { seconds: 1000, damageTaken: 0.5 },
-        shielding: { seconds: 1000, stats: { barrier: 20 } },
         scorched: { seconds: 1000 },
         numb: { seconds: 1000 },
         iced: { seconds: 1000 },
@@ -259,20 +256,6 @@ const content: Content = {
                 stats: (value) => ({ moreDamage: value / 100 }),
             },
         }),
-        // Refills the barrier this many seconds sooner, and hears what it does.
-        listening: defineAffix({
-            name: 'Listening',
-            kind: 'prefix',
-            family: 'ward',
-            rollsOn: { hands: 'any' },
-            tiers: [{ level: 1, min: 0, max: 1 }],
-            stats: (value) => ({ barrierSooner: value }),
-            react: {
-                barrier(_, change) {
-                    barrierChanges.push(change);
-                },
-            },
-        }),
         readied: defineAffix({
             ...{ name: 'Readied', kind: 'suffix', family: 'readied', rollsOn: { hands: 'any' } },
             tiers: [{ level: 1, min: 25, max: 25 }],
@@ -326,7 +309,6 @@ const content: Content = {
 function arena(affixes?: Item['affixes'], state?: Item['state']) {
     builtUp = [];
     buildUps = {};
-    barrierChanges = [];
     const world = createWorld();
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
@@ -484,19 +466,19 @@ describe('of the Lifeline: "to another player in your presence when they reach l
         await wait(2);
         friend.health = 25;
         await wait(1);
-        expect(friend.buffs.lifeline?.stacks).toBe(20);
+        expect(friend.barrier).toBeCloseTo(20, 0);
         const first = thrownAt();
         expect(first).not.toBeNull();
         // Low for longer than it waits between throws, and nothing more.
         await wait(17 * 60);
-        expect(friend.buffs.lifeline).toBeUndefined();
+        expect(friend.barrier ?? 0).toBeLessThan(1);
         expect(thrownAt()).toBe(first);
         // Up and down again.
         friend.health = 60;
         await wait(1);
         friend.health = 25;
         await wait(1);
-        expect(friend.buffs.lifeline?.stacks).toBe(20);
+        expect(friend.barrier).toBeGreaterThan(19);
         const second = thrownAt();
         expect(second).toBeGreaterThan(first ?? Infinity);
         // Falling again so soon throws nothing.
@@ -526,8 +508,8 @@ describe('of the Lifeline, for several', () => {
         await wait(2);
         for (const one of [near, other, far, hero]) one!.health = 45;
         await wait(1);
-        const stacks = [near, other, far, hero].map((one) => one?.buffs.lifeline?.stacks);
-        expect(stacks).toEqual([20, 20, undefined, undefined]);
+        const given = [near, other, far, hero].map((one) => Math.round(one?.barrier ?? 0));
+        expect(given).toEqual([20, 20, 0, 0]);
     });
 });
 
@@ -547,12 +529,12 @@ describe('of the Lifeline, while it isn’t ready', () => {
         expect(second.buffs.lifeline).toBeUndefined();
         third.health = 90;
         await wait(40);
-        expect(second.buffs.lifeline?.stacks).toBe(20);
+        expect(second.barrier).toBeGreaterThan(15);
         expect(third.buffs.lifeline).toBeUndefined();
         // Once for each time that they fall.
-        const { ticksLeft = 0 } = second.buffs.lifeline ?? {};
+        const { barrier = 0 } = second;
         await wait(180);
-        expect(second.buffs.lifeline?.ticksLeft).toBeCloseTo(ticksLeft - 180, 5);
+        expect(second.barrier).toBeCloseTo(barrier * Math.exp(-0.2 * 3), 5);
     });
 });
 
@@ -784,45 +766,62 @@ describe('opportunist: "Against an enemy with a status"', () => {
     });
 });
 
-describe('ward: what the barrier does', () => {
-    it('hears the barrier break and fill up again, sooner by its value', async () => {
-        for (const [sooner, ticks] of [
-            [0, 6 * 60],
-            [1, 5 * 60],
-        ] as const) {
-            const { hero, wait, addBrute } = arena([{ id: 'listening', value: sooner }]);
-            giveBuff(content, hero, 'shielding', 0);
-            const { smash } = addBrute({ x: -1.5, y: 0 });
-            smash();
-            await wait(2);
-            expect(barrierChanges).toEqual(['broken']);
-            // 4 s without a hit, less what it gives, then 2 s to fill.
-            await wait(ticks - 10);
-            expect(barrierChanges).toEqual(['broken']);
-            await wait(20);
-            expect(barrierChanges).toEqual(['broken', 'refilled']);
-        }
+describe('Sharing: "with another player in your presence while they have none"', () => {
+    const share = (own: number, value = 10) => {
+        const fight = arena([{ id: 'sharing', value }]);
+        const { world, hero, wait } = fight;
+        const add = (x: number, y: number) => spawnActor(world, content, 'hero', { x, y });
+        hero.barrier = own;
+        return { hero, wait, add };
+    };
+
+    it('gives as much as it can, which the wearer loses, to whoever has the least health', async () => {
+        const { hero, wait, add } = share(16);
+        const [well, hurt, far] = [add(0, 4), add(0, -4), add(0, -12)];
+        hurt.health = 50;
+        far.health = 10;
+        await wait(1);
+        expect(hurt.barrier).toBeCloseTo(10, 0);
+        expect(hurt.buffs).toHaveProperty('sharedBarrier');
+        expect(hero.barrier).toBeCloseTo(6, 0);
+        expect([well.barrier, far.barrier]).toEqual([undefined, undefined]);
+        // Once every 5 s, and by then it goes to the other one, with what is left.
+        await wait(4.5 * 60);
+        expect(well.barrier).toBeUndefined();
+        await wait(60);
+        expect(well.barrier).toBeGreaterThan(1);
+        expect(hero.barrier ?? 0).toBeLessThan(0.01);
     });
 
-    it('shares a barrier with friends nearby when it breaks, and not with the wearer', async () => {
-        const { world, hero, wait, addBrute } = arena([{ id: 'sharing', value: 10 }]);
-        giveBuff(content, hero, 'shielding', 0);
-        const near = spawnActor(world, content, 'hero', { x: 0, y: 4 });
-        const far = spawnActor(world, content, 'hero', { x: 0, y: -8 });
-        addBrute({ x: -1.5, y: 0 }).smash();
-        await wait(2);
-        expect(near.buffs.sharedBarrier?.stacks).toBe(10);
-        expect(far.buffs.sharedBarrier).toBeUndefined();
-        expect(hero.buffs.sharedBarrier).toBeUndefined();
+    it('gives nothing to those who have some, nor without any', async () => {
+        const some = share(16);
+        const friend = some.add(0, 4);
+        friend.barrier = 5;
+        await some.wait(1);
+        expect(friend.barrier).toBeLessThan(5);
+        const none = share(0);
+        const other = none.add(0, 4);
+        await none.wait(1);
+        expect(other.barrier).toBeUndefined();
     });
+});
 
-    it('retorts with force around the wearer when it breaks', async () => {
-        const { hero, hits, wait, addBrute } = arena([{ id: 'retorting', value: 6 }]);
-        giveBuff(content, hero, 'shielding', 0);
-        addBrute({ x: -1.5, y: 0 }).smash();
+describe('Retorting: "a share of the damage that your barrier takes as force to whoever hit you"', () => {
+    it('goes by what the barrier took, not by the whole hit, and only to whoever hit', async () => {
+        const { hero, hits, wait, addBrute } = arena([{ id: 'retorting', value: 25 }]);
+        hero.barrier = 20;
+        const [hitter, bystander] = [addBrute({ x: -1.5, y: 0 }), addBrute({ x: 0, y: 1.5 })];
+        // For 30.
+        hitter.smash();
         await wait(2);
-        // The dummy stands 1.5 m away. The hero has no spell power.
-        expect(hits.map(({ amount, damageType }) => [amount, damageType])).toEqual([[6, 'force']]);
+        expect(100_000 - hitter.brute.health).toBeCloseTo(5, 0);
+        expect(bystander.brute.health).toBe(100_000);
+        expect(hits).toEqual([]);
+        // The barrier is gone, and all of the next one gets through.
+        hero.barrier = 0;
+        bystander.smash();
+        await wait(2);
+        expect(bystander.brute.health).toBe(100_000);
     });
 });
 

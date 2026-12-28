@@ -16,8 +16,9 @@ import {
 import type { Actor, World } from './world.ts';
 
 // What stands between a hit and someone's health: evasion charges, armor, resistances that wear down as they are
-// used, and a barrier that fills up again after a pause. In that order. Whoever evades all of a hit was never touched, so
-// nothing else may have had a part in it. Armor then costs nothing, and what it took, no resistance has to wear down for.
+// used, and a barrier that is generated all the time and fades by a share of itself. In that order. Whoever evades all of
+// a hit was never touched, so nothing else may have had a part in it. Armor then costs nothing, and what it took, no
+// resistance has to wear down for.
 
 /** Armor takes half off a hit this many times its size. */
 const ARMOR_SCALE = 5;
@@ -31,10 +32,12 @@ const RESISTANCE_FACTOR = 0.01;
 const RESISTANCE_PAUSE = 3;
 /** The points that a resistance refills each second, by nature, however much each of them holds. */
 const RESISTANCE_REFILL = 5;
-/** A barrier starts to fill up again after this long without a hit. */
-const BARRIER_PAUSE = 4;
-/** How long an empty barrier takes to fill up again. */
-const BARRIER_REFILL = 2;
+/**
+ * The share of itself that a barrier loses every second, by nature. As much as this takes from someone's barrier stat is
+ * generated in the same time, so that is where it settles. Less than `settled` away from there, it is there. `shown` is
+ * the part of someone's health that shows as a full one if they have none of their own.
+ */
+export const BARRIER = { fades: 0.2, settled: 0.1, shown: 0.2 };
 
 /** How many evasion charges someone has when all are back. None without evasion. */
 export function getMaxEvasionCharges(content: Content, actor: Actor): number {
@@ -98,11 +101,26 @@ export const getResistance = (
 export const getResistanceLeft = (content: Content, actor: Actor, type: HarmfulType): number =>
     Math.max(0, getResistance(content, actor, type)) * getResistanceFactor(content, actor);
 
-export const getMaxBarrier = (content: Content, actor: Actor): number =>
-    Math.max(0, getStats(content, actor).barrier);
+/** The share of itself that someone's barrier loses every second, by which it also gets back to where it settles. */
+export const getBarrierFading = (content: Content, actor: Actor): number =>
+    BARRIER.fades / Math.max(0.1, 1 + getStats(content, actor).barrierRetention);
 
-export const getBarrier = (content: Content, actor: Actor): number =>
-    Math.min(getMaxBarrier(content, actor), actor.barrier?.left ?? Infinity);
+/** Where someone's barrier settles, whether it is above or below that now. Nothing without a barrier of their own. */
+export function getSettledBarrier(content: Content, actor: Actor): number {
+    const generated = Math.max(0, getStats(content, actor).barrier) * BARRIER.fades;
+    return generated / getBarrierFading(content, actor);
+}
+
+/** The barrier that shows as full on someone: where theirs settles, or for one that they only got, a part of their health. */
+export const getBarrierScale = (content: Content, actor: Actor): number =>
+    getSettledBarrier(content, actor) || getMaxHealth(content, actor) * BARRIER.shown;
+
+/** Adds to someone's barrier, or takes from it, whether they have one of their own or not. What is too much fades. */
+export function changeBarrier(actor: Actor, by: number): void {
+    const next = (actor.barrier ?? 0) + by;
+    if (next > TINY) actor.barrier = next;
+    else delete actor.barrier;
+}
 
 /** What a hit did, after every defence. */
 export interface Defended {
@@ -124,8 +142,6 @@ export interface Defended {
     broken: DamageType[];
     /** What each type dealt, before the barrier. */
     parts: Partial<Record<DamageType, number>>;
-    /** Whether it emptied a barrier that had something left. */
-    barrierBroken: boolean;
 }
 
 /**
@@ -181,14 +197,11 @@ export function defend(
         parts[type] = (parts[type] ?? 0) + part;
     }
     if (ablation) target.ablation = ablation;
-    const barrier = getBarrier(content, target);
-    const shielded = Math.min(barrier, dealt);
-    if (getMaxBarrier(content, target) > 0 && dealt > 0)
-        target.barrier = { left: barrier - shielded, since: world.tick };
-    const barrierBroken = barrier > 0 && shielded >= barrier;
+    const shielded = Math.min(target.barrier ?? 0, dealt);
+    if (shielded > 0) changeBarrier(target, -shielded);
     return {
         ...{ evaded, isEvaded: false, dealt, shielded, resisted, resistedByType },
-        ...{ mainType, broken, parts, barrierBroken },
+        ...{ mainType, broken, parts },
     };
 }
 
@@ -203,20 +216,11 @@ export const passDefences = (amount: number, types: DamageMix): Defended => ({
     mainType: getMainType(types),
     broken: [],
     parts: Object.fromEntries(Object.entries(types).map(([type, share]) => [type, amount * share])),
-    barrierBroken: false,
 });
 
-/** How long its barrier waits after a hit before it fills up again, in seconds. */
-export const getBarrierPause = (content: Content, actor: Actor): number =>
-    Math.max(0, BARRIER_PAUSE - getStats(content, actor).barrierSooner);
-
-/**
- * Call once per tick for the living: refills evasion, barrier and resistances. Returns whether its barrier
- * filled up again.
- */
-export function recover(content: Content, world: World, actor: Actor): boolean {
+/** Call once per tick for the living: brings back evasion charges and resistances, and lets the barrier settle. */
+export function recover(content: Content, world: World, actor: Actor): void {
     const stats = getStats(content, actor);
-    let refilled = false;
     if (actor.evasion) {
         // One after another, also without the item that they are from, so that taking it off is no way to have them back.
         const { spent } = actor.evasion;
@@ -226,17 +230,13 @@ export function recover(content: Content, world: World, actor: Actor): boolean {
         else if (spent > 1) actor.evasion = { spent: spent - 1, recovered: 0 };
         else delete actor.evasion;
     }
-    if (actor.barrier) {
-        const max = getMaxBarrier(content, actor);
-        const { left, since } = actor.barrier;
-        // Once there is less room than what is left, or none as its item is off, it stays as it is:
-        // forgotten, it would come back full with the item.
-        if (left < max && world.tick - since >= getBarrierPause(content, actor) * TICK_RATE) {
-            const next = left + max / (BARRIER_REFILL * TICK_RATE);
-            refilled = next >= max;
-            if (refilled) delete actor.barrier;
-            else actor.barrier = { left: next, since };
-        }
+    const settled = getSettledBarrier(content, actor);
+    const { barrier = 0 } = actor;
+    if (barrier !== settled) {
+        const next =
+            settled + (barrier - settled) * Math.exp(-getBarrierFading(content, actor) / TICK_RATE);
+        actor.barrier = Math.abs(next - settled) < BARRIER.settled ? settled : next;
+        if (actor.barrier === 0) delete actor.barrier;
     }
     if (actor.ablation) {
         const refill = (RESISTANCE_REFILL * (1 + stats.naturalResistanceRecovery)) / TICK_RATE;
@@ -250,5 +250,4 @@ export function recover(content: Content, world: World, actor: Actor): boolean {
         if (next.length === 0) delete actor.ablation;
         else actor.ablation = Object.fromEntries(next);
     }
-    return refilled;
 }

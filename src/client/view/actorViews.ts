@@ -1,4 +1,4 @@
-import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
+import { getBarrierScale, getSettledBarrier } from '../../sim/defences.ts';
 import type { Inventory } from '../../sim/inventory.ts';
 import type { BodyDef } from '../../sim/items.ts';
 import { getItemDef } from '../../sim/items.ts';
@@ -62,7 +62,8 @@ export function createActorViews(content: Content, hits: RecentHits) {
         const { id, kind, position, facing } = actor;
         const { radius, model = PLAIN_MODEL, body } = getActorDef(content, actor);
         const health = actor.health / getMaxHealth(content, actor);
-        const maxBarrier = getMaxBarrier(content, actor);
+        const hasBarrier = (actor.barrier ?? 0) > 0 || getSettledBarrier(content, actor) > 0;
+        const barrier = (actor.barrier ?? 0) / getBarrierScale(content, actor);
         const pose = getPose(content, actor);
         const lift =
             lifts.update(actor, time) +
@@ -90,7 +91,7 @@ export function createActorViews(content: Content, hits: RecentHits) {
             facing,
             health,
             healthGhost: healthGhosts.of(id) ?? health,
-            ...(maxBarrier > 0 && { barrier: getBarrier(content, actor) / maxBarrier }),
+            ...(hasBarrier && { barrier: Math.min(1, barrier) }),
             ...(meter && { meter }),
             ...(claimed > 0 && { claimed }),
             flash: hits.flashOf(id, time),

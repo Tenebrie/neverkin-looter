@@ -507,7 +507,7 @@ export interface ActorView {
     health?: number;
     /** Follows the health slowly, to show what changed. The same as the health by default. */
     healthGhost?: number;
-    /** What is left of its barrier, from 0 to 1, for those that have one. */
+    /** Its barrier, for those that have one, where 1 is where it settles. */
     barrier?: number;
     /** The part of a full health bar that is poisoned, and so kills a monster once its health is no more than that. */
     claimed?: number;

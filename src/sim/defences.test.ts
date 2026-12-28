@@ -4,7 +4,8 @@ import type { Content } from './content.ts';
 import {
     defend,
     getArmor,
-    getBarrier,
+    changeBarrier,
+    getSettledBarrier,
     getEvasionCharges,
     getResistance,
     getResistanceFactor,
@@ -75,9 +76,10 @@ describe('evasion', () => {
             barrier: 5,
         };
         const { target, hit } = setup(all);
+        target.barrier = 5;
         hit(10);
         expect(target.ablation).toBeUndefined();
-        expect(target.barrier).toBeUndefined();
+        expect(target.barrier).toBe(5);
         // 10 of 20 are left for armor, which halves that, and then for the resistance.
         const { evaded, resisted, dealt } = hit(20, { physical: 1 });
         expect([evaded, resisted, dealt]).toEqual([10, 2.5, 2.5]);
@@ -231,40 +233,72 @@ describe('resistances', () => {
 });
 
 describe('barrier', () => {
-    it('takes what gets through first, and fills up again after a pause', () => {
-        const { game, target, hit, wait } = setup({ barrier: 30 });
-        expect(hit(20).shielded).toBe(20);
-        const { dealt, shielded } = hit(20);
-        expect([dealt, shielded]).toEqual([20, 10]);
-        expect(getBarrier(game, target)).toBe(0);
-        wait(4);
-        expect(getBarrier(game, target)).toBeLessThan(1);
-        wait(2);
-        expect(getBarrier(game, target)).toBeCloseTo(30);
+    it('settles where it fades as fast as it is generated, half of the way every 3.5 s', () => {
+        const { game, target, wait } = setup({ barrier: 25 });
+        expect(getSettledBarrier(game, target)).toBe(25);
+        expect(target.barrier).toBeUndefined();
+        wait(3.5);
+        expect(target.barrier).toBeCloseTo(12.5, 0);
+        wait(3.5);
+        expect(target.barrier).toBeCloseTo(18.75, 0);
+        wait(30);
+        expect(target.barrier).toBe(25);
+        // From above as well, such as with what somebody gave.
+        changeBarrier(target, 20);
+        wait(3.5);
+        expect(target.barrier).toBeCloseTo(35, 0);
+        wait(30);
+        expect(target.barrier).toBe(25);
     });
 
-    it('stays as empty as it was while there is none, and while it is smaller', () => {
-        const { world, target, hit } = setup({ barrier: 30 });
-        const [none, small, whole] = [
-            content({}),
-            content({ barrier: 5 }),
-            content({ barrier: 30 }),
-        ];
-        hit(20);
-        for (const other of [none, small]) {
-            for (let i = 0; i < 3; i++) {
-                world.tick++;
-                recover(other, world, target);
-            }
-            expect(getBarrier(other, target)).toBe(other === none ? 0 : 5);
-            expect(getBarrier(whole, target)).toBe(10);
+    it('generates a fifth of its stat a second when it is empty, right after a hit too', () => {
+        const { target, hit, wait } = setup({ barrier: 25 });
+        for (let i = 0; i < 4; i++) {
+            target.barrier = 0;
+            hit(100);
+            wait(0.2);
+            expect(target.barrier).toBeCloseTo(1, 1);
         }
-        // Then fills up as it always does.
-        for (let i = 0; i < 6 * TICK_RATE; i++) {
-            world.tick++;
-            recover(whole, world, target);
-        }
-        expect(getBarrier(whole, target)).toBe(30);
+    });
+
+    it('fades more slowly and settles as much higher with retention, but is generated as fast', () => {
+        const { game, target, wait } = setup({ barrier: 25, barrierRetention: 0.6 });
+        expect(getSettledBarrier(game, target)).toBeCloseTo(40);
+        wait(0.2);
+        expect(target.barrier).toBeCloseTo(1, 1);
+        // Half of the way takes as much longer, too.
+        wait(3.47 * 1.6 - 0.2);
+        expect(target.barrier).toBeCloseTo(20, 0);
+        wait(60);
+        expect(target.barrier).toBeCloseTo(40, 5);
+    });
+
+    it('takes what gets through all else, as far as there is some', () => {
+        const { target, hit } = setup({ barrier: 30, armor: 50 });
+        target.barrier = 8;
+        expect(hit(10, { physical: 1 })).toMatchObject({ dealt: 5, shielded: 5 });
+        expect(target.barrier).toBeCloseTo(3);
+        expect(hit(20)).toMatchObject({ dealt: 20, shielded: 3 });
         expect(target.barrier).toBeUndefined();
+        expect(hit(20)).toMatchObject({ dealt: 20, shielded: 0 });
+    });
+
+    it('fades away for someone without their own, and once the item is off', () => {
+        const { world, target } = setup({});
+        const wearing = content({ barrier: 25 });
+        const pass = (game: Content, seconds: number) => {
+            for (let i = 0; i < seconds * TICK_RATE; i++) recover(game, world, target);
+        };
+        changeBarrier(target, 10);
+        pass(content({}), 3.5);
+        expect(target.barrier).toBeCloseTo(5, 0);
+        pass(content({}), 30);
+        expect(target.barrier).toBeUndefined();
+        // Taking an item off and on again brings nothing back at once.
+        pass(wearing, 40);
+        expect(target.barrier).toBe(25);
+        pass(content({}), 7);
+        pass(wearing, 1 / TICK_RATE);
+        expect(target.barrier).toBeLessThan(8);
     });
 });

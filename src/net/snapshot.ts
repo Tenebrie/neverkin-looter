@@ -27,7 +27,7 @@ export interface Snapshot {
      * The receiving player is exact. Everyone else is rounded, and lacks what clients have no use
      * for: their velocity, aim, leftover, luck, cooldowns and respawn time are placeholders,
      * as is everything about their buffs but the stacks. Of their inventory, only what they wear
-     * is there, and of their barrier only what is left. Their resistances and evasion charges are whole, and
+     * is there, and their barrier is rounded. Their resistances and evasion charges are whole, and
      * their experience is exact. What the affixes of anyone's items remember isn't there, nor what
      * `ACTOR_FIELDS` keeps from the receiving player.
      */
@@ -300,7 +300,7 @@ export function createSnapshotEncoder(ownId: number) {
                 .map(([slot, item]) => `${nameOf(slot)}:${nameOf(item.kind)}:${item.id}`)
                 .join(),
             rolls: inventory ? describeWornRolls(inventory.worn) : '',
-            barrier: barrier ? Math.ceil(barrier.left * HEALTH_STEPS) + 1 : 0,
+            barrier: Math.ceil((barrier ?? 0) * HEALTH_STEPS),
             experience,
             ridesOn: (actor.ridesOn ?? -1) + 1,
             carriedBy: (actor.carriedBy ?? -1) + 1,
@@ -620,7 +620,7 @@ export function createSnapshotDecoder() {
             ...(rough.label && { label: rough.label }),
             ...(rough.worn && { inventory: { bag: [], worn: toWorn(rough.worn, rough.rolls) } }),
             ...(rough.barrier > 0 && {
-                barrier: { left: (rough.barrier - 1) / HEALTH_STEPS, since: 0 },
+                barrier: rough.barrier / HEALTH_STEPS,
             }),
             ...(rough.experience >= 0 && { experience: rough.experience }),
             ...(rough.ridesOn > 0 && { ridesOn: rough.ridesOn - 1 }),

@@ -73,6 +73,7 @@ describe('taking a hit', () => {
     it('costs only the health that the barrier didn’t take', () => {
         const { combat, events, add } = setUp();
         const target = add('shielded');
+        target.barrier = 4;
         combat.attack({ source: 0, target, amount: 10 }, () => {});
         expect(target.health).toBe(94);
         expect(events).toMatchObject([{ type: 'hit', amount: 10, shielded: 4 }]);

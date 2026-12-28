@@ -4,7 +4,7 @@ import { defineOutfit } from '../defineOutfit.ts';
 export const lineworkersOutfit = defineOutfit({
     name: 'Lineworker’s',
     look: 'Orange insulated canvas with reflective strips, copper fittings and rubber insulation.',
-    stats: { barrier: 32, ferocity: 36 },
+    stats: { barrier: 14, ferocity: 36 },
     pieces: {
         lineworkersHardHat: {
             name: 'Hard Hat',

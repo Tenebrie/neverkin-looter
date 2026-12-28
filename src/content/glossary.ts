@@ -2,6 +2,7 @@ import { HEAVY } from './attacks/weaponAttacks.ts';
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
 import {
     ASSIST_SECONDS,
+    BARRIER,
     COMPOSURE,
     EVASION,
     LEVELS_TO_DOUBLE,
@@ -258,6 +259,11 @@ export const glossary = {
         description: '[[Evasion charges]] come back that much faster',
         iconColor: 0x7ce6d4,
     },
+    evasionThreshold: {
+        name: 'Evasion Threshold',
+        description: 'Hits below it use no [[evasion charge]]',
+        iconColor: 0x7ce6d4,
+    },
     resistance: {
         name: 'Resistance',
         description:
@@ -270,8 +276,7 @@ export const glossary = {
     },
     barrier: {
         name: 'Barrier',
-        description:
-            'A second bar over health, which hits empty first. It fills up again after 4 s without a hit.',
+        description: `Takes hits before health does, and settles at this much. It is generated all the time, and fades by ${BARRIER.fades * 100}% of itself every second.`,
         icon: BARRIER_ICON,
         iconColor: 0x9cc4ff,
     },

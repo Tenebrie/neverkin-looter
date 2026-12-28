@@ -85,7 +85,8 @@ import { airing, rested } from './affixes/recovery.ts';
 import { healthy } from './affixes/healthy.ts';
 import { cushioned, padded } from './affixes/paddingFamily.ts';
 import { stubborn } from './affixes/stubborn.ts';
-import { quickcharge, retorting, sharing } from './affixes/ward.ts';
+import { sealed } from './affixes/sealed.ts';
+import { retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
 /**
@@ -155,7 +156,7 @@ export const affixes = {
     vampiric,
     resinous,
     sprouting,
-    quickcharge,
+    sealed,
     sharing,
     retorting,
     bracing,

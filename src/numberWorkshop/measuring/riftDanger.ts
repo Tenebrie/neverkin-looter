@@ -2,6 +2,7 @@ import { getMaxHealth } from '../../sim/actorStats.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getSkillDef, isPlayer } from '../../sim/content.ts';
+import { fitsSlot, getItemDef } from '../../sim/items.ts';
 import type { SimEvent } from '../../sim/events.ts';
 import { createGroundSource } from '../../sim/ground.ts';
 import { createRng } from '../../sim/rng.ts';
@@ -26,6 +27,8 @@ export interface DangerSetup {
     build: Build;
     seed: number;
     attention: Attention;
+    /** Kinds of clothes that they wear instead of their own, whose affixes these get. */
+    clothes?: readonly string[];
 }
 
 export interface SufferedHit {
@@ -69,6 +72,8 @@ const LONGEST = 14;
 const STUCK = 25;
 /** Added to the ids of what someone found before, so that nothing in the rift has the same. */
 const FOUND_BEFORE = 1e6;
+/** Ids of clothes for slots that had none, far from any others. */
+let lastClothes = 1e9;
 
 /** Whether players are warned of a skill that hurts them. */
 export function isWarnedOf(content: Content, name: string): boolean {
@@ -79,11 +84,30 @@ export function isWarnedOf(content: Content, name: string): boolean {
     );
 }
 
+/** Has someone wear these clothes wherever they fit, with the affixes of what was there. */
+function changeClothes(content: Content, actor: Actor, clothes: readonly string[]): void {
+    const { inventory } = actor;
+    if (!inventory) return;
+    const worn = { ...inventory.worn };
+    for (const slot of getActorDef(content, actor).body?.slots ?? []) {
+        const kind = clothes.find((one) => fitsSlot(getItemDef(content, one), slot));
+        if (kind === undefined) continue;
+        worn[slot.name] = { ...(worn[slot.name] ?? { id: ++lastClothes }), kind };
+    }
+    actor.inventory = { ...inventory, worn };
+}
+
 /** Someone of the level of a rift, who has cleared rifts of their own level until then, and wears the best of them. */
 function arrive(
     content: Content,
     world: World,
-    { kind, build, rift, seed }: { kind: string; build: Build; rift: number; seed: number },
+    {
+        kind,
+        build,
+        rift,
+        seed,
+        clothes,
+    }: Pick<DangerSetup, 'build' | 'rift' | 'seed' | 'clothes'> & { kind: string },
     surveys: readonly (readonly RiftSurvey[])[],
 ): Actor {
     const life = startLife(content, { kind, build, seed }, surveys);
@@ -105,20 +129,26 @@ function arrive(
                 ]),
             ),
         };
+    if (clothes) changeClothes(content, actor, clothes);
     actor.health = getMaxHealth(content, actor);
     return actor;
 }
 
 export async function measureRiftDanger(
     content: Content,
-    { rift, difficulty, kinds, build, seed, attention }: DangerSetup,
+    { rift, difficulty, kinds, build, seed, attention, clothes }: DangerSetup,
     surveys: readonly (readonly RiftSurvey[])[],
     host: Host,
 ): Promise<RiftDanger> {
     const world = createWorld(seed);
     const simulation = createSimulation(content, world, host);
     const actors = kinds.map((kind, index) =>
-        arrive(content, world, { kind, build, rift, seed: seed * 10 + index }, surveys),
+        arrive(
+            content,
+            world,
+            { kind, build, rift, seed: seed * 10 + index, ...(clothes && { clothes }) },
+            surveys,
+        ),
     );
     const [first, ...others] = actors;
     if (!first) throw new Error('Nobody to play the rift');
@@ -171,10 +201,11 @@ export async function measureRiftDanger(
                 lastProgress = world.tick;
                 continue;
             }
-            if (kind === undefined || event.amount <= 0) continue;
+            if (kind === undefined || event.amount <= (event.shielded ?? 0)) continue;
             const skill = blasts.get(event.source) ?? lastSkills.get(event.source) ?? '';
+            const lost = event.amount - (event.shielded ?? 0);
             suffering.hits.push({
-                ...{ share: event.amount / getMaxHealth(content, suffering.actor), skill, kind },
+                ...{ share: lost / getMaxHealth(content, suffering.actor), skill, kind },
                 isWarned:
                     event.cause === undefined &&
                     skill in content.skills &&

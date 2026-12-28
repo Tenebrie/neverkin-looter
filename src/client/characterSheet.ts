@@ -4,15 +4,14 @@ import { getActorDef } from '../sim/content.ts';
 import {
     countEvasion,
     getArmor,
-    getBarrier,
-    getBarrierPause,
+    getBarrierFading,
     getEvasionCharges,
     getEvasionSeconds,
-    getMaxBarrier,
     getMaxEvasionCharges,
     getResistance,
     getResistanceFactor,
     getResistanceLeft,
+    getSettledBarrier,
     reduceByArmor,
 } from '../sim/defences.ts';
 import { getLevel } from '../sim/levels.ts';
@@ -183,13 +182,16 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                         return `a hit of ${hit} → ${whole(hit - evaded)}`;
                     }).join(', '),
             );
-        const maxBarrier = getMaxBarrier(content, player);
-        if (maxBarrier > 0)
+        const settled = getSettledBarrier(content, player);
+        const { barrier = 0 } = player;
+        if (settled > 0 || barrier > 0)
             line(
                 defence,
                 'Barrier',
-                `${whole(getBarrier(content, player))} / ${whole(maxBarrier)}`,
-                `fills up after ${whole(getBarrierPause(content, player))} s without a hit`,
+                whole(barrier),
+                settled > 0
+                    ? `settles at ${whole(settled)}, half of it is back in ${round(Math.LN2 / getBarrierFading(content, player))} s`
+                    : 'fades, as you have none of your own',
             );
         if (countPoints(stats.healingPower) !== 0)
             line(defence, 'Healing Power', inPoints('healingPower'));
@@ -204,15 +206,20 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 resisted.length > 0
                     ? `each 1% of resistance holds ${round(getResistanceFactor(content, player))} damage`
                     : 'does nothing without resistance',
+            ...(settled === 0 && { barrierRetention: 'does nothing without barrier' }),
             ...(charges === 0 && {
                 evasionCharges: 'do nothing without evasion',
                 evasionRecovery: 'does nothing without evasion',
                 evasionThreshold: 'does nothing without evasion',
             }),
         };
-        // The line about evasion has all of these.
-        const said: readonly StatName[] =
-            charges > 0 ? ['evasionCharges', 'evasionRecovery', 'evasionThreshold'] : [];
+        // The lines about evasion and the barrier have all of these.
+        const said: readonly StatName[] = [
+            ...(charges > 0
+                ? (['evasionCharges', 'evasionRecovery', 'evasionThreshold'] as const)
+                : []),
+            ...(settled > 0 ? (['barrierRetention'] as const) : []),
+        ];
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0 && !said.includes(stat))
                 line(
@@ -264,7 +271,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 player.ablation,
                 player.evasion?.spent,
                 Math.round(getWalkPace(content, player) * 100),
-                Math.round(player.barrier?.left ?? -1),
+                Math.round(player.barrier ?? 0),
                 // What conditions of affixes add, as they come and go.
                 getStats(content, player),
             ]);

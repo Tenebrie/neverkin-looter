@@ -148,13 +148,14 @@ describe('damage types', () => {
     it('leave their effects with what got through, and nothing if the barrier took it all', async () => {
         const { add, run } = setup();
         const target = add('shielded', 1, 0);
+        target.barrier = 4;
         await run(1, zap);
         // The barrier of 4 took part of it.
         expect(seen).toEqual([['cold', 6]]);
         expect(target.buffs.marked).toMatchObject({ stacks: 1 });
         target.position = { x: 20, y: 20 };
         seen = [];
-        add('walled', 1, 0);
+        add('walled', 1, 0).barrier = 50;
         await run(3, zap);
         expect(seen).toEqual([]);
     });
@@ -162,7 +163,7 @@ describe('damage types', () => {
     it('learn how strong what reached is for whoever dealt it, and what the powers of whoever dealt it come to', async () => {
         const { player, add, run } = setup();
         player.buffs = { frosty: { stacks: 1, ticksLeft: Infinity, source: 0 } };
-        add('shielded', 1, 0);
+        add('shielded', 1, 0).barrier = 4;
         await run(1, zap);
         // 11 of 15 got past the barrier, and cold is increased by half.
         expect(told).toHaveLength(1);

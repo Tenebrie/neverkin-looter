@@ -20,9 +20,9 @@ export const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
 const getWeaponFactor = (level: number): number => 2 * getPowerFactor(level) - 1;
 const POWERS: ReadonlySet<StatName> = new Set(['attackDamage', 'spellPower']);
 
-/** Stats that are counted as they are and still no amounts: seconds and counts. */
-const NO_AMOUNTS: ReadonlySet<StatName> = new Set(['barrierSooner', 'evasionCharges']);
-/** Whether a stat is an amount, which grows from one base to the next. Shares, resistances, seconds and counts stay. */
+/** Stats that are counted as they are and still no amounts, as they count something. */
+const NO_AMOUNTS: ReadonlySet<StatName> = new Set(['evasionCharges']);
+/** Whether a stat is an amount, which grows from one base to the next. Shares, resistances and counts stay. */
 const isAmount = (name: StatName) => FLAT_STATS.has(name) && !NO_AMOUNTS.has(name);
 
 /** What each higher base was made from. Only for tools: in play, a base is a base. */

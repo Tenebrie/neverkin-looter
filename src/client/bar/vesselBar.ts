@@ -1,7 +1,7 @@
 import { getMaxHealth, getVesselAmount, getVesselSize } from '../../sim/actorStats.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef } from '../../sim/content.ts';
-import { getBarrier, getMaxBarrier } from '../../sim/defences.ts';
+import { getBarrierScale, getSettledBarrier } from '../../sim/defences.ts';
 import type { Actor, SkillSlot } from '../../sim/world.ts';
 import { createBuffBar } from '../buffBar.ts';
 import { getClaimedHealth } from '../buffMeters.ts';
@@ -32,11 +32,13 @@ export interface VesselBar {
 /** What the orb of health shows. */
 export function describeHealth(content: Content, player: Actor): Health {
     const most = getMaxHealth(content, player);
-    const mostBarrier = getMaxBarrier(content, player);
     const isAlive = player.health > 0;
     return {
         health: { now: player.health, most },
-        barrier: { now: isAlive ? getBarrier(content, player) : 0, most: mostBarrier },
+        barrier: {
+            now: isAlive ? (player.barrier ?? 0) : 0,
+            most: getBarrierScale(content, player),
+        },
         poison: getClaimedHealth(content, player),
     };
 }
@@ -126,11 +128,13 @@ export function createVesselBar(host: HTMLElement, content: Content): VesselBar 
 
             buttons.move(states, seconds);
             health.move(describeHealth(content, player), seconds);
-            const barrier = Math.round(getBarrier(content, player));
+            const barrier = Math.round(player.barrier ?? 0);
+            const settled = Math.round(getSettledBarrier(content, player));
+            const shield = `\n+${barrier}${barrier < settled ? ` / ${settled}` : ''}`;
             const most = Math.ceil(getMaxHealth(content, player));
             setText(
                 healthText,
-                `${Math.max(0, Math.ceil(player.health))} / ${most}${barrier > 0 ? `\n+${barrier}` : ''}`,
+                `${Math.max(0, Math.ceil(player.health))} / ${most}${settled > 0 || barrier > 0 ? shield : ''}`,
             );
             const full = getVesselSize(content, player);
             if (vessel && resource && full !== undefined) {

@@ -163,7 +163,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         },
         onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onAbsorbed: (actor, type, amount) => moments.tell(actor, 'absorbed', { type, amount }),
-        onBarrierBroken: (actor) => moments.tell(actor, 'barrier', 'broken'),
+        onShielded: (actor, { amount, source }) => moments.shielded(actor, amount, source),
         onHurt(actor, hit) {
             credit.note(actor.id, hit.source);
             moments.damaged(actor, hit.amount, hit.source);
@@ -283,7 +283,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         moments.tell(actor, 'update');
         buffs.update(actor);
         combat.regainStamina(actor);
-        if (recover(content, world, actor)) moments.tell(actor, 'barrier', 'refilled');
+        recover(content, world, actor);
         const { naturalHealthRecovery } = getStats(content, actor);
         if (naturalHealthRecovery > 0)
             combat.heal(actor, asItIs(naturalHealthRecovery / TICK_RATE));

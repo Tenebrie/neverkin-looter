@@ -6,7 +6,7 @@ export const galaOutfit = defineOutfit({
     look:
         'Deep violet and black silk and velvet with fine LED thread that still lights in patches, ' +
         'a little frayed.',
-    stats: { barrier: 30, precision: 12 },
+    stats: { barrier: 13, precision: 12 },
     pieces: {
         galaFascinator: {
             name: 'Fascinator',

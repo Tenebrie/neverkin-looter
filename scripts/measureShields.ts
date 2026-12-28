@@ -12,7 +12,9 @@ import { getMaxHealth } from '../src/sim/actorStats.ts';
 import { getAffixDef, getRollRange } from '../src/sim/affixes.ts';
 import { TICK_RATE } from '../src/sim/config.ts';
 import { getActorDef } from '../src/sim/content.ts';
-import { defend, recover } from '../src/sim/defences.ts';
+import { changeBarrier, defend, getSettledBarrier, recover } from '../src/sim/defences.ts';
+import { HIGHER_LEVELS } from '../src/content/defineHigherBase.ts';
+import { getExperienceAt } from '../src/sim/levels.ts';
 import type { Item } from '../src/sim/items.ts';
 import { fitsSlot, getItemDef } from '../src/sim/items.ts';
 import { getPowerFactor } from '../src/sim/powerCurve.ts';
@@ -26,8 +28,15 @@ const LEVEL = Number(values.level);
 const WEARER = 'dancer';
 
 type AffixId = keyof typeof affixes;
+/** What each outfit of the first levels becomes later on. */
+const FOLLOWERS = {
+    dredgersOutfit: 'diversOutfit',
+    couriersOutfit: 'stormchasersOutfit',
+    lineworkersOutfit: 'weldersOutfit',
+} as const satisfies Partial<Record<keyof typeof outfits, keyof typeof outfits>>;
+
 interface Wearing {
-    outfit?: keyof typeof outfits;
+    outfit?: keyof typeof FOLLOWERS;
     /** By the slot of the piece that has them. */
     affixes?: Readonly<Record<string, readonly AffixId[]>>;
 }
@@ -80,6 +89,11 @@ const CASES: Readonly<Record<string, Wearing>> = {
         outfit: 'lineworkersOutfit',
         affixes: { torso: ['humming'], legs: ['humming'] },
     },
+    '+ Sealed': { outfit: 'lineworkersOutfit', affixes: { torso: ['sealed'] } },
+    '+ Sealed, 2 Humming': {
+        outfit: 'lineworkersOutfit',
+        affixes: { torso: ['sealed', 'humming'], legs: ['humming'] },
+    },
 };
 
 interface Hit {
@@ -104,11 +118,16 @@ const ATTACKS: Readonly<Record<string, readonly Hit[]>> = {
     '6 nips of 2, a smash': [...repeat(2, PHYSICAL, 6, 0.3), { amount: 40, types: KINETIC, at: 2 }],
 };
 
+/** Not in the mean, as nobody survives that without healing: a pack and what leads it, for half a minute. */
+const LONG_FIGHT = [...repeat(3, PHYSICAL, 40, 0.75), ...repeat(18, KINETIC, 6, 5)];
+const LONG = '30 s of bites and cans';
+
 function dress(world: World, { outfit, affixes: wanted = {} }: Wearing, types: DamageMix) {
     const actor = spawnActor(world, content, WEARER, { x: 0, y: 0 });
     const worn: Record<string, Item> = {};
     const { slots = [] } = getActorDef(content, actor).body ?? {};
-    for (const kind of outfit ? outfits[outfit].kinds : []) {
+    const wears = outfit && (LEVEL < HIGHER_LEVELS.from ? outfit : FOLLOWERS[outfit]);
+    for (const kind of wears ? outfits[wears].kinds : []) {
         const def = getItemDef(content, kind);
         const slot = slots.find((one) => fitsSlot(def, one));
         // Such as what is made for four legs.
@@ -129,7 +148,10 @@ function dress(world: World, { outfit, affixes: wanted = {} }: Wearing, types: D
         };
     }
     actor.inventory = { bag: [], worn };
+    actor.experience = getExperienceAt(content.levels, LEVEL);
     actor.health = getMaxHealth(content, actor);
+    // As before any fight that starts well.
+    changeBarrier(actor, getSettledBarrier(content, actor));
     return actor;
 }
 
@@ -159,7 +181,7 @@ console.log(`The health that attacks take at level ${LEVEL}, where amounts have 
 console.log(
     `Smashes and cans are kinetic, bites and nips physical, and Padded stands for the one that fits.\n`,
 );
-console.log(`${''.padEnd(width)}  health  ${Object.keys(ATTACKS).join('  ')}  ${MEAN}`);
+console.log(`${''.padEnd(width)}  health  ${Object.keys(ATTACKS).join('  ')}  ${MEAN}  ${LONG}`);
 for (const [name, wearing] of Object.entries(CASES)) {
     const health = getMaxHealth(content, dress(createWorld(1), wearing, {}));
     const cells = Object.entries(ATTACKS).map(([title, attack]) =>
@@ -168,6 +190,6 @@ for (const [name, wearing] of Object.entries(CASES)) {
     const shares = Object.values(ATTACKS).map((attack) => suffer(wearing, attack) / health);
     const all = `${((shares.reduce((sum, one) => sum + one, 0) / shares.length) * 100).toFixed(0)}%`;
     console.log(
-        `${name.padEnd(width)}  ${health.toFixed(0).padStart(6)}  ${cells.join('  ')}  ${all.padStart(MEAN.length)}`,
+        `${name.padEnd(width)}  ${health.toFixed(0).padStart(6)}  ${cells.join('  ')}  ${all.padStart(MEAN.length)}  ${suffer(wearing, LONG_FIGHT).toFixed(0).padStart(LONG.length)}`,
     );
 }

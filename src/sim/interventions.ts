@@ -3,6 +3,7 @@ import { setAccount } from './accounts.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
+import { changeBarrier, getSettledBarrier } from './defences.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { isInside } from './dungeon.ts';
@@ -147,6 +148,7 @@ export function createInterventions(
         restore(actor: Actor): void {
             refresh(actor, 'restoring');
             actor.health = getMaxHealth(content, actor);
+            changeBarrier(actor, getSettledBarrier(content, actor));
         },
 
         giveExperience: (actor: Actor, amount: number): void => experience.give(actor, amount),

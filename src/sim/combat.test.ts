@@ -183,9 +183,9 @@ describe('death', () => {
     });
 });
 
-it('brings players back with a full barrier and whole resistances', async () => {
+it('brings players back without a barrier and with whole resistances', async () => {
     const { player, add, run } = setup();
-    player.barrier = { left: 0, since: 0 };
+    player.barrier = 2;
     player.ablation = { cold: { lost: 15, since: 0 } };
     player.health = 5;
     add('biter', 1, 0);

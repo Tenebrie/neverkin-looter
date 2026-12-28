@@ -20,15 +20,15 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
 
     const field = page.getByLabel('Line 1', { exact: true });
     const before = await field.inputValue();
-    expect(before).toContain('When your barrier breaks');
-    const after = before.replace('When your barrier breaks', 'As your barrier shatters');
+    expect(before).toContain('to whoever hit you');
+    const after = before.replace('to whoever hit you', 'to the culprit');
     await field.fill(after);
     const tooltip = page.locator('.preview .item-tooltip');
-    await expect(tooltip).toContainText('As your Barrier shatters');
+    await expect(tooltip).toContainText('to the culprit');
 
     await page.reload();
     await expect(field).toHaveValue(after);
-    await expect(tooltip).toContainText('As your Barrier shatters');
+    await expect(tooltip).toContainText('to the culprit');
 
     await page.locator('.tabs a', { hasText: 'Changes' }).click();
     await page.getByLabel('What this is about').fill('Barrier wording');
@@ -43,7 +43,7 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
         changes: [
             {
                 ...{ type: 'text', about: { type: 'affix', id: 'retorting' }, from: before },
-                text: expect.stringMatching(/^As your barrier shatters.*\{value\}/) as unknown,
+                text: expect.stringMatching(/^Deal \{value\}%.*to the culprit$/) as unknown,
             },
         ],
     });
@@ -54,7 +54,7 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
     await expect(page.locator('h1')).toHaveText('Retorting');
     await page.getByRole('button', { name: 'Undo line 1' }).click();
     await expect(field).toHaveValue(before);
-    await expect(tooltip).toContainText('When your Barrier breaks');
+    await expect(tooltip).toContainText('to whoever hit you');
 });
 
 test('a base shows only at the levels it drops at, and a tag opens affixes to a weapon', async ({

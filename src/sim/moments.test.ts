@@ -23,7 +23,7 @@ const MOMENTS = Object.keys({
     damaged: true,
     allyDamaged: true,
     absorbed: true,
-    barrier: true,
+    shielded: true,
 } satisfies Record<keyof Reactions, true>) as (keyof Reactions)[];
 
 /** What was heard: by whom, and what. */

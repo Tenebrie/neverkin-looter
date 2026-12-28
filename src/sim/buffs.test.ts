@@ -390,12 +390,6 @@ it('keeps the strongest of a buff whose stacks are its strength, whoever gives i
     expect(hero.buffs.shielded).toEqual({ stacks: 100, ticksLeft: 300, source: 2 });
     give(150, 3);
     expect(hero.buffs.shielded).toEqual({ stacks: 150, ticksLeft: 300, source: 3 });
-    // What a hit took from it is filled up by what another brings, and never above all of it.
-    hero.barrier = { left: 10, since: 0 };
-    give(20, 1);
-    expect(hero.barrier.left).toBe(30);
-    give(150, 1);
-    expect(hero.barrier.left).toBe(150);
 });
 
 it('ends stacks one after another where each lasts on its own, and takes the oldest first', () => {

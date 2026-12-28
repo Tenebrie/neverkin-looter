@@ -5,7 +5,7 @@ const resource = { value: 0.5, color: 0 };
 
 describe('bars above actors', () => {
     it('show only where there is something to tell', () => {
-        for (const bars of [{}, { barrier: 1 }, { claimed: 0 }, { resource }])
+        for (const bars of [{}, { barrier: 1 }, { barrier: 0.97 }, { claimed: 0 }, { resource }])
             expect(getBarOpacity({ health: 1, ...bars })).toBe(0);
         for (const bars of [
             ...[{ health: 0.5 }, { healthGhost: 0.9 }, { barrier: 0.4 }, { claimed: 0.5 }],

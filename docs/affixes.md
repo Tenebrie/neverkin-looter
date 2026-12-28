@@ -26,14 +26,14 @@ for a magic item; a rare's affixes roll the same ranges, it only has more of the
 Plain stats are families of their own since 2026-12-25, see below. The first catalogue had them, and between
 2026-12-22 and then only bases gave them.
 
-| Family      | Members (one per item)                                                                                                                                                                                               | Slots                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type, or 40% on a hat, and 10% more buildup of its status | weapon, off hand, gloves, hat                              |
-| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +20–30% buildup of that status, up to 61–75% from item level 41        | weapon of that type, gloves, hat, belt                     |
-| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more. All three are shelved                                             | weapon, gloves, hat                                        |
-| Ward        | **Quickcharge**: barrier refills 1 s sooner · **Sharing**: when your barrier breaks, friends within 6 m get 10 barrier · **Retorting**: when it breaks, 6 + 25% spell power force around you                         | supporting ones: weapon, off hand, chest, legs, back, belt |
-| Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                                                     | chest, legs, back, belt, feet, hooves                      |
-| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                                         | hat, chest, legs, back, feet, hooves                       |
+| Family      | Members (one per item)                                                                                                                                                                                                                              | Slots                                                      |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Alignment   | **Galvanised** (static), **Searing** (fire), **Rimed** (cold), **Venomous** (nature), **Leaden** (kinetic), **Barbed** (physical): 30% alignment with that type, or 40% on a hat, and 10% more buildup of its status                                | weapon, off hand, gloves, hat                              |
+| Buildup     | **Sparking** (static), **Smouldering** (burning), **Frosted** (chill), **Festering** (poison), **Lacerating** (bleeding), **Jarring** (daze): +20–30% buildup of that status, up to 61–75% from item level 41                                       | weapon of that type, gloves, hat, belt                     |
+| Opportunist | Against an enemy with a status: **Keen-eyed** +8 precision · **Cruel** +25 ferocity · **Exploiting** 10% more damage against one with two or more. All three are shelved                                                                            | weapon, gloves, hat                                        |
+| Ward        | **Sharing**: share up to 6–10 of your barrier with another player in your presence while they have none, once every 5 s · **Retorting**: 20–25% of the damage that your barrier takes goes back as force to whoever hit you, up to 30% from level 6 | supporting ones: weapon, off hand, chest, legs, back, belt |
+| Reprisal    | When you are hit in melee: **Bracing** your next hit deals +10 physical damage, whenever that is · **Steadfast** +6 armor for 3 s, up to 3 times                                                                                                    | chest, legs, back, belt, feet, hooves                      |
+| Weather     | **Insulated** (static), **Fireproof** (fire), **Lined** (cold), **Scrubbed** (nature): +15–25 resistance of one type · **Anatine**: +4–6 of all four, on chest and legs only                                                                        | hat, chest, legs, back, feet, hooves                       |
 
 Alignment is the flagship: it doesn't add damage, it moves damage. A spear with a Galvanised glove is
 part static, so it starts building shock, and its effects draw blue. Three Galvanised items make
@@ -100,8 +100,9 @@ Values are at level 1. Amounts grow with the item's level, and shares and those 
 | **Padding**   | **Padded** +10–15% Physical Resistance · **Cushioned** +10–15% Kinetic Resistance, up to 20% from level 6                                  | chest, legs, back, gloves, hat                              |
 | **Fortitude** | **Stubborn** +40–60% Fortitude, up to 90% from level 6                                                                                     | chest, belt, legs, back                                     |
 | **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery                                                 | belt                                                        |
-| **Guard**     | **Sturdy** +3–5 Armor · **Slippery** +2–4 Evasion · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                                     | chest, legs, back                                           |
+| **Guard**     | **Sturdy** +3–5 Armor · **Slippery** +2–4 Evasion · **Humming** +2–4 Barrier · **Spiked** +3–5 Thorns                                      | chest, legs, back                                           |
 | **Evasion**   | **Nimble** +1 Evasion Charge · **Springy** +20–30% Evasion Recovery, up to 45% from level 6 · **Unbothered**: hits below 3–5 use no charge | boots and hooves; Springy also belt; Unbothered hat, gloves |
+| **Barrier**   | **Sealed**: the barrier fades more slowly and settles 20–25% higher, up to 35% from level 6                                                | chest, belt                                                 |
 | **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second                                                          | weapon, gloves, hat                                         |
 | **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery                                                       | belt                                                        |
 
@@ -166,8 +167,7 @@ The pairs are meant: Long Reach and Close Quarters are the same worth for opposi
 | Suffix                  | Habit                                                                  |
 | ----------------------- | ---------------------------------------------------------------------- |
 | **of Composure**        | Above 90% health: +12% damage.                                         |
-| **of the Full Battery** | While your barrier is full: +10% spell damage.                         |
-| **of Scar Tissue**      | When your barrier breaks, gain 8 armor for 4 s.                        |
+| **of the Full Battery** | While your barrier is settled: +10% spell damage.                      |
 | **of the Thaw**         | While a resistance is worn below 50%: Natural Health Recovery doubled. |
 
 ### Reward: what follows a kill
@@ -200,14 +200,14 @@ The others follow the statuses as they are built, so none of these is built befo
 Co-op affixes protect, heal, control and move, and never multiply damage, as agreed. They are what
 makes two players' gear talk to each other.
 
-| Suffix                  | Habit                                                                                                                                                    |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **of the Lifeline**     | 20 barrier for another player in your presence who reaches low health. Once every 2 s, and whoever falls low in between gets it then, if they still are. |
-| **of Last Orders**      | Allies in your presence, you too, restore 3 health on killing blows of their own. Supporting gloves only.                                                |
-| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% move speed for 2 s.                                                                                    |
-| **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.                                                                         |
-| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.                                                                           |
-| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup.                                                              |
+| Suffix                  | Habit                                                                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **of the Lifeline**     | 20 barrier, which fades, for another player in your presence who reaches low health. Once every 2 s, and whoever falls low in between gets it then, if they still are. |
+| **of Last Orders**      | Allies in your presence, you too, restore 3 health on killing blows of their own. Supporting gloves only.                                                              |
+| **of the Buddy System** | Dodging within 4 m of a friend gives you both 20% move speed for 2 s.                                                                                                  |
+| **of the Relay**        | Your static buildup on an enemy also counts when your friend completes the fill.                                                                                       |
+| **of the Tow Line**     | Your pushes pull enemies towards your nearest friend instead of away from you.                                                                                         |
+| **of the Lookout**      | Enemies you hit are marked for 4 s: your friends' first hit on them can't miss its buildup.                                                                            |
 
 The Relay and Lookout are for shock as the user designed it: one player primes, the other strikes.
 
@@ -288,13 +288,13 @@ For MVP-2's drops, the smallest set that already plays differently:
 Shock's halves and the rest come with the systems they need.
 
 Built (2026-12-22), with the numbers above at level 1, where flat ones also have weaker tiers, see `itemDesign.md`: the six of Alignment, Buildup
-and Weather each, Keen-eyed, Cruel and Exploiting, Quickcharge, Sharing and Retorting, Spiked,
+and Weather each, Keen-eyed, Cruel and Exploiting, Sharing and Retorting, Spiked,
 Bracing and Steadfast, Quick, Purposeful, Light and Quiet, and the eight suffixes. Alignment's 30%
 makes that much of the damage its type, see `stats.md`. Buildup multiplies what each type's effect builds up: wounds (also those that kinetic
 hits tear open, by kinetic's), the daze's stagger, heat, chill, static (before Shock's rate) and
 toxin. A status, for Opportunist, is a type's ailment, or the freeze and Shock that cold and static
 lead to, each type once; Opportunist goes by the target as each hit lands, and the critical roll
-comes after it. Sharing's barrier lasts 6 s, and Retorting's force reaches 3 m. Reprisal answers a
+comes after it. Reprisal answers a
 monster within 3 m, as what a hit came from isn't known; Bracing's hit is the next of a skill that
 lands, however long that takes, and Steadfast gives its armor for 3 s after the last hit. Ward rolls
 on the weapon slot too, which is also the off hand, and Weather on the slots above, so that every

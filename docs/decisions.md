@@ -448,8 +448,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   isn't stopped: damage with `direct`, lasting damage, thorns, ties and buffs for friends.
 - **Clients work out for themselves where a shot ends,** from the walls that they know (`EFFECT_FLIGHTS` in
   `renderer.ts` says what flies), so events needn't say it. An effect that flies has to be listed there.
-- **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the barrier
-  that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
+- **A buff whose stacks are its strength doesn't add up** (`BuffDef.strongestStays`), such as the damage
+  that Bracing adds. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
   own time.
 - **A swing is one use of a skill,** which all its hits share (`Attack.swing`), so that items can react to it once
   (`Reactions.swing`) however many it hits.
@@ -476,7 +476,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   (`AffixDef.types`, added up in `getDamageMix` with items' `types`; the weapon's `weakType`, or what the class deals by nature,
   fills the rest and gives way only to other types, see `getWeakShares`), a buildup stat for each type
   (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and reactions to the
-  barrier breaking and filling up again (`barrier`) and to a hit (`hitTaken`). What a hit came
+  barrier taking a part of a hit (`shielded`) and to a hit (`hitTaken`). What a hit came
   from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A

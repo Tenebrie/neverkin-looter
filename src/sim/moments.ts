@@ -8,6 +8,7 @@ import type { Attack, Combat, TypePart } from './combat.ts';
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
+import { changeBarrier } from './defences.ts';
 import type { SimEvent } from './events.ts';
 import { amountOf, asItIs, countHealing } from './healing.ts';
 import { getWornItems } from './inventory.ts';
@@ -62,8 +63,8 @@ export interface Reactions<Context = MomentContext> {
     allyDamaged?(ctx: Context, damage: TakenDamage): void;
     /** Its resistance against a type took this much of a hit. */
     absorbed?(ctx: Context, absorbed: { type: DamageType; amount: number }): void;
-    /** A hit emptied its barrier, or it filled up again after one. */
-    barrier?(ctx: Context, change: 'broken' | 'refilled'): void;
+    /** Its barrier took this much of a hit. Comes before `hitTaken`, also if the rest kills. */
+    shielded?(ctx: Context, hit: TakenDamage): void;
 }
 
 /** What clients replay to predict their own player, which can go only by what `SelfContext` offers. */
@@ -91,7 +92,7 @@ export interface Death {
 
 /** What it was hit with isn't known, so whether that was in melee goes by where `by` is. */
 export interface TakenDamage {
-    /** Before the barrier took its part. */
+    /** Before the barrier took its part, or only that part for `shielded`. */
     amount: number;
     /** The id of whoever did it, who may be gone. */
     source: number;
@@ -133,6 +134,12 @@ export interface MomentContext {
     friendsNear(point: Vec2, radius: number): Actor[];
     /** With Healing Power, and no more than `most` with it. Returns how much that is. */
     heal(actor: Actor, amount: number, options?: { most?: number }): number;
+    /** What there is of someone's barrier now. */
+    barrierOf(actor: Actor): number;
+    /** Adds to someone's barrier, whether they have one of their own or not. It fades back to where that settles. */
+    grantBarrier(actor: Actor, amount: number): void;
+    /** Gives someone up to `most` of the barrier that `self` has. */
+    shareBarrier(actor: Actor, most: number): void;
     /**
      * Leaves the effects of this much damage of each type, as if it had landed, but harms nobody.
      * Each type counts as a whole hit of its own, see `TypePart`.
@@ -287,6 +294,13 @@ export function createMoments(
                 combat().heal(actor, healing);
                 return amountOf(healing);
             },
+            barrierOf: ({ barrier = 0 }) => barrier,
+            grantBarrier: changeBarrier,
+            shareBarrier(actor, most) {
+                const shared = Math.min(most, self.barrier ?? 0);
+                changeBarrier(self, -shared);
+                changeBarrier(actor, shared);
+            },
             afflict(target, parts) {
                 const whole: Partial<Record<DamageType, TypePart>> = {};
                 for (const [type, amount] of Object.entries(parts) as [DamageType, number][])
@@ -401,6 +415,8 @@ export function createMoments(
         tell,
         hitTaken: (actor: Actor, amount: number, source: number) =>
             tell(actor, 'hitTaken', describe(actor, amount, source)),
+        shielded: (actor: Actor, amount: number, source: number) =>
+            tell(actor, 'shielded', describe(actor, amount, source)),
         damaged(actor: Actor, amount: number, source: number): void {
             const damage = describe(actor, amount, source);
             tell(actor, 'damaged', damage);

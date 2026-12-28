@@ -15,7 +15,7 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     buffs: { curse: { stacks: 1, ticksLeft: 9, source: 1 } },
     stamina: 2,
     evasion: { spent: 1, recovered: 0.5 },
-    barrier: { left: 3, since: 1 },
+    barrier: 3,
     ablation: { cold: { lost: 5, since: 1 } },
     runOut: 12,
     drag: { velocity: { x: 1, y: 0 }, ticksLeft: 4 },

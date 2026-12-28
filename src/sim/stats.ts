@@ -157,10 +157,10 @@ export type StatName =
     | 'evasionRecovery'
     /** Hits smaller than this use no evasion charge. */
     | 'evasionThreshold'
-    /** A second bar over health, that fills up again after a pause. */
+    /** Where a second bar over health settles, which is generated all the time and fades, see `defences.ts`. */
     | 'barrier'
-    /** Seconds sooner that the barrier starts to fill up again after a hit. */
-    | 'barrierSooner'
+    /** A share higher that the barrier settles, as it fades more slowly by as much. */
+    | 'barrierRetention'
     /** The share of the damage it deals that comes back as health, see `createVampirism`. */
     | 'vampirism'
     /** In points, to restore more health to anyone, see `countHealing`. */
@@ -221,7 +221,7 @@ const ZERO_OF_ITS_OWN: Readonly<Record<Exclude<StatName, TypeStat>, 0>> = {
     evasionRecovery: 0,
     evasionThreshold: 0,
     barrier: 0,
-    barrierSooner: 0,
+    barrierRetention: 0,
     vampirism: 0,
     healingPower: 0,
     thorns: 0,
@@ -251,7 +251,6 @@ export const FLAT_STATS: ReadonlySet<StatName> = new Set([
     'evasionCharges',
     'evasionThreshold',
     'barrier',
-    'barrierSooner',
     'naturalHealthRecovery',
     'resourceLimit',
     'resourceRecovery',

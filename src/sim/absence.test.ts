@@ -19,7 +19,7 @@ function leaveAndReturn(change: (actor: Actor) => void): Actor {
 }
 
 it('brings nobody back with a fresh barrier or fresh resistances', () => {
-    const barrier = { left: 3, since: 10 };
+    const barrier = 3;
     const ablation = { cold: { lost: 5, since: 10 } };
     const back = leaveAndReturn((actor) => Object.assign(actor, { barrier, ablation, health: 7 }));
     expect(back).toMatchObject({ barrier, ablation, health: 7 });

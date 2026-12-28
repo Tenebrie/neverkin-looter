@@ -67,7 +67,7 @@ it('reaches enough families for a legendary on every item, and three where nothi
 
 /** What asks for a tag before anything in that slot can have it, on purpose, by the user's draft. */
 const AHEAD = [
-    ...['quickcharge', 'sharing', 'retorting'].flatMap((id) =>
+    ...['sharing', 'retorting'].flatMap((id) =>
         ['back', 'waist', 'legs'].map((slot) => `${id}: supporting on ${slot}`),
     ),
     ...['back', 'waist'].map((slot) => `ofTheLifeline: supporting on ${slot}`),
@@ -155,7 +155,7 @@ it('says in a few words what each affix does for evasion', () => {
     expect(describeOne('nimble', 1)).toEqual(line('+1 evasion charge'));
     expect(describeOne('nimble', 2)).toEqual(line('+2 evasion charges'));
     expect(describeOne('springy', 25)).toEqual(line('+25% evasion recovery'));
-    expect(describeOne('unbothered', 4)).toEqual(line('Hits below 4 use no evasion charge'));
+    expect(describeOne('unbothered', 4)).toEqual(line('+4 evasion threshold'));
 });
 
 it('marks only keywords that exist, in what affixes say', () => {
@@ -195,7 +195,7 @@ it('grows only affixes that give amounts with the level, by which their tooltip 
             ...['healthy', 'rested', 'mighty', 'soothing', 'precise', 'ferocious', 'hasty'],
             ...['rhythmic', 'sturdy', 'slippery', 'humming', 'restless', 'unbothered'],
             ...['ofLastOrders', 'ofTheHarvest', 'ofTheLifeline'],
-            ...['retorting', 'sharing', 'spiked', 'steadfast', 'bracing'],
+            ...['sharing', 'spiked', 'steadfast', 'bracing'],
             // In points, which are worth less with each level of whoever has them.
             ...['poised', 'flourishing', 'keenEyed', 'cruel', 'purposeful'],
             ...['supportingOneHanded', 'supportingTwoHanded'],

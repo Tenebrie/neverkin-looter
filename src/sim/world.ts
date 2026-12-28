@@ -111,8 +111,8 @@ export interface Actor extends Entity {
      * if missing.
      */
     evasion?: { spent: number; recovered: number };
-    /** What is left of its barrier, and the tick of the last hit on it. Full if missing. */
-    barrier?: { left: number; since: number };
+    /** What there is of its barrier, which may be more than it settles at. None if missing. */
+    barrier?: number;
     /**
      * How many points of each resistance have worn away, and the tick of the last hit of that type.
      * Replaced, never changed. Whole if missing.

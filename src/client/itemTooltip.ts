@@ -14,15 +14,18 @@ import { fitsSlot, getCells, getItemDef, getRequiredLevel, getSize } from '../si
 import { getLevel } from '../sim/levels.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { DamageMix } from '../sim/stats.ts';
-import { isHolding } from '../sim/stats.ts';
+import { findWeaponInHand, isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
-import { changeInventory, isHighEnough } from '../sim/inventory.ts';
-import type { PelletsDef } from '../sim/weapons.ts';
+import { changeInventory, getWornItems, isHighEnough } from '../sim/inventory.ts';
+import type { PelletsDef, WeaponDef } from '../sim/weapons.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
+import { createSignedLine, markForSign, showSigns } from './comparisonSigns.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
+import type { GearComparison, LineSign } from './gearComparison.ts';
+import { compareGear } from './gearComparison.ts';
 import { createLovedText } from './lovedMark.ts';
 import { createMissingText } from './missingMark.ts';
 import { getShownRarity } from './shownRarity.ts';
@@ -101,22 +104,36 @@ export function describeFit(
 
 /**
  * Whoever would wear the item, as if they put it on now: a rapier takes the place of a spear in both hands,
- * which leaves the other one empty. As they are, if they wear it already or can't.
+ * which leaves the other one empty. As they are, if they wear it already or can't. It goes where a right click
+ * would put it, or in `slot`.
  */
-export function imagineWearing(content: Content, wearer: Actor, item: Item): Actor {
+export function imagineWearing(content: Content, wearer: Actor, item: Item, slot?: string): Actor {
     const { worn = {} } = wearer.inventory ?? {};
     const { body } = getActorDef(content, wearer);
     if (!body || Object.values(worn).some((one) => one.id === item.id)) return wearer;
     // Also what they are too low a level for, to see what it would do.
     const wearing = { body, level: Infinity };
-    const inventory = { bag: [{ item, x: 0, y: 0, turns: 0 as const }], worn };
-    const equipped = changeInventory(content, wearing, inventory, { type: 'equip', item: item.id });
+    const bag = [{ item, x: 0, y: 0, turns: 0 as const }];
+    const equipped =
+        slot === undefined
+            ? changeInventory(content, wearing, { bag, worn }, { type: 'equip', item: item.id })
+            : changeInventory(
+                  content,
+                  wearing,
+                  { bag: [], worn, held: item },
+                  { type: 'wear', slot },
+              );
     return { ...wearer, inventory: equipped ?? { bag: [], worn } };
 }
 
 /** Whether an affix's condition holds for whoever would wear the item, as if they put it on now. */
-export const wouldHold = (content: Content, wearer: Actor, item: Item, id: string): boolean =>
-    isHolding(content, imagineWearing(content, wearer, item), item, id);
+export const wouldHold = (
+    content: Content,
+    wearer: Actor,
+    item: Item,
+    id: string,
+    slot?: string,
+): boolean => isHolding(content, imagineWearing(content, wearer, item, slot), item, id);
 
 /** Whether whoever looks at it is of the level that it takes. Without anyone, nothing is wrong with it. */
 const canPutOn = (content: Content, wearer: Actor | undefined, item: Item): boolean =>
@@ -126,10 +143,11 @@ const canPutOn = (content: Content, wearer: Actor | undefined, item: Item): bool
 const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =>
     def.needs?.(getWornState(content, imagined)) ?? true;
 
-/** What its affixes come to for whoever would wear it and how much of its outfit they wear, as text, which says when they change. */
+/** What it and its affixes come to for whoever would wear it, and how much of its outfit they wear, as text, which says when they change. */
 const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
     [
         countOtherPieces(content, imagined, item),
+        findWeaponInHand(content, imagined, item)?.damage.max,
         ...(item.affixes ?? []).map(
             (rolled) => getAffixValue(content, imagined, item, rolled).value,
         ),
@@ -139,10 +157,15 @@ const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
  * wear it, what its affixes come to, and what they remember.
  */
-function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
+function getLiveKey(
+    content: Content,
+    item: Item,
+    wearer: Actor | undefined,
+    slot?: string,
+): string {
     const def = getItemDef(content, item.kind);
-    if (!item.affixes && !def.needs && !def.implicit) return '';
-    const imagined = wearer && imagineWearing(content, wearer, item);
+    if (!item.affixes && !def.needs && !def.implicit && !def.weapon) return '';
+    const imagined = wearer && imagineWearing(content, wearer, item, slot);
     const works = imagined ? Number(hasItsNeeds(content, imagined, def)) : '';
     const holding = [...(def.implicit ? [def.implicit] : []), ...(item.affixes ?? [])].map(
         ({ id }) => {
@@ -160,7 +183,7 @@ function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): st
 function createStat(
     host: HTMLElement,
     content: Content,
-    { name, value }: BaseStatText,
+    { stat, name, value }: BaseStatText,
     className: string,
     label?: string,
 ): void {
@@ -172,30 +195,32 @@ function createStat(
         if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
         explainOnHover(element, keyword);
     }
-    create('amount', element, value);
+    markForSign(create('amount', element, value), { stat });
     if (label !== undefined) create('label', element, label);
 }
 
 /**
  * What the item is before its affixes: its main stat, large, with the second one beside it, such as a
- * weapon's attack speed, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
+ * weapon's attack speed and damage per second, its alignment as a bar, and its other stats, smaller. Nothing for an item without any.
  */
 function appendBaseStats(
     host: HTMLElement,
     content: Content,
     def: ItemDef,
     ofAffixes: DamageMix,
+    inHand: WeaponDef | undefined,
 ): void {
-    const { main, second, others } = listBaseStats(content, def);
+    const { main, second, third, others } = listBaseStats(content, def, inHand);
     const shares = listShares(getItemAlignment(def, ofAffixes));
     if (!main && shares.length === 0) return;
     const element = create('base-stats', host);
     const isWeapon = def.weapon !== undefined;
     if (main) {
         const row = create('main-stats', element);
-        // The sword and the clock say enough, and every weapon has both.
+        // Their icons say enough, and every weapon has the same.
         createStat(row, content, main, 'stat main', isWeapon ? undefined : main.label);
-        if (second) createStat(row, content, second, 'stat', isWeapon ? undefined : second.label);
+        for (const stat of [second, third])
+            if (stat) createStat(row, content, stat, 'stat', isWeapon ? undefined : stat.label);
     }
     const appendBar = () => {
         if (shares.length > 0) createAlignmentBar(element, content, shares);
@@ -226,8 +251,9 @@ function appendImplicit(
 ): void {
     if (!implicit || outfit === undefined) return;
     const element = create('implicit', host);
-    for (const { text } of describeAffix(content, item, implicit)) {
+    for (const [index, { text }] of describeAffix(content, item, implicit).entries()) {
         const line = create('affix', element);
+        if (index === 0) markForSign(line, { line: `implicit:${implicit.id}` });
         appendKeywordText(line, text, getKeywords(content), { asNamed: true });
         line.dataset.affix = implicit.id;
         line.dataset.holds = `${!imagined || isHolding(content, imagined, item, implicit.id)}`;
@@ -245,14 +271,17 @@ function appendImplicit(
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed, and values
  * as they are in their hands, marked where Affix Power raises them. What it does beyond them comes
  * before the affixes, as its implicit does, and its story last. `describeLines` says what each affix reads as, which
- * the item workshop tries other words for.
+ * the item workshop tries other words for. `slot` is where it would go, if not where `imagineWearing` puts it.
  */
 export function describeItem(
     content: Content,
     body: BodyDef,
     item: Item,
     wearer: Actor | undefined,
-    describeLines = describeAffix,
+    {
+        describeLines = describeAffix,
+        slot,
+    }: { describeLines?: typeof describeAffix; slot?: string | undefined } = {},
 ): HTMLElement {
     const def = getItemDef(content, item.kind);
     const tooltip = document.createElement('div');
@@ -293,7 +322,7 @@ export function describeItem(
             heading,
         );
     const keywords = getKeywords(content);
-    const imagined = wearer && imagineWearing(content, wearer, item);
+    const imagined = wearer && imagineWearing(content, wearer, item, slot);
     const valueOf = (rolled: RolledAffix) =>
         imagined
             ? getAffixValue(content, imagined, item, rolled)
@@ -303,13 +332,16 @@ export function describeItem(
         content,
         getAlteredDef(content, item),
         getAffixTypes(content, item, (rolled) => valueOf(rolled).value),
+        imagined && findWeaponInHand(content, imagined, item),
     );
     const { pairedShare, pellets } = def.weapon ?? {};
     if (pellets) {
-        line('effect', describePellets(pellets), line('details', '', tooltip));
+        const element = line('effect', describePellets(pellets), line('details', '', tooltip));
+        markForSign(element, { line: 'pellets' });
     }
     if (pairedShare !== undefined) {
         const element = line('effect', '', line('details', '', tooltip));
+        markForSign(element, { line: 'paired' });
         const less = Math.round((1 - pairedShare) * 100);
         element.textContent = `${less}% less base damage while your off-hand isn’t empty`;
         const { isSingleWielding } = imagined ? getWornState(content, imagined) : {};
@@ -321,6 +353,7 @@ export function describeItem(
         details.className = 'details';
         tooltip.append(details);
         const element = line('effect', '', details);
+        markForSign(element, { line: 'effect' });
         appendKeywordText(element, def.effect, keywords, { asNamed: true });
         const works = !imagined || hasItsNeeds(content, imagined, def);
         if (def.needs) element.dataset.holds = `${works}`;
@@ -337,6 +370,7 @@ export function describeItem(
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             const { value, power } = valueOf(rolled);
             const found = findTier(affix, item.level ?? 1, rolled.value);
+            markForSign(group, { line: `affix:${rolled.id}` });
             group.dataset.rolled = rolled.id;
             group.dataset.name = [
                 // With only one, there is nothing better to look for.
@@ -378,6 +412,48 @@ export function describeItem(
     }
     if (def.flavor) line('flavor', def.flavor, tooltip);
     return tooltip;
+}
+
+/** Where somebody wears an item, such as `Main Hand`, if it could be in another place as well. */
+function nameWornPlace(
+    content: Content,
+    body: Pick<BodyDef, 'slots'>,
+    worn: Inventory['worn'],
+    item: Item,
+): string | undefined {
+    const places = body.slots.filter((slot) => fitsSlot(getItemDef(content, item.kind), slot));
+    const own = places.filter(({ name }) => worn[name]?.id === item.id);
+    // One that fills all of them is in no other place than usual.
+    return own.length < places.length ? own.map(({ label }) => label).join(' and ') : undefined;
+}
+
+/**
+ * What would change about what somebody wears and has no tooltip open for, such as the implicit of another piece of an
+ * outfit: under the name of each item, its lines with their signs. Nothing without any.
+ */
+function describeElsewhere(content: Content, signs: readonly LineSign[]): HTMLElement | undefined {
+    if (signs.length === 0) return undefined;
+    const element = document.createElement('div');
+    element.className = 'elsewhere';
+    for (const item of new Set(signs.map((sign) => sign.item))) {
+        create('on', element, `On your ${getItemName(content, item).name}`);
+        for (const { line, sign, value, power } of signs.filter((one) => one.item === item)) {
+            const id = line.slice(line.indexOf(':') + 1);
+            const { effect } = getItemDef(content, item.kind);
+            const texts =
+                line === 'paired'
+                    ? ['Its base damage']
+                    : line === 'effect'
+                      ? [effect ?? '']
+                      : describeAffix(content, item, { id, value }, power).map(({ text }) => text);
+            const lines = createSignedLine(element, content, { sign, line });
+            for (const text of texts)
+                appendKeywordText(create('line', lines), text, getKeywords(content), {
+                    asNamed: true,
+                });
+        }
+    }
+    return element;
 }
 
 /** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
@@ -551,6 +627,8 @@ export interface ItemUnder {
     isLoved?: boolean;
     /** Whether the player's collection lacks it. */
     isMissing?: boolean;
+    /** Where it would go, if the player chose that, rather than where a right click puts it. */
+    slot?: string;
     /** Whether the tooltip goes above the pointer rather than below it. */
     isAbove?: boolean;
     /** Where its bottom right corner always is, rather than close to the pointer. */
@@ -565,12 +643,12 @@ export interface ItemUnder {
  */
 export const getShownValues = (
     content: Content,
-    { item, unidentified }: Pick<ItemUnder, 'item' | 'unidentified'>,
+    { item, unidentified, slot }: Pick<ItemUnder, 'item' | 'unidentified' | 'slot'>,
     wearer: Actor | undefined,
 ): string =>
     unidentified || !wearer
         ? ''
-        : getValuesKey(content, imagineWearing(content, wearer, item), item);
+        : getValuesKey(content, imagineWearing(content, wearer, item, slot), item);
 
 export interface ItemTooltip {
     /** The item that it is open for. */
@@ -640,23 +718,28 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
      */
     const refreshConditions = () => {
         const wearer = shown?.getWearer?.();
-        if (!shown || shown.unidentified || !wearer) return;
-        const { item, body } = shown;
+        if (!shown || shown.unidentified || shown.bet !== undefined || !wearer) return;
+        const { item, body, slot } = shown;
         const values = getShownValues(content, shown, wearer);
         if (values !== shownValues) {
             shownValues = values;
-            const now = describeItem(content, body, item, wearer);
-            for (const part of ['.implicit', '.affixes']) {
-                const lines = now.querySelector(part);
-                if (lines) element.querySelector(part)?.replaceWith(lines);
+            const now = describeItem(content, body, item, wearer, { slot });
+            for (const part of ['.main-stats', '.details', '.implicit', '.affixes']) {
+                const lines = [...now.querySelectorAll(part)];
+                for (const [index, old] of element.querySelectorAll(part).entries())
+                    if (lines[index]) old.replaceWith(lines[index]);
             }
+            signedFor = undefined;
         }
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
-            const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;
+            const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '', slot)}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
-        const effect = element.querySelector<HTMLElement>('.effect[data-holds]');
-        const imagined = imagineWearing(content, wearer, item);
+        // Not that of a weapon that wants the other hand empty, which goes by what it comes to there.
+        const effect = element.querySelector<HTMLElement>(
+            '.effect[data-line="effect"][data-holds]',
+        );
+        const imagined = imagineWearing(content, wearer, item, slot);
         const works = `${hasItsNeeds(content, imagined, getItemDef(content, item.kind))}`;
         if (effect && effect.dataset.holds !== works) effect.dataset.holds = works;
     };
@@ -664,16 +747,82 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
     const compareKey = watchKeys(COMPARE.codes);
     /** What shows beside it, as a key like `shownLive`. */
     let comparedFor = '';
-    const findOthers = ({ body, wearer, item, unidentified }: ItemUnder) => {
+    /** Whoever would wear it, as they are now. */
+    const getWearer = (under: ItemUnder | undefined) => under?.getWearer?.() ?? under?.wearer;
+
+    /** What was compared last, which stays the same for as long as they wear the same. */
+    let known: { about: readonly unknown[]; comparison: GearComparison | undefined } | undefined;
+    /** What would change if they wore it. Undefined for what they can't wear, or don't know yet. */
+    const getComparison = (under: ItemUnder): GearComparison | undefined => {
+        const { item, slot, body } = under;
+        const wearer = getWearer(under);
         const worn = wearer?.inventory?.worn;
-        return worn && !unidentified ? findCompared(content, body, worn, item) : [];
+        if (!wearer || !worn || under.unidentified || under.bet !== undefined) return undefined;
+        const about = [item, slot, body, worn, wearer.kind, canPutOn(content, wearer, item)];
+        if (known?.about.every((one, index) => one === about[index])) return known.comparison;
+        const after = imagineWearing(content, wearer, item, slot).inventory?.worn ?? worn;
+        const canWear =
+            canPutOn(content, wearer, item) &&
+            !getWornItems({ bag: [], worn }).some(({ id }) => id === item.id) &&
+            getWornItems({ bag: [], worn: after }).some(({ id }) => id === item.id);
+        known = { about, comparison: canWear ? compareGear(content, wearer, after) : undefined };
+        return known.comparison;
     };
+
+    /** What is worn where it would go, what would come off first. */
+    const findOthers = (under: ItemUnder) => {
+        const worn = getWearer(under)?.inventory?.worn;
+        if (!worn || under.unidentified) return [];
+        const { comesOff = [] } = getComparison(under) ?? {};
+        return findCompared(content, under.body, worn, under.item).sort(
+            (a, b) => Number(comesOff.includes(b.id)) - Number(comesOff.includes(a.id)),
+        );
+    };
+
+    /** The signs that show, as text. Undefined once their tooltip was drawn again. */
+    let signedFor: string | undefined;
+    const getSignKey = (comparison: GearComparison | undefined) =>
+        [...(comparison?.lines ?? []), ...(comparison?.stats ?? [])]
+            .map((one) =>
+                'line' in one
+                    ? `${one.item.id}:${one.line}:${one.sign}:${one.value}`
+                    : `${one.item.id}:${one.stat}:${one.sign}`,
+            )
+            .join();
+    /** Puts its signs on it, and while comparing, below it what would change on what isn't beside it. */
+    const sign = (under: ItemUnder) => {
+        const comparison = getComparison(under);
+        const isComparing = compareKey.isHeld;
+        const key = `${isComparing}:${getSignKey(comparison)}`;
+        if (key === signedFor) return;
+        signedFor = key;
+        showSigns(element, content, comparison, under.item.id, isComparing);
+        for (const old of element.querySelectorAll('.elsewhere, .hint.choose')) old.remove();
+        if (!isComparing || !comparison) return;
+        const beside = [under.item, ...findOthers(under)].map(({ id }) => id);
+        const rest = comparison.lines.filter(({ item }) => !beside.includes(item.id));
+        const elsewhere = describeElsewhere(content, rest);
+        if (elsewhere) element.firstElementChild?.after(elsewhere);
+        const { slot, body, item, corner } = under;
+        const def = getItemDef(content, item.kind);
+        const places = body.slots.filter((one) => fitsSlot(def, one));
+        if (slot === undefined && !corner && places.length > (def.fills ?? 1))
+            create(
+                'hint choose',
+                element,
+                'Take it and hold it over another slot to compare it there',
+            );
+    };
+
     /** Shows what is worn instead beside it, while the key for that is held. */
     const compare = (under: ItemUnder | undefined, pointer: Vec2) => {
         const others = under && compareKey.isHeld ? findOthers(under) : [];
-        const key = others
-            .map((item) => `${item.id}:${getLiveKey(content, item, under?.wearer)}`)
-            .join();
+        const wearer = getWearer(under);
+        const signs = under && others.length > 0 ? getSignKey(getComparison(under)) : '';
+        const key = [
+            ...others.map((item) => `${item.id}:${getLiveKey(content, item, wearer)}`),
+            signs,
+        ].join();
         const isSame = key === comparedFor;
         comparedFor = key;
         if (under && !isSame) drawCompared(others, under);
@@ -718,16 +867,28 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         },
     );
 
-    const drawCompared = (items: readonly Item[], { body, wearer }: ItemUnder) => {
+    const drawCompared = (items: readonly Item[], under: ItemUnder) => {
+        const { body } = under;
+        const wearer = getWearer(under);
+        const comparison = getComparison(under);
         for (const [index, other] of compared.entries()) {
             const item = items[index];
             other.hidden = !item;
             if (!item) continue;
             other.dataset.rarity = getShownRarity(content, item);
+            const place = nameWornPlace(content, body, wearer?.inventory?.worn ?? {}, item);
+            const stays = comparison && !comparison.comesOff.includes(item.id);
+            const becomes = stays ? 'Stays on' : 'Comes off';
             const mark = document.createElement('div');
             mark.className = 'worn-mark';
-            mark.textContent = 'Worn';
+            // Where only one can be worn, there is no question.
+            mark.textContent = [
+                'Worn',
+                ...(place === undefined ? [] : [place, ...(comparison ? [becomes] : [])]),
+            ].join(' · ');
+            other.toggleAttribute('data-stays', stays === true);
             other.replaceChildren(mark, describeItem(content, body, item, wearer));
+            showSigns(other, content, comparison, item.id, true);
         }
     };
 
@@ -779,6 +940,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     (mayStray && distance <= closest + PINNED_SLACK);
                 if (isOnIt || element.dataset.held !== undefined) {
                     refreshConditions();
+                    if (shown) sign(shown);
                     compare(shown, pointer);
                     return;
                 }
@@ -786,12 +948,15 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             }
             lastKey = key;
             if (isOther) isPinAsked = false;
-            const canCompare = !!under && !compareKey.isHeld && findOthers(under).length > 0;
+            const canCompare =
+                !!under &&
+                !compareKey.isHeld &&
+                (findOthers(under).length > 0 || (getComparison(under)?.lines.length ?? 0) > 0);
             const live = !under
                 ? ''
                 : under.unidentified
                   ? `unidentified:${under.isMissing ?? false}`
-                  : `${getLiveKey(content, under.item, under.wearer)}:${canPutOn(content, under.wearer, under.item)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
+                  : `${getLiveKey(content, under.item, under.wearer, under.slot)}:${canPutOn(content, under.wearer, under.item)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 const changed =
                     under && !element.hidden && shown?.item.id === under.item.id
@@ -801,7 +966,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 element.hidden = !under;
                 if (under) {
                     element.dataset.rarity = getShownRarity(content, under.item);
-                    const { body, item, wearer, unidentified, price, bet } = under;
+                    const { body, item, wearer, unidentified, price, bet, slot } = under;
+                    signedFor = undefined;
                     const { isMissing = false, isLoved = false } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -812,7 +978,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                             ? describeUnidentified(unidentified.shape)
                             : bet !== undefined
                               ? describeBet(content, body, item, bet)
-                              : describeItem(content, body, item, wearer),
+                              : describeItem(content, body, item, wearer, { slot }),
                     );
                     for (const line of element.querySelectorAll<HTMLElement>('.affix-lines'))
                         if (changed.includes(line.dataset.rolled ?? '')) line.dataset.changed = '';
@@ -838,6 +1004,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 compare(undefined, pointer);
                 return;
             }
+            sign(under);
             const { width, height } = element.getBoundingClientRect();
             const screen = { width: window.innerWidth, height: window.innerHeight };
             const at = placeItemTooltip(

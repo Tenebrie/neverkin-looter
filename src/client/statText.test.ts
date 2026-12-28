@@ -6,8 +6,22 @@ import { listBaseStats } from './statText.ts';
 const content: Content = { room: { width: 1, height: 1 }, actors: {}, skills: {} };
 
 it('makes damage the main stat of a weapon, with its speed also at 100%', () => {
-    const attackDamage = { name: 'Attack Damage', label: 'Attack Damage', value: '3–6.5' };
-    const speed = { name: 'Attack Speed', label: 'Attack Speed', value: '100%' };
+    const attackDamage = {
+        stat: 'weaponDamage',
+        name: 'Attack Damage',
+        label: 'Attack Damage',
+        value: '3–6.5',
+    };
+    const speed = {
+        stat: 'attackSpeed',
+        name: 'Attack Speed',
+        label: 'Attack Speed',
+        value: '100%',
+    };
+    const perSecond = {
+        ...{ stat: 'damagePerSecond', value: '4.8' },
+        ...{ name: 'Damage per Second', label: 'Damage per Second' },
+    };
     const weapon: WeaponDef = {
         ...{ kind: 'club', fights: 'melee', power: 'attack' },
         damage: { min: 3, max: 6.52 },
@@ -15,6 +29,7 @@ it('makes damage the main stat of a weapon, with its speed also at 100%', () => 
     expect(listBaseStats(content, { weapon })).toEqual({
         main: attackDamage,
         second: speed,
+        third: perSecond,
         others: [],
     });
     const heavy = listBaseStats(content, {
@@ -23,22 +38,33 @@ it('makes damage the main stat of a weapon, with its speed also at 100%', () => 
     });
     expect(heavy.main).toEqual(attackDamage);
     expect(heavy.second?.value).toBe('85%');
-    expect(heavy.others).toEqual([{ name: 'Armor', label: 'Armor', value: '2' }]);
+    expect(heavy.others).toEqual([{ stat: 'armor', name: 'Armor', label: 'Armor', value: '2' }]);
 });
 
 it('goes by a fixed order for the main stat, the second and the others, however the item lists them', () => {
     const stats = { fortitude: 0.25, coldResistance: 20, fireResistance: 60, health: 5, armor: 4 };
     const { main, second, others } = listBaseStats(content, { stats });
-    expect(main).toEqual({ name: 'Armor', label: 'Armor', value: '4' });
-    expect(second).toEqual({ name: 'Health', label: 'Health', value: '5' });
+    expect(main).toEqual({ stat: 'armor', name: 'Armor', label: 'Armor', value: '4' });
+    expect(second).toEqual({ stat: 'health', name: 'Health', label: 'Health', value: '5' });
     expect(others).toEqual([
-        { name: 'Fortitude', label: 'Fortitude', value: '25%' },
-        { name: 'fire Resistance', label: 'fire Resistance', value: '60%' },
-        { name: 'cold Resistance', label: 'cold Resistance', value: '20%' },
+        { stat: 'fortitude', name: 'Fortitude', label: 'Fortitude', value: '25%' },
+        { stat: 'fireResistance', name: 'fire Resistance', label: 'fire Resistance', value: '60%' },
+        { stat: 'coldResistance', name: 'cold Resistance', label: 'cold Resistance', value: '20%' },
     ]);
 });
 
 it('has no main stat without any, and leaves out zeroes', () => {
     expect(listBaseStats(content, {})).toEqual({ others: [] });
     expect(listBaseStats(content, { stats: { armor: 0 } })).toEqual({ others: [] });
+});
+
+it('says what a weapon deals in a second, with all of its pellets, and as it is in hand', () => {
+    const weapon: WeaponDef = {
+        ...{ kind: 'shotgun', fights: 'ranged', power: 'attack' },
+        ...{ damage: { min: 24, max: 36 }, speed: 0.75, pellets: { count: 6, less: 0.75 } },
+    };
+    expect(listBaseStats(content, { weapon }).third?.value).toBe('33.8');
+    const inHand = { ...weapon, damage: { min: 12, max: 18 } };
+    const halved = listBaseStats(content, { weapon }, inHand);
+    expect([halved.main?.value, halved.third?.value]).toEqual(['12–18', '16.9']);
 });

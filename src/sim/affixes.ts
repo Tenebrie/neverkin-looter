@@ -260,6 +260,12 @@ export function getAffixDef(content: Content, id: string): AffixDef {
     return def;
 }
 
+/** Whether two affixes are of one family, whose members can turn into each other, see `listTurns`. */
+export const isSameFamily = (
+    a: Pick<AffixDef, 'family' | 'kind'>,
+    b: Pick<AffixDef, 'family' | 'kind'>,
+): boolean => a.family === b.family && a.kind === b.kind;
+
 /** Affixes that content lacks and that were warned about. */
 const missing = new Set<string>();
 /** The simulation has no console of its own, but whatever runs it has. */
@@ -387,15 +393,16 @@ function growTiers({ level: from, min, max }: AffixTier, level: number): AffixTi
     return tiers;
 }
 
-/** The tiers that an affix can have on an item of this level, the best first: T1, T2 and so on. */
-export function listTiers({ tiers, grows = false }: Rolling, level: number): AffixTier[] {
+/** Every tier that an affix has had up to this level, the best first. */
+function listOpenTiers({ tiers, grows = false }: Rolling, level: number): AffixTier[] {
     const [first] = tiers;
     const all = grows && first ? growTiers(first, level) : tiers;
-    return all
-        .filter((tier) => tier.level <= level)
-        .slice(-MOST_TIERS)
-        .toReversed();
+    return all.filter((tier) => tier.level <= level).toReversed();
 }
+
+/** The tiers that an affix can have on an item of this level, the best first: T1, T2 and so on. */
+export const listTiers = (def: Rolling, level: number): AffixTier[] =>
+    listOpenTiers(def, level).slice(0, MOST_TIERS);
 
 /** The least and the most that an affix can roll on an item of this level, in any tier or in one, if it rolls at all. */
 export function getRollRange(
@@ -420,6 +427,21 @@ export function findTier(
     const at = index < 0 ? tiers.length - 1 : index;
     const tier = tiers[at];
     return tier && { rank: at + 1, tier, count: tiers.length };
+}
+
+/**
+ * How many tiers a value is below the best of this level, also if no item of that level could have it any more. So
+ * rolls on items of different levels compare. Undefined for an affix with only one tier, of which none is higher.
+ */
+export function countTiersBelowBest(
+    def: Rolling,
+    level: number,
+    value: number,
+): number | undefined {
+    const tiers = listOpenTiers(def, level);
+    if (tiers.length < 2) return undefined;
+    const index = tiers.findIndex(({ min }) => value >= min);
+    return index < 0 ? tiers.length - 1 : index;
 }
 
 /** Rolls a value within a tier, which is given by its rank, or else rolled first by these odds. */

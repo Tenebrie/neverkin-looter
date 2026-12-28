@@ -1,4 +1,3 @@
-import type { AffixDef } from './affixes.ts';
 import {
     findAffixDef,
     findTier,
@@ -6,6 +5,7 @@ import {
     getAlteredDef,
     getRarityFor,
     getRollRange,
+    isSameFamily,
     listRollable,
     RARITIES,
     rollValue,
@@ -93,8 +93,7 @@ function listWheel(content: Content, item: Item, rolled: RolledAffix): UnrolledA
     const altered = getAlteredDef(content, without(item, rolled));
     const able = new Set(listRollable(content, altered).map(([one]) => one));
     return Object.entries(content.affixes ?? {}).flatMap(([one, affix]) => {
-        const isMember = affix.family === current.family && affix.kind === current.kind;
-        if (!isMember || !getRollRange(affix, item.level ?? 1)) return [];
+        if (!isSameFamily(affix, current) || !getRollRange(affix, item.level ?? 1)) return [];
         return one === id || able.has(one) ? [{ id: one }] : [];
     });
 }
@@ -153,7 +152,6 @@ function listAllowed(
     if (affixes.length >= RARITIES.legendary.most) return [];
     const { ofEach } = RARITIES[getRarityFor(affixes.length + 1)];
     const own = affixes.flatMap(({ id }) => findAffixDef(content, id) ?? []);
-    const isSame = (a: AffixDef, b: AffixDef) => a.family === b.family && a.kind === b.kind;
     const free = listRollable(content, getAlteredDef(content, { kind, affixes })).flatMap(
         ([id, affix]) => {
             const hasRoom = own.filter((one) => one.kind === affix.kind).length < ofEach;
@@ -170,7 +168,7 @@ function listAllowed(
     const allowed = [missing, guaranteed].find((some) => some.length > 0) ?? free;
     return allowed.map(({ id, affix }) => ({
         id,
-        weight: 1 / allowed.filter((other) => isSame(other.affix, affix)).length,
+        weight: 1 / allowed.filter((other) => isSameFamily(other.affix, affix)).length,
     }));
 }
 

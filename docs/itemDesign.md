@@ -66,11 +66,21 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Colours:** white, blue, yellow and orange for the name and the frame, in the tooltip, the bag
   and on labels; a unique's name is verdigris green, with "Unique" under it. Prefixes are listed in
   blue and suffixes in green, under the base values; a condition that doesn't hold now is dimmed.
-- **Base stats stand out** in the tooltip: a weapon's damage and attack speed, or the main stat of
+- **Base stats stand out** in the tooltip: a weapon's damage, attack speed and damage per second, or the main stat of
   anything else, which is the first it has in the order of `listBaseStats`, and the others smaller.
   What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
   way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
   for everything worn, see `alignmentBar.ts`.
+- **Tooltips say what is better, never how much** (the user, 2026-12-28): there is no score, and the player judges. `compareGear` in
+  `gearComparison.ts` finds what would change between what someone wears and what they would wear, and `comparisonSigns.ts` draws it. Base stats
+  always have their arrows, and with Shift every line has its sign: the same affix with another roll, another one of its family by its tier, something
+  extra, something lost, or a swap where some are lost and others gained. Alignment and elements are never better or worse. What does nothing
+  for the wearer has no sign.
+- **It compares with what a right click would take off,** or with what is in the slot that the item is held over. A two-handed weapon
+  compares with both others: what they deal and their speed are averages, and all else adds up. A line that changes on something that stays on,
+  such as an implicit that needs the piece that goes, is listed under the name of that item.
+- **A base stat in the place of another has no arrow,** such as armor in that of a barrier. One that is gained while none is lost does, such as
+  the spell power of a staff against two pistols, whose damage has red ones all the same (the user, 2026-12-28).
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the

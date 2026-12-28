@@ -299,3 +299,18 @@ it('says what a weapon trades for its pellets', () => {
         'Shoots 6 pellets, each deals 75% less damage',
     );
 });
+
+it('tries something on in the slot that the player chose, or else where a right click puts it', () => {
+    const hero = spawnActor(createWorld(1), game, 'dancer', { x: 0, y: 0 });
+    const [main, off, other] = [1, 2, 3].map((id) => ({ id, kind: 'harbourCutlass' })) as [
+        Item,
+        Item,
+        Item,
+    ];
+    hero.inventory = { bag: [], worn: { mainHand: main, offHand: off } };
+    const wornIn = (slot?: string) => imagineWearing(game, hero, other, slot).inventory?.worn;
+    expect(wornIn()).toEqual({ mainHand: other, offHand: off });
+    expect(wornIn('offHand')).toEqual({ mainHand: main, offHand: other });
+    // Not where it doesn't go.
+    expect(wornIn('head')).toEqual({ mainHand: main, offHand: off });
+});

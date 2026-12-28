@@ -42,6 +42,15 @@ export interface WeaponDef {
 }
 
 /**
+ * What a weapon deals in a second of attacking, before affixes and everything else its wearer has: its average damage, with
+ * all of its pellets, times its speed.
+ */
+export function getDamagePerSecond({ damage, pellets, speed = 1 }: WeaponDef): number {
+    const { count, less } = pellets ?? { count: 1, less: 0 };
+    return ((damage.min + damage.max) / 2) * count * (1 - less) * speed;
+}
+
+/**
  * The weapons that a skill uses, of those its user holds, the main hand first. Two of them take
  * turns. Undefined if none fits, and empty for bare hands, which count as melee.
  */

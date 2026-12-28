@@ -16,9 +16,10 @@ import type { ShelfItem, ShopDef } from '../sim/trading.ts';
 import type { Buyer } from '../sim/trading.ts';
 import { getOffer, getBuyerOffer, listBuyers, staysOnShelf } from '../sim/trading.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { SEND, TURN } from './bindings.ts';
+import { COMPARE, SEND, TURN } from './bindings.ts';
 import { createCraftPicker } from './craftPicker.ts';
 import { markAsAbout, markAsPanel } from './elements.ts';
+import { watchKeys } from './heldKeys.ts';
 import { isTyping } from './input.ts';
 import { createItemGrid, isInside } from './itemGrid.ts';
 import type { ItemGrid } from './itemGrid.ts';
@@ -165,6 +166,7 @@ export function createInventoryPanel(
     /** What an item that buys things would pay for what is held over it. */
     const heldPrice = create('div', 'price', heldIcon);
     const tooltip = createItemTooltip(host, content, 'item-tooltip');
+    const compareKey = watchKeys(COMPARE.codes);
     const crafting = createCraftPicker(host, content, act);
 
     const newItems = createNewItems();
@@ -430,6 +432,25 @@ export function createInventoryPanel(
         if (hovered) newItems.see(hovered.id);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();
+        // Held over a slot, it can be compared there, such as with what is in the other hand.
+        const triedOn =
+            held &&
+            !isBet(held) &&
+            compareKey.isHeld &&
+            slot &&
+            slotElements.get(slot.name)?.dataset.drop === 'free' &&
+            !buyer
+                ? slot.name
+                : undefined;
+        if (held && body && player && triedOn !== undefined) {
+            const about = { item: held, body, wearer: player, getWearer: () => player };
+            tooltip.update(
+                { key: `${held.id}>${triedOn}`, ...about, slot: triedOn },
+                pointer,
+                false,
+            );
+            return;
+        }
         tooltip.update(
             hovered &&
                 body && {

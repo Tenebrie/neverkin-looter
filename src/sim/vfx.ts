@@ -180,11 +180,11 @@ export interface SkillVfx {
     /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
     strike?: SkillStrike;
     /**
-     * What is heard as it takes effect, along with anything else: things that fall everywhere, loose metal on wheels,
+     * What is heard as it takes effect, along with anything else: things that fall everywhere,
      * something good that is handed out, something that falls over, or one wide barrel or two that go off. Also for a
      * variant that is shown.
      */
-    sound?: 'strewn' | 'rattle' | 'treat' | 'crash' | 'barrel' | 'barrels';
+    sound?: 'strewn' | 'treat' | 'crash' | 'barrel' | 'barrels';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */

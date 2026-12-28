@@ -282,11 +282,6 @@ const OTHER_CUES = defineCues({
         ...{ loudness: 2, pitch: 4, variation: 2, voices: 3 },
         layers: [{ cue: 'scrap', loudness: -2 }],
     },
-    /** A trolley of loose wire, rolling. */
-    rattle: {
-        candidates: ['mementoShake-marbles5'],
-        ...{ loudness: 2, pitch: 4, variation: 2, voices: 2 },
-    },
     /** Something that heals drops, for whoever gets there first. Soft, as it comes often. */
     treat: {
         candidates: ['treat-gemDroplet'],
@@ -296,16 +291,12 @@ const OTHER_CUES = defineCues({
     shattered: {
         candidates: ['shattered-plasticBox'],
         ...{ loudness: 0, pitch: 4, variation: 2, voices: 5 },
-        layers: [{ cue: 'rattle', loudness: -3 }],
     },
     /** Something of metal falls over. */
     crash: {
         candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'],
         ...{ loudness: 3, pitch: 4, variation: 2, voices: 3 },
-        layers: [
-            { cue: 'rattle', loudness: -2 },
-            { cue: 'thump', loudness: -4 },
-        ],
+        layers: [{ cue: 'thump', loudness: -4 }],
     },
     /** The weight of a wide barrel, under the bang of the shot. */
     barrel: {

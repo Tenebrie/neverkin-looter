@@ -108,7 +108,7 @@ it.each([1, 3])('heals the ally it is aimed at with shot %s of Aerial Volley', a
     const input = { ally: friend.id, aim: { x: 4, y: 0 } };
     await run(1 / 60, { [briar.id]: { ...input, skill: 0 } });
     await run(1.2, { [briar.id]: input });
-    const skill = shot === 3 ? 'aerialVolleyFinish' : 'aerialVolley';
+    const skill = shot === 3 ? 'aerialSlamStaffHeavy' : 'aerialSlamStaff';
     expect(events.some((e) => e.type === 'skill' && e.skill === skill)).toBe(true);
     expect(healed(events, friend.id)).toBeGreaterThan(0);
 });

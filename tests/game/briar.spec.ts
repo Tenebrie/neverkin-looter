@@ -89,8 +89,7 @@ for (const renderer of ['three', 'flat']) {
         briar.health = 1e6;
         await page.mouse.down();
         // Every third hit is a slam.
-        const isSlamming = () =>
-            briar.action?.skill === 'aerialSlamFinish' && briar.action.executed;
+        const isSlamming = () => briar.action?.skill === 'aerialSlamHeavy' && briar.action.executed;
         await expect.poll(isSlamming, { intervals: [10] }).toBe(true);
         await photograph('slam');
         await expect.poll(() => 'broken' in boss.buffs).toBe(true);
@@ -127,7 +126,7 @@ test('another weapon brings another builder, which grows with what the weapon do
     await expect(power).toHaveAttribute('data-power', 'attack');
 
     hold('lightningStaff');
-    await expect(builder).toHaveAttribute('data-skill', 'aerialVolley');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialSlamStaff');
     await expect(power).toHaveAttribute('data-power', 'spell');
     await expect(builder.locator('.obstacle')).toHaveCount(0);
     await builder.hover();
@@ -144,6 +143,6 @@ test('another weapon brings another builder, which grows with what the weapon do
     await page.mouse.up();
 
     hold('harbourCutlass');
-    await expect(builder).toHaveAttribute('data-skill', 'aerialCut');
+    await expect(builder).toHaveAttribute('data-skill', 'aerialSlamSword');
     await expect(power).toHaveAttribute('data-power', 'attack');
 });

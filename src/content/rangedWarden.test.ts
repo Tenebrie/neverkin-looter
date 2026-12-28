@@ -8,8 +8,7 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content as game } from './gameContent.ts';
-import { aerialVolley } from './skills/aerialVolley.ts';
-import { aerialVolleyFinish } from './skills/aerialVolleyFinish.ts';
+import { aerialSlam } from './skills/aerialSlam.ts';
 import { guardiansFury } from './skills/guardiansFury.ts';
 import { guardiansFuryVolley } from './skills/guardiansFuryVolley.ts';
 
@@ -21,6 +20,10 @@ const post: ActorDef = {
     ...{ team: 'monsters', skills: [] },
 };
 const { warden } = game.classes;
+const values = {
+    ...{ damage: 1, sap: 5, heavySap: 10, beside: 0.5, radius: 1.2 },
+    ...{ nudge: 0.3, push: 0.4, knock: 1.5 },
+};
 // Numbers of its own, so that balance changes don't matter here. Nothing is critical, so that hits can be compared.
 const content: Content = {
     ...game,
@@ -35,14 +38,9 @@ const content: Content = {
     },
     skills: {
         ...game.skills,
-        aerialVolley: {
-            ...aerialVolley,
-            values: { damage: 1, sap: 5, width: 0.3, beside: 0.5, radius: 1.2 },
-        },
-        aerialVolleyFinish: {
-            ...aerialVolleyFinish,
-            values: { damage: 1, sap: 10, width: 0.3, radius: 2, push: 1.5, seconds: 0.35 },
-        },
+        ...Object.fromEntries(
+            Object.entries(aerialSlam).map(([name, skill]) => [name, { ...skill, values }]),
+        ),
         guardiansFury: { ...guardiansFury, values: { damage: 1, edge: 0.5, growth: 10 } },
         guardiansFuryVolley: {
             ...guardiansFuryVolley,
@@ -130,13 +128,15 @@ it('goes off only where a shot hits someone', async () => {
 it('pushes with the third shot as far as it says', async () => {
     const { posts, give, use } = setUp('nailGun', [[4, 0]]);
     give('rhythm', 2);
-    expect(findUse(await use(BUILDER))?.skill).toBe('aerialVolleyFinish');
+    expect(findUse(await use(BUILDER))?.skill).toBe('aerialSlamHandgunHeavy');
     expect(posts[0]?.position.x).toBeCloseTo(5.5, 1);
 });
 
-it('pushes nobody out of its own burst', () => {
-    const { push, radius } = aerialVolleyFinish.values ?? {};
-    expect(push).toBeLessThan(radius ?? 0);
+it.each(RANGED)('pushes nobody out of its own burst with a %s', async (weapon) => {
+    const { give, use } = setUp(weapon, [[4, 0]]);
+    give('rhythm', 2);
+    const burst = (await use(BUILDER)).find((event) => event.type === 'explosion');
+    expect(aerialSlam.aerialSlam.values?.knock).toBeLessThan(burst?.radius ?? 0);
 });
 
 describe('Guardian’s Fury', () => {

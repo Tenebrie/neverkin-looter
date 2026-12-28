@@ -24,6 +24,8 @@ export const FURY = {
     adds: { spell: 0.2 },
     /** What it deals on top where it is at its strongest. */
     edge: 0.35,
+    /** Light attacks only, so two weapons take turns, each as fast as it is. */
+    hands: { twoWeapons: 'inTurn' },
     pace: { windup: 0.16, recovery: 0.2, moveFactor: CAST_PACE },
     cost: {
         ...costsSap(FURY_COST),
@@ -52,6 +54,7 @@ export const guardiansFury = definePlayerSkill({
     variations: ['guardiansFuryVolley'],
     scales: { damage: 'attack', edge: 'spell' },
     adds: { damage: FURY.adds, growth: { spell: 0.03 } },
+    ...FURY.hands,
     ...FURY.pace,
     area: { range: 3.6, arc: toRadians(110) },
     // The growth is in percent.

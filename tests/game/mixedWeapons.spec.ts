@@ -29,12 +29,13 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     await page.goto('/?renderer=flat');
     await runCommand(page, 'class warden');
     await expect(page.locator('.slot[data-skill="aerialSlam"]')).toBeVisible();
-    const own = arm(game, 'flarePistol', 'silverNeedle');
-    const slot = page.locator('.slot[data-skill="aerialVolley"]');
+    // Of one kind, as each kind has a variation of its own.
+    const own = arm(game, 'flarePistol', 'nailGun');
+    const slot = page.locator('.slot[data-skill="aerialSlamHandgun"]');
     await expect(slot).toBeVisible();
     const amounts = [0, 1].map((turn) => {
-        const mix = getSkillMix(content, own, 'aerialVolley', turn);
-        const { damage = 0 } = getSkillValues(content, own, 'aerialVolley', 0.5, turn);
+        const mix = getSkillMix(content, own, 'aerialSlamHandgun', turn);
+        const { damage = 0 } = getSkillValues(content, own, 'aerialSlamHandgun', 0.5, turn);
         return Math.round(damage * getIncrease(content, own, getStats(content, own), mix));
     });
     expect(amounts[0]).not.toBe(amounts[1]);
@@ -57,7 +58,7 @@ test('the character sheet says how fast Thrust or Thorn Shot is with a sword and
     const hands = sheet.locator('.hand');
     await expect(hands).toHaveText(['Main hand alignment', 'Off-hand alignment']);
     await expect(sheet.locator('.alignment-bar')).toHaveCount(2);
-    const speeds = ['aerialSlam', 'aerialVolley'].map(
+    const speeds = ['aerialSlamSword', 'aerialSlamHandgun'].map(
         (skill) => `${Math.round(getSkillSpeed(content, own, skill) * 100)}%`,
     );
     const line = await sheet.textContent();
@@ -97,7 +98,8 @@ test.describe('under lag', () => {
         for (let round = 0; round < 24; round++) {
             const [main, off] = pairs[round % pairs.length] ?? ['harbourCutlass'];
             arm(game, main, off);
-            await page.waitForTimeout(230);
+            // Another kind of weapon stops an attack that winds up, so this leaves time for some to land.
+            await page.waitForTimeout(400);
         }
         await page.mouse.up();
         const swingsIn = (one: typeof page) =>

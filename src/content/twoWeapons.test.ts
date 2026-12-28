@@ -229,7 +229,8 @@ it('takes as long for a light attack as its weapon does, and the average for a h
         );
     /** 0.4 seconds at speed 1. */
     const at = (speed: number, times = 1) => (24 * times) / speed;
-    const combo = [at(2), at(0.5), at((2 + 0.5) / 2, HEAVY.time)];
+    const heavyTimes = (HEAVY.windup + HEAVY.recovery) / 2;
+    const combo = [at(2), at(0.5), at((2 + 0.5) / 2, heavyTimes)];
     expectClose(await ticksOf('hotSword', 'coldPistol'), [...combo, ...combo]);
     expectClose(await ticksOf('sword', 'sword'), await ticksOf('sword'));
 });

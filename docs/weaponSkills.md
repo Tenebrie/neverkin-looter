@@ -2,7 +2,7 @@
 
 How a skill adopts what the weapon does. The idea is the user's, 2026-12-28: a weapon defines the pattern of its attacks, and a weapon skill takes that and
 changes it, so that a shotgun or an assault rifle works with every one of them. The details are the lead developer's, and only decided where it says so.
-Fabulous Draw is built this way on the branch `weapon-skills`: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
+Fabulous Draw and Aerial Slam are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
 
 ## Agreed
 
@@ -30,7 +30,13 @@ Fabulous Draw is built this way on the branch `weapon-skills`: `src/content/atta
 Each is one of a few shapes, with its numbers: an area ahead, a spot ahead, or shots with a count, a spread and whether they pierce. The weapon also brings how it
 moves, sounds and looks, and the words with which a tooltip begins, such as "Swing at" or "Shoot at".
 
-**A heavy attack takes 1.7 times as long and deals 1.8 times as much,** as the third strike of Aerial Slam does today. So a combo is worth about the same with any
+It also says its **style**: `thrust`, `swing` or `shot`. That is all that a skill may know about it, so that it can have another name or icon with what is shot, and do something
+else on a hit, see `isShot`. What is shot flies on without its user.
+
+Where the attacks of the Warden and the Hexdealer differed, both have the Warden's, as those had been played for longer: a sword swings 3.6 far and 90 degrees wide, its cut and the slam
+of a spear land 2.5 ahead with a radius of 2.8, and the burst of a handgun has one of 2.2.
+
+**A heavy attack winds up 1.69 times as long, recovers 1.43 times as long and deals 1.8 times as much,** as the third strike of Aerial Slam always has. So a combo is worth about the same with any
 weapon, and a weapon differs by its reach, its shape and its speed.
 
 ## What a skill says
@@ -38,7 +44,7 @@ weapon, and a weapon differs by its reach, its shape and its speed.
 - **Its combo:** `light, light, heavy`, only `light`, or `heavy, light, light`. It starts over after a moment without an attack.
 - **How much each attack deals,** and what it is made of.
 - **What happens to whoever is hit,** by a light attack, by a heavy one, or by both.
-- **How it bends the attack:** wider, further, more shots, piercing, faster with each one in a row. Each shape knows what "wider" is for it.
+- **How it bends the attack:** wider, further, more shots, piercing, faster with each one in a row. Each shape knows what "wider" is for it. Not built yet, as no skill has needed it so far.
 
 ## Rules
 
@@ -64,7 +70,7 @@ Agreed with the user on 2026-12-28, from their questions, and built on the branc
   staff. A test checks it.
 - **Taking a weapon off in the middle** leaves the attack to the other one, unless it was the main hand's and the other is of another kind. Then it stops, and is due again.
 
-Skills that aren't built from attacks yet, such as Aerial Slam, take turns at the average speed of both. So a second weapon like the first gives them nothing until they are.
+Skills that aren't built from attacks take turns at the average speed of both, unless they say `twoWeapons: 'inTurn'`, as Guardian's Fury does. So a second weapon like the first gives them nothing.
 
 Damage per second, measured on 2026-12-28 with plain weapons of the first level, against one and three enemies:
 
@@ -80,7 +86,23 @@ Damage per second, measured on 2026-12-28 with plain weapons of the first level,
 | Ash spear          | 13.9 / 29.9 | the same    |
 | Lightning staff    | 16.9 / 37.2 | the same    |
 
-So two of the same deal 41% more than one, a little less than the 47% of their attacks alone, as a card goes off once. With Aerial Slam, two cutlasses went from 21.7 to 16.7, as much as one.
+So two of the same deal 41% more than one, a little less than the 47% of their attacks alone, as a card goes off once. Since then, its heavy attacks recover as quickly as those of the Warden, so it deals 3 to 5% more than this with any weapon.
+
+The same for the Warden, on 2026-12-28 at level 5, before and after Aerial Slam became a weapon skill. The sap per second and the time of a combo are the same as before, but for a sword and a pistol together (11.3 and 11.2 sap).
+
+| Aerial Slam with   | Before      | Now         |
+| ------------------ | ----------- | ----------- |
+| Ash spear          | 14.8 / 28.1 | 15.0 / 28.9 |
+| One cutlass        | 16.8 / 50.3 | 17.0 / 50.9 |
+| Two cutlasses      | 16.8 / 50.3 | 25.0 / 74.8 |
+| One flare pistol   | 14.2 / 34.8 | 14.3 / 35.2 |
+| Two flare pistols  | 14.2 / 34.8 | 21.1 / 55.5 |
+| Cutlass and pistol | 15.6 / 42.3 | 22.9 / 64.3 |
+| One foil           | 22.2 / 42.7 | 22.4 / 22.1 |
+| Two foils          | 15.6 / 30.0 | 23.2 / 23.0 |
+| Lightning staff    | 20.3 / 49.7 | 20.6 / 50.6 |
+| Tarot deck         | 19.1 / 57.2 | 19.6 / 29.8 |
+| Bare hands         | 7.5 / 22.5  | 7.7 / 22.9  |
 
 ## Which skills
 
@@ -92,6 +114,9 @@ Kits have two skills in most categories. So these change skills that are there, 
 | Hexdealer | Fabulous Draw                    | 52 Pickup                         | open      |
 | Dancer    | Ribbon Lash: light, light, heavy | Fan Dance                         | Pirouette |
 
+- **Aerial Slam:** light, light, heavy. Built. Light swings nudge, light shots also hit those right next to whoever they meet, and heavy attacks throw everyone up.
+- **Guardian's Fury** has attacks of its own, and stays as it was (decided while building Aerial Slam, not confirmed by the user yet). It is a wide slash with everything that isn't shot, also with a spear, whose light attack is a
+  narrow thrust, and a fan of thorns with everything that is. Of a weapon's own attack, only the range of a handgun would be left.
 - **Fabulous Draw:** light, light, heavy. The next card is in the attack, so a sword swings it and a gun shoots it. Hitting someone draws it, and a heavy hit sets it off at once as well.
 - **52 Pickup:** light, for as long as there are cards. Each attack spends one, which goes off where it hits. A rifle sends one card with each burst, and not one with each shot.
 - **Hexdealer's offense:** a single heavy attack with The Fool's luck in it: it deals between nothing and three times as much, and one that kills gives back its cooldown.
@@ -105,10 +130,12 @@ Kits have two skills in most categories. So these change skills that are there, 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
 2. 52 Pickup, and then the Dancer.
 3. A shotgun and an assault rifle, which should need no change to any skill. That is the test of the whole idea.
-4. Aerial Slam and Guardian's Fury last, and only if they play as they do today. Seven files would become two.
+4. Aerial Slam and Guardian's Fury, only if they play as they do today. Aerial Slam is built, and waits for the user. Seven files became three, as Guardian's Fury keeps its two.
 
 ## Open
 
+- **Guardian's Fury with a maul or a deck** is the same slash as with a sword, as it isn't made of their attacks. A maul could get a wider one of its own.
+- **A rapier hits one enemy at a time with Aerial Slam now,** as its heavy attack is a lunge and no slam. Against three side by side it deals half as much as before, and throws up fewer.
 - **A deck hits one enemy at a time now,** as it throws cards. Before, Fabulous Draw hit everyone around her with any weapon. Against three enemies it deals half as much, measured on 2026-12-28.
 - **A lunge that moves her** went through whoever she hit, as only light monsters can be pushed along. For now only her body lunges.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

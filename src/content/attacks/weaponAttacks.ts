@@ -10,17 +10,23 @@ export interface AttackDef extends AttackShape {
     vfx: NonNullable<SkillDef['vfx']>;
 }
 
+/** How a weapon attacks, for skills that do or look like something else with what is shot, or with what has a point. */
+export type AttackStyle = 'thrust' | 'swing' | 'shot';
+
 export interface WeaponAttacks {
+    /** Of both attacks. What is shot flies on without its user. */
+    style: AttackStyle;
     light: AttackDef;
     /** Takes longer and deals more, see `HEAVY`. */
     heavy: AttackDef;
 }
 
-/** How much longer than a light attack a heavy one takes, and how much more it deals. */
-export const HEAVY = { time: 1.7, damage: 1.8 } as const;
+/** How much longer than a light attack a heavy one winds up and recovers, and how much more it deals. */
+export const HEAVY = { windup: 1.69, recovery: 1.43, damage: 1.8 } as const;
 
 /** What anyone can do with nothing in their hands. */
 export const bareHands: WeaponAttacks = {
+    style: 'swing',
     light: {
         words: 'Punch everyone right in front of you',
         ...swing(2.6, 80),
@@ -36,18 +42,20 @@ export const bareHands: WeaponAttacks = {
 /** What each kind of weapon does, whatever skill it is used for. Skills never ask which one it is. */
 export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
     sword: {
+        style: 'swing',
         light: {
             words: 'Swing at everyone in front of you',
-            ...swing(3.4, 110),
+            ...swing(3.6, 90),
             vfx: { cast: 'slash', pose: 'slash' },
         },
         heavy: {
             words: 'Cut down at the ground ahead',
-            ...slam(2, 2.2),
+            ...slam(2.5, 2.8),
             vfx: { pose: 'overhead', explosion: 'slam' },
         },
     },
     rapier: {
+        style: 'thrust',
         light: {
             words: 'Thrust ahead',
             ...swing(3.9, 30),
@@ -61,6 +69,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
     },
     spear: {
+        style: 'thrust',
         light: {
             words: 'Thrust far ahead',
             ...swing(4.4, 34),
@@ -68,11 +77,12 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
         heavy: {
             words: 'Slam the ground ahead',
-            ...slam(2.5, 2.6),
+            ...slam(2.5, 2.8),
             vfx: { pose: 'overhead', explosion: 'slam' },
         },
     },
     maul: {
+        style: 'swing',
         light: {
             words: 'Swing wide at everyone in front of you',
             ...swing(3.6, 140),
@@ -85,6 +95,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
     },
     needle: {
+        style: 'shot',
         light: {
             words: 'Throw a needle at the first enemy in its way',
             ...shot(7),
@@ -97,6 +108,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
     },
     handgun: {
+        style: 'shot',
         light: {
             words: 'Shoot at the first enemy in the way',
             ...shot(9),
@@ -104,11 +116,12 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
         heavy: {
             words: 'Shoot a charged bullet that bursts',
-            ...shot(9, 2),
+            ...shot(9, 2.2),
             vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'airburst' },
         },
     },
     staff: {
+        style: 'shot',
         light: {
             words: 'Send a bolt at the first enemy in its way',
             ...shot(9),
@@ -121,6 +134,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         },
     },
     tarotDeck: {
+        style: 'shot',
         light: {
             words: 'Throw a card at the first enemy in its way',
             ...shot(8.5),

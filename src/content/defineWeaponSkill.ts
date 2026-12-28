@@ -1,5 +1,5 @@
 import type { Actor, SelfContext, SkillContext, SkillDef, Vec2 } from '../sim/api.ts';
-import type { AttackDef, WeaponAttacks } from './attacks/weaponAttacks.ts';
+import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAttacks.ts';
 import { bareHands, HEAVY, weaponAttacks } from './attacks/weaponAttacks.ts';
 import { CAST_PACE, definePlayerSkill } from './defineSkill.ts';
 import type { WeaponKind } from './weaponKinds.ts';
@@ -12,6 +12,10 @@ export interface AttackHit {
     /** Whether nobody was hit by this attack before, with either weapon. What fills a resource goes by this. */
     isFirst: boolean;
     isHeavy: boolean;
+    /** Whether it was shot at them, rather than swung. */
+    isShot: boolean;
+    /** Which way the attack went, for whatever pushes. Its user may have turned since. */
+    facing: number;
     /**
      * Of these, those that this attack hasn't reached yet, who then count as hit. For what a hit sets off around it, so
      * that it does the same to nobody twice.
@@ -27,8 +31,10 @@ export interface WeaponSkillDef<Own extends Values>
     extends
         Required<Pick<SkillDef<Own>, 'name' | 'icon' | 'theme' | 'category' | 'values'>>,
         Pick<SkillDef<Own>, 'scales' | 'adds'> {
+    /** What it is called and looks like with weapons that attack in another way than its main one. */
+    styles?: Partial<Record<AttackStyle, Partial<Pick<SkillDef, 'name' | 'icon'>>>>;
     /** Stands after what the attacks do. */
-    description: (values: Own) => string;
+    description: (values: Own, style: AttackStyle) => string;
     /** On top of what each attack shows. */
     vfx?: Pick<NonNullable<SkillDef['vfx']>, 'withBuff' | 'variants'>;
     /** Seconds that a light attack winds up and recovers. */
@@ -53,7 +59,7 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 /** Tells of everyone only once in each use, so that more shots or weapons are never worth more than what they deal. */
 function oncePerEnemy(
     { met }: Pick<SkillContext, 'met'>,
-    isHeavy: boolean,
+    attack: Pick<AttackHit, 'isHeavy' | 'isShot' | 'facing'>,
     onHit: (hit: AttackHit) => void,
 ): Parameters<AttackDef['strike']>[2] {
     const reach = (others: readonly Actor[]) => {
@@ -64,7 +70,7 @@ function oncePerEnemy(
     return ({ targets, at }) => {
         const isFirst = met.size === 0;
         const fresh = reach(targets);
-        if (fresh.length > 0) onHit({ targets: fresh, at, isFirst, isHeavy, reach });
+        if (fresh.length > 0) onHit({ ...attack, targets: fresh, at, isFirst, reach });
     };
 }
 
@@ -77,24 +83,39 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
     main: WeaponKind,
     def: WeaponSkillDef<Own>,
 ): Record<WeaponSkillName<Name>, SkillDef> {
-    const { combo, pace, onHit, vfx, description, values, twoWeapons = 'double', ...rest } = def;
+    const {
+        combo,
+        pace,
+        onHit,
+        vfx,
+        description,
+        values,
+        styles = {},
+        twoWeapons = 'double',
+        ...rest
+    } = def;
     const others = (Object.keys(weaponAttacks) as WeaponKind[]).filter((kind) => kind !== main);
     const nameFor = (kind: string) => `${name}${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
-    const build = (attack: AttackDef, needs: WeaponKind | 'melee', isHeavy: boolean) => {
-        const { area, outlivesUser, fan } = attack;
-        const time = isHeavy ? HEAVY.time : 1;
+    const build = (
+        attack: AttackDef,
+        needs: WeaponKind | 'melee',
+        { style, isHeavy }: { style: AttackStyle; isHeavy: boolean },
+    ) => {
+        const { area, fan } = attack;
+        const isShot = style === 'shot';
         return {
             ...rest,
+            ...styles[style],
             twoWeapons: isHeavy ? twoWeapons : ('inTurn' as const),
             vfx: { ...attack.vfx, ...vfx },
             needs,
-            windup: pace.windup * time,
-            recovery: pace.recovery * time,
+            windup: pace.windup * (isHeavy ? HEAVY.windup : 1),
+            recovery: pace.recovery * (isHeavy ? HEAVY.recovery : 1),
             moveFactor: CAST_PACE,
             area,
             values,
-            ...(outlivesUser && { outlivesUser }),
+            ...(isShot && { outlivesUser: true }),
             ...(fan && { fanBy: () => fan }),
             changeSelf(self: SelfContext) {
                 if (isHeavy) self.take(combo.buff);
@@ -102,7 +123,10 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
             },
             execute(ctx: SkillContext<Own>) {
                 const damage = ctx.values.damage * (isHeavy ? HEAVY.damage : 1);
-                const tell = oncePerEnemy(ctx, isHeavy, (hit) => onHit(ctx, hit));
+                const { facing } = ctx.user;
+                const tell = oncePerEnemy(ctx, { isHeavy, isShot, facing }, (hit) =>
+                    onHit(ctx, hit),
+                );
                 return attack.strike(ctx, damage, tell);
             },
         };
@@ -110,21 +134,21 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
     const buildBoth = (
         own: string,
         needs: WeaponKind | 'melee',
-        { light, heavy }: WeaponAttacks,
+        { style, light, heavy }: WeaponAttacks,
         variations?: readonly string[],
     ): [string, SkillDef][] => {
         const every = ORDINALS[combo.lights + 1] ?? `${combo.lights + 1}th`;
         const lightDef = definePlayerSkill<Own>({
-            ...build(light, needs, false),
+            ...build(light, needs, { style, isHeavy: false }),
             description: (shown) =>
-                `${light.words} for ${shown.damage} damage. Every ${every} is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown)}`,
+                `${light.words} for ${shown.damage} damage. Every ${every} is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown, style)}`,
             followUp: { skill: `${own}Heavy`, buff: combo.buff, stacks: combo.lights },
             ...(variations && { variations }),
         });
         const heavyDef = definePlayerSkill<Own>({
-            ...build(heavy, needs, true),
+            ...build(heavy, needs, { style, isHeavy: true }),
             description: (shown) =>
-                `${heavy.words} for ${toPercent(HEAVY.damage)} of ${shown.damage} damage.\n${description(shown)}`,
+                `${heavy.words} for ${toPercent(HEAVY.damage)} of ${shown.damage} damage.\n${description(shown, style)}`,
         });
         return [
             [own, lightDef],

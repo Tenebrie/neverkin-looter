@@ -10,7 +10,7 @@ import { defineWeaponSkill } from './defineWeaponSkill.ts';
 import type { AttackHit } from './defineWeaponSkill.ts';
 import { content } from './gameContent.ts';
 
-const heard: Pick<AttackHit, 'targets' | 'isFirst' | 'isHeavy'>[] = [];
+const heard: Omit<AttackHit, 'reach' | 'at'>[] = [];
 /** With numbers of its own, so that balance changes don't matter here. */
 const trial = defineWeaponSkill('trial', 'sword', {
     name: 'Trial',
@@ -22,7 +22,9 @@ const trial = defineWeaponSkill('trial', 'sword', {
     pace: { windup: 0.2, recovery: 0.2 },
     combo: { lights: 2, buff: 'drawing' },
     values: { damage: 1 },
-    onHit: (_, { targets, isFirst, isHeavy }) => heard.push({ targets, isFirst, isHeavy }),
+    styles: { shot: { name: 'Shot Trial' } },
+    onHit: (_, { targets, isFirst, isHeavy, isShot, facing }) =>
+        heard.push({ targets, isFirst, isHeavy, isShot, facing }),
 });
 /** One item for each kind of weapon, all of them as strong and as fast. */
 const items = Object.fromEntries(
@@ -114,7 +116,30 @@ it.each(Object.keys(weaponAttacks))('never moves whoever attacks with a %s', asy
 it('takes longer for a heavy attack, by the same for every weapon', () => {
     const skills: Readonly<Record<string, SkillDef>> = trial;
     for (const [name, { windup, recovery }] of Object.entries(skills)) {
-        const time = name.endsWith('Heavy') ? HEAVY.time : 1;
-        expect(windup + recovery, name).toBeCloseTo(0.4 * time);
+        const isHeavy = name.endsWith('Heavy');
+        expect(windup, name).toBeCloseTo(0.2 * (isHeavy ? HEAVY.windup : 1));
+        expect(recovery, name).toBeCloseTo(0.2 * (isHeavy ? HEAVY.recovery : 1));
     }
 });
+
+it.each([
+    ['sword', false, 'Trial'],
+    ['spear', false, 'Trial'],
+    ['handgun', true, 'Shot Trial'],
+    ['tarotDeck', true, 'Shot Trial'],
+])(
+    'says of a %s whether it shoots, and is called what it says for that',
+    async (kind, isShot, name) => {
+        const { player, attack, addDummy } = setup(kind);
+        addDummy(1.8);
+        const skills: Readonly<Record<string, SkillDef>> = fixed.skills;
+        for (let press = 0; press < 3; press++) {
+            const [used = ''] = (await attack()).skills;
+            expect(skills[used]?.name).toBe(name);
+            // What was shot flies on without her.
+            expect(skills[used]?.outlivesUser ?? false).toBe(isShot);
+        }
+        expect(heard).toHaveLength(3);
+        for (const hit of heard) expect(hit).toMatchObject({ isShot, facing: player.facing });
+    },
+);

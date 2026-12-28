@@ -1,3 +1,4 @@
+import { hitFeel } from '../../../hitFeel.ts';
 import { rgb } from '../instances.ts';
 import type { Effect, FlyingEffect } from '../effects.ts';
 import { getBodyLeft, getEmission, getLightLeft } from '../flightEnds.ts';
@@ -14,16 +15,15 @@ import { TRACE } from '../sweptFloor.ts';
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
 
-/** `thick` is that of the streak, and `shake` how much the camera feels it. */
+/** `thick` is that of the streak. One that weighs as much as something charged also shakes the camera. */
 interface ThrustStyle {
     sparks: number;
     thick: number;
-    shake: number;
     /** How heavy it is, see `strikeWeights.ts`. */
     weight: number;
 }
-export const jab: ThrustStyle = { sparks: 7, thick: 0.07, shake: 0, weight: WEIGHTS.flying };
-export const lunge: ThrustStyle = { sparks: 18, thick: 0.13, shake: 0.2, weight: WEIGHTS.charged };
+export const jab: ThrustStyle = { sparks: 7, thick: 0.07, weight: WEIGHTS.flying };
+export const lunge: ThrustStyle = { sparks: 18, thick: 0.13, weight: WEIGHTS.charged };
 
 /** How much of its time the streak takes to get all the way out. */
 const OUT = 0.3;
@@ -35,7 +35,7 @@ const BACK = { part: 0.4, most: 0.7 };
  * weapon it is and wherever it points, out to where it hits. It stays with the weapon.
  */
 export const createThrust =
-    (stage: Stage, looks: Looks, { sparks, thick, shake, weight }: ThrustStyle): Effect =>
+    (stage: Stage, looks: Looks, { sparks, thick, weight }: ThrustStyle): Effect =>
     (effect, { seed, share }) => {
         const look = getLook(looks, effect.look);
         const { position, facing, radius, theme, aim } = effect;
@@ -73,8 +73,8 @@ export const createThrust =
         const findEnd = stage.watchWeaponEnd();
         const met = aim && stage.findLevel(aim.at, effect.user);
         const from = met ?? findEnd(effect)?.tip.y ?? HEIGHT;
-        if (shake > 0) {
-            stage.shake(effect, shake);
+        if (weight >= WEIGHTS.charged) {
+            stage.shake(effect, hitFeel.heavy.shake.value);
             stage.flash({ theme, position: reached }, 30, 0.2, 8);
         }
         stage.burst(

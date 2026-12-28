@@ -195,7 +195,7 @@ describe('52 Pickup', () => {
 
     it('leaves a card also if only the last pellets kill', async () => {
         // From here they arrive one after another, and only together deal this much.
-        const { world, posts, use, of } = setUp(['shotgun'], { moon: 1 }, [[3, 0, 20]]);
+        const { world, posts, use, of } = setUp(['shotgun'], { moon: 1 }, [[3.5, 0.45, 20]]);
         await use(PICKUP);
         expect(of('hit').length).toBeGreaterThan(1);
         expect(posts[0]?.health).toBeLessThanOrEqual(0);

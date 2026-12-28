@@ -155,14 +155,14 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
     shotgun: {
         style: 'shot',
         light: {
-            words: 'Shoot a cone of pellets',
+            words: 'Shoot a bunch of pellets',
             wordsAround: 'Shoot pellets in all directions',
-            ...scatter(7, 30),
+            ...scatter(7, { wide: 0.55, degrees: 11 }),
             vfx: { cast: 'pellets', castLands: true, pose: 'quickShot', sound: 'barrel' },
         },
         heavy: {
-            words: 'Shoot both barrels at once, a wide cone of pellets',
-            ...scatterAll(6.5, 46, 2),
+            words: 'Shoot both barrels at once, a wide bunch of pellets',
+            ...scatterAll(6.5, { wide: 0.95, degrees: 17 }, 2),
             vfx: { cast: 'pellets', castLands: true, pose: 'powerShot', sound: 'barrels' },
         },
     },

@@ -33,8 +33,8 @@ export const FEEL_PARTS = {
         ...{ least: 0.08, most: 1, before: 0.22, light: 0.22, heavy: 0.4 },
     },
     shake: {
-        help: 'How much the camera shakes',
-        ...{ least: 0, most: 0.4, before: 0.035, light: 0.05, heavy: 0.13 },
+        help: 'How much the camera shakes, as an attack is made and as it hits',
+        ...{ least: 0, most: 0.4, before: 0.035, light: 0.05, heavy: 0.05 },
     },
     flash: {
         help: 'How bright a body lights up',

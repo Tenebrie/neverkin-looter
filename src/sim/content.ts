@@ -381,7 +381,8 @@ export interface DashDef<Values extends SkillValues = SkillValues> {
     steering: { by: 'moving' | 'aim'; speed: number } | 'none';
     /**
      * Only a step on the way: it takes so many seconds, and then its user walks on as the skill lets them. They stay
-     * where they are if their aim is closer than `leastAim` as it takes effect. It has no steering.
+     * where they are if their aim is closer than `leastAim` as it takes effect. It has no steering. With more Area of Effect
+     * it goes as many times as far as its skill gets longer.
      */
     step?: { seconds: number; leastAim: number };
 }

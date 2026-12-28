@@ -7,6 +7,7 @@ import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
 import {
+    getCarries,
     getCarriesNow,
     getRecoveryProgress,
     getWindupProgress,
@@ -242,11 +243,15 @@ function getSeconds(content: Content, actor: Actor, skill: SkillName) {
 /** The colour of the ghosts that the skill in use leaves behind, if it does. */
 function getGhost(content: Content, actor: Actor): number | undefined {
     if (!actor.action) return undefined;
+    const { skill } = actor.action;
     // Those who go nowhere this time leave none.
-    if (getSkillDef(content, actor.action.skill).carries && !getCarriesNow(content, actor))
-        return undefined;
-    const { ghosts, theme } = getSkillVfx(content, actor.action.skill, actor.kind, '', actor);
-    return ghosts ? theme.main : undefined;
+    if (getCarries(content, actor, skill) && !getCarriesNow(content, actor)) return undefined;
+    // Of two weapons at once, the one that takes them along has them.
+    for (const { skill: one, turn } of listHandMoves(content, actor, skill, getTurn(actor))) {
+        const { ghosts, theme } = getSkillVfx(content, one, actor.kind, '', actor, turn);
+        if (ghosts) return theme.main;
+    }
+    return undefined;
 }
 
 /** The colour of the first buff that gives one. */

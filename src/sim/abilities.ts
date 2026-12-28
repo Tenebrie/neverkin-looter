@@ -1,5 +1,6 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
+import type { ShotWay } from './area.ts';
 import { getWide, spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
 import { getAttackStrength } from './attackStrength.ts';
@@ -107,8 +108,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly weapon: Readonly<WeaponDef> | undefined;
     /** Which side of its user it is on: 1 for the right hand and -1 for the left, if both attack at once, and else 0. */
     readonly side: -1 | 0 | 1;
-    /** Which way each of its shots flies, from left to right: only one, unless it has a `fanBy`. */
-    readonly shots: readonly number[];
+    /** The way of each of its shots, from left to right: only one, unless it has a `fanBy`. */
+    readonly shots: readonly ShotWay[];
     /**
      * Where something ends that flies straight to a place from where the skill was used: there, or just before
      * the first wall on its way. The very same object if nothing is in the way. Whatever goes on for a while
@@ -409,7 +410,7 @@ export function createAbilities(
     const createContext = (
         ability: Ability,
         skillArea: Area,
-        shots: readonly number[],
+        shots: readonly ShotWay[],
         aim: Vec2,
         buffs: Actor['buffs'],
         /** What the weapon rolled. */
@@ -958,7 +959,10 @@ export function createAbilities(
         const now = getAreaNow(content, before, skill, turn);
         const reach = now.range / area.range;
         const wide = getWide(now);
-        const fan = getFanNow(content, before, skill, turn);
+        const usual = getFanNow(content, before, skill, turn);
+        const fan = usual?.bunch
+            ? { ...usual, bunch: { ...usual.bunch, luck: hashToFloat(shared.luck, -4) } }
+            : usual;
         // The weapon rolls once for each attack.
         const roll = hashToFloat(shared.luck, -2);
         const types = getSkillMix(content, user, skill, turn, roll);
@@ -1001,7 +1005,7 @@ export function createAbilities(
         if (used && !isDodge(content, user, skill) && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const placed = { ...now, position: { ...position }, facing };
-        const shots = fan ? spreadFan(facing, fan) : [facing];
+        const shots = fan ? spreadFan(facing, fan) : [{ heading: facing, aside: 0 }];
         const ctx = createContext(
             ...([ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt] as const),
             withStrength,

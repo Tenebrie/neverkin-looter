@@ -157,7 +157,7 @@ export function createOneOffEffects(
         start = 0,
     ): Wave & { crashes: Crash[] } => {
         const { position, arc = 0, radius, theme, look, madeOf } = effect;
-        const ways = spreadFan(facing, { shots: abreast, arc }).map((heading) => {
+        const ways = spreadFan(facing, { shots: abreast, arc }).map(({ heading }) => {
             const end = {
                 x: position.x + Math.cos(heading) * radius,
                 y: position.y + Math.sin(heading) * radius,

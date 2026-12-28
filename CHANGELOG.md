@@ -15,6 +15,8 @@ What is a surprise isn't in here.
   - Try: Kick a pack of rats with a fire weapon, then with a cold one
 - **Rapiers:** Heavy attacks now dash 4 m through everyone in a line (previously a lunge on the spot). Aim close by to stay where you are.
   - Try: Dash through a pack of rats, turn around, and do it again
+- **Rapiers:** With a second weapon, heavy attacks now dash whichever hand holds the rapier, and the other weapon strikes on the way. Area of Effect makes the dash longer.
+  - Try: Guardian’s Fury with a rapier and a maul
 - **Spears:** Heavy attacks are now a wide sweep that pushes enemies back by 2 m (previously a slam)
   - Try: Let a pack of rats surround you, then sweep them away
 - **Swords:** Heavy attacks are now a slash in almost a half circle (previously a slam). Two swords slash in opposite directions and cross in front of you.
@@ -58,6 +60,9 @@ What is a surprise isn't in here.
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 - **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
   - Try: The same slam at level 1 with nothing else on, and with everything that you have
+- **Shots:** Heavy shots are now larger, with a wider trail
+  - Try: Aerial Volley with a fire pistol
+- **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
 - **Shots:** No longer break the floor below when they burst in the air
 
 #### Balance
@@ -193,6 +198,7 @@ What is a surprise isn't in here.
 
 #### Sound
 
+- **Hits:** Hits are now deep, and critical hits are bright (previously the other way round)
 - **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows

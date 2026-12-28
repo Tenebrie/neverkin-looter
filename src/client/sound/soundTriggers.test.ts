@@ -374,6 +374,8 @@ describe('an element', () => {
         };
         expect(hearEvents(burst)).toEqual(['blast friend']);
         shownElement.show('cold');
+        expect(hearEvents(burst)).toEqual(['coldHit friend']);
+        shownElement.show('life');
         expect(hearEvents(burst)).toEqual(['poof friend']);
     });
 

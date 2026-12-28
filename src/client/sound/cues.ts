@@ -50,7 +50,8 @@ const SWING: CueDef<never> = {
 /** All that hits have in common, apart from their sounds. */
 const HIT = {
     ...{ loudness: -4, pitch: 4, variation: 2, voices: 5, isSudden: true },
-    layers: [{ cue: 'thump', loudness: -8 }],
+    // Deep, as it is heard all the time. What is bright is kept for critical hits.
+    layers: [{ cue: 'thump', loudness: -3 }],
 } as const;
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-bodyKick'],
@@ -83,7 +84,7 @@ const ELEMENT_HIT = {
 const STRIKE_CUES = {
     swing: SWING,
     hit: {
-        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
+        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...HIT,
     },
     /** Something heavy lands on someone. */
@@ -96,7 +97,7 @@ const STRIKE_CUES = {
         ],
     },
     bladeHit: {
-        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
+        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...HIT,
     },
     pointSwing: {
@@ -146,9 +147,9 @@ const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>
 
 const OTHER_CUES = defineCues({
     critical: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
-        layers: [{ cue: 'thump', loudness: -2 }],
+        layers: [{ cue: 'thump', loudness: -6 }],
         ducks: { by: -3, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
@@ -173,8 +174,14 @@ const OTHER_CUES = defineCues({
         candidates: ['fireHit-flameBurst7', 'magicHit-flame1', 'magicHit-flame4'],
     },
     coldCast: { ...CAST, candidates: ['coldCast-ice11', 'coldCast-ice13'] },
-    natureCast: { ...CAST, candidates: ['natureCast-acid4'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
+    natureCast: {
+        ...CAST,
+        candidates: ['natureCast-acid3', 'natureCast-acid4', 'natureCast-acid11'],
+    },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-acid2'] },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
+    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-deepPoof'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
     lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
     /** Something grows to protect someone. */

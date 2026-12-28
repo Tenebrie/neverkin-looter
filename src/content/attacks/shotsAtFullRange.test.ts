@@ -13,7 +13,7 @@ const toSkill = (shape: AttackShape): SkillDef => ({
 const skills = {
     shot: toSkill(shot(RANGE)),
     pierce: toSkill(pierce(RANGE)),
-    scatter: toSkill(scatter(RANGE, 20)),
+    scatter: toSkill(scatter(RANGE, { wide: 0, degrees: 0 })),
 };
 const WIDTHS = { shot: 0.3, pierce: 0.3, scatter: 0.15 };
 const RADIUS = 0.1;

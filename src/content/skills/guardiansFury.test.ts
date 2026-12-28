@@ -20,7 +20,7 @@ const make = (kind: WeaponKind): ItemDef => {
     const found = Object.values(game.items ?? {}).find(({ weapon }) => weapon?.kind === kind)!;
     return { ...found, weapon: { ...found.weapon!, damage: { min: 10, max: 10 }, speed: 1 } };
 };
-const KINDS = ['sword', 'spear', 'maul', 'handgun', 'staff'] as const;
+const KINDS = ['sword', 'spear', 'maul', 'handgun', 'rapier'] as const;
 const values = { damage: 1, growth: 50 };
 const { warden } = game.classes;
 // Numbers of its own, so that balance changes don't matter here.
@@ -63,7 +63,7 @@ async function hold(held: readonly WeaponKind[], at: { x: number; y: number }, s
         events.push(...(await simulation.step(new Map([[briar.id, { ...input, skill: 0 }]]))));
     const list = <Type extends SimEvent['type']>(type: Type) =>
         events.filter((event): event is EventOf<Type> => event.type === type);
-    return { target, list, sap: briar.buffs.sap?.stacks ?? 0 };
+    return { briar, target, list, sap: briar.buffs.sap?.stacks ?? 0 };
 }
 
 it('goes on with ever larger heavy attacks, until the sap runs out', async () => {
@@ -103,4 +103,25 @@ it('pushes less, whether that comes from the weapon or from any hit', async () =
     // Its sweep pushes 2 m, and that goes before the hit.
     const spear = await hold(['spear'], { x: 2, y: 0 }, 0.5);
     expect(spear.target.position.x).toBeCloseTo(3, 1);
+});
+
+// The user loves it: nobody may "fix" that the other weapon strikes while the rapier takes her along.
+it.each([
+    ['rapier', 'sword'],
+    ['sword', 'rapier'],
+    ['rapier', 'maul'],
+    ['handgun', 'rapier'],
+    ['rapier', 'rapier'],
+] as const)('dashes with a %s and a %s, and strikes with both', async (main, off) => {
+    const { briar, list } = await hold([main, off], { x: 2, y: 0 }, 0.45);
+    expect(briar.position.x).toBeGreaterThan(3.5);
+    expect(list('skill').map(({ skill }) => skill.toLowerCase())).toEqual([
+        `guardiansfury${main}`,
+        `guardiansfury${off}`,
+    ]);
+});
+
+it('stays where it is without a rapier', async () => {
+    const { briar } = await hold(['sword', 'maul'], { x: 2, y: 0 }, 0.45);
+    expect(briar.position.x).toBeCloseTo(0);
 });

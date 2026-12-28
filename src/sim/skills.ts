@@ -52,16 +52,26 @@ export const goesSideways = ({ carries }: Pick<SkillDef, 'carries'>): boolean =>
     (carries?.by === 'dash' && carries.steering !== 'none' && carries.steering.by === 'moving');
 
 /** Whether a skill that may take its user a step ahead does so, by where they aim, see `DashDef.step`. */
-const takesStep = ({ carries }: SkillDef, { aim }: Action, { position }: Actor): boolean =>
+const takesStep = (carries: SkillDef['carries'], { aim }: Action, { position }: Actor): boolean =>
     carries?.by === 'dash' &&
     carries.step !== undefined &&
     Math.hypot(aim.x - position.x, aim.y - position.y) >= carries.step.leastAim;
+
+/**
+ * What takes the user of a skill along. Of two weapons that strike at once, it is enough that one does, in either hand, and the
+ * other strikes on the way.
+ */
+export const getCarries = (content: Content, actor: Actor, skill: SkillName): SkillDef['carries'] =>
+    listHandMoves(content, actor, skill, 0)
+        .map((move) => getSkillDef(content, move.skill).carries)
+        .find((carries) => carries !== undefined);
 
 /** What carries its user along right now, if anything does. A step has a `heading` only if it is taken. */
 export function getCarriesNow(content: Content, actor: Actor): SkillDef['carries'] {
     const { action } = actor;
     if (!action?.executed) return undefined;
-    const { carries, windup } = getSkillDef(content, action.skill);
+    const { windup } = getSkillDef(content, action.skill);
+    const carries = getCarries(content, actor, action.skill);
     if (carries?.by !== 'dash' || !carries.step) return carries;
     // By where this tick began, as the last one is seldom a whole one.
     const began = action.elapsed - getSkillSpeed(content, actor, action.skill);
@@ -478,7 +488,8 @@ export function updateAction(
     }
     if (!action.executed && action.elapsed >= windup - TINY) {
         action.executed = true;
-        if (takesStep(def, action, actor)) action.heading = toHeading(actor.facing);
+        if (takesStep(getCarries(content, actor, action.skill), action, actor))
+            action.heading = toHeading(actor.facing);
         actor.luck = (actor.luck + 1) | 0;
         if (actor.inventory && usesWeapons(content, action.skill))
             // With both at once, each has had a turn, so that the next one is whose it would have been.

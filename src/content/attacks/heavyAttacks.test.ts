@@ -69,11 +69,16 @@ describe('a dash', () => {
         ['fighter', DASH.leastAim + 0.1],
         ['fighter', 30],
         ['quick', 30],
-        ['large', 30],
     ])('of a %s who aims %f m away always goes as far', async (by, aim) => {
         const { user } = await use('dash', { by, aim });
         expect(user.position.x).toBeCloseTo(DASH.metres, 1);
         expect(user.position.y).toBeCloseTo(0);
+    });
+
+    it('goes further with more area, as many times as its lane gets longer', async () => {
+        const { user, area } = await use('dash', { by: 'large' });
+        expect(area.range).toBeGreaterThan(LANE);
+        expect(user.position.x / DASH.metres).toBeCloseTo(area.range / LANE, 1);
     });
 
     it('hits the same lane without a step for whoever aims close by', async () => {

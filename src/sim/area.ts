@@ -1,3 +1,4 @@
+import { hashToFloat } from './rng.ts';
 import type { Vec2 } from './world.ts';
 
 /** A slice of a circle, or all of it. */
@@ -88,14 +89,45 @@ export interface Fan {
     shots: number;
     /** From the first to the last, in radians. */
     arc: number;
+    /**
+     * Set if they fly as a messy bunch, rather than evenly from one point: over how many metres they are side by side as they
+     * set off. `luck` says how messy, and is rolled as it is fired.
+     */
+    bunch?: { wide: number; luck?: number };
 }
 
-/** Which way each of a fan flies, from left to right, for someone who faces this way. */
-export const spreadFan = (facing: number, { shots, arc }: Fan): number[] =>
-    Array.from(
-        { length: shots },
-        (_, index) => facing + (shots > 1 ? arc * (index / (shots - 1) - 0.5) : 0),
-    );
+/** Where one of a fan flies: which way, and how far to the right of its user it does, in metres. */
+export interface ShotWay {
+    heading: number;
+    aside: number;
+}
+
+/** How much of where one of a bunch goes comes from its place in it. The rest is chance. */
+const ORDER = 0.5;
+
+/** The way of each of a fan, from left to right, for someone who faces this way. */
+export const spreadFan = (facing: number, { shots, arc, bunch }: Fan): ShotWay[] =>
+    Array.from({ length: shots }, (_, index) => {
+        if (!bunch)
+            return {
+                heading: facing + (shots > 1 ? arc * (index / (shots - 1) - 0.5) : 0),
+                aside: 0,
+            };
+        const { wide, luck = 0 } = bunch;
+        // Each has a stretch of its own, so that there is never a hole in the middle.
+        const place = (index + hashToFloat(luck, index, 1)) / shots - 0.5;
+        const strays = hashToFloat(luck, index, 2) - 0.5;
+        return {
+            heading: facing + arc * (place * ORDER + strays * (1 - ORDER)),
+            aside: wide * place,
+        };
+    });
+
+/** Where something on its way is once it has flown so far. */
+export const placeOnWay = (from: Vec2, { heading, aside }: ShotWay, flown: number): Vec2 => ({
+    x: from.x + Math.cos(heading) * flown - Math.sin(heading) * aside,
+    y: from.y + Math.sin(heading) * flown + Math.cos(heading) * aside,
+});
 
 /** Whether a round body at a position touches the area. */
 export function touches(area: Area, position: Vec2, radius: number): boolean {

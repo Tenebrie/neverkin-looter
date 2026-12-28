@@ -1,4 +1,5 @@
-import type { Actor, SkillContext, Vec2 } from '../sim/api.ts';
+import type { Actor, ShotWay, SkillContext, Vec2 } from '../sim/api.ts';
+import { placeOnWay } from '../sim/api.ts';
 import { toVector } from './direction.ts';
 
 /** Between two looks at what it touches, in seconds. */
@@ -60,16 +61,12 @@ export async function flyFan(
 ): Promise<void> {
     const start = { ...ctx.user.position };
     const step = (ctx.range / seconds) * STEP;
-    const placeOn = (heading: number, flown: number): Vec2 => {
-        const way = toVector(heading, flown);
-        return { x: start.x + way.x, y: start.y + way.y };
-    };
+    const placeOn = (way: ShotWay, flown: number) => placeOnWay(start, way, flown);
     /** How far beside the way of one something is. */
-    const getAside = (heading: number, { x, y }: Vec2) =>
-        Math.abs((x - start.x) * Math.sin(heading) - (y - start.y) * Math.cos(heading));
+    const getAside = ({ heading, aside }: ShotWay, { x, y }: Vec2) =>
+        Math.abs((y - start.y) * Math.cos(heading) - (x - start.x) * Math.sin(heading) - aside);
     const countTowards = (at: Vec2) =>
-        ctx.shots.filter((heading) => getAside(heading, at) < width + ctx.radiusOf(ctx.user))
-            .length;
+        ctx.shots.filter((way) => getAside(way, at) < width + ctx.radiusOf(ctx.user)).length;
     let flying = [...ctx.shots];
     // Nowhere before at first, so that they meet nobody behind their user.
     for (
@@ -83,23 +80,23 @@ export async function flyFan(
             damage: asOne ? (at: Vec2) => damage * Math.max(1, countTowards(at)) : damage,
             pierces: false,
         };
-        const touching = flying.flatMap((heading) => {
-            const from = placeOn(heading, before);
-            return ctx.opponents(placeOn(heading, flown), width, { from, hits }).map((target) => {
-                return { heading, target, aside: getAside(heading, target.position) };
+        const touching = flying.flatMap((way) => {
+            const from = placeOn(way, before);
+            return ctx.opponents(placeOn(way, flown), width, { from, hits }).map((target) => {
+                return { way, target, aside: getAside(way, target.position) };
             });
         });
         const met = new Map<Actor, number>();
-        for (const { heading, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
+        for (const { way, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
             // Whoever has just died stops nothing more.
-            if (!flying.includes(heading) || target.health <= 0) continue;
-            flying = flying.filter((other) => other !== heading);
+            if (!flying.includes(way) || target.health <= 0) continue;
+            flying = flying.filter((other) => other !== way);
             if (asOne) met.set(target, (met.get(target) ?? 0) + 1);
             else onMeet(target, flown, 1);
         }
         for (const [target, shots] of met) onMeet(target, flown, shots);
-        flying = flying.filter((heading) => {
-            const at = placeOn(heading, flown);
+        flying = flying.filter((way) => {
+            const at = placeOn(way, flown);
             return ctx.getEnd(at) === at;
         });
         if (flying.length === 0 || ctx.hasReachedAlly()) return;

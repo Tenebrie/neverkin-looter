@@ -255,8 +255,8 @@ const getPelletShare = (
     barrels: number,
 ): number => (1 - pellets.less) / barrels;
 
-/** How far apart pellets fly at most, in degrees, so that few of them don't miss whoever stands right ahead. */
-const WIDEST_GAP = 8;
+/** How far apart pellets are at most as they set off, in metres, so that few of them don't miss whoever stands right ahead. */
+const WIDEST_GAP = 0.12;
 
 /**
  * All the pellets that `fan` says, each at the first one in its way and with its own share of the damage. `barrels` share
@@ -291,21 +291,31 @@ const scatterAs = (
     },
 });
 
-/** A cone of the pellets that the weapon says it fires, as many from each barrel. */
-export const scatterAll = (range: number, degrees: number, barrels: number): AttackShape =>
+/** How wide a bunch of pellets is as it sets off, in metres, and by how many degrees it spreads. */
+interface Bunch {
+    wide: number;
+    degrees: number;
+}
+
+/**
+ * The pellets that the weapon says it fires, as many from each barrel: a messy bunch, at most so many metres wide at first, that
+ * flies almost straight and spreads by so many degrees.
+ */
+export const scatterAll = (range: number, { wide, degrees }: Bunch, barrels: number): AttackShape =>
     scatterAs(
         range,
         degrees,
         (count) => {
             const shots = count * barrels;
-            return { shots, arc: toRadians(Math.min(degrees, (shots - 1) * WIDEST_GAP)) };
+            const spread = Math.min(wide, (shots - 1) * WIDEST_GAP);
+            return { shots, arc: toRadians(shots > 1 ? degrees : 0), bunch: { wide: spread } };
         },
         barrels,
     );
 
 /** The pellets of one barrel. */
-export const scatter = (range: number, degrees: number): TurningShape => ({
-    ...scatterAll(range, degrees, 1),
+export const scatter = (range: number, bunch: Bunch): TurningShape => ({
+    ...scatterAll(range, bunch, 1),
     allAround: scatterAs(range, FULL_CIRCLE, (count) => spreadAround(count * CONES_AROUND), 1),
 });
 

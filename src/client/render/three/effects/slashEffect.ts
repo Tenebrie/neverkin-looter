@@ -1,3 +1,4 @@
+import { hitFeel } from '../../../hitFeel.ts';
 import type { Four } from '../instances.ts';
 import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
@@ -19,7 +20,7 @@ import { EFFECT_SECONDS } from '../../renderer.ts';
 const [SPARKS, USUAL_EDGE, MOST_SPARKS] = [34, 5.6, 110];
 
 /** What a heavy one has more of: how strong it is in the air, sparks as a multiple, and how much the camera feels it. */
-const HEAVY = { strength: 1.25, sparks: 1.7, shake: 0.35, flash: 70 };
+const HEAVY = { strength: 1.25, sparks: 1.7, flash: 70 };
 /** Two that begin within so many seconds of each other are of the same attack. */
 const TOGETHER = 0.02;
 /**
@@ -104,7 +105,7 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const findWeapon = followWeapon(stage, effect, turn);
         const weapon = findWeapon(0);
         const { clock } = stage;
-        const more = isHeavy ? HEAVY : { strength: 1, sparks: 1, shake: 0, flash: 30 };
+        const more = isHeavy ? HEAVY : { strength: 1, sparks: 1, flash: 30 };
         const strength = (0.55 + 0.45 * share) * more.strength;
         const swept = { x, y, facing, radius, arc, way: turn, weapon, theme, seed, strength };
         look.swept.air(swept);
@@ -146,7 +147,8 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
             });
         }
         stage.flash(effect, more.flash, 0.2, 9);
-        if (more.shake > 0) stage.shake(effect, more.shake);
+        // Also if it hits nobody.
+        if (isHeavy) stage.shake(effect, hitFeel.heavy.shake.value);
         const isCrossed =
             isHeavy && last?.user === user && last?.turn === -turn && clock - last.born < TOGETHER;
         const drawCrossing = isCrossed ? layCrossing(stage, look, effect) : undefined;

@@ -146,6 +146,24 @@
         "page": "https://splice.com/sounds/sample/1fdf5f23e155102bc3093d45ba222ecb0ee98e722be3e6944de114f098b1f1d5/esm-pg-cinematic-fx-magic-chest-open-unlock-treasure-success-chime-glisten-02-wav",
         "id": "3f310a3b-dc11-4fd6-a0a0-fb32a0df7dff"
     },
+    "coldHit-ice1": {
+        "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/416e37a922c7d7641e0541a2723826d605b1134c9d88122aa8799b7ac7cf9256/esm-mmo-game-magic-designed-ice-impact-01-wav",
+        "id": "8858d7f5-6262-4c89-a8c4-eb28f915e06a"
+    },
+    "coldHit-ice2": {
+        "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0547e7def8f13851eaf88de63fac95c44196acbc3211ae7964ba54dba57a3a5f/esm-mmo-game-magic-designed-ice-impact-02-wav",
+        "id": "8590eed5-b165-4603-94c3-46eb06ab43b4"
+    },
+    "coldHit-ice3": {
+        "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/cbb11d6198105f0acb49842f08511f4f97fefa7fbb0ac289e5c94a5776133d01/esm-mmo-game-magic-designed-ice-impact-03-wav",
+        "id": "ed2b2813-937b-426e-b6c4-db445090e87c"
+    },
     "critical-boneSnap2": {
         "file": "ESM_TDG_FX_hit_one_shot_crunch_break_crack_bone_snap_crackle_creak_02.wav",
         "maker": "Epic Stock Media",
@@ -525,11 +543,29 @@
         "page": "https://splice.com/sounds/sample/a30e5ae2964dbdef5ae6c504629826b08bddbb4f380a6b528b8fc1371a2fb758/esm-fg2-fx-footsteps-one-shot-metal-human-boots-dense-heel-toe-05-wav",
         "id": "e7111f9f-952f-45b5-a4f1-99517f266d5f"
     },
+    "natureCast-acid11": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_11.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/9fd64e75de4417bbcdef2617344663a06a67e342054f0c898eb84e8b6e2f1fda/esm-mmo-game-magic-designed-acid-cast-11-wav",
+        "id": "25f7bbcb-0b8a-46d7-8891-b9af2149aab4"
+    },
+    "natureCast-acid3": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/64873268587cc500f7c9e14e58c3a2f80dcbd3814f07f87a614e51674462e9b2/esm-mmo-game-magic-designed-acid-cast-03-wav",
+        "id": "b9603925-9744-4821-b1ad-191fffcded89"
+    },
     "natureCast-acid4": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/0e6c2f9a442312bbc1d01c09adcb112ff15fca705ae1611538c8bbf6e2ba651b/esm-mmo-game-magic-designed-acid-cast-04-wav",
         "id": "c73e451f-e6a6-49d6-a56c-44a5b59daa2f"
+    },
+    "natureHit-acid2": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f498833425d82e6e882f4282311c31c4bdf0f9c466c1296036ffb10c402e8007/esm-mmo-game-magic-designed-acid-impact-02-wav",
+        "id": "8a5083af-ebc3-4ec3-a76e-637b072a91a8"
     },
     "pickUp-clothGrab4": {
         "file": "ESM_SPG_fx_action_grab_pick_up_cloth_movement_grasp_04.wav",

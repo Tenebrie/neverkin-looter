@@ -31,6 +31,8 @@ const ALL_AROUND = Math.PI;
 export const isAllAround = ({ arc }: EffectView): boolean => arc > ALL_AROUND;
 /** The furthest that a weapon may end from the way of what it shoots, in metres. Else its user is doing something else with it. */
 const FURTHEST_ASIDE = 1.8;
+/** How much thicker and longer a heavy shot is than a light one, with all that it leaves behind. */
+const HEAVY_SIZE = 1.9;
 /** Metres in which what left a weapon gets onto its way. */
 const SETTLES = 2.6;
 
@@ -63,6 +65,8 @@ interface ShotLook {
     size: number;
     /** How much higher it ends than it would by itself, in metres, so that those of a cloud aren't all in one plane. */
     rises: number;
+    /** How far ahead of where it is it is seen, in metres, or behind, so that those of a bunch aren't all in one line. */
+    leads?: number;
 }
 
 /**
@@ -74,7 +78,7 @@ export function flyShot(
     looks: Looks,
     effect: EffectView,
     { seed, share, getLevel }: FlightStart,
-    { look, muzzle, size, rises }: ShotLook,
+    { look, muzzle, size, rises, leads = 0 }: ShotLook,
 ): DrawFlight {
     const { facing, radius, theme, edge = Infinity, isHeavy = false } = effect;
     const start = { theme, seed, share, size };
@@ -84,6 +88,8 @@ export function flyShot(
     /** How much of the way from the muzzle to its own is still left after so many metres. */
     const getAside = (flown: number) => (1 - Math.min(1, flown / SETTLES)) ** 2;
     const fadeIn = FADE_IN * size;
+    // A large one lights the ground no more than others, or nothing else would be seen of it.
+    const lit = Math.min(1, size) * (size > 1 ? 0.75 : 1);
     const drawTrail = look.trail({
         ...start,
         // One that bursts at the end is all there until then.
@@ -92,7 +98,7 @@ export function flyShot(
     });
     const ground = touchGround(stage, looks, effect);
     return ({ part: progress, ended }, { position: from }, seconds) => {
-        const out = Math.max(ahead, radius * progress);
+        const out = Math.max(ahead, radius * progress + leads * Math.min(1, progress * 5));
         // It flares up as it charges, and settles above what it was.
         const flare = progress >= edge ? Math.max(0, 1 - (progress - edge) / 0.15) : undefined;
         const flown = out - ahead;
@@ -117,10 +123,10 @@ export function flyShot(
             (isStrong ? WEIGHTS.charged : WEIGHTS.flying) *
             getPower(flying) *
             Math.min(1, flown / fadeIn) *
-            size *
+            lit *
             getLightLeft(ended) *
             share;
-        if (isStrong) ground.shineAround(flying.at, 2.9 * size, light);
+        if (isStrong) ground.shineAround(flying.at, 2.9 * lit, light);
         else ground.shine(flying.at[0], flying.at[2], 2 * Math.sqrt(size), light);
         const burst = getBurst(ended);
         if (burst > 0 && ended) {
@@ -166,7 +172,8 @@ export const createShot =
                 stretch: 0.05,
             },
         );
-        const draw = flyShot(stage, looks, effect, start, { look, muzzle, size: 1, rises: 0 });
+        const size = effect.isHeavy ? HEAVY_SIZE : 1;
+        const draw = flyShot(stage, looks, effect, start, { look, muzzle, size, rises: 0 });
         return (flight, now, seconds) => {
             const { part: progress, ended } = flight;
             if (progress < 0.18 && !ended) {

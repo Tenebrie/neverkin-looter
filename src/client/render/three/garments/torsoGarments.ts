@@ -42,6 +42,25 @@ export function createCapedBodice({ main, trim }: Dyes): Garment {
         ],
         { sides: 6, start: 0, end: 0.012 },
     );
+    // Crossed over the blouse, down to the waist.
+    const laces = [
+        [0.148, 0.36],
+        [0.146, 0.415],
+        [0.13, 0.47],
+    ].flatMap(([x = 0, y = 0]) =>
+        [-1, 1].map((side) =>
+            paintShape(
+                createLoft(
+                    [-1, 1].map((end) => ({
+                        at: [x, y + end * 0.024, end * side * 0.05] as const,
+                        size: [0.006, 0.006] as const,
+                    })),
+                    { up: [1, 0, 0], sides: 3 },
+                ),
+                paintPlain(trim),
+            ),
+        ),
+    );
     const sleeve = createUpright(
         [
             [-0.16, 0, 0.054, 0.054, 0.054],
@@ -77,8 +96,8 @@ export function createCapedBodice({ main, trim }: Dyes): Garment {
             upperArm: sleeves,
             lowerArm: (_corner, _normal, middle) => (middle.y < 0.1 ? paint.copy(main) : undefined),
         },
-        add: {
-            chest: [
+        cape: {
+            add: [
                 paintShape(cape, (corner, normal) =>
                     paint
                         .copy(main)
@@ -89,6 +108,9 @@ export function createCapedBodice({ main, trim }: Dyes): Garment {
                 ...createCollar(0.15, main, lining),
                 paintShape(clasp, paintPlain(trim)),
             ],
+            instead: laces,
+        },
+        add: {
             lowerArm: [
                 paintShape(sleeve, (corner, normal) =>
                     paint
@@ -262,7 +284,6 @@ export function createLongCoat({ main, trim }: Dyes): Garment {
                     cloth,
                 ),
                 createBand(0.36, 0.036, [0.168, 0.146, 0.197], trim),
-                ...createCollar(0.11, main, dark),
                 // Clasps down the front, and a pocket with a flap.
                 ...[0.2, 0.29, 0.42].map((y) =>
                     createBlock(
@@ -275,6 +296,7 @@ export function createLongCoat({ main, trim }: Dyes): Garment {
             ],
             ...createSleeves(main, trim),
         },
+        cape: { add: createCollar(0.11, main, dark) },
         cloth: [
             {
                 ...{ from: 0.16, to: Math.PI * 2 - 0.16, columns: 15 },
@@ -410,10 +432,10 @@ export const createJacket = ({ main, trim }: Dyes): Garment => ({
             ),
             createBand(0.36, 0.034, [0.17, 0.152, 0.2], trim),
             createBlock([0.158, 0.32, 0], [0.03, 0.3, 0.014], IRON, [0, 0, -0.06]),
-            ...createCollar(0.09, main, darken(main, 0.6)),
         ],
         ...createSleeves(main, trim),
     },
+    cape: { add: createCollar(0.09, main, darken(main, 0.6)) },
 });
 
 /** Loose and pulled over the head, down over the hips, with pockets. */
@@ -440,6 +462,11 @@ export const createSmock = ({ main, trim }: Dyes): Garment => ({
             ),
             createBlock([0.163, 0.4, 0.08], [0.018, 0.075, 0.08], trim, [0, -0.35, 0]),
             createBlock([0.163, 0.4, -0.08], [0.018, 0.075, 0.08], trim, [0, 0.35, 0]),
+        ],
+        ...createSleeves(main, trim),
+    },
+    cape: {
+        add: [
             // A hood that is down.
             createTube(
                 [
@@ -452,7 +479,6 @@ export const createSmock = ({ main, trim }: Dyes): Garment => ({
                 { start: 0.02, end: -0.04 },
             ),
         ],
-        ...createSleeves(main, trim),
     },
     cloth: [
         {

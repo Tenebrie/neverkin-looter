@@ -22,6 +22,10 @@ What is a surprise isn't in here.
   - Try: `rift 5 --difficulty hard`
 - **Birds:** A third body for every class
   - Try: A bird in a straw hat with a Ballast Gun
+- **Birds:** New heads with rows of feathers, and a crest for each class, which rises in a fight and lies flat in a run
+  - Try: Stand still for a while and watch her look around. Then put on a hat.
+- **Birds:** Necks now bend, and heads stay still while the body moves below them
+- **Birds:** No longer wear capes, hoods or high collars, which leaves room for wings. Wings now lift out of the way of elbows.
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 

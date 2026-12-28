@@ -134,6 +134,12 @@ export function createUniformCoat({ main, trim }: Dyes): Garment {
                         .rotateX(-side * 0.25)
                         .translate(0, 0.56, side * 0.268),
                 ]),
+            ],
+            ...sleeves,
+            lowerArm: [...sleeves.lowerArm, createElbow(main)],
+        },
+        cape: {
+            add: [
                 // It stands up straight, closed to the chin.
                 createTube(
                     [
@@ -146,8 +152,6 @@ export function createUniformCoat({ main, trim }: Dyes): Garment {
                 ),
                 createBand(0.612, 0.014, [0.087, 0.095, 0.099], CREAM),
             ],
-            ...sleeves,
-            lowerArm: [...sleeves.lowerArm, createElbow(main)],
         },
         cloth: [
             {
@@ -282,6 +286,10 @@ export function createStarMantle({ main, trim }: Dyes): Garment {
                     [1, 0, 0],
                     trim,
                 ),
+            ],
+        },
+        cape: {
+            add: [
                 paintShape(createUpright(rings, 16, {}), (corner, normal, middle) => {
                     // Soft folds, darker towards the shoulders' other side.
                     const fold = Math.cos(Math.atan2(middle.z, middle.x) * 8) > 0 ? 1.12 : 0.88;
@@ -306,9 +314,7 @@ export function createStarMantle({ main, trim }: Dyes): Garment {
                 createBand(0.585, 0.022, [0.08, 0.093, 0.106], trim, 12),
                 paintShape(moon, paintPlain(darken(trim, 1.25))).translate(0.142, 0.5, 0),
             ],
-        },
-        shine: {
-            chest: STARS.map(([around, y, size, light]) => star(around, y, size, STARLIGHT[light])),
+            shine: STARS.map(([around, y, size, light]) => star(around, y, size, STARLIGHT[light])),
         },
     };
 }
@@ -362,6 +368,32 @@ export function createDivingSuit({ main, trim }: Dyes): Garment {
                     10,
                     canvas,
                 ),
+                createBlock([0.186, 0.405, 0], [0.02, 0.07, 0.1], rubber, [0, 0, 0.05]),
+                createBlock([0.196, 0.405, 0], [0.014, 0.034, 0.05], BRASS, [0, 0, 0.05]),
+            ],
+            upperArm: [
+                sleeve([
+                    [-0.17, 0, 0.074, 0.074, 0.072],
+                    [-0.05, 0, 0.082, 0.08, 0.078],
+                    [0.02, 0, 0.068, 0.068, 0.066],
+                    [0.09, 0, 0.078, 0.078, 0.074],
+                    [0.16, 0, 0.062, 0.062, 0.06],
+                ]),
+            ],
+            lowerArm: [
+                createElbow(main),
+                sleeve([
+                    [-0.15, 0, 0.062, 0.062, 0.06],
+                    [-0.07, 0, 0.076, 0.076, 0.072],
+                    [0.01, 0, 0.062, 0.062, 0.06],
+                    [0.07, 0, 0.068, 0.068, 0.064],
+                    [0.1, 0, 0.05, 0.05, 0.048],
+                ]),
+                createBand(0.095, 0.036, [0.06, 0.06, 0.057], rubber, 8),
+            ],
+        },
+        cape: {
+            add: [
                 // The collar: a plate over the shoulders, a rim with bolts, and the ring for the helmet.
                 createTube(
                     [
@@ -386,28 +418,6 @@ export function createDivingSuit({ main, trim }: Dyes): Garment {
                     { end: -0.03 },
                 ),
                 ...bolts,
-                createBlock([0.186, 0.405, 0], [0.02, 0.07, 0.1], rubber, [0, 0, 0.05]),
-                createBlock([0.196, 0.405, 0], [0.014, 0.034, 0.05], BRASS, [0, 0, 0.05]),
-            ],
-            upperArm: [
-                sleeve([
-                    [-0.17, 0, 0.074, 0.074, 0.072],
-                    [-0.05, 0, 0.082, 0.08, 0.078],
-                    [0.02, 0, 0.068, 0.068, 0.066],
-                    [0.09, 0, 0.078, 0.078, 0.074],
-                    [0.16, 0, 0.062, 0.062, 0.06],
-                ]),
-            ],
-            lowerArm: [
-                createElbow(main),
-                sleeve([
-                    [-0.15, 0, 0.062, 0.062, 0.06],
-                    [-0.07, 0, 0.076, 0.076, 0.072],
-                    [0.01, 0, 0.062, 0.062, 0.06],
-                    [0.07, 0, 0.068, 0.068, 0.064],
-                    [0.1, 0, 0.05, 0.05, 0.048],
-                ]),
-                createBand(0.095, 0.036, [0.06, 0.06, 0.057], rubber, 8),
             ],
         },
     };
@@ -492,7 +502,6 @@ export function createFlightJacket({ main, trim }: Dyes): Garment {
                 onChest(
                     createBlock([0.028, 0.006, 0], [0.004, 0.026, 0.006], LEATHER, [0.6, 0, 0]),
                 ),
-                paintShape(collar, fleece, 0.07),
             ],
             upperArm: [
                 createTube(
@@ -530,6 +539,7 @@ export function createFlightJacket({ main, trim }: Dyes): Garment {
                 ),
             ],
         },
+        cape: { add: [paintShape(collar, fleece, 0.07)] },
     };
 }
 
@@ -557,7 +567,6 @@ export function createApronCoat({ main, trim }: Dyes): Garment {
                     10,
                     paintPlain(main, 0.4),
                 ),
-                ...createCollar(0.12, main, dark),
                 // The bib, which bends over the chest.
                 paintShape(
                     createLoft(
@@ -594,6 +603,7 @@ export function createApronCoat({ main, trim }: Dyes): Garment {
             ],
             ...createSleeves(main, trim),
         },
+        cape: { add: createCollar(0.12, main, dark) },
         cloth: [
             {
                 ...{ from: 0.62, to: Math.PI * 2 - 0.62, columns: 12 },
@@ -667,7 +677,6 @@ export function createQuiltedCoat({ main, trim }: Dyes): Garment {
                     10,
                     paintPlain(main),
                 ),
-                ...createCollar(0.1, main, seam),
                 createStrip(
                     [
                         [0.125, 0.52, 0.075],
@@ -701,6 +710,7 @@ export function createQuiltedCoat({ main, trim }: Dyes): Garment {
                 createBand(0.068, 0.022, [0.101, 0.101, 0.093], trim, 8),
             ],
         },
+        cape: { add: createCollar(0.1, main, seam) },
         cloth: [
             {
                 ...{ from: 0, to: Math.PI * 2, columns: 15 },

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { createFeather, lookLike } from './birdFeathers.ts';
 import type { Plumage } from './birdPlumage.ts';
-import { paintIn } from './birdPlumage.ts';
-import { createBlade, createLoft, createUpright, mergeShapes, paintShape } from './loftShapes.ts';
+import { createLoft, createUpright, mergeShapes } from './loftShapes.ts';
 import type { Anatomy } from './personShapes.ts';
 import { JOINTS } from './personShapes.ts';
 
@@ -61,15 +61,21 @@ export function createSleeve(plumage: Plumage, isLower: boolean): THREE.BufferGe
             const reach = isLower ? 0.027 - row * 0.002 : 0.037 - row * 0.004;
             // Those behind the arm are longer, as in the edge of a wing.
             const long = 0.1 + 0.05 * Math.max(0, -x);
-            return paintShape(
-                createBlade(
-                    [x * reach, y, z * reach],
-                    [x * (reach + 0.022 + 0.03 * Math.max(0, -x)), y + long, z * (reach + 0.016)],
-                    0.028,
-                    [x, 0, z],
-                ),
-                paintIn(isLower && row === rows.length - 1 ? dark : main),
+            const root = new THREE.Vector3(x * reach, y, z * reach);
+            const tip = new THREE.Vector3(
+                x * (reach + 0.022 + 0.03 * Math.max(0, -x)),
+                y + long,
+                z * (reach + 0.016),
             );
+            return createFeather({
+                spine: [root, root.clone().lerp(tip, 0.35), tip],
+                widths: [0.01, 0.028, 0],
+                out: new THREE.Vector3(x, 0, z),
+                look: lookLike(
+                    isLower && row === rows.length - 1 ? dark : main,
+                    row * 6 + index + (isLower ? 100 : 0),
+                ),
+            });
         }),
     );
 }

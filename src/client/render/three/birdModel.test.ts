@@ -24,11 +24,12 @@ function createBird(name: BirdName, garments: readonly GarmentName[]) {
             garments.map((garment) => ({ name: garment, color: 0x808080, slot: 'torso' })),
             createMaterial,
         );
-    const [tail, wings, cloths, legs]: THREE.Object3D[][] = [[], [], [], []];
+    const [tail, wings, cloths, legs, arms]: THREE.Object3D[][] = [[], [], [], [], []];
     model.body.traverse((one) => {
         if (one.name === 'tail') tail?.push(one);
         if (one.name === 'wing') wings?.push(one);
         if (one.name === 'cloth') cloths?.push(one);
+        if (one.name === 'arm') arms?.push(one);
         if (one.name === 'thigh' || one.name === 'shin') legs?.push(one);
     });
     const head = model.headParts?.all;
@@ -37,6 +38,7 @@ function createBird(name: BirdName, garments: readonly GarmentName[]) {
     return {
         head,
         ...{ body: model.body, tail: tail ?? [], wings: wings ?? [], cloths: cloths ?? [] },
+        arms: arms ?? [],
         ...{ legs: legs ?? [], hips: legs?.[0]?.parent ?? model.body },
         step(pose?: ActorView['pose']) {
             model.sway?.((clock += STEP), STEP, 0, pose, 1, { worn: 1, isChanged: false });
@@ -121,7 +123,7 @@ const isHit = (
 
 /** How far clothes come through the tail or the wings right now, and whether those or the legs cross each other. */
 function look(bird: Bird) {
-    const { tail, wings, legs, cloths } = bird;
+    const { tail, wings, legs, cloths, arms } = bird;
     const under = Math.max(
         ...tail.map((part, index) => measureUnder(bird, [part], ON_TAIL[index] ?? [])),
         ...wings.map((wing, index) => measureUnder(bird, [wing], (ON_WINGS[index] ?? []).flat())),
@@ -144,6 +146,7 @@ function look(bird: Bird) {
         wings: isHit(ofWings, tails),
         legs: isHit(ofLegs, [...tails, ...plumes]),
         poke: isHit(ofLegs, cloths),
+        sleeves: isHit(ofWings, arms),
     };
 }
 
@@ -206,6 +209,7 @@ function live(bird: Bird, way: string, seconds: number) {
         wings: share((one) => one.wings),
         legs: share((one) => one.legs),
         poke: share((one) => one.poke),
+        sleeves: share((one) => one.sleeves),
     };
 }
 
@@ -245,6 +249,17 @@ it.each(OUTFITS.map((garments) => ({ garments, worn: garments.join(', ') || 'the
             expectNothingCrossed(live(createBird('birdWarden', garments), way, 1.1));
     },
 );
+
+/** Whatever makes arms thicker. */
+const SLEEVES = GARMENT_NAMES.filter((name) => {
+    const { slot, add } = getGarment(name, 0x808080);
+    return ['torso', 'hands'].includes(slot) && (add?.upperArm ?? add?.lowerArm);
+});
+
+it.each(SLEEVES)('lifts her wings out of the way of elbows in a %s', (garment) => {
+    const { sleeves } = live(createBird('birdWarden', [garment]), 'striking while she turns', 1.5);
+    expect(sleeves).toBeLessThan(0.08);
+});
 
 /** Middles of all faces of the feathers and the body under clothes, by the part that they are on. */
 function findDown(bird: Bird) {

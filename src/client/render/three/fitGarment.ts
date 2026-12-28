@@ -95,13 +95,22 @@ const fitParts = (parts: NonNullable<Garment['add']>, fit: ReturnType<typeof cre
 
 /** The same garment for someone of this build. */
 export function fitGarment(garment: Garment, build: PersonBuild): Garment {
-    const { add, shine, cloth } = garment;
+    const { add, shine, cloth, cape } = garment;
     const body = getTorsoOutline(build);
     const fit = createFit(build);
+    const fitAll = (shapes: readonly THREE.BufferGeometry[]) =>
+        shapes.map((shape) => fitShape(shape, fit));
     return {
         ...garment,
         ...(add && { add: fitParts(add, fit) }),
         ...(shine && { shine: fitParts(shine, fit) }),
+        ...(cape && {
+            cape: {
+                add: fitAll(cape.add),
+                ...(cape.shine && { shine: fitAll(cape.shine) }),
+                ...(cape.instead && { instead: fitAll(cape.instead) }),
+            },
+        }),
         ...(cloth && {
             cloth: cloth.map((sheet): ClothSpec => ({
                 ...sheet,

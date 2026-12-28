@@ -66,6 +66,17 @@ export type Cover = (...at: Parameters<Paint>) => THREE.Color | undefined;
 
 type ByPart<Value> = Partial<Record<PersonPart, Value>>;
 
+/**
+ * A cape, a hood or a collar, and what belongs to it. It is part of the chest, and left off by everyone with an `Anatomy`,
+ * as their wings and their necks need the room. `capes.test.ts` finds what should be here and isn't.
+ */
+export interface Cape {
+    add: readonly THREE.BufferGeometry[];
+    shine?: readonly THREE.BufferGeometry[];
+    /** What shows only where it is left off. */
+    instead?: readonly THREE.BufferGeometry[];
+}
+
 /** Something worn that takes the shape of the body, as far as it covers it. */
 export interface Garment {
     slot: GarmentSlot;
@@ -83,6 +94,8 @@ export interface Garment {
     shine?: ByPart<readonly THREE.BufferGeometry[]>;
     /** What hangs loose, from the hips. */
     cloth?: readonly ClothSpec[];
+    /** What stands off the back above the waist, or around the neck. See `Cape`. */
+    cape?: Cape;
 }
 
 /** Where on someone more can grow, such as wings, and what it moves along with. */
@@ -91,6 +104,10 @@ export interface GrowingPlaces {
     chest: THREE.Object3D;
     /** Turns to where they walk. */
     pelvis: THREE.Object3D;
+    /** The middle of the head, turning with it. */
+    head: THREE.Object3D;
+    /** The same, but hidden under hats that have no room for it. */
+    crest: THREE.Object3D;
 }
 
 /** How someone moves right now, for what grows on them. */
@@ -104,8 +121,30 @@ export interface Growth {
     aside: number;
     /** How high a move has them off the ground, in metres. */
     rise: number;
+    /** From 1, just hit, to 0, and whether they are in the middle of a move. */
+    flash: number;
+    isActing: boolean;
+    /** Where the elbows are, the left one first, in the space of the chest. */
+    elbows: readonly [THREE.Vector3, THREE.Vector3];
     /** Points all over their clothes and their legs, from the pelvis, for a tail or wings to stay outside of. */
     clothes: readonly THREE.Vector3[];
+}
+
+/** What someone does whose head is about to be held, see `Anatomy.createGaze`. */
+export interface HeldHead {
+    step: number;
+    /** Which way the chest is turned in the world, as `rotation.y`. */
+    facing: number;
+    /** From 0, standing, to 1, running, and how far they are in a stride of two steps, from 0 to 1. */
+    pace: number;
+    stride: number;
+    /** Over the ground, along x and z, in metres per second. */
+    velocity: THREE.Vector2;
+    /** Where their body is. */
+    from: THREE.Vector3;
+    isActing: boolean;
+    /** See `PersonBuild.size`. */
+    size: number;
 }
 
 /** How a hat sits on a head: where its brim is, how far it is tipped back, in radians, and its size. */
@@ -132,6 +171,8 @@ export interface Posture {
     back: number;
     /** How far the body leans ahead from the hips, in radians. Their head stays level, and their hands go where they would. */
     lean: number;
+    /** How far their hands swing in a run, where 1 is as far as a human's. Behind them there may be wings. */
+    swing: number;
 }
 
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
@@ -149,6 +190,8 @@ export interface Anatomy {
     head: { ahead: number; up: number };
     /** Where hats sit on it, from its middle. */
     hat: HatSeat;
+    /** Returns what changes how a head is held that was just put where that of a human would be. */
+    createGaze: () => (head: THREE.Object3D, held: HeldHead) => void;
     /** Adds feet to an ankle, and returns what moves their toes and says how far the whole foot hangs, in radians. */
     growFoot: (
         ankle: THREE.Object3D,
@@ -349,6 +392,18 @@ const cinchCloth = (cloth: readonly ClothSpec[]): ClothSpec[] =>
         ),
     }));
 
+/** The same garment with its cape as part of it, or with what is there without one. */
+function settleCape(garment: Garment, isWorn: boolean): Garment {
+    const { cape, add, shine } = garment;
+    if (!cape) return garment;
+    const [shapes = [], bright = []] = isWorn ? [cape.add, cape.shine] : [cape.instead];
+    return {
+        ...garment,
+        add: { ...add, chest: [...(add?.chest ?? []), ...shapes] },
+        shine: { ...shine, chest: [...(shine?.chest ?? []), ...bright] },
+    };
+}
+
 /** From the bottom layer to the top one. */
 const LAYERS: readonly GarmentSlot[] = ['legs', 'feet', 'torso', 'waist', 'hands'];
 const PARTS: readonly PersonPart[] = [
@@ -382,7 +437,8 @@ export function dressPerson(
     const layers = LAYERS.flatMap((slot) => {
         const garment = [...garments, ...clothes].find((one) => one.slot === slot);
         if (!garment) return [];
-        return [garment.isUsual ? fitGarment(garment, build) : garment];
+        const fitted = garment.isUsual ? fitGarment(garment, build) : garment;
+        return [settleCape(fitted, !anatomy)];
     });
     const cloth = tuckCloth(layers.flatMap((layer) => layer.cloth ?? []));
     const hem = findHem(cloth, draped);
@@ -390,7 +446,8 @@ export function dressPerson(
     const parts: DressedShapes['parts'] = {};
     const shine: DressedShapes['shine'] = {};
     for (const part of PARTS) {
-        const isBare = layers.some(({ bares }) => bares?.includes(part));
+        // What they wear under everything is their own plumage, if they have one.
+        const isBare = !anatomy && layers.some(({ bares }) => bares?.includes(part));
         const covers = [
             isBare ? undefined : under[part],
             ...layers.map(({ cover }) => cover?.[part]),

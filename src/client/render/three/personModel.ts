@@ -7,7 +7,7 @@ import { discardShape } from './discardObject.ts';
 import { layOverThighs } from './seatedCloth.ts';
 import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
-import type { Garment, Growth, HatSeat, PersonLook, PersonPart } from './personShapes.ts';
+import type { Garment, Growth, HatSeat, HeldHead, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { mirrorShape, ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
@@ -58,8 +58,11 @@ const SIDEWAYS = 1.75;
 export const HAIR_ROOT = [-0.1, 0.03, 0] as const;
 /** Hats are made for a larger head. */
 const HAT: HatSeat = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6, isDeep: false };
-/** How much of a posture that leans is left in a run and in the saddle, which lean by themselves, or for a move. */
-const LEANING = { running: 0.4, seated: 0.5, withMove: 0.5 };
+/**
+ * How much of a posture that leans is left in a run and in the saddle, which lean by themselves, or for a move, and how
+ * much of it is in the waist. The rest is in the middle of the back.
+ */
+const LEANING = { running: 0.4, seated: 0.5, withMove: 0.5, waist: 0.62 };
 /** How far a head that stays level goes along with the ups and downs of the body, per second, and how far it stays behind. */
 const STEADY = { rate: 5, most: 0.018 };
 
@@ -232,14 +235,15 @@ export function createPerson(
     const pushing = posture ? [...alongLegs, ...heels] : alongLegs;
     const growth: Growth = {
         ...{ clock: 0, step: 0, pace: 0, ahead: 0, aside: 0, rise: 0 },
-        clothes: [],
+        ...{ flash: 0, isActing: false, clothes: [] },
+        elbows: [new THREE.Vector3(), new THREE.Vector3()],
     };
 
     const spine = group(hips);
     const midBack = group(spine, 0, JOINTS.midBack);
     /** Above the bend of the back, in the space of the hips. */
     const chest = group(midBack, 0, -JOINTS.midBack);
-    add(chest, 'chest');
+    add(chest, 'chest').name = 'chest';
     /**
      * What stays upright on a chest that leans because of a posture, so that hands and heads do the same as those of a
      * human: a group that turns around a point of the chest. For everyone else, that is the chest itself.
@@ -271,6 +275,8 @@ export function createPerson(
     hat.rotation.z = hatSeat.turn;
     hat.scale.setScalar(hatSeat.size);
 
+    const gaze = anatomy?.createGaze();
+
     const arms = [-1, 1].map((side) => ({
         side,
         shoulder: new THREE.Vector3(0, JOINTS.shoulder, side * 0.2 * build.shoulders),
@@ -278,6 +284,7 @@ export function createPerson(
         lower: add(handSpace, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
+    for (const { upper, lower } of arms) upper.name = lower.name = 'arm';
     const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
 
     /** How far they lean back from running and speeding up, which weapons make up for. */
@@ -305,6 +312,11 @@ export function createPerson(
     const turning = createTurning(body);
     const velocity = new THREE.Vector2();
     const speedUp = new THREE.Vector2();
+    /** What `gaze` goes by. */
+    const held: HeldHead = {
+        ...{ step: 0, facing: 0, pace: 0, stride: 0, isActing: false, size: build.size },
+        ...{ velocity, from: body.position },
+    };
     const previous = new THREE.Vector2();
     const moved = new THREE.Vector2();
     const [going, change] = [
@@ -597,7 +609,9 @@ export function createPerson(
     const leanInto = (lean: number, bent: number, step: number) => {
         upright.copy(spine.quaternion).multiply(midBack.quaternion);
         const share = (seat ? LEANING.seated : 1) * (1 - (1 - LEANING.running) * pace);
-        spine.rotation.z -= Math.max(0, lean * share - Math.max(0, bent) * LEANING.withMove);
+        const whole = Math.max(0, lean * share - Math.max(0, bent) * LEANING.withMove);
+        spine.rotation.z -= whole * LEANING.waist;
+        midBack.rotation.z -= whole * (1 - LEANING.waist);
         leaning.copy(spine.quaternion).multiply(midBack.quaternion).invert().multiply(upright);
         steadied += (hips.position.y - steadied) * (1 - Math.exp(-step * STEADY.rate));
         const behind = steadied - hips.position.y;
@@ -654,10 +668,10 @@ export function createPerson(
 
         // Hands swing against the legs, unless they have something better to do.
         Object.assign(resting, { clock, step, pace, turn: heading * 0.25, look: 0, bow: 0 });
-        const swing = Math.sin(stride * Math.PI * 2) * pace;
+        const swing = Math.sin(stride * Math.PI * 2) * pace * (posture?.swing ?? 1);
         for (const { side } of arms)
             (side < 0 ? resting.left : resting.right).set(
-                0.08 + 0.06 * pace + swing * side * 0.26,
+                0.08 + 0.06 * pace + (swing * side + pace * (1 - (posture?.swing ?? 1))) * 0.26,
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );
@@ -711,6 +725,13 @@ export function createPerson(
             arm.hand.y += air * 0.004;
             moveArm(arm, arm.hand);
         }
+        // An upper arm is drawn around its middle.
+        for (const { side, shoulder, upper } of arms)
+            growth.elbows[side < 0 ? 0 : 1].copy(upper.position).multiplyScalar(2).sub(shoulder);
+        if (posture) {
+            handSpace.updateMatrix();
+            for (const elbow of growth.elbows) elbow.applyMatrix4(handSpace.matrix);
+        }
         // Arms end where they can reach.
         weapons.place(doing.right, doing.left);
         Object.assign(doing, { clock, step, pace, pose });
@@ -725,6 +746,13 @@ export function createPerson(
             nod +
             air * 0.008;
         head.rotation.x = -tilt * 0.8;
+        const isActing = pose !== undefined;
+        if (gaze) {
+            head.position.copy(headAt);
+            Object.assign(held, { step, pace, stride, isActing });
+            held.facing = facing + spun + spine.rotation.y + midBack.rotation.y;
+            gaze(head, held);
+        }
 
         hair.rotation.z = springs.hair.update(
             -0.36 * Math.max(0, ahead) + 0.08 + stance.lean * 0.5,
@@ -752,7 +780,7 @@ export function createPerson(
         for (const cloth of cloths)
             if (seat) cloth.update(clock, step, [], (point) => layOverThighs(point, legs));
             else cloth.update(clock, step, pushing);
-        Object.assign(growth, { clock, step, pace, rise: stance.rise });
+        Object.assign(growth, { clock, step, pace, flash, isActing, rise: stance.rise });
         Object.assign(growth, { ahead: going.forward, aside: going.right });
         if (draped.length === 0) settle();
     };
@@ -764,7 +792,7 @@ export function createPerson(
                 drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
         moveGrowth?.(growth);
     };
-    const moveGrowth = anatomy?.grow({ chest, pelvis }, material);
+    const moveGrowth = anatomy?.grow({ chest, pelvis, head, crest }, material);
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };

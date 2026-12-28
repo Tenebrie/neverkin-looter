@@ -102,6 +102,7 @@ it.each(Object.entries(hatModels))('builds %s without gaps in its numbers', (nam
 const BODIES = [
     ...(['dancer', 'dancerMan', 'dancerEnby', 'witch', 'witchMan', 'witchEnby'] as const),
     ...(['dryad', 'dryadMan', 'dryadEnby', 'witchDeer', 'witchDeerMan', 'witchDeerEnby'] as const),
+    ...(['birdDancer', 'birdHexdealer', 'birdWarden'] as const),
 ];
 const CLOSED = [
     ...(['flatCap', 'souwester', 'hardHat', 'cyclingCap', 'strawHat', 'veiledHat'] as const),

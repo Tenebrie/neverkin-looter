@@ -51,7 +51,10 @@ export async function drawBody({ body, weapon, wears = [] }) {
         // Some hold their head ahead of them.
         const head = model.anchors?.head?.getWorldPosition(new THREE.Vector3());
         const x = part === 'head' && head ? head.x : position.x;
-        look(camera, view, { x, z: position.y }, PARTS[part](isDeer(body)));
+        const size = PARTS[part](isDeer(body));
+        // Some hold it higher than others, and hats go above it.
+        if (part === 'head' && head) size.middle = head.y - 0.02;
+        look(camera, view, { x, z: position.y }, size);
         renderer.render(scene, camera);
         pictures.push({ name, picture: renderer.domElement.toDataURL('image/jpeg', 0.93) });
         dispose();

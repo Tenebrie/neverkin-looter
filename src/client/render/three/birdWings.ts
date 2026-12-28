@@ -85,6 +85,12 @@ const HELD = { rest: 0.13, most: 1.1 };
 /** How soon they make room, and how soon they come back, per second. */
 const ROOM = { out: 60, back: 7 };
 
+/**
+ * How thick a sleeve is around an elbow that comes back, with some room, in metres, and how near one is to where a wing
+ * grows from before it lifts that.
+ */
+const ELBOW = { room: 0.085, from: 0.05, all: 0.16 };
+
 /** How far out the inner edge of a wing is, this far down it, as an angle from where it grows. */
 function getInnerEdge(down: number): number {
     const [first, last] = LONGEST;
@@ -114,14 +120,15 @@ export function growWings(
             links: [{ long: 1, half: 0.13 }],
             above: 0.03,
         });
-        return { wing, side, lie, room: 0 };
+        // It is lifted in time for the elbow, and sinks after it without a swing.
+        return { wing, side, lie, room: 0, lifted: createSpring(6, 1) };
     });
     const open = createSpring(2.6, 0.6, 1.2);
     const toChest = new THREE.Matrix4();
     const near: THREE.Vector3[] = [];
     const spot = new THREE.Vector3();
     const wanted = [0];
-    return ({ clock, step, pace, rise, clothes }: Growth) => {
+    return ({ clock, step, pace, rise, clothes, elbows }: Growth) => {
         const spread = open.update(pace * 0.3 + Math.min(1, rise * 2.5), 0, step);
         const breath = Math.sin(clock * 1.9) * 0.012;
         pelvis.updateWorldMatrix(true, false);
@@ -146,7 +153,12 @@ export function growWings(
                 const at = near[index]?.copy(point).applyMatrix4(toChest);
                 if (at) at.z -= side * 0.17;
             }
-            const [angle = WING.slant] = lie(wanted, near, step);
+            const [lying = WING.slant] = lie(wanted, near, step);
+            const elbow = elbows[side < 0 ? 0 : 1];
+            const [out, down] = [WING.x - elbow.x + ELBOW.room, WING.y - elbow.y];
+            const over = Math.atan2(out, Math.max(0.02, down)) - lying;
+            const share = ramp(Math.hypot(out, down), ELBOW.from, ELBOW.all);
+            const angle = lying + own.lifted.update(Math.max(0, over) * share, 0, step);
             wing.rotation.set(
                 -side * Math.max(HELD.rest + breath + spread * 0.75, own.room),
                 side * spread * 0.35,

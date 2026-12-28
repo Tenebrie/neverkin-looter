@@ -1,14 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
 import { createArms, createSleeve } from './birdArms.ts';
-import {
-    createCirclet,
-    createHead,
-    createNeck,
-    createQuills,
-    HAT_SEAT,
-    HEAD_AT,
-} from './birdHead.ts';
+import { createFan, createPlumes, createQuills, createTucked, growCrest } from './birdCrest.ts';
+import { createGaze } from './birdGaze.ts';
+import { createBib, createCirclet, createHead, HAT_SEAT, HEAD_AT } from './birdHead.ts';
 import {
     BARE_FROM,
     createShank,
@@ -17,6 +12,7 @@ import {
     growTalons,
     paintScales,
 } from './birdLegs.ts';
+import { growNeck } from './birdNeck.ts';
 import type { Plumage } from './birdPlumage.ts';
 import { TALONS } from './birdToes.ts';
 import { CLAW, color } from './birdPlumage.ts';
@@ -44,7 +40,7 @@ const SECRETARY: Plumage = {
     face: { kind: 'shadowed', brow: CLAW },
     ...{ crown: color(0xcfc8c1), nape: color(0xb1aaa8) },
     shimmer: [color(0x2b2a3c), color(0x5f6f9e), color(0xb9c6ee)],
-    crest: createQuills(color(0x1c1b25)),
+    crest: createQuills(color(0x1c1b25), color(0xe2dcd3)),
 };
 const GYRFALCON: Plumage = {
     ...{ pale: color(0xe4deea), main: color(0xb9adc6), dark: color(0x4a4258) },
@@ -55,7 +51,8 @@ const GYRFALCON: Plumage = {
     ...{ crown: color(0xa698b8), nape: color(0xbcb0ca) },
     shimmer: [color(0x7d6a96), color(0xa98fd6), color(0xe6d6ff)],
     isSpeckled: true,
-    crest: () => createCirclet(color(0xe3dcc4)),
+    crest: createFan(color(0xb9a6d0), color(0x3d3350)),
+    jewel: () => createCirclet(color(0xe3dcc4)),
 };
 const HAWK: Plumage = {
     ...{ pale: color(0xe2dbd0), main: color(0x474a60), dark: color(0x20212e) },
@@ -65,7 +62,7 @@ const HAWK: Plumage = {
     face: { kind: 'capped', edge: color(0x1b1c27) },
     ...{ crown: color(0x474a62), nape: color(0x3d4056) },
     shimmer: [color(0x24352f), color(0x3f7f5f), color(0xb4d68a)],
-    crest: () => [],
+    crest: createPlumes(color(0x3d4056), color(0xb9bccb)),
 };
 
 /** A head taller than a human, and narrower all over. */
@@ -73,7 +70,7 @@ const HER_BUILD: PersonBuild = {
     ...{ size: 1.24, shoulders: 0.72, waist: 0.72, hips: 0.72 },
     ...{ belly: 0.95, depth: 0.76 },
 };
-/** A human's up to the shoulders. The neck has a way of its own, see `createNeck`. */
+/** A human's up to the shoulders. The neck has a way of its own, see `growNeck`. */
 const createChest = (build: PersonBuild) =>
     createUpright(
         getTorso(build).chest.filter(([y]) => y < 0.57),
@@ -82,9 +79,9 @@ const createChest = (build: PersonBuild) =>
     );
 
 function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
-    const { pale, main, thighs, legs, hands, crest } = plumage;
+    const { pale, main, thighs, legs, hands, crest, jewel } = plumage;
     const paintScale = paintScales(legs);
-    const neck = createNeck(plumage);
+    const bib = createBib(plumage);
     return {
         build: HER_BUILD,
         skin: pale,
@@ -100,17 +97,29 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 upperArm: createSleeve(plumage, false),
                 lowerArm: createSleeve(plumage, true),
                 thigh: createThighFeathers(thighs),
-                chest: neck.feathers,
+                chest: bib.feathers,
             },
             full: { thigh: createThigh(true) },
-            posture: { crouch: 0.09, apart: 0.024, back: 0.09, lean: 0.3, foot: TALONS },
+            posture: {
+                crouch: 0.09,
+                apart: 0.024,
+                back: 0.09,
+                lean: 0.3,
+                swing: 0.45,
+                foot: TALONS,
+            },
             head: HEAD_AT,
             hat: HAT_SEAT,
+            createGaze,
             growFoot: growTalons(plumage),
             grow(places, material) {
                 const tail = growTail(plumage, places.pelvis, material);
                 const moveWings = growWings(plumage, places, material, tail.edges);
+                const bendNeck = growNeck(plumage, places, material);
+                const moveCrest = growCrest(crest, places.crest, material);
                 return (now) => {
+                    bendNeck();
+                    moveCrest(now);
                     tail.move(now);
                     moveWings(now);
                 };
@@ -126,8 +135,9 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
             lowerArm: (_corner, _normal, middle) => paint.copy(middle.y > 0.08 ? hands : main),
         },
         hair: {
-            chest: [neck.skin],
-            crest: crest(),
+            chest: [bib.skin],
+            crest: jewel?.() ?? [],
+            tuckedHair: createTucked(crest),
         },
         clothes,
     };

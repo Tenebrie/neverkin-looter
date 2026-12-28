@@ -429,6 +429,8 @@ export interface EffectView {
     madeOf?: { look: ElementLook; theme: Theme };
     /** Something that flies as part of a heavy attack, or a hit of one. */
     isHeavy?: boolean;
+    /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */
+    strength?: number;
     /** So many ribbons are tied to it: to what flies in it, or else to the weapon that swings it. */
     ribbons?: number;
     position: Vec2;

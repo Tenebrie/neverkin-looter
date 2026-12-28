@@ -39,6 +39,8 @@ export type SimEvent =
           fan?: Fan;
           /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */
           healsWith?: DamageType;
+          /** How strong it is, see `getAttackStrength`. For whatever shows it: no rule goes by it. Left out if it is 1. */
+          strength?: number;
       })
     /** An attack landed near a player, who now has to say where they were. See `Verdict`. */
     | {
@@ -118,6 +120,8 @@ export type SimEvent =
           item?: string;
           /** What it looks like, if not what the skill or the damage type says. */
           vfx?: SkillVfx['explosion'];
+          /** As for a skill, from which it has it. */
+          strength?: number;
           /** As for a hit. */
           unforeseen?: true;
           position: Vec2;

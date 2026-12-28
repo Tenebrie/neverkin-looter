@@ -7,7 +7,7 @@ const TIMES = { lasts: { least: 2, perWeight: 4 }, fades: 1.5, cools: 0.5 };
 const theme = { hot: 0xffffff, main: 0xff8000, deep: 0x400000 };
 
 const createMark = (own: Partial<NewMark> = {}): NewMark => ({
-    ...{ x: 0, y: 0, radius: 1, angle: 0, weight: 1, seed: 1, theme },
+    ...{ x: 0, y: 0, radius: 1, angle: 0, weight: 1, strength: 1, seed: 1, theme },
     ...own,
 });
 const create = (limits: { most: number; capacity: number } = { most: 4, capacity: 6 }) => {

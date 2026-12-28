@@ -9,6 +9,8 @@ export interface NewMark {
     angle: number;
     /** How heavy that was: 1 for a heavy attack, see `strikeWeights.ts`. */
     weight: number;
+    /** Of the attack that left it, see `EffectView.strength`: 1 is a usual one. */
+    strength: number;
     /** Something random, to make each one look different. */
     seed: number;
     /** The colours of what glows in it. */

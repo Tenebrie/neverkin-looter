@@ -5,7 +5,7 @@ import { getLook } from '../looks/allLooks.ts';
 import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between, TAU } from '../stage.ts';
-import { getAreaWeight } from '../strikeWeights.ts';
+import { getAreaWeight, getForce } from '../strikeWeights.ts';
 import { scatterPieces } from './scatteredPieces.ts';
 
 const STONE = [0x54506a, 0x6a6088, 0x7a7484] as const;
@@ -39,9 +39,11 @@ export const createSlam =
         const { position, radius, theme } = effect;
         const { x, y } = position;
         const look = getLook(looks, effect.look);
+        // What a weak one hardly breaks doesn't fly about either.
+        const torn = share * (0.3 + 0.7 * getForce(blow.strength ?? 1));
 
         // A few large pieces that hardly get off the ground, and small ones that do.
-        stage.burst('shards', Math.ceil(9 * share), effect, {
+        stage.burst('shards', Math.round(9 * torn - 1.5 * share), effect, {
             speed: [1.5, 4.5],
             up: [4, 8],
             color: getGround,
@@ -51,7 +53,7 @@ export const createSlam =
             drag: 0.4,
             gravity: 24,
         });
-        stage.burst('shards', Math.ceil(38 * share), effect, {
+        stage.burst('shards', Math.ceil(38 * torn), effect, {
             speed: [3, 9],
             up: [4, 12],
             color: getGround,

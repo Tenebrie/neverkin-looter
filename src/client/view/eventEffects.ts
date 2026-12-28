@@ -49,7 +49,16 @@ const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 /** An effect that an event sets off. Without an arc it goes all around. */
 export interface NewEffect extends Pick<
     EffectView,
-    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'ribbons' | 'position' | 'radius' | 'aim' | 'struck'
+    | 'theme'
+    | 'look'
+    | 'madeOf'
+    | 'isHeavy'
+    | 'strength'
+    | 'ribbons'
+    | 'position'
+    | 'radius'
+    | 'aim'
+    | 'struck'
 > {
     style: EffectStyle;
     facing?: number;
@@ -203,7 +212,7 @@ const shareRibbons = (ribbons: number, shots: number): number[] => {
 };
 
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
-    const { actor, kind, skill, facing, fan, healsWith, hand } = event;
+    const { actor, kind, skill, facing, fan, healsWith, hand, strength } = event;
     const { recovery, dodges, channel } = getSkillDef(content, skill);
     const area = getUsedArea(content, event);
     const { range: radius, arc = 0, width } = area;
@@ -249,6 +258,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
             user: actor,
             ...(isLeft && { isLeft }),
             ...(isHeavyShot(vfx) && { isHeavy: true }),
+            ...(strength !== undefined && { strength }),
             ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
@@ -351,7 +361,7 @@ function describeExplosion(
     actors: ActorsById,
 ): NewEffect[] {
     const { source, skill, kind, variant, damageType, item, vfx, position, radius, slice } = event;
-    const { hand } = event;
+    const { hand, strength } = event;
     const typeDef = damageType && content.damageTypes?.[damageType];
     // What a damage type or an item sets off looks like them, and the rest like their skill.
     const dress = damageType && getTypeDress(content, damageType, kind);
@@ -382,6 +392,7 @@ function describeExplosion(
             ...made,
             user: source,
             ...(aim && { aim }),
+            ...(strength !== undefined && { strength }),
         },
     ];
 }

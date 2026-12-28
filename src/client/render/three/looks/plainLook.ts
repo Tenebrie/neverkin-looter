@@ -3,7 +3,6 @@ import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createSweptAir } from '../sweptAir.ts';
 import { createSweptFloor } from '../sweptFloor.ts';
-import type { LayMark } from '../floorMarks.ts';
 import type { Four } from '../instances.ts';
 import { four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
@@ -11,10 +10,11 @@ import { createTrailRibbons } from '../trailRibbons.ts';
 import { between, createStream } from '../stage.ts';
 import { breakUnderSlams } from './dents.ts';
 import type { Look } from './elementLook.ts';
+import type { GroundLook } from './groundLook.ts';
 import { createLightBody, getLaid, getPointAlong } from './elementLook.ts';
 
 /** Light in the colours of a theme, for what has no look of its own. */
-export function createPlainLook(stage: Stage, layDent: LayMark): Look {
+export function createPlainLook(stage: Stage, layDent: GroundLook['leave']): Look {
     const blades = stage.layer(createBlades(stage.scene));
     const layLight = createLightTrails(stage);
     /** A soft light, which fades as it goes. */

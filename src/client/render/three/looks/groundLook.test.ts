@@ -69,4 +69,10 @@ describe('the ground', () => {
         ground.leave('hit', { x: 0, y: 0, radius: 1, angle: 0, weight: 0.01, seed: 1 });
         expect(leaveFire).toHaveBeenCalledOnce();
     });
+
+    it('hears how strong an attack is, which is as usual if nothing says', () => {
+        const find = ({ leaveFire }: ReturnType<typeof setUp>) => leaveFire.mock.calls[0]?.[0];
+        expect(find(setUp({ look: 'fire', strength: 3 }))?.strength).toBe(3);
+        expect(find(setUp({ look: 'fire' }))?.strength).toBe(1);
+    });
 });

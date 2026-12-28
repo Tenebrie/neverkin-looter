@@ -18,13 +18,13 @@ import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
 import { createSweptAir } from '../sweptAir.ts';
 import { createSweptFloor } from '../sweptFloor.ts';
-import type { LayMark } from '../floorMarks.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createSlugs } from '../slugs.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, TAU } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
+import type { GroundLook } from './groundLook.ts';
 import { getLaid, getPointAlong, getPower, glance } from './elementLook.ts';
 
 /** Dust and grit are of the ground, whatever hits it. */
@@ -32,7 +32,7 @@ const DUST = [0.5, 0.43, 0.36] as const;
 const GRIT = 0x6f665c;
 
 /** Nothing but weight and speed: a slug, a dead straight streak, smoke that hangs where it flew, and sparks that bounce. */
-export function createKineticLook(stage: Stage, layDent: LayMark): Look {
+export function createKineticLook(stage: Stage, layDent: GroundLook['leave']): Look {
     const slugs = stage.layer(createSlugs(stage.scene));
     const layScratch = createScratches(stage);
     const cracks = stage.layer(createCracks(stage.scene));

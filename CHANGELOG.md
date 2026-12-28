@@ -43,6 +43,9 @@ What is a surprise isn't in here.
 - **Cursor:** Now turns red on enemies, and flashes when you hit one
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
+- **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
+  - Try: The same slam at level 1 with nothing else on, and with everything that you have
+- **Shots:** No longer break the floor below when they burst in the air
 
 #### Balance
 

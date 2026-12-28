@@ -128,7 +128,11 @@ export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);
 
 /** With a skill, what only counts for some of them is in it. */
-export const getDamageDealt = (content: Content, actor: Actor, skill?: SkillName): number => {
+export const getDamageDealt = (
+    content: Content,
+    actor: Pick<Actor, 'buffs'>,
+    skill?: SkillName,
+): number => {
     const dealt = multiply(content, actor, (def) => def.damageDealt);
     const isWarned = skill !== undefined && getSkillDef(content, skill).isWarned === true;
     return isWarned ? dealt * multiply(content, actor, (def) => def.warnedDealt) : dealt;

@@ -61,6 +61,9 @@ async function fight(lag: number, { hits = false, leaves = 0 }) {
     for (let tick = 0; tick < 420; tick++) {
         const hero = game.world.actors.find(({ kind }) => kind === 'hero');
         if (tick === 140 && hero) {
+            // Of its own, so that balance changes don't matter here.
+            const setBack = { light: 0.1, heavy: 0.15, from: 0.05, onHeavy: 0.4 };
+            game.world.handling = { setBack };
             const { x, y } = hero.position;
             const ogre = spawnActor(game.world, content, 'ogre', { x: x + 2, y });
             ogre.facing = Math.PI;

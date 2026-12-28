@@ -32,13 +32,16 @@ const content = {
     skills: { smash, tap: createHit(4), hit: createHit(20, 'light'), chop: createHit(20, 'heavy') },
 } as unknown as Content;
 
+/** Of its own, so that balance changes don't matter here. */
+const RULES = { light: 0.1, heavy: 0.15, from: 0.05, onHeavy: 0.4 };
+
 type Move = 'tap' | 'hit' | 'chop';
 const SLOTS = { tap: 0, hit: 1, chop: 2 } as const;
 
 /** Someone winds up a blow, while a hero hits them at these ticks. Returns when it lands, in ticks. */
 async function land(kind: string, hits: Partial<Record<number, Move>>, tuned = {}) {
     const world = createWorld();
-    world.handling = { setBack: tuned };
+    world.handling = { setBack: { ...RULES, ...tuned } };
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const foe = spawnActor(world, content, kind, { x: 2, y: 0 });
@@ -103,6 +106,7 @@ describe('a hit on someone who only walks', () => {
     /** How far they get in a second while they are hit every so many ticks, or never. */
     const walk = async (every: number | 'never', move: Move = 'hit') => {
         const world = createWorld();
+        world.handling = { setBack: RULES };
         const simulation = createSimulation(content, world, strictHost);
         const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
         const foe = spawnActor(world, content, 'ogre', { x: 2, y: 0 });

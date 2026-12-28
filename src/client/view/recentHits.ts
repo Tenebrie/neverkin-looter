@@ -16,14 +16,19 @@ export function createRecentHits(content: Content) {
         return (skill !== undefined && getSkillDef(content, skill).attack) || 'light';
     };
 
-    const hits = new Map<number, { startedAt: number; direction: number; kind: AttackKind }>();
+    const hits = new Map<
+        number,
+        { startedAt: number; direction: number | undefined; kind: AttackKind }
+    >();
     return {
         record(event: SimEvent, actors: ActorsById, time: number): void {
             if (event.type !== 'hit') return;
             const target = actors.get(event.target)?.position;
             const source = actors.get(event.source)?.position;
             const direction =
-                target && source ? Math.atan2(target.y - source.y, target.x - source.x) : 0;
+                target && source && target !== source
+                    ? Math.atan2(target.y - source.y, target.x - source.x)
+                    : undefined;
             hits.set(event.target, { startedAt: time, direction, kind: findKind(event, actors) });
         },
 
@@ -33,8 +38,8 @@ export function createRecentHits(content: Content) {
                 if (getProgress(startedAt, FLASH_TICKS, time) >= 1) hits.delete(id);
         },
 
-        /** Away from the attacker, in radians. 0 for someone who wasn't hit recently. */
-        directionOf: (id: number): number => hits.get(id)?.direction ?? 0,
+        /** Away from the attacker, in radians. Undefined for someone who wasn't hit recently, or by nobody we know of. */
+        directionOf: (id: number): number | undefined => hits.get(id)?.direction,
 
         /** Which attack it was. Light for someone who wasn't hit recently. */
         kindOf: (id: number): AttackKind => hits.get(id)?.kind ?? 'light',

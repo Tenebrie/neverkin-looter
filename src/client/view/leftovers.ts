@@ -1,60 +1,110 @@
-import { TICK_RATE } from '../../sim/config.ts';
+import { TICK_RATE, toTicks } from '../../sim/config.ts';
+import type { AttackKind, Content } from '../../sim/content.ts';
+import type { Ground } from '../../sim/ground.ts';
+import type { Vec2 } from '../../sim/world.ts';
+import { hitFeel } from '../hitFeel.ts';
 import type { ActorView } from '../render/renderer.ts';
+import type { ActorsById } from './actorsById.ts';
 import type { RecentHits } from './recentHits.ts';
+import { HEAVY_SHARE, isSteadfast } from './recoils.ts';
 
-/** How long a body takes to come apart, in seconds. */
-const SECONDS = 0.6;
-/** How far it slides along with what struck it last, in metres. */
-const SLIDE = 0.55;
+/** How long a body stands there at most until it is known what struck it. */
+const WAITS = toTicks(0.15);
+/** How far out of its pose it is thrown. */
+const FLINCH = 1.2;
+
+/** What ended someone, which carries their body along. */
+interface Blow {
+    at: number;
+    kind: AttackKind;
+    /** Where it lands. Without a direction, as from poison, that is where it stood. */
+    to: Vec2;
+    flinch: Vec2;
+}
 
 interface Leftover {
     view: ActorView;
     since: number;
-    /** Which way it was struck, in radians. Without a blow, as from poison, it stays where it is. */
-    heading: number | undefined;
+    isHard: boolean;
+    blow: Blow | undefined;
 }
 
 /**
- * The bodies of whoever isn't there any more. The rules take the dead away at once, and the news of their death comes a
- * little later, so this goes by who was in the picture before.
+ * The bodies of whoever isn't there any more: thrown by what struck them last, and soon gone. The rules take the dead away
+ * at once, and the news of what killed them comes a little later, so this goes by who was in the picture before, and a body
+ * waits for its blow.
  */
-export function createLeftovers(hits: Pick<RecentHits, 'directionOf' | 'flashOf'>) {
-    let before: readonly ActorView[] = [];
+export function createLeftovers(
+    content: Content,
+    hits: Pick<RecentHits, 'directionOf' | 'kindOf' | 'flashOf'>,
+    findStop: Ground['findStop'] = (_, to) => to,
+) {
+    let before: { present: readonly ActorView[]; actors: ActorsById } | undefined;
     let last = 0;
     const leftovers = new Map<number, Leftover>();
 
+    const findBlow = ({ view, since, isHard }: Leftover, time: number): Blow | undefined => {
+        const heading = hits.directionOf(view.id);
+        const { position } = view;
+        const still = { at: time, kind: 'light', to: position, flinch: { x: 0, y: 0 } } as const;
+        if (heading === undefined) return time - since >= WAITS ? still : undefined;
+        const kind = hits.kindOf(view.id);
+        const [x, y] = [Math.cos(heading), Math.sin(heading)];
+        const far = hitFeel[kind].thrown.value * (isHard ? HEAVY_SHARE.giveWay : 1);
+        const flinch = FLINCH * (isHard ? HEAVY_SHARE.flinch : 1);
+        return {
+            ...{ at: time, kind, flinch: { x: x * flinch, y: y * flinch } },
+            to: findStop(position, { x: position.x + x * far, y: position.y + y * far }),
+        };
+    };
+    /** How much of it is gone, from 0 to 1. */
+    const getPart = ({ blow }: Leftover, time: number) =>
+        blow ? Math.max(0, time - blow.at) / (hitFeel[blow.kind].fades.value * TICK_RATE) : 0;
+
     return {
         /** Returns what is left of those who were in the last picture, or shortly before. */
-        update(present: readonly ActorView[], time: number): ActorView[] {
+        update(present: readonly ActorView[], time: number, actors: ActorsById): ActorView[] {
             const ids = new Set(present.map(({ id }) => id));
             // Nobody has died in a world that is new, or that nobody has looked at for long. Time may step back a little, as
             // the clock follows that of the server.
             const isSameWorld = Math.abs(time - last) < TICK_RATE && ids.size > 0;
             if (!isSameWorld) leftovers.clear();
-            else
-                for (const view of before)
-                    if (!ids.has(view.id))
-                        leftovers.set(view.id, {
-                            ...{ view, since: time },
-                            heading: hits.directionOf(view.id) || undefined,
-                        });
-            for (const [id, { since }] of leftovers)
-                if (ids.has(id) || time - since >= SECONDS * TICK_RATE) leftovers.delete(id);
-            [before, last] = [present, time];
+            else if (before)
+                for (const view of before.present) {
+                    if (ids.has(view.id)) continue;
+                    const actor = before.actors.get(view.id);
+                    const isHard = actor !== undefined && isSteadfast(content, actor);
+                    leftovers.set(view.id, { view, since: time, isHard, blow: undefined });
+                }
+            for (const [id, one] of leftovers) {
+                one.blow ??= findBlow(one, time);
+                if (ids.has(id) || getPart(one, time) >= 1) leftovers.delete(id);
+            }
+            [before, last] = [{ present, actors }, time];
 
-            return [...leftovers.values()].map(({ view, since, heading }) => {
-                const part = (time - since) / (SECONDS * TICK_RATE);
-                const slid = heading === undefined ? 0 : SLIDE * (1 - (1 - part) ** 3);
+            return [...leftovers.values()].map((one) => {
+                const { view, blow } = one;
+                const part = getPart(one, time);
+                const { x, y } = view.position;
+                const to = blow?.to ?? view.position;
+                // Fast at first, and slower as it lands.
+                const flown = 1 - (1 - part) ** 3;
                 const body = { ...view };
                 delete body.ridesOn;
                 delete body.outline;
                 delete body.ghost;
                 return {
                     ...body,
-                    position: {
-                        x: view.position.x + Math.cos(heading ?? 0) * slid,
-                        y: view.position.y + Math.sin(heading ?? 0) * slid,
-                    },
+                    position: { x: x + (to.x - x) * flown, y: y + (to.y - y) * flown },
+                    ...(blow && {
+                        recoil: {
+                            give: view.recoil?.give ?? { x: 0, y: 0 },
+                            flinch: {
+                                x: blow.flinch.x * Math.min(1, flown * 2),
+                                y: blow.flinch.y * Math.min(1, flown * 2),
+                            },
+                        },
+                    }),
                     flash: hits.flashOf(view.id, time),
                     still: true,
                     gone: Math.max(0.001, part),

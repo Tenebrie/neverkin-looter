@@ -40,7 +40,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
         back: ['supporting'],
         head: ['supporting'],
     },
-    tiers: [{ level: 1, min: 20, max: 20 }],
+    tiers: [{ level: 1, min: 12, max: 20 }],
     grows: true,
     describe: (value) =>
         `Grant ${value} barrier to another player in your [[presence]] when they reach [[low health]]`,

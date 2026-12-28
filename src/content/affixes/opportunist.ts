@@ -16,7 +16,7 @@ const opportunist = {
 export const keenEyed = defineAffix({
     ...opportunist,
     name: 'Keen-eyed',
-    tiers: [{ level: 1, min: 8, max: 8 }],
+    tiers: [{ level: 1, min: 5, max: 8 }],
     grows: true,
     against: {
         text: '{stat} against enemies with a status',
@@ -28,7 +28,7 @@ export const keenEyed = defineAffix({
 export const cruel = defineAffix({
     ...opportunist,
     name: 'Cruel',
-    tiers: [{ level: 1, min: 25, max: 25 }],
+    tiers: [{ level: 1, min: 15, max: 25 }],
     grows: true,
     against: {
         text: '{stat} against enemies with a status',

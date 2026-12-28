@@ -20,6 +20,7 @@ import {
 import type { Content } from './content.ts';
 import type { Item, ItemDef, SlotDef } from './items.ts';
 import { getItemTags } from './itemTags.ts';
+import { getPowerFactor } from './powerCurve.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import type { Points } from './statPoints.ts';
@@ -392,7 +393,10 @@ describe('rolling', () => {
         const grown = {
             ...content,
             affixes: {
-                thick: { ...affix('prefix'), family: 'thick', grows: true },
+                thick: {
+                    ...{ ...affix('prefix'), family: 'thick', grows: true },
+                    tiers: [{ level: 1, min: 4, max: 8 }],
+                },
                 sly: { ...affix('suffix'), family: 'sly' },
             },
         };
@@ -404,8 +408,8 @@ describe('rolling', () => {
             );
             return [...new Set(values)].sort((a, b) => a - b);
         };
-        expect(valuesAt(1, 'thick')).toEqual([4, 6, 8]);
-        expect(valuesAt(10, 'thick')).toEqual([4, 6, 8, 11, 16]);
+        expect(valuesAt(1, 'thick')).toEqual([4, 5, 6, 7, 8]);
+        expect(valuesAt(10, 'thick')).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18]);
         expect(valuesAt(10, 'sly')).toEqual([8]);
     });
 
@@ -440,15 +444,27 @@ describe('tiers', () => {
     const read = (level: number) =>
         listTiers(might, level).map(({ min, max }) => (min === max ? `${min}` : `${min}–${max}`));
 
-    it('get a better one every five levels, which moves the others down', () => {
-        expect(read(1)).toEqual(['5', '4', '2–3']);
-        expect(read(4)).toEqual(read(1));
-        expect(read(5)).toEqual(['6–7', '5', '4', '2–3']);
-        expect(read(10)).toEqual(['8–10', '6–7', '5', '4', '2–3']);
+    it('get a better one at every level up to 5, and then at every other, which moves the others down', () => {
+        expect(read(1)).toEqual(['5', '4', '3']);
+        expect(read(2)).toEqual(['6', '5', '4', '3']);
+        expect(read(5)).toEqual(['9', '8', '7', '6', '5']);
+        expect(read(6)).toEqual(read(5));
+        expect(read(7)).toEqual(['10', '9', '8', '7', '6']);
+        expect(read(10)).toEqual(['11', '10', '9', '8', '7']);
+    });
+
+    it('keep the middle one close to the curve, once there are five', () => {
+        const large = { tiers: [{ level: 1, min: 600, max: 1000 }], grows: true };
+        for (let level = 5; level <= 50; level++) {
+            const middle = listTiers(large, level)[2]?.max ?? 0;
+            const share = middle / (1000 * getPowerFactor(level));
+            expect(share, `level ${level}`).toBeGreaterThan(0.93);
+            expect(share, `level ${level}`).toBeLessThan(1.01);
+        }
     });
 
     it('never go below the fifth', () => {
-        expect(read(15)).toEqual(['11–14', '8–10', '6–7', '5', '4']);
+        expect(read(15)).toEqual(['16–17', '14–15', '12–13', '11', '10']);
         expect(read(50)).toHaveLength(5);
         const written = Array.from({ length: 7 }, (_, index) => ({
             ...{ level: 1, min: index, max: index },
@@ -477,16 +493,16 @@ describe('tiers', () => {
         expect(findTier({ tiers: [{ level: 5, min: 1, max: 2 }] }, 1, 1)).toBeUndefined();
     });
 
-    it('are rarer the better they are', () => {
+    it('are rarer the further they are from the middle', () => {
         const rng = createRng(1);
         const counts = [0, 0, 0, 0, 0];
-        for (let roll = 0; roll < 3100; roll++) {
+        for (let roll = 0; roll < 2500; roll++) {
             const { rank = 0 } = findTier(might, 10, rollValue(might, 10, rng)) ?? {};
             counts[rank - 1] = (counts[rank - 1] ?? 0) + 1;
         }
-        for (const [index, count] of counts.entries()) {
-            expect(count).toBeGreaterThan(0.7 * 100 * 2 ** index);
-            expect(count).toBeLessThan(1.3 * 100 * 2 ** index);
+        for (const [index, expected] of [250, 500, 1000, 500, 250].entries()) {
+            expect(counts[index]).toBeGreaterThan(0.8 * expected);
+            expect(counts[index]).toBeLessThan(1.2 * expected);
         }
     });
 });

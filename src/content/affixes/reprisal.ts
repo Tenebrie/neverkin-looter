@@ -27,7 +27,7 @@ export const braced: BuffDef = {
 export const bracing = defineAffix({
     ...reprisal,
     name: 'Bracing',
-    tiers: [{ level: 1, min: 10, max: 10 }],
+    tiers: [{ level: 1, min: 6, max: 10 }],
     grows: true,
     describe: (value) =>
         `Your next hit deals ${value} extra Physical damage after being [[hit in melee]]`,
@@ -60,7 +60,7 @@ export const steadfastArmor: BuffDef = {
 export const steadfast = defineAffix({
     ...reprisal,
     name: 'Steadfast',
-    tiers: [{ level: 1, min: STEADFAST_ARMOR, max: STEADFAST_ARMOR }],
+    tiers: [{ level: 1, min: 4, max: STEADFAST_ARMOR }],
     grows: true,
     describe: (value) =>
         `Gain ${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,

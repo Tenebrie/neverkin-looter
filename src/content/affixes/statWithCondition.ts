@@ -19,15 +19,15 @@ type Stat = Extract<
     'might' | 'haste' | 'armor' | 'precision' | 'ferocity' | 'naturalHealthRecovery'
 >;
 
-/** What a stat comes to at level 1. More if its condition is rare, short or dangerous. */
+/** What a stat comes to at level 1. More if its condition is rare or dangerous. */
 const VALUES: Readonly<Record<Stat, Readonly<Record<'often' | 'rarely', [number, number]>>>> = {
-    might: { often: [4, 6], rarely: [6, 9] },
-    haste: { often: [3, 5], rarely: [4, 6] },
-    armor: { often: [8, 12], rarely: [10, 15] },
-    precision: { often: [3, 4], rarely: [4, 6] },
-    ferocity: { often: [8, 12], rarely: [12, 18] },
+    might: { often: [10, 15], rarely: [25, 35] },
+    haste: { often: [8, 12], rarely: [20, 28] },
+    armor: { often: [7, 12], rarely: [9, 15] },
+    precision: { often: [7, 10], rarely: [16, 24] },
+    ferocity: { often: [30, 45], rarely: [75, 105] },
     // In tenths of health per second.
-    naturalHealthRecovery: { often: [10, 15], rarely: [15, 25] },
+    naturalHealthRecovery: { often: [9, 15], rarely: [15, 25] },
 };
 const toStat = (stat: Stat, value: number) =>
     stat === 'naturalHealthRecovery' ? value / 10 : value;
@@ -48,7 +48,7 @@ const CONDITIONS = {
     dodged: {
         text: `{stat} for ${READIED} s after dodging`,
         holds: ({ sinceDodge }) => sinceDodge <= READIED,
-        comes: 'rarely',
+        comes: 'often',
     },
     moving: {
         text: '{stat} while moving',

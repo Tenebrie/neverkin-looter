@@ -176,8 +176,8 @@ export interface AffixDef<
      */
     tiers: readonly AffixTier[];
     /**
-     * It gives an amount, such as armor or health. Then `tiers` has only the best one of the first level, and
-     * the others follow from it along `getPowerFactor`. Percentages, durations, distances and counts don't grow.
+     * It gives an amount, such as armor or health. Then `tiers` has only one, from the worst to the best roll of
+     * its first level, and all others follow from it along `getPowerFactor`. Percentages, durations, distances and counts don't grow.
      */
     grows?: boolean;
     /**
@@ -316,29 +316,40 @@ type Rolling = Pick<AffixDef, 'tiers' | 'grows'>;
 
 /** An item only has the best so many of the tiers that its level opens. */
 const MOST_TIERS = 5;
-/** Affixes that grow have a better tier at every so many item levels, and these many weaker ones from the start. */
-const [LEVELS_PER_TIER, WEAKER_TIERS] = [5, 2];
-/** How likely each tier is, next to the one below it. */
-const BETTER_TIER_ODDS = 0.5;
+/** How many tiers an affix that grows has from its first level on. */
+const FIRST_TIERS = 3;
+/** Each tier after those is as much better than the last as this many levels make it. */
+const LEVELS_PER_TIER = 2;
+/** So many of those open one level after another, ahead of the curve, and the others follow it. */
+const EARLY_TIERS = 4;
+/** How likely each tier is, next to the one beside it that is closer to the middle. */
+const OUTER_TIER_ODDS = 0.5;
 
-/** The tiers of an affix that grows, up to an item level, from the best one that it starts with. */
-function growTiers(first: AffixTier, level: number): AffixTier[] {
-    if (level < first.level) return [];
-    const start = Math.floor(first.level / LEVELS_PER_TIER);
-    const better = Math.floor(level / LEVELS_PER_TIER) - start;
-    const tiers: AffixTier[] = [];
-    let below = 0;
-    for (let step = -WEAKER_TIERS; step <= better; step++) {
-        const factor = getPowerFactor(1 + step * LEVELS_PER_TIER);
-        const max = Math.max(1, Math.round(first.max * factor));
-        // The smallest amounts are the same in whole numbers.
-        if (max <= below) continue;
-        tiers.push({
-            level: step > 0 ? (start + step) * LEVELS_PER_TIER : first.level,
-            min: Math.min(max, Math.max(below + 1, Math.round(first.min * factor))),
-            max,
+/** How many levels after the first the tier opens that is `step` tiers above the first ones. */
+const getOpening = (step: number): number =>
+    Math.min(step, EARLY_TIERS) + Math.max(0, step - EARLY_TIERS) * LEVELS_PER_TIER;
+
+/**
+ * The tiers of an affix that grows, up to an item level. The first ones go evenly from its worst roll to its
+ * best. From then on the middle one of five keeps up with the curve, and the best is ahead of it.
+ */
+function growTiers({ level: from, min, max }: AffixTier, level: number): AffixTier[] {
+    if (level < from) return [];
+    const ends = Array.from({ length: FIRST_TIERS }, (_, index) => ({
+        level: from,
+        max: Math.round(min + ((max - min) * index) / (FIRST_TIERS - 1)),
+    }));
+    for (let step = 1; from + getOpening(step) <= level; step++)
+        ends.push({
+            level: from + getOpening(step),
+            max: Math.round(max * getPowerFactor(1 + step * LEVELS_PER_TIER)),
         });
-        below = max;
+    const tiers: AffixTier[] = [];
+    for (const end of ends) {
+        const below = tiers.at(-1)?.max;
+        // Small amounts can be the same in whole numbers.
+        if (below !== undefined && end.max <= below) continue;
+        tiers.push({ ...end, min: below === undefined ? end.max : below + 1 });
     }
     return tiers;
 }
@@ -378,11 +389,13 @@ export function findTier(
     return tier && { rank: at + 1, tier, count: tiers.length };
 }
 
-/** Rolls a value within a tier, which is rolled first unless it is given, better ones being rarer. */
+/** Rolls a value within a tier, which is rolled first unless it is given, the middle one being the likeliest. */
 export function rollValue(def: Rolling, level: number, rng: Rng, rank?: number): number {
     const all = listTiers(def, level);
     const tiers = rank === undefined ? all : all.slice(rank - 1, rank);
-    const weights = tiers.map((_, index) => BETTER_TIER_ODDS ** (tiers.length - 1 - index));
+    const weights = tiers.map(
+        (_, index) => OUTER_TIER_ODDS ** Math.abs(index - (tiers.length - 1) / 2),
+    );
     let left = tiers.length > 1 ? getNextFloat(rng) * weights.reduce((a, b) => a + b, 0) : 0;
     const tier = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);
     if (!tier) throw new Error(`Nothing to roll at level ${level}`);

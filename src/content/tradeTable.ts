@@ -16,7 +16,7 @@ const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGlov
  * `docs/progression.md`, see `getItemWorth`, and a shop asks for that many times its `markup`.
  */
 export const tradeTable = {
-    worth: { base: 4, affix: { worst: 1.5, average: 1.76, best: 2.25 }, unique: 15 },
+    worth: { base: 4, affix: { worst: 1.33, average: 1.76, best: 2.25 }, unique: 15 },
     early: 2,
     shops: {
         partsDealer: {

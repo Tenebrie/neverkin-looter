@@ -57,6 +57,20 @@ Anything between is fine too, such as 85% attack damage and 18% spell power. Wit
 and statuses such as bleeding turn those into 17 and 33. Someone with 20 attack damage, or 40 spell power, and nothing of the other gets 20 from a
 pure builder, and a hybrid 10, so gear and skills have to match.
 
+## What an affix gives
+
+The user, 2026-12-28. In damage, for one affix whose tier is T3 on an item of the player's own level:
+
+| Affix                                                                      | Damage     |
+| -------------------------------------------------------------------------- | ---------- |
+| Always, such as Mighty                                                     | 5%         |
+| With a condition, such as against Burning, while moving or after a dodge   | 10% to 20% |
+| With a rare one: against Stunned, Airborne, Frozen or Dazed, on low health | 30% to 40% |
+
+- **Whoever specialises may go above the curve.** Six pieces with a condition for Might come to about 90% on average rolls, as a reward.
+- **Ferocity has three times as many points as Might,** as it counts for critical hits only. Precision and haste with a condition have fewer.
+- **Armor, thorns and health** with a condition stay about as they were.
+
 ## A draft budget for each category of skill
 
 A draft by the lead developer, 2026-12-26, for the user to decide on. Everything is measured per second against one

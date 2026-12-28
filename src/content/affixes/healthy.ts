@@ -6,7 +6,7 @@ export const healthy = defineAffix({
     kind: 'prefix',
     family: 'vigor',
     rollsOn: { torso: 'any', legs: 'any', back: 'any' },
-    tiers: [{ level: 1, min: 8, max: 12 }],
+    tiers: [{ level: 1, min: 7, max: 12 }],
     grows: true,
     stats: (value) => ({ health: value }),
 });

@@ -21,7 +21,7 @@ export const sturdy = defineAffix({
 export const humming = defineAffix({
     ...guard,
     name: 'Humming',
-    tiers: [{ level: 1, min: 8, max: 12 }],
+    tiers: [{ level: 1, min: 7, max: 12 }],
     stats: (value) => ({ barrier: value }),
 });
 

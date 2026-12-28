@@ -38,4 +38,7 @@ Decided by the lead developer, not confirmed by the user yet:
 - The first weapon of a new base for sure, when someone reaches its level: 8, 12 and 16.
 - A reward for reaching level 20, where the endgame begins.
 - A quick sample of whatever was just unlocked.
+- Help for whoever struggles: an item with a high health affix for someone who dies a lot early on, or a good weapon for someone who needs damage. It has to be something that nobody would die on purpose for (lead developer).
+
+It is for such occasions, so it is empty most of the time. Measured on 2026-12-28: someone alone finds about 25 pieces of gear in rift 1, so the starting set is out within that rift, which is how the user wants it: it should feel good to be dressed early.
 <!-- SECTION:DESCRIPTION:END -->

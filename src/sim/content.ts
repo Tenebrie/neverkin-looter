@@ -508,6 +508,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * several shots. For what an attack of a monster costs, see `getAttackPrice`.
      */
     dealsInAll?(values: Values): number;
+    /**
+     * Those it is for see where it lands in time to get away. So it may hurt a lot, and most of it is never dealt,
+     * see `BuffDef.warnedDealt` and `AuctionDef.warnedCost`.
+     */
+    isWarned?: boolean;
     /** Moving or being hit during the wind-up stops it. */
     interruptible?: boolean;
     /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */

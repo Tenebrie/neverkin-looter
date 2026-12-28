@@ -32,6 +32,7 @@ import { fury } from './skills/guardiansFury.ts';
 import { trespassing } from './skills/natureReserve.ts';
 import { rhythm } from './skills/aerialSlam.ts';
 import { drawing } from './skills/fabulousDraw.ts';
+import { goingEasy } from './warnedAttacks.ts';
 import { warded } from './skills/wardFriends.ts';
 import { tarotBuffs } from './tarotCards.ts';
 import { sapBuffs } from './treeSap.ts';
@@ -53,6 +54,7 @@ export const buffs = {
     ...bossAlignments,
     ...eliteBuffs,
     riftborn,
+    goingEasy,
     ...difficultyBuffs,
     shielded,
     warded,

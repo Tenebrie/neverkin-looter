@@ -40,6 +40,7 @@ import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
 import { isSwarm, leaveOutSwarm, rollCast } from './riftCasts.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
+import { countGoingEasy } from './warnedAttacks.ts';
 
 type EntityKind = keyof typeof entities;
 type SceneryDef = TilesetDef['props'];
@@ -364,6 +365,7 @@ function rollBossBuffs(
 const getCrowdBuffs = (players: number, level: number, difficulty?: string) => ({
     crowded: players - 1,
     riftborn: level - 1,
+    goingEasy: countGoingEasy(level),
     ...getDifficultyBuff(level, difficulty),
 });
 

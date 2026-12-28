@@ -1,7 +1,8 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 /** Lightning strikes in a few places around whoever the storm follows. */
-export const stormStrikes = defineMonsterSkill({
+export const stormStrikes = defineWarnedAttack({
     theme: { hot: 0xf0f8ff, main: 0x5ab4ff, deep: 0x1030a0 },
     vfx: { explosion: 'lightning' },
 
@@ -11,7 +12,14 @@ export const stormStrikes = defineMonsterSkill({
     moveFactor: 1,
     area: { range: 14, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 11, strikes: 3, radius: 1.5, delay: 0.9, near: 1.5, far: 5.5 },
+    values: {
+        damage: getWarnedDamage(0.9, { times: 2 }),
+        strikes: 3,
+        radius: 1.5,
+        delay: 0.9,
+        near: 1.5,
+        far: 5.5,
+    },
     async execute(ctx) {
         const { damage, strikes, radius, delay, near, far } = ctx.values;
         if (ctx.targets().length === 0) return;

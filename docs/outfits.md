@@ -182,3 +182,26 @@ feet or hooves.
 
 **Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
 Lineworker's and Gardener's have nothing after them yet, so nothing from level 6 on gives Ferocity or Tempo. An idea for the latter is **Beekeeper's**.
+
+## Implicits
+
+Agreed with the user on 2026-12-28.
+
+- **An implicit belongs to one piece of an outfit, and needs two others of the same outfit** (the user). So nobody wears the Falconer's Glove for the falcon alone, and the falcon has a glove to land on. Which two others
+  is up to the player. With six slots for clothes, two outfits can be combined.
+- **Two that would be broken together go on the same slot** (the user), so that they can't be worn at once. Nothing else has to forbid it.
+- **One good idea per outfit,** and none before there is one. It makes one want to try something, rather than adding to what one does anyway.
+- Pieces of every level count, so the same outfit at level 21 goes on with it.
+
+| Outfit            | Piece     | Implicit                                                                         |
+| ----------------- | --------- | -------------------------------------------------------------------------------- |
+| Welder's (6)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
+| Beekeeper's (6)   | Veil      | Whoever hits you is stung: Poison Buildup                                        |
+| Skater's (11)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
+| Watchmaker's (11) | Eyepiece  | Every 12th hit is critical                                                       |
+| Falconer's (11)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
+| Conductor's (11)  | Gloves    | Combos need one light attack less before the heavy one                           |
+| Strongman's (16)  | Belt      | The last strike of a combo comes twice (the user, who didn't say on which piece) |
+
+More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.
+That is worked out, not measured.

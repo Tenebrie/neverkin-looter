@@ -14,7 +14,7 @@
 // character, with nobody in the game, so `hero()` is undefined at first.
 //
 // For a view other than the game's, such as from the side at eye level, set
-// `window.gameConfig.camera` in the page, see `src/client/main.ts`, and unset it to go back.
+// `window.gameConfig.camera` in the page, see `src/client/gameWindow.ts`, and unset it to go back.
 //
 // The client predicts its own player, so move the player on the server only before the scene
 // starts acting, or while it stands still: a player moved mid-skill disagrees with the client, and

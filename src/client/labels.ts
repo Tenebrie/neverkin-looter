@@ -1,7 +1,7 @@
 import type { Vec2 } from '../sim/world.ts';
 import { create } from './elements.ts';
 
-interface Label {
+export interface Label {
     /** Whose it is. */
     id: number;
     text: string;

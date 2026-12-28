@@ -842,8 +842,11 @@ export const getGrowth = (
 
 function scalesWith(content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean {
     const { scales = {}, adds = {} } = content.skills[skill] ?? {};
-    const added = Object.values(adds).flatMap((shares) => Object.keys(shares ?? {}) as Power[]);
-    return [...Object.values(scales), ...added].some((power) => power && powers.includes(power));
+    const isOne = (power: string | undefined) => powers.some((one) => one === power);
+    return (
+        Object.values(scales).some(isOne) ||
+        Object.values(adds).some((shares) => Object.keys(shares ?? {}).some(isOne))
+    );
 }
 
 /** Whether a skill goes by its user's weapons at all, and so is as fast and takes turns with them. */

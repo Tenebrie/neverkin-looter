@@ -24,7 +24,7 @@ import type { Block, BrokenGround, CrackPoint } from './crackPaths.ts';
 import { breakGround, STONES } from './crackPaths.ts';
 import type { LayMark } from './floorMarks.ts';
 import type { Four } from './instances.ts';
-import { createInstances, four, rgb } from './instances.ts';
+import { createInstances, createPresence, four, rgb } from './instances.ts';
 import type { Paving } from './pavingJoints.ts';
 import { createCrossingFinder, getSlabShade } from './pavingJoints.ts';
 import type { Stage } from './stage.ts';
@@ -187,6 +187,7 @@ function createCracks(stage: Stage, states: States, colors: States) {
     mesh.frustumCulled = false;
     mesh.renderOrder = -5;
     stage.scene.add(mesh);
+    const setPresence = createPresence(mesh);
     /** How many shapes each place has, or had when it was last used. */
     const filled = Array.from({ length: CAPACITY }, () => 0);
 
@@ -311,8 +312,9 @@ function createCracks(stage: Stage, states: States, colors: States) {
                 group.needsUpdate = true;
             }
         },
-        /** Draws this many places. Those of them that aren't there are hidden, but prepare the shader. */
+        /** Draws this many places. Those of them that aren't there are hidden, but prepare the shader the first time. */
         show(places: number): void {
+            setPresence(places > 0);
             geometry.setDrawRange(0, Math.max(1, places) * QUADS * 6);
         },
     };

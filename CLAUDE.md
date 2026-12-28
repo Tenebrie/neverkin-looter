@@ -53,11 +53,15 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run perf`: frame times in crowded fights and in a rift, against the target below. It loads the
   whole game and drains the battery. The rules say when to run it.
 - `node scripts/measureGarbage.ts`: how much garbage effects and bodies leave per second, which Firefox stops to clear away.
+- `node scripts/measureTown.ts`: the same for the whole game while someone stands still in town, by file and function, and how many
+  render passes a frame has, as Firefox also stops for those.
 - `npm run fights -- [commit]`: whether random fights still play out exactly as in that commit. Run it
   after changing code without meaning to change the game.
 - `npm run numbers`: plays thousands of rifts and fights through, and writes what they come to for the number workshop.
   Run it after changing skills, items, monsters or loot on purpose, also with `--gear`. What changed in its
   files has changed in the game.
+- `npm run danger` and `npm run shields`: how often players die in rifts, and what each kind of clothes takes off hits. Run
+  them after changing monsters or what protects players.
 - `npm run collection:pace`: how many rifts it takes to fill the collection, and what some class never finds. Run it
   after changing what drops.
 - `npm run format`: fixes the formatting.

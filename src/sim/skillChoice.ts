@@ -1,4 +1,4 @@
-import type { Content } from './content.ts';
+import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import { getFormName } from './forms.ts';
 import type { SkillName } from './names.ts';
@@ -63,18 +63,35 @@ export function applySkillChoice(
     actor.chosenSkills = fitSkillChoice(content, actor, choice);
 }
 
-/** What someone has in their slots now. */
-export function getSkillChoice(content: Content, actor: Wielder): SkillChoice {
-    const isThemselves = getFormName(content, actor) === undefined;
-    if (actor.chosenSkills && isThemselves)
-        return fitSkillChoice(content, actor, actor.chosenSkills);
-    const def = getActorDef(content, actor);
-    return Object.fromEntries(
+/** What the definition of an actor lists for each slot. */
+const listUsualSkills = (def: ActorDef): SkillChoice =>
+    Object.fromEntries(
         OPEN_SLOTS.flatMap((slot) => {
             const skill = typeof slot === 'number' ? def.skills[slot] : def[slot];
             return skill === undefined ? [] : [[slot, skill]];
         }),
     );
+
+/**
+ * What came of each choice, as the skill bar asks for it many times a frame. By all that it depends on: the definition, which is
+ * another for another class, body or form, and the choice, which is replaced and never changed. What is usual is
+ * kept under the definition itself.
+ */
+const fitted = new WeakMap<ActorDef, WeakMap<ActorDef | SkillChoice, SkillChoice>>();
+
+/** What someone has in their slots now. It is the same object for as long as nothing changes. */
+export function getSkillChoice(content: Content, actor: Wielder): SkillChoice {
+    const def = getActorDef(content, actor);
+    const isThemselves = getFormName(content, actor) === undefined;
+    const chosen = isThemselves ? actor.chosenSkills : undefined;
+    const byChoice = fitted.get(def) ?? new WeakMap<ActorDef | SkillChoice, SkillChoice>();
+    fitted.set(def, byChoice);
+    const known = byChoice.get(chosen ?? def);
+    if (known) return known;
+    const choice = chosen ? fitSkillChoice(content, actor, chosen) : listUsualSkills(def);
+    // Many share it, so nobody may change it.
+    byChoice.set(chosen ?? def, Object.freeze(choice));
+    return choice;
 }
 
 /** Puts a skill in a slot. If it was in another one, what it takes the place of goes there. */

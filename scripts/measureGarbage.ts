@@ -1,4 +1,5 @@
-// How much garbage bodies and effects make as they are drawn at 240 frames per second, in V8.
+// How much garbage bodies and effects make as they are drawn at 240 frames per second, in V8. For the whole game, see
+// `measureTown.ts`.
 //   node --no-warnings scripts/measureGarbage.ts                 every body and every effect, the worst first
 //   node --no-warnings scripts/measureGarbage.ts halo unhugged   those, by the name of their style or model
 //   --many 4       how many of each there are at once, 4 without it
@@ -25,6 +26,8 @@ import type {
 } from '../src/client/render/renderer.ts';
 import { EFFECT_SECONDS, getCustomStyle } from '../src/client/render/renderer.ts';
 import { content } from '../src/content/gameContent.ts';
+import type { Content } from '../src/sim/content.ts';
+import { getActorDef } from '../src/sim/content.ts';
 
 const FRAMES = 240;
 const THEME = { hot: 0xffe0a0, main: 0xff8030, deep: 0x802010 };
@@ -170,6 +173,12 @@ const measureBody = (model: Model): Measured => {
 
 const models = new Map<string, Model>();
 for (const { model } of Object.values(content.actors)) if (model) models.set(model.name, model);
+// Every body that players can have, too.
+for (const [kind, { bodies }] of Object.entries((content as Content).classes ?? {}))
+    for (const body of bodies) {
+        const { model } = getActorDef(content, { kind, body });
+        if (model) models.set(model.name, model);
+    }
 /** Measures those with names once more, by where in the code their garbage comes from. */
 async function listFunctions(): Promise<void> {
     type Node = Awaited<ReturnType<typeof stop>>['profile']['head'];

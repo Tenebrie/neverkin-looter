@@ -3,6 +3,7 @@ import { createCombat } from '../sim/combat.ts';
 import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
+import { passReel } from '../sim/setBacks.ts';
 import type { Action } from '../sim/skills.ts';
 import type { Actor, Handling } from '../sim/world.ts';
 import { createWorld } from '../sim/world.ts';
@@ -53,10 +54,13 @@ export function createSkillPrediction(
     );
 
     const copyOf = (actor: Actor): Actor => {
-        const last = copies.get(actor.id) ?? {};
+        const last: Partial<Actor> = copies.get(actor.id) ?? {};
+        // Nobody tells us who reels, so we go by our own hits.
+        const { reel } = last;
         // What it no longer has, such as being in a group, is gone from the copy too.
         for (const key of Object.keys(last)) if (!(key in actor)) Reflect.deleteProperty(last, key);
         const copy = Object.assign(last, structuredClone(actor));
+        if (reel) copy.reel = reel;
         copies.set(actor.id, copy);
         return copy;
     };
@@ -68,6 +72,7 @@ export function createSkillPrediction(
             if (handling) world.handling = handling;
             else delete world.handling;
             world.actors = [player, ...others].map(copyOf);
+            for (const copy of world.actors) passReel(content, copy);
             const present = new Set(world.actors.map(({ id }) => id));
             for (const [id, copy] of copies) {
                 if (present.has(id)) continue;

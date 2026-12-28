@@ -247,8 +247,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A hit sets back what a monster winds up,** in `sim/setBacks.ts`: `Action.elapsed` goes back, by how much of its health the hit took, so its body, its
   warning and when it lands all follow from one number, with any lag. Never in the last 0.2 s, and never by more than the wind-up in all. It isn't a loss of
   control: composure has no part in it, and Dazed ends the attack altogether. In code it is `setBack`, as `stagger` belongs to kinetic damage.
+- **A hard hit breaks off an attack or a dash, and leaves a monster reeling,** by the same rule in the same file, so that each hit comes to one of the three.
+  It may break an attack off in its last moment too, as one that never comes fools nobody. Then only a harder hit does it again until a pause is over, which
+  waits while they attack, so they always get to. The `hit` event says how long, and `client/view/recoils.ts` has the body hang there until the picture gets to its end.
 - **A hit of a weapon knocks a monster a little away,** in `sim/knocks.ts`, on top of whatever it does meanwhile. A push of a skill (`Combat.push`) goes
-  before it. In the last moment of a warned attack nothing knocks it, so an announced area stays where it is. The `hit` event says how far, and
+  before it. Whoever dashes through someone sends them aside. In the last moment of a warned attack nothing knocks it, so an announced area stays where it is. The `hit` event says how far, and
   `client/view/knockLeads.ts` draws the difference between when we show it and when the server's picture gets there, so it is one push with any lag.
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and

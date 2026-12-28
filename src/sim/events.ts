@@ -76,6 +76,8 @@ export type SimEvent =
           attack?: AttackKind;
           /** How far it knocks them, see `knocks.ts`. They are on their way from this tick on. */
           knock?: Vec2;
+          /** How many seconds they reel from it, see `setBacks.ts`, also from this tick on. */
+          reels?: number;
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */

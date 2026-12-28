@@ -72,12 +72,17 @@ export function createViewBuilder(
                         actors,
                         time,
                     );
+                    recoils.reel(target, hits.directionOf(target) ?? 0, event.reels ?? 0, time);
                 }
                 damage.record(event, actors, time, self);
                 warnings.record(event, time);
                 oneOffEffects.record(event, actors, time);
             }
-            for (const { tick, event } of arrived) leads.arrive(event, tick, actors);
+            for (const { tick, event } of arrived) {
+                leads.arrive(event, tick, actors);
+                if (event.type === 'hit' && event.amount > 0 && !event.cause)
+                    recoils.arrive(event.target, event.reels ?? 0, tick);
+            }
         },
 
         /** Call once per frame, with everyone who is there now. */

@@ -13,6 +13,7 @@ import { TICK_RATE, toTicks } from './config.ts';
 import { refresh } from './actorFields.ts';
 import type { AttackKind, Content } from './content.ts';
 import { knock } from './knocks.ts';
+import type { SetBack } from './setBacks.ts';
 import { setBack } from './setBacks.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -156,6 +157,8 @@ export interface CombatHost {
     onBreak?: (actor: number) => void;
     /** Someone was swept off their feet, and moves by this much over these seconds. */
     onPushed?: (actor: Actor, by: Vec2, seconds: number) => void;
+    /** A hit ended someone's dash. */
+    onDashStopped?: (actor: Actor) => void;
     onDisagreement?: (disagreement: Disagreement) => void;
 }
 
@@ -225,6 +228,7 @@ export function createCombat(
         onDeath,
         onBreak,
         onPushed,
+        onDashStopped,
         onDisagreement,
     }: CombatHost,
     /** Says where walls are now, which stop attacks. */
@@ -288,9 +292,14 @@ export function createCombat(
         loseHealth(target, amount - shielded);
         const isDeadly = target.health === 0;
         const { attack: kind } = attack;
+        if (!isDeadly) interrupt(content, target);
+        const cut = { lost: amount - shielded, attack: kind };
+        const { reels, stopsDash }: SetBack =
+            isDeadly || attack.cause ? {} : setBack(content, target, cut, world.handling?.setBack);
+        // Before it is told where they go, as whoever still dashes isn't knocked.
         const knocked =
             kind && from && !isDeadly && !attack.cause
-                ? knock(content, target, from.position, kind, world.handling?.knock)
+                ? knock(content, target, from, kind, world.handling?.knock)
                 : undefined;
         emit({
             type: 'hit',
@@ -309,7 +318,9 @@ export function createCombat(
             ...(attack.shots !== undefined && { shots: attack.shots }),
             ...(kind && { attack: kind }),
             ...(knocked && { knock: knocked }),
+            ...(reels !== undefined && { reels }),
         });
+        if (stopsDash) onDashStopped?.(target);
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
             if (part > 0) onAbsorbed?.(target, type, part);
@@ -319,11 +330,6 @@ export function createCombat(
         // What reacted to the hit may have killed them first.
         if (target.health === 0) onLanded?.(landed, amount);
         else {
-            interrupt(content, target);
-            if (!attack.cause) {
-                const hit = { lost: amount - shielded, attack: kind };
-                setBack(content, target, hit, world.handling?.setBack);
-            }
             onHurt?.(target, { amount, source });
             // Before the types leave their effects, so that it sees the target as it was hit. What
             // it does may kill, and then there is no one left for them.

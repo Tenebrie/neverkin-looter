@@ -29,7 +29,7 @@ test('the sliders for hits change what is seen, and the world where it has to be
     await press('As before');
     expect(await readGiveWay()).toBe('0');
     await expect.poll(getPaces).toBeUndefined();
-    await expect.poll(getSetBack).toEqual({ light: 0, heavy: 0 });
+    await expect.poll(getSetBack).toEqual({ light: 0, heavy: 0, reels: 0, breaks: 1 });
     await expect.poll(getKnock).toEqual({ light: 0, heavy: 0 });
     await press('New');
     expect(await readGiveWay()).toBe('0.6');

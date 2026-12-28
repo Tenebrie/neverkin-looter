@@ -28,6 +28,8 @@ export interface Action {
     elapsed: number;
     /** How far hits have set it back so far, in the same ticks, see `setBacks.ts`. Only the server knows of it. */
     setBack?: number;
+    /** The part of the speed of a dash that hits have left it. Only the server knows of it. */
+    slowed?: number;
     /** Whether the wind-up is over and it has taken effect. */
     executed: boolean;
     /** The ground position aimed at when it began, or up to now if it still follows the aim. Of a leap, the landing. */

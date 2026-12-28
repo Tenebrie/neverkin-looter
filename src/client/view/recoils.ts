@@ -21,6 +21,34 @@ const GONE_AFTER = 4.7;
 /** Below this, nobody could see it. */
 const LEAST = 0.001;
 
+/** How far whoever reels hangs out of their pose, at least and from the longest, as `flinch` counts it. */
+const HANGS = { least: 0.75, more: 0.9, longest: 0.8 };
+/** Seconds that they need to be upright again, just as they can walk again. */
+const RISES = 0.16;
+/** Seconds that they take to hang there, and how much they sway in it, and how quickly. */
+const FALLS = 0.12;
+const SWAY = { part: 0.22, seconds: 0.45 };
+/** Ticks that a hit which we foresaw waits for the server's word on it. */
+const WAITS = 24;
+
+/**
+ * Someone who reels hangs out of their pose until they recover, so that one sees when they are back. We show our own hits
+ * before the server has them, so they hang there until the picture has come to the end of what the server says.
+ */
+interface Hang {
+    toward: number;
+    far: number;
+    at: Vec2;
+    speed: Vec2;
+    /** Hits that were shown and that the picture hasn't come to yet, and when they stop reeling from each, if they do. */
+    ahead: { shownAt: number; until?: number }[];
+    /** How many the picture came to that are still to be shown, and when the last one was. */
+    early: number;
+    earlyAt: number;
+    /** When they stop as the server says. */
+    until: number;
+}
+
 /** Something that is knocked away and drawn back without swinging past, worked out exactly for any length of a frame. */
 interface Push {
     at: Vec2;
@@ -65,7 +93,74 @@ const isOver = ({ at, speed }: Push) =>
  */
 export function createRecoils(content: Content) {
     const all = new Map<number, { give: Push; flinch: Push; updatedAt: number }>();
+    const hangs = new Map<number, Hang>();
+    const seenAt = new Map<number, number>();
+    const STILL = { x: 0, y: 0 };
+    const getFar = (seconds: number) =>
+        seconds > 0 ? HANGS.least + HANGS.more * Math.min(1, seconds / HANGS.longest) : 0;
+    const getHang = (id: number): Hang => {
+        const hang = hangs.get(id) ?? {
+            ...{ toward: 0, far: 0, at: STILL, speed: STILL },
+            ...{ ahead: [], early: 0, earlyAt: -Infinity, until: -Infinity },
+        };
+        hangs.set(id, hang);
+        return hang;
+    };
+    /** Moves them towards how they hang by now. Undefined once they stand. */
+    const updateHang = (id: number, time: number, seconds: number): Vec2 | undefined => {
+        const hang = hangs.get(id);
+        if (!hang) return undefined;
+        // Some that we foresaw never come.
+        hang.ahead = hang.ahead.filter(
+            ({ shownAt, until = shownAt }) => time <= until + WAITS && time >= shownAt,
+        );
+        if (Math.abs(time - hang.earlyAt) > WAITS) hang.early = 0;
+        const isAwaited = hang.ahead.some(({ until }) => until !== undefined);
+        const isDown = isAwaited || time < hang.until - RISES * TICK_RATE;
+        const { toward, far } = hang;
+        const aside = SWAY.part * Math.sin(((time / TICK_RATE) * Math.PI * 2) / SWAY.seconds);
+        const goal = isDown
+            ? {
+                  x: far * (Math.cos(toward) - Math.sin(toward) * aside),
+                  y: far * (Math.sin(toward) + Math.cos(toward) * aside),
+              }
+            : STILL;
+        const from = { x: hang.at.x - goal.x, y: hang.at.y - goal.y };
+        const pull = GONE_AFTER / (isDown ? FALLS : RISES);
+        const { at, speed } = settle({ at: from, speed: hang.speed, pull }, seconds);
+        hang.at = { x: at.x + goal.x, y: at.y + goal.y };
+        hang.speed = speed;
+        if (!isDown && isOver({ ...hang, pull })) {
+            hang.far = 0;
+            if (hang.ahead.length === 0 && hang.early === 0) hangs.delete(id);
+            return undefined;
+        }
+        return hang.at;
+    };
     return {
+        /** A hit is shown that has them reel for so many seconds, or for none. */
+        reel(target: number, toward: number, seconds: number, time: number): void {
+            const hang = getHang(target);
+            const until = seconds > 0 ? { until: time + seconds * TICK_RATE } : {};
+            if (hang.early > 0) hang.early--;
+            else hang.ahead.push({ shownAt: time, ...until });
+            hang.toward = toward;
+            hang.far = Math.max(hang.far, getFar(seconds));
+        },
+
+        /** The picture has come to a hit of this tick, which the server says has them reel for so many seconds. */
+        arrive(target: number, seconds: number, tick: number): void {
+            const hang = getHang(target);
+            if (hang.ahead.shift()) {
+                // Also if we didn't foresee that it would be so hard.
+                hang.far = Math.max(hang.far, getFar(seconds));
+            } else {
+                hang.early++;
+                hang.earlyAt = tick;
+            }
+            if (seconds > 0) hang.until = Math.max(hang.until, tick + seconds * TICK_RATE);
+        },
+
         hit(target: number, toward: number, kind: AttackKind, actors: ActorsById, time: number) {
             const actor = actors.get(target);
             if (!actor || isPlayer(content, actor)) return;
@@ -87,19 +182,26 @@ export function createRecoils(content: Content) {
         /** Call once per frame for everyone. Undefined for whoever stands as they are. */
         update(id: number, time: number): RecoilView | undefined {
             const one = all.get(id);
-            if (!one) return undefined;
+            const since = Math.max(0, time - (seenAt.get(id) ?? time)) / TICK_RATE;
+            seenAt.set(id, time);
+            const hang = updateHang(id, time, since);
+            if (!one) return hang && { give: STILL, flinch: hang };
             const seconds = Math.max(0, time - one.updatedAt) / TICK_RATE;
             const [give, flinch] = [settle(one.give, seconds), settle(one.flinch, seconds)];
             if (isOver(give) && isOver(flinch)) {
                 all.delete(id);
-                return undefined;
+                return hang && { give: STILL, flinch: hang };
             }
             all.set(id, { give, flinch, updatedAt: time });
-            return { give: give.at, flinch: flinch.at };
+            // Whichever is further, as a flinch on top would have them lie on the ground.
+            const isHanging =
+                hang && Math.hypot(hang.x, hang.y) > Math.hypot(flinch.at.x, flinch.at.y);
+            return { give: give.at, flinch: isHanging ? hang : flinch.at };
         },
 
         forgetMissing(actors: ActorsById): void {
-            for (const id of all.keys()) if (!actors.has(id)) all.delete(id);
+            for (const kept of [all, hangs, seenAt])
+                for (const id of kept.keys()) if (!actors.has(id)) kept.delete(id);
         },
     };
 }

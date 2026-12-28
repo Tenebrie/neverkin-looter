@@ -98,3 +98,34 @@ describe('a blade that meets a body', () => {
         expect(drag(-0.3)).toBe(-0.3);
     });
 });
+
+describe('a body that reels', () => {
+    const content = { skills: {}, buffs: {}, actors: {}, classes: {} } as unknown as Content;
+    /** How far it hangs out of its pose in every tick, by what we foresaw at 0 and what the server says of it at 12. */
+    const follow = (foreseen: number, said: number) => {
+        const recoils = createRecoils(content);
+        return Array.from({ length: 90 }, (_, time) => {
+            if (time === 0) recoils.reel(1, 0, foreseen, time);
+            if (time === 12) recoils.arrive(1, said, time);
+            const { x, y } = recoils.update(1, time)?.flinch ?? { x: 0, y: 0 };
+            return Math.hypot(x, y);
+        });
+    };
+
+    it('hangs there from when its hit is shown until the server has it recover', () => {
+        const ways = follow(0.5, 0.5);
+        expect(ways[8]).toBeGreaterThan(0.7);
+        expect(Math.min(...ways.slice(8, 30))).toBeGreaterThan(0.7);
+        expect(ways[12 + 30 + 3]).toBeLessThan(0.15);
+    });
+
+    it('goes by the server if that says otherwise', () => {
+        const unforeseen = follow(0, 0.5);
+        expect(unforeseen[11]).toBe(0);
+        expect(unforeseen[24]).toBeGreaterThan(0.7);
+        expect(unforeseen[12 + 30 + 3]).toBeLessThan(0.15);
+        const denied = follow(0.5, 0);
+        expect(denied[11]).toBeGreaterThan(0.7);
+        expect(denied[26]).toBeLessThan(0.15);
+    });
+});

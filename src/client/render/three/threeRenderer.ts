@@ -137,7 +137,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     >();
     /** The shapes of those who wear nothing, which only have to be measured once for each kind. */
     const bareShapes = new WeakMap<ActorModel, BodyShape>();
-    const contacts = createContacts((id): Touchable | undefined => {
+    const findTouchable = (id: number): Touchable | undefined => {
         const model = models.get(id);
         if (!model) return undefined;
         const { body, height, source, anchors } = model;
@@ -150,7 +150,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             if (model.worn.length === 0) bareShapes.set(source, model.shape);
         }
         return { body, height, shape: model.shape };
-    });
+    };
+    const contacts = createContacts(findTouchable);
     const [seatAt, seatAhead] = [new THREE.Vector3(), new THREE.Vector3()];
     /** Where one sits on someone's back, as it was drawn in this frame. */
     const findSeat = ({ anchors }: Pick<BuiltActor, 'anchors'>): Seat | undefined => {
@@ -352,7 +353,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 const jolt = Math.min(MOST_JOLT, Math.max(Math.min(1, flash), thrown));
                 if (!still) model.sway?.(clock, step, jolt, pose, health, dress, state);
                 // After its feet were placed, or it would seem to walk.
-                if (recoil) knockBody(model.body, recoil);
+                const knocked = recoil && findTouchable(id);
+                if (knocked) knockBody(model.body, recoil, knocked.shape);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

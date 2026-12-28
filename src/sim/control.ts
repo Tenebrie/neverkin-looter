@@ -1,7 +1,7 @@
 import { updatePace } from './affixes.ts';
 import { getTrackingSpeed } from './aiming.ts';
 import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
-import { passHalt } from './setBacks.ts';
+import { isReeling, passReel } from './setBacks.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import { letGo } from './carrying.ts';
@@ -128,8 +128,8 @@ function act(
     onExecute: OnExecute,
 ): void {
     updateBuffs(content, actor);
-    const able = isStunned(content, actor) ? undefined : wanted;
-    const input = passHalt(actor) && able ? { ...able, move: { x: 0, y: 0 } } : able;
+    const input = isStunned(content, actor) || isReeling(actor) ? undefined : wanted;
+    passReel(content, actor);
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const def = getActorDef(content, actor);
     const { facing } = actor;
@@ -206,7 +206,8 @@ function act(
         // The speed in the middle of this tick is closest to its average.
         const pace = getSkillSpeed(content, actor, actor.action.skill);
         const { from, share } = getDashPart(carries, skill, actor.action, pace);
-        const speed = pace * share * carries.speed(from, skill.values ?? {});
+        const { slowed = 1 } = actor.action;
+        const speed = slowed * pace * share * carries.speed(from, skill.values ?? {});
         const { steering } = carries;
         let heading = actor.facing;
         if (steering !== 'none' && steering.by === 'moving') {

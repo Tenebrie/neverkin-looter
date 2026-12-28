@@ -165,6 +165,20 @@ export function createHitsPanel(
             usual: SET_BACK.onHeavy,
             readKept: () => getHandling()?.setBack?.onHeavy,
         }),
+        createWorldSetting({
+            ...{ column: 'both', label: 'Reels', least: 0, most: 2, before: 0 },
+            help: 'The longest that a monster reels, in seconds, from a hit that takes half of its health',
+            line: 'game setBackReels',
+            usual: SET_BACK.reels,
+            readKept: () => getHandling()?.setBack?.reels,
+        }),
+        createWorldSetting({
+            ...{ column: 'both', label: 'Breaks off', least: 0.05, most: 1, before: 1 },
+            help: 'The share of its health that a hit has to take to break off an attack or a dash. At 1, none does',
+            line: 'game setBackBreaks',
+            usual: SET_BACK.breaks,
+            readKept: () => getHandling()?.setBack?.breaks,
+        }),
     ];
 
     const element = document.createElement('div');

@@ -30,6 +30,7 @@ import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { createMoments } from './moments.ts';
 import { passKnocks } from './knocks.ts';
 import { spreadActors } from './movement.ts';
+import { isReeling } from './setBacks.ts';
 import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
 import { recordAbsence, resumeAbsence } from './absence.ts';
@@ -169,6 +170,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             credit.note(actor.id, hit.source);
             moments.damaged(actor, hit.amount, hit.source);
         },
+        onDashStopped: (actor) => abilities.stopCarrying(actor),
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
             forgetOnDeath(content, actor);
@@ -327,7 +329,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             const input =
                 inputs.get(actor.id) ??
                 attempt(() =>
-                    isStunned(content, actor)
+                    isStunned(content, actor) || isReeling(actor)
                         ? undefined
                         : keepTarget(world, content, actor, ground, auction.decide(actor, ground)),
                 );

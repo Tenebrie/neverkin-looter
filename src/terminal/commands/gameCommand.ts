@@ -107,6 +107,16 @@ const RULES = {
     setBackHeavy: setSetBack('heavy', 1, 'the same for a hit of a heavy attack'),
     setBackFrom: setSetBack('from', 1, 'the share of its health that takes at least'),
     setBackOnHeavy: setSetBack('onHeavy', 1, 'the part of it that heavy monsters and rares feel'),
+    setBackReels: setSetBack(
+        'reels',
+        3,
+        'the longest that a monster reels, in seconds, from a hit that takes half of its health',
+    ),
+    setBackBreaks: setSetBack(
+        'breaks',
+        1,
+        'the share of its health that breaks off its attack or its dash, or 1 for never',
+    ),
     auction: {
         by: 'switch',
         help: 'whether enemies take turns to attack a player, rather than all at once',

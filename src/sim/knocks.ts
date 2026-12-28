@@ -5,6 +5,7 @@ import type { AttackKind, Content } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
 import { slide } from './movement.ts';
+import { getCarriesNow } from './skills.ts';
 import type { Actor, Vec2 } from './world.ts';
 
 // What an attack with a weapon does to where a monster stands: it knocks it a little further away. It walks and winds up
@@ -48,11 +49,29 @@ function isAboutToLand(content: Content, actor: Actor): boolean {
     return isWarned && left < HOLD_SECONDS * TICK_RATE + KNOCK_TICKS;
 }
 
+/** How much further whoever is run past goes out of the way than along with it. */
+const ASIDE = 2;
+
+/** Which way a hit sends someone: away from its user, or out of their way if they are dashing past. */
+function findWay(content: Content, { id, position }: Actor, from: Actor): Vec2 | undefined {
+    const [x, y] = [position.x - from.position.x, position.y - from.position.y];
+    const far = Math.hypot(x, y);
+    if (getCarriesNow(content, from)?.by !== 'dash')
+        return far < 0.001 ? undefined : { x: x / far, y: y / far };
+    const heading = from.action?.heading ?? from.facing;
+    const [ahead, up] = [Math.cos(heading), Math.sin(heading)];
+    const side = ahead * y - up * x;
+    // Those right in the middle go to either side.
+    const aside = ASIDE * (Math.abs(side) > 0.05 ? Math.sign(side) : id % 2 === 0 ? 1 : -1);
+    const long = Math.hypot(1, ASIDE);
+    return { x: (ahead - up * aside) / long, y: (up + ahead * aside) / long };
+}
+
 /** Knocks someone away from whoever hit them. Returns how far they go, unless they stay where they are. */
 export function knock(
     content: Content,
     actor: Actor,
-    from: Vec2,
+    from: Actor,
     attack: AttackKind,
     tuned: Partial<KnockRules> | undefined,
 ): Vec2 | undefined {
@@ -61,13 +80,12 @@ export function knock(
     if (fixed || pushedBy === 0 || isAboutToLand(content, actor)) return undefined;
     const rules = { ...KNOCK, ...tuned };
     const far = rules[attack] * (isHeavy(content, actor) ? rules.onHeavy : 1);
-    const [x, y] = [actor.position.x - from.x, actor.position.y - from.y];
-    const away = Math.hypot(x, y);
+    const way = findWay(content, actor, from);
     const { knocks = [] } = actor;
     const gone = knocks.reduce((sum, { by }) => sum + Math.hypot(by.x, by.y), 0);
     const goes = Math.min(far, far * MOST - gone);
-    if (goes <= 0 || away < 0.001) return undefined;
-    const by = { x: (x / away) * goes, y: (y / away) * goes };
+    if (goes <= 0 || !way) return undefined;
+    const by = { x: way.x * goes, y: way.y * goes };
     actor.knocks = [...knocks, { by, ticks: 0 }];
     return { ...by };
 }

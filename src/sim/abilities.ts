@@ -494,6 +494,7 @@ export function createAbilities(
             };
         };
 
+        const { attack: attackKind } = getSkillDef(content, skill);
         const attack = (
             target: Actor,
             baseAmount: number,
@@ -522,6 +523,7 @@ export function createAbilities(
                         ...(area && { area }),
                         ...(picksUp && { picksUp: true as const }),
                         ...(shots > 1 && { shots }),
+                        ...(attackKind && { attack: attackKind }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },

@@ -244,6 +244,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   warning sound, and wind up for a quarter of a second at most (`defineBasicAttack`). So some damage is
   always taken, and fights are brawls that healing and thorns answer. Bosses, elite modifiers and heavy hits
   such as a Brute's keep their warnings. Players walk at half speed while using most skills (`CAST_PACE`).
+- **A hit sets back what a monster winds up,** in `sim/setBacks.ts`: `Action.elapsed` goes back, by how much of its health the hit took, so its body, its
+  warning and when it lands all follow from one number, with any lag. Never in the last 0.2 s, and never by more than the wind-up in all. It isn't a loss of
+  control: composure has no part in it, and Dazed ends the attack altogether. In code it is `setBack`, as `stagger` belongs to kinetic damage.
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control

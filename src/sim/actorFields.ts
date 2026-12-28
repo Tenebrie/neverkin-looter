@@ -164,6 +164,14 @@ export const ACTOR_FIELDS = {
         restoring: fresh,
         owner: serverOnly,
     },
+    halt: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: fresh,
+        owner: notPlayers,
+    },
     stamina: {
         death: fresh,
         classChange: fresh,

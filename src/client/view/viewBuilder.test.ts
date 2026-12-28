@@ -810,7 +810,8 @@ describe('whom an attack is meant for', () => {
             const builder = createViewBuilder({ ...content, skills: { used } });
             builder.view(world.actors, origin, 0);
             const from = { source: hero.id, target: near.id, damageType: 'physical' as const };
-            builder.record([{ type: 'hit', ...from, amount: 1 }], 0);
+            // As the event says, whatever they do by then.
+            builder.record([{ type: 'hit', ...from, amount: 1, attack }], 0);
             hero.action = { ...hero.action, elapsed: 21 };
             const { actors, effects } = builder.view(world.actors, origin, 2);
             return {

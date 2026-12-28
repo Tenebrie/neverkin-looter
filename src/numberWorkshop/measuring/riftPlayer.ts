@@ -1,4 +1,10 @@
-import { getMaxHealth, getRadius, getSkillSpeed, getVesselSize } from '../../sim/actorStats.ts';
+import {
+    getMaxHealth,
+    getRadius,
+    getSkillSpeed,
+    getVesselSize,
+    isBoss,
+} from '../../sim/actorStats.ts';
 import type { Area } from '../../sim/area.ts';
 import { touches } from '../../sim/area.ts';
 import { TICK_RATE } from '../../sim/config.ts';
@@ -118,18 +124,24 @@ export function createRiftPlayer(
             const { vfx, windup, area, carries } = getSkillDef(content, action.skill);
             if (vfx?.windup !== 'area') continue;
             now.add(id);
-            if (windingUp.has(id)) continue;
-            const lands =
-                world.tick + (windup / getSkillSpeed(content, user, action.skill)) * TICK_RATE;
+            const pace = getSkillSpeed(content, user, action.skill);
+            const lands = world.tick + (windup * TICK_RATE - action.elapsed) / pace;
             // Whoever is carried along hurts all the way.
             const seconds = carries?.by === 'dash' ? area.range / carries.speed(0, {}) : 0;
+            const key = `${id} ${action.skill}`;
+            const until = lands + seconds * TICK_RATE;
+            if (windingUp.has(id)) {
+                // They see it go back if a hit sets it back.
+                for (const danger of dangers) if (danger.key === key) danger.until = until;
+                continue;
+            }
             const position = { ...user.position };
             const range = area.range + (area.width === undefined ? 0 : getRadius(content, user));
             add({
-                ...{ key: `${id} ${action.skill}`, by: id, isSudden: false },
+                ...{ key, by: id, isSudden: false },
                 // It turns along with its user, and they see it do that.
                 getArea: () => ({ ...area, position, facing: user.facing, range }),
-                until: lands + seconds * TICK_RATE,
+                until,
             });
         }
         windingUp = now;
@@ -137,7 +149,6 @@ export function createRiftPlayer(
 
     const isEnemy = (actor: Actor) =>
         actor.health > 0 && getActorDef(content, actor).team === 'monsters';
-    const isBoss = (actor: Actor) => getActorDef(content, actor).title !== undefined;
 
     const look = (ground: Ground): Actor | undefined => {
         const from = leader && leader.health > 0 ? leader : me;
@@ -146,7 +157,7 @@ export function createRiftPlayer(
             .map((one) => ({ one, distance: between(one.position, from.position) }))
             .sort((a, b) => a.distance - b.distance);
         // The boss comes last, unless it is awake.
-        const others = enemies.filter(({ one }) => !isBoss(one) || !one.asleep);
+        const others = enemies.filter(({ one }) => !isBoss(content, one) || !one.asleep);
         let best: { one: Actor; distance: number } | undefined;
         for (const { one, distance } of others.length > 0 ? others : enemies) {
             if (best && distance >= best.distance) break;

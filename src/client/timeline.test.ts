@@ -43,3 +43,28 @@ it('shows what lies on the ground no sooner than who dropped it is seen to', () 
     }
     expect(timeline.scene.drops).toEqual([drop]);
 });
+
+it('winds an attack back that was set back, a little in every frame, and has it right again soon', () => {
+    const timeline = createTimeline();
+    const windUp = (elapsed: number) =>
+        ({
+            ...at(1),
+            action: { skill: 'smash', elapsed, executed: false, aim: { x: 0, y: 0 } },
+        }) as Actor;
+    const seen: { shown: number; real: number }[] = [];
+    // At tick 40, it goes back by 15.
+    const getReal = (tick: number) => (tick < 40 ? tick : tick - 15);
+    for (let tick = 2; tick <= 80; tick += 2) {
+        timeline.add(tick, [windUp(getReal(tick))], []);
+        for (let frame = 0; frame < 2; frame++) {
+            const time = timeline.advance(1);
+            const shown = timeline.actorsAt(time)[0]?.action?.elapsed;
+            if (shown !== undefined) seen.push({ shown, real: getReal(time) });
+        }
+    }
+    const steps = seen.slice(1).map(({ shown }, index) => shown - (seen[index]?.shown ?? 0));
+    expect(Math.min(...steps)).toBeLessThan(-1);
+    expect(Math.min(...steps)).toBeGreaterThan(-8);
+    const last = seen.at(-1);
+    expect(last?.shown).toBeCloseTo(last?.real ?? 0, 1);
+});

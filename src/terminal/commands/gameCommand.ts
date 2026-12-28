@@ -1,6 +1,7 @@
 import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
+import type { SetBackRules } from '../../sim/setBacks.ts';
 import type { AttackKind } from '../../sim/content.ts';
 import type { Argument } from '../defineCommand.ts';
 import type { WorldContext } from '../worldContext.ts';
@@ -61,6 +62,17 @@ const setPace = (kind: AttackKind): GameRule => ({
     },
 });
 
+const setSetBack = (part: keyof SetBackRules, most: number, help: string): GameRule => ({
+    by: 'number',
+    help,
+    ...{ usual: undefined, least: 0, most },
+    set({ world }, value) {
+        const { setBack, ...rest } = world.handling ?? {};
+        const rules = change(setBack, part, value);
+        world.handling = { ...rest, ...(Object.keys(rules).length > 0 && { setBack: rules }) };
+    },
+});
+
 const RULES = {
     speed: {
         by: 'number',
@@ -72,6 +84,14 @@ const RULES = {
     braking: handle('braking', 'how quickly players stop and turn'),
     lightPace: setPace('light'),
     heavyPace: setPace('heavy'),
+    setBackLight: setSetBack(
+        'light',
+        1,
+        'seconds that a hit sets back the attack of a monster, for each 10% of its health',
+    ),
+    setBackHeavy: setSetBack('heavy', 1, 'the same for a hit of a heavy attack'),
+    setBackFrom: setSetBack('from', 1, 'the share of its health that takes at least'),
+    setBackOnHeavy: setSetBack('onHeavy', 1, 'the part of it that heavy monsters and rares feel'),
     auction: {
         by: 'switch',
         help: 'whether enemies take turns to attack a player, rather than all at once',

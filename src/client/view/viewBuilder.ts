@@ -35,7 +35,7 @@ export function createViewBuilder(
     let lastEffectId = 0;
     const createEffectId = () => ++lastEffectId;
 
-    const hits = createRecentHits(content);
+    const hits = createRecentHits();
     const warnings = createWarnings(content, createEffectId, { findStop, findRollEnd });
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);

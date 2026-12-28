@@ -1,6 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { Rarity } from './affixes.ts';
 import type { Area, Fan } from './area.ts';
+import type { AttackKind } from './content.ts';
 import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -68,6 +69,8 @@ export type SimEvent =
           critical?: boolean;
           /** How many shots landed as this one, if several did. */
           shots?: number;
+          /** Which attack of a weapon it was, if one, also if whoever shot it does something else by now. */
+          attack?: AttackKind;
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */

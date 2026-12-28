@@ -76,7 +76,7 @@ it('shows both at once side by side, each in the colours of its own weapon', () 
                 ...{ skill: 'fabulousDrawHandgunHeavy', position: { x: 0, y: 0 }, facing: 0 },
             },
             new Map([[actor.id, actor]]),
-            createRecentHits(content),
+            createRecentHits(),
         ),
     );
     expect(shots.map(({ look }) => look)).toEqual(['fire', 'cold']);

@@ -25,6 +25,37 @@ export interface Scene {
 
 const EMPTY: Scene = { plainEntities: [], drops: [], ties: [] };
 
+/** Ticks after which about a third is left of how far ahead a wind-up is shown that a hit has set back. */
+const REWINDS = 2.5;
+
+/**
+ * Winds an attack back where a hit has set it back, rather than have it jump, as its body and its warning go by it. It
+ * is right again long before anything lands, as nothing is set back in the last moment, see `setBacks.ts`.
+ */
+function createShownWindups() {
+    let last = new Map<number, { skill: string; elapsed: number; time: number }>();
+    return {
+        smooth(actors: readonly Actor[], time: number): Actor[] {
+            const next: typeof last = new Map();
+            const shown = actors.map((actor) => {
+                const { id, action } = actor;
+                if (!action || action.executed) return actor;
+                const before = last.get(id);
+                const ahead = before?.skill === action.skill ? before.elapsed - action.elapsed : 0;
+                const left =
+                    before && ahead > 0
+                        ? ahead * Math.exp(-Math.max(0, time - before.time) / REWINDS)
+                        : 0;
+                const elapsed = action.elapsed + left;
+                next.set(id, { skill: action.skill, elapsed, time });
+                return left > 0 ? { ...actor, action: { ...action, elapsed } } : actor;
+            });
+            last = next;
+            return shown;
+        },
+    };
+}
+
 /**
  * Plays back snapshots slightly in the past, so there is nearly always a next one to move towards.
  * The delay adapts to how unevenly snapshots arrive. Times are in server ticks.
@@ -38,6 +69,7 @@ export function createTimeline() {
     let jitterAtFrame = 0;
     let delay = SNAPSHOT_TICKS;
     let sinceFrame = 0;
+    const windups = createShownWindups();
 
     return {
         /** How far behind the server's estimated time we show things, in ticks. */
@@ -97,7 +129,7 @@ export function createTimeline() {
             const span = to.tick - from.tick;
             const amount = span > 0 ? Math.min(1, Math.max(0, (time - from.tick) / span)) : 1;
             const behind = (1 - amount) * span;
-            return interpolate(from.actors, to.actors, amount).map((actor) =>
+            const shown = interpolate(from.actors, to.actors, amount).map((actor) =>
                 actor.action
                     ? {
                           ...actor,
@@ -108,6 +140,7 @@ export function createTimeline() {
                       }
                     : actor,
             );
+            return windups.smooth(shown, time);
         },
 
         /** Everything else as of the time that `advance` returned last. */

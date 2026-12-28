@@ -43,6 +43,10 @@ export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =
 export const getRadius = (content: Content, actor: Embodied): number =>
     getActorDef(content, actor).radius * getSize(content, actor);
 
+/** Whether it is one of those that a rift ends with, who have a title. */
+export const isBoss = (content: Content, actor: Embodied): boolean =>
+    getActorDef(content, actor).title !== undefined;
+
 /** Whether it resists being pushed, see `ActorDef.heavy`. */
 export function isHeavy(content: Content, actor: Embodied): boolean {
     if (getActorDef(content, actor).heavy) return true;

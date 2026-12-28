@@ -11,6 +11,7 @@ export const weldersOutfit = defineOutfit({
             name: 'Mask',
             wornOn: 'head',
             alt: 'A welder’s helmet made to be worn on a head: a rounded face shield of dark blued steel that narrows to a chin at the bottom, with one wide, low window at the height of the eyes that glows bright amber, rivets along its edges, a round hinge at each temple and a brown leather hood behind it.',
+            picture: { style: 'facetedFantasy', seed: { pc: 8 }, size: 512 },
         },
         weldersApron: {
             name: 'Apron Coat',
@@ -22,6 +23,7 @@ export const weldersOutfit = defineOutfit({
             name: 'Tool Belt',
             wornOn: 'waist',
             alt: 'A wide, flat brown leather belt closed into a ring and seen straight from the front, with a big square steel buckle in the middle, and a row of three short steel tools held flat against each side by leather loops.',
+            picture: { style: 'facetedFantasy', seed: { pc: 6 }, size: 512 },
         },
         weldersGauntlets: {
             name: 'Gauntlets',

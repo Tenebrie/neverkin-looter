@@ -24,6 +24,8 @@ interface PieceDef {
     wornOn: PieceSlot;
     /** What it shows, as in `ItemDef.image`. The outfit's look goes before it when it is drawn. */
     alt: string;
+    /** Instead of the outfit's look, where that would put its cloth into a picture that has none. */
+    look?: string;
     /** What it looks like on whoever wears it, as in `ItemDef.wornModel`. */
     wornModel?: WornModel;
     /** If not the usual one for its slot. */
@@ -164,13 +166,14 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 icon = ICONS[wornOn],
                 picture,
                 wornModel,
+                look = def.look,
             } = def.pieces[kind];
             const item: ItemDef & { wornOn: Wearable } = {
                 name: `${def.name} ${name}`,
                 wornOn,
                 shape: SHAPES[wornOn],
                 icon,
-                image: { alt, look: def.look, ...picture },
+                image: { alt, look, ...picture },
                 stats: statsOf(wornOn),
                 drop: 1,
                 dropLevels: follows ? HIGHER_LEVELS : FIRST_LEVELS,

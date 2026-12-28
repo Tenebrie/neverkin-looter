@@ -137,6 +137,8 @@ What is a surprise isn't in here.
 
 #### Warden
 
+- **Aerial Slam:** Heavy attacks no longer leave enemies Airborne
+- **Aerial Slam:** Swings and thrusts no longer push further than those of other skills
 - Aerial Slam and Natural Nuisance are now weapon skills
 - **Guardian’s Fury:** With a ranged weapon, several thorns can now hit the same enemy. Each after the first deals 20% damage.
 - **Stampede:** Now follows the cursor while running
@@ -188,6 +190,7 @@ What is a surprise isn't in here.
 #### Fixes
 
 - Shots now hit up to the end of their range, and no longer fly into enemies that they do not reach
+- Shots no longer curve when you move while shooting
 - Fixed the Alt key getting stuck
 - Fixed the Command key stopping your character
 - Fixed landing in the wrong place after leaping into a portal

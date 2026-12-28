@@ -134,7 +134,8 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         heavy: {
             words: 'Throw a needle through everyone in a line',
             ...pierce(9),
-            vfx: { cast: 'needle', pose: 'stitch' },
+            // Charged from the start, as nothing stops it.
+            vfx: { cast: 'shot', castEdge: 0, pose: 'stitch' },
         },
     },
     handgun: {

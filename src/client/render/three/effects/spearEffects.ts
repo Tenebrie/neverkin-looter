@@ -174,14 +174,14 @@ export const createSpearThrow =
         const drawTrail = look.trail({ ...start, range: reach, edge: Infinity });
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
-        return ({ part, drift, ended }, { position }, seconds) => {
+        return ({ part, ended }, { position }, seconds) => {
             const flown = reach * part;
             const middle = 0.4 + flown;
             const left = getBodyLeft(ended);
             const flying: Flying = {
                 at: [position.x + x * middle, getLevel(middle, HEIGHT), position.y + z * middle],
                 ...{
-                    yaw: facing + (drift?.turn ?? 0),
+                    yaw: facing,
                     pitch: 0,
                     length: LENGTH,
                     thick: 0.1,

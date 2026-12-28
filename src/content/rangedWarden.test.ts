@@ -23,7 +23,7 @@ const post: ActorDef = {
 const { warden } = game.classes;
 const values = {
     ...{ damage: 1, sap: 5, heavySap: 10, beside: 0.5, radius: 1.2 },
-    ...{ nudge: 0.3, push: 0.4, knock: 1.5 },
+    push: 1.5,
 };
 // Numbers of its own, so that balance changes don't matter here. Nothing is critical, so that hits can be compared.
 const content: Content = {
@@ -137,7 +137,7 @@ it.each(RANGED)('pushes nobody out of its own burst with a %s', async (weapon) =
     const { give, use } = setUp(weapon, [[4, 0]]);
     give('rhythm', 2);
     const burst = (await use(BUILDER)).find((event) => event.type === 'explosion');
-    expect(aerialSlam.aerialSlam.values?.knock).toBeLessThan(burst?.radius ?? 0);
+    expect(aerialSlam.aerialSlam.values?.push).toBeLessThan(burst?.radius ?? 0);
 });
 
 describe('Guardian’s Fury', () => {

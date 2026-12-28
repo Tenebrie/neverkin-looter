@@ -47,7 +47,7 @@ export const createPellets =
         }));
         const [hot, main] = [rgb(theme.hot, 2), rgb(theme.main, 1.3)];
         const sparks = createStream(16 * share);
-        return ({ part, drift, ended }, { position: from }, seconds) => {
+        return ({ part, ended }, { position: from }, seconds) => {
             const shown = getBodyLeft(ended);
             const out = radius * part;
             if (part < 0.22 && !ended) {
@@ -58,7 +58,7 @@ export const createPellets =
                 );
             }
             const place = (grain: (typeof grains)[number], far: number) => {
-                const heading = grain.heading + (drift?.turn ?? 0);
+                const heading = grain.heading;
                 const sunk = (Math.min(high, 1.1) - high) * Math.min(1, far / radius);
                 const level = getLevel(far, high + sunk) + grain.rise * Math.min(1, far / radius);
                 return [

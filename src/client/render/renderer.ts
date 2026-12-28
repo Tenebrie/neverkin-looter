@@ -381,13 +381,8 @@ export interface FlightView {
     index: number;
     /** In radians. */
     heading: number;
-    /** How far it is along its way, from 0 to 1, and a little more where it slows down past the end of that. */
+    /** How far it is along its way, from 0 to 1. */
     part: number;
-    /**
-     * How far it is beside its way, to the right and in metres, and by how much it is turned from its heading, in
-     * radians: whoever fired it was moving, see `getDrift`. Only for the eye.
-     */
-    drift?: { aside: number; turn: number };
     ended?: FlightEnd;
 }
 

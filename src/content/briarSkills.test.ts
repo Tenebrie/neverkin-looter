@@ -47,24 +47,6 @@ function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear
     return { world, briar, dummies, events, run, slotOf, lostBy, sapOf, countHits };
 }
 
-it.each([
-    ['ashSpear', 'aerialSlamHeavy'],
-    ['lightningStaff', 'aerialSlamStaffHeavy'],
-])('throws enemies up with every third hit of %s', async (weapon, finish) => {
-    const { dummies, events, run } = setUp([[2.6, 0]], weapon, 0);
-    const [dummy] = dummies;
-    const isFinishing = () =>
-        events.some((event) => event.type === 'skill' && event.skill === finish);
-    for (let i = 0; i < 240 && !isFinishing(); i++) {
-        expect(dummy?.buffs).not.toHaveProperty('airborne');
-        await run(1 / 60, 0);
-    }
-    expect(isFinishing()).toBe(true);
-    await run(2 / 60);
-    for (let i = 0; i < 24 && !dummy?.buffs.airborne; i++) await run(1 / 60);
-    expect(dummy?.buffs).toHaveProperty('airborne');
-});
-
 it.each(['ashSpear', 'lightningStaff'])(
     'gets 5 sap for each hit of %s and 10 for the third, however many are hit',
     async (weapon) => {

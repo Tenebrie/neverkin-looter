@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { cos, max, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
+import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
 import { createBentAir, getPush } from './bentAir.ts';
 import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
@@ -60,11 +60,8 @@ export interface TrailStart {
     begins?: number;
 }
 
-/**
- * In which a trail thins out at the end of its range: so many metres, or this part of it if that is longer. That is where what
- * lays it goes out, see `GOES_OUT`, so that neither is seen without the other.
- */
-const THINS = { least: 1.4, part: 0.28 };
+/** Metres in which a trail comes to its end at that of its range. Short, or it would seem to end long before what laid it. */
+const THINNING = 0.8;
 /** The range of what never goes out on its way. No more than a shader can count with. */
 export const ENDLESS = 1e4;
 /** Metres in which a trail comes in at the beginning. */
@@ -113,7 +110,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
             strength: ramp(0, COMES_IN, place.sub(four('main').w)).mul(
-                ramp(spent, spent.sub(max(spent.mul(THINS.part), THINS.least)), place),
+                ramp(spent, spent.sub(THINNING), place),
             ),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };

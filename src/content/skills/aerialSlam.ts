@@ -5,19 +5,20 @@ import { forBriar } from '../forestLook.ts';
 import { gainSap } from '../treeSap.ts';
 
 const LIGHTS = 2;
-/** Seconds that each push takes. */
-const SECONDS = { nudge: 0.08, push: 0.15, knock: 0.35 } as const;
+/** Seconds that a push takes. */
+const SECONDS = 0.35;
 
 /** How many light attacks she has made in a row. Hidden, as her weapon already shows it. */
 export const rhythm: BuffDef = { seconds: 1.6, maxStacks: LIGHTS };
 
-/** Two quick attacks with whatever is in her hands, and then a heavy one that throws everyone up. */
+/** Two quick attacks with whatever is in her hands, and then a heavy one. */
 export const aerialSlam = defineWeaponSkill('aerialSlam', 'spear', {
     name: 'Aerial Slam',
     description: ({ sap, heavySap, beside }, style) => {
         const isShot = style === 'shot';
         const splash = `Light attacks also deal ${Math.round(beside * 100)}% of their damage to others right next to the target.\n`;
-        return `${isShot ? splash : ''}A [[Heavy Attack]] leaves enemies Airborne${isShot ? ' and pushes them back' : ''}.\nGain ${sap} [[Tree Sap]] if it hits, or ${heavySap} with a [[Heavy Attack]].`;
+        const push = 'A [[Heavy Attack]] pushes enemies back.\n';
+        return `${isShot ? splash + push : ''}Gain ${sap} [[Tree Sap]] if it hits, or ${heavySap} with a [[Heavy Attack]].`;
     },
     // A spear.
     icon: 'M2 20.5 L14 8.5 L12.5 7 L22 2 L17 11.5 L15.5 10 L3.5 22 Z',
@@ -43,24 +44,21 @@ export const aerialSlam = defineWeaponSkill('aerialSlam', 'spear', {
         ...{ damage: 0.45, sap: 5, heavySap: 10 },
         // What a light shot deals to others this close to whoever it hits, as a share.
         ...{ beside: 0.5, radius: 1.2 },
-        // How far a light swing, a heavy one and a heavy shot push.
-        ...{ nudge: 0.3, push: 0.4, knock: 1.5 },
+        // How far a heavy shot pushes, beyond what any heavy attack does.
+        push: 1.5,
     },
     onHit(ctx, { targets, isFirst, isHeavy, isShot, facing }) {
-        const { damage, sap, heavySap, beside, radius, nudge, push, knock } = ctx.values;
+        const { damage, sap, heavySap, beside, radius, push } = ctx.values;
         if (isFirst) gainSap(ctx, isHeavy ? heavySap : sap, [true]);
+        if (!isShot) return;
         for (const target of targets) {
-            if (isHeavy) {
-                const by = toVector(facing, isShot ? knock : push);
-                ctx.push(target, by, isShot ? SECONDS.knock : SECONDS.push);
-                ctx.give(target, 'airborne');
-            } else if (isShot) {
-                // Whoever was aimed at has had theirs.
-                const options = { spares: target, variant: 'splash' };
-                void ctx.explode(target, radius, damage * beside, options);
-            } else {
-                ctx.push(target, toVector(facing, nudge), SECONDS.nudge, { interrupts: false });
-            }
+            if (isHeavy) ctx.push(target, toVector(facing, push), SECONDS);
+            // Whoever was aimed at has had theirs.
+            else
+                void ctx.explode(target, radius, damage * beside, {
+                    spares: target,
+                    variant: 'splash',
+                });
         }
     },
 });

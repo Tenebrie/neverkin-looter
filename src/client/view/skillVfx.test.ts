@@ -131,42 +131,6 @@ describe('what an effect tells the ground', () => {
     });
 });
 
-describe('a shot of someone who walks sideways', () => {
-    /** How far beside its way it is, at the most and where it meets whoever stands at `x`. */
-    const measure = (velocity: { x: number; y: number }, x: number, kind = 'hero') => {
-        const { world, actor } = spawn(kind);
-        actor.velocity = velocity;
-        spawnActor(world, content, 'beast', { x, y: 0 });
-        const builder = createViewBuilder(content);
-        const look = (time: number) => builder.view(world.actors, { x: 0, y: 0 }, time).effects;
-        look(0);
-        const used = { actor: actor.id, kind, skill: 'typed', position: actor.position };
-        builder.record([{ type: 'skill', ...used, facing: 0 }], 0);
-        const seen = Array.from({ length: 80 }, (_, step) => look(step / 4)).flatMap(
-            ([shot]) => shot?.flights?.filter(({ ended }) => !ended) ?? [],
-        );
-        const asides = seen.map(({ part, drift }) => ({ at: part * 10, aside: drift?.aside ?? 0 }));
-        return {
-            most: Math.max(...asides.map(({ aside }) => aside)),
-            there: asides.find(({ at }) => at >= x)?.aside,
-        };
-    };
-
-    it('bends aside, and is back on its way where it meets the first enemy', () => {
-        for (const x of [4, 7]) {
-            const { most, there } = measure({ x: 0, y: 3.5 }, x);
-            expect(most).toBeGreaterThan(0.2);
-            expect(there).toBe(0);
-        }
-    });
-
-    it('flies straight if they stand still or walk where they aim, and if they are an enemy', () => {
-        expect(measure({ x: 0, y: 0 }, 4).most).toBe(0);
-        expect(measure({ x: 5, y: 0 }, 4).most).toBe(0);
-        expect(measure({ x: 0, y: 3.5 }, 4, 'imp').most).toBe(0);
-    });
-});
-
 describe('a fan', () => {
     const shoot = (name: string, glove?: string) => {
         const { world, actor } = spawn('hero', glove);

@@ -4,7 +4,7 @@ title: 'Mixed elements, and shots that keep momentum'
 status: Done
 assignee: []
 created_date: '2026-12-27T21:00:00Z'
-updated_date: '2026-12-27T21:12:00Z'
+updated_date: '2026-12-28T23:02:00Z'
 labels: []
 dependencies: []
 priority: low
@@ -28,4 +28,6 @@ Two explorations by the user (2026-12-27), both accepted that evening.
   Only the picture bends. It is exaggerated four times, as the user didn't notice the real speed: shooting halves how fast one walks.
 
 `element fire cold` in the game's terminal shows a pair whatever one wears. Three elements at once may come later.
+
+**Momentum is gone again** (the user, 2026-12-28): "It was a cool idea in my head. In practice it annoys me more than anything." Shots fly straight, however whoever fires them moves.
 <!-- SECTION:DESCRIPTION:END -->

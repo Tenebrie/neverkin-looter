@@ -47,6 +47,25 @@ weapon, and a weapon differs by its reach, its shape and its speed.
 - **A skill can still have a version of its own** for one kind of weapon, where the general one feels wrong.
 - **Bare hands** are a light and a heavy attack too, so that nobody is ever helpless.
 
+## Two weapons
+
+From questions of the user, 2026-12-28. Theirs are the wish to replace the 30%, and that each weapon attacks with its own element. The rest is the lead developer's
+suggestion, not agreed.
+
+**The rule: each hand is itself.** Whatever a weapon is by its base counts when that weapon attacks, and only then: its damage, its spell power, its speed and its
+element. What one is oneself counts always: the class, clothes, and points such as Might, from wherever they come.
+
+- **Spell power works as weapon damage does.** Today that of both weapons counts for every attack, and damage only for the hand whose turn it is. It does no harm yet, as only needles
+  give spell power in one hand, and only 2. The first wand for one hand would make two of them twice as good as one.
+- **What uses no weapon,** such as Judgement, takes the average of both hands. So two of the same are worth as much as one there.
+- **Each weapon attacks with its element,** and with the alignment that it rolled itself. That of gloves and a hat goes for both hands. So 30% on a weapon, 30% on gloves and 40% on a hat are 100%
+  in either hand, however many weapons there are. The character sheet shows one alignment for each hand if they differ.
+- **The 30% more attack speed goes** (`TWO_WEAPONS_SPEED`). Instead of a number, two weapons are worth it by what they do: a heavy attack uses both, in full, and there are the affixes of two.
+  Each attack takes as long as its own weapon needs, instead of the average.
+
+What that comes to: with light, light, heavy, two weapons deal 1 + 1 + 3.6 in the time in which one deals 1 + 1 + 1.8, which is 47% more. A skill with only light attacks gets nothing. If half the time goes into
+each and the spender deals twice as much, it is about 16% more, next to 30% today. To be measured, and only together with heavy attacks, as two weapons would just be worse before.
+
 ## Which skills
 
 Kits have two skills in most categories. So these change skills that are there, rather than adding more. Several come very close already.
@@ -74,5 +93,4 @@ Kits have two skills in most categories. So these change skills that are there, 
 
 ## Open
 
-- **What both weapons deal together:** the full sum would make two weapons the best choice for every combo with a heavy attack, so each probably deals a part. To be measured.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T01:04:00Z'
+updated_date: '2026-12-29T01:47:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -38,6 +38,7 @@ In the night, in this order:
 - [ ] `npm run perf`, with the Mac plugged in: fire and static, pellets and larger heavy shots are new
 - [ ] `npm run numbers`, also with `--gear`, as the shotgun and the rapier changed
 - [ ] The `proofreader` on all texts that are new since 2026-12-28
+- [ ] Small fixes from the design audit (TASK-212). The first two change the client, so they go in before the game tests
 - [ ] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
 - [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours

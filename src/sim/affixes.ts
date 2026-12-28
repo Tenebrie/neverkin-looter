@@ -322,8 +322,8 @@ const FIRST_TIERS = 3;
 const LEVELS_PER_TIER = 2;
 /** So many of those open one level after another, ahead of the curve, and the others follow it. */
 const EARLY_TIERS = 4;
-/** How likely each tier is, next to the one beside it that is closer to the middle. */
-const OUTER_TIER_ODDS = 0.5;
+/** How likely each tier is next to the others, from the worst that an item can have. In percent if it can have all. */
+const TIER_ODDS = [35, 30, 20, 10, 5];
 
 /** How many levels after the first the tier opens that is `step` tiers above the first ones. */
 const getOpening = (step: number): number =>
@@ -389,13 +389,11 @@ export function findTier(
     return tier && { rank: at + 1, tier, count: tiers.length };
 }
 
-/** Rolls a value within a tier, which is rolled first unless it is given, the middle one being the likeliest. */
+/** Rolls a value within a tier, which is rolled first unless it is given, better ones being rarer. */
 export function rollValue(def: Rolling, level: number, rng: Rng, rank?: number): number {
     const all = listTiers(def, level);
     const tiers = rank === undefined ? all : all.slice(rank - 1, rank);
-    const weights = tiers.map(
-        (_, index) => OUTER_TIER_ODDS ** Math.abs(index - (tiers.length - 1) / 2),
-    );
+    const weights = TIER_ODDS.slice(0, tiers.length).toReversed();
     let left = tiers.length > 1 ? getNextFloat(rng) * weights.reduce((a, b) => a + b, 0) : 0;
     const tier = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);
     if (!tier) throw new Error(`Nothing to roll at level ${level}`);

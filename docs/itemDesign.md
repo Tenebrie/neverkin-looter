@@ -74,8 +74,7 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the
-  best. The middle one is the likeliest, and each further from it half as likely (the user, 2026-12-28: "a T3 roll is the average target").
-  With five that is 10%, 20%, 40%, 20% and 10%. The idea is less "this item is bad, roll again" and more "this is a good base, now upgrade it".
+  best. Better ones are rarer, 5%, 10%, 20%, 30% and 35% from T1 to T5 (the user, 2026-12-28: it "makes T1 kinda rare find"). The idea is less "this item is bad, roll again" and more "this is a good base, now upgrade it".
 - **Amounts get new tiers with the item level** (`AffixDef.grows`), such as armor, health or points of precision. There are three at level 1,
   one more at each level up to 5, and then one at every other level. From level 5 on T3 follows the curve of `progression.md`, and T1 and T2 are
   ahead of it, so that a good item isn't outdated two levels later. So Might is 3, 4 or 5 at level 1, and 7 to 11 at level 10.
@@ -166,7 +165,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Scrap is the currency.** It belongs to the player, like the locker, and all of their characters spend it.
   For now it only comes from selling.
 - **Worth** (`itemWorth.ts`) goes by affixes and item level (the user, 2026-12-26), so that one can see why one rare costs more than
-  another. A common item of level 1 is worth 4, and each affix multiplies that: by 1.33 for the worst roll that the item's level
+  another. A common item of level 1 is worth 4, and each affix multiplies that: by 1.46 for the worst roll that the item's level
   allows, by 2.25 for the best, and by about 1.76 on average. The tier counts first, and then the roll within it. The effect of a
   unique adds 15. All of it grows along the curve of `progression.md`. What is sold, bought and dropped goes by this.
 - **A rare of level 1** is worth 17 to 53, mostly about 28, and a legendary 48 to 182. A shop asks for 4 times that, and the curio

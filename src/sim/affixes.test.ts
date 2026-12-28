@@ -493,14 +493,14 @@ describe('tiers', () => {
         expect(findTier({ tiers: [{ level: 5, min: 1, max: 2 }] }, 1, 1)).toBeUndefined();
     });
 
-    it('are rarer the further they are from the middle', () => {
+    it('are rarer the better they are', () => {
         const rng = createRng(1);
         const counts = [0, 0, 0, 0, 0];
         for (let roll = 0; roll < 2500; roll++) {
             const { rank = 0 } = findTier(might, 10, rollValue(might, 10, rng)) ?? {};
             counts[rank - 1] = (counts[rank - 1] ?? 0) + 1;
         }
-        for (const [index, expected] of [250, 500, 1000, 500, 250].entries()) {
+        for (const [index, expected] of [125, 250, 500, 750, 875].entries()) {
             expect(counts[index]).toBeGreaterThan(0.8 * expected);
             expect(counts[index]).toBeLessThan(1.2 * expected);
         }

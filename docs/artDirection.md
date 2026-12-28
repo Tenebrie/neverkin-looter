@@ -41,6 +41,18 @@ to be reviewed after MVP-2 in case it needs a pivot.
 - **Pools of light** define where to walk, as lamps do in the rift.
 - **Emissive bits** (bulbs, windows, the sea's glow) carry colour into the dark.
 
+## Impact
+
+The user's rule (2026-12-28): **an impactful action leaves three marks: target, lighting and the ground.** It is a trial with fire
+and kinetic, and the other elements follow once the user has played it.
+
+- **Strength goes by weight.** A light attack gets a glow and at most a faint mark, a heavy one all three, and the slam of a
+  boss the most. If everything is impactful, nothing is. `strikeWeights.ts` derives it from what an effect is and how much ground it hits.
+- **An element says what it does to the ground** in the `ground` of its look, see `groundLook.ts`. Effects ask for it, and skills don't know of it.
+- **Light and marks change the floor that is there,** see `floorPaint.ts`: they darken or brighten it, so that its seams, its
+  shadows and its colour stay.
+- **Marks stay and age where they were made.** Another hit in the same place makes one heavier rather than adding another.
+
 ## How we check
 
 Show the user a first sample, photographed with the game's camera and light, before building a new

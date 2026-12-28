@@ -18,8 +18,10 @@ import { ramp } from '../colorRamp.ts';
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
+import { getAreaWeight } from '../strikeWeights.ts';
 
 interface Style {
     /** How far spikes stick out of the ball. 0 makes it look like fire. */
@@ -103,12 +105,18 @@ export function createExplosion(stage: Stage, looks: Looks, style: Style): Effec
         stage.shake(effect, 0.28 * power * share * amount);
         if (amount === 1) stage.wave(effect, radius * 1.7);
 
+        const ground = touchGround(stage, looks, effect);
+        const weight = getAreaWeight(radius) * scale;
+        ground.leave('burst', { x, y, radius, angle: effect.facing, weight, seed });
+        const drawFlare = ground.flare(x, y, radius * 1.9, weight);
+
         const [hot, main, deep] = [rgb(theme.hot), rgb(theme.main), rgb(theme.deep)];
         const ball: Four = [x, radius * 0.35, y, radius * 0.8 * scale];
         const drawOwn =
             blast === 'ball' ? undefined : blast(effect, { seed, share: share * amount });
         return (now, seconds) => {
             const { progress } = now;
+            drawFlare(seconds);
             if (drawOwn) drawOwn(now, seconds);
             else balls.add(ball, [progress, seed, spikes, 2.4], hot, main, deep);
             const ring: Four = [

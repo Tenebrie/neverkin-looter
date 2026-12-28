@@ -57,6 +57,7 @@ export function createColdLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         body: createLightBody(stage, { bright: 1.15, wide: 0.6 }),
         bright: 1.05,
         pull: 3.5,

@@ -7,6 +7,7 @@ import type { BuffVfx, ElementLook, SkillVfx } from '../../sim/vfx.ts';
 import type { WeaponTurn } from '../../sim/weaponTurns.ts';
 import { getTurn } from '../../sim/weaponTurns.ts';
 import type { Actor, ActorIdentity } from '../../sim/world.ts';
+import type { EffectView } from '../render/renderer.ts';
 import { shownElement } from '../shownElement.ts';
 import { shareOut } from './shareOut.ts';
 
@@ -33,6 +34,8 @@ const PLAIN_VFX: SkillVfx = { windup: 'area', cast: 'slash', explosion: 'fire' }
 export interface Dressed {
     theme: Theme;
     look?: ElementLook;
+    /** See `EffectView.madeOf`. */
+    madeOf?: NonNullable<EffectView['madeOf']>;
 }
 
 type User = ActorIdentity & Pick<Actor, 'buffs' | 'inventory' | 'swings' | 'action'>;
@@ -86,6 +89,12 @@ function findPairLook(
     return shapes[one]?.[other] ?? shapes[other]?.[one];
 }
 
+/** Something in other colours than those of what it is made of, which only shows in what it leaves behind. */
+export const colorOver = (dress: Dressed | undefined, theme: Theme): Dressed => ({
+    theme,
+    ...(dress?.look && { madeOf: { look: dress.look, theme: dress.theme } }),
+});
+
 /** What a skill is made of, if it looks like that rather than like itself. */
 function findTakenMix(
     content: Content,
@@ -126,9 +135,11 @@ export function getSkillVfx(
     const changed = vfx.variants?.[variant];
     const own = { theme, ...vfx, ...changed };
     // Parts with a theme of their own keep it.
-    const mix = changed?.theme ? undefined : findTakenMix(content, skill, kind, user, turn);
+    const mix = findTakenMix(content, skill, kind, user, turn);
     if (!mix) return own;
-    const taken = { ...own, ...getMixDress(content, mix, kind) };
+    const dress = getMixDress(content, mix, kind);
+    if (changed?.theme) return { ...own, ...colorOver(dress, changed.theme) };
+    const taken = { ...own, ...dress };
     // Cloth is as colourful as it was, unless it is made of something else as well.
     const isPlain = getMainType(mix) === 'physical' && !getMainPair(mix);
     return own.isCloth && isPlain ? { ...taken, theme } : taken;

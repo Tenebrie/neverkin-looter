@@ -118,7 +118,7 @@ export function createOneOffEffects(
     const stopAtWalls = (effect: NewEffect): StoppedEffect => {
         const flight = findFlight(effect.style);
         if (!flight) return effect;
-        const { position, facing = 0, arc = 0, radius, theme, look } = effect;
+        const { position, facing = 0, arc = 0, radius, theme, look, madeOf } = effect;
         const { takes, abreast = 1, starts = [0] } = flight === 'atOnce' ? { takes: 0 } : flight;
         const ways = spreadFan(facing, { shots: abreast, arc }).map((heading) => {
             const far = radius + (flight === 'atOnce' ? 0 : COASTING);
@@ -140,6 +140,7 @@ export function createOneOffEffects(
                         // Sparks come back from the wall.
                         facing: heading + Math.PI,
                         ...(look && { look }),
+                        ...(madeOf && { madeOf }),
                     },
                 })),
             )
@@ -237,11 +238,13 @@ export function createOneOffEffects(
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
-                const { edge, look, isLeft } = effect;
+                const { edge, look, isLeft, madeOf, isHeavy } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
                 const from = {
                     ...(look && { look }),
+                    ...(madeOf && { madeOf }),
+                    ...(isHeavy && { isHeavy }),
                     ...(origin && { origin }),
                     ...(height && { height }),
                     ...(flights && { flights }),

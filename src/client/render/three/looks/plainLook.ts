@@ -1,16 +1,18 @@
 import { float, mix, mx_noise_float, vec3 } from 'three/tsl';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import type { LayMark } from '../floorMarks.ts';
 import type { Four } from '../instances.ts';
 import { four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import { between, CHEST, createStream } from '../stage.ts';
+import { breakUnderSlams } from './dents.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong } from './elementLook.ts';
 
 /** Light in the colours of a theme, for what has no look of its own. */
-export function createPlainLook(stage: Stage): Look {
+export function createPlainLook(stage: Stage, layDent: LayMark): Look {
     const blades = stage.layer(createBlades(stage.scene));
     const layLight = createLightTrails(stage);
     /** A soft light, which fades as it goes. */
@@ -29,6 +31,7 @@ export function createPlainLook(stage: Stage): Look {
     return {
         body: createLightBody(stage, {}),
         bright: 1,
+        ground: breakUnderSlams(layDent),
         pull: 0,
 
         // In its own colour, as that says what it deals.

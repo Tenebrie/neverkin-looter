@@ -3,6 +3,7 @@ import type { Content, DamageTypeDef, SkillDef } from '../../sim/content.ts';
 import type { ItemDef } from '../../sim/items.ts';
 import type { DamageMix } from '../../sim/stats.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
+import { giveBuff } from '../../sim/buffs.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { shownElement } from '../shownElement.ts';
 import { getSkillVfx } from './skillVfx.ts';
@@ -52,6 +53,9 @@ const content: Content = {
         volley: skill({ cast: 'thorn', castLands: true }),
         cards: skill({ cast: 'thrownCard', castFan: [card, card] }),
         typed: skill({ cast: 'shot' }, { damageType: 'fire' }),
+        burst: skill({ cast: 'shot', castLands: true, explosion: 'burst' }),
+        popping: skill({ cast: 'shot', castLands: true, explosion: 'pop' }),
+        carded: skill({ cast: 'shot', withBuff: { marked: { theme: card } } }),
         parted: skill({ cast: 'shot', variants: { late: { theme: card } } }),
     },
     items: {
@@ -59,6 +63,7 @@ const content: Content = {
         leafGloves: gloves({ nature: 1 }),
         mixedGloves: gloves({ fire: 1 / 3 }),
     },
+    buffs: { marked: { seconds: 5 } },
     damageTypes: types as NonNullable<Content['damageTypes']>,
 };
 
@@ -93,6 +98,36 @@ describe('what a skill is made of', () => {
     it('never gives enemies a look, nor the colours of what players do', () => {
         expect(lookOf('volley', 'beast')).toEqual({ theme: own, look: undefined });
         expect(lookOf('volley', 'imp')).toEqual({ theme: fire, look: undefined });
+    });
+});
+
+describe('what an effect tells the ground', () => {
+    const see = (name: string, buff?: string) => {
+        const { world, actor } = spawn('hero', 'fireGloves');
+        if (buff) giveBuff(content, actor, buff, actor.id);
+        const builder = createViewBuilder(content);
+        builder.view(world.actors, { x: 0, y: 0 }, 0);
+        const used = { actor: actor.id, kind: 'hero', skill: name, position: actor.position };
+        builder.record([{ type: 'skill', ...used, facing: 0 }], 0);
+        return builder.view(world.actors, { x: 0, y: 0 }, 1).effects[0];
+    };
+
+    it('is what something is really made of, if it has other colours', () => {
+        const { theme, look, madeOf } = getSkillVfx(
+            ...([content, 'parted', 'hero', 'late', spawn('hero', 'fireGloves').actor] as const),
+        );
+        const fromFire = { look: 'fire', theme: fire };
+        expect({ theme, look, madeOf }).toEqual({ theme: card, look: undefined, madeOf: fromFire });
+        const shot = see('carded', 'marked');
+        expect(shot).toMatchObject({ theme: card, madeOf: fromFire });
+        expect(shot).not.toHaveProperty('look');
+        expect(see('volley')).not.toHaveProperty('madeOf');
+    });
+
+    it('is that a shot is heavy if it bursts, but not if that is only a pop', () => {
+        expect(see('burst')).toMatchObject({ isHeavy: true });
+        expect(see('popping')).not.toHaveProperty('isHeavy');
+        expect(see('volley')).not.toHaveProperty('isHeavy');
     });
 });
 

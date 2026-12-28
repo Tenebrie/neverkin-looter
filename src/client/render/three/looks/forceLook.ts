@@ -25,6 +25,7 @@ export function createForceLook(stage: Stage): Look {
     const blades = stage.layer(createPressedBlades(stage.scene));
 
     return {
+        ground: 'untouched',
         body: createLightBody(stage, { bright: 0.5, wide: 0.6, sharp: 1 }),
         bright: 0.8,
         pull: 0,

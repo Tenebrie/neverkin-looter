@@ -59,8 +59,8 @@ export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats
 
 /**
  * The share of an outfit's stats that each slot gives. The back of those with four legs, such as
- * cervitaurs, gives as much as the legs of those with two. Hats and belts are more than the whole, as the first
- * outfits have none.
+ * cervitaurs, gives as much as the legs of those with two. Hats and belts are more than the whole, as they came
+ * later than the rest.
  */
 export const OUTFIT_SHARES = {
     torso: 0.45,

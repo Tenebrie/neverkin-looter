@@ -6,6 +6,13 @@ export const lineworkersOutfit = defineOutfit({
     look: 'Orange insulated canvas with reflective strips, copper fittings and rubber insulation.',
     stats: { barrier: 32, staticResistance: 60 },
     pieces: {
+        lineworkersHardHat: {
+            name: 'Hard Hat',
+            wornOn: 'head',
+            alt: 'A scuffed orange hard hat with three ridges along the top, a short brim, a pale reflective strip all around and a small round lamp strapped to the front, glowing warm yellow.',
+            wornModel: { name: 'hardHat', color: 0xa85a26, trim: 0xb8b8a4 },
+            picture: { style: 'facetedFantasy', seed: 4, size: 512 },
+        },
         lineworkersJacket: {
             name: 'Jacket',
             wornOn: 'torso',

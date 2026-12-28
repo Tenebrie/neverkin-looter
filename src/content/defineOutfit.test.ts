@@ -11,7 +11,10 @@ import type { Outfit } from './defineOutfit.ts';
 import { defineOutfit, OUTFIT_SHARES } from './defineOutfit.ts';
 import { FEET_SPEED } from './feetSpeed.ts';
 
-const piece = (name: string, wornOn: 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves') => ({
+const piece = (
+    name: string,
+    wornOn: 'head' | 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves',
+) => ({
     name,
     wornOn,
     alt: `A ${name.toLowerCase()}.`,
@@ -103,6 +106,23 @@ describe('an outfit', () => {
         expect(tailorsHoofPads.stats).toEqual({ movementSpeed: FEET_SPEED });
     });
 
+    it('gives a hat its share on top, and takes nothing from the other pieces for it', () => {
+        const { name, look, stats, pieces } = tailors;
+        const { items: withHat } = defineOutfit({
+            ...{ name, look, stats },
+            pieces: { tailorsHat: piece('Hat', 'head'), ...pieces },
+        });
+        const { tailorsHat, ...others } = withHat;
+        expect(tailorsHat.stats).toEqual({
+            armor: 2,
+            health: 1,
+            naturalHealthRecovery: 0.2,
+            haste: 2,
+            coldResistance: 6,
+        });
+        expect(others).toEqual(tailors.items);
+    });
+
     it('has one piece for each slot', () => {
         expect(() =>
             defineOutfit({
@@ -126,6 +146,11 @@ describe('the outfits', () => {
         expect(pieceFor(outfit, 'hooves').stats).toEqual({ movementSpeed: FEET_SPEED });
         for (const kind of outfit.kinds) expect(items[kind as keyof typeof items]).toBeDefined();
     });
+});
+
+it('has a hat in every outfit', () => {
+    for (const outfit of Object.values(outfits))
+        expect(pieceFor(outfit, 'head'), outfit.name).toBeDefined();
 });
 
 describe('feet and hooves', () => {

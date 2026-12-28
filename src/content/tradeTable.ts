@@ -2,7 +2,7 @@ import type { ItemDef, TradeTable } from '../sim/api.ts';
 import { isUnique } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 
-/** Whether something is a piece of these outfits, or one of these besides, as the first outfits have no hats or belts. */
+/** Whether something is a piece of these outfits, or one of these besides, as the first outfits have no belts. */
 const belongsTo =
     (worn: readonly { kinds: readonly string[] }[], ...others: readonly string[]) =>
     (_def: ItemDef, kind: string): boolean =>

@@ -180,7 +180,10 @@ export function createPerson(
     const crest = group(face);
     add(crest, 'crest');
     const hair = group(face, ...HAIR_ROOT);
-    add(hair, 'hair');
+    const [loose, tucked] = [group(hair), group(hair)];
+    add(loose, 'hair');
+    add(tucked, 'tuckedHair');
+    tucked.visible = false;
     const hat = group(head, ...HAT.at);
     hat.rotation.z = HAT.turn;
     hat.scale.setScalar(HAT.size);
@@ -558,7 +561,7 @@ export function createPerson(
         legs,
         stance,
         chest,
-        headParts: { all: face, crest },
+        headParts: { all: face, crest, ...(look.hair.tuckedHair && { tail: { loose, tucked } }) },
         sway,
         sit,
         wear,

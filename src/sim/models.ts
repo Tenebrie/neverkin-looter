@@ -237,7 +237,13 @@ export type HatName =
     | 'peakedCap'
     | 'orrery'
     | 'divingHelmet'
-    | 'aviatorGoggles';
+    | 'aviatorGoggles'
+    | 'flatCap'
+    | 'souwester'
+    | 'hardHat'
+    | 'cyclingCap'
+    | 'strawHat'
+    | 'fascinator';
 
 /** Weapons that can be seen in the hands of whoever holds them. */
 export const WEAPON_NAMES = [

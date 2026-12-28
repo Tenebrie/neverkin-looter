@@ -39,10 +39,10 @@ const cameraDistance = tunable('camera.distance', 23.854, {
     most: 80,
     help: 'How far the camera is from our character',
 });
-const cameraLag = tunable('camera.lag', 0.11, {
+const cameraLag = tunable('camera.lag', 0.2, {
     least: 0,
     most: 0.6,
-    help: 'How long the camera takes to catch up with a dash, in seconds, roughly. At 0 it never falls behind',
+    help: 'How many seconds the camera is behind our character, so that sudden moves don’t jolt it. At 0 it never is',
 });
 const cameraAngle = tunable('camera.angle', 56.976, {
     least: 5,

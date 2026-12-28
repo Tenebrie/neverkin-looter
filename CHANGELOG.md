@@ -50,7 +50,7 @@ What is a surprise isn't in here.
   - Try: `gym`, then open the sliders and switch between As before and New
 - **Steps:** You now take a short step into each melee attack, where you walk, or towards the cursor if you stand still. `hits` in the terminal has sliders for it.
   - Try: Fight a pack with a sword, then set Steps in to 0 and do it again
-- **Camera:** Now falls behind a little when you dash, and catches up smoothly
+- **Camera:** Now follows you softly, so that dashes and steps no longer jolt it
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists
 - **Reeling:** Enemies that lose a good part of their health to one hit now reel, and can neither walk nor attack until they stand upright again. A third of it breaks off their attack, even a charge under way, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.

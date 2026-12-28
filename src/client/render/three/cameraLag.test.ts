@@ -1,38 +1,56 @@
 import { expect, it } from 'vitest';
 import { createCameraLag } from './cameraLag.ts';
 
-const FRAME = 1 / 120;
-const LAG = 0.12;
+const LAG = 0.2;
 
-/** Where the camera is after each frame of someone who moves at these speeds, one for each frame, and where they are. */
-function run(speeds: readonly number[]) {
+/** Where they are and what the camera looks at after each frame, for someone who moves at these speeds for so many seconds. */
+function run(legs: readonly (readonly [speed: number, seconds: number])[], frame = 1 / 120) {
     const follow = createCameraLag();
-    follow({ x: 0, y: 0 }, FRAME, LAG);
+    follow({ x: 0, y: 0 }, frame, LAG);
     let x = 0;
-    return speeds.map((speed) => {
-        x += speed * FRAME;
-        return { x, seen: follow({ x, y: 0 }, FRAME, LAG).x };
-    });
+    return legs.flatMap(([speed, seconds]) =>
+        Array.from({ length: Math.round(seconds / frame) }, () => {
+            x += speed * frame;
+            return { x, seen: follow({ x, y: 0 }, frame, LAG).x };
+        }),
+    );
 }
 
-it('stays right with whoever runs', () => {
-    for (const { x, seen } of run(Array<number>(60).fill(7))) expect(seen).toBeCloseTo(x);
+it('stays as far behind whoever runs as it takes, and catches up once they stop', () => {
+    const running = run([[7, 3]]).at(-1)!;
+    expect(running.x - running.seen).toBeCloseTo(7 * LAG, 2);
+    const stopped = run([
+        [7, 3],
+        [0, 2],
+    ]).at(-1)!;
+    expect(stopped.seen).toBeCloseTo(stopped.x, 2);
 });
 
-it('sets off and stops more slowly than a dash, and catches up', () => {
-    const [dash, rest] = [Array<number>(24).fill(20), Array<number>(120).fill(0)];
-    const seen = run([...dash, ...rest]);
-    const steps = seen.map((one, index) => one.seen - (seen[index - 1]?.seen ?? 0));
-    expect(steps[0]).toBeLessThan(20 * FRAME * 0.6);
-    // Never back, and never faster than the dash.
-    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...steps)).toBeLessThanOrEqual(20 * FRAME + 1e-9);
-    expect(seen[24]!.x - seen[24]!.seen).toBeGreaterThan(0.5);
-    expect(seen.at(-1)!.seen).toBeCloseTo(seen.at(-1)!.x, 2);
+it.each([
+    ['a dash', 20, 0.2],
+    ['a step into a blow', 5, 0.1],
+])('takes up speed slowly in %s, and never swings past them', (_, speed, seconds) => {
+    const frames = run([
+        [speed, seconds],
+        [0, 1.5],
+    ]);
+    const moved = frames.map(({ seen }, index) => seen - (frames[index - 1]?.seen ?? 0));
+    expect(moved[0]).toBeLessThan((speed / 120) * 0.1);
+    expect(Math.min(...moved)).toBeGreaterThan(-1e-9);
+    for (const { x, seen } of frames) expect(seen).toBeLessThanOrEqual(x + 1e-9);
 });
 
-it('goes along at once with whoever is suddenly elsewhere', () => {
+it('looks the same at any frame rate', () => {
+    const legs = [
+        [20, 0.2],
+        [0, 0.2],
+    ] as const;
+    expect(run(legs, 1 / 240).at(-1)!.seen).toBeCloseTo(run(legs, 1 / 60).at(-1)!.seen);
+});
+
+it('goes along at once with whoever is suddenly elsewhere, and always without a lag', () => {
     const follow = createCameraLag();
-    follow({ x: 0, y: 0 }, FRAME, LAG);
-    expect(follow({ x: 40, y: 3 }, FRAME, LAG)).toEqual({ x: 40, y: 3 });
+    follow({ x: 0, y: 0 }, 1 / 60, LAG);
+    expect(follow({ x: 40, y: 3 }, 1 / 60, LAG)).toEqual({ x: 40, y: 3 });
+    expect(follow({ x: 41, y: 3 }, 1 / 60, 0)).toEqual({ x: 41, y: 3 });
 });

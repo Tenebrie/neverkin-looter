@@ -29,7 +29,7 @@ export const bareHands: WeaponAttacks = {
     heavy: {
         words: 'Slam the ground with your fist',
         ...slam(1.6, 1.8),
-        vfx: { pose: 'powerStrike', explosion: 'slam' },
+        vfx: { pose: 'groundSlam', explosion: 'slam' },
     },
 };
 
@@ -88,12 +88,12 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Throw a needle at the first enemy in its way',
             ...shot(7),
-            vfx: { cast: 'needle', castLands: true, pose: 'toss' },
+            vfx: { cast: 'shot', castLands: true, pose: 'stitch' },
         },
         heavy: {
             words: 'Throw a needle through everyone in a line',
             ...pierce(9),
-            vfx: { cast: 'needle', pose: 'toss' },
+            vfx: { cast: 'needle', pose: 'stitch' },
         },
     },
     handgun: {
@@ -103,7 +103,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'shot', castLands: true, pose: 'quickShot' },
         },
         heavy: {
-            words: 'Fire a charged shot that bursts',
+            words: 'Shoot a charged bullet that bursts',
             ...shot(9, 2),
             vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'airburst' },
         },

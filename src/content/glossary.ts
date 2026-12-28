@@ -1,3 +1,4 @@
+import { HEAVY } from './attacks/weaponAttacks.ts';
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
 import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE, MOST_VAMPIRISM } from '../sim/api.ts';
 import { PRESENCE, words } from './gameWords.ts';
@@ -401,6 +402,10 @@ export const glossary = {
         name: 'Knocked Back',
         description:
             'Pushed away, which interrupts whatever they were about to do. Heavy enemies move only half as far, and go on.',
+    },
+    heavyAttack: {
+        name: 'Heavy Attack',
+        description: `What some skills end their combo with. It takes ${Math.round((HEAVY.time - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon.`,
     },
     heavy: {
         name: 'Heavy',

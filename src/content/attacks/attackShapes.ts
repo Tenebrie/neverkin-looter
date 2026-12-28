@@ -5,6 +5,8 @@ import { flyFan, flyToFirst } from '../straightFlight.ts';
 
 /** Seconds that a shot flies to the end of its range, as the `shot` and `thrownCard` effects draw it. */
 const FLIGHT = 0.35;
+/** The same for what goes through everyone, as the `needle` effect draws it. */
+const PIERCING_FLIGHT = 0.16;
 const SHOT_WIDTH = 0.35;
 /** Between two looks at what something touches that flies through everyone, in seconds. */
 const STEP = 1 / 60;
@@ -54,7 +56,7 @@ async function burst(
 ) {
     const hits = await ctx.explode(at, radius, damage);
     const targets = hits.flatMap(({ target, landed }) => (landed ? [target] : []));
-    if (targets.length > 0) onStruck({ targets, at });
+    if (targets.length > 0) onStruck({ targets, at: getMiddle(targets) });
 }
 
 /** Everyone around a spot on the ground, this far ahead. */
@@ -121,7 +123,7 @@ export const pierce = (range: number): AttackShape => ({
         };
         /** Where it last looked. Nowhere at first, so that it meets nobody behind its user. */
         let from: Vec2 | undefined;
-        const step = (ctx.range / FLIGHT) * STEP;
+        const step = (ctx.range / PIERCING_FLIGHT) * STEP;
         for (let flown = SHOT_WIDTH; flown <= ctx.range; flown += step) {
             const way = toVector(facing, flown);
             const at = { x: start.x + way.x, y: start.y + way.y };

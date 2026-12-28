@@ -7,7 +7,7 @@ import type { WeaponKind } from './weaponKinds.ts';
 /** What a weapon skill hears of when its attack hits. It comes once for each enemy, however many shots hit them. */
 export interface AttackHit {
     targets: readonly Actor[];
-    /** The middle of them, or where it burst. */
+    /** The middle of them. */
     at: Vec2;
     /** Whether nobody was hit by this attack before. What fills a resource goes by this. */
     isFirst: boolean;
@@ -111,7 +111,7 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
         const lightDef = definePlayerSkill<Own>({
             ...build(light, needs, false),
             description: (shown) =>
-                `${light.words} for ${shown.damage} damage. Every ${every} attack is heavy: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown)}`,
+                `${light.words} for ${shown.damage} damage. Every ${every} is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown)}`,
             followUp: { skill: `${own}Heavy`, buff: combo.buff, stacks: combo.lights },
             ...(variations && { variations }),
         });

@@ -28,7 +28,7 @@ import { getLaid, getPointAlong, getPower } from './elementLook.ts';
 const DUST = [0.5, 0.43, 0.36] as const;
 const GRIT = 0x6f665c;
 
-/** Nothing but weight and speed: a slug, a dead straight streak, dust that it drags off the ground, and sparks that bounce. */
+/** Nothing but weight and speed: a slug, a dead straight streak, smoke that hangs where it flew, and sparks that bounce. */
 export function createKineticLook(stage: Stage): Look {
     const slugs = stage.layer(createSlugs(stage.scene));
     const layScratch = createScratches(stage);
@@ -100,19 +100,20 @@ export function createKineticLook(stage: Stage): Look {
 
         trail({ theme, share, ...way }) {
             const drawScratch = layScratch({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const dust = createStream(38 * share);
+            const smoke = createStream(38 * share);
             const sparks = createStream(38 * share);
             return (flying, seconds) => {
                 drawScratch(getLaid(flying, -0.1));
                 const [dx, dz] = [Math.cos(flying.yaw), Math.sin(flying.yaw)];
-                for (let i = dust(seconds); i > 0; i--) {
-                    const [x, , z] = getPointAlong(flying, -between(0, 1));
-                    const aside = between(-0.9, 0.9);
+                for (let i = smoke(seconds); i > 0; i--) {
+                    const [x, height, z] = getPointAlong(flying, -between(0, 1));
+                    const aside = between(-0.25, 0.25);
                     kickUp(
                         x,
                         z,
-                        [dx * 1.4 - dz * aside, between(0.3, 0.9), dz * 1.4 + dx * aside],
-                        0.2,
+                        [dx * 0.8 - dz * aside, between(0.1, 0.35), dz * 0.8 + dx * aside],
+                        0.14,
+                        height,
                     );
                 }
                 for (let i = sparks(seconds); i > 0; i--)

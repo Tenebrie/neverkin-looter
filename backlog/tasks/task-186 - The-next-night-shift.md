@@ -36,7 +36,7 @@ Before the night, with the user:
 
 In the night, in this order:
 
-- [ ] `main.ts` is split (TASK-176), which was left out last time for hats
+- [x] `main.ts` is split (TASK-176), done by day on 2026-12-28
 - [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning

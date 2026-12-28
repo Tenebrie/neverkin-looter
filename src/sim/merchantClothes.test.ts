@@ -150,11 +150,15 @@ it('never wears its own stock, nor what was only bought and given back', () => {
             shelves: { tailor: [{ ...put(cap, 'shop'), price: 50 }] },
         }),
     };
-    const bought = trade(content, body, start, {
+    const bought = trade(content, { body, level: 1 }, start, {
         ...{ type: 'buy', item: cap.id, shop: 'tailor', to: 'bag' },
     });
     if (typeof bought === 'string') throw new Error(bought);
-    const returned = trade(content, body, bought, { type: 'sell', item: cap.id, shop: 'tailor' });
+    const returned = trade(content, { body, level: 1 }, bought, {
+        type: 'sell',
+        item: cap.id,
+        shop: 'tailor',
+    });
     if (typeof returned === 'string') throw new Error(returned);
     expect(returned.account.scrap).toBe(100);
     expect(returned.account.shelves.tailor).toMatchObject([{ from: 'returned', price: 50 }]);
@@ -187,7 +191,7 @@ it('gets to keep something that was sold long before the shelf was full', () => 
     }));
     const after = trade(
         content,
-        { slots: [], size: { width: 1, height: 1 } },
+        { body: { slots: [], size: { width: 1, height: 1 } }, level: 1 },
         {
             inventory: { worn: {}, bag: [], held: cap },
             account: createAccount({ shelves: { tailor: sold } }),

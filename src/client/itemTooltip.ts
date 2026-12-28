@@ -1,13 +1,21 @@
-import { getAlteredDef, findAffixDef, findTier, getItemName, isUnique } from '../sim/affixes.ts';
+import {
+    getAlteredDef,
+    findAffixDef,
+    findTier,
+    getItemName,
+    isUnique,
+    raiseValue,
+} from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
-import { fitsSlot, getCells, getItemDef, getSize } from '../sim/items.ts';
+import { fitsSlot, getCells, getItemDef, getRequiredLevel, getSize } from '../sim/items.ts';
+import { getLevel } from '../sim/levels.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { DamageMix } from '../sim/stats.ts';
 import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
-import { changeInventory } from '../sim/inventory.ts';
+import { changeInventory, isHighEnough } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
@@ -22,6 +30,7 @@ import { getPriceKey } from './tradeText.ts';
 import { getItemPictureUrl } from './itemPictures.ts';
 import { appendKeywordText, explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import type { BaseStatText } from './statText.ts';
+import { listRolledRanges } from './rolledRange.ts';
 import { sortAffixes } from './statOrder.ts';
 import { describeAffix, listBaseStats, stressRolled } from './statText.ts';
 import { markAsPinnable, onPinButton, onPinKey } from './tooltipPin.ts';
@@ -96,14 +105,20 @@ export function imagineWearing(content: Content, wearer: Actor, item: Item): Act
     const { worn = {} } = wearer.inventory ?? {};
     const { body } = getActorDef(content, wearer);
     if (!body || Object.values(worn).some((one) => one.id === item.id)) return wearer;
+    // Also what they are too low a level for, to see what it would do.
+    const wearing = { body, level: Infinity };
     const inventory = { bag: [{ item, x: 0, y: 0, turns: 0 as const }], worn };
-    const equipped = changeInventory(content, body, inventory, { type: 'equip', item: item.id });
+    const equipped = changeInventory(content, wearing, inventory, { type: 'equip', item: item.id });
     return { ...wearer, inventory: equipped ?? { bag: [], worn } };
 }
 
 /** Whether an affix's condition holds for whoever would wear the item, as if they put it on now. */
 export const wouldHold = (content: Content, wearer: Actor, item: Item, id: string): boolean =>
     isHolding(content, imagineWearing(content, wearer, item), item, id);
+
+/** Whether whoever looks at it is of the level that it takes. Without anyone, nothing is wrong with it. */
+const canPutOn = (content: Content, wearer: Actor | undefined, item: Item): boolean =>
+    !wearer || isHighEnough(content, getLevel(content, wearer), item);
 
 /** Whether an item's effect does anything for whoever would wear it, see `ItemDef.needs`. */
 const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =>
@@ -233,6 +248,13 @@ export function describeItem(
     if (kind !== undefined) line('kind', kind, heading);
     const fit = describeFit(def, body, listAllBodies(content));
     line(fit.fits ? 'fit' : 'fit unfit', fit.text, heading);
+    const level = getRequiredLevel(def);
+    if (level > 1)
+        line(
+            canPutOn(content, wearer, item) ? 'level' : 'level unfit',
+            `Requires level ${level}`,
+            heading,
+        );
     const keywords = getKeywords(content);
     const imagined = wearer && imagineWearing(content, wearer, item);
     const valueOf = (rolled: RolledAffix) =>
@@ -274,6 +296,7 @@ export function describeItem(
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             const { value, power } = valueOf(rolled);
             const found = findTier(affix, item.level ?? 1, rolled.value);
+            group.dataset.rolled = rolled.id;
             group.dataset.name = [
                 // With only one, there is nothing better to look for.
                 ...(found && found.count > 1 ? [`T${found.rank}`] : []),
@@ -285,11 +308,25 @@ export function describeItem(
             const read = (rolledValue: number) =>
                 describeLines(content, item, { ...rolled, value: rolledValue }, power);
             const others = read(value * 2 + 1);
+            const ends =
+                found &&
+                [found.tier.min, found.tier.max].map((end) => read(raiseValue(end, power)));
             for (const [index, { text, conditional }] of read(value).entries()) {
                 const element = line(`affix ${affix.kind}`, '', group);
                 appendKeywordText(element, stressRolled(text, others[index]?.text), keywords, {
                     asNamed: true,
                 });
+                if (ends) {
+                    const [low, high] = ends.map((lines) => lines[index]?.text ?? text);
+                    const ranges = listRolledRanges(
+                        text,
+                        others[index]?.text ?? text,
+                        low ?? text,
+                        high ?? text,
+                    );
+                    for (const [at, number] of element.querySelectorAll('b').entries())
+                        if (ranges[at] !== undefined) number.dataset.range = ranges[at];
+                }
                 const holds = !imagined || isHolding(content, imagined, item, rolled.id);
                 if (conditional) {
                     element.dataset.affix = rolled.id;
@@ -447,6 +484,12 @@ export function makeRoomForCompared(
     const furthest = roomWidth - MARGIN - (main.right - main.left);
     return Math.max(main.left, Math.min(needed, furthest));
 }
+
+/** The affixes that an item has now and didn't have before, or not with this value, by their ids. */
+export const listChangedAffixes = (before: Item, now: Item): string[] =>
+    (now.affixes ?? []).flatMap(({ id, value }) =>
+        before.affixes?.some((one) => one.id === id && one.value === value) ? [] : [id],
+    );
 
 /** What the pointer is on that has an item tooltip. */
 export interface ItemUnder {
@@ -704,8 +747,12 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 ? ''
                 : under.unidentified
                   ? `unidentified:${under.isMissing ?? false}`
-                  : `${getLiveKey(content, under.item, under.wearer)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
+                  : `${getLiveKey(content, under.item, under.wearer)}:${canPutOn(content, under.wearer, under.item)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
+                const changed =
+                    under && !element.hidden && shown?.item.id === under.item.id
+                        ? listChangedAffixes(shown.item, under.item)
+                        : [];
                 [shownFor, shownBody, shownLive, shown] = [key, under?.body, live, under];
                 element.hidden = !under;
                 if (under) {
@@ -723,6 +770,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                               ? describeBet(content, body, item, bet)
                               : describeItem(content, body, item, wearer),
                     );
+                    for (const line of element.querySelectorAll<HTMLElement>('.affix-lines'))
+                        if (changed.includes(line.dataset.rolled ?? '')) line.dataset.changed = '';
                     if (isMissing) create('missing', element).append(...createMissingText());
                     if (price) {
                         const about = create('price', element);

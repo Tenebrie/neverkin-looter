@@ -1,4 +1,4 @@
-import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
+import { BARDING, defineBody, WEAPON_NAMES } from '../defineItem.ts';
 
 /**
  * A person from the waist up, and a deer below. No legs to wear anything on, but four hooves for two
@@ -75,7 +75,7 @@ export const cervitaurBody = defineBody({
         },
         {
             name: 'back',
-            label: 'Beast Back',
+            label: BARDING,
             takes: 'back',
             silhouette: 'saddlebags',
             at: { x: 5.5, y: 4.75 },

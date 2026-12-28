@@ -477,3 +477,23 @@ describe('drops', () => {
         expect(hear({ drops: [drop(2, 1)] })).toEqual([]);
     });
 });
+
+describe('bets', () => {
+    const win = ({ id }: Actor, rarity: EventOf<'betWon'>['rarity'], x = 4): SimEvent => ({
+        ...{ type: 'betWon', actor: id, item: 1, position: { x, y: 0 }, rarity },
+    });
+
+    it('roll the dice only for whoever bets', () => {
+        expect(hearEvents(win(self, 'magic'))).toEqual(['dice own']);
+        expect(hearEvents(win(self, 'rare'))).toEqual(['dice own', 'rare own']);
+        expect(hearEvents(win(friend, 'magic'))).toEqual([]);
+    });
+
+    it('are heard to be won by others only close by, and quieter', () => {
+        expect(hearEvents(win(self, 'legendary'))).toContain('legendary own');
+        expect(softest).toBe(0);
+        expect(hearEvents(win(friend, 'legendary'))).toEqual(['legendary friend']);
+        expect(softest).toBeGreaterThan(0);
+        expect(hearEvents(win(friend, 'unique', 15))).toEqual([]);
+    });
+});

@@ -2,6 +2,7 @@ import type { Rectangle } from '../../sim/rectangles.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { isWall, isWater } from './dungeonCells.ts';
 import { layerBar } from '../barGhosts.ts';
+import { getBarOpacity } from '../shownBars.ts';
 import { createFrameCapture } from './frameCapture.ts';
 import type { CreateRenderer, EffectView } from './renderer.ts';
 import { DROP_SECONDS } from './renderer.ts';
@@ -259,6 +260,8 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 tint,
                 meter,
                 resource,
+                barrier,
+                barsShown,
             } of view.actors) {
                 const radius = baseRadius * scale;
                 const isDodging = pose?.name === 'roll' || pose?.name === 'leap';
@@ -283,7 +286,14 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
 
                 const { solid, changing, color } = layerBar(health, healthGhost);
                 const top = position.y - radius - 0.4;
-                if (health > 0 && (solid < 1 || meter)) {
+                const opacity = getBarOpacity({
+                    ...{ health, healthGhost },
+                    ...(barrier !== undefined && { barrier }),
+                    ...(meter && { meter }),
+                    ...(barsShown !== undefined && { barsShown }),
+                });
+                context.globalAlpha = opacity;
+                if (opacity > 0) {
                     context.fillStyle = '#101018';
                     context.fillRect(position.x - 0.6, top, 1.2, 0.14);
                     context.fillStyle = css(color);
@@ -292,7 +302,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     context.fillRect(position.x - 0.6, top, 1.2 * solid, 0.14);
                 }
                 // What it spends and a buff that fills up, as thin lines just below.
-                const lines = health > 0 && (solid < 1 || meter) ? [resource, meter] : [];
+                const lines = opacity > 0 ? [resource, meter] : [];
                 for (const [index, line] of lines.filter((one) => one !== undefined).entries()) {
                     const at = top + 0.17 + index * 0.1;
                     context.fillStyle = '#101018';
@@ -300,6 +310,7 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                     context.fillStyle = css(line.color);
                     context.fillRect(position.x - 0.6, at, 1.2 * line.value, 0.08);
                 }
+                context.globalAlpha = 1;
             }
             frames.take();
         },

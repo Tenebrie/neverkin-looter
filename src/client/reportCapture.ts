@@ -1,11 +1,21 @@
 // With the page rather than once someone reports. The dev server builds a module imported later only
 // when it is asked for, and hands it over through its live updates, which can stall. A report is
 // needed most when something is broken.
-import { domToForeignObjectSvg } from 'modern-screenshot';
+import { createContext, domToForeignObjectSvg } from 'modern-screenshot';
 import { getItemDef } from '../sim/items.ts';
 import type { Content } from '../sim/content.ts';
 import type { Actor } from '../sim/world.ts';
-import { JPEG_QUALITY, SCENE_CANVAS } from './render/frameCapture.ts';
+import { SCENE_CANVAS } from './render/frameCapture.ts';
+import { readAsUrl } from './encodePicture.ts';
+import { createPictureEncoder } from './pictureEncoder.ts';
+import { createTimeSlices } from './timeSlices.ts';
+
+const JPEG = { type: 'image/jpeg', quality: 0.85 };
+/** For what can be seen through. Browsers without it make it a PNG, which is several times as large. */
+const WEBP = { type: 'image/webp', quality: 0.9 };
+
+/** Started with the page, for the same reason as above. */
+const encode = createPictureEncoder();
 
 /** How long the page may take to become a picture, before the report makes do with the game alone. */
 const PAGE_TIMEOUT_MS = 8000;
@@ -19,7 +29,7 @@ const DRAWINGS = 3;
 const DRAWING_INTERVAL_MS = 100;
 
 /**
- * A picture for a report. `composite` is the game with the page on top of it, and `plain` the game
+ * A picture for a report, as a JPEG data URL. `composite` is the game with the page on top of it, and `plain` the game
  * alone, with `captureError` saying why the page was left out.
  */
 export type ScreenCapture = { image: string } & (
@@ -27,22 +37,24 @@ export type ScreenCapture = { image: string } & (
 );
 
 /**
- * What the player sees, for a report: `scene`, the renderer's last frame as a JPEG data URL, with the
+ * What the player sees, for a report: `scene`, the renderer's last frame, with the
  * page on top of it, such as panels, tooltips and the other canvases. Call it right after that frame
  * was drawn, before the browser shows it: canvases drawn on the GPU may be cleared then, so they
- * are copied at once. The rest is drawn from a copy of the page through SVG, which takes a moment.
+ * are copied at once. The rest is drawn from a copy of the page through SVG, a little at a time, so that the
+ * game goes on smoothly.
  * `leaveOut` says which elements are not part of the picture, such as the box the note is written
  * in. Resolves with `scene` alone, and why, if the page can't be drawn.
  */
 export function captureScreen(
-    scene: string,
+    scene: ImageBitmap,
     leaveOut: (element: Element) => boolean,
 ): Promise<ScreenCapture> {
     return capturePage(leaveOut, scene).then(
         (image): ScreenCapture => ({ image, capture: 'composite' }),
-        (error: unknown): ScreenCapture => {
+        async (error: unknown): Promise<ScreenCapture> => {
             console.warn('The report shows the game without the page:', error);
-            return { image: scene, capture: 'plain', captureError: String(error) };
+            const image = await encode(scene, JPEG);
+            return { image, capture: 'plain', captureError: String(error) };
         },
     );
 }
@@ -74,8 +86,40 @@ async function readFonts(): Promise<string> {
 const toBase64 = (bytes: Uint8Array): string =>
     btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(''));
 
+/** Whether it takes no part in the page, such as a closed panel. Copying those would take most of the time. */
+const isGone = (element: Element): boolean =>
+    element instanceof HTMLElement && getComputedStyle(element).display === 'none';
+
+/** What a canvas shows right now, as a data URL. */
+async function copyCanvas(canvas: HTMLCanvasElement): Promise<string> {
+    if (canvas.width === 0 || canvas.height === 0) return '';
+    return encode(await createImageBitmap(canvas), WEBP);
+}
+
+/**
+ * Stands in the copy of the page for the picture of a canvas, by its number, while that is being encoded, and
+ * for good if it can't be seen.
+ */
+const PLACEHOLDER = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=#';
+
 /** The `data-` attribute by which the copy of an element is found, see `noteDifferences`. */
 const NOTED = 'noted';
+
+/**
+ * Opens an empty page, where the library looks up how elements are without our styles. Its own would only finish
+ * loading while the copy is made, and be another page from then on.
+ */
+function openSandbox(): Promise<HTMLIFrameElement> {
+    const sandbox = document.createElement('iframe');
+    sandbox.srcdoc = '<!DOCTYPE html><meta charset="UTF-8"><title></title><body>';
+    sandbox.width = sandbox.height = '0';
+    Object.assign(sandbox.style, { position: 'fixed', visibility: 'hidden', border: '0' });
+    const loaded = new Promise<HTMLIFrameElement>((resolve) =>
+        sandbox.addEventListener('load', () => resolve(sandbox), { once: true }),
+    );
+    document.body.append(sandbox);
+    return loaded;
+}
 
 /**
  * Notes now what a copy of the page would show otherwise: what was typed or chosen since, the colour of
@@ -136,77 +180,104 @@ function noteDifferences() {
  */
 export function capturePage(
     leaveOut: (element: Element) => boolean,
-    scene?: string,
+    scene?: ImageBitmap,
 ): Promise<string> {
-    const canvases = [...document.querySelectorAll('canvas')].filter((canvas) =>
-        canvas.checkVisibility(),
+    const isScene = (element: Element) =>
+        scene !== undefined &&
+        element instanceof HTMLCanvasElement &&
+        element.dataset[SCENE_CANVAS] !== undefined;
+    const canvases = [...document.querySelectorAll('canvas')].filter(
+        (canvas) => !isScene(canvas) && canvas.checkVisibility(),
     );
-    const pictures = canvases.map((canvas) =>
-        scene === undefined || canvas.dataset[SCENE_CANVAS] === undefined
-            ? canvas.toDataURL()
-            : scene,
-    );
+    const copies = Promise.all(canvases.map(copyCanvas));
     const differences = noteDifferences();
+    const opened = openSandbox();
+    const slices = createTimeSlices();
+    let isTooLate = false;
     const draw = async () => {
-        // The copy of the page asks each canvas for its picture, so it gets the one from that frame.
-        for (const [index, canvas] of canvases.entries()) {
-            const picture = pictures[index] ?? '';
-            Object.defineProperty(canvas, 'toDataURL', {
-                value: () => picture,
-                configurable: true,
-            });
-        }
         try {
+            const [cssText, sandbox] = await Promise.all([fonts, opened]);
+            // The copy of the page asks each canvas for its picture, which is still on its way.
+            for (const canvas of document.querySelectorAll('canvas'))
+                Object.defineProperty(canvas, 'toDataURL', {
+                    value: () => `${PLACEHOLDER}${canvases.indexOf(canvas)}`,
+                    configurable: true,
+                });
+            const placed: { image: HTMLImageElement; index: number }[] = [];
             const scale = Math.min(window.devicePixelRatio, 2);
             const { width, height } = document.body.getBoundingClientRect();
-            const cssText = await fonts;
-            const copy = await domToForeignObjectSvg(document.body, {
+            const context = await createContext(document.body, {
                 width,
                 height,
                 timeout: RESOURCE_TIMEOUT_MS,
-                // Its margins are left out of the copy, which would then have the default ones.
-                style: { margin: '0' },
+                // Its margins are left out of the copy, which would then have the default ones. The scene is
+                // under it, and would be hidden by its background.
+                style: { margin: '0', ...(scene && { background: 'none' }) },
                 font: cssText === '' ? false : { cssText },
                 features: { restoreScrollPosition: true },
-                onCloneEachNode: (copied) => differences.mend(copied),
-                filter: (node) => !(node instanceof Element && leaveOut(node)),
+                onCloneEachNode: (copied) => {
+                    if (isTooLate) throw new Error('Nobody waits for it any more');
+                    differences.mend(copied);
+                    if (copied instanceof HTMLImageElement && copied.src.startsWith(PLACEHOLDER))
+                        placed.push({
+                            image: copied,
+                            index: Number(copied.src.slice(PLACEHOLDER.length)),
+                        });
+                    return slices.rest();
+                },
+                filter: (node) =>
+                    !(
+                        node instanceof Element &&
+                        (node === sandbox || leaveOut(node) || isScene(node) || isGone(node))
+                    ),
             });
-            return await drawCopy(copy, width * scale, height * scale);
+            context.sandbox = sandbox;
+            const copy = await domToForeignObjectSvg(context);
+            const pictures = await copies;
+            for (const { image, index } of placed) image.src = pictures[index] || PLACEHOLDER;
+            return await drawCopy(copy, width * scale, height * scale, scene);
         } finally {
-            for (const canvas of canvases) Reflect.deleteProperty(canvas, 'toDataURL');
+            for (const canvas of document.querySelectorAll('canvas'))
+                Reflect.deleteProperty(canvas, 'toDataURL');
             differences.forget();
+            void opened.then((sandbox) => sandbox.remove());
         }
     };
     const timeout = new Promise<never>((_, reject) =>
-        setTimeout(
-            () => reject(new Error(`Timed out after ${PAGE_TIMEOUT_MS} ms`)),
-            PAGE_TIMEOUT_MS,
-        ),
+        setTimeout(() => {
+            isTooLate = true;
+            reject(new Error(`Timed out after ${PAGE_TIMEOUT_MS} ms`));
+        }, PAGE_TIMEOUT_MS),
     );
     return Promise.race([draw(), timeout]);
 }
 
 /**
- * Draws a copy of the page, an SVG, as a JPEG data URL. The library can do this too, but in Firefox it
- * draws again for every element with a picture or gradient, 100 ms apart, which takes longer than
+ * Draws a copy of the page, an SVG, over the scene, as a JPEG data URL. The library can do this too, but in
+ * Firefox it draws again for every element with a picture or gradient, 100 ms apart, which takes longer than
  * `PAGE_TIMEOUT_MS` with a few items in the bag.
  */
-async function drawCopy(copy: SVGElement, width: number, height: number): Promise<string> {
+async function drawCopy(
+    copy: SVGElement,
+    width: number,
+    height: number,
+    scene: ImageBitmap | undefined,
+): Promise<string> {
     const image = new Image();
     const source = new XMLSerializer().serializeToString(copy);
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+    // A data URL, as browsers don't let a canvas be read that shows a page from any other.
+    image.src = await readAsUrl(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }));
     await image.decode();
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.floor(width);
-    canvas.height = Math.floor(height);
+    const canvas = new OffscreenCanvas(Math.floor(width), Math.floor(height));
     const context = canvas.getContext('2d');
     if (!context) throw new Error('No canvas to draw the page on');
     for (let drawing = 0; drawing < DRAWINGS; drawing++) {
         if (drawing > 0) await new Promise((resolve) => setTimeout(resolve, DRAWING_INTERVAL_MS));
         context.clearRect(0, 0, canvas.width, canvas.height);
+        if (scene) context.drawImage(scene, 0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
     }
-    return canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+    return encode(canvas.transferToImageBitmap(), JPEG);
 }
 
 /** What the interface showed, for a report, such as what was open and the text of tooltips. */

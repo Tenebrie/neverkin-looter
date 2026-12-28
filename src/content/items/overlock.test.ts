@@ -45,8 +45,8 @@ const content: Content = {
         miss: { ...skill, execute() {} },
     },
     buffs: { overlocked },
-    // Its own effect with numbers that stay as they are.
-    items: { overlock: overlock },
+    // Its own effect with numbers that stay as they are, for a hero of any level.
+    items: { overlock: { ...overlock, dropLevels: { from: 1 } } },
 };
 
 function start({ dummies = 1, isOffHandFull = false } = {}) {

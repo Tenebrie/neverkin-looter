@@ -12,6 +12,9 @@ export type Wearable =
 /** What goes in either hand is called, or in both at once, see `SlotDef.itemNames`. */
 export const WEAPON_NAMES = ['One-Handed Weapon', 'Two-Handed Weapon'];
 
+/** What goes on the back of whoever has four legs, see `SlotDef.label`. */
+export const BARDING = 'Barding';
+
 /**
  * What items of the game are made of: only what our bodies wear, kinds of weapon and tags that the game
  * knows, and stats that have an icon.

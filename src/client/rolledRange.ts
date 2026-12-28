@@ -17,6 +17,28 @@ export function mergeLines(low: string, high: string): string {
     });
 }
 
+/**
+ * What the numbers that `stressRolled` marks in a line could have rolled, such as `5–8`, in their order. `low`
+ * and `high` are the same line for the ends of the range. Undefined for one that is the same at both.
+ */
+export function listRolledRanges(
+    line: string,
+    other: string,
+    low: string,
+    high: string,
+): (string | undefined)[] {
+    const [its, others, from, to] = [line, other, low, high].map((text) => [
+        ...text.matchAll(AMOUNT),
+    ]) as [RegExpMatchArray[], RegExpMatchArray[], RegExpMatchArray[], RegExpMatchArray[]];
+    return its.flatMap(([amount], index) => {
+        const otherAmount = others[index]?.[0];
+        if (otherAmount === undefined || otherAmount === amount) return [];
+        const ends = [from[index]?.[2], to[index]?.[2]].filter((end) => end !== undefined);
+        const [least, most] = ends.sort((a, b) => Number(a) - Number(b));
+        return [least === most ? undefined : `${least}–${most}${from[index]?.[3] ?? ''}`];
+    });
+}
+
 /** The lines an affix could have on an item, in one tier or in any, see `describeAffix`. */
 export function describeRange(content: Content, item: Item, id: string, tier?: number): string[] {
     const range = getRollRange(getAffixDef(content, id), item.level ?? 1, tier);

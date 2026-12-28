@@ -62,8 +62,8 @@ export interface Renderer {
      * wasn't drawn, or without feet that can be told apart.
      */
     getFeetDown?(entityId: number): readonly boolean[] | undefined;
-    /** The next frame rendered, as a JPEG data URL. Without what the page draws on top. */
-    capture(): Promise<string>;
+    /** The next frame rendered, without what the page draws on top. */
+    capture(): Promise<ImageBitmap>;
 }
 
 /** A rectangle on screen, in window pixels. */
@@ -501,6 +501,8 @@ export interface ActorView {
      * with the other bars.
      */
     resource?: { value: number; color: number };
+    /** How visible all of these are, from 0 to 1. Without it, they show whenever there is something to tell. */
+    barsShown?: number;
     /** How strongly it is lit up by a hit, from 0 to 1. */
     flash?: number;
     /**

@@ -46,7 +46,7 @@ function wearOn(name: string) {
     const held = { id: 900, kind: 'spear' };
     const changed = changeInventory(
         content,
-        body,
+        { body, level: 1 },
         { bag: [], worn: {}, held },
         { type: 'wear', slot: name },
     );

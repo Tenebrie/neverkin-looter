@@ -16,7 +16,7 @@ import {
     wearIfFree,
 } from './inventory.ts';
 import type { BodyDef, Item } from './items.ts';
-import { getCells } from './items.ts';
+import { getCells, getRequiredLevel } from './items.ts';
 
 const look = { icon: '' };
 const content: Content = {
@@ -63,7 +63,7 @@ let nextId = 1;
 const make = (kind: string): Item => ({ id: nextId++, kind });
 const at = (x: number, y: number, turns: BagSpot['turns'] = 0): BagSpot => ({ x, y, turns });
 const change = (inventory: Inventory | undefined, action: Parameters<typeof changeInventory>[3]) =>
-    inventory && changeInventory(content, body, inventory, action);
+    inventory && changeInventory(content, { body, level: 1 }, inventory, action);
 const holding = (item: Item, inventory = EMPTY_INVENTORY): Inventory => ({
     ...inventory,
     held: item,
@@ -329,7 +329,7 @@ describe('something from the ground', () => {
         ),
     };
     const pickUp = (item: Item, worn: Inventory['worn']) =>
-        wearIfFree(armed, body, { bag: [], worn }, item)?.worn;
+        wearIfFree(armed, { body, level: 1 }, { bag: [], worn }, item)?.worn;
 
     it('is worn at once where nothing is, also in the second of two such slots', () => {
         const [first, second, third] = [make('boot'), make('boot'), make('boot')];
@@ -402,5 +402,53 @@ describe('a locker', () => {
             locker: [],
         });
         expect(changeLocker(content, { inventory: holding(boot), locker }, take)).toBeUndefined();
+    });
+});
+
+describe('the level that an item takes', () => {
+    const { cap } = content.items ?? {};
+    if (!cap) throw new Error('No cap');
+    const dropping = (from: number) => ({ ...cap, dropLevels: { from } });
+    const levelled: Content = {
+        ...content,
+        items: { ...content.items, cap: dropping(6), hat: dropping(1) },
+    };
+
+    it('is two below where its base drops, and none for the first ones', () => {
+        expect([1, 2, 3, 4, 6].map((from) => getRequiredLevel(dropping(from)))).toEqual([
+            ...[1, 1, 1, 2, 4],
+        ]);
+        expect(getRequiredLevel({})).toBe(1);
+    });
+
+    it('keeps it from being put on before, but not from anything else', () => {
+        const high = make('cap');
+        const bag = [{ item: high, ...at(0, 0) }];
+        const as = (level: number, now: Inventory, action: Parameters<typeof change>[1]) =>
+            changeInventory(levelled, { body, level }, now, action);
+        const wear = { type: 'wear', slot: 'head' } as const;
+        expect(as(3, { bag, worn: {} }, { type: 'equip', item: high.id })).toBeUndefined();
+        expect(as(3, holding(high), wear)).toBeUndefined();
+        expect(wearIfFree(levelled, { body, level: 3 }, EMPTY_INVENTORY, high)).toBeUndefined();
+        expect(as(4, { bag, worn: {} }, { type: 'equip', item: high.id })?.worn).toEqual({
+            head: high,
+        });
+        expect(as(4, holding(high), wear)?.worn).toEqual({ head: high });
+        expect(as(3, { bag, worn: {} }, { type: 'take', item: high.id })?.held).toBe(high);
+    });
+
+    it('leaves what is worn already, also in another body and for something else that is put on', () => {
+        const [high, boot] = [make('cap'), make('boot')];
+        const worn = { head: high };
+        const both = changeInventory(
+            levelled,
+            { body, level: 1 },
+            { bag: [], worn, held: boot },
+            {
+                ...{ type: 'wear', slot: 'front' },
+            },
+        );
+        expect(both?.worn).toEqual({ head: high, front: boot });
+        expect(fitToBody(levelled, smallBody, { bag: [], worn }).inventory.worn).toEqual(worn);
     });
 });

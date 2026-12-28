@@ -12,7 +12,8 @@ import {
     vec4,
 } from 'three/tsl';
 import { layerBar } from '../../barGhosts.ts';
-import type { ActorView } from '../renderer.ts';
+import type { Bars } from '../../shownBars.ts';
+import { getBarOpacity } from '../../shownBars.ts';
 import { createLayer, four, rgb, tint } from './instances.ts';
 
 /** Sizes are in world units. */
@@ -34,27 +35,13 @@ const HEIGHT = 0.5;
 /** For a bar that isn't there. */
 const NONE = -1;
 
-export type BarView = Pick<
-    ActorView,
-    'health' | 'healthGhost' | 'barrier' | 'meter' | 'resource' | 'claimed'
-> & {
+export type BarView = Bars & {
     x: number;
     height: number;
     z: number;
     scale: number;
     color: number;
 };
-
-/** Whether there is anything to show: nobody wants to see a full bar over everyone. */
-export const hasBar = ({
-    health = 1,
-    healthGhost = health,
-    barrier = 1,
-    meter,
-    claimed = 0,
-}: BarView) =>
-    health > 0 &&
-    (Math.min(health, healthGhost) < 1 || barrier < 1 || meter !== undefined || claimed > 0);
 
 /**
  * The bars above everyone, all drawn at once, as each thing drawn on its own costs time in a crowd.
@@ -126,13 +113,14 @@ export function createActorBars(scene: THREE.Scene) {
     return {
         /** For this frame. */
         add(view: BarView): void {
-            if (!hasBar(view)) return;
+            const opacity = getBarOpacity(view);
+            if (opacity === 0) return;
             const { x, height, z, scale, color, health: part = 1, meter: filling, resource } = view;
             const { solid, changing, color: changed } = layerBar(part, view.healthGhost ?? part);
             layer.add(
                 [x, height, z, scale],
                 [solid, changing, view.barrier ?? NONE, filling?.value ?? NONE],
-                rgb(color, 1, 1),
+                rgb(color, 1, opacity),
                 rgb(changed),
                 rgb(filling?.color ?? 0, 1, view.claimed ?? 0),
                 rgb(resource?.color ?? 0, 1, resource?.value ?? NONE),

@@ -1,7 +1,7 @@
 import type { Vec2 } from './world.ts';
 import type { Content } from './content.ts';
 import type { BodyDef, Cell, Item, SlotDef, Turns } from './items.ts';
-import { fitsSlot, getCells, getItemDef } from './items.ts';
+import { fitsSlot, getCells, getItemDef, getRequiredLevel } from './items.ts';
 import { getCount, pour, pourOnAll } from './stacks.ts';
 
 /** The size of every bag, in cells. */
@@ -291,6 +291,32 @@ function wearIn(
     return { inventory: { ...changed, worn }, replaced };
 }
 
+/** Whoever puts something on. */
+export interface Wearer {
+    body: BodyDef;
+    /** See `getRequiredLevel`. */
+    level: number;
+}
+
+/** Whether someone of this level may put it on. What they wear already stays, whatever their level is. */
+export const isHighEnough = (
+    content: Pick<Content, 'items'>,
+    level: number,
+    { kind }: Pick<Item, 'kind'>,
+): boolean => level >= getRequiredLevel(getItemDef(content, kind));
+
+/** As `wearIn`, for something that isn't worn yet, which takes the level for it. */
+const putOn = (
+    content: Content,
+    { body, level }: Wearer,
+    inventory: Inventory,
+    item: Item,
+    slotName: string,
+) =>
+    isHighEnough(content, level, item)
+        ? wearIn(content, body, inventory, item, slotName)
+        : undefined;
+
 /** Where something from the bag is best worn: the first slot it fills with nothing in the way. */
 function chooseSlot(
     content: Content,
@@ -315,15 +341,15 @@ function chooseSlot(
  */
 export function wearIfFree(
     content: Content,
-    body: BodyDef,
+    wearer: Wearer,
     inventory: Inventory,
     item: Item,
 ): Inventory | undefined {
     const isWeapon = ({ kind }: Item) => getItemDef(content, kind).weapon !== undefined;
     if (isWeapon(item) && getWornItems(inventory).some(isWeapon)) return undefined;
     if (getItemDef(content, item.kind).turnsInto !== undefined) return undefined;
-    const slot = chooseSlot(content, body, inventory, item);
-    const result = slot && wearIn(content, body, inventory, item, slot);
+    const slot = chooseSlot(content, wearer.body, inventory, item);
+    const result = slot && putOn(content, wearer, inventory, item, slot);
     return result && result.replaced.length === 0 ? result.inventory : undefined;
 }
 
@@ -334,7 +360,7 @@ export function wearIfFree(
  */
 export function changeInventory(
     content: Content,
-    body: BodyDef,
+    wearer: Wearer,
     inventory: Inventory,
     action: Exclude<
         ItemAction,
@@ -364,7 +390,7 @@ export function changeInventory(
     if (action.type === 'wear') {
         if (!held) return undefined;
         const rest = withoutHeld(inventory);
-        const result = wearIn(content, body, rest, held, action.slot);
+        const result = putOn(content, wearer, rest, held, action.slot);
         if (!result) return undefined;
         const [first, ...others] = result.replaced;
         let changed: Inventory | undefined = first
@@ -377,8 +403,8 @@ export function changeInventory(
         const inBag = inventory.bag.find(({ item }) => item.id === action.item);
         if (!inBag) return undefined;
         const without = removeFromBag(inventory, action.item);
-        const slot = chooseSlot(content, body, without, inBag.item);
-        const result = slot && wearIn(content, body, without, inBag.item, slot);
+        const slot = chooseSlot(content, wearer.body, without, inBag.item);
+        const result = slot && putOn(content, wearer, without, inBag.item, slot);
         if (!result) return undefined;
         let changed: Inventory | undefined = result.inventory;
         // The first one goes where the new one was, if it fits there.

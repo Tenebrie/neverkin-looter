@@ -1,10 +1,10 @@
 ---
 id: TASK-192
 title: Rushing to level 10 and skipping rifts
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-28T16:11:00Z'
-updated_date: '2026-12-28T16:11:00Z'
+updated_date: '2026-12-28T16:15:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60192
 workflow_history:
   - at: '2026-12-28T16:11:00Z'
     status: To Do
+  - at: '2026-12-28T16:15:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -28,6 +30,12 @@ The user, 2026-12-28:
 
 **Facts:** a rift had 60 to 130 monsters and took 4 to 7 minutes without the bag and the shop, in the recording of 2026-12-27. Every rift gives about 1,000 experience, whatever its level.
 
-Suggested by the lead developer, not agreed yet: 0.12 rifts for the first level, bending up to 2 with the exponent 1.5 that `levelPace.ts` has, so that level 6 comes after 1.8 rifts and level 10 after 6.9. Bases at 8, 12, 16 and 21. Skills
-that open at 2, 3, 4, 6 and 8. Rifts above one's level give more experience, and those below give less.
+**Agreed:**
+
+- 0.12 rifts for the first level, bending up to 2 at level 10 with the exponent 1.5 of `levelPace.ts`. Level 6 comes after 1.8 rifts, and level 10 after 6.9.
+- Bases come at 8, 12, 16 and 21 instead of 6, 11, 16 and 21. The highest level of players stays 20 in the end, on purpose.
+- Skills open at levels 2, 3, 4, 6 and 8.
+- A rift gives more experience the further it is above one's own level, and less below it, by the same shares: 5, 10, 20, 40, 60, 80 and 100% for 1 to 7 levels (the user). It is capped there, so double at most and nothing at least.
+
+It is built on the branch `leveling`, which goes into `weapon-skills`.
 <!-- SECTION:DESCRIPTION:END -->

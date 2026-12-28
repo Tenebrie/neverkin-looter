@@ -33,13 +33,17 @@ Left to do:
 - Health of players has to keep up. Measured before the change of clothes, a Warden lasted about 30% to 40% shorter at level 20 than at 10.
 - At least one new place with a boss.
 
-The new outfits, which the user liked as a whole on 2026-12-28 from pictures in `logs/concepts/2026-12-28_13-56-37-scenes`. Falconer's is their favourite. Sapper's was too much, and its place is open:
+The new outfits, settled with the user on 2026-12-28. Falconer's is their favourite. The pictures are in `logs/concepts/2026-12-28_13-56-37-scenes`, and for those that were drawn again in
+`logs/concepts/2026-12-28_14-07-55-scenes`:
 
 | Level | Might        | Precision        | Haste       | Ferocity     | Tempo               | Tank          |
 | ----- | ------------ | ---------------- | ----------- | ------------ | ------------------- | ------------- |
 | 6     | there        | there            | there       | Welder's     | Beekeeper's         | there         |
 | 11    | Stevedore's  | Watchmaker's     | Skater's    | Falconer's   | Conductor's         | Boilermaker's |
-| 16    | Strongman's  | Fencing Master's | Smuggler's  | Lion Tamer's | Lighthouse Keeper's | open          |
+| 16    | Strongman's  | Fencing Master's | Smuggler's  | Lion Tamer's | Lighthouse Keeper's | Icebreaker's |
+
+- **Icebreaker's** is less wide than in its picture (the user).
+- **In the models,** Falconer's glove is much larger than in the picture, and Strongman's has bare arms.
 
 Each has an outline of its own, as from the game's camera that is most of what one sees.
 

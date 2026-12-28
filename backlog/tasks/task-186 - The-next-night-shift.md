@@ -30,7 +30,7 @@ An unfinished list is a good result, and nothing on it is worth a risk or a shor
 
 Before the night, with the user:
 
-- [ ] Names, looks and stats of the 14 new outfits (TASK-183): two at 6, six at 11 and six at 16
+- [x] Names, looks and stats of the 14 new outfits (TASK-183): two at 6, six at 11 and six at 16
 - [ ] The new weapons at 11 and 16
 - [ ] All pictures, as the PC is off at night: drawn during the day in small runs, so that the user can have it back
 

@@ -3,8 +3,8 @@ id: TASK-207
 title: 'Ribbons as a skill of their own'
 status: Ideas
 assignee: []
-created_date: '2026-12-28T23:05:00Z'
-updated_date: '2026-12-28T23:05:00Z'
+created_date: '2026-12-28T22:48:00Z'
+updated_date: '2026-12-28T22:48:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -12,7 +12,7 @@ priority: medium
 type: feature
 ordinal: 60207
 workflow_history:
-  - at: '2026-12-28T23:05:00Z'
+  - at: '2026-12-28T22:48:00Z'
     status: Ideas
 ---
 

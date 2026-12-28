@@ -4,7 +4,7 @@ title: Attacks that fill the ground they hit
 status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:29:00Z'
-updated_date: '2026-12-28T23:05:00Z'
+updated_date: '2026-12-28T22:48:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,7 +14,7 @@ ordinal: 60202
 workflow_history:
   - at: '2026-12-28T20:29:00Z'
     status: In Progress
-  - at: '2026-12-28T23:05:00Z'
+  - at: '2026-12-28T22:48:00Z'
     status: Acceptance
 ---
 

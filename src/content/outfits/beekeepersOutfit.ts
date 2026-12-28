@@ -12,6 +12,7 @@ export const beekeepersOutfit = defineOutfit({
             wornOn: 'head',
             alt: 'A very wide, round golden straw hat with a dark brown ribbon, seen from the front and a little above. A thin black net hangs down from the edge of its brim all around like a short curtain and ends in loose folds. The hat is hollow and nothing is under it. One bee sits on the brim.',
             look: 'Golden straw, dark brown ribbon and thin black net.',
+            picture: { style: 'facetedFantasy', seed: { pc: 9 }, size: 512 },
         },
         beekeepersCoat: {
             name: 'Coat',
@@ -24,6 +25,7 @@ export const beekeepersOutfit = defineOutfit({
             wornOn: 'waist',
             alt: 'A wide, flat brown leather belt closed into a ring and seen straight from the front, with a round brass buckle in the shape of a honeycomb cell in the middle, a small flat leather pouch on one side and a short round brass tin on the other.',
             look: 'Dark brown leather and polished brass.',
+            picture: { style: 'facetedFantasy', seed: { pc: 11 }, size: 512 },
         },
         beekeepersGloves: {
             name: 'Gloves',

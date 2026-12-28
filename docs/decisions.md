@@ -365,6 +365,11 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   hit. It heals fully, and the portal leads back to the same spot.
 - **Monsters in the rift sleep** until a player is near by walking distance, or hurts them. They wake
   their pack, whatever kinds are in it.
+- **A place for trying fights out is a rift with `training`,** which the terminal's `gym` opens. That is one field, and what follows from it is
+  in few places: `createPens` in `pens.ts` lets packs rest until they are hit, brings them back and starts them over,
+  `rift.ts` gets the dead up at once, and `simulation.ts` gives nothing for whoever dies there. Every member knows its pen by `Actor.pen`, also those that a
+  skill brings, and neither leaves it nor minds players outside. The town asks `getOpenRift`, which knows nothing of such
+  a place. Who lives where is content, in `trainingContent.ts`, from `PlaceDef.monsters`, so a new monster has a pen without anyone adding it.
 - **An area is a slice of a circle or a lane,** see `area.ts`. A skill asks for a lane by giving its area a `width` rather than an
   `arc`, and gets the warning, the hits and the verdicts of one. The warning ends at walls and tall things, but not at low ones, which
   only stop whoever rolls.

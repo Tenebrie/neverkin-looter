@@ -66,6 +66,12 @@ export const createMixedPack = (rng: Rng, cast: Cast): Pack => [
     ...rollHelpers(rng, cast),
 ];
 
+/** The same with this one to help them for sure. */
+export const createSupportedPack = (rng: Rng, cast: Cast, helper: Monster): Pack => [
+    ...group(rng, pick(rng, cast.melee), pick(rng, cast.ranged)),
+    ...group(rng, helper),
+];
+
 /** Far too many of the smallest, or else a crowd of whoever comes at you. */
 export function createCrowd(rng: Rng, cast: Cast): Pack {
     const { melee } = cast;

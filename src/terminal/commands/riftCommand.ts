@@ -1,5 +1,5 @@
 import { getOfferedRiftLevel, getSpecialDifficulty } from '../../sim/rift.ts';
-import { number, oneOf } from '../argumentTypes.ts';
+import { riftDifficulty, riftLevel, riftPlace } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
 
@@ -12,26 +12,8 @@ export const riftCommand = defineWorldCommand({
         'With --in, it is in that place, also in one that is unfinished. Otherwise it is in any other than the last.',
     ],
     examples: ['rift 3', 'rift --in drownedHarbour', 'rift 5 --difficulty hard'],
-    args: {
-        level: optional(
-            number({
-                least: 1,
-                most: ({ content }) => content.rift?.levels?.highest ?? 1,
-                isWhole: true,
-            }),
-        ),
-    },
-    flags: {
-        in: oneOf('place', ({ content }) =>
-            Object.keys(content.tilesets ?? {}).map((value) => ({ value })),
-        ),
-        difficulty: oneOf('difficulty', ({ content }) =>
-            Object.entries(content.rift?.difficulties ?? {}).map(([value, { text }]) => ({
-                value,
-                note: text,
-            })),
-        ),
-    },
+    args: { level: optional(riftLevel) },
+    flags: { in: riftPlace, difficulty: riftDifficulty },
     run(
         { content, world, player, simulation: { interventions } },
         { level, in: place, difficulty },

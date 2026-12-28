@@ -140,6 +140,8 @@ export interface Actor extends Entity {
      * missing. Only the server knows.
      */
     unit?: { id: number; size: number };
+    /** Which of `Rift.training.pens` it lives in, by its place there, see `pens.ts`. Only the server knows. */
+    pen?: number;
     /**
      * All that a player has gained so far, in fractions too, which decides their level, see
      * `getLevel`. Missing for monsters, and in worlds saved before there were levels.
@@ -276,6 +278,8 @@ export interface Traits {
     id?: number;
     /** See `Actor.unit`. */
     unit?: { id: number; size: number };
+    /** See `Actor.pen`. */
+    pen?: number | undefined;
     /** Which way it looks at first, as `Actor.facing`. Towards the camera, if missing. */
     facing?: number;
     name?: string | undefined;
@@ -314,7 +318,17 @@ export function spawnActor(
     content: Content,
     kind: string,
     position: Vec2,
-    { buffs = {}, label, unit, facing = Math.PI / 2, id, name, dressedAs, ...traits }: Traits = {},
+    {
+        buffs = {},
+        label,
+        unit,
+        pen,
+        facing = Math.PI / 2,
+        id,
+        name,
+        dressedAs,
+        ...traits
+    }: Traits = {},
 ): Actor {
     const identity = createIdentity(content, kind, traits);
     const { stats, body, wears = [], firstLoot = [] } = getActorDef(content, identity);
@@ -334,6 +348,7 @@ export function spawnActor(
         ...(name !== undefined && { name }),
         ...(label !== undefined && { label }),
         ...(unit && { unit }),
+        ...(pen !== undefined && { pen }),
         ...(levels &&
             isPlayer(content, identity) && {
                 experience: getExperienceAt(levels, levels.start ?? 1),

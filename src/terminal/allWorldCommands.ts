@@ -9,6 +9,7 @@ import { friendCommand } from './commands/friendCommand.ts';
 import { gameCommand } from './commands/gameCommand.ts';
 import { giveCommand } from './commands/giveCommand.ts';
 import { godCommand } from './commands/godCommand.ts';
+import { gymCommand } from './commands/gymCommand.ts';
 import { healCommand } from './commands/healCommand.ts';
 import { homeCommand } from './commands/homeCommand.ts';
 import { killCommand } from './commands/killCommand.ts';
@@ -59,6 +60,7 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     levelCommand,
     experienceCommand,
     riftCommand,
+    gymCommand,
     unlockCommand,
     bossCommand,
     homeCommand,

@@ -3,6 +3,7 @@ import type { Content } from '../sim/content.ts';
 import { getActorDef } from '../sim/content.ts';
 import type { AnyEntityDef, Entity } from '../sim/entities.ts';
 import { findUsable, getEntityDef, getPrompt, getTalk } from '../sim/entities.ts';
+import { getOpenRift, isTraining } from '../sim/rift.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import type { Label } from './labels.ts';
 import type { PlayedWorld } from './playedWorld.ts';
@@ -11,6 +12,8 @@ import type { Frame } from './session.ts';
 
 /** How far above a head its label is, in world units. */
 const LABEL_GAP = 0.3;
+/** How high above its gate the name of a pen hangs, in world units. */
+const SIGN_HEIGHT = 1.6;
 
 /** What it says above who or what is pointed at: a name, or what one would do there, unless the prompt says that. */
 function getLabel(
@@ -25,7 +28,7 @@ function getLabel(
     if (name !== undefined) return name;
     if (def.isPlain) return '';
     if (findUsable(content, world, player)?.entity.id === id) return '';
-    return getPrompt(def, world.rift) ?? '';
+    return getPrompt(def, getOpenRift(world)) ?? '';
 }
 
 /** Where the words of someone go: above them, or if they can't be seen, where they still can be read. */
@@ -58,6 +61,8 @@ export function listOverheadTexts(
     },
 ): Label[] {
     const { remarks, asking } = played;
+    const { world } = played.session;
+    const pens = (isTraining(world, player) && world.rift?.training?.pens) || [];
     const talking = says === undefined ? undefined : asking;
     for (const [id, { until }] of remarks) if (until < shown.time) remarks.delete(id);
     const labelled = shown.plainEntities.filter(
@@ -84,6 +89,11 @@ export function listOverheadTexts(
                   },
               ]
             : []),
+        ...pens.map(({ name, gate }, index) => ({
+            id: `pen${index}`,
+            text: name,
+            at: renderer.toScreen(gate, SIGN_HEIGHT),
+        })),
         ...shown.actors.flatMap((actor) => {
             const { id, position, label } = actor;
             // Those with a title have it at the top of the screen.

@@ -127,6 +127,22 @@ const content: Content = {
             const boss = { kind: 'boss', position: end };
             return { dungeon, props: [], monsters: [], boss, tileset: asked ?? 'marsh' };
         },
+        training: {
+            build: () => ({
+                dungeon: {
+                    ...{ origin: { x: 1000, y: 1000 }, cell: 10 },
+                    ...{ rows: ['###', '#.#', '#.#', '###'], entrance: { x: 1015, y: 1025 } },
+                },
+                props: [],
+                pens: [
+                    {
+                        ...{ name: 'Wolf', pack: 'wolf', gate: { x: 1015, y: 1020 } },
+                        area: { at: { x: 1015, y: 1015 }, width: 10, depth: 10 },
+                    },
+                ],
+            }),
+            rollPack: (_rng, { pack, area }) => [{ kind: pack, position: { ...area.at } }],
+        },
     },
     tilesets: { marsh: tileset, moor: tileset },
     entities: { gate: { reach: 1 }, exit: { reach: 1 } },
@@ -619,6 +635,50 @@ describe('rifts', () => {
             expect(client.run(line)).toBe('You are in a new rift of level 2');
         expect(game.world.rift).not.toHaveProperty('difficulty');
         expect(client.fail('rift --difficulty worse')).toContain('worse');
+    });
+});
+
+describe('gym', () => {
+    it('takes one to the first place at their own level, or to what they ask for', () => {
+        expect(client.run('gym')).toBe('You are in the gym of marsh, at level 1');
+        expect(isInRift(client.getActor())).toBe(true);
+        client.run('level 3');
+        expect(client.run('gym moor')).toBe('You are in the gym of moor, at level 3');
+        // Where one is already, unless told.
+        expect(client.run('gym --level 2 --difficulty grim')).toBe(
+            'You are in the gym of moor, at level 2 on Grim',
+        );
+        expect(game.world.rift).toMatchObject({ tileset: 'moor', level: 2, difficulty: 'grim' });
+        expect(client.run('gym --difficulty mild')).toBe('You are in the gym of moor, at level 3');
+        expect(game.world.rift).not.toHaveProperty('difficulty');
+        expect(client.fail('gym nowhere')).toContain('nowhere');
+        expect(client.fail('gym --level 4')).toContain('from 1 to 3');
+    });
+
+    it('is told anew when only its level changes, without walking again', async () => {
+        client.run('gym');
+        const actor = client.getActor();
+        actor.position = { x: 1017, y: 1017 };
+        for (let i = 0; i < 5; i++) await game.tick();
+        client.run('gym --level 2');
+        expect(actor.position).toEqual({ x: 1017, y: 1017 });
+        for (let i = 0; i < 5; i++) await game.tick();
+        const rifts = client.told.flatMap((one) => (one.type === 'rift' ? [one.rift?.level] : []));
+        expect(rifts).toEqual([1, 2]);
+    });
+
+    it('brings back at once whom a command kills, and gives nothing for them', async () => {
+        client.run('gym');
+        const [wolf] = monsters();
+        expect(client.run('kill all')).toBe('Killed 1 monster');
+        await game.tick();
+        expect(monsters()).toHaveLength(1);
+        expect(monsters()[0]?.id).not.toBe(wolf?.id);
+        expect(client.getActor().experience ?? 0).toBe(0);
+        client.run('home');
+        expect(isInRift(client.getActor())).toBe(false);
+        client.run('rift 2');
+        expect(game.world.rift).not.toHaveProperty('training');
     });
 });
 

@@ -122,6 +122,16 @@ it('records those who want it, and nothing of those who don’t', async () => {
     me.say('rift 2 --difficulty hard');
     await playOn(1.1);
     expect(states().at(-1)).toMatchObject({ rift: 2, difficulty: 'hard' });
+    // Nothing of what someone only tries out.
+    me.say('gym');
+    await playOn(0.1);
+    const tried = readLines().length;
+    await playOn(4);
+    expect(
+        readLines()
+            .slice(tried)
+            .map(({ type }) => type),
+    ).not.toContain('state');
     me.say('home');
     await playOn(0.1);
     // As when a rift closes.

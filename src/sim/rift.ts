@@ -24,6 +24,9 @@ import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
 import { letGo } from './carrying.ts';
 import { dismount, findRiders } from './riding.ts';
+import type { Pen } from './pens.ts';
+import { createPens } from './pens.ts';
+import { refresh } from './actorFields.ts';
 import type { Rng } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
@@ -45,6 +48,11 @@ export interface Rift extends RiftStatus {
     readonly exit?: Readonly<Vec2>;
     /** The id of the portal to it in the town. Filled in like `boss`. */
     readonly portal?: number;
+    /**
+     * It is for trying fights out, in pens around a safe middle, see `pens.ts`. Nothing there gives anything, dying
+     * costs nothing, and the town doesn't know of it.
+     */
+    readonly training?: { readonly pens: readonly Pen[] };
 }
 
 /** The parts of a rift that stay the same for as long as it exists. */
@@ -57,6 +65,7 @@ export const getRiftBase = ({
     boss,
     exit,
     portal,
+    training,
 }: Rift): Omit<Rift, keyof RiftStatus> => ({
     dungeon,
     props,
@@ -66,7 +75,18 @@ export const getRiftBase = ({
     ...(boss && { boss }),
     ...(exit && { exit }),
     ...(portal !== undefined && { portal }),
+    ...(training && { training }),
 });
+
+/** The rift as the town knows it: one for training is none. */
+export const getOpenRift = ({ rift }: Pick<World, 'rift'>): Rift | null =>
+    rift?.training ? null : rift;
+
+/** Whether someone is where fights are only tried out, see `Rift.training`. */
+export const isTraining = (
+    { rift }: Pick<World, 'rift'>,
+    { position }: Pick<Actor, 'position'>,
+): boolean => rift?.training !== undefined && isInside(rift.dungeon, position);
 
 /** How far along a rift is. */
 export interface RiftStatus {
@@ -118,6 +138,20 @@ export interface RiftDifficulty {
     tierOdds: TierOdds;
 }
 
+/** Places for trying fights out, see `Rift.training`. */
+export interface TrainingDef {
+    /** One with this tileset, with nobody in it yet. The same each time. */
+    build: (tileset: string) => { dungeon: Dungeon; props: Prop[]; pens: Pen[] };
+    /** Who lives in a pen of a place that was built. `last` are those who lived there before, if anyone did. */
+    rollPack: (
+        rng: Rng,
+        pen: Pen,
+        rift: Pick<Rift, 'dungeon' | 'tileset' | 'level' | 'difficulty'>,
+        players: number,
+        last?: readonly PlacedMonster[],
+    ) => PlacedMonster[];
+}
+
 export interface RiftDef {
     /**
      * `players` is how many there are, so that it can be harder for more of them. `level` is
@@ -155,6 +189,7 @@ export interface RiftDef {
         level: number,
         difficulty?: string,
     ) => Readonly<Record<BuffName, number>>;
+    training?: TrainingDef;
 }
 
 type Difficulties = RiftDef['difficulties'];
@@ -281,6 +316,7 @@ export function createRifts(
     stopCarrying: (actor: Actor) => void,
     /** Called once each time a boss has died, when the next level is open. */
     onCompleted: () => void,
+    stopSkills: (isMeant: (user: Actor) => boolean) => void,
 ) {
     /** What each player is standing in, by id, so a portal only takes those who walk into it. */
     const touching = new Map<number, number>();
@@ -302,7 +338,7 @@ export function createRifts(
             ...rift,
         };
     };
-    if (world.rift) world.rift = completeRift(world.rift);
+    if (world.rift && !world.rift.training) world.rift = completeRift(world.rift);
 
     /** Entities that appear around players, or that players appear in, don't count as walked into. */
     const getUsedTo = (actor: Actor) => {
@@ -330,6 +366,11 @@ export function createRifts(
         emit({ type: 'travel', actor: actor.id, from, to: { ...to } });
     };
 
+    /** What a rift remembers of its difficulty, which is nothing for the usual one. */
+    const nameDifficulty = (difficulty: string | undefined) =>
+        difficulty !== undefined &&
+        difficulty !== getUsualDifficulty(content.rift?.difficulties) && { difficulty };
+
     const open = (
         level: number,
         {
@@ -338,10 +379,12 @@ export function createRifts(
             difficulty,
         }: OpeningWish & { highest?: number | undefined } = {},
     ) => {
-        if (world.rift || !content.rift) return;
+        if (getOpenRift(world) || !content.rift) return;
         if (!Number.isInteger(level) || level < 1 || level > highest) return;
         const { generate, portal, difficulties = {} } = content.rift;
         if (difficulty !== undefined && !Object.hasOwn(difficulties, difficulty)) return;
+        // A place for training makes way.
+        collapse();
         const seen = world.riftPlaces ?? [];
         const plan = generate(world.rng, listPlayers().length, level, { seen, asked }, difficulty);
         const { tileset } = plan;
@@ -358,8 +401,7 @@ export function createRifts(
             ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
             ...{ ...end, portal: spawnEntity(world, portal).id },
             ...(tileset !== undefined && { tileset }),
-            ...(difficulty !== undefined &&
-                difficulty !== getUsualDifficulty(difficulties) && { difficulty }),
+            ...nameDifficulty(difficulty),
         };
         listPlayers().forEach(getUsedTo);
         // Large ones, or those next to a wall, may not quite fit where they were put.
@@ -368,21 +410,22 @@ export function createRifts(
             if (isInRift(one)) ground.confine(one, getRadius(content, one));
     };
 
-    const collapse = () => {
+    /** Closes the rift. Whoever is in it goes home, apart from those who `stay` for what comes in its place. */
+    const collapse = (stay: readonly Actor[] = []) => {
         const { rift } = world;
         if (!rift) return;
         for (const actor of insiders())
-            if (actor.ridesOn === undefined) travel(actor, content.rift?.arrival ?? HOME);
-        for (const { id, position } of world.actors) {
-            if (isInside(rift.dungeon, position)) removeActor(id);
-        }
+            if (actor.ridesOn === undefined && !stay.includes(actor))
+                travel(actor, content.rift?.arrival ?? HOME);
+        for (const actor of world.actors)
+            if (isInRift(actor) && !stay.includes(actor)) removeActor(actor.id);
         removeEntities(
             world,
             ({ id, position }) => id === rift.portal || isInside(rift.dungeon, position),
         );
         world.drops = world.drops.filter(({ position }) => !isInside(rift.dungeon, position));
         world.rift = null;
-        world.riftsClosed = (world.riftsClosed ?? 0) + 1;
+        if (!rift.training) world.riftsClosed = (world.riftsClosed ?? 0) + 1;
         world.returnTo = {};
     };
 
@@ -397,7 +440,7 @@ export function createRifts(
     };
 
     const close = () => {
-        if (!world.rift || world.rift.closesAt !== undefined) return;
+        if (!world.rift || world.rift.training || world.rift.closesAt !== undefined) return;
         const delay = insiders().length > 0 ? toTicks(content.rift?.closeDelay ?? 0) : 0;
         world.rift = { ...world.rift, closesAt: world.tick + delay };
     };
@@ -429,7 +472,7 @@ export function createRifts(
     ): EntityContext => ({
         entity,
         user: actor,
-        rift: world.rift,
+        rift: getOpenRift(world),
         choice,
         difficulty,
         dropItems: (items) =>
@@ -452,6 +495,71 @@ export function createRifts(
         goHome: () => goHome(actor),
     });
 
+    const pens = createPens(content, world, {
+        roll: (pen, last) =>
+            (world.rift &&
+                content.rift?.training?.rollPack(
+                    world.rng,
+                    pen,
+                    world.rift,
+                    listPlayers().length,
+                    last,
+                )) ??
+            [],
+        place(pack) {
+            const ground = groundFor(world);
+            for (const actor of pack.map(createMonsterPlacer(world, content)))
+                ground.confine(actor, getRadius(content, actor));
+        },
+        radiusOf: (actor) => getRadius(content, actor),
+        ...{ removeActor, stopSkills },
+    });
+
+    /**
+     * Takes someone to the middle of a place for training, which opens in place of any other rift. If it is open but at
+     * another level, only the packs change, and everyone there stays where they are.
+     */
+    const train = (
+        actor: Actor,
+        tileset: string,
+        { level, difficulty }: { level: number; difficulty?: string | undefined },
+    ) => {
+        const { training } = content.rift ?? {};
+        if (!training) return;
+        const { rift: before } = world;
+        const chosen = { level, ...nameDifficulty(difficulty) };
+        const isSamePlace = before?.training !== undefined && before.tileset === tileset;
+        const isSame =
+            isSamePlace && before.level === level && before.difficulty === chosen.difficulty;
+        const stays = isSamePlace && !isSame && isInRift(actor);
+        if (!isSame) {
+            const { pens: built, ...place } = training.build(tileset);
+            const trainees = before?.training ? insiders() : [];
+            if (!isSamePlace) collapse(trainees);
+            world.rift = {
+                ...{ ...place, ...chosen, tileset, openedAt: world.tick },
+                training: { pens: built },
+            };
+            pens.fill();
+            if (!isSamePlace)
+                for (const one of trainees)
+                    if (one !== actor && one.ridesOn === undefined)
+                        travel(one, place.dungeon.entrance);
+        }
+        if (world.rift && !stays) travel(actor, world.rift.dungeon.entrance);
+    };
+
+    /** Whoever died in training is back in the middle at once, as if nothing had happened. */
+    const reviveTrainees = () => {
+        for (const actor of insiders()) {
+            if (actor.health > 0) continue;
+            refresh(actor, 'restoring');
+            actor.respawnIn = 0;
+            actor.health = getMaxHealth(content, actor);
+            travel(actor, respawnPoint(actor));
+        }
+    };
+
     const respawnPoint = (actor: Actor): Vec2 => ({
         ...(world.rift && isInRift(actor) ? world.rift.dungeon.entrance : HOME),
     });
@@ -459,6 +567,9 @@ export function createRifts(
     return {
         goHome,
         enter,
+        train,
+        /** See `createPens`. */
+        pens,
         /** Takes someone to any place at once. */
         travel,
 
@@ -508,6 +619,11 @@ export function createRifts(
         update(): void {
             const { rift } = world;
             if (!rift) return;
+            if (rift.training) {
+                reviveTrainees();
+                pens.update();
+                return;
+            }
             const { boss } = rift;
             const isBossDead = () =>
                 world.actors.some(({ id, health }) => id === boss?.id && health <= 0);

@@ -5,6 +5,7 @@ import { toTicks } from './config.ts';
 import type { ActorDef, Content, Think } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground, Route } from './ground.ts';
+import { mayGoFor } from './pens.ts';
 import { hashToFloat } from './rng.ts';
 import { findOpponents, getMainSkill, hasNeeds, isReady } from './skills.ts';
 import { getStats } from './stats.ts';
@@ -30,6 +31,7 @@ const between = (a: Actor, b: Actor) =>
 function findWay(world: World, content: Content, actor: Actor, ground: Ground) {
     const radius = getRadius(content, actor);
     const nearest = findOpponents(world, content, actor)
+        .filter((target) => mayGoFor(world, actor, target))
         .map((target) => ({ target, distance: between(actor, target) }))
         .sort((a, b) => a.distance - b.distance);
     for (const { target } of nearest) {
@@ -314,7 +316,7 @@ export const hideBehindFriends = (gap: number): Think => {
         let friend: Actor | undefined;
         for (const other of world.actors) {
             if (other.kind === actor.kind || other.asleep || other.health <= 0) continue;
-            if (getActorDef(content, other).team !== team) continue;
+            if (getActorDef(content, other).team !== team || other.pen !== actor.pen) continue;
             const distance = between(actor, other);
             if (distance < (friend ? between(actor, friend) : FRIEND_DISTANCE)) friend = other;
         }
@@ -346,8 +348,20 @@ export const hideBehindFriends = (gap: number): Think => {
     };
 };
 
-/** Wakes monsters that were hurt or have a player nearby, along with the rest of their pack. Returns them all. */
-export function wakeMonsters(world: World, content: Content, ground: Ground): Actor[] {
+/** Whether someone wakes with another one of their team: whoever is near, or all of a pen and nobody else. */
+const wakesWith = (actor: Actor, other: Actor): boolean =>
+    actor.pen === other.pen && (actor.pen !== undefined || between(actor, other) <= PACK_DISTANCE);
+
+/**
+ * Wakes monsters that were hurt or have a player nearby, along with the rest of their pack. Returns them all. Those in a
+ * pen sleep on beside a player, until one of them is hit, which `struck` says.
+ */
+export function wakeMonsters(
+    world: World,
+    content: Content,
+    ground: Ground,
+    struck: ReadonlySet<number> = new Set(),
+): Actor[] {
     const sleeping = world.actors.filter(({ asleep }) => asleep);
     if (sleeping.length === 0) return [];
     /** By team, as everyone in it has the same. */
@@ -356,6 +370,7 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): Ac
         const { wakeDistance = WAKE_DISTANCE, team } = getActorDef(content, actor);
         const radius = getRadius(content, actor);
         if (actor.health < getMaxHealth(content, actor)) return true;
+        if (actor.pen !== undefined) return struck.has(actor.pen);
         const against = opponents.get(team) ?? findOpponents(world, content, actor);
         opponents.set(team, against);
         return against.some((other) => {
@@ -370,7 +385,7 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): Ac
     });
     for (const actor of woken) {
         for (const other of sleeping) {
-            if (between(actor, other) <= PACK_DISTANCE) other.asleep = false;
+            if (wakesWith(actor, other)) other.asleep = false;
         }
     }
     return sleeping.filter(({ asleep }) => !asleep);

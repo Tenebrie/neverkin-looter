@@ -281,7 +281,7 @@ export function createOneOffEffects(
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
                 const { edge, look, isLeft, madeOf, isHeavy, aim, struck, width } = effect;
-                const { pellets } = effect;
+                const { pellets, felt } = effect;
                 const { strength } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
@@ -300,6 +300,7 @@ export function createOneOffEffects(
                     ...(aim && { aim }),
                     ...(struck !== undefined && { struck }),
                     ...(pellets !== undefined && { pellets }),
+                    ...(felt !== undefined && { felt }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };
                 const progress = Math.min(1, getProgress(startedAt, ticks, time));

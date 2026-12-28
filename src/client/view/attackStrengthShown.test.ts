@@ -27,7 +27,7 @@ it('is passed on to whatever shows an attack and what it sets off', () => {
         let id = 0;
         const effects = createOneOffEffects(
             content,
-            createRecentHits(),
+            createRecentHits(content),
             () => id++,
             (_, to) => to,
         );

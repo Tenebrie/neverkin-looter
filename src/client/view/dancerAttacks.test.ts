@@ -13,7 +13,7 @@ const show = (skill: SkillName) =>
             ...{ position: { x: 0, y: 0 }, facing: 0 },
         },
         new Map(),
-        createRecentHits(),
+        createRecentHits(content),
     ).map(({ style }) => style);
 
 it('shows the attacks of her weapon as anyone else does', () => {

@@ -457,6 +457,8 @@ export interface EffectView {
     aim?: Aim;
     /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */
     struck?: number;
+    /** How much of a hit shows, below 1 for one that hardly hurt a player, see `weighHit`. All of it if missing. */
+    felt?: number;
     /** How many pellets it is the hit of. Without it, it is a whole hit. */
     pellets?: number;
     /** They do it with their left hand. */

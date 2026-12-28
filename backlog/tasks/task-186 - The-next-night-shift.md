@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-28T13:50:00Z'
+updated_date: '2026-12-29T01:03:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -37,6 +37,13 @@ Before the night, with the user:
 In the night, in this order:
 
 - [x] `main.ts` is split (TASK-176), done by day on 2026-12-28
+- [ ] Added 2026-12-29, before anything new, as almost every attack changed in a day: the `breaker` on steps, recoil, dashes, reeling, Guardian's Fury and pellets, also with lag and two players. Clear bugs
+  are fixed, each with a test. What is a question of design waits for the user. A rapier that dashes with another weapon in the other hand is intended
+- [ ] All game tests, on the Mac if the PC is off, with nothing else heavy beside them
+- [ ] `npm run perf`, with the Mac plugged in: fire and static, pellets and larger heavy shots are new
+- [ ] `npm run numbers`, also with `--gear`, as the shotgun and the rapier changed
+- [ ] The `proofreader` on all texts that are new since 2026-12-28
+- [ ] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
 - [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning

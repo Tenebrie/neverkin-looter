@@ -8,6 +8,7 @@ import { getEndPosition, getTieDef } from '../../sim/ties.ts';
 import type { Actor } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import { LEAVE_SECONDS } from '../render/renderer.ts';
+import { nameStyle } from './customEffects.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
 import { createPlainTheme, FULL_CIRCLE, getMarkStrength, getSkillVfx } from './skillVfx.ts';
@@ -152,8 +153,9 @@ function findCharging(content: Content, actor: Actor): Cause[] {
 function findChannel(content: Content, actor: Actor): Cause[] {
     const { action, kind, position, facing } = actor;
     if (!action?.executed || !getSkillDef(content, action.skill).channel) return [];
-    const { trail: style, theme } = getSkillVfx(content, action.skill, kind, '', actor);
-    if (!style) return [];
+    const { trail, theme } = getSkillVfx(content, action.skill, kind, '', actor);
+    if (!trail) return [];
+    const style = nameStyle(content, action.skill, trail);
     const { range: radius } = getArea(content, actor, action.skill);
     const shape = { position, facing, radius, arc: FULL_CIRCLE };
     return [{ name: 'channel', effect: { style, theme, ...shape, progress: 0 } }];

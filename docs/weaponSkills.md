@@ -2,7 +2,7 @@
 
 How a skill adopts what the weapon does. The idea is the user's, 2026-12-28: a weapon defines the pattern of its attacks, and a weapon skill takes that and
 changes it, so that a shotgun or an assault rifle works with every one of them. The details are the lead developer's, and only decided where it says so.
-Fabulous Draw, 52 Pickup, Judgement and Aerial Slam are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
+All skills in the table below but Guardian's Fury are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
 
 ## Agreed
 
@@ -41,13 +41,20 @@ weapon, and a weapon differs by its reach, its shape and its speed.
 
 ## What a skill says
 
-- **Its combo,** one of three: `'light'`, which goes on for as long as the key is held, `'heavy'`, which is one attack and may have a cooldown, or `{ lights, buff }`, so many light ones and
+- **Its combo,** one of four: `'light'`, which goes on for as long as the key is held, `'allAround'`, which is one light attack in every direction at once and may have a cooldown, `'heavy'`, which is one attack and may have a cooldown, or `{ lights, buff }`, so many light ones and
   then a heavy one, which starts over after a moment without an attack.
 - **How much each attack deals and how long it takes.** A heavy one after light ones deals more and takes longer, see `HEAVY`. A heavy one alone is as the skill says.
+- **What happens as it takes effect** (`onStart`), whether or not it hits, such as a ribbon that comes home, and **where it lands** (`onLand`), such as roots. Both come once in each use, and with two
+  weapons it is the main hand's that counts.
 - **What happens to whoever is hit,** by a light attack, by a heavy one, or by both.
 - **What happens once all of it has landed** (`onEnd`), such as a card that falls to the ground if anyone it hit is dead.
 - **How far a single shot may miss** (`margin`), for a skill that has to hit. Swings, slams and fans are wide enough by themselves.
 - **How it bends the attack otherwise:** wider, further, more shots, piercing, faster with each one in a row. Each shape knows what "wider" is for it. Not built yet, as no skill has needed it so far.
+
+**All around,** a blade goes round once, as far as its light attack reaches. Single shots become 15, which hit each enemy once at most, and one of them goes straight to the cursor. Pellets become six times as many,
+so that about as many as usual hit someone a few steps away.
+
+**Ribbons** are tied to the weapon with `vfx.ribbons`: they fly behind what is shot, or hang on the blade. Of many shots, only as many have one as there are ribbons.
 
 ## Rules
 
@@ -128,6 +135,28 @@ The same for the Warden, on 2026-12-28 at level 5, before and after Aerial Slam 
 A whole fight with all three skills, Judgement whenever it is ready and 52 Pickup from a full hand until it is empty: one flare pistol deals 31.7 / 65.0 and two 38.0 / 84.1, which is 20% and 29% more. One
 cutlass deals 37.3 / 110.0 and two 44.8 / 132.2, a deck 49.2 / 104.9 and a staff 52.2 / 126.4.
 
+The Dancer's three at level 5 and Natural Nuisance at level 8, on 2026-12-28, before and after they became weapon skills, against one and three enemies 2.2 m away. Pirouette winds in four ribbons, and a
+whole fight ties all six with Ribbon Lash, pulls them home with Heartstrings, and uses Pirouette whenever it is ready and four are out.
+
+| With               | Ribbon Lash                | Heartstrings                | Pirouette                 | Natural Nuisance          | A whole fight               |
+| ------------------ | -------------------------- | --------------------------- | ------------------------- | ------------------------- | --------------------------- |
+| Silver needle      | 16.9 / 30.6 → 18.7 / 28.9  | 41.1 / 84.4 → 41.2 / 90.1   | 7.9 / 21.0 → 8.0 / 21.0   | 3.2 / 9.4 → 3.2 / 8.0     | 24.3 / 49.3 → 29.0 / 69.2   |
+| One cutlass        | 21.7 / 39.2 → 23.6 / 71.4  | 51.1 / 102.7 → 51.3 / 121.8 | 9.9 / 26.3 → 10.0 / 26.4  | 4.6 / 13.4 → 4.5 / 13.3   | 29.6 / 58.5 → 39.5 / 102.3  |
+| Two cutlasses      | 21.7 / 39.2 → 34.6 / 104.0 | 51.1 / 102.7 → 51.3 / 121.8 | 9.9 / 26.3 → 10.0 / 26.4  | 4.6 / 13.4 → 5.6 / 16.3   | 29.6 / 58.5 → 45.9 / 121.3  |
+| One foil           | 28.7 / 52.1 → 31.5 / 32.0  | 67.5 / 135.1 → 67.9 / 131.0 | 11.9 / 31.6 → 12.0 / 31.8 | 5.8 / 17.0 → 5.5 / 14.3   | 39.3 / 78.4 → 48.4 / 97.2   |
+| Two foils          | 19.8 / 36.0 → 32.1 / 32.4  | 47.4 / 96.2 → 47.6 / 93.5   | 8.6 / 22.8 → 8.7 / 22.9   | 3.9 / 11.5 → 4.6 / 10.6   | 27.6 / 55.4 → 39.6 / 75.0   |
+| One flare pistol   | 18.4 / 33.3 → 20.0 / 49.9  | 43.2 / 86.5 → 43.3 / 93.4   | 10.7 / 28.4 → 10.8 / 28.5 | 5.0 / 14.6 → 4.9 / 14.5   | 27.1 / 56.7 → 32.8 / 81.3   |
+| Two flare pistols  | 18.4 / 33.3 → 29.3 / 77.4  | 43.2 / 86.5 → 43.3 / 93.4   | 10.7 / 28.4 → 10.8 / 28.5 | 5.0 / 14.6 → 6.1 / 17.8   | 27.1 / 56.7 → 37.1 / 94.3   |
+| Cutlass and pistol | 20.0 / 36.5 → 32.1 / 90.6  | 47.6 / 95.1 → 46.9 / 105.8  | 10.3 / 27.2 → 10.3 / 27.3 | 4.8 / 14.1 → 5.7 / 16.6   | 27.5 / 55.0 → 39.9 / 102.2  |
+| Ash spear          | 20.8 / 36.3 → 23.1 / 43.9  | 59.1 / 124.6 → 58.9 / 114.8 | 11.1 / 29.5 → 11.2 / 29.5 | 3.6 / 10.6 → 3.6 / 10.5   | 31.7 / 60.8 → 43.1 / 91.1   |
+| Lightning staff    | 19.0 / 34.0 → 21.2 / 52.3  | 48.7 / 102.8 → 48.8 / 107.8 | 11.9 / 31.2 → 12.0 / 31.2 | 3.2 / 9.2 → 3.1 / 9.1     | 27.2 / 55.4 → 36.9 / 93.4   |
+| Tarot deck         | 22.6 / 40.7 → 24.8 / 38.5  | 56.0 / 116.7 → 56.4 / 123.6 | 10.7 / 28.5 → 10.8 / 28.6 | 3.5 / 10.1 → 3.4 / 8.5    | 31.8 / 63.9 → 43.0 / 103.6  |
+| Ballast Gun        | 34.7 / 63.5 → 47.4 / 76.9  | 80.6 / 158.4 → 90.5 / 182.5 | 21.6 / 57.1 → 21.7 / 49.6 | 10.9 / 31.9 → 10.8 / 27.9 | 50.7 / 108.7 → 69.4 / 148.3 |
+| Bare hands         | 9.2 / 16.7 → 10.1 / 30.6   | 22.7 / 47.6 → 22.8 / 54.0   | 5.3 / 14.0 → 5.3 / 14.0   | 2.1 / 6.0 → 2.0 / 6.0     | 13.1 / 26.7 → 17.1 / 44.8   |
+
+A combo of Ribbon Lash ties four ribbons instead of two, so all six are out after 2.7 s with a needle instead of 5.0 s, and Heartstrings pulls them home in 1.7 s instead of 2.0 s. That is why a whole fight deals more
+than its skills do alone. Before, the tip of Ribbon Lash dealt double from 3.1 m on, which these numbers don't show.
+
 ## Which skills
 
 Agreed with the user on 2026-12-28. Every class has a builder, a spender and one more that use the weapon (the user's rule). They are skills that exist already, so the kits stay equal, and the other half of each kit needs no weapon.
@@ -141,21 +170,24 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **Aerial Slam:** light, light, heavy. Built. Light swings nudge, light shots also hit those right next to whoever they meet, and heavy attacks throw everyone up.
 - **Guardian's Fury** has attacks of its own, and stays as it was (decided while building Aerial Slam). It is a wide slash with everything that isn't shot, also with a spear, whose light attack is a narrow thrust, and a fan of thorns with
   everything that is. Of a weapon's own attack, only the range of a handgun would be left.
-- **Natural Nuisance:** a single heavy attack. The roots burst out in waves from where it lands.
+- **Natural Nuisance:** a single heavy attack. Built. The roots burst out in waves from where it lands, also if it hits nobody, and without a warning, as the attack is one. With two weapons, they come once. A blow lands
+  2.5 m ahead, where they could be sent up to 9 m away before, and a shot still gets that far.
 - **Fabulous Draw:** light, light, heavy, with the next card in the attack. A heavy hit also sets the card off.
 - **52 Pickup:** light, for as long as there are cards. Built. Each attack spends one, which goes off once, at the first enemy hit, however many shots there are. Death and The Moon count for everyone whom the
   attack hits. If anyone dies of it, the card falls to the ground, one for each attack.
 - **Judgement:** a single heavy attack. Built. The first enemy it hits is Judged, or the one closest to the cursor of several at once. Before, it always hit whoever was closest to the cursor. So a single shot
   may miss by 1.2 m, and if it hits nobody, 75% of the cooldown comes back (`backOnMiss`). Someone who walks around her at 3 or 5 m/s, 2.2 to 6 m away, was hit every time, with every weapon.
-- **Ribbon Lash:** light, light, heavy. The ribbon is tied to the weapon, and a heavy hit ties two.
-- **Heartstrings:** light, on and on. Each attack pulls a ribbon home. It is the spender rather than Fan Dance, as it lives off attack damage like Ribbon Lash. Chassé and Fan Dance stay the pair for spell power.
-- **Pirouette:** light attacks in all directions while she spins.
+- **Ribbon Lash:** light, light, heavy. Built. The ribbon is tied to the weapon. A light hit ties one and a heavy hit two, once for each attack, however many it hits (the lead developer): first to enemies without
+  one, and of those to the furthest. The ribbon of a light shot also cuts others right next to whoever it hits, for half.
+- **Heartstrings:** light, on and on. Built. Each attack pulls a ribbon home, also if it hits nobody, and most of the damage is the ribbon's. Its shots cut those beside whoever they hit too, or Ribbon Lash with two
+  weapons would deal more to a group. It is the spender rather than Fan Dance, as it lives off attack damage like Ribbon Lash. Chassé and Fan Dance stay the pair for spell power.
+- **Pirouette:** light attacks in all directions while she spins, with one weapon at a time. Built.
 
 ## The order
 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
 2. Aerial Slam. Built, and waits for the user. It plays as before with one weapon. Guardian's Fury keeps its attacks, so seven files became three.
-3. The rest of the skills above. The Hexdealer's are built, and wait for the user. The Dancer's come next.
+3. The rest of the skills above. All are built, and wait for the user.
 4. A shotgun, as a base weapon of the higher bases, from level 8 on (the user), and an assault rifle later. The shotgun is built, as the Ballast Gun, and waits for the user. No skill had to change for it, which was the test of the whole idea. What its tooltip says is
    `WeaponDef.pellets`, which its attacks go by. Pellets that reach an enemy at the same moment land as one hit, with one number.
 
@@ -166,5 +198,6 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **A deck hits one enemy at a time now,** as it throws cards. Before, Fabulous Draw hit everyone around her with any weapon. Against three enemies it deals half as much, measured on 2026-12-28.
 - **52 Pickup with two pistols against several enemies** deals less than Fabulous Draw, 37.5 to 48.1 against three, as only heavy shots burst. It was so before as well.
 - **52 Pickup with the Ballast Gun** deals three times as much right in front of her as with a deck, as every pellet hits. At 5 m it is the same.
+- **Ribbons go out twice as fast.** If that feels rushed, one of the light attacks could tie none, or the heavy one only one.
 - **A lunge that moves her** went through whoever she hit, as only light monsters can be pushed along. For now only her body lunges.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

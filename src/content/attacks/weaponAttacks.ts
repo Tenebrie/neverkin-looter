@@ -1,7 +1,16 @@
 import type { SkillDef } from '../../sim/api.ts';
 import type { WeaponKind } from '../weaponKinds.ts';
-import type { AttackShape } from './attackShapes.ts';
-import { pierce, scatter, shot, shots, slam, swing } from './attackShapes.ts';
+import type { AttackShape, TurningShape } from './attackShapes.ts';
+import {
+    burstingShot,
+    pierce,
+    scatter,
+    scatterAll,
+    shot,
+    shots,
+    slam,
+    swing,
+} from './attackShapes.ts';
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
 export interface AttackDef extends AttackShape {
@@ -10,16 +19,29 @@ export interface AttackDef extends AttackShape {
     vfx: NonNullable<SkillDef['vfx']>;
 }
 
+/** One that also goes in every direction at once, for whoever spins with it. */
+interface LightAttackDef extends AttackDef, TurningShape {
+    /** The words for that. */
+    wordsAround: string;
+}
+
 /** How a weapon attacks, for skills that do or look like something else with what is shot, or with what has a point. */
 export type AttackStyle = 'thrust' | 'swing' | 'shot';
 
 export interface WeaponAttacks {
     /** Of both attacks. What is shot flies on without its user. */
     style: AttackStyle;
-    light: AttackDef;
+    light: LightAttackDef;
     /** Takes longer and deals more, see `HEAVY`. */
     heavy: AttackDef;
 }
+
+/** The light attack of a weapon in every direction at once. Its user spins, and so does a blade in their hand. */
+export const turnAround = ({ style, light }: WeaponAttacks): AttackDef => ({
+    ...light.allAround,
+    words: light.wordsAround,
+    vfx: { ...(style === 'shot' ? light.vfx : { cast: 'slash' }), pose: 'pirouette' },
+});
 
 /** How much longer than a light attack a heavy one winds up and recovers, and how much more it deals. */
 export const HEAVY = { windup: 1.69, recovery: 1.43, damage: 1.8 } as const;
@@ -29,6 +51,7 @@ export const bareHands: WeaponAttacks = {
     style: 'swing',
     light: {
         words: 'Punch everyone right in front of you',
+        wordsAround: 'Strike everyone right around you',
         ...swing(2.6, 80),
         vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
     },
@@ -45,6 +68,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'swing',
         light: {
             words: 'Swing at everyone in front of you',
+            wordsAround: 'Swing at everyone around you',
             ...swing(3.6, 90),
             vfx: { cast: 'slash', pose: 'slash' },
         },
@@ -58,6 +82,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'thrust',
         light: {
             words: 'Thrust ahead',
+            wordsAround: 'Swing your blade at everyone around you',
             ...swing(3.9, 30),
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
@@ -72,6 +97,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'thrust',
         light: {
             words: 'Thrust far ahead',
+            wordsAround: 'Swing it all the way around you',
             ...swing(4.4, 34),
             vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
         },
@@ -85,6 +111,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'swing',
         light: {
             words: 'Swing wide at everyone in front of you',
+            wordsAround: 'Swing it all the way around you',
             ...swing(3.6, 140),
             vfx: { cast: 'slash', pose: 'slash' },
         },
@@ -98,6 +125,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'shot',
         light: {
             words: 'Throw a needle at the first enemy in its way',
+            wordsAround: 'Throw needles in all directions, each at the first enemy in its way',
             ...shot(7),
             vfx: { cast: 'shot', castLands: true, pose: 'stitch' },
         },
@@ -111,12 +139,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'shot',
         light: {
             words: 'Shoot at the first enemy in the way',
+            wordsAround: 'Shoot in all directions, each time at the first enemy in the way',
             ...shot(9),
             vfx: { cast: 'shot', castLands: true, pose: 'quickShot' },
         },
         heavy: {
             words: 'Shoot a charged bullet that bursts',
-            ...shot(9, 2.2),
+            ...burstingShot(9, 2.2),
             vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'airburst' },
         },
     },
@@ -124,12 +153,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'shot',
         light: {
             words: 'Shoot a cone of pellets, each at the first enemy in its way',
+            wordsAround: 'Shoot pellets in all directions, each at the first enemy in its way',
             ...scatter(7, 30),
             vfx: { cast: 'pellets', castLands: true, pose: 'quickShot', sound: 'barrel' },
         },
         heavy: {
             words: 'Shoot both barrels at once, twice as many pellets in a wider cone',
-            ...scatter(6.5, 46, 2),
+            ...scatterAll(6.5, 46, 2),
             vfx: { cast: 'pellets', castLands: true, pose: 'powerShot', sound: 'barrels' },
         },
     },
@@ -137,12 +167,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'shot',
         light: {
             words: 'Send a bolt at the first enemy in its way',
+            wordsAround: 'Send bolts in all directions, each at the first enemy in its way',
             ...shot(9),
             vfx: { cast: 'shot', castLands: true, pose: 'quickShot' },
         },
         heavy: {
             words: 'Send a ball of magic that bursts',
-            ...shot(8.5, 2.5),
+            ...burstingShot(8.5, 2.5),
             vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'burst' },
         },
     },
@@ -150,6 +181,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'shot',
         light: {
             words: 'Throw a card at the first enemy in its way',
+            wordsAround: 'Throw cards in all directions, each at the first enemy in its way',
             ...shot(8.5),
             vfx: { cast: 'thrownCard', castLands: true, pose: 'deal' },
         },

@@ -61,7 +61,7 @@ function setUp(skill: string, spots: readonly (readonly [number, number])[]) {
 
 describe('Heartstrings', () => {
     it('pulls home the ribbon closest to the cursor, and cuts all on its way', async () => {
-        const { world, enemies, run, use, send, lost } = setUp('heartstrings', [
+        const { world, enemies, events, run, use, send } = setUp('heartstrings', [
             [5, 0],
             [2.5, 0],
             [0, 5],
@@ -70,7 +70,13 @@ describe('Heartstrings', () => {
         send(enemies[0]!);
         await run(0.1);
         await use({ aim: { x: 5, y: 0 } });
-        const [held = 0, between = 0, other = 0] = lost();
+        // What the ribbon did, without the needle that pulled it.
+        const [held = 0, between = 0, other = 0] = enemies.map(({ id }) =>
+            events.reduce((sum, event) => {
+                const isCut = event.type === 'hit' && event.unforeseen && event.target === id;
+                return isCut ? sum + event.amount : sum;
+            }, 0),
+        );
         expect(between).toBeGreaterThan(0);
         expect(held).toBeGreaterThan(between);
         expect(other).toBe(0);

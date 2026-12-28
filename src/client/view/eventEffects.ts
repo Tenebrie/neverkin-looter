@@ -10,9 +10,10 @@ import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
-import { EFFECT_SECONDS, getCustomStyle, SHATTER_REACH } from '../render/renderer.ts';
+import { EFFECT_FLIGHTS, EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
+import { nameStyle } from './customEffects.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
 import { getSideways } from './drift.ts';
@@ -42,7 +43,7 @@ const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 /** An effect that an event sets off. Without an arc it goes all around. */
 export interface NewEffect extends Pick<
     EffectView,
-    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'position' | 'radius'
+    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'ribbons' | 'position' | 'radius'
 > {
     style: EffectStyle;
     facing?: number;
@@ -196,6 +197,16 @@ function findFirstOnWay(
 const isHeavyShot = ({ castLands = false, explosion }: SkillVfx): boolean =>
     castLands && explosion !== undefined && explosion !== 'pop';
 
+/** How many of a skill's ribbons each of its shots pulls along: evenly spread, as there may be fewer than shots. */
+const shareRibbons = (ribbons: number, shots: number): number[] => {
+    const shares = Array.from({ length: shots }, () => 0);
+    for (let ribbon = 0; ribbon < ribbons; ribbon++) {
+        const shot = Math.floor(((ribbon + 0.5) * shots) / ribbons);
+        shares[shot] = (shares[shot] ?? 0) + 1;
+    }
+    return shares;
+};
+
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
     const { actor, kind, skill, facing, reach = 1, fan, healsWith, hand } = event;
     const { area, recovery, evades, channel } = getSkillDef(content, skill);
@@ -224,12 +235,21 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     const { arc = 0 } = area;
     const shape = { position, facing, radius: area.range * reach, arc };
     const effects: NewEffect[] = [];
+    const { ribbons = 0 } = vfx;
+    const flies = vfx.cast !== undefined && vfx.cast in EFFECT_FLIGHTS;
+    if (ribbons > 0 && !flies) {
+        // It comes from the weapon, so it needs no offset of its own.
+        const follow = { actor, ticks: Infinity };
+        const style = vfx.cast ? 'lash' : 'fallingLash';
+        const hand = { user: actor, ...(isLeft && { isLeft }) };
+        effects.push({ ...shape, ...dress, ...hand, style, ribbons, follow });
+    }
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery), ...(aside > 0 && { offset }) };
         const height = user && getActorDef(content, user).model?.height;
         const cast = {
             ...shape,
-            style: vfx.cast === 'custom' ? getCustomStyle(skill) : vfx.cast,
+            style: nameStyle(content, skill, vfx.cast),
             user: actor,
             ...(isLeft && { isLeft }),
             ...(isHeavyShot(vfx) && { isHeavy: true }),
@@ -242,11 +262,13 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const dresses =
             castFan?.map((one) => colorOver(usual, one)) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length, hand));
+        const tied = shareRibbons(flies ? ribbons : 0, shots.length);
         const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
             const sideways = velocity && getSideways(velocity, heading);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
+                ...(tied[index] && { ribbons: tied[index] }),
                 ...(sideways && {
                     momentum: { sideways, target: findFirstOnWay(content, actors, shape, heading) },
                 }),
@@ -256,7 +278,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     // That of a channel lasts for as long as it does, see `lastingEffects.ts`.
     if (vfx.trail && !channel) {
         const follow = { actor, ticks: toTicks(evades ?? recovery) };
-        effects.push({ ...shape, ...dress, style: vfx.trail, follow });
+        effects.push({ ...shape, ...dress, style: nameStyle(content, skill, vfx.trail), follow });
     }
     return effects;
 }

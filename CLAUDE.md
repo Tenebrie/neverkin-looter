@@ -99,6 +99,10 @@ Lint enforces these boundaries.
   simulation, so the same rules apply. Uses the engine only through `src/sim/api.ts`.
 - `src/content/<folder>`: one file per skill, class, actor, item, body, form, place or room, with everything about
   it: rules, numbers, texts, icon and model. `entities` has what else can appear, disappear or be used.
+- `src/content/<folder>/<thing>`: a folder for what has parts of its own, such as a skill with its effect and test, or a unique
+  with its affixes, form and shape. Files there that end in `Effect` or `Shape` belong to the client, and only
+  `src/client/render/three` may load them, as the server must not load Three.js.
+- `src/sim/moments.ts`: everything that items, affixes, implicits, buffs and actors can react to, and the tools that they get.
 - `src/content/allProps.ts`: static scenery. `allBuffs.ts` lists every buff, each defined with the skill that
   gives it, or in a file that several skills share.
 - `src/terminal`: the debug terminal's language, and one file per command about the world. Those about

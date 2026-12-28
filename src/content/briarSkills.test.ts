@@ -226,7 +226,8 @@ it('holds everyone in the roots and makes them bleed, the closest first, and hit
         expect(dummy?.buffs).toHaveProperty('immobilized');
     }
     expect(lostBy(outside)).toBe(0);
-    expect(countHits()).toBe(2);
+    // The spear itself hits the first one as well.
+    expect(countHits()).toBe(3);
 });
 
 it('lends her thorns against enemies in the Nature Reserve, also when they hit someone else', async () => {

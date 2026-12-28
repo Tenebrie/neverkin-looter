@@ -14,7 +14,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView, ToppledView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
-import { getSkillEffect } from '../render/three/skillEffects.ts';
+import { getCustomEffect } from '../view/customEffects.ts';
 import { getSkillVfx } from '../view/skillVfx.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getSkillSpeed } from '../../sim/actorStats.ts';
@@ -28,7 +28,7 @@ import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
 const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
     ...(['slash', 'claw', 'throw', 'slam', 'thrust', 'lunge', 'spear'] as const),
-    ...(['kick', 'lash', 'wideLash', 'needle', 'pirouette'] as const),
+    ...(['kick', 'needle'] as const),
 ]);
 /** Swings of the body alone, whose skills show no cast. */
 const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);
@@ -229,7 +229,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         if (isMonster(kind)) return undefined;
         const { cast, flight } = getSkillVfx(content, skill, kind);
         if (cast === 'custom')
-            return getSkillEffect(skill).kind === 'spell' ? 'conjure' : undefined;
+            return getCustomEffect(content, skill).kind === 'spell' ? 'conjure' : undefined;
         if (cast) return CAST_SOUNDS[cast];
         if (flight === 'card') return 'cardThrow';
         // Only what someone chose to use, rather than what a buff sets off.
@@ -242,7 +242,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         const isFiring = FIRING.has(cast);
         const isSwung =
             cast === 'custom'
-                ? getSkillEffect(skill).kind === 'strike'
+                ? getCustomEffect(content, skill).kind === 'strike'
                 : SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);

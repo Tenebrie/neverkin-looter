@@ -172,10 +172,11 @@ export const EFFECT_SECONDS = {
     quills: 0.8,
     /** One spine behind another. As long as `quillShot`'s fly, the same. */
     quillShot: 0.92,
-    lash: 0.44,
-    wideLash: 0.72,
+    /** Ribbons that hang on a weapon as it is swung or thrust. */
+    lash: 0.5,
+    /** The same as it comes down on the ground. */
+    fallingLash: 0.75,
     needle: 0.32,
-    pirouette: 0.6,
     glissade: 0.5,
     /** A whole dress falling open over the ground. */
     curtain: 1.3,
@@ -403,6 +404,8 @@ export interface EffectView {
     madeOf?: { look: ElementLook; theme: Theme };
     /** Something that flies as part of a heavy attack. */
     isHeavy?: boolean;
+    /** So many ribbons are tied to it: to what flies in it, or else to the weapon that swings it. */
+    ribbons?: number;
     position: Vec2;
     origin?: Vec2;
     facing: number;

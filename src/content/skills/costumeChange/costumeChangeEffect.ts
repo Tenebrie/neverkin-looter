@@ -1,5 +1,5 @@
 import { rgb } from '../../../client/render/three/instances.ts';
-import { paint } from '../../../client/render/three/effects/ribbonEffects.ts';
+import { paintRibbon } from '../../../client/render/three/effects/ribbonEffects.ts';
 import type { SkillEffect } from '../../../client/render/three/skillEffects.ts';
 import { between, createStream, easeOut, TAU } from '../../../client/render/three/stage.ts';
 
@@ -10,7 +10,7 @@ export const costumeChangeEffect: SkillEffect = {
     create:
         ({ stage, silk: { arcs } }) =>
         (start, { seed }) => {
-            const [hot, main] = paint(start);
+            const [hot, main] = paintRibbon(start);
             const { radius, theme } = start;
             const motes = createStream(90);
             stage.flash(start, 30, 0.6, 9);

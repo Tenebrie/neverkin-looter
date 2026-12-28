@@ -12,7 +12,7 @@ const listedBy = new WeakMap<Content['skills'], Map<string, string>>();
 const pressedAs = new WeakMap<Content['skills'], Map<string, string>>();
 
 /** The skill whose variation this is, or itself. */
-export function getListedOf({ skills }: Content, skill: SkillName): string {
+export function getListedOf({ skills }: Pick<Content, 'skills'>, skill: SkillName): string {
     const known =
         listedBy.get(skills) ??
         new Map(

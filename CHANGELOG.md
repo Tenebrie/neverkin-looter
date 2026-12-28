@@ -18,6 +18,12 @@ What is a surprise isn't in here.
 - Fabulous Draw uses your weapon, and its third attack is a heavy one that also sets off the card in it
 - 52 Pickup uses your weapon: every light attack spends a card, which goes off at the first enemy hit.
 - Judgement is a heavy attack with your weapon. If it hits nobody, 75% of the cooldown comes back.
+- Ribbon Lash uses your weapon: light, light, heavy. A light hit ties one ribbon and a heavy one two, and the ribbon hangs on the blade or flies with the bullet. Its tip no longer hits twice as hard.
+  - Try: Two cutlasses, or the Ballast Gun for a less traditional ballet
+- Heartstrings pulls each ribbon home with a light attack of your weapon
+- Pirouette attacks in every direction with your weapon while you spin
+  - Try: A shotgun. It was not designed for this, and neither was the ballroom.
+- Natural Nuisance is a heavy attack with your weapon, and the roots burst out from where it lands
 - Guardian’s Fury with a ranged weapon can hit one enemy with several thorns of a fan. Each after the first deals 20%.
 - Wardens now swing blades and thrust points, rather than thrusting everything
 - Stampede follows your cursor while you run
@@ -64,6 +70,10 @@ What is a surprise isn't in here.
 #### World
 
 - No passage in a rift is longer than 28 m
+- Added birds, as a third body for every class. They have wings, a tail, and talons where others wear shoes.
+  - Try: A bird in a straw hat with a Ballast Gun
+- Feet stay where they are put. Whoever turns takes steps, instead of being turned like a figurine.
+  - Try: Spin around as fast as you can, as anything
 
 #### Interface
 

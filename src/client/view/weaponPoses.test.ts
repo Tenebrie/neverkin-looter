@@ -21,11 +21,15 @@ function getPoseWith(kind: string, skill: string, weapons: readonly string[], sw
 }
 
 it.each([
-    ['ribbonLash', [], 'lash'],
-    ['ribbonLash', ['silverNeedle'], 'lash'],
-    ['ribbonLash', ['harbourCutlass'], 'slash'],
-    // Nothing is shot from it, so she doesn't shoot.
-    ['ribbonLash', ['flarePistol'], 'lash'],
+    ['ribbonLashBareHands', [], 'jab'],
+    ['ribbonLash', ['silverNeedle'], 'stitch'],
+    ['ribbonLashSword', ['harbourCutlass'], 'slash'],
+    ['ribbonLashHandgun', ['flarePistol'], 'quickShot'],
+    // She spins, whatever goes round with her.
+    ['pirouetteSword', ['harbourCutlass'], 'pirouette'],
+    ['pirouetteHandgun', ['flarePistol'], 'pirouette'],
+    // It is thrown open with the arm, so a pistol doesn't shoot.
+    ['fanDance', ['flarePistol'], 'wideLash'],
     ['aerialSlamHandgun', ['flarePistol'], 'quickShot'],
     ['aerialSlam', ['ashSpear'], 'jab'],
     ['aerialSlamSword', ['harbourCutlass'], 'slash'],
@@ -83,7 +87,7 @@ it('shows both at once side by side, each in the colours of its own weapon', () 
 
 it('shoots from the left hand when it is its turn', () => {
     const [first, second] = [0, 1].map((swings) => {
-        return getPoseWith('dancer', 'ribbonLash', ['flarePistol', 'rivetGun'], swings);
+        return getPoseWith('dancer', 'ribbonLashHandgun', ['flarePistol', 'rivetGun'], swings);
     });
     expect(first?.isLeft).toBeUndefined();
     expect(second?.isLeft).toBe(true);

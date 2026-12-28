@@ -1,5 +1,5 @@
 import type { EffectView } from '../../renderer.ts';
-import type { Effect } from '../effects.ts';
+import type { Draw, Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import type { createSilkArcs, createSilkLines, createSilkWhips } from '../silkRibbons.ts';
@@ -27,7 +27,7 @@ type Dyed = Pick<EffectView, 'theme' | 'look'>;
 /** The element that a ribbon has the colours of. Without one, it shimmers like silk. */
 const getDye = ({ look }: Dyed) => (look === 'physical' ? undefined : look);
 
-export const paint = (effect: Dyed) =>
+export const paintRibbon = (effect: Dyed) =>
     [rgb(effect.theme.hot), rgb(effect.theme.main, 1, getDye(effect) ? 1 : 0)] as const;
 
 type Shed = (
@@ -99,7 +99,7 @@ export const createBurn =
 export const createTiedRibbon: CreateSilkEffect =
     (stage, { lines, arcs }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const began = stage.clock;
         const aside = Math.sin(seed * 31) * 0.5;
         return ({ position, origin = position, height = 1, progress }) => {
@@ -140,7 +140,7 @@ export const createTiedRibbon: CreateSilkEffect =
 export const createHomecoming: CreateSilkEffect =
     (stage, { lines, shed }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const { origin = start.position } = start;
         const threads = createStream(60);
         return ({ position, progress }, seconds) => {
@@ -175,7 +175,7 @@ function layCloth(
     cloth: SwungCloth,
     seconds: number,
     { seed, width, light }: { seed: number; width: number; light: number },
-    [hot, main]: ReturnType<typeof paint>,
+    [hot, main]: ReturnType<typeof paintRibbon>,
 ) {
     const { position, facing } = effect;
     const end = findEnd(effect)?.tip;
@@ -206,100 +206,108 @@ function getFading(progress: number): number {
     return part * part * (3 - 2 * part);
 }
 
-/** From the side that the arm comes from, a slap with all of its length, that hangs in the air until it is gone. */
-export const createLash: CreateSilkEffect =
-    (stage, { whips, shed, burn }) =>
-    (start, { seed }) => {
-        const colors = paint(start);
-        const { facing, radius, theme } = start;
-        const began = stage.clock;
-        const turn = stage.getSweep(start);
-        const cloth: SwungCloth = {
-            ...{ facing, radius, turn, lag: 0.05, swung: 0.22 },
-            swing: { from: 1.15, past: 0.36, speed: 34 },
-        };
-        const findEnd = stage.watchWeaponEnd();
-        const threads = createStream(110);
-        const flames = createStream(130);
-        let hasHit = false;
-        return (effect, passed) => {
-            const seconds = stage.clock - began;
-            const fading = getFading(effect.progress);
-            const shape = {
-                seed,
-                width: 0.3,
-                light: 1.7 * Math.min(1, seconds * 18) * (1 - fading),
+/** Where one of several that are swung at once goes: each after another begins a little later, from the other side. */
+type Hang = (index: number) => Pick<SwungCloth, 'swing' | 'turn' | 'over'> & { late: number };
+
+/** Ribbons that hang on a weapon and go where it goes, only later, and hang in the air until they are gone. */
+function hangRibbons(
+    { stage, silk: { whips, shed, burn } }: { stage: Stage; silk: Silk },
+    start: EffectView,
+    { seed, lag, swung, cracks }: { seed: number; lag: number; swung: number; cracks: number },
+    hang: Hang,
+): Draw {
+    const colors = paintRibbon(start);
+    const { facing, radius, theme, ribbons = 1 } = start;
+    const began = stage.clock;
+    const cloths = Array.from({ length: ribbons }, (_, index) => {
+        const { late, ...way } = hang(index);
+        const cloth: SwungCloth = { ...{ facing, radius, lag, swung }, ...way };
+        return { cloth, late, findEnd: stage.watchWeaponEnd() };
+    });
+    const threads = createStream(110);
+    const flames = createStream(130 / ribbons);
+    let hasHit = false;
+    return (effect, passed) => {
+        const fading = getFading(effect.progress);
+        const seconds = stage.clock - began;
+        const laid = cloths.map(({ cloth, late, findEnd }, index) => {
+            const own = Math.max(0, seconds - late);
+            const light = (index ? 1.4 : 1.7) * Math.min(1, own * 18) * (1 - fading);
+            const shape = { seed: seed + index * 0.31, width: 0.3, light };
+            return {
+                ...{ turn: cloth.turn },
+                ...layCloth(stage, whips, effect, findEnd, cloth, own, shape, colors),
             };
-            const { points, tip } = layCloth(
-                ...([stage, whips, effect, findEnd, cloth, seconds, shape, colors] as const),
-            );
-            for (let i = threads(passed * (1 - fading)); i > 0; i--)
-                shed({ ...start, position: tip }, 1, {
-                    ...{ height: HAND, speed: 3, facing: facing + turn * 1.5, spread: 1 },
-                });
+        });
+        for (const { points, turn } of laid) {
             const blown = { facing: facing + turn * 1.5, speed: 4 * (1 - fading) };
             burn(start, points, flames(passed * (1 - fading)), blown);
-            if (hasHit || seconds < 0.09) return;
-            // It cracks as it comes past whoever was aimed at.
-            hasHit = true;
+        }
+        for (let i = threads(passed * (1 - fading)); i > 0; i--) {
+            const from = laid[i % laid.length];
+            if (from)
+                shed({ ...start, position: from.tip }, 1, {
+                    ...{ height: HAND, speed: 3, facing: facing + from.turn * 1.5, spread: 1 },
+                });
+        }
+        if (hasHit || seconds < cracks) return;
+        // It cracks as it comes past whoever was aimed at.
+        hasHit = true;
+        for (const { tip, turn } of laid) {
             shed({ ...start, position: tip }, 12, {
                 ...{ height: HAND, speed: 8, facing: facing + turn, spread: 1.4 },
             });
             stage.flash({ position: tip, theme }, 16, 0.14, 6);
-        };
+        }
+    };
+}
+
+/** From the side that the arm comes from, as far round as the weapon goes, a slap with all of its length. */
+export const createLash: CreateSilkEffect =
+    (stage, silk) =>
+    (start, { seed }) => {
+        const turn = stage.getSweep(start);
+        const [from, past] = [Math.max(1.15, start.arc / 2 + 0.4), 0.36];
+        return hangRibbons(
+            { stage, silk },
+            start,
+            { seed, lag: 0.05, swung: 0.22, cracks: 0.09 },
+            (index) => ({
+                turn: index % 2 ? (-turn as 1 | -1) : turn,
+                swing: { from, past, speed: 34 },
+                late: index * 0.03,
+            }),
+        );
     };
 
-/** Three of them, one behind the other, thrown around her as she spins. */
-export const createWideLash: CreateSilkEffect =
-    (stage, { whips, shed, burn }) =>
+/** How far beyond where the weapon lands its ribbons reach, in metres. */
+const BEYOND = 1.3;
+
+/** Over her head and down with the weapon, on either side of where it lands, and then to the ground. */
+export const createFallingLash: CreateSilkEffect =
+    (stage, silk) =>
     (start, { seed }) => {
-        const colors = paint(start);
-        const { facing, radius, theme } = start;
-        const began = stage.clock;
         const turn = stage.getSweep(start);
-        const cloths = [0, 1, 2].map((layer): SwungCloth => ({
-            ...{ facing, turn, radius: radius * (1 - layer * 0.1), lag: 0.09 + layer * 0.015 },
-            swing: { from: 2.5 + layer * 0.5, past: 0.75 - layer * 0.55, speed: 17 },
-            swung: 0.4,
-        }));
-        const findEnd = stage.watchWeaponEnd();
-        const threads = createStream(170);
-        const flames = createStream(90);
-        stage.flash({ position: start.position, theme }, 26, 0.25, 9);
-        return (effect, passed) => {
-            const seconds = stage.clock - began;
-            const fading = getFading(effect.progress);
-            const laid = cloths.map((cloth, layer) =>
-                layCloth(
-                    ...([stage, whips, effect, findEnd, cloth, seconds] as const),
-                    {
-                        seed: seed + layer * 0.31,
-                        width: layer ? 0.26 : 0.38,
-                        light: (layer ? 1.1 : 1.8) * Math.min(1, seconds * 12) * (1 - fading),
-                    },
-                    colors,
-                ),
-            );
-            const blown = { facing: facing + turn * 1.2, speed: 3 * (1 - fading) };
-            for (const { points } of laid)
-                burn(start, points, flames(passed * (1 - fading)), blown);
-            for (let i = threads(passed * (1 - fading)); i > 0; i--) {
-                const at = laid[i % laid.length]?.tip;
-                if (at)
-                    shed({ ...start, position: at }, 1, {
-                        ...{ height: HAND, speed: 4, spread: 1.2 },
-                        facing: Math.atan2(at.y - start.position.y, at.x - start.position.x) + turn,
-                    });
-            }
-        };
+        const long = { ...start, radius: start.radius + BEYOND };
+        return hangRibbons(
+            { stage, silk },
+            long,
+            { seed, lag: 0.09, swung: 0.26, cracks: 0.16 },
+            (index) => ({
+                turn: index % 2 ? (-turn as 1 | -1) : turn,
+                swing: { from: 0.1, past: 0.42, speed: 24 },
+                over: 2.1,
+                late: index * 0.04,
+            }),
+        );
     };
 
 /** A needle, with its thread behind it. */
 export const createNeedle: CreateSilkEffect =
     (stage, { lines }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
-        const { facing, radius, theme } = start;
+        const [hot, main] = paintRibbon(start);
+        const { facing, radius, theme, ribbons = 0 } = start;
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         return ({ position, progress }) => {
             const flown = Math.min(1, 0.25 + progress * 1.5);
@@ -319,35 +327,18 @@ export const createNeedle: CreateSilkEffect =
                 hot,
                 main,
             );
-        };
-    };
-
-/** The dress, opened wide by its own spin. */
-export const createPirouette: CreateSilkEffect =
-    (stage, { arcs, shed }) =>
-    (start, { seed, share }) => {
-        const [hot, main] = paint(start);
-        const { radius, theme } = start;
-        stage.flash(start, 45, 0.45, 9);
-        stage.wave(start, radius * 0.8);
-        shed(start, 40, { speed: 8, height: 0.9 });
-        return ({ position, progress }) => {
-            const open = Math.sin(Math.min(1, progress * 1.15) * Math.PI) ** 0.6;
-            const spin = easeOut(progress) * TAU * 2 + seed;
-            for (let ribbon = 0; ribbon < 6; ribbon++) {
-                const angle = spin + (ribbon / 6) * TAU;
-                arcs.add(
-                    [position.x, HIP - 0.15, position.y, seed + ribbon * 0.17],
-                    [0.25, radius * open, angle, angle - 1.7],
-                    [stage.clock * 2, 0.34, 1.7 * open, 0.25],
-                    [0.2, 0.18, 0, 0],
+            // Those that are tied to it swing out to either side, and are the last to go.
+            for (let ribbon = 0; ribbon < ribbons; ribbon++) {
+                const side = ribbon % 2 ? -1 : 1;
+                lines.add(
+                    [position.x + x * 0.4, HAND, position.y + z * 0.4, seed + ribbon * 0.37],
+                    [...at, stage.clock * 1.5],
+                    [fading ** 1.4, 1, 0.26, 1.7 * (1 - fading)],
+                    [0.25 * progress, side * (0.15 + 0.5 * progress), 0.15 + 0.3 * progress, 0],
                     hot,
                     main,
                 );
             }
-            const ring = [progress, seed, 1.1 * share, 0] as const;
-            stage.rings.add([position.x, position.y, radius * 1.1, 0], ring, hot, main);
-            stage.glows.add([position.x, 1, position.y, 1.6], rgb(theme.main, 0.5 * open));
         };
     };
 
@@ -355,7 +346,7 @@ export const createPirouette: CreateSilkEffect =
 export const createGlissade: CreateSilkEffect =
     (stage, { lines }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const from = { ...start.position };
         return ({ position, progress }) => {
             for (const side of [-1, 1])
@@ -374,7 +365,7 @@ export const createGlissade: CreateSilkEffect =
 export const createCurtain: CreateSilkEffect =
     (stage, { arcs }) =>
     (start, { seed, share }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const { position, radius, theme } = start;
         const { x, y } = position;
         const petals = createStream(50);
@@ -417,7 +408,7 @@ export const createCurtain: CreateSilkEffect =
 export const createUnravel: CreateSilkEffect =
     (stage, { arcs, shed }) =>
     (start, { seed, share }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const { position, radius } = start;
         stage.shake(start, 0.13 * share);
         stage.flash(start, 38 * share, 0.18, 12);
@@ -448,7 +439,7 @@ export const createUnravel: CreateSilkEffect =
 export const createSnip: CreateSilkEffect =
     (stage, { shed }) =>
     (start, { seed, share }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const { position, radius } = start;
         const angle = seed * 11;
         shed(start, Math.ceil(9 * share), { speed: 7 });
@@ -463,7 +454,7 @@ export const createSnip: CreateSilkEffect =
 export const createRibbonSnap: CreateSilkEffect =
     (stage, { lines, shed }) =>
     (start, { seed }) => {
-        const [hot, main] = paint(start);
+        const [hot, main] = paintRibbon(start);
         const { origin = start.position, theme, position: home } = start;
         const length = Math.hypot(home.x - origin.x, home.y - origin.y);
         const facing = Math.atan2(home.y - origin.y, home.x - origin.x);

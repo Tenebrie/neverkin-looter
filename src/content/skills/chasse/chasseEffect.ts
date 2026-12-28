@@ -1,4 +1,4 @@
-import { HIP, paint } from '../../../client/render/three/effects/ribbonEffects.ts';
+import { HIP, paintRibbon } from '../../../client/render/three/effects/ribbonEffects.ts';
 import type { SkillEffect } from '../../../client/render/three/skillEffects.ts';
 import { between, createStream, easeOut, TAU } from '../../../client/render/three/stage.ts';
 
@@ -9,7 +9,7 @@ export const chasseEffect: SkillEffect = {
     create:
         ({ stage, silk: { arcs, lines, shed } }) =>
         (start, { seed }) => {
-            const [hot, main] = paint(start);
+            const [hot, main] = paintRibbon(start);
             const { radius, facing } = start;
             const from = { ...start.position };
             const turn = stage.getSweep(start);

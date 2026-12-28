@@ -28,7 +28,7 @@ skills send them out.
 
 - **Each ribbon she wears** lowers the damage she takes, by 5%.
 - **Each ribbon that is out** makes her attack and move faster, by 5%.
-- **What she spends is a ribbon that is out.** Her basic skills send them out, in about 6 s for all six, and each use
+- **What she spends is a ribbon that is out.** Her basic skills send them out, in about 3 s for all six, and each use
   of a secondary one calls one home. So she fills up by undressing, and spending makes her safe again.
 - **Ribbons come home by themselves** after 10 s, or when what they hold dies. Without a ribbon left, a skill that
   sends one out takes back the oldest.
@@ -63,18 +63,18 @@ keeps its pearl, see `SkillVfx.isCloth`, and only the sparks where she cuts are 
 
 Numbers are in the skills' files. Any ribbon that is out counts, whatever it holds.
 
-| Category  | Skill              | Level | What it does                                                                                                                      |
-| --------- | ------------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Basic     | **Ribbon Lash**    | 1     | Long and narrow, and the tip hits twice as hard. Every third one is wide, and ties two ribbons to whoever is furthest away.       |
-| Basic     | **Chassé**         | 1     | A dancing step in the direction she moves, which cuts everyone around her. Every other step ties a ribbon. For spell power.       |
-| Secondary | **Heartstrings**   | 1     | Pulls one ribbon home, the closest to the cursor. It cuts everyone on its way, and whoever it held the most.                      |
-| Secondary | **Fan Dance**      | 4     | Calls a ribbon home and hits everyone in front of her, harder for each ribbon she wears. For spell power.                         |
-| Offense   | **Pirouette**      | 1     | Winds in every ribbon. Each cuts everyone on its way home, and pulls whoever it held.                                             |
-| Offense   | **Curtain Call**   | 3     | Drops the dress. Enemies around her are Immobilized, and each ribbon she wore unravels for damage and lies around her.            |
-| Support   | **Pas de Deux**    | 2     | A ribbon to an ally, or to an empty suit that waltzes round a spot. What it cuts heals both, and close partners take less damage. |
-| Support   | **Costume Change** | 5     | Calls every ribbon home without a cut. Each heals her and allies nearby, and her conditions are gone.                             |
-| Utility   | **Stitch**         | 1     | A needle. The first enemy it hits and the next one near it are Stitched. Alone, an enemy is tied to her instead.                  |
-| Movement  | **Glissade**       | 2     | A dodge of her own. It leaves a ribbon where she stood, and pressing it again within 1.5 s pulls her back.                        |
+| Category  | Skill              | Level | What it does                                                                                                                                     |
+| --------- | ------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Basic     | **Ribbon Lash**    | 1     | Two light attacks and a heavy one with her weapon, which a ribbon is tied to. A light hit ties one ribbon, and a heavy one two.                  |
+| Basic     | **Chassé**         | 1     | A dancing step in the direction she moves, which cuts everyone around her. Every other step ties a ribbon. For spell power.                      |
+| Secondary | **Heartstrings**   | 1     | A light attack with her weapon that pulls one ribbon home, the closest to the cursor. It cuts everyone on its way, and whoever it held the most. |
+| Secondary | **Fan Dance**      | 4     | Calls a ribbon home and hits everyone in front of her, harder for each ribbon she wears. For spell power.                                        |
+| Offense   | **Pirouette**      | 1     | Her weapon attacks in every direction, and every ribbon is wound in. Each cuts everyone on its way home, and pulls whoever it held.              |
+| Offense   | **Curtain Call**   | 3     | Drops the dress. Enemies around her are Immobilized, and each ribbon she wore unravels for damage and lies around her.                           |
+| Support   | **Pas de Deux**    | 2     | A ribbon to an ally, or to an empty suit that waltzes round a spot. What it cuts heals both, and close partners take less damage.                |
+| Support   | **Costume Change** | 5     | Calls every ribbon home without a cut. Each heals her and allies nearby, and her conditions are gone.                                            |
+| Utility   | **Stitch**         | 1     | A needle. The first enemy it hits and the next one near it are Stitched. Alone, an enemy is tied to her instead.                                 |
+| Movement  | **Glissade**       | 2     | A dodge of her own. It leaves a ribbon where she stood, and pressing it again within 1.5 s pulls her back.                                       |
 
 **Two ways to play her.** Bare, with Heartstrings: all ribbons out, fast and fragile, and then six cuts in two seconds.
 Or dressed, with Fan Dance: spend each ribbon as soon as it is out, and hit hard from inside her armor.
@@ -84,7 +84,7 @@ faster and has no armor, and all six cut their way home at once.
 
 ## How it plays
 
-1. Lash from the edge of a pack, where the tip lands, until most ribbons are out.
+1. Lash at a pack with whatever is in her hands, until most ribbons are out.
 2. Stitch the big one to a small one.
 3. She is fast now, and in danger: Glissade in and out.
 4. Heartstrings on whoever has to go, or Pirouette: the pack arrives, and so does her armor.

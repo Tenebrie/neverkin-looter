@@ -1,4 +1,4 @@
-import { HIP, paint } from '../../../client/render/three/effects/ribbonEffects.ts';
+import { HIP, paintRibbon } from '../../../client/render/three/effects/ribbonEffects.ts';
 import type { SkillEffect } from '../../../client/render/three/skillEffects.ts';
 import { between, createStream, easeOut } from '../../../client/render/three/stage.ts';
 
@@ -9,7 +9,7 @@ export const fanDanceEffect: SkillEffect = {
     create:
         ({ stage, silk: { arcs, shed } }) =>
         (start, { seed, share }) => {
-            const [hot, main] = paint(start);
+            const [hot, main] = paintRibbon(start);
             const { facing, radius, arc } = start;
             const FOLDS = 7;
             const threads = createStream(160);

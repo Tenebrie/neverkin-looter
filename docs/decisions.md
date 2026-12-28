@@ -148,7 +148,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   test, a unique with its affixes, form and shape. What needs one file stays one file, and what several share stays
   with the shared things.
 - **An effect knows its skill, and never the other way round,** as the server loads skills too, but not three.js. A
-  skill says `cast: 'custom'`, and `skillEffects.ts` lists the effects by the names of skills. The client refuses to
+  skill says `custom` as its `cast` or `trail`, and `skillEffects.ts` lists the effects by the names of skills. The client refuses to
   start if the two don't match. In content, only files that end in `Effect` or `Shape` may use the renderer, and lint
   keeps all others and the server from loading those.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't

@@ -1,0 +1,46 @@
+---
+id: TASK-197
+title: What keeps players alive
+status: In Progress
+assignee: []
+created_date: '2026-12-28T17:34:00Z'
+updated_date: '2026-12-28T18:03:00Z'
+labels: []
+milestone: m-2
+dependencies: []
+priority: high
+type: feature
+ordinal: 60197
+workflow_history:
+  - at: '2026-12-28T17:34:00Z'
+    status: Ideas
+  - at: '2026-12-28T18:03:00Z'
+    status: In Progress
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user, 2026-12-28: survivability on items was mostly a placeholder and was never designed, unlike damage. Rather than patching the difficulty, design the items. The user is collecting their thoughts.
+
+**The user's strategy, 2026-12-28:**
+
+- **Monsters aim.** They may turn while they attack, so a volley follows its target, and what warns of itself turns to face whoever steps away. Slowly: about 20 degrees a second, and other amounts for single skills where needed.
+- **Health by level.** Someone naked, at any level, survives one attack of any enemy but a boss from full health. One use of a skill counts, so all of a volley.
+- **A `gym` command** for the terminal: a small place with all monsters of one tileset, a pack at a time. A pack wakes when hit, comes back at once when all of it is dead, and stops when the player leaves its enclosure.
+- **Health affixes** go by the same tiers as the secondary stats: one tier early, more soon, and amounts along the curve.
+- **Physical and kinetic resistance** on items, separate from the elemental ones, as most enemies deal these. **Fortitude**, the damage that each percent holds, becomes a stat to stack. That is the way to stand and take it. A threshold below which hits do nothing may come much later, for the tankiest.
+- **Evasion charges** rather than a chance to dodge: a hit uses one up and is weakened by a fixed amount. Items give more charges, stronger ones, a faster recharge, and a threshold below which hits don't use one. Good against big hits, weak against small ones. Open: fixed or a share, and whether big hits use two or three.
+- **Barrier** is generated all the time and also fades by a share of itself, so that it settles where both are equal, and the first points come back fastest. No pause after hits.
+- Path of Exile 2 is a good example of layers that each get a second trick later. Only as another game's experience.
+
+What is known, on the branch `weapon-skills`:
+
+- In rift 10, monsters hit 1.87 times as hard as in rift 1. Levels give no health, so all of it has to come from items. Simulated players get from 100 to between 131 and 159.
+- Armor is on most clothes and works against small hits: 33 of it turn a hit of 10 into 6, and one of 40 into 34. Since TASK-190, the danger comes from big ones.
+- The health affix only rolls on chest, legs and back.
+- Barrier, resistances, vampirism, health for kills and thorns exist, without anyone having decided what each is for.
+- On Hard in rift 10, a single hit takes up to 131% of the health of a simulated Hexdealer. The difficulty stays as it is (the user).
+
+Suggested by the lead developer, not agreed: armor against many small hits, barrier against a hit now and then, and health against big ones, as a base stat of every piece of clothing. A few affixes that answer big hits.
+<!-- SECTION:DESCRIPTION:END -->

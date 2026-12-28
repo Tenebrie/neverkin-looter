@@ -4,8 +4,8 @@ import { everythingMustGoEffect } from '../../../content/skills/everythingMustGo
 import { fanDanceEffect } from '../../../content/skills/fanDance/fanDanceEffect.ts';
 import { hoofboopEffect } from '../../../content/skills/hoofboop/hoofboopEffect.ts';
 import { leapEffect } from '../../../content/skills/leap/leapEffect.ts';
+import { pirouetteEffect } from '../../../content/skills/pirouette/pirouetteEffect.ts';
 import { stackTheDeckEffect } from '../../../content/skills/stackTheDeck/stackTheDeckEffect.ts';
-import type { Content } from '../../../sim/content.ts';
 import type { CustomStyle, EffectStyle } from '../renderer.ts';
 import { EFFECT_SECONDS, getCustomStyle } from '../renderer.ts';
 import type { Effect } from './effects.ts';
@@ -22,7 +22,7 @@ export interface EffectTools {
     layStars: StarTrails;
 }
 
-/** What a skill with `cast: 'custom'` shows as it takes effect. It lies next to the skill, which doesn't know of it. */
+/** What a skill shows whose cast or trail is `custom`. It lies next to the skill, which doesn't know of it. */
 export interface SkillEffect {
     seconds: number;
     /**
@@ -33,7 +33,7 @@ export interface SkillEffect {
     create(tools: EffectTools): Effect;
 }
 
-/** By the name of the skill. */
+/** By the name of the skill, also for its variations. */
 export const skillEffects: Readonly<Record<string, SkillEffect>> = {
     chasse: chasseEffect,
     costumeChange: costumeChangeEffect,
@@ -41,14 +41,9 @@ export const skillEffects: Readonly<Record<string, SkillEffect>> = {
     fanDance: fanDanceEffect,
     hoofboop: hoofboopEffect,
     leap: leapEffect,
+    pirouette: pirouetteEffect,
     stackTheDeck: stackTheDeckEffect,
 };
-
-export function getSkillEffect(skill: string): SkillEffect {
-    const effect = skillEffects[skill];
-    if (!effect) throw new Error(`No effect for the skill ${skill}, which has a custom one`);
-    return effect;
-}
 
 const secondsOf = new Map<EffectStyle, number>([
     ...(Object.entries(EFFECT_SECONDS) as [EffectStyle, number][]),
@@ -59,18 +54,3 @@ const secondsOf = new Map<EffectStyle, number>([
 ]);
 /** How many seconds an effect takes. 0 if it lasts as long as what causes it. */
 export const getEffectSeconds = (style: EffectStyle): number => secondsOf.get(style) ?? 0;
-
-/** Throws if a skill has a custom cast without an effect, or an effect no skill that asks for it. */
-export function checkSkillEffects({ skills }: Pick<Content, 'skills'>): void {
-    const asking = Object.entries(skills)
-        .filter(([, { vfx = {} }]) =>
-            [vfx, ...Object.values({ ...vfx.variants, ...vfx.withBuff })].some(
-                ({ cast }) => cast === 'custom',
-            ),
-        )
-        .map(([skill]) => skill);
-    asking.forEach(getSkillEffect);
-    const unused = Object.keys(skillEffects).filter((skill) => !asking.includes(skill));
-    if (unused.length > 0)
-        throw new Error(`Effects of skills without \`cast: 'custom'\`: ${unused.join(', ')}`);
-}

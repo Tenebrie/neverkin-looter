@@ -154,14 +154,13 @@ export interface SkillVfx {
         | 'kick'
         | 'quills'
         | 'quillShot'
-        | 'lash'
-        | 'wideLash'
         | 'needle'
-        | 'pirouette'
         | 'glissade'
         | 'thrownCard';
     /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
     isCloth?: boolean;
+    /** So many ribbons are tied to the weapon. They fly along behind what is shot from it, or else hang on the weapon itself. */
+    ribbons?: number;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
     /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */
@@ -170,8 +169,8 @@ export interface SkillVfx {
     castLands?: boolean;
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
-    /** Follows the user while attacks miss them, or else until the skill ends. */
-    trail?: 'afterimage' | 'hooves' | 'boxing';
+    /** Follows the user while attacks miss them, or else until the skill ends. `custom` as for `cast`. */
+    trail?: 'afterimage' | 'hooves' | 'boxing' | 'custom';
     /** It strikes again after this many seconds, for as long as it goes on. */
     beat?: number;
     /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */

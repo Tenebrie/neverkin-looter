@@ -39,7 +39,7 @@ const cameraDistance = tunable('camera.distance', 23.854, {
     most: 80,
     help: 'How far the camera is from our character',
 });
-const cameraLag = tunable('camera.lag', 0.2, {
+const cameraLag = tunable('camera.lag', 0.1, {
     least: 0,
     most: 0.6,
     help: 'How many seconds the camera is behind our character, so that sudden moves don’t jolt it. At 0 it never is',

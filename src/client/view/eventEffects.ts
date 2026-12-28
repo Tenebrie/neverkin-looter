@@ -263,6 +263,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
                 user && findAim(content, actors, user, { position: from, facing: heading }, way);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), position: from, facing: heading },
+                ...(shot.aside !== 0 && { aside: shot.aside }),
                 ...(aim && { aim }),
             });
         }

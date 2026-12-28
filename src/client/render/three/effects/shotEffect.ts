@@ -33,8 +33,8 @@ export const isAllAround = ({ arc }: EffectView): boolean => arc > ALL_AROUND;
 const FURTHEST_ASIDE = 1.8;
 /** How much thicker and longer a heavy shot is than a light one, with all that it leaves behind. */
 const HEAVY_SIZE = 1.9;
-/** Metres in which what left a weapon gets onto its way. */
-const SETTLES = 2.6;
+/** Metres in which those of a bunch get as far apart as they fly, and how much closer together they leave the weapon. */
+const OPENS = { within: 1.6, closer: 0.6 };
 
 /** Where the weapon in their hand ends, or any that is held out ahead. */
 export function findMuzzle(stage: Stage, effect: EffectView): Muzzle {
@@ -85,8 +85,19 @@ export function flyShot(
     const bodyParts = [look.body(start), look.coating(start)];
     const [x, z] = [Math.cos(facing), Math.sin(facing)];
     const { ahead, high, aside } = muzzle;
-    /** How much of the way from the muzzle to its own is still left after so many metres. */
-    const getAside = (flown: number) => (1 - Math.min(1, flown / SETTLES)) ** 2;
+    // From its place in the bunch to the middle of that, and from there to the muzzle.
+    const { aside: placed = 0 } = effect;
+    const inwards = { x: z * placed, y: -x * placed };
+    const toMuzzle = { x: aside.x - inwards.x, y: aside.y - inwards.y };
+    /** How far it is from its way after so many metres. The weapon isn't on that, so it flies straight to where that ends. */
+    const getAside = (flown: number): Vec2 => {
+        const left = 1 - Math.min(1, flown / (radius - ahead));
+        const closer = OPENS.closer * (1 - Math.min(1, flown / OPENS.within)) ** 2;
+        return {
+            x: toMuzzle.x * left + inwards.x * closer,
+            y: toMuzzle.y * left + inwards.y * closer,
+        };
+    };
     const fadeIn = FADE_IN * size;
     // A large one lights the ground no more than others, or nothing else would be seen of it.
     const lit = Math.min(1, size) * (size > 1 ? 0.75 : 1);
@@ -105,10 +116,10 @@ export function flyShot(
         // By how far it is, not by how long it has flown, or it would sink before it sets off.
         const sinks = Math.min(1, flown / (radius - ahead));
         const level = getLevel(out, high + (Math.min(high, 1.2) - high) * sinks) + rises * sinks;
-        const [left, next] = [getAside(flown), getAside(flown + 0.1) - getAside(flown)];
-        const turn = Math.atan2(aside.y * x - aside.x * z, 1) * next * 10;
+        const [off, next] = [getAside(flown), getAside(flown + 0.1)];
+        const turn = Math.atan2((next.y - off.y) * x - (next.x - off.x) * z, 0.1);
         const flying: Flying = {
-            at: [from.x + x * out + aside.x * left, level, from.y + z * out + aside.y * left],
+            at: [from.x + x * out + off.x, level, from.y + z * out + off.y],
             ...{ yaw: facing + turn, pitch: 0, flown },
             shown: Math.min(1, flown / fadeIn) * getBodyLeft(ended),
             ...(flare === undefined

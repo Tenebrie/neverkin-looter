@@ -137,6 +137,15 @@ export function createHitsPanel(
                 readKept: () => getHandling()?.step?.[kind],
             }),
         ),
+        ...KINDS.map((kind) =>
+            createWorldSetting({
+                ...{ column: kind, label: 'Shots push you', least: 0, most: 2, before: 0 },
+                help: 'How far each shot pushes you back if you stand still, in metres',
+                line: `game step${kind === 'light' ? 'LightBack' : 'HeavyBack'}`,
+                usual: STRIKE_STEP[`${kind}Back`],
+                readKept: () => getHandling()?.step?.[`${kind}Back`],
+            }),
+        ),
         createWorldSetting({
             ...{ column: 'both', label: 'Steps where you walk', least: 0, most: 1 },
             help: 'At 0 you always step towards the cursor, and at 1 wherever you walk. Standing still, it is towards the cursor',

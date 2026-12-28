@@ -467,6 +467,8 @@ export interface EffectView {
     arc: number;
     /** How wide its lane is, in metres, if it hits all of one. Its arc is 0 then. */
     width?: number;
+    /** For one of a bunch: how far to the right of its user its way is as it sets off, in metres. */
+    aside?: number;
     /** What flies in it, for those that do, see `FlyingStyle`. Those that have been gone for a while are left out. */
     flights?: readonly FlightView[];
     /** The part of its radius from which on it is at its strongest, if any is. */

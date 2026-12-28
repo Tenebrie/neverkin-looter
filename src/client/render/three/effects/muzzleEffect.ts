@@ -57,7 +57,9 @@ export const createMuzzle =
         stage.shake(effect, hitFeel[kind].shake.value * share);
         if (effect.isHeavy) stage.wave(from, blast.push * 0.85);
 
-        const ground = { ...position, facing, radius: ahead + blast.push, theme, seed };
+        // Ahead of the weapon, not of its user.
+        const middle = { x: position.x + aside.x, y: position.y + aside.y };
+        const ground = { ...middle, facing, radius: ahead + blast.push, theme, seed };
         const strength = blast.strength * (0.5 + 0.5 * share);
         const pushed: SweptArea = isAround
             ? {

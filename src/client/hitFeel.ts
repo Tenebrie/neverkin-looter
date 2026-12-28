@@ -34,7 +34,7 @@ export const FEEL_PARTS = {
     },
     shake: {
         help: 'How much the camera shakes, as an attack is made and as it hits',
-        ...{ least: 0, most: 0.4, before: 0.035, light: 0.05, heavy: 0.05 },
+        ...{ least: 0, most: 0.4, before: 0.035, light: 0.05, heavy: 0 },
     },
     flash: {
         help: 'How bright a body lights up',
@@ -42,7 +42,7 @@ export const FEEL_PARTS = {
     },
     size: {
         help: 'How large the impact is',
-        ...{ least: 0.3, most: 2.5, before: 1, light: 1, heavy: 1.35 },
+        ...{ least: 0.3, most: 4, before: 1, light: 2.5, heavy: 1.35 },
     },
     drag: {
         help: 'Seconds that the blade drags as it meets a body',

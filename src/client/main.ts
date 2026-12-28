@@ -355,7 +355,14 @@ const playerTick = createPlayerTick({
     ...{ content, renderer, input, camera, panels, talk, items },
     ...{ inventory, skillMenu, vesselBar, say, getPlayed },
 });
-const aimCursor = createAimCursor(document.body);
+const pageStyle = getComputedStyle(document.documentElement);
+const aimCursor = createAimCursor(
+    document.querySelector<HTMLElement>('body > canvas') ?? document.body,
+    {
+        usual: pageStyle.getPropertyValue('--cursor'),
+        opponent: pageStyle.getPropertyValue('--cursor-opponent'),
+    },
+);
 const drawPicture = createWorldPicture({
     ...{ content, renderer, camera, sound, targets, dropLabels },
     ...{ hitboxes, collisionOverlay, aimCursor },

@@ -114,6 +114,12 @@ const RULES = {
         'how far players step into each light attack with a melee weapon, in metres',
     ),
     stepHeavy: setStep('heavy', 3, 'the same for a heavy attack'),
+    stepLightBack: setStep(
+        'lightBack',
+        3,
+        'how far each light shot pushes players back who stand still, in metres',
+    ),
+    stepHeavyBack: setStep('heavyBack', 3, 'the same for a heavy shot'),
     stepWalking: setStep(
         'walking',
         1,

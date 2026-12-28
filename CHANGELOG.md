@@ -48,7 +48,7 @@ What is a surprise isn't in here.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Hits of light and heavy attacks now push enemies away and make them flinch, less if they are heavy themselves. Bosses stay where they are. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
-- **Steps:** You now take a short step into each melee attack, where you walk, or towards the cursor if you stand still. `hits` in the terminal has sliders for it.
+- **Steps:** You now take a tiny step into each melee attack, where you walk, or towards the cursor if you stand still. Shots push you back a little if you stand still. `hits` in the terminal has sliders for both.
   - Try: Fight a pack with a sword, then set Steps in to 0 and do it again
 - **Camera:** Now follows you softly, so that dashes and steps no longer jolt it
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
@@ -60,7 +60,7 @@ What is a surprise isn't in here.
 - **Warnings:** The sound of a warning now stops when its attack is broken off
 - **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
   - Try: A heavy attack into a pack of rats
-- **Cursor:** Now turns red on enemies, and flashes when you hit one
+- **Cursor:** Now turns red on enemies, and flashes white whenever you hit one, wherever it is
 - **Shotguns:** Each pellet is now a small shot of its type with a trail of its own, and hits where it lands on the enemy
   - Try: A Ballast Gun, a light attack and then a heavy one
 - **Shotguns:** Now fire with a blast of air, sparks and smoke, which is a lot larger from both barrels at once
@@ -70,6 +70,7 @@ What is a surprise isn't in here.
   - Try: The same slam at level 1 with nothing else on, and with everything that you have
 - **Shots:** Heavy shots are now larger, with a wider trail
   - Try: Aerial Volley with a fire pistol
+- **Shots:** Now fly straight from the weapon (previously curved towards the middle of whoever fired them)
 - **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
 - **Shots:** No longer break the floor below when they burst in the air
 

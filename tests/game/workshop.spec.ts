@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { HIGHER_LEVELS } from '../../src/content/defineHigherBase.ts';
 import { expect, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -62,7 +63,7 @@ test('a base shows only at the levels it drops at, and a tag opens affixes to a 
     await page.goto('/workshop#/items/tidewardensSabre?level=3');
     const levels = page.locator('.preview').getByRole('group', { name: 'Level' });
     await expect(levels.getByRole('button', { name: '3', exact: true })).toBeDisabled();
-    await expect(levels.locator('[aria-pressed=true]')).toHaveText('6');
+    await expect(levels.locator('[aria-pressed=true]')).toHaveText(`${HIGHER_LEVELS.from}`);
     // Its own rule lives with the lower base, which is a click away.
     await page.locator('.detail .help a', { hasText: 'Harbour Cutlass' }).click();
     await expect(levels.locator('[aria-pressed=true]')).toHaveText('3');

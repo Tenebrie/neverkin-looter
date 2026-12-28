@@ -12,6 +12,7 @@ export type PanelName =
     | 'edits'
     | 'report'
     | 'votes'
+    | 'changes'
     | 'confirm'
     | 'choice'
     | 'skills'
@@ -262,6 +263,32 @@ const PANEL_RULES: Readonly<Record<PanelName, PanelRules>> = {
             sound: false,
             toolKeys: false,
             menuWhenHidden: false,
+            characterSheet: false,
+        },
+        keeps: NOTHING_KEPT,
+        drawsWhilePaused: 'never',
+        activity: 'menu',
+    },
+    // It covers everything, and is only read.
+    changes: {
+        blocks: {
+            world: true,
+            worldAtOnce: false,
+            moves: true,
+            itemActions: true,
+            facing: true,
+            clicks: true,
+            people: true,
+            mounts: true,
+            opponents: true,
+            targeting: true,
+            drops: true,
+            zoom: true,
+            keys: true,
+            talk: false,
+            sound: false,
+            toolKeys: false,
+            menuWhenHidden: true,
             characterSheet: false,
         },
         keeps: NOTHING_KEPT,

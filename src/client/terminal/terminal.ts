@@ -9,6 +9,8 @@ import { getAvailable, runLine } from '../../terminal/runCommand.ts';
 import type { CommandAnswer } from '../session.ts';
 import { tuning } from '../tuning.ts';
 import { describeAffixes } from './affixTexts.ts';
+import type { ChangesPanel } from '../changelog/changesPanel.ts';
+import { createChangesCommand } from './changesCommand.ts';
 import { clearCommand } from './clearCommand.ts';
 import type { EditCommands } from './editCommand.ts';
 import { createEditCommand } from './editCommand.ts';
@@ -58,6 +60,7 @@ export function createTerminal(
         getSound,
         getDebugViews,
         getProfiler,
+        getChanges,
         send,
         ...options
     }: {
@@ -69,6 +72,7 @@ export function createTerminal(
         getSound: () => VolumeControl;
         getDebugViews: () => DebugViews;
         getProfiler: () => ProfilerSwitch;
+        getChanges: () => ChangesPanel;
         /** Sends a line to the server. */
         send: (line: string, onAnswer: (answer: CommandAnswer) => void) => void;
         isAside: () => boolean;
@@ -92,6 +96,7 @@ export function createTerminal(
         createVolumeCommand(getSound),
         createDebugCommand(getDebugViews),
         createProfilerCommand(getProfiler),
+        createChangesCommand(getChanges),
         itemWorkshopCommand,
         soundWorkshopCommand,
         numberWorkshopCommand,
@@ -138,7 +143,14 @@ export function createTerminal(
             };
             if (splitLine(line).words.length === 0) hear({ lines: [], done: true });
             else if (isPageCommand(line)) {
-                const context = { known: getKnown(), commands: getAll(), clear: view.clear };
+                const context = {
+                    known: getKnown(),
+                    commands: getAll(),
+                    clear: view.clear,
+                    close: () => {
+                        if (view.isOpen) view.toggle();
+                    },
+                };
                 Promise.resolve()
                     .then(() => runLine(line, pageCommands, context, context.known))
                     .then((lines) => hear({ lines, done: true }))

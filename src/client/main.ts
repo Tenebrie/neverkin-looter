@@ -8,6 +8,7 @@ import { createVesselBar } from './bar/vesselBar.ts';
 import { PEEK_ITEM_NAMES } from './bindings.ts';
 import { createCameraFocus } from './cameraFocus.ts';
 import { createCardTable } from './cardTable.ts';
+import { createChangesPanel } from './changelog/changesPanel.ts';
 import { getLastCharacter, rememberCharacter } from './characterChoice.ts';
 import { followCharacter, getOpenChoice, goBack } from './characterEntry.ts';
 import { createCharacterScreen } from './characterScreen.ts';
@@ -132,6 +133,7 @@ const panels = createOpenPanels({
     edits: { isOpen: () => editMode.isOn, onLeaving: 'stays', onReconnecting: 'stays' },
     report: { isOpen: () => reportBox.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
     votes: { isOpen: () => voteList.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
+    changes: { isOpen: () => changesPanel.isOpen, onLeaving: 'stays', onReconnecting: 'stays' },
     // In another world, yes could be about something else by the same id.
     confirm: {
         isOpen: () => confirmBox.isOpen,
@@ -188,6 +190,7 @@ const terminal = createTerminal(document.body, content, {
     getSound: () => sound,
     getDebugViews: () => ({ collision: collisionOverlay, hitbox: hitboxes }),
     getProfiler: () => profilerPanel,
+    getChanges: () => changesPanel,
     send(line, onAnswer) {
         const aim = camera.getOffset(renderer.screenToGround(input.pointer()));
         getPlayed().session.command(line, aim, onAnswer);
@@ -216,7 +219,11 @@ const voteList = createVoteList(document.body, sound, {
         forgetItemActions();
     },
 });
-// Before everything it covers, so that Escape closes it first.
+// Before the menu and everything else it covers, so that Escape closes it first.
+const changesPanel = createChangesPanel(document.body, () => {
+    noticeToggle();
+    forgetItemActions();
+});
 // Before the menu and the panels, so that Escape closes explanations before it closes those.
 createKeywordStack(document.body, () => content);
 const frameRate = createFrameRate();
@@ -466,6 +473,7 @@ function showMenus(played: PlayedWorld, player: Actor | undefined, time: number)
     characterScreen.show(choice, session.saveProblem);
     characterScreen.paint(time);
     skillMenu.paint(time);
+    changesPanel.paint(time);
     profiler.end();
     const { figure } = characterScreen;
     if (!player && figure)

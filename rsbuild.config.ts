@@ -48,6 +48,12 @@ export default defineConfig(({ command }) => ({
             proxy: { '/cards': { target: `http://127.0.0.1:${cardGatePort}`, ws: true } },
         }),
     },
+    // The changelog, which the game shows, see `changesPanel.ts`. By itself, `?raw` is only for scripts, styles and pictures.
+    tools: {
+        rspack: {
+            module: { rules: [{ test: /\.md$/, resourceQuery: /^\?raw$/, type: 'asset/source' }] },
+        },
+    },
     dev: isSteady ? { hmr: false, liveReload: false } : {},
     output: {
         overrideBrowserslist: ['last 2 Chrome versions'],

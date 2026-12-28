@@ -8,7 +8,7 @@ export const CHANGE_GROUPS = [
 
 /** One thing that changed, for players. */
 export interface Change {
-    /** What `splitCode` takes. No two changes say the same, so it also tells them apart. */
+    /** What `splitLooks` takes. No two changes say the same, so it also tells them apart. */
     text: string;
     /** What is worth testing about it, in the same way. */
     tries?: string;
@@ -37,17 +37,26 @@ export const listChanges = (versions: readonly ChangeVersion[]): Change[] =>
         parts.flatMap(({ groups }) => groups.flatMap(({ changes }) => changes)),
     );
 
-/** Tells what is between backticks, such as a command, from the words around it. */
-export const splitCode = (text: string): { text: string; isCode: boolean }[] =>
+/** How a piece of a text looks: a `name` is bold, and `code` is something to type. */
+export type TextLook = 'plain' | 'name' | 'code';
+
+/** Tells names between two asterisks and code between backticks, such as a command, from the words around them. */
+export const splitLooks = (text: string): { text: string; look: TextLook }[] =>
     text
-        .split('`')
-        .map((part, index) => ({ text: part, isCode: index % 2 === 1 }))
+        // Every second part is one of the matches.
+        .split(/(`[^`]+`|\*\*[^*]+\*\*)/)
+        .map((part, index): { text: string; look: TextLook } => {
+            if (index % 2 === 0) return { text: part, look: 'plain' };
+            return part.startsWith('`')
+                ? { text: part.slice(1, -1), look: 'code' }
+                : { text: part.slice(2, -2), look: 'name' };
+        })
         .filter((part) => part.text !== '');
 
 const TRY = /^ {2}- Try: (.+)$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** Markup that the game doesn't show. */
-const MARKUP = /\*\*|__|\]\(|<\/?\w+>/;
+const MARKUP = /\*|__|\]\(|<\/?\w+>/;
 
 const isRealDay = (day: string): boolean => {
     const date = new Date(day);
@@ -98,8 +107,9 @@ export function parseChangelog(file: string): ChangeVersion[] {
         part.groups.push({ name, changes: [] });
     };
     const checkText = (text: string) => {
-        if (MARKUP.test(text)) throw new Error('The game only knows `code`, and no other markup');
         if (text.split('`').length % 2 === 0) throw new Error('A backtick is never closed');
+        if (splitLooks(text).some((part) => part.look === 'plain' && MARKUP.test(part.text)))
+            throw new Error('The game only knows `code` and **names**, and no other markup');
     };
     const addChange = (text: string) => {
         const group = versions.at(-1)?.parts.at(-1)?.groups.at(-1);

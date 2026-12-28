@@ -68,7 +68,7 @@ More words, settled with the user on 2026-12-28 as a starting point, after compa
 
 For `CHANGELOG.md`, settled with the user on 2026-12-28:
 
-- **The thing first,** in the words of its tooltip: "Judgement: Now also restores 75% of the cooldown if it hits no enemies".
+- **The thing first,** in the words of its tooltip: "**Judgement:** Now also restores 75% of the cooldown if it hits no enemies". Its name is bold.
 - **One change in a line,** about 7 to 20 words. Reasons and jokes stay out. A `Try:` may be fun.
 - **"Now" for new behaviour, "now also" for what comes on top, "no longer" for what ended.** What replaced it is a line of its own.
 - **Old and new numbers:** "reduced by 52%", "now 5 (previously 2)".

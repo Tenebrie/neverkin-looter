@@ -2898,7 +2898,7 @@
                 display: flex;
                 flex-direction: column;
                 box-sizing: border-box;
-                width: min(62em, 90vw);
+                width: min(54em, 90vw);
                 margin: auto;
                 padding: 1.8em 2.6em 1.4em;
             }
@@ -2969,16 +2969,17 @@
                 color: #d8d0e2;
                 font: italic 500 1.4em/1.2 var(--names);
             }
-            /* What each part is about on the left, and what changed on the right. */
+            /* In the same column as the lines, so that nobody reads past it. */
             #changes .group {
-                display: grid;
-                grid-template-columns: 9em 1fr;
-                column-gap: 1em;
-                margin: 0.7em 0;
+                margin: 1.5em 0 0;
             }
-            #changes .about .name {
-                padding-top: 0.12em;
-                font: 700 1.25em/1.3 var(--names);
+            #changes .day + .group {
+                margin-top: 0.7em;
+            }
+            #changes .group .name {
+                margin-bottom: 0.25em;
+                color: #fff6e6;
+                font: 700 1.5em/1.3 var(--names);
             }
             #changes .mark {
                 padding: 0;
@@ -3037,6 +3038,9 @@
             }
             #changes .try .text {
                 display: inline;
+            }
+            #changes strong {
+                font-weight: 700;
             }
             #changes code {
                 font:

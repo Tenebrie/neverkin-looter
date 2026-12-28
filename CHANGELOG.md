@@ -9,18 +9,18 @@ What is a surprise isn't in here.
 
 #### Features
 
-- Weapon skills: Skills that use the light and heavy attacks of your equipped weapon
+- **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
-- Aiming: Monsters now turn towards their target while attacking, and so do their warnings
+- **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings
   - Try: Take one step out of a Brute’s warning and wait. Then keep walking.
-- Evasion: Charges that take a fixed amount off a hit. A hit that is evaded completely has no effect at all.
+- **Evasion:** Charges that take a fixed amount off a hit. A hit that is evaded completely has no effect at all.
   - Try: Stand in a Brute’s smash, then in a pack of rats
-- Implicits: Some items have an effect of their own while you wear 2 other pieces of their outfit
-- Rift difficulty: Rifts can be opened on Normal or Hard. At level 10, monsters on Hard have 67% more health and deal 40% more damage. T1 affixes drop twice as often.
+- **Implicits:** Some items have an effect of their own while you wear 2 other pieces of their outfit
+- **Rift difficulty:** Rifts can be opened on Normal or Hard. At level 10, monsters on Hard have 67% more health and deal 40% more damage. T1 affixes drop twice as often.
   - Try: `rift 5 --difficulty hard`
-- Birds: A third body for every class
+- **Birds:** A third body for every class
   - Try: A bird in a straw hat with a Ballast Gun
-- Gym: `gym` in the terminal opens a place with every monster, for practice
+- **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 
 #### Balance
@@ -38,22 +38,22 @@ What is a surprise isn't in here.
 
 #### New Items
 
-- Ballast Gun: Two-handed shotgun (level 8)
+- **Ballast Gun:** Two-handed shotgun (level 8)
   - Try: `level 8`, then `give ballastGun`
-- Beekeeper’s outfit: Armor and Tempo (level 8)
-- Welder’s outfit: Barrier and Ferocity (level 8)
+- **Beekeeper’s outfit:** Armor and Tempo (level 8)
+- **Welder’s outfit:** Barrier and Ferocity (level 8)
 - Hats for Bartender’s, Courier’s, Dredger’s, Gala, Gardener’s and Lineworker’s. Finished outfits in the collection keep their rewards, but miss their hat.
 
 #### New Affixes
 
-- Cushioned: +10–15% Kinetic Resistance (hat, chest, gloves, legs, back)
-- Nimble: +1 Evasion Charge (boots, hooves)
-- Overgrown: Turns the weak alignment of a weapon into nature (weapons)
-- Padded: +10–15% Physical Resistance (hat, chest, gloves, legs, back)
-- Slippery: +2–4 Evasion (chest, legs, back)
-- Springy: +20–30% Evasion Recovery (belt, boots, hooves)
-- Stubborn: +40–60% Fortitude (chest, belt, legs, back)
-- Unbothered: +3–5 Evasion Threshold (hat, gloves)
+- **Cushioned:** +10–15% Kinetic Resistance (hat, chest, gloves, legs, back)
+- **Nimble:** +1 Evasion Charge (boots, hooves)
+- **Overgrown:** Turns the weak alignment of a weapon into nature (weapons)
+- **Padded:** +10–15% Physical Resistance (hat, chest, gloves, legs, back)
+- **Slippery:** +2–4 Evasion (chest, legs, back)
+- **Springy:** +20–30% Evasion Recovery (belt, boots, hooves)
+- **Stubborn:** +40–60% Fortitude (chest, belt, legs, back)
+- **Unbothered:** +3–5 Evasion Threshold (hat, gloves)
 
 #### Items
 
@@ -69,35 +69,35 @@ What is a surprise isn't in here.
 - New characters now find a matching outfit in their first rift, and a weapon to go with it
   - Try: Start a new character
 - Mementos now drop about twice as often
-- Elevator Button: Now keeps how well the affix had rolled
-- Courier’s Runners: New picture
+- **Elevator Button:** Now keeps how well the affix had rolled
+- **Courier’s Runners:** New picture
 
 #### Monsters
 
 - Brute, Doorbuster, Floor Model and Vendling now deal kinetic damage (previously physical)
 - Monsters now Daze you after dealing two thirds of your health as kinetic damage
-- Quill Rat: Now fires 5 spines (previously 2) and turns towards you in between. Total damage is unchanged.
-- Stormbound: Lightning no longer strikes the same place twice at once
+- **Quill Rat:** Now fires 5 spines (previously 2) and turns towards you in between. Total damage is unchanged.
+- **Stormbound:** Lightning no longer strikes the same place twice at once
 - Pillars and boats no longer protect you from monsters
 
 #### Warden
 
 - Aerial Slam and Natural Nuisance are now weapon skills
-- Guardian’s Fury: With a ranged weapon, several thorns can now hit the same enemy. Each after the first deals 20% damage.
-- Stampede: Now follows the cursor while running
+- **Guardian’s Fury:** With a ranged weapon, several thorns can now hit the same enemy. Each after the first deals 20% damage.
+- **Stampede:** Now follows the cursor while running
 - Blades are now swung (previously thrust)
 
 #### Dancer
 
 - Heartstrings, Pirouette and Ribbon Lash are now weapon skills
   - Try: Pirouette with a shotgun
-- Ribbon Lash: Heavy attacks now tie 2 ribbons
-- Ribbon Lash: The tip no longer deals double damage
+- **Ribbon Lash:** Heavy attacks now tie 2 ribbons
+- **Ribbon Lash:** The tip no longer deals double damage
 
 #### Hexdealer
 
 - 52 Pickup, Fabulous Draw and Judgement are now weapon skills
-- Judgement: Now also restores 75% of the cooldown if it hits no enemies
+- **Judgement:** Now also restores 75% of the cooldown if it hits no enemies
 
 #### World
 

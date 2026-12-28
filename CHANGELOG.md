@@ -174,6 +174,7 @@ What is a surprise isn't in here.
 
 #### Fixes
 
+- Shots now hit up to the end of their range, and no longer fly into enemies that they do not reach
 - Fixed the Alt key getting stuck
 - Fixed the Command key stopping your character
 - Fixed landing in the wrong place after leaping into a portal

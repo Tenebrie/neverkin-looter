@@ -9,7 +9,7 @@ import type {
 } from '../../sim/api.ts';
 import { toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
-import { flyFan, flyToFirst } from '../straightFlight.ts';
+import { flyFan, flyOn, flyToFirst } from '../straightFlight.ts';
 
 /** Seconds that a shot flies to the end of its range, as the `shot`, `thorn` and `thrownCard` effects draw it. */
 export const SHOT_FLIGHT = 0.35;
@@ -293,7 +293,7 @@ export const pierce = (range: number): AttackShape => ({
         /** Where it last looked. Nowhere at first, so that it meets nobody behind its user. */
         let from: Vec2 | undefined;
         const step = (ctx.range / PIERCING_FLIGHT) * STEP;
-        for (let flown = width; flown <= ctx.range; flown += step) {
+        for (let flown = width; flown <= ctx.range; flown = flyOn(flown, step, ctx.range)) {
             const way = toVector(facing, flown);
             const at = { x: start.x + way.x, y: start.y + way.y };
             for (const target of ctx.opponents(at, width, { from: from ?? at, hits })) {

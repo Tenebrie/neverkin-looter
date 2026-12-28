@@ -1,4 +1,5 @@
 import type { FlyingEffect } from '../effects.ts';
+import { SHOT_GIRTH } from '../../renderer.ts';
 import { rgb } from '../instances.ts';
 import type { Flying, Look } from '../looks/elementLook.ts';
 import { FADE_IN, getPointAlong, getPower } from '../looks/elementLook.ts';
@@ -61,13 +62,16 @@ export const createShot =
             // By how far it is, not by how long it has flown, or it would sink before it sets off.
             const sinks = Math.min(1, flown / (radius - ahead));
             const level = getLevel(out, high + (Math.min(high, 1.2) - high) * sinks);
+            const length = flare === undefined ? 0.9 : 1.3;
+            // Its tip is as far ahead as it hits, and the rest of it behind that.
+            const middle = Math.max(ahead, out + SHOT_GIRTH - length / 2);
             const flying: Flying = {
-                at: [from.x + x * out, level, from.y + z * out],
+                at: [from.x + x * middle, level, from.y + z * middle],
                 ...{ yaw: facing + (drift?.turn ?? 0), pitch: 0, flown },
                 shown: Math.min(1, flown / FADE_IN) * getBodyLeft(ended),
                 ...(flare === undefined
-                    ? { length: 0.9, thick: 0.09 }
-                    : { length: 1.3, thick: 0.15 + 0.1 * flare, flare }),
+                    ? { length, thick: 0.09 }
+                    : { length, thick: 0.15 + 0.1 * flare, flare }),
                 isLaying: getEmission(ended) > 0,
             };
             if (progress < 0.18 && !ended) {
@@ -91,7 +95,7 @@ export const createShot =
             const burst = getBurst(ended);
             if (burst > 0 && ended) {
                 // Where it hit, even if it was seen further on, and on this side, so that the body it hit doesn’t hide it.
-                const back = Math.max(ahead, radius * ended.part) - out;
+                const back = Math.max(ahead, radius * ended.part) - middle;
                 stage.glows.add(
                     [...getPointAlong(flying, back - 0.3), 1.15 - 0.55 * burst],
                     rgb(theme.hot, 2 * burst * share * look.bright),

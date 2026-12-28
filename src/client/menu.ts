@@ -77,8 +77,11 @@ export function createMenu(
         host.append(button);
         return button;
     };
+    /** Whether it opened by itself, and nobody has touched it since. */
+    let openedItself = false;
     const toggle = () => {
         isOpen = !isOpen;
+        openedItself = false;
         showPage(undefined);
         onToggle(isOpen);
     };
@@ -135,9 +138,15 @@ export function createMenu(
         if (isChoosing || event.code !== 'Escape' || event.repeat || isTyping(event)) return;
         toggle();
     });
-    // Browsers stop running the game in hidden tabs, so the player can't act there anyway.
+    // Browsers stop running the game in hidden tabs, so the player can't act there anyway. Whoever comes back plays on,
+    // unless they had opened the menu themselves.
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden && !isOpen && !isChoosing && isNeededInHiddenTab()) toggle();
+        if (!document.hidden) {
+            if (openedItself) toggle();
+        } else if (!isOpen && !isChoosing && isNeededInHiddenTab()) {
+            toggle();
+            openedItself = true;
+        }
     });
 
     const setText = (element: HTMLElement, text: string) => {

@@ -130,6 +130,7 @@ What is a surprise isn't in here.
 - Camera shake reduced when many things explode at once
 - Mementos now show what they changed after you use them
 - Reporting a problem with F8 no longer pauses the game
+- The game now resumes when you return to its tab, unless you had paused it yourself
 - “Beast Back” renamed to “Barding”
 - Added this list
   - Try: Mark the lines that you have tried

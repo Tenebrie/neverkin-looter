@@ -4,7 +4,7 @@ title: 'A bird body, with Talons'
 status: In Progress
 assignee: []
 created_date: '2026-12-27T17:01:00Z'
-updated_date: '2026-12-27T22:19:00Z'
+updated_date: '2026-12-28T15:35:00Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -25,6 +25,8 @@ workflow_history:
 On the branch `birb`, with all three classes playable: heads, wings, tail, legs and the Talons as an item in a slot of their own. Players see "Birb" until
 the bird people have a name. A bird that was made there is kept in the save file, but not listed, by versions without the body.
 The user (2026-12-27): "looking good as a baseline", with some clipping. A head taller and far slimmer than a human, as they suggested.
+
+**New heads, legs and tail on 2026-12-28,** after the user found the tail clipping and the legs too narrow. The tail lies over any clothes made of our cloth. Not checked: riding, the dodge, choosing a character, and frame times, as a bird has more than twice the triangles of a human. Still short of the pictures: throat feathers hang off in a run, the wings from behind, and the Dancer's ribbons.
 
 Still to do: a dodge of her own, the slot for wings, affixes for the Talons, looks for men and nonbinary birds, clothes of her own for the Warden, trousers that fit,
 sitting on a mount, a picture for the Talons, and talons that can be seen from the game's camera.

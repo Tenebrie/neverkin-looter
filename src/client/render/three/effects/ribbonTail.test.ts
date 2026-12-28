@@ -28,3 +28,8 @@ it('catches up and sinks once that has hit someone, without a jump', () => {
     // The other end stays where it hit.
     expect(place(0, 0.5, landedFor(0.4))[0]).toBeCloseTo(5);
 });
+
+it('stays tied to what goes out on its way', () => {
+    const spent: FlightEnd = { seconds: 0.1, how: 'spent', part: 1 };
+    for (const part of [0, 0.5, 1]) expect(place(part, 0.8, spent)).toEqual(place(part, 0.8));
+});

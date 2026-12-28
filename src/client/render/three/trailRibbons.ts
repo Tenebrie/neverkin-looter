@@ -60,8 +60,8 @@ export interface TrailStart {
     begins?: number;
 }
 
-/** Metres in which a trail thins out at the end of its range. */
-const THINNING = 1.4;
+/** Metres in which a trail thins out at the end of its range, and how far before that it is gone, as whatever is in it is still wide there. */
+const THINS = { over: 2.4, before: 0.7 };
 /** Metres in which a trail comes in at the beginning. */
 const COMES_IN = 1.5;
 
@@ -108,7 +108,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
             strength: ramp(0, COMES_IN, place.sub(four('main').w)).mul(
-                ramp(spent, spent.sub(THINNING), place),
+                ramp(spent.sub(THINS.before), spent.sub(THINS.before + THINS.over), place),
             ),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };

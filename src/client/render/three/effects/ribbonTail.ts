@@ -1,6 +1,6 @@
 import type { EffectView, FlightView } from '../../renderer.ts';
 import type { FlyingEffect } from '../effects.ts';
-import { getEmission } from '../flightEnds.ts';
+import { getBodyLeft, getEmission } from '../flightEnds.ts';
 import type { FlightLevel } from '../flightLevels.ts';
 import type { Stage } from '../stage.ts';
 import { createStream } from '../stage.ts';
@@ -11,7 +11,7 @@ import { paintRibbon } from './ribbonEffects.ts';
 const LENGTH = 2.6;
 /** From the end that is tied to the other one, evenly spread, see `createSilkWhips`. */
 const PARTS = [0, 1 / 3, 2 / 3, 1] as const;
-/** Seconds that it takes to settle and fade once what it is tied to has ended. */
+/** Seconds that it takes to settle and fade once what it is tied to has hit someone. */
 const SETTLES = 0.55;
 /** How soon the rest of it catches up with the end that has stopped, and how far it falls meanwhile, in metres. */
 const CATCHES_UP = 6;
@@ -25,7 +25,8 @@ const getHeight = (height: number, part: number) =>
 
 /**
  * Where a part of it is, from 0 where it is tied to 1 at its loose end. It lies along the way that has been flown, in
- * waves that grow towards its end. Once what pulls it has stopped, the rest comes after, bunches up and sinks.
+ * waves that grow towards its end. Once what pulls it has hit someone, the rest comes after, bunches up and sinks. It stays tied to
+ * what is spent, and goes out with it.
  */
 export function getTailPoint(
     {
@@ -43,8 +44,9 @@ export function getTailPoint(
         getLevel = (_, usual) => usual,
     }: { part: number; side: number; clock: number; seed: number; getLevel?: FlightLevel },
 ): Point {
-    const since = ended?.seconds ?? 0;
-    const head = radius * (ended ? ended.part : flown);
+    const landed = ended?.how === 'landed' ? ended : undefined;
+    const since = landed?.seconds ?? 0;
+    const head = radius * (landed?.part ?? flown);
     // It comes out of the weapon with what it is tied to, so it is never longer than the way.
     const behind = Math.min(LENGTH, Math.max(0, head - 0.8)) * part * Math.exp(-since * CATCHES_UP);
     const far = head - behind;
@@ -75,7 +77,10 @@ export const createRibbonTail =
         const threads = createStream(45);
         return (flight, effect, seconds) => {
             const { ended, part } = flight;
-            const left = ended ? Math.max(0, 1 - ended.seconds / SETTLES) : 1;
+            const left =
+                ended?.how === 'landed'
+                    ? Math.max(0, 1 - ended.seconds / SETTLES)
+                    : getBodyLeft(ended);
             if (left <= 0) return;
             const shown = Math.min(1, part * 6) * left ** 0.7;
             for (let ribbon = 0; ribbon < ribbons; ribbon++) {

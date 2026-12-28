@@ -1,5 +1,4 @@
 import * as THREE from 'three/webgpu';
-import { COASTING } from '../renderer.ts';
 import { cos, mix, mx_noise_float, sin, uv, vec3 } from 'three/tsl';
 import { createBentAir, getPush } from './bentAir.ts';
 import { ramp } from './colorRamp.ts';
@@ -54,15 +53,17 @@ export interface TrailStart {
     hot: Four;
     main: Four;
     seed: number;
-    /** Where on its way it is charged, and where it is spent, in metres. */
+    /** Where on its way it is charged, and where it is spent and gone, in metres. */
     edge: number;
     range: number;
     /** Where on its way it begins to come in, in metres. If left out, that is wherever it is first laid. */
     begins?: number;
 }
 
-/** Metres in which a trail comes in at the beginning, and in which it dies out past its range. */
-const FADES = { in: 1.5, out: COASTING + 0.4 };
+/** Metres in which a trail thins out at the end of its range. */
+const THINNING = 1.4;
+/** Metres in which a trail comes in at the beginning. */
+const COMES_IN = 1.5;
 
 /**
  * The curve between two points that heads where it is told at both ends, so that the next one goes on from there
@@ -106,8 +107,8 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         return {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
-            strength: ramp(0, FADES.in, place.sub(four('main').w)).mul(
-                ramp(spent.add(FADES.out), spent.sub(0.1), place),
+            strength: ramp(0, COMES_IN, place.sub(four('main').w)).mul(
+                ramp(spent, spent.sub(THINNING), place),
             ),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };

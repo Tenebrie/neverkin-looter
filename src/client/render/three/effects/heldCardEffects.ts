@@ -10,7 +10,7 @@ import { easeOut, TAU } from '../stage.ts';
 export function createThrownCard(stage: Stage, layStars: StarTrails): FlyingEffect {
     return ({ theme, radius: range }, { seed, getLevel }) => {
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-        const drawStars = layStars({ theme, seed, range: range - 0.4 });
+        const drawStars = layStars({ theme, seed, range });
         return ({ part, ended }, { position, facing, radius }, seconds) => {
             const far = 0.4 + (radius - 0.4) * part;
             // Only a little, as one aims with a certain card of a fan, and it hits what is straight ahead.

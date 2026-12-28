@@ -51,6 +51,8 @@ and kinetic, and the other elements follow once the user has played it.
 - **An element says what it does to the ground** in the `ground` of its look, see `groundLook.ts`. Effects ask for it, and skills don't know of it.
 - **Light and marks change the floor that is there,** see `floorPaint.ts`: they darken or brighten it, so that its seams, its
   shadows and its colour stay.
+- **A swing shows all that it hits.** What comes off the weapon rolls out to the edge, the air in between moves, and the floor below shows a short trace of the element, exactly as large as the area. Each look has both in
+  `swept`. More area means more of it, never the same thing stretched.
 - **Marks stay and age where they were made.** Another hit in the same place makes one heavier rather than adding another.
 
 ## How we check

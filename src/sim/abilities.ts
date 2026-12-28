@@ -22,7 +22,7 @@ import {
     getMainHealing,
     getNextHit,
     getFanNow,
-    getReachNow,
+    getAreaNow,
     getWidening,
     getSkillMix,
     getSkillValues,
@@ -938,7 +938,8 @@ export function createAbilities(
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
         const before = { ...user, buffs };
-        const reach = getReachNow(content, before, skill, turn);
+        const now = getAreaNow(content, before, skill, turn);
+        const reach = now.range / area.range;
         const fan = getFanNow(content, before, skill, turn);
         // The weapon rolls once for each attack.
         const roll = hashToFloat(shared.luck, -2);
@@ -953,6 +954,7 @@ export function createAbilities(
             // Seen where it goes.
             facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
+            ...(now.arc !== undefined && now.arc !== area.arc && { arc: now.arc }),
             ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
             ...(hand !== undefined && { hand }),
@@ -975,8 +977,7 @@ export function createAbilities(
         };
         if (used && !isDodge(content, user, skill) && user.sinceDodge !== undefined)
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
-        const range = area.range * reach;
-        const placed = { ...area, range, position: { ...position }, facing };
+        const placed = { ...now, position: { ...position }, facing };
         const shots = fan ? spreadFan(facing, fan) : [facing];
         const ctx = createContext(ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt);
         running.add(ability);

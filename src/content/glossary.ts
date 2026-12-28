@@ -205,7 +205,7 @@ export const glossary = {
     areaOfEffect: {
         name: 'Area of Effect',
         description:
-            'How much ground your skills cover. What reaches in a line gets no longer from it.',
+            'How much ground your skills cover. Swings get longer and wider, and thrusts mostly longer. What flies in a straight line stays as it is.',
     },
     ride: {
         name: 'Ride',

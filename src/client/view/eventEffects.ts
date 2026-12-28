@@ -1,5 +1,5 @@
 import { getRadius } from '../../sim/actorStats.ts';
-import { getSkillOfHand } from '../../sim/skills.ts';
+import { getSkillOfHand, getUsedArea } from '../../sim/skills.ts';
 import { usesBoth } from '../../sim/stats.ts';
 import { spreadFan } from '../../sim/area.ts';
 import { toTicks } from '../../sim/config.ts';
@@ -215,8 +215,9 @@ const shareRibbons = (ribbons: number, shots: number): number[] => {
 };
 
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
-    const { actor, kind, skill, facing, reach = 1, fan, healsWith, hand } = event;
-    const { area, recovery, dodges, channel } = getSkillDef(content, skill);
+    const { actor, kind, skill, facing, fan, healsWith, hand } = event;
+    const { recovery, dodges, channel } = getSkillDef(content, skill);
+    const { range: radius, arc = 0 } = getUsedArea(content, event);
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
@@ -238,9 +239,8 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         (changed?.theme && colorOver(usual, changed.theme));
     const { theme, look, madeOf } = own ?? usual;
     const dress: Dressed = { theme, ...(look && { look }), ...(madeOf && { madeOf }) };
-    // Whatever goes along a lane goes straight ahead.
-    const { arc = 0 } = area;
-    const shape = { position, facing, radius: area.range * reach, arc };
+    // Whatever goes along a lane goes straight ahead, without an arc.
+    const shape = { position, facing, radius, arc };
     const effects: NewEffect[] = [];
     const { ribbons = 0 } = vfx;
     const flies = vfx.cast !== undefined && vfx.cast in EFFECT_FLIGHTS;

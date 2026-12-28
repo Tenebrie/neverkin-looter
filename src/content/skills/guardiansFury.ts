@@ -56,7 +56,7 @@ export const guardiansFury = definePlayerSkill({
     adds: { damage: FURY.adds, growth: { spell: 0.03 } },
     ...FURY.hands,
     ...FURY.pace,
-    area: { range: 3.6, arc: toRadians(110) },
+    area: { range: 3.6, arc: toRadians(110), widens: 1 },
     // The growth is in percent.
     values: { damage: FURY.damage, edge: FURY.edge, growth: 8 },
     reachBy: ({ growth }, { stacksOf }) => 1 + (growth / 100) * stacksOf('fury'),

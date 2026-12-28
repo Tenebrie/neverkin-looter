@@ -8,6 +8,13 @@ import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
 import { createSweptGround } from '../groundMarks.ts';
+import { TRACE } from '../sweptFloor.ts';
+import { followWeapon, getPassed } from '../sweeps.ts';
+import { EDGE_HEIGHT } from '../sweptAir.ts';
+import { EFFECT_SECONDS } from '../../renderer.ts';
+
+/** How many sparks fly off an edge of that length, in metres, and the most of them. */
+const [SPARKS, USUAL_EDGE, MOST_SPARKS] = [34, 5.6, 110];
 
 /**
  * A blade that swings the way its user does, with sparks along its edge, both of what it is made of. One with an `edge`
@@ -21,8 +28,16 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const { x, y } = position;
         const turn = stage.getSweep(effect);
         const look = getLook(looks, effect.look);
+        const findWeapon = followWeapon(stage, effect, turn);
+        const weapon = findWeapon(0);
+        const strength = 0.55 + 0.45 * share;
+        const swept = { x, y, facing, radius, arc, way: turn, weapon, theme, seed, strength };
+        look.swept.air(swept);
+        look.swept.trace({ ...swept, strength: swept.strength * TRACE });
+        // As many on each metre of a longer edge.
+        const sparks = Math.min(MOST_SPARKS, Math.round((SPARKS * radius * arc) / USUAL_EDGE));
 
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < sparks; i++) {
             // Follow the blade's edge as it passes.
             const part = Math.random();
             const angle = facing + (part - 0.5) * arc * turn;
@@ -52,12 +67,14 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const [hot, main] = [rgb(theme.hot, 1.5), rgb(theme.main, 1.3)];
         const drawEdge = look.edge({ theme, seed, share });
         const isOnGround = edge !== undefined;
-        // Close to the ground if that is lit too, so that both end in the same place on screen.
-        const height = isOnGround ? 0.6 : 1.55;
+        // Close to the ground, so that it ends where the attack does, also as seen from above.
+        const height = EDGE_HEIGHT;
         return ({ progress }) => {
-            drawEdge({ x, y, height, facing, radius, arc, turn, isOnGround, progress });
+            const seconds = progress * EFFECT_SECONDS.slash;
+            findWeapon(seconds);
+            drawEdge({ x, y, height, facing, radius, arc, turn, weapon, isOnGround, progress });
             // Below the blade, and then where it ended until it has gone out.
-            const passed = 1 - (1 - Math.min(1, progress * 2.6)) ** 2;
+            const passed = Math.min(1, getPassed(seconds));
             const along = (passed - 0.5) * arc * turn;
             const out = radius * 0.8;
             const [lightX, lightY] = [Math.cos(facing + along), Math.sin(facing + along)];

@@ -13,6 +13,8 @@ import {
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST, createStream } from '../stage.ts';
@@ -43,7 +45,13 @@ export function createSpiritLook(stage: Stage): Look {
             ...{ drag: 2.2, gravity: -0.5, swirl: 1.5, stretch: 0.2 },
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 3.5, torn: 0.2, sways: 0.4, much: 0.6, hot: 0.4 }),
+        trace: laySpiritTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         /** Hardly there: a light without a shape. */
         body({ theme }) {
@@ -112,11 +120,12 @@ export function createSpiritLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius * 1.04, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -285,14 +294,14 @@ const createMistyBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.6,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             const age = behind.max(0).mul(0.7).add(progress.mul(0.9));
             const veil = mx_fractal_noise_float(
-                vec3(u.mul(4).sub(progress.mul(1.5)), depth.mul(5).sub(age.mul(1.2)), seed),
+                vec3(along.mul(0.62).sub(progress.mul(1.5)), depth.mul(5).sub(age.mul(1.2)), seed),
                 3,
             );
-            const wave = mx_noise_float(vec3(u.mul(3), seed, progress.mul(2))).mul(0.12);
+            const wave = mx_noise_float(vec3(along.mul(0.46), seed, progress.mul(2))).mul(0.12);
             const strand = (at: number, wide: number) => {
                 const away = depth.sub(age.mul(at)).sub(0.14).sub(wave).div(wide);
                 return away.mul(away).negate().exp();
@@ -307,6 +316,25 @@ const createMistyBlades = (scene: THREE.Scene) =>
             return {
                 color: mix(main, hot, thick.mul(0.6).clamp(0, 1)),
                 opacity: thick.mul(left).mul(0.72),
+            };
+        },
+    });
+
+/** Mist that stays on the floor, curls and thins out. */
+const laySpiritTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.3, strays: 0.3 },
+        paint({ noise, swept, part, since, aged, hot, main }) {
+            const turns = sin(since.mul(2.2).add(noise.x.mul(5))).mul(0.25);
+            const curl = noise.x
+                .mul(0.8)
+                .add(swept.x.mul(0.8))
+                .add(noise.y.mul(turns.add(0.4)));
+            const mist = ramp(-0.35, 0.65, curl.add(part.mul(0.3)).sub(aged.mul(0.5)));
+            const wisps = ramp(-0.1, 0.5, swept.y.add(noise.y.mul(0.5))).mul(mist);
+            return {
+                light: main.mul(mist.mul(0.17)).add(mix(main, hot, 0.4).mul(wisps.mul(0.16))),
+                floor: mist.mul(0.25).oneMinus(),
             };
         },
     });

@@ -9,6 +9,8 @@ What is a surprise isn't in here.
 
 #### Features
 
+- **Melee attacks:** Their effects now fill all of the ground that they hit, from the weapon to the edge, and leave a trace of their type on it
+  - Try: A fire weapon, then a cold one, and then `give theFence`
 - **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings
@@ -27,6 +29,11 @@ What is a surprise isn't in here.
 
 #### Balance
 
+- **Area of Effect:** Melee attacks now also get wider (previously only longer). Thrusts mostly get longer.
+- **Mauls:** Light attacks now reach 3.3 m (previously 3.6)
+- **Rapiers:** Light attacks now reach 3.5 m (previously 3.9) and are 33% wider
+- **Spears:** Light attacks now reach 4.1 m (previously 4.4) and are 32% wider
+- **Swords:** Light attacks now reach 3.1 m (previously 3.6)
 - Maximum Health now increases with each level, from 100 at level 1 to 187 at level 10
   - Try: Take everything off and stand in front of a Brute
 - While dual-wielding, heavy attacks now use both weapons

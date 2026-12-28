@@ -3,6 +3,8 @@ import { abs, atan, cos, mix, mx_noise_float, sin, uv, vec2, vec3 } from 'three/
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
@@ -38,7 +40,13 @@ export function createDarkLook(stage: Stage): Look {
             stretch: 0.045,
         });
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 6, torn: 0.1, sways: 0.12, much: 0.65, hot: 0.25 }),
+        trace: layDarkTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         body: createLightBody(stage, { bright: 1.35, wide: 0.7, sharp: 0.6 }),
         bright: 1.6,
@@ -78,11 +86,12 @@ export function createDarkLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -278,10 +287,10 @@ const createSatinBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.34,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             // Long, slow folds that run along with the swing.
             const folds = mx_noise_float(
-                vec3(u.mul(2.2).sub(progress), v.mul(5).add(u.mul(3)), seed),
+                vec3(along.mul(0.34).sub(progress), v.mul(5).add(along.mul(0.46)), seed),
             );
             const sheen = ramp(0.1, 0.55, folds);
             const depth = v.oneMinus();
@@ -301,6 +310,29 @@ const createSatinBlades = (scene: THREE.Scene) =>
                     .mul(ramp(0, 0.02, behind))
                     .mul(ramp(1, 0.7, progress))
                     .mul(0.92),
+            };
+        },
+    });
+
+/** A stain that drinks the light of the floor, with a thin gleam where it draws back. */
+const layDarkTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 1.2, strays: 0.3 },
+        paint({ noise, swept, part, aged, hot, main }) {
+            // Like ink in water: it thins out in threads, along the way of the blade.
+            const deep = swept.x
+                .mul(0.9)
+                .add(noise.y.mul(0.35))
+                .add(swept.w.mul(0.3))
+                .add(part.mul(0.35))
+                .add(0.12);
+            const stain = ramp(-0.15, 0.45, deep.sub(aged.mul(0.7)));
+            const threads = ramp(0.1, 0.45, swept.y.add(swept.z.mul(0.5)))
+                .mul(stain)
+                .mul(aged.oneMinus());
+            return {
+                light: mix(main, hot, 0.15).mul(threads.mul(0.16)),
+                floor: stain.mul(-0.75).add(1),
             };
         },
     });

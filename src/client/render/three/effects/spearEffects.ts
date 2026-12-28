@@ -9,6 +9,7 @@ import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
+import { TRACE } from '../sweptFloor.ts';
 
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
@@ -44,6 +45,23 @@ export const createThrust =
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
         const ground = touchGround(stage, looks, effect);
+        const end = stage.watchWeaponEnd()(effect)?.tip;
+        const { x: startsAt, y: startsAtY } = position;
+        const reach = end ? Math.hypot(end.x - startsAt, end.z - startsAtY) : radius * 0.5;
+        const swept = {
+            ...{
+                x: startsAt,
+                y: startsAtY,
+                facing,
+                radius,
+                arc: effect.arc,
+                way: 'ahead' as const,
+            },
+            weapon: { reach: Math.min(radius * 0.8, reach), height: end?.y ?? HEIGHT, passed: 1 },
+            ...{ theme, seed, strength: 0.55 + 0.45 * share },
+        };
+        look.swept.air(swept);
+        look.swept.trace({ ...swept, strength: swept.strength * TRACE });
         if (weight >= WEIGHTS.charged)
             ground.leave('burst', {
                 ...{ x: reached.x, y: reached.y, angle: facing, seed },

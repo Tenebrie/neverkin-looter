@@ -7,6 +7,7 @@ import type { Rift } from '../../sim/rift.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getRadius } from '../../sim/actorStats.ts';
+import { getUsedArea } from '../../sim/skills.ts';
 import type { EffectStyle, ToppledView } from '../render/renderer.ts';
 import { getCustomEffect } from './customEffects.ts';
 
@@ -60,15 +61,15 @@ export function createToppling(content: Content) {
                 ...(event.slice ?? { facing: 0, arc: Math.PI * 2 }),
             };
         if (event.type !== 'skill') return undefined;
-        const { area, values, vfx } = getSkillDef(content, event.skill);
+        const { values, vfx } = getSkillDef(content, event.skill);
         if (values?.['damage'] === undefined) return undefined;
         const strikes =
             vfx?.cast === 'custom'
                 ? getCustomEffect(content, event.skill).kind === 'strike'
                 : vfx?.cast && STRIKING.has(vfx.cast);
         if (!strikes) return undefined;
-        const { position, facing, reach = 1 } = event;
-        return { ...area, range: area.range * reach, position, facing };
+        const { position, facing } = event;
+        return { ...getUsedArea(content, event), position, facing };
     };
 
     return {

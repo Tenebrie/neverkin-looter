@@ -3,6 +3,8 @@ import type { Draw } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Particle } from '../particles.ts';
 import type { Stage } from '../stage.ts';
+import type { LaySwept } from '../sweptAreas.ts';
+import type { SwungWeapon } from '../sweeps.ts';
 import type { GroundLook } from './groundLook.ts';
 
 /** Something long that flies or is thrust, as it is in this frame. All in metres and radians. */
@@ -54,6 +56,7 @@ export interface Swing {
     arc: number;
     /** 1 to the right, or -1. */
     turn: 1 | -1;
+    weapon: Readonly<SwungWeapon>;
     /** All of the ground that it hits is lit up too. */
     isOnGround: boolean;
     progress: number;
@@ -73,6 +76,8 @@ export interface Look {
     trail: Part<TrailPartStart>;
     /** The edge of a blade that swings. */
     edge: (start: PartStart) => (swing: Swing) => void;
+    /** What a weapon does all over the ground that it hits: `air` between it and the edge, and a `trace` on the floor. */
+    swept: { air: LaySwept; trace: LaySwept };
     /** What becomes of a spark that a weapon throws, which is `usual` for plain light. */
     spark: (theme: Theme, usual: Particle) => void;
     /** What flies about where its power goes off, larger than a spark. `usual` is how something of that size would fly. */

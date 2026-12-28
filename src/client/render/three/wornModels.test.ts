@@ -98,3 +98,62 @@ it.each(Object.entries(hatModels))('builds %s without gaps in its numbers', (nam
             expect(attributes[attribute]?.array.every(Number.isFinite), attribute).toBe(true);
     });
 });
+
+const BODIES = [
+    ...(['dancer', 'dancerMan', 'dancerEnby', 'witch', 'witchMan', 'witchEnby'] as const),
+    ...(['dryad', 'dryadMan', 'dryadEnby', 'witchDeer', 'witchDeerMan', 'witchDeerEnby'] as const),
+];
+const CLOSED = ['flatCap', 'souwester', 'hardHat', 'cyclingCap', 'strawHat'] as const;
+
+it.each(BODIES.flatMap((name) => CLOSED.map((hat) => [name, hat] as const)))(
+    'keeps the hair of a %s inside of the %s',
+    (name, hat) => {
+        const model = {
+            ...createActorModel({ name, color: 0xffffff, height: 2 }, 0.5, vec3(0)),
+            worn: [],
+            lit: [],
+        };
+        dressActor(model, [{ name: hat, color: 0x808080, slot: 'head' }], createMaterial);
+        model.body.updateMatrixWorld(true);
+        const place = model.anchors?.head;
+        const [worn] = place?.children ?? [];
+        if (!place || !worn || !model.headParts) throw new Error('No head to put a hat on');
+        worn.traverse((child) => {
+            if (child instanceof THREE.Mesh)
+                (child.material as THREE.Material).side = THREE.DoubleSide;
+        });
+        const toHat = place.matrixWorld.clone().invert();
+        const up = new THREE.Vector3(0, 1, 0).transformDirection(place.matrixWorld);
+        const [corner, inHat] = [new THREE.Vector3(), new THREE.Vector3()];
+        const bare: string[] = [];
+        model.headParts.all.traverseVisible((child) => {
+            if (!(child instanceof THREE.Mesh)) return;
+            const { position } = (child.geometry as THREE.BufferGeometry).attributes;
+            for (let index = 0; index < (position?.count ?? 0); index++) {
+                corner.fromBufferAttribute(position as THREE.BufferAttribute, index);
+                inHat.copy(child.localToWorld(corner)).applyMatrix4(toHat);
+                // What is higher than the edge of every one of these hats has to be under it.
+                if (inHat.y < 0) continue;
+                const hits = new THREE.Raycaster(corner, up).intersectObject(worn);
+                if (hits.length === 0)
+                    bare.push(
+                        inHat
+                            .toArray()
+                            .map((one) => one.toFixed(2))
+                            .join(),
+                    );
+            }
+        });
+        expect(bare).toEqual([]);
+    },
+);
+
+it('ties a tail lower under a cap, where it has no room', () => {
+    const model = createDressed('dancer');
+    const { loose, tucked } = model.headParts?.tail ?? {};
+    expect([loose?.visible, tucked?.visible]).toEqual([true, false]);
+    dressActor(model, [{ name: 'flatCap', color: 0xffffff, slot: 'head' }], createMaterial);
+    expect([loose?.visible, tucked?.visible]).toEqual([false, true]);
+    dressActor(model, [], createMaterial);
+    expect([loose?.visible, tucked?.visible]).toEqual([true, false]);
+});

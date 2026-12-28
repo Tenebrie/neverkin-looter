@@ -47,7 +47,7 @@ export type RoomPiece<Kind extends string = string> = {
  * - `1` to `9` where groups of monsters stand, the main one at 1. A room has none, or three and more.
  * - `~` water, which nobody can walk or leap over, though everyone sees and shoots over it.
  * - `@` where players arrive, `*` the boss, `$` the chest that is there if it is a side room.
- * - A capital letter is a cell of something large, which nobody can walk through. A block of the same letter is
+ * - A capital letter is a cell of something large, which nobody can walk through, see `Dungeon.rows`. A block of the same letter is
  *   one of it, or full of it. Something small that fills only a spot leaves its cell free to walk.
  */
 export interface RoomPlan<Kind extends string = string> {

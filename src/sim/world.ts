@@ -226,6 +226,8 @@ export interface ActorInput {
     interact?: number | true;
     /** Which level of its `tiers` the player wants from what they use, by its `value`. */
     choice?: number;
+    /** Which of its `difficulties` goes with that, by its `value`. */
+    difficulty?: string;
     /** Whom the player wants to ride on, by id, or that they want to hop off. */
     ride?: number | 'off';
     /** Something done with items. */

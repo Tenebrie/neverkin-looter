@@ -993,9 +993,11 @@ export function createAbilities(
                 if (!getSkillDef(content, ability.skill).carries) continue;
                 ability.cancelled = true;
                 running.delete(ability);
-                if (user.action?.skill === ability.skill) user.action = null;
                 emit({ type: 'cancel', source: user.id, ability: ability.id });
             }
+            // Some are over as soon as they begin, such as a leap, and only their user is still on the way.
+            const { action } = user;
+            if (action?.executed && getSkillDef(content, action.skill).carries) user.action = null;
             waiting = waiting.filter(({ ability }) => !ability.cancelled);
         },
 

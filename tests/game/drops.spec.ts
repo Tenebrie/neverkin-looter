@@ -14,6 +14,8 @@ test.use({
     changes: {
         loot: {
             ...dropTable,
+            // All at the rift's own level.
+            higherLevels: [],
             ordinary: always,
             ranks: {
                 ...{ elite: always, titled: always, boss: always },

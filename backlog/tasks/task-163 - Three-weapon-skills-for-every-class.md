@@ -1,10 +1,10 @@
 ---
 id: TASK-163
 title: 'Three weapon skills for every class'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T16:00:00Z'
-updated_date: '2026-12-27T16:00:00Z'
+updated_date: '2026-12-28T15:05:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 58163
 workflow_history:
   - at: '2026-12-27T16:00:00Z'
     status: To Do
+  - at: '2026-12-28T15:05:00Z'
+    status: In Progress
 ---
 
 ## Description
@@ -31,6 +33,11 @@ What there is, counted on 2026-12-27:
 First ideas of the lead developer, not agreed: each hit of the Hexdealer's weapon draws a card, and her spender loads a card into it for the
 next shot or swing. The Dancer's ribbon is tied to the weapon: a bullet carries it to whoever it hits, and a swing wraps it around
 those who are close.
+
+**The design is in `docs/weaponSkills.md`** since 2026-12-28: a weapon says what its light and heavy attack are, and a skill is a combo of those (the user). The ideas for each class there wait for
+the user.
+
+Fabulous Draw is built that way on the branch `weapon-skills`. Two weapons (TASK-86) come next, once the user has tried it.
 
 It may also help with TASK-161, as a weapon that changes how one plays needn't win by damage.
 <!-- SECTION:DESCRIPTION:END -->

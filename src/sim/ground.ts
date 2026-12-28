@@ -6,11 +6,11 @@ import type { Dungeon } from './dungeon.ts';
 import { isInside, isOpen, isWall, isWater } from './dungeon.ts';
 import type { EntityDef, Prop, PropDef } from './entities.ts';
 import { getScale, getTurn } from './entities.ts';
-import type { Shape } from './linesOfSight.ts';
 import { findShapeEntry, findWallEntry } from './linesOfSight.ts';
-import type { Outline } from './rectangles.ts';
-import { toLocal, toOutline } from './rectangles.ts';
+import { toOutline } from './rectangles.ts';
 import type { Rift } from './rift.ts';
+import type { Solid } from './solids.ts';
+import { findWayAround, findWayOut, isInTheWay } from './solids.ts';
 import type { Handling, Vec2, World } from './world.ts';
 
 /** How to get somewhere. */
@@ -22,10 +22,10 @@ export interface Route {
     /** Whether nothing is in between. */
     direct: boolean;
     /**
-     * The straight line there, where only water is in between: nobody can walk it, but they see each other, and
-     * attacks that reach that far get there.
+     * The straight line there, where only water or something low is in between: nobody can walk it, but they see each
+     * other, and attacks that reach that far get there.
      */
-    overWater?: { direction: Vec2; distance: number };
+    inSight?: { direction: Vec2; distance: number };
 }
 
 /** Where one can walk: the town, and the dungeon while there is one. */
@@ -61,18 +61,6 @@ export interface Ground {
     readonly handling?: Handling | undefined;
     /** Undefined if there is no way, or it is very long. */
     route(from: Vec2, to: Vec2, radius: number): Route | undefined;
-}
-
-interface Solid extends Shape {
-    /** See `PropDef.isTall`. */
-    isTall?: boolean | undefined;
-}
-
-/** How to get a body out of something: which way, with a length of 1, and how far. */
-interface WayOut {
-    x: number;
-    y: number;
-    amount: number;
 }
 
 /** Longer routes aren't worth looking for. */
@@ -114,38 +102,22 @@ function straight(from: Vec2, to: Vec2): Route {
     return { direction: { x: x * scale, y: y * scale }, distance, direct: true };
 }
 
-/** The way out of a rectangle, or undefined for a body that doesn't touch it. */
-function leaveRectangle(
-    outline: Outline,
-    position: Vec2,
-    radius: number,
-    decks: Decks | undefined,
-): WayOut | undefined {
-    const { cos, sin, halfWidth, halfDepth } = outline;
-    const { x, y } = toLocal(outline, position);
-    const outX = x - Math.min(Math.max(x, -halfWidth), halfWidth);
-    const outY = y - Math.min(Math.max(y, -halfDepth), halfDepth);
-    const turned = (sideX: number, sideY: number, amount: number): WayOut => ({
-        x: sideX * cos + sideY * sin,
-        y: sideY * cos - sideX * sin,
-        amount,
+/** What of these things can't be walked through. */
+const solidsOf = (
+    defs: Readonly<Record<string, EntityDef | PropDef>> = {},
+    things: readonly Prop[] = [],
+): Solid[] =>
+    things.flatMap((thing): Solid[] => {
+        const { position } = thing;
+        const def = defs[thing.kind];
+        if (def?.solid === undefined) return [];
+        const scale = getScale(def, thing);
+        const { isTall } = def;
+        if (typeof def.solid === 'number') return [{ position, radius: def.solid * scale, isTall }];
+        const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
+        const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
+        return [{ position, radius: Math.hypot(width, depth) / 2, outline, isTall }];
     });
-    if (outX !== 0 || outY !== 0) {
-        const distance = Math.sqrt(outX * outX + outY * outY);
-        if (distance >= radius) return undefined;
-        return turned(outX / distance, outY / distance, radius - distance);
-    }
-    // Its middle is inside: through the closest side, but not into the sea if there is another.
-    const ways = [
-        turned(1, 0, halfWidth - x + radius),
-        turned(-1, 0, halfWidth + x + radius),
-        turned(0, 1, halfDepth - y + radius),
-        turned(0, -1, halfDepth + y + radius),
-    ].sort((a, b) => a.amount - b.amount);
-    const isDry = ({ x: toX, y: toY, amount }: WayOut) =>
-        !decks || decks.contains({ x: position.x + toX * amount, y: position.y + toY * amount });
-    return ways.find(isDry) ?? ways[0];
-}
 
 /** What decides where one can walk. */
 type Place = Pick<World, 'plainEntities' | 'handling'> & {
@@ -156,29 +128,13 @@ type Place = Pick<World, 'plainEntities' | 'handling'> & {
 export function createGround(
     content: Content,
     { rift, plainEntities, handling }: Place,
-    maze = rift ? createMaze(rift.dungeon) : undefined,
+    maze = rift ? createMaze(content, rift) : undefined,
 ): Ground {
     const dungeon = rift?.dungeon;
     const touched = plainEntities.flatMap(({ kind, position }) => {
         const { touch, reach } = content.entities?.[kind] ?? {};
         return typeof touch === 'function' && reach !== undefined ? [{ position, reach }] : [];
     });
-    const solidsOf = (
-        defs: Readonly<Record<string, EntityDef | PropDef>> = {},
-        things: readonly Prop[] = [],
-    ): Solid[] =>
-        things.flatMap((thing): Solid[] => {
-            const { position } = thing;
-            const def = defs[thing.kind];
-            if (def?.solid === undefined) return [];
-            const scale = getScale(def, thing);
-            const { isTall } = def;
-            if (typeof def.solid === 'number')
-                return [{ position, radius: def.solid * scale, isTall }];
-            const [width, depth] = [def.solid.width * scale, def.solid.depth * scale];
-            const outline = toOutline({ position, width, depth, turn: getTurn(def, thing) });
-            return [{ position, radius: Math.hypot(width, depth) / 2, outline, isTall }];
-        });
     const { room } = content;
     const decks = room.decks && decksOf(room.decks);
     const fixedActors = (room.actors ?? []).flatMap(({ kind, position }): Solid[] => {
@@ -204,18 +160,6 @@ export function createGround(
         return first;
     };
 
-    /** Undefined for a body that doesn't touch it. */
-    const findWayOut = (solid: Solid, position: Vec2, radius: number): WayOut | undefined => {
-        const x = position.x - solid.position.x;
-        const y = position.y - solid.position.y;
-        const reach = radius + solid.radius;
-        if (Math.abs(x) >= reach || Math.abs(y) >= reach) return undefined;
-        if (solid.outline) return leaveRectangle(solid.outline, position, radius, decks);
-        const distance = Math.sqrt(x * x + y * y);
-        if (distance >= reach) return undefined;
-        if (distance === 0) return { x: 0, y: 1, amount: reach };
-        return { x: x / distance, y: y / distance, amount: reach - distance };
-    };
     /** Returns whether it touched any. */
     const pushFromSolids = (
         body: { position: Vec2; velocity: Vec2 },
@@ -224,7 +168,7 @@ export function createGround(
     ): boolean => {
         let isPushed = false;
         for (const solid of solids) {
-            const way = findWayOut(solid, body.position, radius);
+            const way = findWayOut(solid, body.position, radius, decks);
             if (!way) continue;
             push(body, way.x, way.y, way.amount);
             isPushed = true;
@@ -329,7 +273,7 @@ export function createGround(
             const hasRoom = (spot: Vec2) =>
                 decks.contains(spot) &&
                 roomSolids.every(
-                    (solid) => (findWayOut(solid, spot, radius)?.amount ?? 0) <= TOUCH,
+                    (solid) => (findWayOut(solid, spot, radius, decks)?.amount ?? 0) <= TOUCH,
                 );
             if (hasRoom(start)) return start;
             for (let distance = SPOT_STEP; distance <= SPOT_REACH; distance += SPOT_STEP) {
@@ -383,7 +327,7 @@ export function createGroundSource(
         if (ground && isSame && ground.handling === handling) return ground;
         if (!isSameDungeon) {
             dungeon = rift?.dungeon;
-            maze = dungeon && createMaze(dungeon);
+            maze = rift ? createMaze(content, rift) : undefined;
         }
         entities = plainEntities;
         ground = createGround(content, world, maze);
@@ -393,13 +337,46 @@ export function createGroundSource(
 
 type Maze = ReturnType<typeof createMaze>;
 
-function createMaze({ origin, cell, rows }: Dungeon) {
+/** What leaves less of a cell than this beside itself fills it, as nobody would fit in there. */
+const LEAST_ROOM = 0.25;
+
+/**
+ * The cells of a dungeon, where those under something large are free to stand beside it, as beside a pillar, if it says
+ * itself what of it is solid and doesn't fill them, see `PropDef.solid`.
+ */
+function openCells({ origin, cell, rows }: Dungeon, solids: readonly Solid[]): readonly string[] {
+    const boxes = solids.map(({ position: { x, y }, radius, outline }) => {
+        const reach = (along: 'cos' | 'sin', across: 'cos' | 'sin') =>
+            outline
+                ? Math.abs(outline[along]) * outline.halfWidth +
+                  Math.abs(outline[across]) * outline.halfDepth
+                : radius;
+        const [reachX, reachY] = [reach('cos', 'sin'), reach('sin', 'cos')];
+        return { left: x - reachX, right: x + reachX, top: y - reachY, bottom: y + reachY };
+    });
+    const isOpened = (column: number, row: number) => {
+        const [left, top] = [origin.x + column * cell, origin.y + row * cell];
+        return boxes.some((box) => {
+            const [before, after] = [box.left - left, left + cell - box.right];
+            const [above, below] = [box.top - top, top + cell - box.bottom];
+            const room = Math.max(before, after, above, below);
+            return room >= LEAST_ROOM && room < cell;
+        });
+    };
+    return rows.map((line, row) =>
+        line.replaceAll('x', (value, column: number) => (isOpened(column, row) ? 'o' : value)),
+    );
+}
+
+function createMaze(content: Content, { dungeon, props }: NonNullable<Place['rift']>) {
+    const { origin, cell } = dungeon;
+    const solids = solidsOf(content.props, props);
+    const rows = openCells(dungeon, solids);
     const width = rows[0]?.length ?? 0;
     const columnOf = (x: number) => Math.floor((x - origin.x) / cell);
     const rowOf = (y: number) => Math.floor((y - origin.y) / cell);
     const at = (column: number, row: number) => rows[row]?.[column] ?? '#';
     const isWallAt = (column: number, row: number) => isWall(at(column, row));
-    const hasWater = rows.some((line) => [...line].some(isWater));
     const isSolid = (column: number, row: number) => {
         const value = at(column, row);
         return value !== '.' && value !== 'o';
@@ -456,12 +433,12 @@ function createMaze({ origin, cell, rows }: Dungeon) {
         return field;
     };
 
-    /** Whether a body of this size can go there in a straight line, over cells like these. */
-    const isClear = (
+    /** Whether a line as wide as a body only goes over cells like these. */
+    const isOver = (
         from: Vec2,
         to: Vec2,
         radius: number,
-        fits = (value: string): boolean => value === '.',
+        fits: (value: string) => boolean,
     ): boolean => {
         const { direction, distance } = straight(from, to);
         const steps = Math.ceil(distance / LOOK_STEP);
@@ -475,6 +452,48 @@ function createMaze({ origin, cell, rows }: Dungeon) {
         }
         return true;
     };
+
+    const isFloor = (value: string) => value === '.' || value === 'o';
+    const tall = solids.filter(({ isTall }) => isTall);
+    /** What stands on the floor, by the cells that it reaches into. */
+    const standing = new Map<number, Solid[]>();
+    for (const solid of solids) {
+        const { x, y } = solid.position;
+        for (let row = rowOf(y - solid.radius); row <= rowOf(y + solid.radius); row++)
+            for (let c = columnOf(x - solid.radius); c <= columnOf(x + solid.radius); c++)
+                if (isFloor(at(c, row)))
+                    standing.set(row * width + c, [
+                        ...(standing.get(row * width + c) ?? []),
+                        solid,
+                    ]);
+    }
+    /** The first thing in the way of a body on the floor that goes there in a straight line. */
+    const findInTheWay = (from: Vec2, to: Vec2, radius: number): Solid | undefined => {
+        if (standing.size === 0) return undefined;
+        const { direction, distance } = straight(from, to);
+        const steps = Math.ceil(distance / LOOK_STEP);
+        const passed = new Set<Solid>();
+        for (let i = 0; i <= steps; i++) {
+            const along = (distance * i) / Math.max(1, steps);
+            for (const side of [-radius, 0, radius]) {
+                const x = from.x + direction.x * along - direction.y * side;
+                const y = from.y + direction.y * along + direction.x * side;
+                for (const solid of standing.get(indexAt({ x, y })) ?? []) {
+                    if (passed.has(solid)) continue;
+                    passed.add(solid);
+                    if (isInTheWay(solid, from, to, radius)) return solid;
+                }
+            }
+        }
+        return undefined;
+    };
+    /** Whether a body of this size can go there in a straight line. */
+    const isClear = (from: Vec2, to: Vec2, radius: number): boolean =>
+        isOver(from, to, radius, isFloor) && !findInTheWay(from, to, radius);
+    /** Whether attacks get there, over water and whatever is low. */
+    const isInSight = (from: Vec2, to: Vec2, radius: number): boolean =>
+        isOver(from, to, radius, (value) => isFloor(value) || isWater(value)) &&
+        !tall.some((solid) => findShapeEntry(solid, from, to) !== undefined);
 
     /** Brings someone whose middle is inside a wall back to the closest floor. */
     const leaveWall = (position: Vec2): void => {
@@ -548,7 +567,32 @@ function createMaze({ origin, cell, rows }: Dungeon) {
             const field = isWideWay ? wideField : fieldTo(goal);
             const steps = field[index] ?? -1;
             if (steps < 0) return undefined;
-            if (steps === 0 || isClear(from, to, radius)) return straight(from, to);
+            const isAlone = steps === 0 && !standing.has(index);
+            if (isAlone || isClear(from, to, radius)) return straight(from, to);
+
+            const { direction, distance } = straight(from, to);
+            const goTo = (spot: Vec2): Route => ({
+                direction: straight(from, spot).direction,
+                distance: Math.max(distance, steps * cell),
+                direct: false,
+                ...(isInSight(from, to, radius) && { inSight: { direction, distance } }),
+            });
+            const passTo = (spot: Vec2, isNear?: (solid: Solid) => boolean): Vec2 | undefined => {
+                const solid = findInTheWay(from, spot, radius);
+                const hasRoom = ({ x, y }: Vec2) =>
+                    [-radius, 0, radius].every((aside) =>
+                        [-radius, 0, radius].every((down) =>
+                            isFloor(at(columnOf(x + aside), rowOf(y + down))),
+                        ),
+                    );
+                return solid && (isNear?.(solid) ?? true)
+                    ? findWayAround(solid, from, spot, radius, hasRoom)
+                    : undefined;
+            };
+            // Around what they stand right beside, the cells would only lead astray: the way may change sides with each.
+            const isBeside = (solid: Solid) => standing.get(goal)?.includes(solid) === true;
+            const past = isOver(from, to, radius, isFloor) ? passTo(to, isBeside) : undefined;
+            if (past) return goTo(past);
 
             // Cut corners by heading for the furthest cell of the way that is in direct reach.
             let spot = to;
@@ -569,15 +613,7 @@ function createMaze({ origin, cell, rows }: Dungeon) {
                 spot = center;
                 index = next;
             }
-            const isOverWater =
-                hasWater && isClear(from, to, radius, (value) => value === '.' || isWater(value));
-            const { direction, distance } = straight(from, to);
-            return {
-                direction: straight(from, spot).direction,
-                distance: steps * cell,
-                direct: false,
-                ...(isOverWater && { overWater: { direction, distance } }),
-            };
+            return goTo(passTo(spot) ?? spot);
         },
     };
 }

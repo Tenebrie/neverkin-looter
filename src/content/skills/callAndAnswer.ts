@@ -1,5 +1,5 @@
 import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
-import { getPart, PHRASE } from '../diva/parts.ts';
+import { getPart, PHRASE, playsFountain } from '../diva/parts.ts';
 import type { Voice } from '../diva/stage.ts';
 import { CONES, EARSHOT, getHome, getSpeakerSpot, LATECOMERS, VOICES } from '../diva/stage.ts';
 import { defineMonsterSkill } from '../defineSkill.ts';
@@ -8,10 +8,12 @@ const NOTES = 4;
 
 /**
  * Goes from each voice to one next to it, so that the next safe place is always one step away. Once in a song it may
- * stay with the same one, so that no song is a single note.
+ * stay with the same one, so that no song is a single note. It begins with one of those that are `answering`, so that no
+ * song is in vain.
  */
-export function composeCall(random: () => number): Voice[] {
-    let at = Math.floor(random() * VOICES.length);
+export function composeCall(random: () => number, answering: readonly Voice[] = VOICES): Voice[] {
+    const first = answering[Math.floor(random() * answering.length)] ?? 'middle';
+    let at = VOICES.indexOf(first);
     let hasStayed = false;
     return Array.from({ length: NOTES }, (_, note) => {
         if (note > 0) {
@@ -39,7 +41,7 @@ export const callAndAnswer = defineMonsterSkill({
     area: { range: EARSHOT, arc: Math.PI * 2 },
     hitsAllAround: true,
     values: { damage: 20 },
-    canUse: (self) => getPart(self) === 'chorus',
+    canUse: (self) => getPart(self) === 'chorus' && !playsFountain(self),
     async execute(ctx) {
         const { user } = ctx;
         const home = getHome(user);
@@ -59,7 +61,7 @@ export const callAndAnswer = defineMonsterSkill({
             if (isThere(voice)) ctx.explode(home, EARSHOT, ctx.values.damage, { slice });
         };
         await ctx.waitForBeat(BEATS_IN_BAR);
-        for (const voice of composeCall(() => ctx.random())) {
+        for (const voice of composeCall(() => ctx.random(), VOICES.filter(isThere))) {
             if (isThere(voice)) void answer(voice);
             await ctx.wait(BEAT);
         }

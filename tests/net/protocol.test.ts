@@ -15,6 +15,15 @@ describe('input', () => {
         });
     });
 
+    it('carries the difficulty next to that, and is rejected with one that is no name', () => {
+        const chosen = { interact: true, choice: 2 };
+        const read = (difficulty: unknown) =>
+            parseClientMessage(message({ ...chosen, difficulty }));
+        expect(read('hard')).toMatchObject({ input: { ...chosen, difficulty: 'hard' } });
+        for (const difficulty of [1, null, ['hard'], 'constructor', 'x'.repeat(100)])
+            expect(read(difficulty)).toBeUndefined();
+    });
+
     it('carries the ally that the player aims at, if it is an id', () => {
         expect(parseClientMessage(message({ ally: 7 }))).toMatchObject({ input: { ally: 7 } });
         for (const ally of [-1, 1.5, '7', null])

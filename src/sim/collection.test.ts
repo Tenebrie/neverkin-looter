@@ -78,6 +78,22 @@ it('gives no reward again for a goal that was rewarded before, and catches up on
     expect(unlock(content, late, 'cap', 1).account.scrap).toBe(1 + 10);
 });
 
+it('keeps what an outfit gave when it gets another piece later, and gives only for the piece', () => {
+    const before = handInAll(['coat', 'boots', 'irons'], 1);
+    const { sailors } = content.collection.outfits;
+    if (!sailors) throw new Error('No outfit');
+    const kinds = [...sailors.kinds, 'helmet'];
+    const grown = {
+        ...content,
+        collection: { ...content.collection, outfits: { sailors: { ...sailors, kinds } } },
+    };
+    expect(getOutfitGoals(grown, 'sailors', before.collection)?.outfit.isReached).toBe(false);
+    const { account, outfit } = unlock(grown, before, 'helmet', 1);
+    expect(account.scrap).toBe(before.scrap + 1);
+    expect(account.collection.rewarded).toEqual(before.collection.rewarded);
+    expect(outfit).toBeUndefined();
+});
+
 it('counts for a tier what drops there first, and no uniques', () => {
     expect(listCollected(content)).toEqual(['coat', 'boots', 'irons', 'helmet', 'cap', 'crown']);
     const [first, second] = content.collection.tiers;

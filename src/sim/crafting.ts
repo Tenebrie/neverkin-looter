@@ -69,8 +69,11 @@ export type MementoDef = {
 );
 
 /** The item's affixes with another in the place of one. */
-const swapAffix = (item: Item, old: RolledAffix, made: UnrolledAffix): Possibility['affixes'] =>
-    (item.affixes ?? []).map((one) => (one === old ? made : one));
+const swapAffix = (
+    item: Item,
+    old: RolledAffix,
+    made: RolledAffix | UnrolledAffix,
+): Possibility['affixes'] => (item.affixes ?? []).map((one) => (one === old ? made : one));
 
 const without = (item: Item, affix: RolledAffix): Item => ({
     ...item,
@@ -115,12 +118,26 @@ export function listTurns(
     });
 }
 
-/** What raises an affix by one tier, with a new value there. Nothing for one that is in its best tier already. */
+/**
+ * What raises an affix by one tier, where it rolls as well as it did, and never lower than it was. Where all
+ * rolls are the same, there is no telling how well it did, so it rolls anew. Nothing for one that is in its
+ * best tier already.
+ */
 export function listRaises(content: Content, item: Item, affix: RolledAffix): Possibility[] {
     const def = findAffixDef(content, affix.id);
     const { rank = 1 } = (def && findTier(def, item.level ?? 1, affix.value)) ?? {};
-    if (rank === 1) return [];
-    return [{ weight: 1, affixes: swapAffix(item, affix, { id: affix.id, tier: rank - 1 }) }];
+    if (!def || rank === 1) return [];
+    const { id, value } = affix;
+    const share = getRollShare(content, item, affix);
+    const range = getRollRange(def, item.level ?? 1, rank - 1);
+    const made =
+        share === undefined || !range
+            ? { id, tier: rank - 1 }
+            : {
+                  id,
+                  value: Math.max(value, Math.round(range.min + share * (range.max - range.min))),
+              };
+    return [{ weight: 1, affixes: swapAffix(item, affix, made) }];
 }
 
 /**

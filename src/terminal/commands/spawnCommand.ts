@@ -34,7 +34,7 @@ export const spawnCommand = defineWorldCommand({
     details: [
         'With modifiers, it has exactly those. Without, a magic or rare unit rolls its own.',
         'Modifiers alone make the unit of the first rank that can have them all',
-        'The level is that of the rift you are in, or 1',
+        'The level and difficulty are those of the rift you are in, or level 1 and the usual one',
     ],
     examples: ['spawn swarmRat rare', 'spawn brute --count 3 --modifier volatile --level 3'],
     args: { kind: monster, rank: optional(unitRank) },
@@ -61,7 +61,7 @@ export const spawnCommand = defineWorldCommand({
         const rift = interventions.isInRift(player) ? world.rift : null;
         const strength = level ?? rift?.level ?? 1;
         const players = world.actors.filter((actor) => isPlayer(content, actor)).length;
-        const crowd = content.rift?.getCrowdBuffs?.(players, strength) ?? {};
+        const crowd = content.rift?.getCrowdBuffs?.(players, strength, rift?.difficulty) ?? {};
 
         const sizes = Array.from({ length: count }, () => rollUnitSize(world.rng, def));
         const total = sizes.reduce((sum, size) => sum + size, 0);

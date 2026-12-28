@@ -1,10 +1,10 @@
 ---
 id: TASK-175
 title: 'The engine has a place for talents'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T22:50:00Z'
-updated_date: '2026-12-27T22:50:00Z'
+updated_date: '2026-12-28T02:20:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,12 +14,14 @@ ordinal: 59175
 workflow_history:
   - at: '2026-12-27T22:50:00Z'
     status: To Do
+  - at: '2026-12-28T02:20:00Z'
+    status: In Progress
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Found by the audit of 2026-12-27. A proposal of the lead developer, to discuss with the user.
+Found by the audit of 2026-12-27. The user agreed on 2026-12-28 that the lead developer works on it.
 
 Before the first talent is built (TASK-166), as each of these would otherwise be paid for with every talent:
 

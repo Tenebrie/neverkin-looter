@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chooseFrom, drawBox, hub, twoDoors } from '../../tests/support/roomSets.ts';
-import { hasStraightWay, isOpen } from '../sim/dungeon.ts';
+import { carveDungeon, hasStraightWay, isOpen, LONGEST_PASSAGE } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { getRoom, listTurnings, parseRoom } from '../sim/roomPlan.ts';
@@ -44,6 +44,19 @@ describe.each(Object.entries<PlaceDef>(places))('the place %s', (name, place) =>
 
     it('has a room for wherever a rift may go', () => {
         expect(listMissingRooms(place.rooms, { path: place.layout.path })).toEqual([]);
+    });
+
+    it('has rooms that come close to each other', () => {
+        const { layout, rooms } = place;
+        const [, branches] = layout.branches;
+        for (let seed = 0; seed < 200; seed++) {
+            const { passages } = carveDungeon(createRng(seed), {
+                ...{ cell: 2, path: layout.path, branches, rooms },
+                ...{ room: layout.room, end: layout.end },
+            });
+            for (const { points } of passages)
+                expect(points.length).toBeLessThanOrEqual(LONGEST_PASSAGE);
+        }
     });
 });
 

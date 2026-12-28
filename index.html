@@ -877,6 +877,10 @@
                 left: calc(50% + 15em);
                 padding: 1.6em 0;
             }
+            /* Higher up by what the difficulties take, so that the button stays clear of our health. */
+            #choice[data-controls]:has(.difficulty) .panel {
+                top: calc(46% - 17em);
+            }
             #choice .controls {
                 right: calc(50% + 15em);
                 width: 25em;
@@ -976,6 +980,38 @@
             }
             #choice .tier[data-locked] .label {
                 color: #b5a99c;
+            }
+            /* How hard it is to be, above the levels, and lined up with them. */
+            #choice .difficulty {
+                display: grid;
+                grid-template-columns: 1.4em 1fr;
+                align-items: center;
+            }
+            #choice .options {
+                display: grid;
+                grid-auto-columns: 1fr;
+                grid-auto-flow: column;
+                gap: 0.4em;
+                margin-left: -0.2em;
+            }
+            #choice .option {
+                height: 2em;
+                padding: 0;
+                border-radius: 1em;
+                background: rgb(240 207 142 / 13%);
+                text-align: center;
+            }
+            #choice .option:hover {
+                background: rgb(240 207 142 / 30%);
+            }
+            #choice .option[aria-pressed='true'] {
+                background: #f0cf8e;
+                color: #1d1208;
+                text-shadow: none;
+            }
+            #choice .difficulty .note {
+                grid-column: 2;
+                margin-top: 0.5em;
             }
             #choice .note {
                 color: #c4bccf;
@@ -3062,6 +3098,16 @@
             #craft-picker .turn[data-turned] .before {
                 animation: turned 0.7s ease-out;
             }
+            #craft-picker .turn[data-turned]:disabled {
+                opacity: 1;
+            }
+            #craft-picker .was {
+                color: #8f97bd;
+                font-size: 0.86em;
+            }
+            #craft-picker .was b {
+                color: inherit;
+            }
             @keyframes turned {
                 from {
                     filter: brightness(2.2);
@@ -3746,23 +3792,53 @@
                 padding-top: 7px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
-            /* Which lines belong to one affix, while the key for names is held. */
+            /* What a memento just made of it, for as long as it takes to find it. */
+            .item-tooltip .affix-lines[data-changed] {
+                border-radius: 4px;
+                animation: changed 2.5s ease-out;
+            }
+            @keyframes changed {
+                from,
+                30% {
+                    background: color-mix(in srgb, var(--memento) 24%, transparent);
+                    box-shadow: 0 0 0 3px color-mix(in srgb, var(--memento) 24%, transparent);
+                }
+            }
+            /*
+             * Which lines belong to one affix, while the key for names is held. Its tier and name are beside them, and
+             * the name is cut off rather than have the lines wrap, which would make the tooltip jump.
+             */
             body[data-naming] .affix-lines {
+                display: grid;
+                grid-template-columns: minmax(auto, max-content) minmax(5em, 1fr);
+                column-gap: 0.6em;
                 padding-left: 0.5em;
                 border-left: 2px solid currentcolor;
                 margin-bottom: 3px;
             }
+            body[data-naming] .affix-lines > .affix {
+                grid-column: 1;
+            }
             body[data-naming] .affix-lines::before {
-                float: right;
-                margin-left: 0.8em;
+                grid-area: 1 / 2;
+                overflow: hidden;
                 font-size: 0.85em;
                 font-style: italic;
+                text-align: right;
+                text-overflow: ellipsis;
+                white-space: nowrap;
                 opacity: 0.75;
                 content: attr(data-name);
             }
+            /* What each number could have rolled in its tier. */
+            body[data-naming] .affix b[data-range]::after {
+                color: #9aa2cc;
+                font-size: 0.85em;
+                content: ' (' attr(data-range) ')';
+            }
             /* What is too small for its lines, after them. */
             body[data-naming] .affix-lines[data-details]::after {
-                display: block;
+                grid-column: 1 / -1;
                 font-size: 0.85em;
                 font-style: italic;
                 opacity: 0.75;
@@ -3849,6 +3925,13 @@
             /* A slot this body lacks, named in red, as games show an unmet requirement. */
             .item-tooltip .unfit {
                 color: #ff5c5c;
+            }
+            .item-tooltip .level {
+                margin: -5px 0 6px;
+                font-size: 0.93em;
+            }
+            .item-tooltip .level:not(.unfit) {
+                color: #aab2d8;
             }
             /* Keywords keep their colours, and are only underlined once they can be clicked. */
             .item-tooltip:not([data-pinned], [data-held]) :is(.affixes, .details) .keyword {

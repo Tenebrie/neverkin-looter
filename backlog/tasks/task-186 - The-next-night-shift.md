@@ -1,0 +1,44 @@
+---
+id: TASK-186
+title: 'The next night shift'
+status: To Do
+assignee: []
+created_date: '2026-12-28T13:50:00Z'
+updated_date: '2026-12-28T13:50:00Z'
+labels: []
+milestone: m-2
+dependencies: []
+priority: medium
+type: chore
+ordinal: 59486
+workflow_history:
+  - at: '2026-12-28T13:50:00Z'
+    status: To Do
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user, 2026-12-28: collect what the lead developer does in one night while nobody plays. Each part is committed by itself.
+
+**The night ends when every box is ticked,** or has a line about what stands in its way, and not when it feels finished. Before the last message, read this list again. Last time
+`main.ts` was left open for no other reason. Anything that isn't on the list comes after it.
+
+**Stopping early is always fine when something is wrong** (the user, 2026-12-28), and takes no permission: something broke, the computer struggles, a part turns out to be a bad idea, it would take
+something that isn't allowed, or the same thing has failed several times. Then leave `dev` working, write down what happened, and go on with another part if that is safe, or end the night.
+An unfinished list is a good result, and nothing on it is worth a risk or a shortcut.
+
+Before the night, with the user:
+
+- [x] Names, looks and stats of the 14 new outfits (TASK-183): two at 6, six at 11 and six at 16
+- [ ] The new weapons at 11 and 16
+- [ ] All pictures, as the PC is off at night: drawn during the day in small runs, so that the user can have it back
+
+In the night, in this order:
+
+- [x] `main.ts` is split (TASK-176), done by day on 2026-12-28
+- [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
+- [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
+- [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning
+- [ ] Balance numbers up to level 20
+<!-- SECTION:DESCRIPTION:END -->

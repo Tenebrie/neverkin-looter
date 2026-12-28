@@ -30,7 +30,7 @@ const bag = [at(0, make(1, 'coin', 2)), at(1, make(2, 'key', 4)), at(2, make(3, 
 const put = (held: Item, x: number): Inventory | undefined =>
     changeInventory(
         content,
-        body,
+        { body, level: 1 },
         { bag, worn: {}, held },
         {
             ...{ type: 'put', into: 'bag', spot: { x, y: 0, turns: 0 } },

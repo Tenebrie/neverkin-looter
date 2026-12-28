@@ -26,9 +26,9 @@ export const getDropDestination = ({ position }: ItemDrop): Destination => ({
     ...{ position, arrival: PICK_UP_REACH - 1, stalledReach: PICK_UP_REACH - 1 },
 });
 
-/** Close enough to talk, without standing on their toes. */
+/** Only as close as needed to use it, rather than into someone's face. */
 export const getEntityDestination = ({ position }: Entity, reach: number): Destination => ({
-    ...{ position, arrival: Math.min(2, reach - 0.5), stalledReach: reach - 0.5 },
+    ...{ position, arrival: reach - 0.5, stalledReach: reach - 0.5 },
 });
 
 /** Close enough to hop on. Whoever carries them may be on the move. */

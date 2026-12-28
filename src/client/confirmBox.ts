@@ -73,6 +73,7 @@ export function createConfirmBox(host: HTMLElement) {
         get isOpen() {
             return !overlay.hidden;
         },
+        close,
         ask(question: Question, at: Vec2, act: () => void): void {
             const { name, rarity, isUnique } = question.about;
             title.textContent = name;

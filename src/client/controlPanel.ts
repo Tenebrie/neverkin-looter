@@ -1,7 +1,15 @@
-import { INTERACT } from './bindings.ts';
+import type { EntityDifficulty } from '../sim/entities.ts';
+import { DIFFICULTY, INTERACT } from './bindings.ts';
 import { create, markAsPanel, markAsValue } from './elements.ts';
 import type { MenuAct, MenuControls, MenuTier } from './entityMenu.ts';
-import { findLevel, getHighestIn, slideLevel } from './levelChoice.ts';
+import {
+    findLevel,
+    getHighestIn,
+    getNextDifficulty,
+    getNote,
+    slideLevel,
+    startDifficulty,
+} from './levelChoice.ts';
 
 /** Makes a panel of the choice box, painted at once. */
 export function createChoicePanel(name: string, host: HTMLElement): HTMLElement {
@@ -45,13 +53,50 @@ function addTier(
     return steps;
 }
 
+/** A switch between all difficulties, with what to know about the chosen one below it. */
+function addDifficulties(
+    host: HTMLElement,
+    all: readonly EntityDifficulty[],
+    onChoose: (value: string) => void,
+) {
+    const row = create('difficulty', host);
+    const key = document.createElement('kbd');
+    key.textContent = DIFFICULTY.label;
+    row.append(key);
+    const options = create('options', row);
+    options.setAttribute('role', 'group');
+    options.setAttribute('aria-label', 'Difficulty');
+    const buttons = all.map(({ value, label }) => {
+        const button = document.createElement('button');
+        button.className = 'option';
+        button.textContent = label;
+        button.addEventListener('click', () => onChoose(value));
+        options.append(button);
+        return { button, value };
+    });
+    const note = create('note', row);
+    return {
+        mark(chosen: string | undefined): void {
+            for (const { button, value } of buttons)
+                button.setAttribute('aria-pressed', `${value === chosen}`);
+            note.textContent = all.find(({ value }) => value === chosen)?.note ?? '';
+        },
+    };
+}
+
+/** What outlives the panel, for as long as the page is open. */
+export interface ControlMemory {
+    /** The `value` of the difficulty that was chosen last. */
+    difficulty?: string | undefined;
+}
+
 /**
  * What there is to do with a thing: something to choose or to know, and below it the one button that does it.
  * One level is chosen in all, whichever tier it is in.
  */
 export function createControlPanel(
     host: HTMLElement,
-    { onUse, onChoose }: { onUse: () => void; onChoose: () => void },
+    { memory, onUse, onChoose }: { memory: ControlMemory; onUse: () => void; onChoose: () => void },
 ) {
     const panel = createChoicePanel('controls', host);
     const about = create('about', panel);
@@ -70,6 +115,12 @@ export function createControlPanel(
     let steps: ReturnType<typeof addTier> = [];
     /** The `value` of the chosen level. */
     let chosen: number | undefined;
+    let difficulties: ReturnType<typeof addDifficulties> | undefined;
+
+    const getDifficulty = () =>
+        controls?.asks === 'level'
+            ? startDifficulty(controls.difficulties, memory.difficulty)
+            : undefined;
 
     const getChosen = () => {
         if (controls?.asks !== 'level') return controls;
@@ -80,7 +131,9 @@ export function createControlPanel(
         for (const step of steps)
             step.button.setAttribute('aria-checked', `${step.value === chosen}`);
         const now = getChosen();
-        note.textContent = now?.note ?? '';
+        const difficulty = getDifficulty();
+        difficulties?.mark(difficulty);
+        note.textContent = now ? getNote(now, difficulty) : '';
         does.textContent = now?.does ?? '';
         use.disabled = !now;
     };
@@ -90,16 +143,27 @@ export function createControlPanel(
         onChoose();
     };
 
+    const chooseDifficulty = (value: string | undefined) => {
+        if (value === undefined) return;
+        memory.difficulty = value;
+        chooseByHand(chosen);
+    };
+
     return {
         /** Shows what it is by now. What was chosen stays so, as long as it is open. */
         show(now: MenuControls): void {
             controls = now;
             about.replaceChildren();
             steps = [];
+            difficulties = undefined;
             if (now.asks === 'once') {
                 create('title', about, now.title);
                 choose(undefined);
                 return;
+            }
+            if (now.difficulties.length > 0) {
+                difficulties = addDifficulties(about, now.difficulties, chooseDifficulty);
+                create('line', about).dataset.spot = 'rule';
             }
             now.tiers.forEach((tier, index) => {
                 if (index > 0) create('line', about).dataset.spot = 'rule';
@@ -111,6 +175,11 @@ export function createControlPanel(
             if (controls?.asks !== 'level' || chosen === undefined) return;
             chooseByHand(slideLevel(controls.tiers, chosen, by));
         },
+        /** Goes on to the next difficulty, or from the last to the first. */
+        switchDifficulty(): void {
+            if (controls?.asks === 'level')
+                chooseDifficulty(getNextDifficulty(controls.difficulties, getDifficulty()));
+        },
         /** Goes to the highest open level of a tier, if there is one. */
         goToTier(index: number): void {
             if (controls?.asks === 'level') chooseByHand(getHighestIn(controls.tiers, index));
@@ -118,7 +187,13 @@ export function createControlPanel(
         /** What the button does now. */
         getAct(): MenuAct | undefined {
             const now = getChosen();
-            return now && { type: 'use', choice: now.value };
+            const difficulty = getDifficulty();
+            return (
+                now && {
+                    type: 'use',
+                    chosen: { choice: now.value, ...(difficulty !== undefined && { difficulty }) },
+                }
+            );
         },
         remove: () => panel.remove(),
     };

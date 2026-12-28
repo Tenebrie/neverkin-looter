@@ -32,18 +32,22 @@ export async function flyToFirst(
 }
 
 /**
- * All of a skill's `shots` at once, each until it hits someone or a wall. Nobody is hit by more than one of them: whoever is
- * so close that several touch them gets the one that goes straightest at them, and the others fly on past.
+ * All of a skill's `shots` at once, each until it hits someone or a wall. Whoever is so close
+ * that several touch them stops them all, but only the first deals its full damage. Of those that touch them at once,
+ * that is the one that goes straightest at them.
  */
 export async function flyAsFan(
     ctx: SkillContext,
     {
         damageAt,
+        again,
         width,
         seconds,
     }: {
         /** What one deals once it has flown this far. */
         damageAt: (flown: number) => number;
+        /** The share of that which it deals to someone whom another one has hit, from 0 to 1. */
+        again: number;
         width: number;
         seconds: number;
     },
@@ -62,20 +66,19 @@ export async function flyAsFan(
         const hits = { by: 'projectile', damage, pierces: false } as const;
         const touching = flying.flatMap((heading) => {
             const from = placeOn(heading, before);
-            return ctx
-                .opponents(placeOn(heading, flown), width, { from, hits })
-                .filter(({ id }) => !met.has(id))
-                .map((target) => {
-                    const [x, y] = [target.position.x - start.x, target.position.y - start.y];
-                    const aside = Math.abs(x * Math.sin(heading) - y * Math.cos(heading));
-                    return { heading, target, aside };
-                });
+            return ctx.opponents(placeOn(heading, flown), width, { from, hits }).map((target) => {
+                const [x, y] = [target.position.x - start.x, target.position.y - start.y];
+                const aside = Math.abs(x * Math.sin(heading) - y * Math.cos(heading));
+                return { heading, target, aside };
+            });
         });
         for (const { heading, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
-            if (met.has(target.id) || !flying.includes(heading)) continue;
+            // Whoever has just died stops nothing more.
+            if (!flying.includes(heading) || target.health <= 0) continue;
+            const share = met.has(target.id) ? again : 1;
             met.add(target.id);
             flying = flying.filter((other) => other !== heading);
-            void ctx.damage(target, damage, { direct: true });
+            void ctx.damage(target, damage * share, { direct: true });
         }
         flying = flying.filter((heading) => {
             const at = placeOn(heading, flown);

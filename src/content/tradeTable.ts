@@ -2,7 +2,7 @@ import type { ItemDef, TradeTable } from '../sim/api.ts';
 import { isUnique } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 
-/** Whether something is a piece of these outfits, or one of these besides, as the first outfits have no hats or belts. */
+/** Whether something is a piece of these outfits, or one of these besides, as the first outfits have no belts. */
 const belongsTo =
     (worn: readonly { kinds: readonly string[] }[], ...others: readonly string[]) =>
     (_def: ItemDef, kind: string): boolean =>
@@ -16,7 +16,7 @@ const PATCHWORK: readonly string[] = ['quiltedVest', 'patchworkSkirt', 'workGlov
  * `docs/progression.md`, see `getItemWorth`, and a shop asks for that many times its `markup`.
  */
 export const tradeTable = {
-    worth: { base: 4, affix: { worst: 1.5, average: 1.76, best: 2.25 }, unique: 15 },
+    worth: { base: 4, affix: { worst: 1.46, average: 1.76, best: 2.25 }, unique: 15 },
     early: 2,
     shops: {
         partsDealer: {

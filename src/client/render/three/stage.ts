@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
+import { addShock, calmDown } from './cameraShake.ts';
 import { createFlyingCards } from './flyingCards.ts';
 import { createBlurStreaks } from './blurStreaks.ts';
 import { createFlyingSpears } from './flyingSpears.ts';
@@ -81,7 +82,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
 
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
     let shocks: Shock[] = [];
-    let trauma = 0;
+    let shaken = 0;
     let clock = 0;
     let focus = { x: 0, y: 0 };
     let hands: Hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
@@ -191,7 +192,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
         /** Shakes the camera, less so if it happens far away. */
         shake({ position }: Pick<EffectView, 'position'>, amount: number): void {
             const distance = Math.hypot(position.x - focus.x, position.y - focus.y);
-            trauma = Math.min(1, trauma + amount * Math.max(0, 1 - distance / SHAKE_DISTANCE));
+            shaken = addShock(shaken, amount * Math.max(0, 1 - distance / SHAKE_DISTANCE));
         },
         /** Sends out a wave that bends the picture. */
         wave({ position }: Pick<EffectView, 'position'>, radius: number): void {
@@ -225,7 +226,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             const seconds = now - clock;
             clock = now;
             focus = newFocus;
-            trauma = Math.max(0, trauma - seconds * 1.7);
+            shaken = calmDown(shaken, seconds);
             return seconds;
         },
         /** Returns how strongly the picture shakes, from 0 to 1, and what bends it. */
@@ -236,7 +237,7 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             for (const { seen, bent } of bending) bent.visible = seen.visible;
             const isBent = !calm.matches && bending.some(({ bent }) => bent.visible);
             return {
-                shake: calm.matches ? 0 : trauma ** 2,
+                shake: calm.matches ? 0 : shaken ** 2,
                 waves: findWaves(),
                 air: isBent ? air : undefined,
             };

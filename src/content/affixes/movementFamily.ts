@@ -24,7 +24,7 @@ const HALF = 5;
 
 const mixed = {
     ...movement,
-    tiers: [{ level: 1, min: 5, max: 5 }],
+    tiers: [{ level: 1, min: 3, max: 5 }],
     grows: true,
     // The same in every tier, as percentages don't grow.
     stats: (_value, _state, power) => ({ movementSpeed: raiseValue(HALF, power) / 100 }),

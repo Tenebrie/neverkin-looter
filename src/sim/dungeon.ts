@@ -20,8 +20,8 @@ export interface Dungeon {
     /** The length of a cell's side. */
     cell: number;
     /**
-     * One character per cell: `.` is floor, `o` is floor with a pillar on it, and `x` is floor under something large,
-     * which nobody can walk through. `~` is water, which nobody can walk or leap over, though everyone sees and shoots
+     * One character per cell: `.` is floor, `o` is floor with a pillar on it, and `x` is floor under something large. It
+     * is in the way with its `PropDef.solid` if that leaves room beside it, and with the whole cell otherwise. `~` is water, which nobody can walk or leap over, though everyone sees and shoots
      * over it, and `,` is water under something that comes out of it, where no railing runs. Anything else is solid.
      */
     rows: readonly string[];
@@ -79,8 +79,27 @@ export interface DungeonPlan {
 
 /** How many rooms further on a loop leads. */
 const SKIPS = [2, 3, 4];
-/** How long a loop is at most, in cells, where a bend counts as two. Longer ones are no shortcut. */
+/** How much a loop takes at most, in cells, where a bend counts as two. Longer ones are no shortcut. */
 const LONGEST_LOOP = 24;
+/**
+ * How long a passage to the next room is at most, and any part of a loop without a bend, in cells, so that nobody walks for
+ * long without anything to see.
+ */
+export const LONGEST_PASSAGE = 14;
+/** How many layouts are tried for that. Rooms that never come close enough get the best of them. */
+const LAYOUTS = 12;
+
+/** The longest part of a way without a bend, in cells. */
+export function measureStraight(way: readonly Cell[]): number {
+    let [longest, across, down] = [0, 0, 0];
+    for (const [index, { column, row }] of way.entries()) {
+        const last = way[index - 1];
+        across = last?.row === row ? across + 1 : 1;
+        down = last?.column === column ? down + 1 : 1;
+        longest = Math.max(longest, across, down);
+    }
+    return longest;
+}
 
 const toWorld = (cell: number, column: number, row: number): Vec2 => ({
     x: DUNGEON_ORIGIN.x + column * cell,
@@ -178,15 +197,26 @@ export function carveRoom(
     };
 }
 
+/** Chooses rooms and gives them their places, so that no passage between them is too long. */
+function layOut(rng: Rng, options: WalkOptions): ReturnType<typeof digWays> {
+    let best: { dug: ReturnType<typeof digWays>; longest: number } | undefined;
+    for (let tried = 0; tried < LAYOUTS || !best; tried++) {
+        const { rooms, links } = walkRooms(rng, options);
+        const dug = digWays(links, pullRooms(links, spaceRooms(rooms, links)));
+        const longest = Math.max(0, ...dug.passages.map(({ way }) => way.length));
+        if (longest <= LONGEST_PASSAGE) return dug;
+        if (!best || longest < best.longest) best = { dug, longest };
+    }
+    return best.dug;
+}
+
 /**
  * Chooses rooms that lead to each other, gives them their places, and digs the passages between them, so everything can be
  * reached. Then adds a few loops, where there is a short way for one.
  */
 export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
     const { cell, loops = 0, players } = options;
-    const walk = walkRooms(rng, options);
-    const spacing = pullRooms(walk.links, spaceRooms(walk.rooms, walk.links));
-    const { rooms: placed, passages: planned, size } = digWays(walk.links, spacing);
+    const { rooms: placed, passages: planned, size } = layOut(rng, options);
 
     const grid = Array.from({ length: size.rows }, () =>
         Array.from({ length: size.columns }, (): { value: string; use: Use } => ({
@@ -261,7 +291,7 @@ export function carveDungeon(rng: Rng, options: DungeonOptions): DungeonPlan {
             doorsOf(to),
             LONGEST_LOOP,
         );
-        if (!found) continue;
+        if (!found || measureStraight(found.way) > LONGEST_PASSAGE) continue;
         passages.push(addPassage('loop', found.from, found.to, found.way));
         joined.add(from).add(to);
     }

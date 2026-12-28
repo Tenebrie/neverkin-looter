@@ -56,7 +56,7 @@ it('makes a honse of anyone, who can only walk', () => {
         const { model, body } = getActorDef(content, actor);
         expect(model?.name).toBe('honse');
         expect(body?.slots.map(({ label }) => label).toSorted()).toEqual([
-            ...['Beast Back', 'Head', 'Hooves', 'Hooves'],
+            ...['Barding', 'Head', 'Hooves', 'Hooves'],
         ]);
         for (const slot of [0, 1, 2, 3, 4, 'secondary', 'dodge', 'recall'] as const)
             expect(getListedSkill(content, actor, slot)).toBeUndefined();

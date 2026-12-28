@@ -40,12 +40,15 @@ interface OutfitLook<Kind extends string> {
     pieces: Readonly<Record<Kind, PieceDef>>;
 }
 
+/** Clothes give no power, which comes from the class and its weapon, or nobody would wear any others. */
+type ClothesStats = Omit<BaseStatLine, 'attackDamage' | 'spellPower'>;
+
 interface WithStats {
     /**
      * What its torso, hands and legs or back add up to: a main stat and another at most. A hat and a belt come
      * on top, see `OUTFIT_SHARES`, and feet and hooves have their own.
      */
-    stats: BaseStatLine;
+    stats: ClothesStats;
 }
 
 /** An outfit of the first levels, or one that takes over from another and gives what that does, grown. */
@@ -59,8 +62,8 @@ export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats
 
 /**
  * The share of an outfit's stats that each slot gives. The back of those with four legs, such as
- * cervitaurs, gives as much as the legs of those with two. Hats and belts are more than the whole, as the first
- * outfits have none.
+ * cervitaurs, gives as much as the legs of those with two. Hats and belts are more than the whole, as they came
+ * later than the rest.
  */
 export const OUTFIT_SHARES = {
     torso: 0.45,
@@ -141,10 +144,10 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     if (twice) throw new Error(`${def.name} has two pieces for ${twice}`);
     const follows = 'follows' in def ? def.follows : undefined;
     const first = 'follows' in def ? def.follows.stats : def.stats;
-    const stats: BaseStatLine = follows
+    const stats: ClothesStats = follows
         ? (growBase({ stats: first }, HIGHER_LEVELS.from).stats ?? {})
         : first;
-    const shareOut = (whole: BaseStatLine) => {
+    const shareOut = (whole: ClothesStats) => {
         const shared = shareStats(whole);
         return (slot: PieceSlot): StatLine => {
             if (slot === 'feet' || slot === 'hooves') return { movementSpeed: FEET_SPEED };

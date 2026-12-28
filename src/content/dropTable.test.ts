@@ -140,6 +140,16 @@ it('has a rare always drop an item, which is never only a common one', () => {
         }
 });
 
+it('has more threads than all other mementos together, as every affix takes one', () => {
+    for (const level of LEVELS) {
+        const mementos = rollEach({ mementos: { 1: 10 } }, level).flat();
+        const threads = mementos.filter(({ kind }) => kind.endsWith('Thread'));
+        const share = threads.length / mementos.length;
+        expect(share, `level ${level}`).toBeGreaterThan(0.55);
+        expect(share, `level ${level}`).toBeLessThan(0.7);
+    }
+});
+
 it('leaves mementos to later rifts that are of no use yet', () => {
     const ranks = [{ mementos: { 1: 1 } }, ...Object.values(dropTable.ranks)];
     const early = LEVELS.flatMap((level) =>

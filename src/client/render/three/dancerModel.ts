@@ -151,6 +151,16 @@ function createHerHair(): Hair {
         ],
         { up: [-1, 0.3, 0], sides: 6, start: 0.02, end: 0.12 },
     );
+    // Under a hat there is no room for the knot, so it is tied at the nape.
+    const low = createLoft(
+        [
+            { at: [-0.03, -0.09, 0], size: [0.04, 0.045] },
+            { at: [-0.1, -0.17, 0.005], size: [0.045, 0.06] },
+            { at: [-0.13, -0.36, -0.01], size: [0.04, 0.05] },
+            { at: [-0.18, -0.6, 0.015], size: [0.022, 0.026] },
+        ],
+        { up: [-1, 0.3, 0], sides: 6, start: 0.02, end: 0.12 },
+    );
     const strands = [-1, 1].map((side) =>
         createLoft(
             [
@@ -161,7 +171,12 @@ function createHerHair(): Hair {
             { up: [0.4, 0, side], sides: 4, start: 0.01, end: 0.05 },
         ),
     );
-    return { head: paintAll([cap, ...strands]), crest: paintAll([knot]), hair: paintAll([tail]) };
+    return {
+        head: paintAll([cap, ...strands]),
+        crest: paintAll([knot]),
+        hair: paintAll([tail]),
+        tuckedHair: paintAll([low]),
+    };
 }
 
 /** In waves away from the forehead, and tied low with a bow, as for a ball long ago. */

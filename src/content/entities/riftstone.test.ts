@@ -9,9 +9,9 @@ const open: Rift = {
 };
 
 /** Uses the stone, and says which of its doings it asked for. */
-function use(rift: Rift | null, choice?: number) {
+function use(rift: Rift | null, choice?: number, difficulty?: string) {
     const [openRift, closeRift, keepRift] = [vi.fn(), vi.fn(), vi.fn()];
-    const ctx: Partial<EntityContext> = { rift, choice, openRift, closeRift, keepRift };
+    const ctx: Partial<EntityContext> = { rift, choice, difficulty, openRift, closeRift, keepRift };
     riftstone.interact(ctx as EntityContext);
     return {
         opened: openRift.mock.calls,
@@ -49,6 +49,21 @@ it('offers all levels in tiers, and says which are open', () => {
     expect(tiers[0]?.levels[2]?.does).toBe('Open rift 3');
 });
 
+it('offers the difficulties, with what each does at every level', () => {
+    const controls: EntityControls = riftstone.controls(null, 3);
+    if (controls.asks !== 'level') throw new Error('It asks for no level');
+    const values = controls.difficulties?.map(({ value }) => value) ?? [];
+    expect(values).toEqual(['normal', 'hard']);
+    for (const { levels } of controls.tiers)
+        for (const { note } of levels) expect(Object.keys(note)).toEqual(values);
+});
+
+it('says how hard the open rift is, unless that is as usual', () => {
+    const titleOf = (difficulty: string) => getRunning({ ...open, level: 4, difficulty }).title;
+    expect(titleOf('hard')).toBe('Rift 4, Hard');
+    expect(titleOf('normal')).toBe('Rift 4');
+});
+
 it('says which rift is open, and what one can do about it, as the prompt does', () => {
     expect(getRunning({ ...open, level: 4 }).title).toBe('Rift 4');
     const does = [open, beaten, closing].map((rift) => getRunning(rift).does);
@@ -59,7 +74,8 @@ it('says which rift is open, and what one can do about it, as the prompt does', 
 });
 
 it('opens a rift at the chosen level, or at the usual one', () => {
-    expect(use(null, 2).opened).toEqual([[2]]);
+    expect(use(null, 2).opened).toEqual([[2, undefined]]);
+    expect(use(null, 2, 'hard').opened).toEqual([[2, 'hard']]);
     expect(use(null).opened).toEqual([[]]);
 });
 

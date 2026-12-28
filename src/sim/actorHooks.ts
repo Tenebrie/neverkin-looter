@@ -29,6 +29,8 @@ export interface ActorContext<Memory extends object = object> {
      * Turns towards the nearest living enemy, if one is this close, at this many radians per second.
      */
     readonly watchEnemy: (within: number, speed: number) => void;
+    /** Everyone there is, itself among them. */
+    readonly everyone: readonly Readonly<Actor>[];
 }
 
 /** A hit that an actor took. */
@@ -44,6 +46,7 @@ export interface TakenHit {
 export function createActorHooks(content: Content, world: World, attempt: Attempt) {
     const contextOf = (self: Actor): ActorContext => ({
         self,
+        everyone: world.actors,
         healthLeft: self.health / getMaxHealth(content, self),
         now: world.tick / TICK_RATE,
         memory: (self.memory ??= { ...getActorDef(content, self).memory }),

@@ -11,6 +11,13 @@ export const dredgersOutfit = defineOutfit({
         'with dried mud.',
     stats: { armor: 16, health: 15 },
     pieces: {
+        dredgersSouwester: {
+            name: 'Sou’wester',
+            wornOn: 'head',
+            alt: 'A low, wide oilskin rain hat in muddy yellow, much wider than it is tall, seen from the front and a little above, with a round crown of stitched panels, a grey-green rubber band with steel rivets around it and one broad, sloping brim all the way around, turned up at the front and longest at the back, dried mud along its edge.',
+            wornModel: { name: 'souwester', color: 0x94803a, trim: 0x59604c },
+            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
+        },
         dredgersOilskin: {
             name: 'Oilskin',
             wornOn: 'torso',

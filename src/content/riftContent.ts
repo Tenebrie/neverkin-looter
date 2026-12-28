@@ -31,6 +31,7 @@ import { places } from './allPlaces.ts';
 import { props } from './allProps.ts';
 import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
 import type { PlaceDef } from './definePlace.ts';
+import { difficulties, getDifficultyBuff } from './difficulties.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
 import { createCrowd, createEasyPack, createMixedPack, createStragglers } from './monsterPacks.ts';
@@ -359,10 +360,11 @@ function rollBossBuffs(
     return Object.fromEntries([alignment, ...modifiers].map((name) => [name, 1]));
 }
 
-/** More players have more to do, and it stays the same fight. Deeper rifts are stronger. */
-const getCrowdBuffs = (players: number, level: number) => ({
+/** More players have more to do, and it stays the same fight. Deeper and harder rifts are stronger. */
+const getCrowdBuffs = (players: number, level: number, difficulty?: string) => ({
     crowded: players - 1,
     riftborn: level - 1,
+    ...getDifficultyBuff(level, difficulty),
 });
 
 /** One each, so that redrawing a room changes neither who lives there nor what else there is. */
@@ -432,12 +434,13 @@ function shareChests(plan: DungeonPlan, count: number): ReadonlyMap<DungeonRoom,
 const placeChests = (chests: ReadonlyMap<DungeonRoom, Spot[]>): Placement[] =>
     [...chests.values()].flat().map(({ x, y }) => place<EntityKind>('sideChest', x, y));
 
-/** A rift in this place. `players` and `level` are as in `RiftDef.generate`. */
+/** A rift in this place. `players`, `level` and `difficulty` are as in `RiftDef.generate`. */
 export function generateRift(
     rng: Rng,
     { tileset, rooms: choices, layout: sizes, monsters: newcomers, boss, bossNever = [] }: PlaceDef,
     players: number,
     level: number,
+    difficulty?: string,
 ): RiftPlan {
     const [layout, monsters, decoration] = [splitRng(rng), splitRng(rng), splitRng(rng)];
     const scenery = tileset.props;
@@ -482,7 +485,7 @@ export function generateRift(
             straggle(monsters, dungeon.entrance, unit, ways, index),
         ),
     ];
-    const crowd = getCrowdBuffs(players, level);
+    const crowd = getCrowdBuffs(players, level, difficulty);
     return {
         ...map,
         props: [...map.props, ...placeStands(units, newcomers)],
@@ -563,11 +566,12 @@ export const rift = {
         // From before there were several.
         defs[openPlaces[0]].victory ??
         '',
+    difficulties,
     getCrowdBuffs,
 
-    generate(rng, players, level = 1, { seen, asked } = { seen: [] }) {
+    generate(rng, players, level = 1, { seen, asked } = { seen: [] }, difficulty?: string) {
         const chosen = choosePlace(rng, openPlaces, seen);
         const tileset = isPlaceName(asked) ? asked : chosen;
-        return { ...generateRift(rng, places[tileset], players, level), tileset };
+        return { ...generateRift(rng, places[tileset], players, level, difficulty), tileset };
     },
 } satisfies RiftDef;

@@ -6,8 +6,15 @@ export const bartendersOutfit = defineOutfit({
     look:
         'Dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but ' +
         'mended.',
-    stats: { armor: 10, attackDamage: 6 },
+    stats: { armor: 10, might: 12 },
     pieces: {
+        bartendersFlatCap: {
+            name: 'Flat Cap',
+            wornOn: 'head',
+            alt: 'A soft, low flat cap, much wider than it is tall, seen from the side and a little above, with a short, flat grey peak pointing to the left, plain smooth panels of charcoal-grey wool with one of them wine-red, one small brass button on the very top, and a narrow wine-red band as its lowest edge.',
+            wornModel: { name: 'flatCap', color: 0x34323a, trim: 0x5a2430 },
+            picture: { style: 'facetedFantasy', seed: 23, size: 512 },
+        },
         bartendersWaistcoat: {
             name: 'Waistcoat',
             wornOn: 'torso',

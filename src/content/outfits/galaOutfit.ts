@@ -6,8 +6,15 @@ export const galaOutfit = defineOutfit({
     look:
         'Deep violet and black silk and velvet with fine LED thread that still lights in patches, ' +
         'a little frayed.',
-    stats: { barrier: 30, spellPower: 12 },
+    stats: { barrier: 30, precision: 12 },
     pieces: {
+        galaFascinator: {
+            name: 'Fascinator',
+            wornOn: 'head',
+            alt: 'A fascinator: a small, round, flat hat like a tilted saucer, of gathered violet velvet, with a flower embroidered in glowing lilac thread on its top, and one long violet feather that rises from its edge and curves back over it in a wide arc.',
+            wornModel: { name: 'fascinator', color: 0x43285c, trim: 0x7a5a9c },
+            picture: { style: 'facetedFantasy', seed: 12, size: 512 },
+        },
         galaGown: {
             name: 'Gown',
             wornOn: 'torso',

@@ -44,6 +44,8 @@ The user's second part, also of 2026-12-23.
   staff.
 - **A skill for both has two variations,** technically separate skills, and the one that matches the
   weapon is shown. They may differ in what they do and deal. This is decided for each skill.
+- **How a weapon strikes can choose the variation too** (`WeaponKindDef.strikes`), such as Aerial Slam, which thrusts far with whatever
+  has a point and swings wide with all else (asked for by a player, 2026-12-27).
 - **Skills that don't use the weapon,** such as a summon or a dodge, play a general cast and need no
   variations.
 - **Two variations go to whichever skills they make sense for,** builders and spenders above all. Others

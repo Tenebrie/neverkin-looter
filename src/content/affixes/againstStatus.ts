@@ -7,22 +7,24 @@ import type { ItemTag } from '../itemTags.ts';
 // item can have several against the same status, and a theme is something to look for. Those that attack are
 // on gloves and weapons, on which a type's status asks for that type. Those that defend are on armor.
 
-/** What a stat rolls at level 1, against a status that anyone can keep up. */
+/**
+ * What a stat rolls at level 1: against a status that anyone can keep up, and against someone `helpless`, who has
+ * lost control, which is short and takes work. As damage that is 10% to 20% and 30% to 40%, see `docs/balance.md`.
+ */
 const OFFENCE = {
-    might: { min: 4, max: 6 },
-    precision: { min: 3, max: 4 },
-    ferocity: { min: 8, max: 12 },
+    might: { usual: [10, 15], helpless: [25, 35] },
+    precision: { usual: [7, 10], helpless: [16, 24] },
+    ferocity: { usual: [30, 45], helpless: [75, 105] },
 } as const satisfies Partial<Record<StatName, object>>;
 const DEFENCE = {
-    armor: { min: 6, max: 9 },
-    thorns: { min: 5, max: 8 },
+    armor: { usual: [5, 9] },
+    thorns: { usual: [5, 8] },
 } as const satisfies Partial<Record<StatName, object>>;
 
+/** The worst and the best. */
+type Roll = readonly [min: number, max: number];
 type Offence = keyof typeof OFFENCE;
 type Defence = keyof typeof DEFENCE;
-
-/** How many times as much it is against someone who has lost control, which is short and takes work. */
-const HELPLESS = 2;
 
 interface Status {
     /** How texts call it, and the buff that it is. */
@@ -115,14 +117,14 @@ function defineAgainst(
     name: string,
     rollsOn: NonNullable<AffixFamily['rollsOn']>,
 ): [id: string, AffixDef] {
-    const { min, max } = { ...OFFENCE, ...DEFENCE }[stat];
-    const times = defence === 'helpless' ? HELPLESS : 1;
+    const rolls: { usual: Roll; helpless?: Roll } = { ...OFFENCE, ...DEFENCE }[stat];
+    const [min, max] = (defence === 'helpless' ? rolls.helpless : undefined) ?? rolls.usual;
     const def = defineAffix({
         name,
         kind: 'suffix',
         family: `${stat}Against`,
         rollsOn,
-        tiers: [{ level: 1, min: min * times, max: max * times }],
+        tiers: [{ level: 1, min, max }],
         grows: true,
         against: {
             text: `{stat} against [[${word}]] enemies`,

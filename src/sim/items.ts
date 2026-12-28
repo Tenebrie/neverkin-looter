@@ -182,6 +182,13 @@ export function getDropWeight(
     return level >= from && level <= to ? drop : 0;
 }
 
+/** How many levels before a base drops one can wear it already. */
+const EARLY = 2;
+
+/** The level that someone needs to put on an item of this kind, from where it drops. 1 for what anyone can wear. */
+export const getRequiredLevel = ({ dropLevels }: Pick<ItemDef, 'dropLevels'>): number =>
+    Math.max(1, (dropLevels?.from ?? 1) - EARLY);
+
 /** A place on a body where something can be worn. */
 export interface SlotDef {
     /** Unique within its body. */

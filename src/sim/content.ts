@@ -430,8 +430,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
 
     // The rules.
     /**
-     * The tag of the weapon it takes, see `getItemTags`, such as `melee` or its kind. Bare hands count as
-     * melee. It only uses the weapons that have the tag, and can't be used without any.
+     * The tag of the weapon it takes, see `getItemTags`, such as `melee` or its kind, or what that strikes with, see
+     * `WeaponKindDef.strikes`. Bare hands count as melee. It only uses the weapons that have the tag, and can't be used without any.
      */
     needs?: string;
     /**

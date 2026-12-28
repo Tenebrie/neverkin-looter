@@ -74,10 +74,10 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the
-  best, and each is half as likely as the one below. The idea is less "this item is bad, roll again" and more "this is a good base, now upgrade it".
-- **Amounts have a tier for every 5 item levels** (`AffixDef.grows`), such as armor, health or points of precision. All follow
-  from the best one of level 1, along the curve of `progression.md`, with two weaker ones below it. So Might is 5, 4 or 2–3 at
-  level 1, and at level 10 those are T3 to T5, below 6–7 and 8–10.
+  best. Better ones are rarer, 5%, 10%, 20%, 30% and 35% from T1 to T5 (the user, 2026-12-28: it "makes T1 kinda rare find"). The idea is less "this item is bad, roll again" and more "this is a good base, now upgrade it".
+- **Amounts get new tiers with the item level** (`AffixDef.grows`), such as armor, health or points of precision. There are three at level 1,
+  one more at each level up to 5, and then one at every other level. From level 5 on T3 follows the curve of `progression.md`, and T1 and T2 are
+  ahead of it, so that a good item isn't outdated two levels later. So Might is 3, 4 or 5 at level 1, and 7 to 11 at level 10.
 - **Percentages, durations, distances and counts** have the tiers that are written for them, which is one or two today. Simple
   prefixes have a second one from level 6 on. Conditional suffixes wait for the user's pass over them.
 - **Tiers never overlap,** so an affix's tier follows from its value and is stored nowhere. Holding Alt shows it in tooltips.
@@ -105,8 +105,10 @@ Built (2026-12-22) with the first set of `affixes.md`:
   still or moved, since its dodge, its health, whether another player is in its presence), and are asked whenever stats are.
 - **What an affix comes to now** is worked out in `src/sim/wornAffixes.ts`, from what it rolled and the Affix
   Power it gets, and everything asks there. Tooltips show the value as it is, or would be once worn, and mark
-  a raised one with an arrow. The key for affixes' names also shows by how much, and what is too small for
-  the text, such as how often it happens (`AffixDef.details`).
+  a raised one with an arrow. The key for affixes' names also shows by how much, what
+  each value could have rolled in its tier, and what is too small for the text, such as how often it happens (`AffixDef.details`).
+- **A base can be worn from two levels before it drops** (`getRequiredLevel`), and the first ones by anyone. The level only counts
+  when something is put on: what is worn stays, and one can do anything else with the item (the players, 2026-12-28).
 - **An affix may need something of what is worn** to do anything at all (`AffixDef.needs`), such as an empty
   off hand. The buffs it lists in `ownBuffs` go as soon as it stops, and what it remembers too, if that is
   `transient`.
@@ -163,7 +165,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **Scrap is the currency.** It belongs to the player, like the locker, and all of their characters spend it.
   For now it only comes from selling.
 - **Worth** (`itemWorth.ts`) goes by affixes and item level (the user, 2026-12-26), so that one can see why one rare costs more than
-  another. A common item of level 1 is worth 4, and each affix multiplies that: by 1.5 for the worst roll that the item's level
+  another. A common item of level 1 is worth 4, and each affix multiplies that: by 1.46 for the worst roll that the item's level
   allows, by 2.25 for the best, and by about 1.76 on average. The tier counts first, and then the roll within it. The effect of a
   unique adds 15. All of it grows along the curve of `progression.md`. What is sold, bought and dropped goes by this.
 - **A rare of level 1** is worth 17 to 53, mostly about 28, and a legendary 48 to 182. A shop asks for 4 times that, and the curio
@@ -229,7 +231,8 @@ feeling that there is always something to do and a safe way to improve.
 - **The player sees what could come of it** before they click, with the chances, if it isn't too much to list.
 - **Threads add one affix** (`defineThread.ts`), by the same rules as drops, to items of their own colour: White, Blue,
   Yellow and Orange Thread (the user, 2026-12-25), as players know rarities by colour. An item becomes the next
-  rarity with its first, third and fifth affix, and can get to six. Mementos that belong together share a theme.
+  rarity with its first, third and fifth affix, and can get to six. They are most of the mementos that drop, about 6 in rift 1 and
+  14 in rift 10 for one player, as every affix takes one. Mementos that belong together share a theme.
 - **Winding keys** (`defineWindingKey.ts`) turn one affix into another of its family, whose tier
   and value are rolled again as for a drop. A family is a wheel in the order of the item workshop: the Winding Key goes to the
   next one, the Mirrored Winding Key to the previous one, and the Chaotic Winding Key to any other, where the two
@@ -239,8 +242,9 @@ feeling that there is always something to do and a safe way to improve.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.
-- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level, and rolls its value
-  there. Tiers don't overlap, so it is always better than before. It does nothing for an affix with one tier.
+- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level. It is as good a roll
+  there as it was before, so the best of one tier becomes the best of the next (a player, 2026-12-28). Tiers don't overlap, so it is
+  always better than before. It does nothing for an affix with one tier.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants
   crafting to be (2026-12-25). Keep it.

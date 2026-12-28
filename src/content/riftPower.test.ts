@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { getAttackPrice } from '../sim/auction.ts';
 import { getDamageDealt, getMaxHealth } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
+import { getPowerFactor } from '../sim/powerCurve.ts';
 import { createRng } from '../sim/rng.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import type { Traits } from '../sim/world.ts';
@@ -41,9 +43,90 @@ describe('the power of a rift', () => {
         }
     });
 
+    it.each([
+        {
+            difficulty: 'normal',
+            expected: [
+                [1, 1, 1],
+                [5, 1.2985, 1],
+                [10, 1.8, 1],
+                [15, 1.8, 1],
+            ],
+        },
+        {
+            difficulty: 'hard',
+            expected: [
+                [1, 1, 1],
+                [5, 1.6295, 1.1613],
+                [10, 3, 1.4],
+                [15, 3, 1.4],
+            ],
+        },
+    ] as const)(
+        'is more on $difficulty, which builds up to level 10',
+        ({ difficulty, expected }) => {
+            const world = createWorld(1);
+            const plain = spawnActor(world, content, 'brute', still);
+            for (const [level, health, damage] of expected) {
+                const curve = getPowerFactor(level);
+                const buffs = rift.getCrowdBuffs(1, level, difficulty);
+                const strong = spawnActor(world, content, 'brute', still, { buffs });
+                expect(strong.health / plain.health / curve, `level ${level}`).toBeCloseTo(
+                    health,
+                    3,
+                );
+                expect(getDamageDealt(content, strong) / curve, `level ${level}`).toBeCloseTo(
+                    damage,
+                    3,
+                );
+            }
+        },
+    );
+
+    it('is on the boss too on any difficulty, which is the usual one unless it says so', () => {
+        const generate = (difficulty?: string) => {
+            const plan = rift.generate(createRng(1), 1, 10, { seen: [] }, difficulty);
+            if (!plan.boss) throw new Error('No boss');
+            return [...plan.monsters, plan.boss];
+        };
+        for (const { buffs } of generate('hard')) {
+            expect(buffs).toMatchObject({ riftborn: 9, hardRift: 9 });
+            expect(buffs).not.toHaveProperty('normalRift');
+        }
+        for (const { buffs } of generate()) expect(buffs?.normalRift).toBe(9);
+        // Only how strong they are is different.
+        const whoIsIn = (all: ReturnType<typeof generate>) =>
+            all.map(({ kind, position }) => ({ kind, position }));
+        expect(whoIsIn(generate('hard'))).toEqual(whoIsIn(generate('normal')));
+    });
+
+    it('leaves monsters of level 1 as they are, on any difficulty', () => {
+        const world = createWorld(1);
+        const plain = spawnActor(world, content, 'brute', still);
+        for (const difficulty of Object.keys(rift.difficulties)) {
+            const buffs = rift.getCrowdBuffs(1, 1, difficulty);
+            const one = spawnActor(world, content, 'brute', still, { buffs });
+            expect(one.health).toBe(plain.health);
+            expect(getDamageDealt(content, one)).toBe(getDamageDealt(content, plain));
+        }
+    });
+
+    it('makes no attack cost more of the allowance, so that they still come as often', () => {
+        const world = createWorld(1);
+        const prices = ([undefined, 'normal', 'hard'] as const).map((difficulty) => {
+            const buffs = difficulty && rift.getCrowdBuffs(1, 10, difficulty);
+            const one = spawnActor(world, content, 'brute', still, { ...(buffs && { buffs }) });
+            return getAttackPrice(content, content.auction, one, 'claw');
+        });
+        expect(prices[0]).toBeGreaterThan(0);
+        for (const price of prices) expect(price).toBeCloseTo(prices[0] ?? 0, 10);
+    });
+
     it('is described with what it does', () => {
         expect(describeRiftPower(1)).not.toMatch(/\d/);
-        expect(describeRiftPower(3)).toMatch(/new.*15%/);
+        expect(describeRiftPower(3)).toMatch(/new.*31% health.*15% damage/);
+        expect(describeRiftPower(10)).toMatch(/236% health.*87% damage/);
+        expect(describeRiftPower(10, 'hard')).toMatch(/460% health.*161% damage/);
         // Nobody new lives there yet.
         expect(describeRiftPower(rift.levels.highest)).not.toContain('new');
     });
@@ -113,6 +196,16 @@ describe('what reaches a player', () => {
         expect(strong?.most).toBeCloseTo((plain?.most ?? 0) * 2, 5);
     });
 
+    it('still counts the difficulty then', async () => {
+        const [plain, hard] = await Promise.all(
+            [{ volatile: 1 }, { volatile: 1, hardRift: 9 }].map((buffs) =>
+                suffer('runt', { buffs }, { dies: true }),
+            ),
+        );
+        expect(plain?.most).toBeGreaterThan(0);
+        expect(hard?.most).toBeCloseTo((plain?.most ?? 0) * 1.4, 5);
+    });
+
     it('is on those that a monster splits into', async () => {
         const world = createWorld(1);
         const simulation = createSimulation(
@@ -121,12 +214,13 @@ describe('what reaches a player', () => {
             strictHost,
         );
         const monster = spawnActor(world, content, 'brute', still, {
-            buffs: { splitting: 1, riftborn: 2 },
+            buffs: { splitting: 1, riftborn: 2, hardRift: 2 },
         });
         monster.health = 0.001;
         giveBuff(content, monster, 'burning', monster.id, { harm: 50 });
         for (let i = 0; i < 60; i++) await simulation.step(new Map());
         expect(world.actors.length).toBeGreaterThan(1);
-        for (const { buffs } of world.actors) expect(buffs.riftborn?.stacks).toBe(2);
+        for (const { buffs } of world.actors)
+            expect([buffs.riftborn?.stacks, buffs.hardRift?.stacks]).toEqual([2, 2]);
     });
 });

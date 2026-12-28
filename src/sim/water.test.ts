@@ -146,8 +146,8 @@ describe('water', () => {
         const route = ground.route(WEST, EAST, 0.5);
         expect(route?.direct).toBe(false);
         expect(route?.distance).toBeGreaterThan(7);
-        expect(route?.overWater?.distance).toBeCloseTo(5);
-        expect(setUp(WALL).ground.route(WEST, EAST, 0.5)?.overWater).toBeUndefined();
+        expect(route?.inSight?.distance).toBeCloseTo(5);
+        expect(setUp(WALL).ground.route(WEST, EAST, 0.5)?.inSight).toBeUndefined();
         // Past the corner of the wall around it, nobody sees anyone.
         expect(ground.route(at(1.5, 5.5), at(8.5, 5.5), 0.4)?.direct).toBe(true);
     });

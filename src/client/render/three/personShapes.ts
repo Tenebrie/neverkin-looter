@@ -41,6 +41,8 @@ export type PersonPart =
     | 'crest'
     /** Hangs from the back of the head, and swings. */
     | 'hair'
+    /** What hangs there instead under a hat that hides the crest, where `hair` starts higher up than such a hat has room. */
+    | 'tuckedHair'
     /** Along y, centred, from the shoulder or the elbow at -y. */
     | 'upperArm'
     | 'lowerArm'
@@ -319,6 +321,7 @@ const PARTS: readonly PersonPart[] = [
     'head',
     'crest',
     'hair',
+    'tuckedHair',
     'upperArm',
     'lowerArm',
     'thigh',

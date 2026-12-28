@@ -46,7 +46,15 @@ const content: Content = {
         guardiansFury: { ...guardiansFury, values: { damage: 1, edge: 0.5, growth: 10 } },
         guardiansFuryVolley: {
             ...guardiansFuryVolley,
-            values: { damage: 1, shots: 3, spread: 20, growth: 20, width: 0.35, edge: 0.5 },
+            values: {
+                damage: 1,
+                shots: 3,
+                spread: 20,
+                growth: 20,
+                width: 0.35,
+                edge: 0.5,
+                again: 50,
+            },
         },
     },
 };
@@ -180,40 +188,39 @@ describe('Guardian’s Fury', () => {
         expect(await hit('lightningStaff', 9)).toBeCloseTo(far);
     });
 
-    it('hits each enemy once with a fan, however close and however many thorns', async () => {
+    it('hits someone with every thorn that reaches them, the first in full and the others for half', async () => {
         const hit = async (x: number, streak: number) => {
             const { posts, give, use } = setUp('nailGun', [[x, 0]]);
             give('sap', 100);
             if (streak > 0) give('fury', streak);
-            return listHits(await use(FURY), posts[0]!);
+            const [first = 0, ...others] = listHits(await use(FURY), posts[0]!);
+            expect(first).toBeGreaterThan(0);
+            for (const amount of others) expect(amount / first).toBeCloseTo(0.5);
+            return 1 + others.length;
         };
-        const [usual = 0] = await hit(3, 0);
-        const [charged = 0] = await hit(8.5, 0);
-        expect(usual).toBeGreaterThan(0);
-        expect(charged).toBeGreaterThanOrEqual(usual);
-        for (const [x, streak] of [
-            [1.1, 0],
-            [1.1, 20],
-            [3, 7],
-            [8.5, 1],
-            [8.5, 2],
-            [8.5, 9],
-        ] as const)
-            expect(await hit(x, streak), `${x} m, ${streak} in a row`).toEqual([
-                x > 6 ? charged : usual,
-            ]);
+        // Right in front of her, all of a fan.
+        expect(await hit(1.1, 0)).toBe(3);
+        expect(await hit(1.1, 10)).toBe(8);
+        // Further away, only those that go at them.
+        expect(await hit(4, 10)).toBe(2);
+        expect(await hit(8.5, 0)).toBe(1);
     });
 
-    it('flies past whoever has been hit, at those behind and beside them', async () => {
-        const { posts, give, use } = setUp('nailGun', [
-            [1.5, 0],
-            [3, 0],
-            [5, 0.9],
-            [5, 4],
-        ]);
-        give('sap', 100);
-        const events = await use(FURY);
-        expect(posts.map((one) => listHits(events, one).length)).toEqual([1, 1, 1, 0]);
+    it('stops every thorn at the first one it meets, and flies on beside them', async () => {
+        const count = async (...spots: [number, number, number?][]) => {
+            const places = spots.map(([x, y]) => [x, y] as const);
+            const { posts, give, use } = setUp('nailGun', places);
+            for (const [index, [, , health = 1e9]] of spots.entries())
+                posts[index]!.health = health;
+            give('sap', 100);
+            const events = await use(FURY);
+            return posts.map((one) => listHits(events, one).length);
+        };
+        // Whoever is close to her shields those behind.
+        expect(await count([1.1, 0], [3, 0])).toEqual([3, 0]);
+        // Unless one thorn is enough for them.
+        expect(await count([1.1, 0, 1], [3, 0])).toEqual([1, 2]);
+        expect(await count([6, 0], [5, 0.9], [5, 4])).toEqual([1, 1, 0]);
     });
 
     it('reaches a group on all sides once the fan is wide', async () => {

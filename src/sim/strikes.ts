@@ -1,5 +1,5 @@
-// What strikes sound like, by what happens and by what strikes. The simulation ignores it, as it does
-// `vfx.ts`. Which sounds there are is known only to the client.
+// What strikes sound like, by what happens and by what strikes. Of all this, the simulation only goes by what weapons
+// strike with, see `SkillDef.needs`. Which sounds there are is known only to the client.
 
 /** What someone can hear of a strike that reaches its target: an ordinary hit, or something heavy. */
 export const LANDINGS = ['hit', 'slam'] as const;

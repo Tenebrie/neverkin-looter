@@ -189,3 +189,43 @@ test('a memento for whole items works on a click, once for a double click', asyn
     await expect.poll(() => listAffixes(game, 9001)?.length).toBe(3);
     await expect(vest).toHaveAttribute('data-rarity', 'rare');
 });
+
+test('what the last memento did can still be read, until the next click', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    setBag(game, [
+        { x: 0, y: 0, turns: 0, item: { id: 9000, kind: 'windingKey' } },
+        { x: 2, y: 0, turns: 0, item: vest },
+    ]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(2);
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await page.mouse.click(...(await findCell(page, 2, 0)));
+    await page.waitForTimeout(250);
+    const list = page.locator('#craft-picker');
+    await list.locator('[data-affix=insulated]').click();
+    await expect.poll(() => countKeys(game)).toBeUndefined();
+    await expect(list.locator('.turn[data-turned] .was')).toContainText('Static Resistance');
+    await expect(list.locator('.turn .arrow')).toHaveText(['', '', '']);
+    await expect(page.locator('#craft-cursor')).toBeHidden();
+    await page.mouse.click(5, 5);
+    await expect(list).toBeHidden();
+});
+
+test('an item of a higher level can be carried, but not put on, and says so', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    setBag(game, [{ x: 0, y: 0, turns: 0, item: { id: 9001, kind: 'overlock', level: 6 } }]);
+    await page.keyboard.press('KeyI');
+    await expect(page.locator('#inventory .bag .item')).toHaveCount(1);
+    await page.mouse.move(...(await findCell(page, 0, 0)));
+    await expect(page.locator('#item-tooltip .level.unfit')).toHaveText('Requires level 4');
+    await page.mouse.click(...(await findCell(page, 0, 0)), { button: 'right' });
+    await expect(page.locator('#message')).toContainText('level is too low');
+    await page.waitForTimeout(400);
+    expect(getInventory(game).bag.map(({ item }) => item.id)).toEqual([9001]);
+});

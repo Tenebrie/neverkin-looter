@@ -465,8 +465,11 @@ She lowers three loudspeakers onto the rim: left, middle and right. Each has a t
 - **In the next bar they answer** in the same order, on the same beats, and each blast fills its cone. Whoever watched knows
   where to stand. The song never goes straight from left to right or back, so the next safe place is always one step away. Then there are two bars to fight in.
 - **The loudspeakers can be broken [new],** each with about 8% of her health. A broken one stays silent: its third is safe, **and
-  its instrument is gone from the music.** Good players hear the song get thinner because of them.
-- The fountain fields rest in this part. One group of Browsers comes in late.
+  its instrument is gone from the music.** Good players hear the song get thinner because of them. Her first note always goes to one
+  that is left, so no phrase is without an answer.
+- **With all three broken, nothing answers her any more.** What is left of that phrase is free to fight in, and the cones never come
+  back. From the next phrase on until the encore she lets the fountain play as in the verse, so she is never without anything to do.
+- The fountain fields rest in this part, as long as a loudspeaker is left. One group of Browsers comes in late.
 
 ### Encore: the dance, below 30%
 

@@ -80,6 +80,7 @@ export const createWitchOf =
         const { chest, ...person } = createPerson(getLook(), painted, {
             idle,
             after: cards.update,
+            isLeftBusy: true,
         });
         chest.add(cards.object);
         return { ...person, materials: [painted, ...cards.materials] };

@@ -14,7 +14,7 @@ import { createSpring } from './spring.ts';
 import type { Foot, Leg, LegBend, Stand } from './legs.ts';
 import { createArmMover } from './arms.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg, turnKnee } from './legs.ts';
-import type { Held, WeaponHands } from './weaponHands.ts';
+import type { Held, WeaponHands, WeaponHandsOptions } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
 
@@ -83,7 +83,7 @@ const SEATED = {
 };
 const leanAxis = new THREE.Vector3();
 
-export interface PersonOptions {
+export interface PersonOptions extends Pick<WeaponHandsOptions, 'isLeftBusy'> {
     /** Has the hands somewhere else than at the sides while they have nothing to do. */
     idle?: (now: AtRest) => void;
     /** Moves what belongs to this person alone, such as something that floats over a hand. */
@@ -99,7 +99,7 @@ export interface PersonOptions {
 export function createPerson(
     look: PersonLook,
     material: THREE.Material,
-    { idle, after, own }: PersonOptions = {},
+    { idle, after, own, isLeftBusy = false }: PersonOptions = {},
 ) {
     const { build, anatomy } = look;
     const crouch = anatomy?.crouch ?? 0;
@@ -184,7 +184,10 @@ export function createPerson(
     const crest = group(face);
     add(crest, 'crest');
     const hair = group(face, ...HAIR_ROOT);
-    add(hair, 'hair');
+    const [loose, tucked] = [group(hair), group(hair)];
+    add(loose, 'hair');
+    add(tucked, 'tuckedHair');
+    tucked.visible = false;
     const hat = group(head, ...HAT.at);
     hat.rotation.z = HAT.turn;
     hat.scale.setScalar(HAT.size);
@@ -202,6 +205,7 @@ export function createPerson(
     let swayed = 0;
     const weapons = createWeaponHands(chest, {
         getTip: () => swayed,
+        isLeftBusy,
         ...(own && { own }),
         createSpear: () => {
             const { body: shape } = createSpear({ name: 'spear', color: 0x6fca4f });
@@ -570,7 +574,7 @@ export function createPerson(
         legs,
         stance,
         chest,
-        headParts: { all: face, crest },
+        headParts: { all: face, crest, ...(look.hair.tuckedHair && { tail: { loose, tucked } }) },
         sway,
         sit,
         wear,

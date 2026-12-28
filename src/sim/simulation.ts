@@ -291,14 +291,17 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     };
 
     /** What a player does with their items and with entities, after they have moved. */
-    const handle = (actor: Actor, { item, interact, choice, ride: wish }: Partial<ActorInput>) => {
+    const handle = (
+        actor: Actor,
+        { item, interact, choice, difficulty, ride: wish }: Partial<ActorInput>,
+    ) => {
         if (item) {
             if (changeItems(content, actor, () => loot.act(actor, item))) {
                 abilities.cancel(actor.id);
                 emit({ type: 'transform', actor: actor.id, position: { ...actor.position } });
             }
         }
-        if (interact !== undefined) rifts.interact(actor, interact, choice);
+        if (interact !== undefined) rifts.interact(actor, interact, { choice, difficulty });
         if (wish !== undefined) ride(content, world, actor, wish);
         // Riders go through with their mount. Whoever is carried isn't walking anywhere.
         if (actor.ridesOn === undefined && actor.carriedBy === undefined) rifts.touch(actor);

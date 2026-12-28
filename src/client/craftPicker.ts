@@ -29,6 +29,8 @@ const CURSOR_SIZE = 44;
 const REACTION_MS = 200;
 /** The server has answered by then, or never will, in milliseconds. */
 const ANSWER_MS = 3000;
+/** How long what the last one did can still be read, if the pointer stays there, in milliseconds. */
+const RESULT_MS = 4000;
 /** With more than this, a list of all that could come of it would fill the window. */
 const MOST_LISTED = 12;
 
@@ -62,8 +64,10 @@ export function createCraftPicker(
     let shownTarget: Item | undefined;
     /** The places of the affixes on the item, in the order listed. It stays the same while they turn. */
     let order: readonly number[] = [];
-    /** The place that was turned last. */
-    let turned: number | undefined;
+    /** The place that was turned last, and what was there before. */
+    let turned: { place: number; was: RolledAffix } | undefined;
+    /** Closes the list on its own, once the last memento is used up and it only shows what that did. */
+    let closing: ReturnType<typeof setTimeout> | undefined;
     /** Which items it could be used on, worked out once for what is carried. */
     let usable: ReadonlySet<number> | undefined;
 
@@ -79,6 +83,8 @@ export function createCraftPicker(
         );
 
     const closeList = () => {
+        clearTimeout(closing);
+        closing = undefined;
         targetId = shownTarget = turned = undefined;
         list.hidden = true;
         cursor.hidden = toolId === undefined;
@@ -87,6 +93,19 @@ export function createCraftPicker(
         toolId = shownTool = usable = undefined;
         closeList();
     };
+
+    /** Leaves the list there for a moment with what the last memento did, though there is nothing left to use. */
+    const showResult = (tool: Item, item: Item) => {
+        toolId = targetId = usable = undefined;
+        drawRows(tool, item, true);
+        clearTimeout(closing);
+        closing = setTimeout(stop, RESULT_MS);
+    };
+    const leaveResult = () => {
+        if (closing !== undefined) stop();
+    };
+    list.addEventListener('pointerleave', leaveResult);
+    window.addEventListener('pointerdown', leaveResult, { capture: true });
 
     const addLines = (parent: HTMLElement, className: string, lines: readonly string[]) => {
         const element = create(className, parent);
@@ -180,31 +199,38 @@ export function createCraftPicker(
                 const isWaiting = tool === used?.tool && now - (used?.at ?? 0) < ANSWER_MS;
                 if (isWaiting || now - changedAt < REACTION_MS) return;
                 used = tool && { tool, at: now };
-                turned = place;
+                turned = { place, was: affix };
                 act({ type: 'craft', tool: toolId, item: targetId, affix: affix.id });
             });
             list.append(row);
             return { place, row };
         });
     };
-    const drawRows = (tool: Item, item: Item) => {
-        title.textContent = `${getItemDef(content, tool.kind).name} × ${getCount(tool)}`;
+    const drawRows = (tool: Item, item: Item, isUsedUp = false) => {
+        const { name } = getItemDef(content, tool.kind);
+        title.textContent = isUsedUp ? name : `${name} × ${getCount(tool)}`;
         about.textContent = getItemName(content, item).name;
         for (const { place, row } of rows) {
             const rolled = item.affixes?.[place];
             const def = rolled && findAffixDef(content, rolled.id);
             row.hidden = !def;
             if (!rolled || !def) continue;
-            const outcomes = listOutcomes(opened, tool, item, rolled.id);
+            const outcomes = isUsedUp ? [] : listOutcomes(opened, tool, item, rolled.id);
+            const was = turned?.place === place && turned.was;
+            const isTurned = was && (was.id !== rolled.id || was.value !== rolled.value);
             row.className = `turn ${def.kind}`;
             row.dataset.affix = rolled.id;
             row.disabled = outcomes.length === 0;
-            row.toggleAttribute('data-turned', place === turned);
+            row.toggleAttribute('data-turned', isTurned);
             row.replaceChildren();
             const lines = describeAffix(content, item, rolled).map(({ text }) => text);
-            addLines(row, 'before lines', lines);
+            const before = addLines(row, 'before lines', lines);
+            if (isTurned) {
+                const old = describeAffix(content, item, was).map(({ text }) => text);
+                addLines(before, 'was', [`Was: ${old.join(', ')}`]);
+            }
             create('arrow', row, outcomes.length > 0 ? '→' : '');
-            addOutcomes(row, item, rolled, outcomes);
+            if (!isUsedUp) addOutcomes(row, item, rolled, outcomes);
             // The pointer may be on it already.
             fitOutcomes(row);
         }
@@ -223,6 +249,10 @@ export function createCraftPicker(
         /** Whether an affix is being chosen. */
         get isChoosing() {
             return targetId !== undefined;
+        },
+        /** Whether the list covers what is under it. */
+        get isListOpen() {
+            return !list.hidden;
         },
         /** What it could be used on, while something is being used. */
         get usable() {
@@ -251,6 +281,8 @@ export function createCraftPicker(
             const affixes = item.affixes ?? [];
             order = sortAffixes(content, item).map((one) => affixes.indexOf(one));
             turned = undefined;
+            clearTimeout(closing);
+            closing = undefined;
             [targetId, shownTarget, shownTool] = [item.id, item, tool];
             makeRows();
             drawRows(tool, item);
@@ -277,11 +309,14 @@ export function createCraftPicker(
                 changedAt = performance.now();
             }
             const tool = findTool();
+            const targets = listTargets();
             if (!tool) {
-                stop();
+                const changed = targets.find(({ id }) => id === targetId);
+                if (turned && shownTool && changed && changed !== shownTarget)
+                    showResult(shownTool, changed);
+                else stop();
                 return;
             }
-            const targets = listTargets();
             usable = findUsable(tool);
             if (targetId === undefined) return;
             const target = targets.find(({ id }) => id === targetId);

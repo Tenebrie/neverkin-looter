@@ -10,6 +10,7 @@ import {
     describeFit,
     getShownValues,
     imagineWearing,
+    listChangedAffixes,
     makeRoomForCompared,
     placeCompared,
     placeItemTooltip,
@@ -158,12 +159,12 @@ it('makes room for what an item is compared with, if the window has any', () => 
 });
 
 it('names a place that only a body of classes has, as that body does', () => {
-    const slots = [slot('back', 'Beast Back', 'back')];
+    const slots = [slot('back', 'Barding', 'back')];
     const classBody = { slots, size: { width: 1, height: 1 }, name: 'Beast' };
     const known = { actors: {}, skills: {}, room: { width: 1, height: 1 } };
     const stats = { radius: 1, moveSpeed: 1, acceleration: 1, maxHealth: 1, height: 1 };
     const all = listAllBodies({ ...known, bodies: { beast: { ...classBody, ...stats } } });
-    expect(describeFit({ wornOn: 'back' }, body, all)).toEqual({ text: 'Beast Back', fits: false });
+    expect(describeFit({ wornOn: 'back' }, body, all)).toEqual({ text: 'Barding', fits: false });
 });
 
 it('judges what isn’t worn as if it was put on now', () => {
@@ -276,4 +277,18 @@ it('tells what always counts from what has a condition, and lights only what rol
     expect(read('mightAgainstBurning')).toBe('Gain *20* might against [[Burning]] enemies');
     expect(read('ofTheSidestep')).toMatch(/^Gain \*20\* might for [\d.]+ s after dodging$/);
     expect(stressRolled('+9 armor', '+19 armor')).toBe('*+9* armor');
+});
+
+it('knows which affixes are new, or have another value', () => {
+    const item = (...affixes: [string, number][]) => ({
+        ...{ id: 1, kind: 'foil' },
+        affixes: affixes.map(([id, value]) => ({ id, value })),
+    });
+    const before = item(['might', 6], ['haste', 5]);
+    expect(listChangedAffixes(before, item(['might', 7], ['haste', 5]))).toEqual(['might']);
+    expect(listChangedAffixes(before, item(['might', 6], ['haste', 5], ['armor', 1]))).toEqual([
+        'armor',
+    ]);
+    expect(listChangedAffixes(before, item(['haste', 5]))).toEqual([]);
+    expect(listChangedAffixes({ id: 1, kind: 'foil' }, before)).toEqual(['might', 'haste']);
 });

@@ -25,6 +25,8 @@ it.each([
     // Nothing is shot from it, so she doesn't shoot.
     ['ribbonLash', ['flarePistol'], 'lash'],
     ['aerialVolley', ['flarePistol'], 'quickShot'],
+    ['aerialSlam', ['ashSpear'], 'jab'],
+    ['aerialCut', ['harbourCutlass'], 'slash'],
     ['fabulousDraw', ['tarotDeck'], 'flourish'],
     ['fabulousDraw', ['ashSpear'], 'slash'],
     ['fabulousDraw', ['lightningStaff'], 'wideShot'],

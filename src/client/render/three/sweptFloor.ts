@@ -43,8 +43,11 @@ const GUST = 0.13;
  */
 export function createSweptFloor(stage: Stage, { lasts, strays, paint }: TraceLook): LaySwept {
     const material = createFloorMaterial();
-    const { radius, reach, strength, seed, facing, x, z } = readArea();
-    const { corner, spot } = createSweptSpot(lasts, { from: reach.mul(0.3), to: radius });
+    const { radius, reach, strength, seed, facing, x, z, isLane } = readArea();
+    const { corner, spot } = createSweptSpot(lasts, {
+        from: reach.mul(select(isLane, 0, 0.3)),
+        to: radius,
+    });
     material.positionNode = placeCorner(corner, float(0.024));
 
     const { flow, since, aged, ground } = spot;

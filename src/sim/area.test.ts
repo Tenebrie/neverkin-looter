@@ -24,11 +24,12 @@ describe('a lane', () => {
 
 describe('an area that grows', () => {
     const swing: SkillArea = { range: 3, arc: 1.5, widens: 1 };
-    const thrust: SkillArea = { range: 4, arc: 0.75, widens: 1 / 3 };
+    const thrust: SkillArea = { range: 4, width: 1.5, widens: 1 / 3 };
     const wide: SkillArea = { range: 3, arc: 5, widens: 1 };
     const circle: SkillArea = { range: 3, arc: Math.PI * 2, widens: 1 };
     const cone: SkillArea = { range: 7, arc: 0.5 };
-    const getGround = ({ range, arc = 0 }: SkillArea) => (range * range * arc) / 2;
+    const getGround = ({ range, arc, width }: SkillArea) =>
+        width === undefined ? (range * range * arc) / 2 : range * width;
 
     it.each([
         ['a swing', swing],
@@ -54,9 +55,9 @@ describe('an area that grows', () => {
     });
 
     it('gets a third as much wider as longer for a thrust', () => {
-        const { range, arc = 0 } = growArea(thrust, 2);
-        const [longer, wider] = [range / 4 - 1, arc / 0.75 - 1];
-        expect(longer).toBeGreaterThan(0.3);
+        const { range, width = 0 } = growArea(thrust, 2);
+        const [longer, wider] = [range / 4 - 1, width / 1.5 - 1];
+        expect(longer).toBeGreaterThan(0.6);
         expect(wider / longer).toBeCloseTo(1 / 3, 9);
     });
 

@@ -11,10 +11,13 @@ const toSkill = (shape: AttackShape): SkillDef => ({
 });
 const LENGTH = 3;
 const WIDE = 90;
+/** How wide a thrust is, in metres. */
+const LANE = 1;
 const skills: Record<string, SkillDef> = {
     swung: toSkill(swing(LENGTH, WIDE)),
-    thrust: toSkill(thrust(LENGTH, WIDE)),
+    thrust: toSkill(thrust(LENGTH, LANE)),
     around: toSkill(swing(LENGTH, WIDE).allAround),
+    thrustAround: toSkill(thrust(LENGTH, LANE).allAround),
 };
 const fighter = (areaOfEffect: number): ActorDef => ({
     ...{ team: 'players', radius: 0.5, moveSpeed: 6, acceleration: 1000 },
@@ -27,14 +30,18 @@ const post: ActorDef = {
 };
 const actors: Content['actors'] = { usual: fighter(0), large: fighter(7), post };
 
-/** Where one attack of theirs hits someone thin, who stands so far away and so many degrees aside. */
-async function tryHitting(kind: 'usual' | 'large', skill: string, spots: [number, number][]) {
+type Spot = readonly [x: number, y: number];
+/** So far away and so many degrees aside. */
+const turnTo = (far: number, aside: number): Spot => {
+    const angle = (aside * Math.PI) / 180;
+    return [Math.cos(angle) * far, Math.sin(angle) * far];
+};
+
+/** Which of those spots, ahead and to the right, one attack of theirs hits someone thin at. */
+async function tryHitting(kind: 'usual' | 'large', skill: string, spots: readonly Spot[]) {
     const { content, spawn, control, run, events } = createSmallFight({ actors, skills });
     const user = spawn(kind, [0, 0]);
-    const posts = spots.map(([far, aside]) => {
-        const angle = (aside * Math.PI) / 180;
-        return spawn('post', [Math.cos(angle) * far, Math.sin(angle) * far]);
-    });
+    const posts = spots.map((spot) => spawn('post', spot));
     const slot = Object.keys(skills).indexOf(skill);
     control(user, (tick) => ({ aim: { x: 9, y: 0 }, ...(tick === 0 && { skill: slot }) }));
     await run(0.2);
@@ -43,23 +50,35 @@ async function tryHitting(kind: 'usual' | 'large', skill: string, spots: [number
     return { hits: posts.map(({ health }) => health < 100), area: getUsedArea(content, used) };
 }
 
-it('hits as far and as wide as it says without more area', async () => {
-    const spots: [number, number][] = [
+it('swings as far and as wide as it says without more area', async () => {
+    const { hits } = await tryHitting('usual', 'swung', [
+        turnTo(LENGTH, 0),
+        turnTo(LENGTH + 0.3, 0),
+        turnTo(2, 40),
+        turnTo(2, 55),
+    ]);
+    expect(hits).toEqual([true, false, true, false]);
+});
+
+it('thrusts along a lane that is as wide everywhere', async () => {
+    const [inside, outside] = [LANE / 2, LANE / 2 + 0.2];
+    const { hits } = await tryHitting('usual', 'thrust', [
         [LENGTH, 0],
         [LENGTH + 0.3, 0],
-        [2, 40],
-        [2, 55],
-    ];
-    for (const skill of ['swung', 'thrust'])
-        expect((await tryHitting('usual', skill, spots)).hits).toEqual([true, false, true, false]);
+        [0.7, inside],
+        [0.7, outside],
+        [LENGTH - 0.2, -inside],
+        [LENGTH - 0.2, -outside],
+    ]);
+    expect(hits).toEqual([true, false, true, false, true, false]);
 });
 
 it('swings twice as far and twice as wide over eight times the ground', async () => {
     const { hits, area } = await tryHitting('large', 'swung', [
-        [LENGTH * 2, 0],
-        [LENGTH * 2 + 0.3, 0],
-        [LENGTH * 2, 85],
-        [LENGTH * 2, 95],
+        turnTo(LENGTH * 2, 0),
+        turnTo(LENGTH * 2 + 0.3, 0),
+        turnTo(LENGTH * 2, 85),
+        turnTo(LENGTH * 2, 95),
     ]);
     expect(hits).toEqual([true, false, true, false]);
     // What everyone sees is told by the event.
@@ -67,23 +86,28 @@ it('swings twice as far and twice as wide over eight times the ground', async ()
     expect(area.arc).toBeCloseTo(Math.PI, 6);
 });
 
-it('thrusts further than it swings, and less wide', async () => {
-    const { area: swung } = await tryHitting('large', 'swung', []);
-    const { hits, area } = await tryHitting('large', 'thrust', [
-        [LENGTH * 2.3, 0],
-        [LENGTH, 80],
+it('thrusts mostly further over eight times the ground', async () => {
+    const { area } = await tryHitting('large', 'thrust', []);
+    const { range = 0, width = 0 } = area;
+    expect(range * width).toBeCloseTo(LENGTH * LANE * 8, 6);
+    expect(width).toBeGreaterThan(LANE * 1.2);
+    expect(range / LENGTH).toBeGreaterThan(width / LANE);
+    const { hits } = await tryHitting('large', 'thrust', [
+        [range, 0],
+        [range + 0.3, 0],
+        [LENGTH, width / 2],
+        [LENGTH, width / 2 + 0.2],
     ]);
-    expect(hits).toEqual([true, false]);
-    expect(area.range).toBeGreaterThan(swung.range);
-    expect(area.arc).toBeGreaterThan(Math.PI / 2);
-    expect(area.arc).toBeLessThan(swung.arc ?? 0);
+    expect(hits).toEqual([true, false, true, false]);
 });
 
-it('only gets longer all around', async () => {
-    const { hits, area } = await tryHitting('large', 'around', [
-        [LENGTH * 2.8, 180],
-        [LENGTH * 2.8 + 0.4, 180],
-    ]);
-    expect(hits).toEqual([true, false]);
-    expect(area.arc).toBeCloseTo(Math.PI * 2, 9);
+it('only gets longer all around, whatever the weapon', async () => {
+    for (const skill of ['around', 'thrustAround']) {
+        const { hits, area } = await tryHitting('large', skill, [
+            turnTo(LENGTH * 2.8, 180),
+            turnTo(LENGTH * 2.8 + 0.4, 180),
+        ]);
+        expect(hits).toEqual([true, false]);
+        expect(area.arc).toBeCloseTo(Math.PI * 2, 9);
+    }
 });

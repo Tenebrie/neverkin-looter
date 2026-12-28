@@ -314,8 +314,10 @@ const createPressedBlades = (scene: THREE.Scene) =>
 const layForceTrace = (stage: Stage) =>
     createSweptFloor(stage, {
         ...{ lasts: 0.6, strays: 0.04 },
-        paint({ out, since, aged, noise, isAhead, hot, main }) {
-            const waves = fract(out.add(noise.x.mul(0.05)).sub(since.mul(4.5)).div(0.62));
+        paint({ out, lags, since, aged, noise, isAhead, hot, main }) {
+            const waves = fract(
+                out.add(lags.mul(1.6)).add(noise.x.mul(0.05)).sub(since.mul(4.5)).div(0.62),
+            );
             const line = ramp(0.78, 0.97, waves)
                 .max(0)
                 .pow(1.6)

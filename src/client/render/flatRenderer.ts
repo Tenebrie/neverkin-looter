@@ -4,7 +4,7 @@ import { isWall, isWater } from './dungeonCells.ts';
 import { layerBar } from '../barGhosts.ts';
 import { getBarOpacity } from '../shownBars.ts';
 import { createFrameCapture } from './frameCapture.ts';
-import type { CreateRenderer, EffectView } from './renderer.ts';
+import type { AreaView, CreateRenderer, EffectView } from './renderer.ts';
 import { DROP_SECONDS } from './renderer.ts';
 
 const PIXELS_PER_UNIT = 32;
@@ -45,9 +45,26 @@ const MARKS = new Set<EffectView['style']>([
     ] as const),
 ]);
 
+/** A slice of a circle, or a lane. */
+function fillArea(
+    context: CanvasRenderingContext2D,
+    { position, facing, radius, arc = 0, width }: Omit<AreaView, 'color' | 'opacity'>,
+): void {
+    context.save();
+    context.translate(position.x, position.y);
+    context.rotate(facing);
+    context.beginPath();
+    if (width === undefined) {
+        context.moveTo(0, 0);
+        context.arc(0, 0, radius, -arc / 2, arc / 2);
+    } else context.rect(0, -width / 2, radius, width);
+    context.fill();
+    context.restore();
+}
+
 /** The bare shape of an effect, without any decoration. */
 function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void {
-    const { style, theme, position, origin, facing, radius, arc, progress } = effect;
+    const { style, theme, position, origin, facing, radius, arc, width, progress } = effect;
     // What has ended only leaves decoration.
     if (effect.left !== undefined || effect.flights?.every(({ ended }) => ended)) return;
     context.fillStyle = context.strokeStyle = css(theme.main);
@@ -74,9 +91,12 @@ function drawEffect(context: CanvasRenderingContext2D, effect: EffectView): void
         context.stroke();
     } else if (style !== 'charge' && style !== 'impact') {
         context.globalAlpha = 0.5 * (1 - progress) ** 2;
-        context.moveTo(position.x, position.y);
-        context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);
-        context.fill();
+        fillArea(context, {
+            position,
+            facing,
+            radius,
+            ...(width === undefined ? { arc } : { width }),
+        });
     }
 }
 
@@ -211,21 +231,10 @@ export const createFlatRenderer: CreateRenderer = (host, { content }) => {
                 context.fill();
             }
 
-            for (const { position, facing, radius, arc, width, color, opacity } of view.areas) {
-                context.globalAlpha = opacity;
-                context.fillStyle = css(color);
-                if (width !== undefined) {
-                    context.save();
-                    context.translate(position.x, position.y);
-                    context.rotate(facing);
-                    context.fillRect(0, -width / 2, radius, width);
-                    context.restore();
-                    continue;
-                }
-                context.beginPath();
-                context.moveTo(position.x, position.y);
-                context.arc(position.x, position.y, radius, facing - arc / 2, facing + arc / 2);
-                context.fill();
+            for (const area of view.areas) {
+                context.globalAlpha = area.opacity;
+                context.fillStyle = css(area.color);
+                fillArea(context, area);
             }
             for (const effect of view.effects) drawEffect(context, effect);
             context.globalAlpha = 1;

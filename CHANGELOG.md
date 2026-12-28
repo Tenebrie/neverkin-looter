@@ -46,8 +46,8 @@ What is a surprise isn't in here.
 
 - **Area of Effect:** Melee attacks now also get wider (previously only longer). Thrusts mostly get longer.
 - **Mauls:** Light attacks now reach 3.3 m (previously 3.6)
-- **Rapiers:** Light attacks now reach 3.5 m (previously 3.9) and are 33% wider
-- **Spears:** Light attacks now reach 4.1 m (previously 4.4) and are 32% wider
+- **Rapiers:** Light attacks and lunges now hit in a straight line of the same width (previously a cone). Light attacks reach 3.5 m (previously 3.9).
+- **Spears:** Light attacks now hit in a straight line of the same width (previously a cone), and reach 4.1 m (previously 4.4)
 - **Swords:** Light attacks now reach 3.1 m (previously 3.6)
 - Maximum Health now increases with each level, from 100 at level 1 to 187 at level 10
   - Try: Take everything off and stand in front of a Brute

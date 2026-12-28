@@ -31,9 +31,9 @@ export type SimEvent =
           skill: SkillName;
           position: Vec2;
           facing: number;
-          /** How much further than usual it went, if at all, and its angle if that was another. See `getUsedArea`. */
+          /** How much further than usual it went, if at all, and its angle or width if that was another. See `getUsedArea`. */
           reach?: number;
-          arc?: number;
+          wide?: number;
           /** What it fired, if that goes by more than its definition, see `SkillDef.fanBy`. */
           fan?: Fan;
           /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */

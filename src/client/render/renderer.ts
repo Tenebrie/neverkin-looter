@@ -447,8 +447,10 @@ export interface EffectView {
     isLeft?: boolean;
     /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
     follows?: number;
-    /** The full angle, in radians. */
+    /** The full angle, in radians. 0 for what goes straight ahead. */
     arc: number;
+    /** How wide its lane is, in metres, if it hits all of one. Its arc is 0 then. */
+    width?: number;
     /** What flies in it, for those that do, see `FlyingStyle`. Those that have been gone for a while are left out. */
     flights?: readonly FlightView[];
     /** The part of its radius from which on it is at its strongest, if any is. */

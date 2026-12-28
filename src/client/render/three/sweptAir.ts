@@ -43,9 +43,9 @@ export function createSweptAir(
 ): LaySwept {
     const material = createSheerMaterial();
     const area = readArea();
-    const { seconds, radius, reach, height, passed, way, strength, seed } = area;
-    const isAhead = way.equal(0);
-    const from = select(isAhead, reach.mul(0.45), reach.mul(0.6));
+    const { seconds, radius, reach, height, passed, way, strength, seed, isAhead, isLane } = area;
+    // A lane is as wide at its user as at its end, so more of it is seen there.
+    const from = select(isAhead, reach.mul(select(isLane, 0.25, 0.45)), reach.mul(0.6));
     const to = select(isAhead, max(radius.mul(thrustAfter(seconds)), reach), radius);
     const { corner, spot } = createSweptSpot(LASTS, { from, to });
     const sinceCorner = seconds.sub(secondsUntil(corner.turned.div(area.arc).mul(way).add(0.5)));
@@ -121,7 +121,7 @@ export function createSweptAir(
 
     const fades = aged.oneMinus().max(0).pow(1.7);
     const shown = select(isAhead, pushed, swung)
-        .mul(isWithin(spot, 0, 0.05))
+        .mul(isWithin(spot, float(0), 0.05))
         .mul(fades)
         .mul(much);
     const [hot, main] = [four('hot').xyz, four('main').xyz];

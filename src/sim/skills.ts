@@ -216,11 +216,13 @@ export const getArea = (content: Content, actor: Actor, skill: SkillName): Skill
 /** The area that a skill had as it was used. */
 export function getUsedArea(
     content: Content,
-    { skill, reach = 1, arc }: Pick<EventOf<'skill'>, 'skill' | 'reach' | 'arc'>,
+    { skill, reach = 1, wide }: Pick<EventOf<'skill'>, 'skill' | 'reach' | 'wide'>,
 ): SkillArea {
     const { area } = getSkillDef(content, skill);
     const range = area.range * reach;
-    return area.arc === undefined ? { ...area, range } : { ...area, range, arc: arc ?? area.arc };
+    return area.width === undefined
+        ? { ...area, range, arc: wide ?? area.arc }
+        : { ...area, range, width: wide ?? area.width };
 }
 
 /** The level at which the skill in a slot opens, whichever variation is in it. */

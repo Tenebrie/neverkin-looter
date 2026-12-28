@@ -210,7 +210,7 @@ export const glossary = {
     areaOfEffect: {
         name: 'Area of Effect',
         description:
-            'How large the area is that your skills cover. Swings get longer and wider, and thrusts mostly longer. Lines do not get longer.',
+            'How large the area is that your skills cover. Swings get longer and wider, and thrusts mostly longer. Shots in a line do not get longer.',
     },
     ride: {
         name: 'Ride',

@@ -56,8 +56,9 @@ export const createThrust =
                 y: startsAtY,
                 facing,
                 radius,
-                arc: effect.arc,
                 way: 'ahead' as const,
+                // A punch goes as wide as a slice, and a thrust along a lane.
+                ...(effect.width === undefined ? { arc: effect.arc } : { width: effect.width }),
             },
             weapon: { reach: Math.min(radius * 0.8, reach), height: end?.y ?? HEIGHT, passed: 1 },
             ...{ theme, seed, strength: 0.55 + 0.45 * share },

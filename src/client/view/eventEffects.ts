@@ -54,6 +54,8 @@ export interface NewEffect extends Pick<
     style: EffectStyle;
     facing?: number;
     arc?: number;
+    /** See `EffectView`. */
+    width?: number;
     /** See `SkillVfx.castEdge`. */
     edge?: number;
     /** An actor to move along with, for how many ticks, and how far from their middle, if not there. */
@@ -203,7 +205,8 @@ const shareRibbons = (ribbons: number, shots: number): number[] => {
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
     const { actor, kind, skill, facing, fan, healsWith, hand } = event;
     const { recovery, dodges, channel } = getSkillDef(content, skill);
-    const { range: radius, arc = 0 } = getUsedArea(content, event);
+    const area = getUsedArea(content, event);
+    const { range: radius, arc = 0, width } = area;
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
@@ -226,7 +229,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     const { theme, look, madeOf } = own ?? usual;
     const dress: Dressed = { theme, ...(look && { look }), ...(madeOf && { madeOf }) };
     // Whatever goes along a lane goes straight ahead, without an arc.
-    const shape = { position, facing, radius, arc };
+    const shape = { position, facing, radius, arc, ...(width !== undefined && { width }) };
     const effects: NewEffect[] = [];
     const { ribbons = 0 } = vfx;
     const flies = vfx.cast !== undefined && vfx.cast in EFFECT_FLIGHTS;
@@ -259,10 +262,9 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
             const sideways = velocity && getSideways(velocity, heading);
-            // Each of a fan goes its own way, and a blade goes through all of its arc.
-            const slice = { range: shape.radius, arc: shots.length > 1 ? 0 : arc };
-            const aim =
-                user && findAim(content, actors, user, { position, facing: heading }, slice);
+            // Each of a fan goes its own way, and a blade goes through all of its area.
+            const way = shots.length > 1 ? { range: radius, arc: 0 } : area;
+            const aim = user && findAim(content, actors, user, { position, facing: heading }, way);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
                 ...(tied[index] && { ribbons: tied[index] }),

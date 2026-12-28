@@ -84,13 +84,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Thrust ahead',
             wordsAround: 'Swing your blade at everyone around you',
-            ...thrust(3.5, 40),
+            ...thrust(3.5, 1.2),
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
         heavy: {
             // Her body lunges, but she stays where she is, as she would end up behind whoever she hits.
             words: 'Lunge at everyone in a line',
-            ...thrust(5, 26),
+            ...thrust(5, 1.1),
             vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
         },
     },
@@ -99,7 +99,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         light: {
             words: 'Thrust far ahead',
             wordsAround: 'Swing your weapon all the way around you',
-            ...thrust(4.1, 45),
+            ...thrust(4.1, 1.6),
             vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
         },
         heavy: {

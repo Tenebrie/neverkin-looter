@@ -1,6 +1,6 @@
 import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
-import { spreadFan, touches } from './area.ts';
+import { getWide, spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
 import { copyBuff, giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
@@ -940,6 +940,7 @@ export function createAbilities(
         const before = { ...user, buffs };
         const now = getAreaNow(content, before, skill, turn);
         const reach = now.range / area.range;
+        const wide = getWide(now);
         const fan = getFanNow(content, before, skill, turn);
         // The weapon rolls once for each attack.
         const roll = hashToFloat(shared.luck, -2);
@@ -954,7 +955,7 @@ export function createAbilities(
             // Seen where it goes.
             facing: heading ?? facing,
             ...(reach !== 1 && { reach }),
-            ...(now.arc !== undefined && now.arc !== area.arc && { arc: now.arc }),
+            ...(wide !== getWide(area) && { wide }),
             ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
             ...(hand !== undefined && { hand }),

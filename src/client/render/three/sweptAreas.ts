@@ -21,22 +21,36 @@ import { ROLL_SECONDS, secondsUntil, secondsUntilThrust } from './sweeps.ts';
 
 type Value = THREE.Node<'float'>;
 
+/** What a weapon sweeps over, and which way. */
+type SweptShape =
+    /** A slice, by its full angle: around to the right (1) or to the left (-1), or straight ahead, as a punch does. */
+    | { arc: number; width?: undefined; way: 1 | -1 | 'ahead' }
+    /** A lane, by its width in metres. */
+    | { width: number; arc?: undefined; way: 'ahead' };
+
 /** The ground that a swing or a thrust hits, exactly. */
-export interface SweptArea {
+export type SweptArea = SweptShape & {
     x: number;
     y: number;
     facing: number;
+    /** How far it reaches. */
     radius: number;
-    /** The full angle. */
-    arc: number;
-    /** Which way it is swept: around to the right (1) or to the left (-1), or straight ahead. */
-    way: 1 | -1 | 'ahead';
     weapon: Readonly<SwungWeapon>;
     theme: Theme;
     seed: number;
     /** How much there is of it, where 1 is that of a swing alone. */
     strength: number;
-}
+};
+
+/** What shaders are told of the way, besides 1 and -1. */
+const AHEAD = { slice: 0, lane: 2 } as const;
+const getWay = ({ way, width }: SweptShape): number =>
+    way !== 'ahead' ? way : width === undefined ? AHEAD.slice : AHEAD.lane;
+
+/** How far the sides of a lane stay behind its middle at its end, as a part of its width. */
+const POINTED = 0.22;
+/** Metres in which a lane comes in at its user, so that it doesn't begin with a line. */
+const BEGINS = 0.6;
 
 const NAMES = ['place', 'shape', 'weapon', 'hot', 'main'];
 /** Corners along the way of a swing, and from its user outwards. */
@@ -63,78 +77,114 @@ export interface SweptSpot {
     seed: Value;
     /** 1 for a thrust and 0 for a swing. */
     isAhead: Value;
+    /** How far it is from where the area ends. */
+    toEdge: Value;
+    /** How far the front of a thrust stays behind here compared with its middle, so that it is pointed. */
+    lags: Value;
 }
 
-/** What the shaders of areas read of theirs. `place` is x, z, the angle and the seconds. `shape` is radius, arc, way and seed. */
+/** What the shaders of areas read of theirs. `place` is x, z, the angle and the seconds. `shape` is radius, the angle or the width, way and seed. */
 export const readArea = () => {
     const [place, shape, weapon] = [four('place'), four('shape'), four('weapon')];
     return {
         ...{ x: place.x, z: place.y, facing: place.z, seconds: place.w },
         ...{ radius: shape.x, arc: shape.y, way: shape.z, seed: shape.w },
+        /** Straight ahead, whether over a slice or a lane. */
+        isAhead: shape.z.equal(AHEAD.slice).or(shape.z.equal(AHEAD.lane)),
+        isLane: shape.z.equal(AHEAD.lane),
         /** How far out and how high the weapon was, how much of the arc it has passed, and how strong all of it is. */
         ...{ reach: weapon.x, height: weapon.y, passed: weapon.z, strength: weapon.w },
     };
 };
 
-/** Its corners lie on a slice that has rolled out this far, between two distances from the user. */
+/** A corner of the mesh: an angle and a distance from the user, and for a lane how far beside its middle it is. */
+interface SweptCorner {
+    turned: Value;
+    beside: Value;
+    reaches: Value;
+}
+
+/** Its corners lie on a slice or a lane that has rolled out this far, between two distances from the user. */
 export function createSweptSpot(lasts: number, stretch: { from: Value; to: Value }) {
-    const { seconds, radius, arc, way, seed } = readArea();
+    const { seconds, radius, arc, way, seed, isAhead, isLane } = readArea();
     const across = positionGeometry.x.add(0.5);
-    const isAhead = way.equal(0);
-    const turned = across
-        .sub(0.5)
-        .mul(arc)
-        .mul(select(isAhead, 1, way));
+    const wide = across.sub(0.5).mul(arc);
+    const turned = select(isLane, float(0), wide.mul(select(isAhead, 1, way)));
+    const beside = select(isLane, wide, float(0));
     const reaches = stretch.from.add(stretch.to.sub(stretch.from).mul(positionGeometry.y.add(0.5)));
     // The corners in between would cut off what is round.
     const outside = float(1).div(cos(arc.div(CORNERS[0]).mul(0.5)));
-    const corner = { turned, reaches: reaches.mul(outside) };
+    const corner: SweptCorner = {
+        turned,
+        beside,
+        reaches: reaches.mul(select(isLane, float(1), outside)),
+    };
 
     const u = uv().x;
     const out = varying(corner.reaches);
     const angle = u.sub(0.5).mul(arc);
-    const part = out.div(radius.max(0.01));
+    const aside = select(isLane, angle, angle.mul(out));
+    // From 0 in the middle of a lane to 1 at its sides.
+    const sideways = abs(u.sub(0.5)).mul(2);
+    const lags = select(isLane, sideways.mul(sideways).mul(arc).mul(POINTED), float(0));
+    const part = out.add(lags).div(radius.max(0.01));
     const toEnd = u.oneMinus().min(u).mul(arc);
-    const isWhole = arc.greaterThan(WHOLE_TURN);
-    const toSide = select(isWhole, float(9), sin(min(toEnd, Math.PI / 2)).mul(out));
+    const isWhole = arc.greaterThan(WHOLE_TURN).and(isLane.not());
+    const toSide = select(
+        isLane,
+        toEnd,
+        select(isWhole, float(9), sin(min(toEnd, Math.PI / 2)).mul(out)),
+    );
     // What rolls out over it takes a moment to get there.
     const swung = secondsUntil(u).add(part.mul(part).mul(ROLL_SECONDS * 0.6));
     const since = seconds.sub(select(isAhead, secondsUntilThrust(part), swung));
-    const aside = angle.mul(out);
     // A whole turn meets itself where it began, so nothing may differ there between its two ends.
     const along = select(isWhole, abs(angle), u.mul(arc));
     const spot: SweptSpot = {
-        ground: vec2(
-            cos(angle).mul(out),
-            sin(angle)
-                .mul(out)
-                .mul(select(isAhead, 1, way)),
+        ground: select(
+            isLane,
+            vec2(out, aside),
+            vec2(
+                cos(angle).mul(out),
+                sin(angle)
+                    .mul(out)
+                    .mul(select(isAhead, 1, way)),
+            ),
         ),
         flow: select(isAhead, vec2(out, aside), vec2(along.mul(out), out)),
         ...{ out, part, toSide, since, seed, toEnd: toEnd.mul(out) },
         aged: since.div(lasts).clamp(0, 1),
         isAhead: select(isAhead, float(1), float(0)),
+        toEdge: radius.sub(out).sub(lags),
+        lags,
     };
     return { corner, spot };
 }
 
-export const placeCorner = (
-    { turned, reaches }: { turned: Value; reaches: Value },
-    height: Value,
-) => {
+export const placeCorner = ({ turned, beside, reaches }: SweptCorner, height: Value) => {
     const { x, z, facing } = readArea();
     const angle = facing.add(turned);
-    return vec3(x.add(cos(angle).mul(reaches)), height, z.add(sin(angle).mul(reaches)));
+    const [ahead, right] = [cos(angle), sin(angle)];
+    return vec3(
+        x.add(ahead.mul(reaches)).sub(right.mul(beside)),
+        height,
+        z.add(right.mul(reaches)).add(ahead.mul(beside)),
+    );
 };
 
 /** Whether a spot is within the area, with soft sides, so that one sees where it ends and yet no line. */
 export const isWithin = (
-    { toSide, out }: SweptSpot,
-    uneven: Value | number = 0,
+    { toSide, toEdge, out }: SweptSpot,
+    uneven: Value = float(0),
     soft = 0.14,
 ): Value => {
-    const { radius } = readArea();
-    return ramp(0, soft, toSide.add(uneven)).mul(ramp(0, soft * 0.7, radius.sub(out).add(uneven)));
+    const { isLane } = readArea();
+    // The mesh of a lane ends where it does, so nothing may stray outwards, or its straight sides would show.
+    const strays = select(isLane, uneven.min(0), uneven);
+    const begins = select(isLane, ramp(0, BEGINS, out.add(uneven)), float(1));
+    return ramp(0, soft, toSide.add(strays))
+        .mul(ramp(0, soft * 0.7, toEdge.add(strays)))
+        .mul(begins);
 };
 
 interface Kept {
@@ -177,21 +227,10 @@ export function keepAreas(
             const isOver = ({ born }: Kept) => clock - born > lasts;
             if (kept.some(isOver)) kept = kept.filter((one) => !isOver(one));
             for (const { born, area, coveredAt } of kept) {
-                const {
-                    x,
-                    y,
-                    facing,
-                    radius,
-                    arc,
-                    way,
-                    seed,
-                    theme,
-                    strength,
-                    weapon: from,
-                } = area;
+                const { x, y, facing, radius, seed, theme, strength, weapon: from } = area;
                 layer.add(
                     setFour(place, x, y, facing, clock - born),
-                    setFour(shape, radius, arc, way === 'ahead' ? 0 : way, seed),
+                    setFour(shape, radius, area.width ?? area.arc, getWay(area), seed),
                     setFour(
                         weapon,
                         from.reach,

@@ -138,6 +138,7 @@ What is a surprise isn't in here.
 - Camera shake reduced when many things explode at once
 - Mementos now show what they changed after you use them
 - Reporting a problem with F8 no longer pauses the game
+- The game now resumes when you return to its tab, unless you had paused it yourself
 - The slot “Beast Back” is now called “Barding”
 - Skills, items, affixes and explanations now use the same words everywhere, and several say more exactly what they do
 - Slots are now called Hat, Belt, Gloves and Boots (previously Head, Waist, Hands and Feet)

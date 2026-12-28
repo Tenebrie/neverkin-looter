@@ -8,6 +8,16 @@ const tick = (page: Page) => page.evaluate(() => window.game?.world.tick ?? 0);
 /** The menu says so at once, but the game stops only once the server has heard of it. */
 const untilPaused = (page: Page) => page.waitForFunction(() => window.game?.paused);
 
+/** As when the player goes to another tab, or comes back from there. */
+const changeTab = (page: Page, isHidden: boolean) =>
+    page.evaluate((hidden) => {
+        Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        Reflect.deleteProperty(document, 'hidden');
+    }, isHidden);
+const lookAway = (page: Page) => changeTab(page, true);
+const comeBack = (page: Page) => changeTab(page, false);
+
 test('escape freezes the game and resumes where it left off', async ({ page }, testInfo) => {
     await page.goto('/');
     await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
@@ -97,12 +107,7 @@ test('escape closes the menu before the inventory under it', async ({ page }) =>
     await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
     await page.keyboard.press('KeyI');
     await expect(page.locator('#inventory')).toBeVisible();
-    // As when the player looks at another tab.
-    await page.evaluate(() => {
-        Object.defineProperty(document, 'hidden', { value: true, configurable: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-        Reflect.deleteProperty(document, 'hidden');
-    });
+    await lookAway(page);
     await expect(page.locator('#menu')).toBeVisible();
 
     await page.keyboard.press('Escape');
@@ -114,6 +119,28 @@ test('escape closes the menu before the inventory under it', async ({ page }) =>
     await expect(page.locator('#menu')).toBeHidden();
     await page.keyboard.press('Escape');
     await expect(page.locator('#menu')).toBeVisible();
+});
+
+test('goes on by itself after a look at another tab, but not if the player had paused it', async ({
+    page,
+}) => {
+    await page.goto('/?renderer=flat');
+    await expect.poll(() => tick(page), { timeout: 15_000 }).toBeGreaterThan(30);
+    const menu = page.locator('#menu');
+    await lookAway(page);
+    await expect(menu).toBeVisible();
+    await untilPaused(page);
+    await comeBack(page);
+    await expect(menu).toBeHidden();
+    const before = await tick(page);
+    await expect.poll(() => tick(page)).toBeGreaterThan(before + 10);
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeVisible();
+    await lookAway(page);
+    await comeBack(page);
+    await page.waitForTimeout(200);
+    await expect(menu).toBeVisible();
 });
 
 test('what an enemy has can be read while the game is paused', async ({ page, game }) => {

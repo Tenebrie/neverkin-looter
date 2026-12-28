@@ -1,0 +1,41 @@
+---
+id: TASK-202
+title: Attacks that fill the ground they hit
+status: In Progress
+assignee: []
+created_date: '2026-12-28T20:29:00Z'
+updated_date: '2026-12-28T20:32:00Z'
+labels: []
+milestone: m-2
+dependencies: []
+priority: high
+type: feature
+ordinal: 60202
+workflow_history:
+  - at: '2026-12-28T20:29:00Z'
+    status: In Progress
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The user, 2026-12-28, with pictures of a cutlass whose slash glows two metres beyond its blade: "Look where the effect is, and where the sword is. And that's without any area of effect bonuses!"
+
+- **The effect fills all of the area** that a swing hits, from the blade to the edge, also with more Area of Effect. The user adores the slash itself, so it stays the leading part. Guardian's Fury has a cone on the ground, "which is something".
+- **Reach comes a little closer** to that of the weapons' models.
+- **Thrusts are wider,** with effects at the sides of the weapon that show it. They "feel extra bad" now.
+- **More area makes both longer and wider,** a thrust quite a bit less in width.
+
+**Area of Effect is ground:** 100% more is twice the ground, for swings, thrusts and circles alike. A swing gets longer and wider in equal parts, a thrust mostly longer.
+
+**A heavy attack for each kind of weapon,** once the new effects are in:
+
+- **Sword:** a wide slash, almost a half circle. Two swords slash in opposite directions at the same time and cross in front (the user).
+- **Rapier:** a dash through everyone in a line. As in Path of Exile (the user), it always goes the same distance, but only if the cursor is far enough away. Otherwise
+  its user stays put. So whoever fights in a combo decides each time.
+- **Spear:** a wide sweep with the shaft that pushes enemies back by about 2 m. The user wanted a wider strike with an extra push.
+- **Maul:** the slam stays, and is only for these. Two of them make a double slam.
+- What is shot stays as it is.
+
+Weapons come first, and skills follow as needed (the user). No heavy attack is bent to suit a skill. What a skill loses by it is listed for later.
+<!-- SECTION:DESCRIPTION:END -->

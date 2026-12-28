@@ -1,10 +1,10 @@
 ---
 id: TASK-197
 title: What keeps players alive
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T17:34:00Z'
-updated_date: '2026-12-28T19:00:00Z'
+updated_date: '2026-12-28T20:03:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-28T18:03:00Z'
     status: In Progress
+  - at: '2026-12-28T20:03:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -51,6 +53,8 @@ The user, 2026-12-28: survivability on items was mostly a placeholder and was ne
 - **Sealed**, the barrier fades more slowly: belt, chest. It takes the place of Quickcharge, which goes.
 - **Sharing** gives an ally without barrier some of one's own at once. **Retorting** deals a quarter of what the barrier absorbs as force to whoever hit. The user agreed to the set as a whole.
 - An idea of the user for a unique chest piece: evasion charges come back independently of each other.
+
+All of it is in `dev` since 2026-12-28 and waits for the user's playtest. The Dredger's gets 20 armor and 25 health, as armor came out weakest.
 
 What is known, on the branch `weapon-skills`:
 

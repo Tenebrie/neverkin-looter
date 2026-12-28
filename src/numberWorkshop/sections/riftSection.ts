@@ -53,7 +53,7 @@ export function makeRiftSection(view: NumbersView): HTMLElement {
     });
     const pace = makeBarChart({
         title: 'Rifts to gain each level',
-        note: `Half a rift for the first level, and the same 3 from level 10 on, so that level 10 comes after ${formatAmount(getRiftsUntil(10))} rifts. The game has levels up to ${today.playerLevel} today.`,
+        note: `A third of a rift for the first level, and the same 3 from level 10 on, so that level 10 comes after ${formatAmount(getRiftsUntil(10))} rifts. The game has levels up to ${today.playerLevel} today.`,
         idealName: 'Ideal',
         rows: Array.from({ length: today.riftLevel }, (_, index) => ({
             name: `Level ${index + 1} to ${index + 2}`,

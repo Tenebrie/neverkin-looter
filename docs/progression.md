@@ -78,7 +78,7 @@ numbers between are first guesses, all in `dropTable.ts`.
 
 The user's, 2026-12-26. The first few levels are quick, and from then on each takes the same time.
 
-- **Level 2 comes half way through the first rift.** From level 10 on, each level takes 3 rifts of its own level.
+- **Level 2 comes a third of the way through the first rift, and every skill of a class is open after two** (level 5). It took nearly four, and an hour, which the user found too slow (2026-12-28). From level 10 on, each level takes 3 rifts of its own level.
 - **In between it grows evenly,** which is the lead developer's reading: 0.8 rifts for level 3, 1.6 for level 6. Level 10 comes
   after 14.5 rifts, and every 10 levels after that take 30.
 - **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is

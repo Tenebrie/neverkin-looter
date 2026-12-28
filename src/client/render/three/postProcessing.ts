@@ -12,14 +12,16 @@ import {
     vec3,
     vec4,
 } from 'three/tsl';
+import type BloomNode from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
+import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
 const AIR_COARSENESS = 3;
-/** More than anything shines, so that the glow stays finite. */
+/** More than anything shines. The glow spreads whatever it is given, so one invalid pixel would become a black square. */
 const BRIGHTEST = 1000;
 
 const exposure = tunable('picture.exposure', 1, {
@@ -41,6 +43,12 @@ const bloomThreshold = tunable('bloom.threshold', 1, {
     least: 0,
     most: 10,
     help: 'How bright something has to be to glow',
+});
+
+const bloomInOnePass = tunable('bloom.inOnePass', 1, {
+    least: 0,
+    most: 1,
+    help: 'Whether the glow is worked out in one pass, if WebGPU is there, or with 0 in twelve. Both look the same',
 });
 
 /** Bends the picture outwards. Sizes are parts of the screen's height. */
@@ -96,11 +104,19 @@ export function createPost(
         picture.sample(at).g,
         picture.sample(at.sub(split)).b,
     );
-    // The glow spreads whatever it is given, so one invalid pixel would become a black square.
-    const glowing = picture.max(0).min(BRIGHTEST);
-    const glow = bloom(glowing, bloomStrength.value, bloomRadius.value, bloomThreshold.value);
-    const pipeline = new THREE.RenderPipeline(renderer);
-    pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
+    const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
+    const createPipeline = (glow: BloomNode | ComputedGlow) => {
+        const pipeline = new THREE.RenderPipeline(renderer);
+        pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
+        return { glow, pipeline };
+    };
+    /** With each way to work out the glow, once it is needed. */
+    let inOnePass: ReturnType<typeof createPipeline> | undefined;
+    let inMany: typeof inOnePass;
+    const getPipeline = () =>
+        bloomInOnePass.value > 0 && canComputeGlow(renderer)
+            ? (inOnePass ??= createPipeline(new ComputedGlow(picture, BRIGHTEST, ...settings)))
+            : (inMany ??= createPipeline(bloom(picture.max(0).min(BRIGHTEST), ...settings)));
 
     const size = new THREE.Vector2();
     const usualColor = new THREE.Color();
@@ -124,6 +140,7 @@ export function createPost(
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
             renderer.toneMappingExposure = exposure.value;
+            const { glow, pipeline } = getPipeline();
             glow.strength.value = bloomStrength.value;
             glow.radius.value = bloomRadius.value;
             glow.threshold.value = bloomThreshold.value;

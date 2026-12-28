@@ -7,7 +7,7 @@ import { getSkillIn } from '../sim/skills.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { HEAVY, weaponAttacks } from './attacks/weaponAttacks.ts';
 import { defineWeaponSkill } from './defineWeaponSkill.ts';
-import type { AttackHit } from './defineWeaponSkill.ts';
+import type { AttackHit, WeaponSkillDef } from './defineWeaponSkill.ts';
 import { content } from './gameContent.ts';
 
 const heard: Omit<AttackHit, 'reach' | 'at'>[] = [];
@@ -143,3 +143,79 @@ it.each([
         for (const hit of heard) expect(hit).toMatchObject({ isShot, facing: player.facing });
     },
 );
+
+type Single = WeaponSkillDef<{ damage: number }>;
+const basics: Omit<Single, 'combo' | 'cooldown' | 'twoWeapons'> = {
+    ...{ name: 'Single', description: () => '', icon: 'M0 0 Z', category: 'basic' },
+    ...{ theme: { hot: 0, main: 0, deep: 0 }, values: { damage: 1 } },
+    ...{ scales: { damage: 'attack' }, pace: { windup: 0.2, recovery: 0.2 } },
+    onHit: () => {},
+};
+
+describe('a skill of only one kind of attack', () => {
+    const light = defineWeaponSkill('single', 'sword', { ...basics, combo: 'light' });
+    const heavy = defineWeaponSkill('single', 'sword', {
+        ...{ ...basics, combo: 'heavy', cooldown: 3 },
+    });
+
+    it.each([
+        ['light', light, 'inTurn'],
+        ['heavy', heavy, 'double'],
+    ] as const)('is that of the weapon every time (%s)', (attack, skills, twoWeapons) => {
+        const all: Readonly<Record<string, SkillDef>> = skills;
+        // One for each kind of weapon, and one for bare hands.
+        expect(Object.keys(all)).toHaveLength(Object.keys(weaponAttacks).length + 1);
+        expect(all['single']?.variations).toHaveLength(Object.keys(weaponAttacks).length);
+        for (const def of Object.values(all)) {
+            expect(def.followUp).toBeUndefined();
+            // It takes as long as the skill says, as there is nothing that it would be heavier than.
+            expect([def.windup, def.recovery]).toEqual([0.2, 0.2]);
+            expect(def.twoWeapons).toBe(twoWeapons);
+            expect(def.cooldown).toBe(attack === 'heavy' ? 3 : undefined);
+        }
+        expect(all['single']?.area).toEqual(weaponAttacks.sword[attack].area);
+        expect(all['singleStaff']?.area).toEqual(weaponAttacks.staff[attack].area);
+    });
+
+    it('can’t be written with what only another combo has', () => {
+        const wrong = () => [
+            // @ts-expect-error Light attacks take turns, whatever a skill says.
+            defineWeaponSkill('w', 'sword', { ...basics, combo: 'light', twoWeapons: 'double' }),
+            // @ts-expect-error Those that go on and on have no cooldown.
+            defineWeaponSkill('w', 'sword', { ...basics, combo: 'light', cooldown: 3 }),
+            // @ts-expect-error There is no heavy attack beside the light one.
+            'singleHeavy' satisfies keyof typeof light,
+        ];
+        expect(wrong).toBeTypeOf('function');
+    });
+});
+
+it('tells of everyone whom an attack has hit once all of it has landed', async () => {
+    const ended: (readonly number[])[] = [];
+    let told = 0;
+    const skills = defineWeaponSkill('trial', 'sword', {
+        ...basics,
+        combo: 'light',
+        async onHit(ctx) {
+            await ctx.wait(0.1);
+            told++;
+        },
+        onEnd(_, hit) {
+            // `onHit` is done with all of them.
+            expect(told).toBe(ended.length + (hit.length > 0 ? 1 : 0));
+            ended.push(hit.map(({ id }) => id));
+        },
+    });
+    const known = { ...fixed, skills: { ...content.skills, ...skills } };
+    const world = createWorld(1);
+    const simulation = createSimulation(known, world, strictHost);
+    const player = spawnActor(world, known, 'warden', { x: 0, y: 0 }, { body: 'human' });
+    player.inventory = { bag: [], worn: { mainHand: { id: 900, kind: 'sword' } } };
+    const dummies = [-1, 1].map((y) => spawnActor(world, known, 'targetDummy', { x: 2, y }));
+    for (let tick = 0; tick < 60; tick++) {
+        const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };
+        const asked = tick === 0 ? { ...input, skill: 0 } : input;
+        await simulation.step(new Map([[player.id, asked]]));
+    }
+    expect(ended).toEqual([dummies.map(({ id }) => id)]);
+});

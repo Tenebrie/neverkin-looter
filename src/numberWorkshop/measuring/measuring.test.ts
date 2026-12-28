@@ -19,7 +19,8 @@ import { createPlainContent, flattenAffix } from './plainContent.ts';
 import { rollHaul, surveyRift } from './riftHaul.ts';
 import { createRng } from '../../sim/rng.ts';
 import { sumSources } from '../damageSources.ts';
-import { spreadOut } from './summary.ts';
+import { spreadOut, summariseLives } from './summary.ts';
+import { HIGHER_LEVELS } from '../../content/defineHigherBase.ts';
 
 const content = createPlainContent(gameContent, 20);
 
@@ -135,13 +136,40 @@ it('takes the new base of a weapon with the affixes of the old one, as soon as t
         takeNewBases(spears, actor, level, 'hybrid', () => id++);
         return actor.inventory!.worn.mainHand;
     };
-    expect(goUp(5)).toEqual(spear);
-    expect(goUp(6)).toEqual({ ...spear, kind: 'boathookPike', level: 6 });
+    const { from } = HIGHER_LEVELS;
+    expect(goUp(from - 1)).toEqual(spear);
+    expect(goUp(from)).toEqual({ ...spear, kind: 'boathookPike', level: from });
     const { spellPower } = getStats(content, actor);
-    const later = goUp(11);
+    const later = goUp(12);
     expect(later?.affixes).toEqual(spear.affixes);
-    expect(later?.level).toBe(11);
+    expect(later?.level).toBe(12);
     expect(getStats(content, actor).spellPower).toBeGreaterThan(spellPower);
+});
+
+it('goes on with bases where they are planned, each up to the next one', () => {
+    const { items = {} } = createPlainContent(gameContent, 32);
+    const pikes = Object.entries(items).filter(([kind]) => kind.startsWith('boathookPike'));
+    expect(pikes.map(([, { dropLevels }]) => dropLevels)).toEqual([
+        { from: HIGHER_LEVELS.from, to: 11 },
+        { from: 12, to: 15 },
+        { from: 16, to: 20 },
+        { from: 21, to: 25 },
+        { from: 26, to: 30 },
+        { from: 31 },
+    ]);
+});
+
+it('says how many items are worn from a rift only where one is cleared at that level', () => {
+    const at = (level: number, worn?: number) => ({
+        ...{ level, stats: {}, perRift: {}, secondsToDie: 10 },
+        ...(worn !== undefined && { worn }),
+    });
+    const lives = [
+        [at(1, 4), at(2)],
+        [at(1, 6), at(2)],
+    ];
+    const { gear } = summariseLives({ kind: 'warden', build: 'spell' }, lives);
+    expect(gear.map(({ worn }) => worn)).toEqual([5, undefined]);
 });
 
 it('finds everything in a rift that drops something', async () => {

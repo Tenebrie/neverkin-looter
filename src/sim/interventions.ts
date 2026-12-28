@@ -163,11 +163,11 @@ export function createInterventions(
         restockShops: (): void => restockShops(content, world),
 
         /**
-         * Opens rifts up to a level, or closes those above it, as if the boss of the level below was the last
-         * one killed. Returns the highest level that is open then.
+         * Goes on or back to a level, as if the boss of the level below was the highest one killed. Returns the
+         * highest level that is open then.
          */
         unlockRifts(level: number): number {
-            world.openRiftLevel = level;
+            world.completedRiftLevel = level - 1;
             restockShops(content, world);
             return getOpenRiftLevel(content, world);
         },

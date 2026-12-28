@@ -117,8 +117,12 @@ export const getCooldownRate = (content: Content, actor: Actor): number =>
 export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);
 
-export const getDamageDealt = (content: Content, actor: Actor): number =>
-    multiply(content, actor, (def) => def.damageDealt);
+/** With a skill, what only counts for some of them is in it. */
+export const getDamageDealt = (content: Content, actor: Actor, skill?: SkillName): number => {
+    const dealt = multiply(content, actor, (def) => def.damageDealt);
+    const isWarned = skill !== undefined && getSkillDef(content, skill).isWarned === true;
+    return isWarned ? dealt * multiply(content, actor, (def) => def.warnedDealt) : dealt;
+};
 
 export function isStunned(content: Content, actor: Actor): boolean {
     for (const name in actor.buffs) if (getBuffDef(content, name).stuns) return true;

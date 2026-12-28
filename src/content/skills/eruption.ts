@@ -1,7 +1,8 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 /** Blasts the ground under everyone, several times in a row. Keep moving. */
-export const eruption = defineMonsterSkill({
+export const eruption = defineWarnedAttack({
     theme: { hot: 0xffe0c0, main: 0xff4a2a, deep: 0x7a1408 },
     vfx: { pose: 'erupt', explosion: 'fire' },
 
@@ -12,7 +13,12 @@ export const eruption = defineMonsterSkill({
     moveFactor: 0.6,
     area: { range: 14, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 12, waves: 3, radius: 2, delay: 0.8 },
+    values: {
+        damage: getWarnedDamage(0.8, { ofBoss: true, times: 3 }),
+        waves: 3,
+        radius: 2,
+        delay: 0.8,
+    },
     dealsInAll: ({ damage, waves }) => damage * waves,
     async execute(ctx) {
         const { damage, waves, radius, delay } = ctx.values;

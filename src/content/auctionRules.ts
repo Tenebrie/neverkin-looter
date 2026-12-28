@@ -14,4 +14,6 @@ export const auction: AuctionDef = {
     enemies: { few: 3, many: 15 },
     savedSeconds: 0.5,
     longestPause: 2.5,
+    // So that they come as often as when they dealt half as much, see `docs/balance.md`.
+    warnedCost: 0.5,
 };

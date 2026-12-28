@@ -4,7 +4,7 @@ import { getRarity, isUnique, RARITIES } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item } from './items.ts';
 import { getItemLevel } from './monsterDrops.ts';
-import { getOpenRiftLevel } from './rift.ts';
+import { getNextRiftLevel } from './rift.ts';
 import type { World } from './world.ts';
 
 // Shopkeepers wear the best of what a player sold them. That is only for show, but for what they love: in that,
@@ -129,12 +129,12 @@ const getOwnBoost = (content: Goods, clothes: KeptClothes, shop: string): number
 
 /**
  * How well dressed a shopkeeper is in what they love, from 0 to 1, which makes for a better shop. 1 is all of it,
- * at the level of what the highest open rift drops, so clothes go out of fashion as a player gets further.
+ * at the level of what the next rift to complete drops, so clothes go out of fashion as a player gets further.
  * Only what they kept for good counts, or one could dress them for a moment and buy everything back.
  */
 export function getStyle(
     content: Content,
-    world: Pick<World, 'openRiftLevel'>,
+    world: Pick<World, 'completedRiftLevel'>,
     clothes: KeptClothes,
     shop: string,
 ): number {
@@ -146,7 +146,7 @@ export function getStyle(
         getOwnBoost(content, clothes, floor.shop) - floor.penalty,
         0,
     );
-    const newest = getItemLevel({ level: getOpenRiftLevel(content, world) });
+    const newest = getItemLevel({ level: getNextRiftLevel(content, world) });
     return Math.min(1, level / (newest + favouriteBonus));
 }
 

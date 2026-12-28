@@ -32,16 +32,21 @@ export function getOpenedSkills(
 
 /** Tells us about our own new level and the skill it opened, for a moment. */
 export function createLevelBanner(host: HTMLElement, content: Content) {
-    let banner: HTMLElement | undefined;
+    /** What is shown now, and the level that it began from. */
+    let banner: { shown: HTMLElement; since: number } | undefined;
     return {
         announce(player: Wielder, from: number, level: number): void {
-            banner?.remove();
+            // The next level may come while the last is still shown, which keeps what that opened.
+            const since = Math.min(from, banner?.since ?? from);
+            banner?.shown.remove();
             const shown = create('hud', host);
-            banner = shown;
+            const now = { shown, since };
+            banner = now;
             shown.id = 'level-up';
             create('level', shown, `Level ${level}`);
-            for (const { key, name, def } of getOpenedSkills(content, player, from, level)) {
-                const opened = create('opened', shown);
+            const skills = create('skills', shown);
+            for (const { key, name, def } of getOpenedSkills(content, player, since, level)) {
+                const opened = create('opened', skills);
                 const { main, hot } = getSkillTheme(content, player, def);
                 opened.style.setProperty('--main', css(main));
                 opened.style.setProperty('--hot', css(hot));
@@ -52,7 +57,10 @@ export function createLevelBanner(host: HTMLElement, content: Content) {
                 opened.append(cap);
             }
             // Its animation in index.html says how long it stays.
-            shown.addEventListener('animationend', () => shown.remove());
+            shown.addEventListener('animationend', () => {
+                shown.remove();
+                if (banner === now) banner = undefined;
+            });
         },
     };
 }

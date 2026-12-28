@@ -9,7 +9,7 @@ import {
     getTalk,
     WEEKDAYS,
 } from '../sim/entities.ts';
-import { getOpenRiftLevel } from '../sim/rift.ts';
+import { getRiftChoice } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
 import type { createChoiceBox } from './choiceBox.ts';
 import type { EntityMenu } from './entityMenu.ts';
@@ -39,7 +39,7 @@ function getMenu(
         : // What is chosen goes to the thing that the key would use, so nothing else may ask.
           findUsable(content, world, player)?.entity.id === id;
     if (!isInReach) return undefined;
-    const openRiftLevel = getOpenRiftLevel(content, world);
+    const choice = getRiftChoice(content, world, player);
     const minding = findMinder(content, world, entity);
     const minder = minding && getEntityDef(content, minding.kind);
     const account = world.accounts?.[player.account ?? -1];
@@ -48,7 +48,7 @@ function getMenu(
     const getProgress = (rifts: LevelRange) => getTierProgress(content, collection, rifts);
     const { rift } = world;
     const today = WEEKDAYS[new Date().getDay()]!;
-    return getEntityMenu(def, { rift, openRiftLevel, minder, isDressedUp, today, getProgress });
+    return getEntityMenu(def, { rift, choice, minder, isDressedUp, today, getProgress });
 }
 
 export interface EntityTalk {

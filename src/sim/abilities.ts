@@ -38,6 +38,7 @@ import {
     getRecharge,
     isDodge,
     listHandAttacks,
+    returnCooldown,
     setCooldown,
 } from './skills.ts';
 import type { WeaponDef } from './weapons.ts';
@@ -271,6 +272,8 @@ interface Use {
     luck: number;
     /** See `SkillContext.met`. */
     met: Set<number>;
+    /** Whether it has hit or healed anyone, whatever the skill notes. */
+    hasReached: boolean;
 }
 
 /** One attack of a skill, from taking effect until its code has finished. */
@@ -477,7 +480,7 @@ export function createAbilities(
                 hit === stats || increase <= 0
                     ? 1
                     : getIncrease(content, user, hit, types) / increase;
-            const dealt = getDamageDealt(content, user) * strength;
+            const dealt = getDamageDealt(content, user, skill) * strength;
             const added = Object.entries(next ?? {}) as [DamageType, number][];
             return {
                 factor: more * strength,
@@ -501,7 +504,11 @@ export function createAbilities(
             shots = 1,
         ) =>
             new Promise<Hit>((resolve) => {
-                const dealt = getDamageDealt(content, user) * ability.share;
+                const note = (hit: Hit) => {
+                    if (hit.landed) ability.use.hasReached = true;
+                    resolve(hit);
+                };
+                const dealt = getDamageDealt(content, user, skill) * ability.share;
                 const amount = baseAmount * increase * dealt;
                 const result = combat.attack(
                     {
@@ -518,9 +525,9 @@ export function createAbilities(
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
-                    (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
+                    (hit) => waiting.push({ ability, at: world.tick, resume: () => note(hit) }),
                 );
-                if (result) resolve(result);
+                if (result) note(result);
             });
 
         const mends = getHealingShare(types) > 0;
@@ -535,11 +542,12 @@ export function createAbilities(
         ) => {
             // Something that only finds its way there, and does the rest afterwards.
             if (baseAmount <= 0) return;
+            ability.use.hasReached = true;
             // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
             const hit = ability.used ? addAfterDodge(stats) : stats;
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
-            const dealt = getDamageDealt(content, user) * ability.share * strength;
+            const dealt = getDamageDealt(content, user, skill) * ability.share * strength;
             const amount = baseAmount * getIncrease(content, user, hit, types) * dealt;
             combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,
@@ -974,11 +982,10 @@ export function createAbilities(
         const run = async () => {
             await def.execute(ctx);
         };
-        return () => {
+        return () =>
             run()
                 .catch(onError)
                 .finally(() => running.delete(ability));
-        };
     };
 
     const begin = (
@@ -987,7 +994,7 @@ export function createAbilities(
         cause: Cause,
     ) => {
         const { luck } = cause;
-        const use: Use = { luck, met: new Set() };
+        const use: Use = { luck, met: new Set(), hasReached: false };
         // An item that does something once for each swing does it once for both.
         const swing: Swing = { hasHit: false };
         const attacks = listHandAttacks(content, user, action.skill, cause.turn);
@@ -1001,7 +1008,11 @@ export function createAbilities(
         );
         if (cause.used) lastUses.set(user, use);
         active = use;
-        for (const run of runs) run();
+        const ends = runs.map((run) => run());
+        // Never if one of them is cancelled, as that code doesn't end.
+        void Promise.all(ends).then(() => {
+            if (cause.used && !use.hasReached) returnCooldown(content, user, action.skill);
+        });
     };
 
     return {

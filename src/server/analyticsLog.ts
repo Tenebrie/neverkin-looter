@@ -164,7 +164,10 @@ export function createAnalyticsLog(
             Object.entries(actor.buffs).map(([name, { stacks }]) => [name, stacks]),
         ),
         ...{ level: getLevel(content, actor), experience: actor.experience },
-        ...{ rift: now.rift?.level ?? (now.rift ? 1 : null), openRift: now.openRiftLevel },
+        ...{
+            rift: now.rift?.level ?? (now.rift ? 1 : null),
+            completedRift: now.completedRiftLevel ?? 0,
+        },
         difficulty: (now.rift && getDifficulty(content.rift ?? {}, now.rift)?.key) ?? null,
         isRiftDone: now.rift?.completedAt !== undefined,
         scrap: now.accounts?.[actor.account ?? -1]?.scrap,

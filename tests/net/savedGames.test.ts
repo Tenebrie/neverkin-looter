@@ -402,7 +402,7 @@ describe('the world', () => {
     it('keeps discoveries, open rifts and what lies in the town, but not in a rift', () => {
         const game = start();
         const me = join(game, 'me');
-        Object.assign(game.world, { discovered: ['crown'], openRiftLevel: 2 });
+        Object.assign(game.world, { discovered: ['crown'], completedRiftLevel: 1 });
         me.run('rift 1');
         const at = { from: { x: 0, y: 0 }, droppedAt: 0 };
         const lie = (kind: string, position: { x: number; y: number }, more: object = {}) => {
@@ -417,7 +417,7 @@ describe('the world', () => {
         game.save();
 
         const { world } = start();
-        expect(world).toMatchObject({ discovered: ['crown'], openRiftLevel: 2, rift: null });
+        expect(world).toMatchObject({ discovered: ['crown'], completedRiftLevel: 1, rift: null });
         expect(withoutIds(world.drops)).toMatchObject([
             {
                 item: { kind: 'cap', level: 2, affixes: [{ id: 'sturdy', value: 3 }] },
@@ -426,18 +426,19 @@ describe('the world', () => {
         ]);
     });
 
-    it('has rifts open that are open from the start, and never fewer than it had', () => {
-        const open = (level: number): Content => ({
+    it('has rifts completed that are from the start, and never fewer than it had', () => {
+        const complete = (level: number): Content => ({
             ...played,
-            rift: { ...content.rift, levels: { highest: 3, open: level } },
+            rift: { ...content.rift, levels: { highest: 3, completed: level } },
         });
-        start(open(2)).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
-        start(open(1)).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
+        start(complete(2)).save();
+        // As in saves from when only the next one could be opened.
+        expect(readFile().world.openRiftLevel).toBe(3);
+        start(complete(1)).save();
+        expect(readFile().world.openRiftLevel).toBe(3);
         const fewer = { ...played, rift: { ...content.rift, levels: { highest: 1 } } };
         start(fewer).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
+        expect(readFile().world.openRiftLevel).toBe(3);
     });
 });
 

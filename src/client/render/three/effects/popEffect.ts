@@ -2,8 +2,10 @@ import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between, CHEST } from '../stage.ts';
+import { getAreaWeight } from '../strikeWeights.ts';
 
 /** A shot that bursts: a flash, and sparks out to a ring at the end of its reach. It doesn't shake anything. */
 export const createPop =
@@ -33,7 +35,13 @@ export const createPop =
             size: [0.05, 0.12],
             height: CHEST,
         });
-        return ({ progress }) => {
+        const ground = touchGround(stage, looks, effect);
+        // Half as heavy as its size says, as it goes off all the time.
+        const weight = getAreaWeight(radius) * 0.5 * share;
+        ground.leave('burst', { x, y, radius: radius * 0.9, angle: effect.facing, weight, seed });
+        const drawFlare = ground.flare(x, y, radius * 1.8, weight * 1.4);
+        return ({ progress }, seconds) => {
+            drawFlare(seconds);
             const left = (1 - progress) ** 2;
             // The band of a ring ends at 0.95 of its radius.
             stage.rings.add([x, y, radius * 1.05, 0], [progress, seed, 2 * share, 0], hot, main);

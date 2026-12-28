@@ -160,6 +160,15 @@
                 font-size: 15px;
                 letter-spacing: 0.04em;
             }
+            /* What its level does to our experience, below it. */
+            #rift-gain {
+                top: 45px;
+                right: 24px;
+                left: auto;
+                transform: none;
+                font-size: 13px;
+                opacity: 0.8;
+            }
             /* Frames per second, in the very corner. */
             #fps {
                 position: fixed;
@@ -300,6 +309,11 @@
                 text-shadow:
                     0 0 24px #ffb82e,
                     0 2px 8px #000;
+            }
+            /* Side by side, as there are two if levels come quickly, and the fight goes on above. */
+            #level-up .skills {
+                display: flex;
+                gap: 8px;
             }
             #level-up .opened {
                 display: flex;
@@ -877,9 +891,9 @@
                 left: calc(50% + 15em);
                 padding: 1.6em 0;
             }
-            /* Higher up by what the difficulties take, so that the button stays clear of our health. */
+            /* Higher up by what the difficulties and the worth of levels take, so that the button stays clear of our health. */
             #choice[data-controls]:has(.difficulty) .panel {
-                top: calc(46% - 17em);
+                top: calc(46% - 19em);
             }
             #choice .controls {
                 right: calc(50% + 15em);
@@ -973,6 +987,34 @@
             }
             #choice .tier .step[aria-checked='true']::after {
                 background: #f0cf8e;
+            }
+            /* What each level is worth, below its number, and in words above the button. */
+            #choice .tier .worths {
+                display: grid;
+                grid-column: 2 / -1;
+                grid-auto-columns: 1fr;
+                grid-auto-flow: column;
+                min-height: 1.3em;
+                margin: 0.1em -0.9em 0;
+                font-variant-numeric: tabular-nums lining-nums;
+                font-size: 0.8em;
+                font-weight: 600;
+                text-align: center;
+            }
+            #choice .worth[data-is='more'] {
+                color: #b9e08a;
+            }
+            #choice .worth[data-is='usual'] {
+                color: #c4bccf;
+            }
+            #choice .worth[data-is='less'] {
+                color: #e39a84;
+            }
+            #choice .controls > .worth {
+                margin: -0.3em 0 0.8em;
+                font-size: 0.93em;
+                font-weight: 500;
+                text-align: center;
             }
             #choice .tier .step:disabled {
                 color: #8b7f76;

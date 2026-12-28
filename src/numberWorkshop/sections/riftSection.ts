@@ -41,7 +41,9 @@ export function makeRiftSection(view: NumbersView): HTMLElement {
             color: BUILD_COLORS[build],
             points: (findPlayer(view, address.kind, build)?.gear ?? [])
                 .filter((one) => isShown(view, one))
-                .map(({ level, worn: value }) => ({ level, value })),
+                .flatMap(({ level, worn: value }) =>
+                    value === undefined ? [] : [{ level, value }],
+                ),
         })),
         ...(address.beyond && { today: today.riftLevel }),
     });
@@ -53,7 +55,7 @@ export function makeRiftSection(view: NumbersView): HTMLElement {
     });
     const pace = makeBarChart({
         title: 'Rifts to gain each level',
-        note: `A third of a rift for the first level, and the same 3 from level 10 on, so that level 10 comes after ${formatAmount(getRiftsUntil(10))} rifts. The game has levels up to ${today.playerLevel} today.`,
+        note: `${formatAmount(getRiftsForLevel(1))} of a rift for the first level, and the same ${getRiftsForLevel(10)} from level 10 on, so that level 10 comes after ${formatAmount(getRiftsUntil(10))} rifts. The game has levels up to ${today.playerLevel} today.`,
         idealName: 'Ideal',
         rows: Array.from({ length: today.riftLevel }, (_, index) => ({
             name: `Level ${index + 1} to ${index + 2}`,

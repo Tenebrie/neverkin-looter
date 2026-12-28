@@ -38,6 +38,7 @@ export function createNatureLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         body: createLightBody(stage, { bright: 1.1, wide: 0.8, sharp: 1 }),
         bright: 0.6,
         pull: 6,

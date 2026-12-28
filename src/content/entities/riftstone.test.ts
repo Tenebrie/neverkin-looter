@@ -19,12 +19,16 @@ function use(rift: Rift | null, choice?: number, difficulty?: string) {
         kept: keepRift.mock.calls.length,
     };
 }
-const getTiers = (highest: number) => {
-    const controls: EntityControls = riftstone.controls(null, highest);
-    return controls.asks === 'level' ? controls.tiers : [];
+const offer = (open: number, level = 1) => {
+    const offered = Math.min(open, level);
+    const controls: EntityControls = riftstone.controls(null, { open, offered, level });
+    if (controls.asks !== 'level') throw new Error('It asks for no level');
+    return controls;
 };
+const getLevels = (open: number, level?: number) =>
+    offer(open, level).tiers.flatMap(({ levels }) => levels);
 const getRunning = (rift: Rift) => {
-    const controls: EntityControls = riftstone.controls(rift, 3);
+    const controls: EntityControls = riftstone.controls(rift, { open: 3, offered: 1, level: 1 });
     if (controls.asks !== 'once') throw new Error('It asks for a level');
     return controls;
 };
@@ -34,24 +38,48 @@ const [beaten, closing] = [
 ];
 
 it('offers all levels in tiers, and says which are open', () => {
-    const levels = (highest: number) =>
-        getTiers(highest).map((tier) =>
+    const levels = (open: number) =>
+        offer(open).tiers.map((tier) =>
             tier.levels.filter(({ isOpen }) => isOpen).map(({ value }) => value),
         );
     expect(levels(1)).toEqual([[1], []]);
-    expect(levels(7)).toEqual([
-        [1, 2, 3, 4, 5],
-        [6, 7],
+    expect(levels(9)).toEqual([
+        [1, 2, 3, 4, 5, 6, 7],
+        [8, 9],
     ]);
-    const tiers = getTiers(1);
-    expect(tiers.map(({ label }) => label)).toEqual(['Rifts 1–5', 'Rifts 6–10']);
-    expect(tiers[1]?.opensBy).toBe('Beat the boss of rift 5 to open these');
+    const { tiers } = offer(3);
+    expect(tiers.map(({ label }) => label)).toEqual(['Rifts 1–7', 'Rifts 8–10']);
     expect(tiers[0]?.levels[2]?.does).toBe('Open rift 3');
 });
 
+it('says which boss opens the first level of each tier that is closed', () => {
+    const opensBy = (open: number) => offer(open).tiers.map((tier) => tier.opensBy);
+    expect(opensBy(3)).toEqual([
+        'Beat the boss of rift 1 to open rift 4',
+        'Beat the boss of rift 5 to open rift 8',
+    ]);
+    expect(opensBy(8)).toEqual([undefined, 'Beat the boss of rift 6 to open rift 9']);
+    expect(opensBy(10)).toEqual([undefined, undefined]);
+});
+
+it('says what each level is worth to someone, also the closed ones, and offers theirs', () => {
+    expect(offer(10, 8).start).toBe(8);
+    const worths = getLevels(5, 8).map(({ worth }) => worth);
+    expect(worths.map((worth) => worth?.short)).toEqual([
+        ...['none', '−80%', '−60%', '−40%', '−20%', '−10%', '−5%'],
+        ...[undefined, '+5%', '+10%'],
+    ]);
+    expect(worths[0]?.text).toBe('No experience, as it is 7 levels below yours');
+    expect(worths[6]?.text).toBe('5% less experience, as it is 1 level below yours');
+    expect(worths[7]?.text).toBe('Experience as usual, as it is your level');
+    expect(worths[9]?.text).toBe('10% more experience, as it is 2 levels above yours');
+    expect(getLevels(10, 1)[9]?.worth).toMatchObject({ short: '+100%', is: 'more' });
+    // Whoever is at the highest level gets none from any.
+    expect(getLevels(10, 10).every(({ worth }) => worth === undefined)).toBe(true);
+});
+
 it('offers the difficulties, with what each does at every level', () => {
-    const controls: EntityControls = riftstone.controls(null, 3);
-    if (controls.asks !== 'level') throw new Error('It asks for no level');
+    const controls = offer(3);
     const values = controls.difficulties?.map(({ value }) => value) ?? [];
     expect(values).toEqual(['normal', 'hard']);
     for (const { levels } of controls.tiers)

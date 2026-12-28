@@ -126,17 +126,17 @@ describe('experience', () => {
             return world;
         };
 
-        it('is what it was, and so are the open levels of rifts', async () => {
+        it('is what it was, and so is how far rifts are completed', async () => {
             const save = createSave();
             const [hero] = save.actors as [Actor];
             hero.experience = 21;
-            save.openRiftLevel = 2;
+            save.completedRiftLevel = 1;
             const game = createGame(content, 'hero', () => 1, strictHost, undefined, save);
             const { session, actor } = join(game, 'me');
             expect(getLevel(content, actor())).toBe(2);
             for (let i = 0; i < 4; i++) await game.tick();
             expect(session.player?.experience).toBe(21);
-            expect(session.world.openRiftLevel).toBe(2);
+            expect(session.world.completedRiftLevel).toBe(1);
         });
 
         it('from before there were levels is that of a new player', async () => {

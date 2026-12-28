@@ -16,12 +16,11 @@ it('leaves room for every monster of an open rift, however large', async () => {
     const stuck: string[] = [];
     for (let seed = 0; seed < RIFTS; seed++) {
         const world = createWorld(seed);
-        world.openRiftLevel = 1 + (seed % 3);
         populateRoom(world, content);
         const { x, y } = stone.position;
         const player = spawnActor(world, content, 'player', { x, y: y + 2 });
         const still = { x: 0, y: 0 };
-        const input = { move: still, aim: still, interact: true as const };
+        const input = { move: still, aim: still, interact: true as const, choice: 1 + (seed % 3) };
         await createSimulation(content, world, strictHost).step(new Map([[player.id, input]]));
         const dungeon = world.rift?.dungeon;
         if (!dungeon) throw new Error('No rift');

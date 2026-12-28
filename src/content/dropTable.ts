@@ -58,7 +58,7 @@ export const dropTable = {
         { level: 10, weights: { common: 0, magic: 70, rare: 27, legendary: 3 }, stepsUpTo: 'rare' },
     ],
     stepShare: 0.5,
-    // The second bases start at level 6, so that some are found from rift 4 on, and many in rift 5.
+    // The second bases start at level 8, so that some are found from rift 6 on, and many in rift 7.
     higherLevels: [0.2, 0.1],
 } satisfies LootTable;
 

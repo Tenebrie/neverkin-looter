@@ -2,8 +2,10 @@ import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between, TAU } from '../stage.ts';
+import { getAreaWeight } from '../strikeWeights.ts';
 import { scatterPieces } from './scatteredPieces.ts';
 
 const STONE = [0x54506a, 0x6a6088, 0x7a7484] as const;
@@ -23,7 +25,7 @@ const getGround = () => rgb(pick(Math.random() < 0.55 ? STONE : DIRT), between(0
  */
 export const createSlam =
     (stage: Stage, looks: Looks): Effect =>
-    (blow, { seed, share }) => {
+    (blow, { seed, share, scale }) => {
         const isAhead = blow.arc < TAU - 0.01;
         const out = isAhead ? blow.radius * 0.55 : 0;
         const effect = {
@@ -93,6 +95,11 @@ export const createSlam =
         stage.shake(effect, isAhead ? 0.3 : 0.5);
         stage.wave(effect, radius * 1.5);
 
+        const ground = touchGround(stage, looks, effect);
+        const weight = getAreaWeight(radius) * scale;
+        ground.leave('slam', { x, y, radius: radius * 1.15, angle: blow.facing, weight, seed });
+        const drawFlare = ground.flare(x, y, radius * 1.8, weight);
+
         const drawPieces = scatterPieces(look, effect, {
             height: 0.3,
             count: Math.max(4, Math.round((12 + radius * 5) * share)),
@@ -106,6 +113,7 @@ export const createSlam =
         return (_, seconds) => {
             age += seconds;
             drawPieces(seconds);
+            drawFlare(seconds);
             const progress = age / WAVE_SECONDS;
             if (progress >= 1) return;
             // Only a hint, so that it doesn't outshine what bursts out.

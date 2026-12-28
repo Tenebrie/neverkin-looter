@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import type { AnyEntityDef } from '../sim/entities.ts';
+import type { RiftChoice } from '../sim/rift.ts';
 import type { MenuContext } from './entityMenu.ts';
 import { getEntityMenu, listValues } from './entityMenu.ts';
 
 const getProgress = ({ from }: { from: number }) => ({ have: from, all: 10 });
-const now = { rift: null, openRiftLevel: 3, today: 'monday', getProgress } as const;
+const choice = { open: 3, offered: 2, level: 2 };
+const now = { rift: null, choice, today: 'monday', getProgress } as const;
 const getTalkMenu = (def: AnyEntityDef, more: Partial<MenuContext> = {}) => {
     const menu = getEntityMenu(def, { ...now, ...more });
     return menu?.type === 'talk' ? menu.talk : undefined;
@@ -64,33 +66,33 @@ it('opens the shop that someone offers', () => {
 });
 
 const interact = () => {};
-const controls = (_: unknown, open: number) => ({
+const controls = (_: unknown, { open, offered }: RiftChoice) => ({
     asks: 'level' as const,
+    start: offered,
     tiers: [1, 3].map((from) => ({
         label: `From ${from}`,
         collects: { from, to: from + 1 },
         levels: [from, from + 1].map((value) => ({
             ...{ value, does: `Go ${value}`, note: `Note ${value}`, isOpen: value <= open },
         })),
-        opensBy: 'Win',
+        ...(from + 1 > open && { opensBy: 'Win' }),
     })),
 });
 
-it('asks for a level by tier, and begins with the highest that is open in any', () => {
-    const getControls = (openRiftLevel: number) => {
-        const menu = getEntityMenu({ interact, controls }, { ...now, openRiftLevel });
+it('asks for a level by tier, and begins with the one that is offered', () => {
+    const getControls = (open: number) => {
+        const menu = getEntityMenu({ interact, controls }, { ...now, choice: { ...choice, open } });
         return menu?.type === 'controls' && menu.controls.asks === 'level' ? menu.controls : null;
     };
-    const all = getControls(3);
-    expect(all?.start).toBe(3);
+    const all = getControls(4);
+    expect(all?.start).toBe(2);
     expect(all?.tiers).toMatchObject([
         { progress: { have: 1, all: 10 } },
         { progress: { have: 3, all: 10 } },
     ]);
     expect(all?.tiers.map(({ opensBy }) => opensBy)).toEqual([undefined, undefined]);
     // Also when there is only one, as the bars are worth seeing.
-    const first = getControls(1);
-    expect(first?.start).toBe(1);
+    const first = getControls(2);
     expect(first?.tiers.map(({ opensBy }) => opensBy)).toEqual([undefined, 'Win']);
     expect(getEntityMenu({ interact }, now)).toBeUndefined();
 });
@@ -103,8 +105,8 @@ it('has whoever minds a thing talk next to its controls', () => {
 });
 
 it('tells when a thing asks something else, but not when more of the same is open', () => {
-    const list = (def: AnyEntityDef, openRiftLevel = 1) => {
-        const menu = getEntityMenu(def, { ...now, openRiftLevel });
+    const list = (def: AnyEntityDef, open = 1) => {
+        const menu = getEntityMenu(def, { ...now, choice: { ...choice, open } });
         return menu && listValues(menu);
     };
     expect(list({ interact, controls })).toEqual([1, 2, 3, 4]);

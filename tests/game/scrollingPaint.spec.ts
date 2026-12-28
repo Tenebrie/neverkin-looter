@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { expect, runCommand, test } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // A screen on which most positions of a page lie between its pixels, such as one at 171%.
 test.use({
     spawns: false,
-    changes: { levels: { ...content.levels, start: 3 } },
+    changes: { levels: { ...content.levels, start: SKILLED_LEVEL } },
     deviceScaleFactor: 12 / 7,
     viewport: { width: 1310, height: 720 },
 });

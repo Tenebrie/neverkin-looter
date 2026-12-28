@@ -18,7 +18,7 @@ goal to fill in over a long time.
   sooner or later, until the endgame, where duplicates are common.
 
 - **Outfits are those that the pictures were made in,** which the code knows (`src/content/allOutfits.ts`). There are ten: six
-  of seven pieces in rifts 1 to 5, and four of eight from rift 6 on. An outfit is finished with all its pieces, for two legs
+  of seven pieces in rifts 1 to 7, and four of eight from rift 8 on. An outfit is finished with all its pieces, for two legs
   and for four: skirt and caparison, shoes and hoof pieces. What a character can't wear drops for them too, but
   rarely, as it is rolled once more (`rollPlanned`). So a player with characters of both bodies finishes outfits sooner,
   and choosing what drops will help everyone else.
@@ -28,24 +28,24 @@ goal to fill in over a long time.
 
 ## Opening rifts
 
-The riftstone offers tiers instead of single levels: rifts 1 to 5, and 6 to 10. Each shows how much of what drops there has
-been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. Each level is a step, one of which is chosen in all, at first the highest that is open. One button below opens it.
+The riftstone offers tiers instead of single levels: rifts 1 to 7, and 8 to 10. Each shows how much of what drops there has
+been collected, as a bar. The 7 plain pieces that drop anywhere count for the first tier, and uniques for none. Each level is a step, one of which is chosen in all, at first the player's own, see `progression.md`. One button below opens it.
 The rules and the scaling of rifts stay as they are.
 
-This fits what drops where: of the 108 pieces of gear, 48 drop only in rifts 1 to 5, and 40 only from rift 6 on. The
-other 20 drop anywhere: the uniques, which have a track of their own and of which two begin at level 6, and 7 plain ones.
+This fits what drops where: of the 130 pieces of gear, 54 drop only in rifts 1 to 7, and 58 only from rift 8 on. The
+other 18 drop anywhere: the uniques, which have a track of their own and of which two begin at level 8, and 7 plain ones.
 
 ## How long it takes
 
-Measured with `npm run collection:pace` (2026-12-26), for someone who plays alone with one character and hands in
+Measured with `npm run collection:pace` (2026-12-28), for someone who plays alone with one character and hands in
 everything new. They open every level of a tier once, and then its highest. What shops and the gambler sell isn't counted.
 
-| One character       | Rifts | 50%     | 90%      | 100%     |
-| ------------------- | ----- | ------- | -------- | -------- |
-| Warden, a cervitaur | 1–5   | 2 rifts | 17 rifts | 58 rifts |
-|                     | 6–10  | 2 rifts | 13 rifts | 56 rifts |
-| Dancer, a human     | 1–5   | 2 rifts | 18 rifts | 57 rifts |
-|                     | 6–10  | 2 rifts | 15 rifts | 62 rifts |
+| One character       | Rifts | 50%     | 90%      | 100%      |
+| ------------------- | ----- | ------- | -------- | --------- |
+| Warden, a cervitaur | 1–7   | 2 rifts | 22 rifts | 92 rifts  |
+|                     | 8–10  | 2 rifts | 18 rifts | 66 rifts  |
+| Dancer, a human     | 1–7   | 2 rifts | 20 rifts | 103 rifts |
+|                     | 8–10  | 2 rifts | 20 rifts | 69 rifts  |
 
 Half of a tier comes almost by itself, and the last few pieces take most of the time. A given unique drops about
 once in 40 rifts. High Horse never does for someone with two legs, as bosses only give uniques that the finder can wear.

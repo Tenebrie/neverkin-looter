@@ -27,7 +27,7 @@ const content = {
     },
     rift: {
         ...{ generate: () => undefined as never, portal: 'portal' },
-        levels: { open: 1, highest: 100 },
+        levels: { highest: 100 },
     },
     trade: {
         worth: { common: 10, magic: 20, rare: 30, legendary: 40 },
@@ -118,7 +118,7 @@ it('would love to wear only what they love, and only what is better than what th
 });
 
 it('never runs a worse shop for anything that is sold to it', () => {
-    const world = { openRiftLevel: 10 };
+    const world = { completedRiftLevel: 9 };
     const clothes = { tailor: dressIn('fancy', 1), bar: dressIn('plain', 1) };
     const shelves = Object.fromEntries(
         ['tailor', 'bar'].map((shop) => [
@@ -207,7 +207,7 @@ it('gets to keep something that was sold long before the shelf was full', () => 
 });
 
 it('has a style that goes by levels, by what they love and by the bar, and that goes out of fashion', () => {
-    const world = (openRiftLevel: number) => ({ openRiftLevel });
+    const world = (level: number) => ({ completedRiftLevel: level - 1 });
     const style = (clothes: Account['clothes'], shop = 'tailor', level = 10) =>
         getStyle(content, world(level), clothes, shop);
     expect(style({})).toBe(0);
@@ -248,7 +248,7 @@ it('has no better style for what could still be bought back, however good', () =
     const lent = dressIn('fancy', 10).map((item, x) => put(item, 'player', x));
     const account = createAccount({ shelves: { tailor: lent } });
     expect(listWorn(account)).toHaveLength(6);
-    expect(getStyle(content, { openRiftLevel: 10 }, account.clothes, 'tailor')).toBe(0);
+    expect(getStyle(content, { completedRiftLevel: 9 }, account.clothes, 'tailor')).toBe(0);
     const kept = keepClothes(content, account);
-    expect(getStyle(content, { openRiftLevel: 10 }, kept, 'tailor')).toBe(1);
+    expect(getStyle(content, { completedRiftLevel: 9 }, kept, 'tailor')).toBe(1);
 });

@@ -3,9 +3,10 @@ import { content } from '../../src/content/gameContent.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
 import { expect, runCommand, test, untilFree } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // With every skill open.
-test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
 const start = async (page: Page, game: Game) => {
     await page.goto('/?renderer=flat');

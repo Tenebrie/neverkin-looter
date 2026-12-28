@@ -2,8 +2,10 @@ import type { Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
+import { getAreaWeight } from '../strikeWeights.ts';
 import { scatterPieces } from './scatteredPieces.ts';
 
 /** As high as a shot flies in the end. */
@@ -11,10 +13,10 @@ const HEIGHT = 1.2;
 /** Seconds that the light in the middle takes to go. */
 const GLARE_SECONDS = 0.4;
 
-/** Something goes off in the air: a flash, and what it is made of in all directions. It leaves the ground alone. */
+/** Something goes off in the air: a flash, and what it is made of in all directions. The ground below only gets what comes down. */
 export const createAirburst =
     (stage: Stage, looks: Looks): Effect =>
-    (effect, { seed, share }) => {
+    (effect, { seed, share, scale }) => {
         const { position, radius, theme } = effect;
         const look = getLook(looks, effect.look);
         stage.burst((one) => look.spark(theme, one), Math.ceil(60 * share), effect, {
@@ -39,6 +41,12 @@ export const createAirburst =
         stage.flash(effect, 150 * share, 0.35, 12);
         stage.shake(effect, 0.35 * share);
         stage.wave(effect, radius * 1.5);
+        const ground = touchGround(stage, looks, effect);
+        const weight = getAreaWeight(radius) * scale;
+        const { x, y } = position;
+        // Not as wide as if it had gone off down there.
+        ground.leave('burst', { x, y, radius: radius * 0.85, angle: effect.facing, weight, seed });
+        const drawFlare = ground.flare(x, y, radius * 1.9, weight);
         const drawPieces = scatterPieces(look, effect, {
             height: HEIGHT,
             count: Math.max(5, Math.round((14 + radius * 6) * share)),
@@ -50,6 +58,7 @@ export const createAirburst =
         return (_, seconds) => {
             age += seconds;
             drawPieces(seconds);
+            drawFlare(seconds);
             const left = Math.max(0, 1 - age / GLARE_SECONDS);
             if (left === 0) return;
             const at = [position.x, HEIGHT, position.y] as const;

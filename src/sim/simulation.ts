@@ -449,7 +449,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return { account, waiting, waitingClothes };
         },
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {
-            world.openRiftLevel = openRiftLevel;
+            world.completedRiftLevel = openRiftLevel - 1;
             world.discovered = [...discovered];
             return saved.filter((drop) => {
                 const { item, x, y, unidentified = false } = drop;

@@ -25,7 +25,7 @@ export const dancer = defineClass({
         'fanDance',
         'costumeChange',
     ],
-    opensAt: { pasDeDeux: 2, glissade: 2, curtainCall: 3, fanDance: 4, costumeChange: 5 },
+    opensAt: { pasDeDeux: 2, glissade: 3, curtainCall: 4, fanDance: 6, costumeChange: 8 },
     secondary: 'heartstrings',
     otherDodges: ['glissade'],
     recall: 'recall',

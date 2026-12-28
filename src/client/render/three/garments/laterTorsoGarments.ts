@@ -25,7 +25,7 @@ import {
 } from './garmentShapes.ts';
 import { coverArms, coverChest, createSleeves } from './torsoGarments.ts';
 
-// Tops of the outfits that drop from item level 6 on. The first ones are in `torsoGarments.ts`.
+// Tops of the later outfits, see `HIGHER_LEVELS`. The first ones are in `torsoGarments.ts`.
 
 type Three = readonly [number, number, number];
 

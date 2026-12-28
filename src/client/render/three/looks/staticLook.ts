@@ -44,6 +44,7 @@ export function createStaticLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         bright: 0.8,
         pull: 0,
 

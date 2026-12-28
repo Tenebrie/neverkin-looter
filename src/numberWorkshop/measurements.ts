@@ -42,8 +42,8 @@ export interface GearAtLevel {
     stats: Readonly<Partial<Record<GearStat, number>>>;
     /** What one rift of this level adds, on average. */
     perRift: Readonly<Partial<Record<GearStat, number>>>;
-    /** How many of the items from one rift they put on. */
-    worn: number;
+    /** How many of the items from one rift they put on. Missing where they are past the level before a rift is over. */
+    worn?: number;
 }
 
 /** A stat, or what it comes to with the weapon in hand. */

@@ -475,9 +475,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     recovery: number;
     /**
      * Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. With
-     * charges, it can be used that often first, and they come back one by one.
+     * charges, it can be used that often first, and they come back one by one. `backOnMiss` is the share of it, from
+     * 0 to 1, that comes back once all of the use is over and it has neither hit nor healed anyone. Only the server
+     * knows about that.
      */
-    cooldown?: number | { seconds: number; charges: number };
+    cooldown?: number | { seconds: number; charges?: number; backOnMiss?: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
@@ -508,6 +510,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * several shots. For what an attack of a monster costs, see `getAttackPrice`.
      */
     dealsInAll?(values: Values): number;
+    /**
+     * Those it is for see where it lands in time to get away. So it may hurt a lot, and most of it is never dealt,
+     * see `BuffDef.warnedDealt` and `AuctionDef.warnedCost`.
+     */
+    isWarned?: boolean;
     /** Moving or being hit during the wind-up stops it. */
     interruptible?: boolean;
     /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */

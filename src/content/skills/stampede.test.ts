@@ -6,12 +6,13 @@ import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
+import { SKILLED_LEVEL } from '../../../tests/support/skilledLevel.ts';
 
 it('keeps everyone in front of her until she stops, and closer together than before', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: -6, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [
         [2.5, -1.2],
@@ -48,7 +49,7 @@ it('runs into a wall, which stops her, and crushes and stuns those she pushes, b
     };
     world.rift = { dungeon, props: [], openedAt: 0 };
     const briar = spawnActor(world, content, 'warden', { x: 1003, y: 1005 });
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const crowd = [-0.8, 0, 0.8].map((y) =>
         spawnActor(world, content, 'grunt', { x: 1006, y: 1005 + y }),
@@ -84,7 +85,7 @@ function enterRoom(at: { x: number; y: number }) {
     const dungeon = { origin: { x: 1000, y: 1000 }, cell: 2, rows, entrance: at };
     world.rift = { dungeon, props: [], openedAt: 0 };
     const briar = spawnActor(world, content, 'warden', at);
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const slot = content.classes.warden.skills.indexOf('stampede');
     return { world, simulation, briar, slot };
@@ -155,7 +156,7 @@ it('hits everyone in her way at any speed, and pays for all of the way', async (
         const world = createWorld(1);
         const simulation = createSimulation(content, world, strictHost);
         const briar = spawnActor(world, content, 'warden', { x: -10, y: 0 });
-        briar.experience = getExperienceAt(content.levels, 3);
+        briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
         if (stacks > 0) giveBuff(content, briar, 'rapidSlashes', briar.id, { stacks });
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         const row = [-8, -4, 0, 4, 8].map((x) => spawnActor(world, content, 'grunt', { x, y: 0 }));
@@ -191,7 +192,7 @@ it('ends at the portal, and hits nobody between the town and where she arrives',
     const portal = spawnEntity(world, { kind: 'portal', position: gate }).id;
     world.rift = { dungeon, props: [], openedAt: 0, portal };
     const briar = spawnActor(world, content, 'warden', { x: -8, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     // In the other room, on the straight line between the portal and where she arrives.
     const asleep = [1008, 1014].map((x) => {

@@ -39,7 +39,9 @@ import { choosePlace } from './placeChoice.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
 import { isSwarm, leaveOutSwarm, rollCast } from './riftCasts.ts';
+import { riftLevels } from './riftLevels.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
+import { countGoingEasy } from './warnedAttacks.ts';
 
 type EntityKind = keyof typeof entities;
 type SceneryDef = TilesetDef['props'];
@@ -364,6 +366,7 @@ function rollBossBuffs(
 const getCrowdBuffs = (players: number, level: number, difficulty?: string) => ({
     crowded: players - 1,
     riftborn: level - 1,
+    goingEasy: countGoingEasy(level),
     ...getDifficultyBuff(level, difficulty),
 });
 
@@ -559,8 +562,7 @@ export const rift = {
     arrival: { x: 3.9 * TOWN_SCALE, y: -5.2 * TOWN_SCALE },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
-    // `npm run dev -- --rift-level 3` has them all open from the start.
-    levels: { highest: 10 },
+    levels: riftLevels,
     getVictory: (tileset) =>
         (isPlaceName(tileset) ? defs[tileset].victory : undefined) ??
         // From before there were several.

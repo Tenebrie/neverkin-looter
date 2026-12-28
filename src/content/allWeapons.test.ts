@@ -7,7 +7,7 @@ import { getItemLevel } from '../sim/monsterDrops.ts';
 import { items } from './allItems.ts';
 import { HEAVY } from './attacks/weaponAttacks.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
-import { getLowerBase, growBase } from './defineHigherBase.ts';
+import { getLowerBase, growBase, HIGHER_LEVELS } from './defineHigherBase.ts';
 import { content } from './gameContent.ts';
 import { weaponKinds } from './weaponKinds.ts';
 
@@ -26,7 +26,7 @@ const weapons = Object.values(items as Record<string, ItemDef>).flatMap((def) =>
 /** What only uniques are, so that no plain weapon has to be. */
 const onlyUnique = new Set(['maul']);
 /** The level from which on there is a kind, if not from the first. */
-const firstLevels: Readonly<Partial<Record<string, number>>> = { shotgun: 6 };
+const firstLevels: Readonly<Partial<Record<string, number>>> = { shotgun: HIGHER_LEVELS.from };
 const isThere = (kind: string, level: number) => level >= (firstLevels[kind] ?? 1);
 /** One of each two bases, for those kinds that begin with the first. Kinds that come later have one so far. */
 const countBases = (level: number) =>

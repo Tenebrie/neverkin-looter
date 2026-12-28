@@ -2,7 +2,8 @@ import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
 import { getPart, PHRASE, playsFountain } from '../diva/parts.ts';
 import type { Voice } from '../diva/stage.ts';
 import { CONES, EARSHOT, getHome, getSpeakerSpot, LATECOMERS, VOICES } from '../diva/stage.ts';
-import { defineMonsterSkill } from '../defineSkill.ts';
+import { defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 const NOTES = 4;
 
@@ -32,7 +33,7 @@ export function composeCall(random: () => number, answering: readonly Voice[] = 
  * The chorus of the diva. In one bar she sings four notes, each to one of her loudspeakers, and in the next they answer in
  * the same order and fill their thirds of the stage. Then there are two bars to fight in. A broken one doesn't answer.
  */
-export const callAndAnswer = defineMonsterSkill({
+export const callAndAnswer = defineWarnedAttack({
     theme: { hot: 0xfff0fb, main: 0xff5cc0, deep: 0x5a1a8a },
     vfx: { pose: 'sing', explosion: 'blare' },
 
@@ -40,7 +41,7 @@ export const callAndAnswer = defineMonsterSkill({
     moveFactor: 0,
     area: { range: EARSHOT, arc: Math.PI * 2 },
     hitsAllAround: true,
-    values: { damage: 20 },
+    values: { damage: getWarnedDamage(2, { ofBoss: true, times: 3 }) },
     canUse: (self) => getPart(self) === 'chorus' && !playsFountain(self),
     async execute(ctx) {
         const { user } = ctx;

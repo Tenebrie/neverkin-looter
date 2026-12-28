@@ -16,6 +16,7 @@ import {
 import { createBillboard } from '../billboard.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import type { LayMark } from '../floorMarks.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createSlugs } from '../slugs.ts';
 import type { Stage } from '../stage.ts';
@@ -29,7 +30,7 @@ const DUST = [0.5, 0.43, 0.36] as const;
 const GRIT = 0x6f665c;
 
 /** Nothing but weight and speed: a slug, a dead straight streak, smoke that hangs where it flew, and sparks that bounce. */
-export function createKineticLook(stage: Stage): Look {
+export function createKineticLook(stage: Stage, layDent: LayMark): Look {
     const slugs = stage.layer(createSlugs(stage.scene));
     const layScratch = createScratches(stage);
     const cracks = stage.layer(createCracks(stage.scene));
@@ -78,6 +79,7 @@ export function createKineticLook(stage: Stage): Look {
             };
         },
         bright: 0.5,
+        ground: { bright: 0.75, flicker: 0, leave: layDent },
         pull: 10,
 
         /** Air that can't get out of the way fast enough: a hard, short streak. */

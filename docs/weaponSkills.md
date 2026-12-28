@@ -2,7 +2,7 @@
 
 How a skill adopts what the weapon does. The idea is the user's, 2026-12-28: a weapon defines the pattern of its attacks, and a weapon skill takes that and
 changes it, so that a shotgun or an assault rifle works with every one of them. The details are the lead developer's, and only decided where it says so.
-Fabulous Draw and Aerial Slam are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
+Fabulous Draw, 52 Pickup, Judgement and Aerial Slam are built this way: `src/content/attacks/weaponAttacks.ts` has the attacks, and `defineWeaponSkill.ts` makes a skill of them. `weaponsAndClasses.md` has the rest about weapons.
 
 ## Agreed
 
@@ -41,10 +41,13 @@ weapon, and a weapon differs by its reach, its shape and its speed.
 
 ## What a skill says
 
-- **Its combo:** `light, light, heavy`, only `light`, or `heavy, light, light`. It starts over after a moment without an attack.
-- **How much each attack deals,** and what it is made of.
+- **Its combo,** one of three: `'light'`, which goes on for as long as the key is held, `'heavy'`, which is one attack and may have a cooldown, or `{ lights, buff }`, so many light ones and
+  then a heavy one, which starts over after a moment without an attack.
+- **How much each attack deals and how long it takes.** A heavy one after light ones deals more and takes longer, see `HEAVY`. A heavy one alone is as the skill says.
 - **What happens to whoever is hit,** by a light attack, by a heavy one, or by both.
-- **How it bends the attack:** wider, further, more shots, piercing, faster with each one in a row. Each shape knows what "wider" is for it. Not built yet, as no skill has needed it so far.
+- **What happens once all of it has landed** (`onEnd`), such as a card that falls to the ground if anyone it hit is dead.
+- **How far a single shot may miss** (`margin`), for a skill that has to hit. Swings, slams and fans are wide enough by themselves.
+- **How it bends the attack otherwise:** wider, further, more shots, piercing, faster with each one in a row. Each shape knows what "wider" is for it. Not built yet, as no skill has needed it so far.
 
 ## Rules
 
@@ -61,6 +64,8 @@ Agreed with the user on 2026-12-28, from their questions, and built on the branc
   - `double`, which goes without saying: two attacks at the same moment, each with its own shape, its full damage and its own element. Two slams land side by side.
   - `combined`: one attack with the damage of both added up, made of the elements of both by how much damage each brings. With two kinds of weapon, it has the shape of the main hand's
     (the lead developer), whoever's turn it was. No skill uses it yet.
+- **A skill of only light attacks gets no more damage from a second weapon like the first,** as with Guardian's Fury (the lead developer). It gets their turns, elements and affixes. What a second weapon
+  is worth comes from heavy attacks.
 - **For the skill, both are one attack.** `onHit` comes once for each enemy, and `isFirst` once in all, however many weapons and shots hit. An item that does something once for each swing does it once too.
 - **A heavy attack with both takes no turn,** so each weapon gets as many light ones.
 - **Each light attack takes as long as its own weapon needs,** and a heavy one with both the average of the two. There is no attack speed for having two any more.
@@ -104,6 +109,25 @@ The same for the Warden, on 2026-12-28 at level 5, before and after Aerial Slam 
 | Tarot deck         | 19.1 / 57.2 | 19.6 / 29.8 |
 | Bare hands         | 7.5 / 22.5  | 7.7 / 22.9  |
 
+52 Pickup and Judgement at level 5, on 2026-12-28, before and after they became weapon skills, against one and three enemies 2.2 m away. The cards spent per second are the same as before.
+
+| With              | 52 Pickup before | Now           | Judgement before | Now         |
+| ----------------- | ---------------- | ------------- | ---------------- | ----------- |
+| Tarot deck        | 39.2 / 39.4      | 37.3 / 37.5   | 11.4 / 28.0      | 10.8 / 27.5 |
+| Lightning staff   | 36.4 / 36.4      | 39.5 / 39.7   | 14.8 / 36.4      | 14.8 / 43.2 |
+| Silver needle     | 26.5 / 26.7      | 30.3 / 30.5   | 6.5 / 15.7       | 7.0 / 21.1  |
+| One flare pistol  | 24.9 / 25.1      | 37.3 / 37.5   | 5.4 / 13.1       | 7.9 / 23.8  |
+| Two flare pistols | 24.9 / 25.1      | 37.3 / 37.5   | 5.4 / 13.1       | 12.0 / 35.9 |
+| One cutlass       | 30.1 / 30.3      | 43.5 / 122.8  | 5.4 / 13.1       | 7.5 / 22.7  |
+| Two cutlasses     | 30.1 / 30.3      | 43.5 / 122.8  | 5.4 / 13.1       | 11.1 / 33.6 |
+| One foil          | 38.5 / 38.8      | 59.8 / 60.2   | 5.4 / 13.1       | 8.4 / 16.0  |
+| Ballast Gun       | 42.2 / 42.4      | 111.7 / 112.0 | 5.4 / 13.1       | 13.6 / 26.1 |
+| Ballast Gun, 5 m  | 42.2 / 42.4      | 41.9 / 111.8  | 5.4 / 13.1       | 8.8 / 23.7  |
+| Bare hands        | 15.8 / 15.9      | 14.7 / 41.5   | 5.4 / 13.1       | 5.3 / 15.8  |
+
+A whole fight with all three skills, Judgement whenever it is ready and 52 Pickup from a full hand until it is empty: one flare pistol deals 31.7 / 65.0 and two 38.0 / 84.1, which is 20% and 29% more. One
+cutlass deals 37.3 / 110.0 and two 44.8 / 132.2, a deck 49.2 / 104.9 and a staff 52.2 / 126.4.
+
 ## Which skills
 
 Agreed with the user on 2026-12-28. Every class has a builder, a spender and one more that use the weapon (the user's rule). They are skills that exist already, so the kits stay equal, and the other half of each kit needs no weapon.
@@ -119,8 +143,10 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
   everything that is. Of a weapon's own attack, only the range of a handgun would be left.
 - **Natural Nuisance:** a single heavy attack. The roots burst out in waves from where it lands.
 - **Fabulous Draw:** light, light, heavy, with the next card in the attack. A heavy hit also sets the card off.
-- **52 Pickup:** light, for as long as there are cards. Each attack spends one, which goes off where it hits, however many shots there are.
-- **Judgement:** a single heavy attack. The first one it hits is Judged. Today it always hits whoever is closest to the cursor, so watch whether having to hit is worth it.
+- **52 Pickup:** light, for as long as there are cards. Built. Each attack spends one, which goes off once, at the first enemy hit, however many shots there are. Death and The Moon count for everyone whom the
+  attack hits. If anyone dies of it, the card falls to the ground, one for each attack.
+- **Judgement:** a single heavy attack. Built. The first enemy it hits is Judged, or the one closest to the cursor of several at once. Before, it always hit whoever was closest to the cursor. So a single shot
+  may miss by 1.2 m, and if it hits nobody, 75% of the cooldown comes back (`backOnMiss`). Someone who walks around her at 3 or 5 m/s, 2.2 to 6 m away, was hit every time, with every weapon.
 - **Ribbon Lash:** light, light, heavy. The ribbon is tied to the weapon, and a heavy hit ties two.
 - **Heartstrings:** light, on and on. Each attack pulls a ribbon home. It is the spender rather than Fan Dance, as it lives off attack damage like Ribbon Lash. Chassé and Fan Dance stay the pair for spell power.
 - **Pirouette:** light attacks in all directions while she spins.
@@ -129,7 +155,7 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
 2. Aerial Slam. Built, and waits for the user. It plays as before with one weapon. Guardian's Fury keeps its attacks, so seven files became three.
-3. The rest of the skills above, the Hexdealer's first and then the Dancer's.
+3. The rest of the skills above. The Hexdealer's are built, and wait for the user. The Dancer's come next.
 4. A shotgun, as a base weapon (the user), and an assault rifle later. The shotgun is built, as the Ballast Gun, and waits for the user. No skill had to change for it, which was the test of the whole idea. What its tooltip says is
    `WeaponDef.pellets`, which its attacks go by. Pellets that reach an enemy at the same moment land as one hit, with one number.
 
@@ -138,5 +164,7 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **Guardian's Fury with a maul or a deck** is the same slash as with a sword, as it isn't made of their attacks. A maul could get a wider one of its own.
 - **A rapier hits one enemy at a time with Aerial Slam now,** as its heavy attack is a lunge and no slam. Against three side by side it deals half as much as before, and throws up fewer.
 - **A deck hits one enemy at a time now,** as it throws cards. Before, Fabulous Draw hit everyone around her with any weapon. Against three enemies it deals half as much, measured on 2026-12-28.
+- **52 Pickup with two pistols against several enemies** deals less than Fabulous Draw, 37.5 to 48.1 against three, as only heavy shots burst. It was so before as well.
+- **52 Pickup with the Ballast Gun** deals three times as much right in front of her as with a deck, as every pellet hits. At 5 m it is the same.
 - **A lunge that moves her** went through whoever she hit, as only light monsters can be pushed along. For now only her body lunges.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

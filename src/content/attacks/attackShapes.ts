@@ -34,9 +34,15 @@ export interface AttackShape extends Pick<SkillDef, 'area'> {
     fan?: (weapon: Pick<WeaponDef, 'pellets'> | undefined) => Fan;
     /**
      * Deals the damage. `onStruck` hears of everyone it landed on, at once or one after another, and of the same
-     * one again if several shots hit them.
+     * one again if several shots hit them. `margin` is how far a single shot may go past someone and still meet them.
+     * Everything else is wide enough by itself.
      */
-    strike(ctx: SkillContext, damage: number, onStruck: (struck: Struck) => void): Promise<void>;
+    strike(
+        ctx: SkillContext,
+        damage: number,
+        onStruck: (struck: Struck) => void,
+        margin?: number,
+    ): Promise<void>;
 }
 
 const getMiddle = (targets: readonly Actor[]): Vec2 => ({
@@ -85,11 +91,15 @@ export const slam = (ahead: number, radius: number): AttackShape => ({
 /** The first one in its way. With a radius, it bursts there or at the end of its way, and only that hits. */
 export const shot = (range: number, radius?: number): AttackShape => ({
     area: { range, arc: toRadians(6) },
-    async strike(ctx, damage, onStruck) {
-        const flight = { width: SHOT_WIDTH, seconds: SHOT_FLIGHT };
+    async strike(ctx, damage, onStruck, margin = 0) {
+        const flight = { width: SHOT_WIDTH + margin, seconds: SHOT_FLIGHT };
         if (radius !== undefined) {
-            const { at } = await flyToFirst(ctx, { ...flight, damage: 0 });
-            return burst(ctx, at, { radius, damage }, onStruck);
+            const { at, target } = await flyToFirst(ctx, { ...flight, damage: 0 });
+            if (!target || margin === 0) return burst(ctx, at, { radius, damage }, onStruck);
+            // It noticed them from further away than it is wide, so it still has to get there.
+            const { x, y } = target.position;
+            await ctx.wait((Math.hypot(x - at.x, y - at.y) / ctx.range) * SHOT_FLIGHT);
+            return burst(ctx, { ...target.position }, { radius, damage }, onStruck);
         }
         const { target } = await flyToFirst(ctx, { ...flight, damage });
         if (!target) return;
@@ -152,7 +162,8 @@ export const scatter = (range: number, degrees: number, barrels = 1): AttackShap
 /** Through everyone in a line. */
 export const pierce = (range: number): AttackShape => ({
     area: { range, arc: toRadians(6) },
-    async strike(ctx, damage, onStruck) {
+    async strike(ctx, damage, onStruck, margin = 0) {
+        const width = SHOT_WIDTH + margin;
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };
         const hits = { by: 'projectile', damage, pierces: true } as const;
@@ -165,10 +176,10 @@ export const pierce = (range: number): AttackShape => ({
         /** Where it last looked. Nowhere at first, so that it meets nobody behind its user. */
         let from: Vec2 | undefined;
         const step = (ctx.range / PIERCING_FLIGHT) * STEP;
-        for (let flown = SHOT_WIDTH; flown <= ctx.range; flown += step) {
+        for (let flown = width; flown <= ctx.range; flown += step) {
             const way = toVector(facing, flown);
             const at = { x: start.x + way.x, y: start.y + way.y };
-            for (const target of ctx.opponents(at, SHOT_WIDTH, { from: from ?? at, hits })) {
+            for (const target of ctx.opponents(at, width, { from: from ?? at, hits })) {
                 if (met.has(target.id)) continue;
                 met.add(target.id);
                 landings.push(hit(target));

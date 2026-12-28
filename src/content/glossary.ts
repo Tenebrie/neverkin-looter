@@ -409,7 +409,7 @@ export const glossary = {
     },
     heavyAttack: {
         name: 'Heavy Attack',
-        description: `What some skills end their combo with. It takes about ${Math.round(((HEAVY.windup + HEAVY.recovery) / 2 - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon. With two weapons, it uses both at once.`,
+        description: `The strongest thing that a weapon does, with which some skills end their combo and others are done. At the end of a combo, it takes about ${Math.round(((HEAVY.windup + HEAVY.recovery) / 2 - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon. With two weapons, it uses both at once.`,
     },
     heavy: {
         name: 'Heavy',

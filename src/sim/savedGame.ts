@@ -89,6 +89,10 @@ export interface SavedDrop {
 }
 
 export interface SavedWorld {
+    /**
+     * One above `World.completedRiftLevel`. It is from when only that one could be opened, and says the same now, so
+     * that saves stay as they were.
+     */
     openRiftLevel: number;
     /** The kinds of unique that someone has picked up. */
     discovered: string[];
@@ -235,9 +239,9 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
 
 /** What is worth saving about the world, apart from the players in it. */
 export function recordWorld(content: Content, world: World): SavedWorld {
-    const { openRiftLevel = 1, discovered = [], drops, rift } = world;
+    const { completedRiftLevel = 0, discovered = [], drops, rift } = world;
     return {
-        openRiftLevel,
+        openRiftLevel: completedRiftLevel + 1,
         discovered: [...discovered],
         // What lies in a rift goes with it.
         drops: drops

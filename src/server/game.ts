@@ -28,7 +28,7 @@ import { getLevel } from '../sim/levels.ts';
 import type { SavedCharacter } from '../sim/savedGame.ts';
 import { canHaveBody } from '../sim/savedGame.ts';
 import type { Rift } from '../sim/rift.ts';
-import { getOpenRiftLevel, getRiftStatus } from '../sim/rift.ts';
+import { getCompletedRiftLevel, getRiftStatus } from '../sim/rift.ts';
 import type { Host, Simulation } from '../sim/simulation.ts';
 import { createSimulation } from '../sim/simulation.ts';
 import { runGameLine, worldCommands } from '../terminal/allWorldCommands.ts';
@@ -230,9 +230,9 @@ interface Player extends Seat {
     missed: number;
     /** As last sent. */
     rift: Rift | null;
-    /** As last sent, or 1, which clients start from. */
-    openRiftLevel: number;
     /** As last sent, or 0, which clients start from. */
+    completedRiftLevel: number;
+    /** The same. */
     riftsClosed: number;
     /** As last sent, if ever. */
     handling?: World['handling'];
@@ -315,9 +315,9 @@ export function createGame(
         world.nextId = Math.max(world.nextId, firstId);
         if (!saved) {
             populateRoom(world, content);
-            // Open from the start, which then belongs to the world.
-            const open = getOpenRiftLevel(content, world);
-            if (open > 1) world.openRiftLevel = open;
+            // Completed from the start, which then belongs to the world.
+            const completed = getCompletedRiftLevel(content, world);
+            if (completed > 0) world.completedRiftLevel = completed;
         }
         // Saved before some kinds of entity were taken out of the game.
         world.plainEntities = world.plainEntities.filter(({ kind }) => content.entities?.[kind]);
@@ -845,7 +845,7 @@ export function createGame(
             inMenu: false,
             missed: events.length,
             rift: null,
-            openRiftLevel: 1,
+            completedRiftLevel: 0,
             riftsClosed: 0,
             lowestBacklog: Infinity,
             windowLeft: BACKLOG_WINDOW,
@@ -1033,7 +1033,7 @@ export function createGame(
             handling,
             riftsClosed = 0,
         } = world;
-        const openRiftLevel = getOpenRiftLevel(content, world);
+        const completedRiftLevel = getCompletedRiftLevel(content, world);
         const playerIds = new Set([...players].map(({ id }) => id));
         for (const player of players) {
             if (player.rift !== rift) {
@@ -1046,9 +1046,9 @@ export function createGame(
                         : { type: 'rift', rift },
                 );
             }
-            if (player.openRiftLevel !== openRiftLevel) {
-                player.openRiftLevel = openRiftLevel;
-                sendJson(player, { type: 'openRiftLevel', level: openRiftLevel });
+            if (player.completedRiftLevel !== completedRiftLevel) {
+                player.completedRiftLevel = completedRiftLevel;
+                sendJson(player, { type: 'completedRiftLevel', level: completedRiftLevel });
             }
             if (player.riftsClosed !== riftsClosed) {
                 player.riftsClosed = riftsClosed;

@@ -4,7 +4,7 @@ import { getActorDef, isPlayer } from './content.ts';
 import { isInside } from './dungeon.ts';
 import type { SimEvent } from './events.ts';
 import type { LevelTable } from './levels.ts';
-import { getExperienceAt, getHighestLevel, getLevel } from './levels.ts';
+import { getExperienceAt, getExperienceFactor, getHighestLevel, getLevel } from './levels.ts';
 import { getUnitShare } from './units.ts';
 import type { Actor, ActorIdentity, World } from './world.ts';
 
@@ -26,7 +26,7 @@ export function getWorth(
 
 /**
  * Gives experience for monsters that die in the rift: all of it to every player there, whoever
- * killed them, also to the dead.
+ * killed them, also to the dead. How far each of them is from the level of the rift makes it more or less.
  */
 export function createExperience(content: Content, world: World, emit: (event: SimEvent) => void) {
     const gain = (player: Actor, levels: LevelTable, amount: number) => {
@@ -57,7 +57,9 @@ export function createExperience(content: Content, world: World, emit: (event: S
             if (amount <= 0) return;
             for (const player of world.actors) {
                 if (!isPlayer(content, player)) continue;
-                if (isInside(rift.dungeon, player.position)) gain(player, levels, amount);
+                if (!isInside(rift.dungeon, player.position)) continue;
+                const level = getLevel(content, player);
+                gain(player, levels, amount * getExperienceFactor(levels, rift.level ?? 1, level));
             }
         },
     };

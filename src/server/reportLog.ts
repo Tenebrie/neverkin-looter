@@ -127,6 +127,9 @@ export function loadReportedWorld(path: string): World {
                 return [id, { ...account, clothes, collection }];
             }),
         );
+    // Of which level the boss was beaten followed from what was open, when that was only one more.
+    const { openRiftLevel } = world as World & { openRiftLevel?: number };
+    if (openRiftLevel !== undefined) world.completedRiftLevel ??= openRiftLevel - 1;
     const reporter = world.actors.find(({ id }) => id === known.player?.id);
     if (reporter) world.actors = [reporter, ...world.actors.filter((actor) => actor !== reporter)];
     return world;

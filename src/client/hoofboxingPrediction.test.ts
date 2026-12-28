@@ -11,13 +11,14 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { createSkillPrediction } from './prediction.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 /** Briar against a dummy, on the server and as her client foresees it without lag. */
 async function play(inputs: Partial<ActorInput>[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    hero.experience = getExperienceAt(content.levels, 5);
+    hero.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, hero, 'sap', hero.id, { stacks: 100 });
     const dummy = spawnActor(world, content, 'targetDummy', { x: 2, y: 0 });
     dummy.health = 1e6;

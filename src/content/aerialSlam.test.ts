@@ -1,3 +1,4 @@
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, ItemDef } from '../sim/api.ts';
@@ -54,7 +55,7 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 }, { body: 'human' });
-    briar.experience = getExperienceAt(game.levels, 5);
+    briar.experience = getExperienceAt(game.levels, SKILLED_LEVEL);
     const [mainHand, offHand] = held.map((kind, index) => ({ id: 900 + index, kind }));
     briar.inventory = {
         bag: [],

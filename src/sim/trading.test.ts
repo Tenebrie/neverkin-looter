@@ -386,7 +386,7 @@ it('can be undone until one leaves town, also once the shops have changed', asyn
 describe('the stock', () => {
     it('is what a shop deals in and what drops, but never a unique', () => {
         const world = createWorld(1);
-        world.openRiftLevel = 2;
+        world.completedRiftLevel = 1;
         const seen = new Set<string>();
         for (let time = 0; time < 200; time++) {
             const { hatter = [], ragman } = rollShelves(content, world, {});

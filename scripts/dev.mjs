@@ -1,6 +1,6 @@
 // Runs the game server and the client together. Both restart or reload when code changes.
 // Pass --host to let others on your network join, --load and a report's folder to play its
-// world again (one from the item workshop has none), --rift-level 3 to have rifts open up to that level, and --level 3 for the level that
+// world again (one from the item workshop has none), --rift-level 3 to go on as if all rifts below that level were completed, and --level 3 for the level that
 // new players start at.
 //
 // The game is saved in `saves/dev.json` of the main checkout, or in the file given with --save, and

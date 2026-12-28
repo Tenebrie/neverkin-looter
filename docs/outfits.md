@@ -4,7 +4,7 @@ Base items come in outfits: pieces with one name prefix, one look and one leanin
 gear a player makes or finds early on matches instead of looking like a clown. They are not sets:
 wearing several pieces gives nothing extra, but for the implicit that one of them may have, see Implicits. Uniques and curios are where single items get a story.
 
-**Regular items have no flavour text** (the user, 2026-12-25). Only uniques, curios, weapons from level 6 and a few odd
+**Regular items have no flavour text** (the user, 2026-12-25). Only uniques, curios, weapons from level 8 and a few odd
 pieces do, such as the Emitter Belt: a line has to tell a story of its own, never what the item is made for.
 
 Later, crafting makes outfit pieces, and gear is improved rather than thrown away: moving affixes,
@@ -24,7 +24,7 @@ pieces exist.
   do.
 - **Hats** come with every outfit. The first ones had none until 2026-12-28, when the players asked for more of them. The
   Pointed Hat drops beside them.
-- **Belts** came with the second outfits, from level 6. Before that, a few single ones drop. **Later:** more outfits with more striking looks towards level 50
+- **Belts** came with the second outfits, from level 8. Before that, a few single ones drop. **Later:** more outfits with more striking looks towards level 50
   and beyond.
 
 ## Numbers
@@ -49,12 +49,12 @@ equal worth, such as 10% speed, or 5% with some damage.
 **Clothes never give attack damage or spell power** (the user, 2026-12-28), as those who fight wore nothing else then. They give Might, Precision, Haste and
 the like instead, which suit every class and weapon. Power comes from the class and its weapon.
 
-**From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
+**From level 8 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
 as in `defineHigherBase.ts`. Its belt gives another 15% of the whole outfit on top. The first outfits and
 plain clothes stop dropping then. Those that give resistance or alignment go on, as neither grows with levels, and so
 does patchwork, which the curio dealer asks for.
 
-## The first outfits, levels 1–5
+## The first outfits, levels 1–7
 
 Each has a sentence about its look, which goes before every piece's `image.alt` when its picture is
 drawn, so that the pieces look like one outfit.
@@ -166,7 +166,7 @@ little frayed.
   thread. The deer's ball gown.
 - **Gala Hoof Ribbons** (hooves): velvet ribbons tied around the hooves, with tiny LED beads.
 
-## The outfits from level 6 on
+## The outfits from level 8 on
 
 What each piece looks like is in its file in `src/content/outfits`. All have eight pieces: hat, chest, belt, gloves, legs or back, and
 feet or hooves.

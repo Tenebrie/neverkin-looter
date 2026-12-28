@@ -28,7 +28,8 @@ What follows from it:
 - **At level 10 one has two ancestry talents and four class talents.** The whole of Indomitable Human Spirit takes two, and the shortest way down Simplicity
   takes four, so its end waits for level 20.
 - **The first talent of every branch has to change how one plays by itself,** as for five levels it is the only one.
-- **Levels 2 to 5 open skills, and talents take over from there.** Level 5 has both the last skill and the first keystone.
+- **Levels 2, 3, 4, 6 and 8 open skills** (since 2026-12-28, 2 to 5 before), so skills and the first talents come in turns. Level 5 has only the first
+  keystone.
 
 Suggested by the lead developer, not agreed:
 

@@ -10,6 +10,7 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content as game } from './gameContent.ts';
 import type { Card } from './tarotCards.ts';
 import { CARDS } from './tarotCards.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const { hexdealer } = game.classes;
 /** With what is hidden from players for now, which still has to work. */
@@ -25,7 +26,7 @@ function setUp(hand: Partial<Record<Card, number>> = {}) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hexdealer', { x: 0, y: 0 });
-    hero.experience = getExperienceAt(content.levels, 5);
+    hero.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     hero.health = 1e6;
     hero.chosenSkills = placeSkill(getSkillChoice(content, hero), 'theFool', 'dodge');
     const give = (target: Actor, buff: string, stacks = 1) =>

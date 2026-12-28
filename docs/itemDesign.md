@@ -82,8 +82,8 @@ Built (2026-12-22) with the first set of `affixes.md`:
   prefixes have a second one from level 6 on. Conditional suffixes wait for the user's pass over them.
 - **Tiers never overlap,** so an affix's tier follows from its value and is stored nowhere. Holding Alt shows it in tooltips.
 - **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
-  their gear at every level. The next base is the upgrade: weapons and clothes have those for levels 1 to 5 and
-  others from 6 on, see `defineHigherBase` and `docs/outfits.md`. Only the one for the level drops, is sold or comes out of a bet
+  their gear at every level. The next base is the upgrade: weapons and clothes have those for levels 1 to 7 and
+  others from 8 on (the user, 2026-12-28, for levels that come faster). The next are planned for 12, 16 and 21, see `defineHigherBase` and `docs/outfits.md`. Only the one for the level drops, is sold or comes out of a bet
   (`ItemDef.dropLevels`), and those that players own stay as they are.
 - **An affix asks for tags in each slot by itself** (`AffixDef.rollsOn`): any item there, or one with at
   least one of the tags in a list. An item worn on several slots needs only one that allows the affix.
@@ -142,7 +142,7 @@ boss sometimes a unique.
 - **The boss** gives every player in the rift one item, with 3 to 6 affixes by the level of the rift, or with a 30% chance a unique.
   Only mementos fill the rest of its budget, so an item that rolled poorly comes with more or better ones.
 - **Item level** is the rift's `level`, within 1 to 10. One item in five is one level higher and one in ten two (the user, 2026-12-27),
-  also in shops, `LootTable.higherLevels`. So the bases that start at 6 turn up from rift 4 on. A shop asks twice as much for
+  also in shops, `LootTable.higherLevels`. So the bases that start at 8 turn up from rift 6 on. A shop asks twice as much for
   one as long as no rift drops it at its own level.
 - **Whose:** what chests and the boss give is for each player, and any other item for the next one in
   turn. It is reserved for 20 s, then free for all, see `decisions.md`.

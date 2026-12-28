@@ -47,14 +47,31 @@ test('a new level opens a skill, and says so', async ({ page, game }, testInfo) 
     await expect.poll(() => briar.cooldowns.hindKick ?? 0).toBeGreaterThan(0);
 });
 
+test('two levels in a row show what both opened', async ({ page }, testInfo) => {
+    await page.goto('/?renderer=flat');
+    await runCommand(page, 'class warden');
+    await runCommand(page, 'level 2');
+    await runCommand(page, 'level 3');
+    const banner = page.locator('#level-up');
+    await expect(banner).toHaveCount(1);
+    await expect(banner.locator('.level')).toHaveText('Level 3');
+    await expect(banner.locator('.opened')).toHaveText([
+        /Hind Kick unlocked/,
+        /Nature Reserve unlocked/,
+    ]);
+    await page.screenshot({ path: testInfo.outputPath('twoLevels.png') });
+});
+
 test('the riftstone asks for a level, one of all tiers, and has one button for it', async ({
     page,
     game,
 }, testInfo) => {
     await page.goto('/?renderer=flat');
-    game.world.openRiftLevel = 7;
+    // Rift 9 is open then, and offered to someone of that level.
+    game.world.completedRiftLevel = 6;
     const player = game.world.actors.find(({ kind }) => kind === 'player');
     if (!player) throw new Error('No player');
+    player.experience = getExperienceAt(content.levels, 9);
     player.position = getSpotBesideRiftstone();
     const box = page.locator('#choice');
     const button = box.locator('.use');
@@ -87,17 +104,17 @@ test('the riftstone asks for a level, one of all tiers, and has one button for i
 
     // A number goes to the highest level of a tier, and the arrows through all that are open.
     await use();
-    await expect(chosen).toHaveText('7');
+    await expect(chosen).toHaveText('9');
     for (const [key, wanted] of [
-        ['Digit1', '5'],
-        ['ArrowRight', '6'],
-        ['ArrowRight', '7'],
-        ['ArrowRight', '7'],
-        ['Digit1', '5'],
-        ['Digit2', '7'],
+        ['Digit1', '7'],
+        ['ArrowRight', '8'],
+        ['ArrowRight', '9'],
+        ['ArrowRight', '9'],
+        ['Digit1', '7'],
+        ['Digit2', '9'],
+        ['ArrowLeft', '8'],
+        ['ArrowLeft', '7'],
         ['ArrowLeft', '6'],
-        ['ArrowLeft', '5'],
-        ['ArrowLeft', '4'],
     ] as const) {
         await page.keyboard.press(key);
         // One in all.
@@ -106,18 +123,18 @@ test('the riftstone asks for a level, one of all tiers, and has one button for i
     }
     expect(level()).toBeUndefined();
     await page.keyboard.press('Enter');
-    await expect.poll(level).toBe(4);
+    await expect.poll(level).toBe(6);
     await close();
-    // The highest is a matter of pressing the same key twice.
+    // One's own is a matter of pressing the same key twice.
     await use();
     await page.keyboard.press('KeyF');
-    await expect.poll(level).toBe(7);
+    await expect.poll(level).toBe(9);
     await close();
     // A click on a level chooses it. One that isn't open can't be chosen, and a tier is no button.
     await use();
     const [first, second] = [box.locator('.tier').nth(0), box.locator('.tier').nth(1)];
-    await second.getByText('9', { exact: true }).click({ force: true });
-    await expect(chosen).toHaveText('7');
+    await second.getByText('10', { exact: true }).click({ force: true });
+    await expect(chosen).toHaveText('9');
     await first.getByText('2', { exact: true }).click();
     await expect(chosen).toHaveText('2');
     await first.locator('.label').click();
@@ -129,10 +146,11 @@ test('the riftstone asks for a level, one of all tiers, and has one button for i
     await expect.poll(level).toBe(2);
     await close();
     // What isn't open yet says how to get there, and does nothing.
-    game.world.openRiftLevel = 1;
+    game.world.completedRiftLevel = 0;
     await use();
+    await expect(first).toContainText('Beat the boss of rift 1 to open rift 4');
     await expect(second).toContainText('Beat the boss of rift 5');
     await page.keyboard.press('Digit2');
-    await expect(chosen).toHaveText('1');
+    await expect(chosen).toHaveText('3');
     await expect(box).toBeVisible();
 });

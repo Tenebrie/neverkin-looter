@@ -38,8 +38,8 @@ The class's half may grow a little with levels, so that a level 50 player can fi
 
 **Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
 be worthless. So power goes up in leaps, at each level where new bases of weapons begin, and in between it falls behind the curve
-a little. New bases come every 5 levels: there are some for 1 and 6 today. As the class's half stays, weapons grow for both:
-1.8 times from the first base to the second, for a total of 1.4.
+a little. There are bases for 1 and 8 today, and the next are planned for 12, 16 and 21. As the class's half stays, weapons grow for both:
+2.2 times from the first base to the second, for a total of 1.6.
 
 **The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
 10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
@@ -123,7 +123,7 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
     far less exact.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
-- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels. Until 2026-12-28 the affixes there
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases at 12, 16, 21 and then every 5 levels. Until 2026-12-28 the affixes there
   were still those of level 10, which made everyone fall behind. Now the middle player stays at about 3 times the curve from level 10 to 50 against one enemy, but health doesn't keep up.
 
 ## Where the game was on 2026-12-26
@@ -186,6 +186,23 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
+
+## The pace of 2026-12-28
+
+Medians of 144 simulated players of all classes and builds, in Normal rifts of their own level, by how many rifts they had cleared before. Speed is how fast they kill the
+monsters there, by their stats, next to a new player in rift 1. They only wear what drops, and nothing from shops.
+
+| Rift                    | 1    | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 9    | 10   |
+| ----------------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Level, before           | 1    | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 8    | 9    |
+| Speed, before           | 1.00 | 1.41 | 1.47 | 1.36 | 1.31 | 1.31 | 1.43 | 1.48 | 1.57 | 1.37 |
+| Level, now              | 1    | 4    | 6    | 7    | 8    | 8    | 9    | 9    | 10   | 10   |
+| Speed, now              | 1.00 | 1.07 | 1.02 | 1.06 | 1.21 | 1.65 | 1.55 | 1.70 | 1.51 | 1.59 |
+| Seconds to live, before | 1.00 | 1.46 | 1.58 | 1.57 | 1.56 | 1.52 | 1.59 | 1.49 | 1.52 | 1.40 |
+| Seconds to live, now    | 1.00 | 1.23 | 1.34 | 1.49 | 1.41 | 1.52 | 1.42 | 1.49 | 1.41 | 1.42 |
+
+- **Nobody falls behind where they started,** but between levels 4 and 7 gear only keeps up with the rifts, where it was 30 to 45% ahead before.
+- **The higher bases bring a leap** of a third to a half in speed at level 8.
 
 ## Open questions
 

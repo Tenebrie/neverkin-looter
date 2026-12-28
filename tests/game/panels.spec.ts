@@ -5,9 +5,10 @@ import type { Game } from '../../src/server/game.ts';
 import { giveBuff } from '../../src/sim/buffs.ts';
 import { getActorDef } from '../../src/sim/content.ts';
 import { expect, layOut, readPosition, runCommand, test } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // What lies over what, and when panels open, close and hold the game up.
-test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
 const getPlayer = (game: Game) => {
     const player = game.world.actors.find(

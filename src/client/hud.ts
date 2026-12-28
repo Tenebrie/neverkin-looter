@@ -5,6 +5,7 @@ import { isInside } from '../sim/dungeon.ts';
 import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
 import type { Rift, RiftDef } from '../sim/rift.ts';
+import { getExperienceFactor, getHighestLevel, getLevel } from '../sim/levels.ts';
 import { getOpenRiftLevel, getSpecialDifficulty } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
@@ -12,6 +13,24 @@ import { layerBar } from './barGhosts.ts';
 import { getClaimedHealth, listModifiers } from './buffMeters.ts';
 import { create } from './elements.ts';
 import { getDropName } from './dropLabels.ts';
+
+/** What the level of a rift does to the experience of someone in it, or undefined if it is as usual. */
+export function describeGain(
+    { levels }: Pick<Content, 'levels'>,
+    rift: Pick<Rift, 'level'>,
+    who: Pick<Actor, 'experience'>,
+): string | undefined {
+    if (!levels) return undefined;
+    const level = getLevel({ levels }, who);
+    const share = Math.round((getExperienceFactor(levels, rift.level ?? 1, level) - 1) * 100);
+    if (share === 0 || level >= getHighestLevel(levels)) return undefined;
+    if (share <= -100) return 'No experience at your level';
+    return `${share > 0 ? '+' : '−'}${Math.abs(share)}% experience`;
+}
+
+/** Such as "Level 5 is open", or "Levels 5 to 7 are open" after skipping some. */
+export const nameOpened = (from: number, to: number): string =>
+    from === to ? `Level ${to} is open` : `Levels ${from} to ${to} are open`;
 
 /** How close someone important must be for their health to show. */
 const BOSS_DISTANCE = 18;
@@ -59,7 +78,7 @@ export interface Hud {
         /** As of the last snapshot. */
         world: Pick<
             World,
-            'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift' | 'openRiftLevel'
+            'tick' | 'actors' | 'plainEntities' | 'drops' | 'rift' | 'completedRiftLevel'
         >;
         /** The ghost of their health bar, see `createBarGhosts`. */
         healthGhostOf: (id: number) => number | undefined;
@@ -106,9 +125,10 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const showHint = createLine('hint', RECALL.label);
     const showNotice = createLine('notice');
     const showRiftLevel = createLine('rift-level');
-    /** The highest open level as last seen, and the one that opened while this rift was. */
+    const showGain = createLine('rift-gain');
+    /** The highest open level as last seen, and what opened while this rift was. */
     let openLevel = Infinity;
-    let opened: number | undefined;
+    let opened: string | undefined;
     const showBoss = createLine('boss');
     const showVictory = createLine('victory');
     const victoryTime = document.createElement('div');
@@ -156,12 +176,14 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showRiftLevel(
                 isInRift && content.rift?.levels ? nameRift(content.rift, rift) : undefined,
             );
+            showGain(isInRift ? describeGain(content, rift, player) : undefined);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);
             const { openedAt = 0, completedAt } = rift ?? {};
             const nowOpen = getOpenRiftLevel(content, world);
             // Whoever joins hears of all that opened before, which is no news.
-            if (nowOpen > openLevel && completedAt !== undefined) opened = nowOpen;
+            if (nowOpen > openLevel && completedAt !== undefined)
+                opened = nameOpened(openLevel + 1, nowOpen);
             if (!rift) opened = undefined;
             openLevel = nowOpen;
             const isVictory =
@@ -170,7 +192,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showVictory(isVictory ? victory : undefined);
             if (isVictory) {
                 const time = formatMinutes((completedAt - openedAt) / TICK_RATE);
-                const next = opened === undefined ? '' : ` · Level ${opened} is open`;
+                const next = opened === undefined ? '' : ` · ${opened}`;
                 const line = `Rift completed in ${time}${next}`;
                 if (victoryTime.textContent !== line) victoryTime.textContent = line;
             }

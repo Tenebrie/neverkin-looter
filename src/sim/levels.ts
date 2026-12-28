@@ -18,6 +18,11 @@ export interface LevelTable {
      * and buffs give, see `ActorDef.loot`, of which the highest counts, or else as an ordinary one.
      */
     worth: { ordinary: number; ranks: Readonly<Record<string, number>> };
+    /**
+     * How much more a rift gives to whoever is 1, 2 and more levels below it, as shares such as 0.05, and how much
+     * less to whoever is as far above it. The last goes for all that are further. Every rift gives the same, if missing.
+     */
+    distance?: readonly number[];
 }
 
 /** Absorbs floating point error, so that ten tenths of a unit are as good as a whole one. */
@@ -36,6 +41,16 @@ export function getLevel(
 ): number {
     if (experience === undefined || !levels) return 1;
     return 1 + levels.thresholds.filter((from) => experience + TINY >= from).length;
+}
+
+/** What a rift of this level multiplies its experience by for someone of a level. 1 at their own. */
+export function getExperienceFactor(
+    { distance = [] }: Pick<LevelTable, 'distance'>,
+    rift: number,
+    level: number,
+): number {
+    const share = distance[Math.min(Math.abs(rift - level), distance.length) - 1] ?? 0;
+    return 1 + Math.sign(rift - level) * share;
 }
 
 /** The level at which a skill of this kind of actor opens. 1 if it always is. */

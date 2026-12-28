@@ -3,9 +3,10 @@ import { CARDS } from '../../src/content/tarotCards.ts';
 import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, runCommand, test, untilFree } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // With every skill open.
-test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
 for (const renderer of ['three', 'flat']) {
     test(`choose the Hexdealer and play her cards with the ${renderer} renderer`, async ({

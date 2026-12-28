@@ -33,7 +33,7 @@ export const warden = defineClass({
         'natureReserve',
         'naturalNuisance',
     ],
-    opensAt: { hindKick: 2, natureReserve: 2, stampede: 3, guardiansFury: 4, naturalNuisance: 5 },
+    opensAt: { hindKick: 2, natureReserve: 3, stampede: 4, guardiansFury: 6, naturalNuisance: 8 },
     secondary: 'pinningSpear',
     recall: 'recall',
     respawnTime: 2,

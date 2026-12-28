@@ -4,12 +4,13 @@ import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
+import { SKILLED_LEVEL } from '../../../tests/support/skilledLevel.ts';
 
 it('hits everyone in the circle that its effect shows, and nobody else', async () => {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const { range } = content.skills.hindKick.area;
     const add = (x: number, y: number) => {
         // Too far away from the middle to have walked out of the circle, or into it, by then.

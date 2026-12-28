@@ -135,6 +135,19 @@ describe('loading', () => {
         expect(world.rng).toEqual(report.world.rng);
     });
 
+    it('works out which rifts were completed from what was open, in worlds from before', () => {
+        const log = createReportLog(folder, undefined, () => AT);
+        const report = createReport();
+        Object.assign(report.world, { openRiftLevel: 4 });
+        expect(
+            loadReportedWorld(join(folder, log.saveReport(report) ?? '')).completedRiftLevel,
+        ).toBe(3);
+        Object.assign(report.world, { openRiftLevel: undefined, completedRiftLevel: 5 });
+        expect(
+            loadReportedWorld(join(folder, log.saveReport(report) ?? '')).completedRiftLevel,
+        ).toBe(5);
+    });
+
     it('keeps what items rolled and what their affixes remember, and loads items from before', () => {
         const log = createReportLog(folder, undefined, () => AT);
         const report = createReport();

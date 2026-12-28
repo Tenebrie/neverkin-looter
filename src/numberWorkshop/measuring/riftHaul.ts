@@ -32,13 +32,14 @@ export async function surveyRift(
     const { loot, levels } = content;
     if (!stone || !loot || !levels) throw new Error('Content has no rifts');
     const world = createWorld(seed);
-    world.openRiftLevel = level;
+    world.completedRiftLevel = level;
     populateRoom(world, content);
     const { x, y } = stone.position;
     const player = spawnActor(world, content, 'player', { x, y: y + 2 });
     const still = { x: 0, y: 0 };
     const simulation = createSimulation(content, world, host);
-    await simulation.step(new Map([[player.id, { move: still, aim: still, interact: true }]]));
+    const input = { move: still, aim: still, interact: true, choice: level } as const;
+    await simulation.step(new Map([[player.id, input]]));
     if (world.rift?.level !== level) throw new Error(`No rift of level ${level}`);
 
     const dwellers = world.actors.filter(

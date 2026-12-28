@@ -6,7 +6,14 @@ import type { DungeonOptions } from './dungeon.ts';
 import { carveDungeon, isInside, isOpen } from './dungeon.ts';
 import { createGround } from './ground.ts';
 import type { Rift } from './rift.ts';
-import { getDifficulty, getOpenRiftLevel, getRiftBase, getSpecialDifficulty } from './rift.ts';
+import {
+    getDifficulty,
+    getNextRiftLevel,
+    getOpenRiftLevel,
+    getRiftBase,
+    getRiftChoice,
+    getSpecialDifficulty,
+} from './rift.ts';
 import { createRng } from './rng.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
@@ -488,7 +495,7 @@ describe('a copy of a world with an open rift', () => {
     it('can be finished, and closed with everything that belongs to it', async () => {
         const { copy, den, step } = await finish();
         expect(copy.rift?.completedAt).toBeDefined();
-        expect(copy.openRiftLevel).toBe(2);
+        expect(copy.completedRiftLevel).toBe(1);
         expect(copy.plainEntities).toContainEqual(
             expect.objectContaining({ kind: 'exit', position: den }),
         );
@@ -512,12 +519,13 @@ describe('a copy of a world with an open rift', () => {
 
 describe('the level of a rift', () => {
     /** A game whose rifts have three levels, with what `generate` was told. */
-    function setupLevels(levels?: { highest: number; open?: number }) {
+    function setupLevels(levels?: NonNullable<Content['rift']>['levels']) {
         const told: (number | undefined)[] = [];
         const { rift } = content;
         if (!rift) throw new Error('No rift');
         const leveled: Content = {
             ...content,
+            levels: { thresholds: [10, 20, 30, 40, 50], worth: { ordinary: 1, ranks: {} } },
             rift: {
                 ...rift,
                 ...(levels && { levels }),
@@ -530,20 +538,69 @@ describe('the level of a rift', () => {
         return { ...setup(1, leveled), told, leveled };
     }
 
-    it('is the highest open one, unless a player chooses a lower one', async () => {
-        const { world, told, run, use } = setupLevels({ highest: 3, open: 2 });
-        await run(1 / 60, { interact: true, choice: 1 });
-        expect(world.rift?.level).toBe(1);
-        await use();
+    it('is that of whoever opens it if it is open, unless they choose another one', async () => {
+        const { world, hero, told, run, use } = setupLevels({ highest: 5, ahead: 2, completed: 1 });
+        const openAndClose = async (choice?: number) => {
+            await run(1 / 60, { interact: true, ...(choice !== undefined && { choice }) });
+            const level = world.rift?.level;
+            await use();
+            await run(0.1);
+            expect(world.rift).toBeNull();
+            return level;
+        };
+        expect(await openAndClose()).toBe(1);
+        expect(await openAndClose(3)).toBe(3);
+        hero.experience = 10;
+        expect(await openAndClose()).toBe(2);
+        // Theirs isn't open.
+        hero.experience = 40;
+        expect(await openAndClose()).toBe(3);
+        expect(told).toEqual([1, 3, 2, 3]);
+    });
+
+    it('can be so many above the highest completed one, up to the last, and shops go by the next', () => {
+        const { leveled } = setupLevels({ highest: 5, ahead: 3 });
+        const at = (completedRiftLevel?: number) => {
+            const world = completedRiftLevel === undefined ? {} : { completedRiftLevel };
+            return [getOpenRiftLevel(leveled, world), getNextRiftLevel(leveled, world)];
+        };
+        expect([undefined, 1, 2, 4, 5].map(at)).toEqual([
+            [3, 1],
+            [4, 2],
+            [5, 3],
+            [5, 5],
+            [5, 5],
+        ]);
+        const who = { experience: 40 };
+        expect(getRiftChoice(leveled, {}, who)).toEqual({ open: 3, offered: 3, level: 5 });
+        expect(getRiftChoice(leveled, {}, { experience: 10 })).toMatchObject({ offered: 2 });
+    });
+
+    it('goes on from the highest one completed after skipping some, and never back', async () => {
+        const { world, leveled, run, use, find, simulation, hero } = setupLevels({
+            ...{ highest: 9, ahead: 3 },
+        });
+        const complete = async (choice: number) => {
+            await run(1 / 60, { interact: true, choice });
+            find('boss').health = 0;
+            await run(0.1);
+            await use();
+            await run(0.1);
+            return [world.completedRiftLevel, getOpenRiftLevel(leveled, world)];
+        };
+        expect(await complete(3)).toEqual([3, 6]);
+        expect(await complete(1)).toEqual([3, 6]);
+        expect(await complete(6)).toEqual([6, 9]);
+        // One that a tool opened before its time counts for nothing.
+        world.completedRiftLevel = 1;
+        simulation.interventions.openRift(hero, 9);
+        find('boss').health = 0;
         await run(0.1);
-        expect(world.rift).toBeNull();
-        await use();
-        expect(world.rift?.level).toBe(2);
-        expect(told).toEqual([1, 2]);
+        expect(world.completedRiftLevel).toBe(1);
     });
 
     it('is only one that is open', async () => {
-        const { world, run } = setupLevels({ highest: 3, open: 2 });
+        const { world, run } = setupLevels({ highest: 3, completed: 1 });
         for (const choice of [3, 0, 1.5]) await run(1 / 60, { interact: true, choice });
         expect(world.rift).toBeNull();
     });
@@ -657,8 +714,8 @@ describe('the level of a rift', () => {
     });
 
     it('stays the same when someone changes their mind about closing it', async () => {
-        const { world, use } = setupLevels({ highest: 3, open: 2 });
-        await use();
+        const { world, run, use } = setupLevels({ highest: 3, completed: 1 });
+        await run(1 / 60, { interact: true, choice: 2 });
         spawnActor(world, content, 'hero', world.rift?.dungeon.entrance ?? still);
         await use();
         expect(world.rift?.closesAt).toBeDefined();

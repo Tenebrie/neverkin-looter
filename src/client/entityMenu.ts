@@ -11,7 +11,7 @@ import type {
 } from '../sim/entities.ts';
 import { getTalk } from '../sim/entities.ts';
 import type { LevelRange, Progress } from '../sim/collection.ts';
-import type { Rift } from '../sim/rift.ts';
+import type { Rift, RiftChoice } from '../sim/rift.ts';
 
 /** What picking an entry does. The menu stays open for an answer. */
 export type MenuAct =
@@ -32,7 +32,7 @@ export interface MenuTier {
     /** How much of what it is for the player has collected. */
     progress: Progress;
     levels: readonly MenuLevel[];
-    /** What opens the first of them, unless that is open. */
+    /** What opens the first of them that isn't, if there is one. */
     opensBy?: string;
 }
 
@@ -94,19 +94,19 @@ function getMenuControls(
     getProgress: (rifts: LevelRange) => Progress,
 ): MenuControls {
     if (controls.asks === 'once') return controls;
-    const isOpen = ({ isOpen }: MenuLevel) => isOpen;
-    const tiers = controls.tiers.map(({ label, collects, levels, opensBy }) => ({
-        ...{ label, progress: getProgress(collects), levels },
-        ...(!levels.some(isOpen) && { opensBy }),
+    const { difficulties = [], start } = controls;
+    const tiers = controls.tiers.map(({ collects, ...tier }) => ({
+        ...tier,
+        progress: getProgress(collects),
     }));
-    const start = tiers.flatMap(({ levels }) => levels).findLast(isOpen)?.value ?? 0;
-    return { asks: 'level', difficulties: controls.difficulties ?? [], tiers, start };
+    return { asks: 'level', difficulties, tiers, start };
 }
 
 /** What the player hears of the world and of themselves in a menu. */
 export interface MenuContext {
     rift: Rift | null;
-    openRiftLevel: number;
+    /** What rifts our player can choose from. */
+    choice: RiftChoice;
     /** Whoever minds it, see `EntityDef.mindedBy`. */
     minder?: AnyEntityDef | undefined;
     /** Whether whoever talks has something on that our player sold them, see `getClothesSold`. */
@@ -119,11 +119,11 @@ export interface MenuContext {
 
 /** What to ask before this is used now. Undefined if using it needs no question. */
 export function getEntityMenu(def: AnyEntityDef, context: MenuContext): EntityMenu | undefined {
-    const { rift, openRiftLevel, minder, getProgress } = context;
+    const { rift, choice, minder, getProgress } = context;
     const talk = getTalk(def);
     if (talk) return { type: 'talk', talk: getTalkMenu(talk, context) };
     if (!def.controls) return undefined;
-    const controls = getMenuControls(def.controls(rift, openRiftLevel), getProgress);
+    const controls = getMenuControls(def.controls(rift, choice), getProgress);
     const talker = minder && getTalk(minder);
     return {
         type: 'controls',

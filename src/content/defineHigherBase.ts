@@ -9,7 +9,7 @@ import type { BaseItemDef } from './defineItem.ts';
 // them would be worthless then. So a player's power goes up in leaps, at the level where a new base begins.
 
 /** The levels of the first bases. The second ones take over after them. */
-export const FIRST_LEVELS = { from: 1, to: 5 } as const;
+export const FIRST_LEVELS = { from: 1, to: 7 } as const;
 export const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
 
 /**

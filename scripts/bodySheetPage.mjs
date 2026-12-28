@@ -48,7 +48,10 @@ export async function drawBody({ body, weapon, wears = [] }) {
             model.sway?.(clock, STEP, 0, undefined, 1, { worn: 1, isChanged: false });
         }
         const view = { steep, around: Math.PI / 2 - THREE.MathUtils.degToRad(around) };
-        look(camera, view, { x: position.x, z: position.y }, PARTS[part](isDeer(body)));
+        // Some hold their head ahead of them.
+        const head = model.anchors?.head?.getWorldPosition(new THREE.Vector3());
+        const x = part === 'head' && head ? head.x : position.x;
+        look(camera, view, { x, z: position.y }, PARTS[part](isDeer(body)));
         renderer.render(scene, camera);
         pictures.push({ name, picture: renderer.domElement.toDataURL('image/jpeg', 0.93) });
         dispose();

@@ -11,7 +11,13 @@ const STEP = 1 / 120;
 /** Someone stands still for this long first, so that everything about them has settled. */
 const SETTLE = 1.2;
 /** Bodies with four legs need more room. */
-const SIZES = { person: { tall: 2.8, middle: 1.12 }, deer: { tall: 4.1, middle: 1.55 } };
+const SIZES = {
+    person: { tall: 2.8, middle: 1.12 },
+    deer: { tall: 4.1, middle: 1.55 },
+    close: { tall: 1.7, middle: 0.62 },
+};
+/** Someone who spins around faces the other way again after this long, in seconds. */
+const SPIN = 0.35;
 
 const renderer = new THREE.WebGPURenderer({ antialias: true });
 renderer.setPixelRatio(1);
@@ -26,15 +32,27 @@ const camera = new THREE.PerspectiveCamera(24, TILE.width / TILE.height, 0.1, 10
  * `seconds`. Moments are taken from the last part, at the given `progress` of a move, or evenly over
  * the time around the start of it if `isTransition`.
  */
-export async function drawMove({ body, weapon, offWeapon, parts, moments, lasts, isTransition }) {
+export async function drawMove({
+    body,
+    weapon,
+    offWeapon,
+    parts,
+    moments,
+    lasts,
+    isTransition,
+    isClose,
+}) {
     await renderer.init();
-    const size = SIZES[isDeer(body) ? 'deer' : 'person'];
+    const size = SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
     const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon);
 
     const frames = [{ seconds: SETTLE }, ...parts].flatMap((part, index) => {
         const isLast = index === parts.length;
         if (!part.move)
-            return Array.from({ length: Math.round(part.seconds / STEP) }, () => ({
+            return Array.from({ length: Math.round(part.seconds / STEP) }, (_, index) => ({
+                facing: part.isTurning
+                    ? Math.PI * ((Math.floor((index * STEP) / SPIN) + 1) % 2)
+                    : 0,
                 speed: part.isRunning ? RUN : 0,
                 isLast,
             }));
@@ -79,11 +97,11 @@ export async function drawMove({ body, weapon, offWeapon, parts, moments, lasts,
     const captions = [];
     const position = { x: 0, y: 0 };
     let clock = 0;
-    for (const [index, { pose, speed }] of all.entries()) {
+    for (const [index, { pose, speed, facing = 0 }] of all.entries()) {
         clock += STEP;
         position.x += speed * STEP;
         const given = pose && { ...pose, lasts };
-        placeBody(model, position, 0, 0.5, given);
+        placeBody(model, position, facing, 0.5, given);
         model.sway?.(clock, STEP, 0, given, 1, 1);
         for (const [at, frame] of wanted.entries()) {
             if (frame !== index) continue;

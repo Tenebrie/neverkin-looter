@@ -7,7 +7,7 @@ import { discardShape } from './discardObject.ts';
 import { layOverThighs } from './seatedCloth.ts';
 import { createTreads } from './treads.ts';
 import { createTurning } from './turning.ts';
-import type { Garment, Growth, PersonLook, PersonPart } from './personShapes.ts';
+import type { Garment, Growth, HatSeat, PersonLook, PersonPart } from './personShapes.ts';
 import { dressPerson, JOINTS } from './personShapes.ts';
 import { mirrorShape, ramp } from './loftShapes.ts';
 import { createSpring } from './spring.ts';
@@ -17,6 +17,7 @@ import { bendLeg, createFooting, mixBends, reachWithLeg, turnKnee } from './legs
 import type { Held, WeaponHands, WeaponHandsOptions } from './weaponHands.ts';
 import { createWeaponHands, STRETCH } from './weaponHands.ts';
 import { createSpear } from './weaponShapes.ts';
+import { createWalkingFeet, getStride } from './walkingFeet.ts';
 
 type Pose = ActorView['pose'];
 
@@ -32,8 +33,14 @@ const ANKLE_BEND = 0.9;
 /** How soon the hips are as high as the feet allow, per second. A move is in a hurry. */
 const HIPS = { standing: 14, withMove: 90 };
 /** From the middle of a leg to behind it. */
-const BEHIND_LEG = new THREE.Vector3(-0.05, 0.02, 0);
+const BEHIND_LEG = new THREE.Vector3(-0.065, 0.02, 0);
 const UP = new THREE.Vector3(0, 1, 0);
+const ASIDE = new THREE.Vector3(0, 0, 1);
+/** How far a leg stretches at most that has to end exactly where a foot is, see `reachWithLeg`. */
+const FIRM = 0.968;
+/** Faster than this, in metres a second, a move that has the legs carries someone along without steps. */
+const CARRIED_FROM = 4.5;
+const mix = (from: number, to: number, part: number) => from + (to - from) * part;
 /** Which part of what someone wears on hips and chest a tail may lie on, in metres from the hips. */
 const BEHIND = { x: -0.03, low: -0.12, high: 0.24, aside: 0.13 };
 const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
@@ -46,7 +53,11 @@ const SIDEWAYS = 1.75;
 /** Where hair grows from, on the head. */
 export const HAIR_ROOT = [-0.1, 0.03, 0] as const;
 /** Hats are made for a larger head. */
-const HAT = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6 } as const;
+const HAT: HatSeat = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6, isDeep: false };
+/** How much of a posture that leans is left in a run and in the saddle, which lean by themselves, or for a move. */
+const LEANING = { running: 0.4, seated: 0.5, withMove: 0.5 };
+/** How far a head that stays level goes along with the ups and downs of the body, per second, and how far it stays behind. */
+const STEADY = { rate: 5, most: 0.018 };
 
 /** Where someone's hands and head are while nothing else is asked of them, for `PersonOptions.idle`. */
 export interface AtRest {
@@ -123,14 +134,13 @@ export function createPerson(
     { idle, after, own, isLeftBusy = false }: PersonOptions = {},
 ) {
     const { build, anatomy } = look;
-    const crouch = anatomy?.crouch ?? 0;
+    const posture = anatomy?.posture;
+    const crouch = posture?.crouch ?? 0;
     /** From the middle to where either leg hangs. */
-    const hipWidth = 0.085 * build.hips + (anatomy?.apart ?? 0);
+    const hipWidth = 0.085 * build.hips + (posture?.apart ?? 0);
+    /** How far the hips are behind the feet of someone who stands. */
+    const back = posture?.back ?? 0;
     const standingHeight = UPRIGHT - crouch;
-    /** How far a knee is bent for that, in radians. */
-    const crouched = 2 * Math.acos(1 - crouch / (JOINTS.leg * 2));
-    /** How a leg bends while it swings ahead. One that bends backwards would stick out far behind if it bent as much. */
-    const swing = anatomy ? { ahead: 0.6, knee: 0.8 } : { ahead: 0.35, knee: 1.45 };
     /** For what shines by itself, such as an ember. */
     const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
     const EMPTY = new THREE.BufferGeometry();
@@ -168,10 +178,13 @@ export function createPerson(
     const legs = [-1, 1].map((side) => {
         const thigh = group(pelvis, 0, 0, side * hipWidth);
         const shin = group(thigh, 0, -JOINTS.leg);
+        [thigh.name, shin.name] = ['thigh', 'shin'];
         add(thigh, 'thigh', side < 0);
         add(shin, 'shin', side < 0);
         const ankle = group(shin, 0, -JOINTS.leg);
-        add(group(ankle, 0, JOINTS.leg), 'foot', side < 0);
+        const sole = group(ankle, 0, JOINTS.leg);
+        sole.name = 'foot';
+        add(sole, 'foot', side < 0);
         const leg: Leg = { thigh, shin, upper: JOINTS.leg, lower: JOINTS.leg };
         return { ...leg, ankle, side, phase: side < 0 ? 0 : 0.5 };
     });
@@ -209,6 +222,8 @@ export function createPerson(
     let worn: readonly THREE.Vector3[] = [];
     /** Behind both legs, which come up to a tail in a run. */
     const heels = alongLegs.map((at) => at.clone());
+    /** What pushes cloth out. A leg that bends backwards does so on both of its sides. */
+    const pushing = posture ? [...alongLegs, ...heels] : alongLegs;
     const growth: Growth = {
         ...{ clock: 0, step: 0, pace: 0, ahead: 0, aside: 0, rise: 0 },
         clothes: [],
@@ -219,7 +234,23 @@ export function createPerson(
     /** Above the bend of the back, in the space of the hips. */
     const chest = group(midBack, 0, -JOINTS.midBack);
     add(chest, 'chest');
-    const head = group(chest, 0, JOINTS.head + (anatomy?.neck ?? 0));
+    /**
+     * What stays upright on a chest that leans because of a posture, so that hands and heads do the same as those of a
+     * human: a group that turns around a point of the chest. For everyone else, that is the chest itself.
+     */
+    const levels: { place: THREE.Group; pivot: THREE.Vector3; isHead: boolean }[] = [];
+    const createLevel = (pivot: THREE.Vector3, isHead: boolean): THREE.Group => {
+        if (!posture) return chest;
+        const place = group(chest);
+        levels.push({ place, pivot, isHead });
+        return place;
+    };
+    const headAt = anatomy
+        ? new THREE.Vector3(anatomy.head.ahead, anatomy.head.up, 0)
+        : new THREE.Vector3(0, JOINTS.head, 0);
+    const head = group(createLevel(headAt, true), ...headAt.toArray());
+    /** Where hands are, from the hips up. */
+    const handSpace = createLevel(new THREE.Vector3(0, JOINTS.shoulder, 0), false);
     const face = group(head);
     add(face, 'head');
     const crest = group(face);
@@ -229,22 +260,23 @@ export function createPerson(
     add(loose, 'hair');
     add(tucked, 'tuckedHair');
     tucked.visible = false;
-    const hat = group(head, ...HAT.at);
-    hat.rotation.z = HAT.turn;
-    hat.scale.setScalar(HAT.size);
+    const hatSeat = anatomy?.hat ?? HAT;
+    const hat = group(head, ...hatSeat.at);
+    hat.rotation.z = hatSeat.turn;
+    hat.scale.setScalar(hatSeat.size);
 
     const arms = [-1, 1].map((side) => ({
         side,
         shoulder: new THREE.Vector3(0, JOINTS.shoulder, side * 0.2 * build.shoulders),
-        upper: add(chest, 'upperArm'),
-        lower: add(chest, 'lowerArm'),
+        upper: add(handSpace, 'upperArm'),
+        lower: add(handSpace, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
     const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
 
     /** How far they lean back from running and speeding up, which weapons make up for. */
     let swayed = 0;
-    const weapons = createWeaponHands(chest, {
+    const weapons = createWeaponHands(handSpace, {
         getTip: () => swayed,
         isLeftBusy,
         ...(own && { own }),
@@ -315,9 +347,8 @@ export function createPerson(
         const angle = (stride + phase) * Math.PI * 2;
         const lifted = Math.max(0, Math.cos(angle)) * pace;
         running.aside = -side * 0.09 * (1 - pace);
-        running.ahead =
-            Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * swing.ahead + crouched / 2;
-        running.knee = 0.06 + 0.14 * pace + lifted * swing.knee + crouched;
+        running.ahead = Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * 0.35;
+        running.knee = 0.06 + 0.14 * pace + lifted * 1.45;
         return (
             Math.cos(running.ahead) * JOINTS.leg +
             Math.cos(running.ahead - running.knee) * JOINTS.leg
@@ -390,7 +421,6 @@ export function createPerson(
             mixBends(standing, raised, up);
             run(leg);
             mixBends(standing, running, free);
-            if (anatomy) turnKnee(standing);
             bendLeg(leg, standing);
             // Soles lie flat on the ground, and hang as they come off it.
             const inStride = Math.max(0, Math.cos((stride + leg.phase) * Math.PI * 2)) * free;
@@ -412,6 +442,87 @@ export function createPerson(
                 const at = { x: ankle.x, z: ankle.z + side * hipWidth, lift: 0 };
                 footing.put(index, at, stand);
             }
+        }
+        return height;
+    };
+
+    const walking = posture && createWalkingFeet(spots, hipWidth, posture.foot);
+    const [soleTurn, legTurn] = [new THREE.Quaternion(), new THREE.Quaternion()];
+    /** How far the middle of the hips is ahead of the body, in someone who stands so much, from 0 in a run to 1. */
+    const getHipsAhead = (stands: number) => (stance.shift - back) * stands;
+    /** How much they have no ground under them, from 0 to 1. */
+    let aloft = 0;
+    /**
+     * The same as `moveLegs` for legs that bend backwards, and feet that are too large to hide how they stand. Those come
+     * first: the hips are as low as they have to be to reach whichever is on the ground, and ankles keep soles flat.
+     */
+    const walk = (facing: number, step: number, sideways: number, stands: number): number => {
+        if (!walking) return standingHeight;
+        Object.assign(stand, { x: body.position.x, z: body.position.z, turn: facing });
+        const speed = velocity.length();
+        // Rolled over or in the air, or thrown further than legs could carry them, they have no ground under them.
+        const isInAir =
+            stance.rise > 0.01 ||
+            Math.abs(body.rotation.x) + Math.abs(body.rotation.z) > 0.01 ||
+            (stance.legs > 0.5 && speed > CARRIED_FROM);
+        for (const [index, place] of places.entries()) {
+            const [spot, target] = [spots[index], targets[index]];
+            if (!spot || !target) continue;
+            const { side } = place.leg;
+            place.raise = side < 0 ? stance.raiseLeft : stance.raiseRight;
+            place.knee = side < 0 ? stance.kneeLeft : stance.kneeRight;
+            place.up = ramp(Math.abs(place.raise) + Math.abs(place.knee) * 0.5, 0, 0.5);
+            const ahead = side * stance.step;
+            target.x = spot.x + ahead * (ahead > 0 ? 0.6 : 0.4);
+            target.isLoose = isInAir || place.up > 0.01;
+        }
+        aloft += (Number(isInAir) - aloft) * (1 - Math.exp(-step * HIPS.standing));
+        const ahead = getHipsAhead(stands);
+        const [cos, sin] = [Math.cos(pelvis.rotation.y), Math.sin(pelvis.rotation.y)];
+        walking.update({
+            ...{ stand, step, velocity, phase: stride - 0.25, heading: pelvis.rotation.y },
+            ...{ coming: turning.coming, places: targets, ahead },
+        });
+
+        // Up between two steps of a run, and down as a foot takes the weight.
+        const bounce = Math.cos((stride - 0.25 - 0.41) * Math.PI * 4) * 0.022 * pace * pace;
+        let most = standingHeight - 0.03 * pace + bounce - stance.sink * (1 - 0.7 * (1 - stands));
+        softened += (most - softened) * (1 - Math.exp(-step * HIPS.withMove));
+        most = softened;
+        for (const [index, place] of places.entries()) {
+            const foot = walking.feet[index];
+            if (!foot) continue;
+            const { side } = place.leg;
+            const [x, z] = [
+                foot.x - ahead - sin * side * hipWidth,
+                foot.z - sideways * stands - cos * side * hipWidth,
+            ];
+            Object.assign(place, { x: x * cos - z * sin, z: x * sin + z * cos, lift: foot.lift });
+            const reach = JOINTS.leg * 2 * FIRM;
+            const away = Math.min(reach * 0.8, Math.hypot(x, z));
+            const high = Math.sqrt(reach * reach - away * away) + ANKLE + foot.lift;
+            // What isn't on the ground doesn't hold them down.
+            most = Math.min(most, mix(high, Math.max(high, softened), Math.max(place.up, aloft)));
+        }
+        const height = Math.max(0.35, most);
+        for (const [index, { leg, x, z, lift, raise, knee, up }] of places.entries()) {
+            const foot = walking.feet[index];
+            if (!foot) continue;
+            reachWithLeg(leg, x, Math.min(-0.2, ANKLE + lift - height), z, standing);
+            Object.assign(raised, { aside: -leg.side * 0.06, ahead: raise, knee });
+            mixBends(standing, raised, up);
+            turnKnee(standing);
+            bendLeg(leg, standing);
+            treads.update(index, Math.max(lift, up * 0.4, stance.rise) * build.size);
+            // Level in the world, however the leg above it is turned.
+            const flat = 1 - up;
+            soleTurn
+                .setFromAxisAngle(UP, foot.yaw - pelvis.rotation.y)
+                .multiply(legTurn.setFromAxisAngle(ASIDE, -foot.droop));
+            legTurn.copy(leg.thigh.quaternion).multiply(leg.shin.quaternion).invert();
+            leg.ankle.quaternion.identity().slerp(legTurn.multiply(soleTurn), flat);
+            // Toes close as they hang.
+            leg.ankle.scale.z = 1 - 0.4 * Math.min(1, foot.droop / 0.85);
         }
         return height;
     };
@@ -457,6 +568,24 @@ export function createPerson(
         return JOINTS.hip;
     };
 
+    const [upright, leaning] = [new THREE.Quaternion(), new THREE.Quaternion()];
+    /** How high the hips are to a head that is slow to follow them. */
+    let steadied = standingHeight;
+    /** Leans the chest from the hips, once it is where that of a human would be, and keeps level what should be. */
+    const leanInto = (lean: number, bent: number, step: number) => {
+        upright.copy(spine.quaternion).multiply(midBack.quaternion);
+        const share = (seat ? LEANING.seated : 1) * (1 - (1 - LEANING.running) * pace);
+        spine.rotation.z -= Math.max(0, lean * share - Math.max(0, bent) * LEANING.withMove);
+        leaning.copy(spine.quaternion).multiply(midBack.quaternion).invert().multiply(upright);
+        steadied += (hips.position.y - steadied) * (1 - Math.exp(-step * STEADY.rate));
+        const behind = steadied - hips.position.y;
+        for (const { place, pivot, isHead } of levels) {
+            place.quaternion.copy(leaning);
+            place.position.copy(pivot).applyQuaternion(leaning).negate().add(pivot);
+            if (isHead) place.position.y += STEADY.most * Math.tanh(behind / STEADY.most);
+        }
+    };
+
     const sway = (clock: number, step: number, flash: number, pose: Pose) => {
         const { x, z } = body.position;
         const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
@@ -490,7 +619,10 @@ export function createPerson(
             const turned = way > 0 ? angle : angle - Math.sign(angle) * Math.PI;
             heading += (turned - heading) * soften;
             const length = STRIDE.slow + (STRIDE.fast - STRIDE.slow) * pace;
-            stride = (stride + (way * distance) / (length * build.size) + 1) % 1;
+            const strides = walking
+                ? distance / getStride(velocity.length(), build.size)
+                : (way * distance) / (length * build.size);
+            stride = (stride + strides + 1) % 1;
         } else heading *= 1 - soften * 0.5;
 
         const rest = 1 - pace;
@@ -500,10 +632,10 @@ export function createPerson(
 
         // Hands swing against the legs, unless they have something better to do.
         Object.assign(resting, { clock, step, pace, turn: heading * 0.25, look: 0, bow: 0 });
-        const armSwing = Math.sin(stride * Math.PI * 2) * pace;
+        const swing = Math.sin(stride * Math.PI * 2) * pace;
         for (const { side } of arms)
             (side < 0 ? resting.left : resting.right).set(
-                0.08 + 0.06 * pace + armSwing * side * 0.26,
+                0.08 + 0.06 * pace + swing * side * 0.26,
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );
@@ -514,12 +646,12 @@ export function createPerson(
         const runs = pace * (1 - stance.legs);
         pelvis.rotation.y = heading * (1 - stance.legs) + stance.hips * (1 - 0.7 * runs);
         Object.assign(stand, { x, z, turn: facing });
+        const stands = seat ? 0 : 1 - runs;
         const height = seat
             ? moveSeated(seat, facing, step)
-            : moveLegs(facing, step, shift * 0.012);
+            : (walking ? walk : moveLegs)(facing, step, shift * 0.012, stands);
         const lift = (height - hips.position.y) / step;
-        const stands = seat ? 0 : 1 - runs;
-        hips.position.set(stance.shift * stands, height, shift * 0.012 * stands);
+        hips.position.set(getHipsAhead(stands), height, shift * 0.012 * stands);
         const spun = seat ? 0 : stance.spin * Math.PI * 2;
         // With a leg far behind them, all of them leans, on the foot that they stand on.
         const tipped =
@@ -550,6 +682,7 @@ export function createPerson(
             turn + turning.twist * (1 - SPINE.waist),
             chestLean + air * 0.01 - bent * 0.5,
         );
+        if (posture) leanInto(posture.lean, bent, step);
         weapons.stick(step);
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
@@ -592,18 +725,22 @@ export function createPerson(
                 at.applyMatrix4(thigh.matrix);
             }
         });
+        // What bends backwards has its heels in the middle of what is behind them.
+        for (const [leg, at] of alongLegs.entries()) heels[leg]?.copy(at).add(BEHIND_LEG);
         for (const cloth of cloths)
             if (seat) cloth.update(clock, step, [], (point) => layOverThighs(point, legs));
-            else cloth.update(clock, step, alongLegs);
-        if (!moveGrowth) return;
+            else cloth.update(clock, step, pushing);
+        Object.assign(growth, { clock, step, pace, rise: stance.rise });
+        Object.assign(growth, { ahead: going.forward, aside: going.right });
+        if (draped.length === 0) settle();
+    };
+    /** Moves what lies over clothes, once those are where they are in this frame. */
+    const settle = () => {
         let index = 0;
         for (const points of draped)
             for (const point of points)
                 drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
-        for (const [leg, at] of alongLegs.entries()) heels[leg]?.copy(at).add(BEHIND_LEG);
-        Object.assign(growth, { clock, step, pace, rise: stance.rise });
-        Object.assign(growth, { ahead: going.forward, aside: going.right });
-        moveGrowth(growth);
+        moveGrowth?.(growth);
     };
     const moveGrowth = anatomy?.grow({ chest, pelvis }, material);
     // Once every part is there.
@@ -616,17 +753,25 @@ export function createPerson(
         legs,
         stance,
         chest,
-        headParts: { all: face, crest, ...(look.hair.tuckedHair && { tail: { loose, tucked } }) },
+        handSpace,
+        headParts: {
+            ...{ all: face, crest, isDeep: hatSeat.isDeep },
+            ...(look.hair.tuckedHair && { tail: { loose, tucked } }),
+        },
         sway,
         sit,
         wear,
-        /** Has a tail or wings stay outside of something else that hangs from the hips, whose points these are. */
+        /**
+         * Has a tail or wings stay outside of something else that hangs from the hips, whose points these are. Whoever
+         * moves that calls `settle` after it in every frame.
+         */
         addDrape(points: readonly THREE.Vector3[]) {
             if (!anatomy) return;
             draped.push(points);
             drapedBehind = draped.flat().map((point) => point.clone());
             growth.clothes = [...worn, ...drapedBehind, ...heels];
         },
+        settle,
         getSweep: () => weapons.mover.getSweep(),
         getFeetDown: () => treads.down,
         hold: weapons.hold,

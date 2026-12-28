@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
 import type { PersonBuild } from './personBuild.ts';
 import { getTorso } from './personBuild.ts';
+import type { FootShape } from './walkingFeet.ts';
 import { fitGarment } from './fitGarment.ts';
 import type { Paint } from './loftShapes.ts';
 import {
@@ -105,6 +106,32 @@ export interface Growth {
     clothes: readonly THREE.Vector3[];
 }
 
+/** How a hat sits on a head: where its brim is, how far it is tipped back, in radians, and its size. */
+export interface HatSeat {
+    at: readonly [number, number, number];
+    turn: number;
+    size: number;
+    /** See `HeadParts`. */
+    isDeep: boolean;
+}
+
+/** How someone stands who isn't upright. All lengths are in metres, before `PersonBuild.size`. */
+export interface Posture {
+    /**
+     * How far their hips are below those of a human who stands straight. Their legs bend backwards, as those of birds
+     * seem to: what looks like a knee is a heel.
+     */
+    crouch: number;
+    /** How much further apart each leg is from the middle than a human's of the same build. */
+    apart: number;
+    /** What their feet look like from the side, by which they are kept on the ground. */
+    foot: FootShape;
+    /** How far the hips are behind the feet. */
+    back: number;
+    /** How far the body leans ahead from the hips, in radians. Their head stays level, and their hands go where they would. */
+    lean: number;
+}
+
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
 export interface Anatomy {
     /** Their head, painted, without what `PersonLook.hair` adds. */
@@ -113,15 +140,11 @@ export interface Anatomy {
     limbs: ByPart<THREE.BufferGeometry>;
     /** Fur or feathers, painted, which clothes hide on every part that they have something on. */
     down: ByPart<readonly THREE.BufferGeometry[]>;
-    /**
-     * How far their hips are below those of a human who stands straight, in metres. Their legs bend backwards,
-     * as those of birds seem to: what looks like a knee is a heel.
-     */
-    crouch: number;
-    /** How much further apart each leg is from the middle than a human's of the same build, in metres. */
-    apart: number;
-    /** How much further up their head is than a human's, in metres, before `PersonBuild.size`. */
-    neck: number;
+    posture: Posture;
+    /** Where the middle of their head is above the hips, in the space of the chest, before `PersonBuild.size`. */
+    head: { ahead: number; up: number };
+    /** Where hats sit on it, from its middle. */
+    hat: HatSeat;
     /** Adds what else grows on them, and returns what moves it. */
     grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
 }

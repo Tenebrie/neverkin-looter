@@ -61,12 +61,12 @@ export const townsperson: BuildModel<TownspersonModel> = ({ who }, random, { cre
     };
 
     const person = createPerson(look, painted, { idle: work });
-    const { body, chest, sway, wear, anchors, headParts } = person;
+    const { body, handSpace, sway, wear, anchors, headParts } = person;
     const dressed: Dressed = {
         ...{ body, wear, headParts, anchors: { head: anchors.head }, materials: [painted] },
         ...{ worn: [], lit: [] },
     };
-    chest.add(hands.left, hands.right);
+    handSpace.add(hands.left, hands.right);
     body.traverse((one) => {
         if (one instanceof THREE.Mesh && one.userData['castsShadow'] !== false)
             one.castShadow = one.receiveShadow = true;

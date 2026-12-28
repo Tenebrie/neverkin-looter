@@ -1,7 +1,14 @@
 import * as THREE from 'three/webgpu';
 import type { CreateShape } from './actorModels.ts';
 import { createArms, createSleeve } from './birdArms.ts';
-import { createCirclet, createHead, createNeck, createQuills, NECK } from './birdHead.ts';
+import {
+    createCirclet,
+    createHead,
+    createNeck,
+    createQuills,
+    HAT_SEAT,
+    HEAD_AT,
+} from './birdHead.ts';
 import {
     BARE_FROM,
     createShank,
@@ -9,6 +16,7 @@ import {
     createThigh,
     createThighFeathers,
     paintScales,
+    TALONS,
 } from './birdLegs.ts';
 import type { Plumage } from './birdPlumage.ts';
 import { CLAW, color } from './birdPlumage.ts';
@@ -16,7 +24,9 @@ import { growTail } from './birdTail.ts';
 import { growWings } from './birdWings.ts';
 import { createBodice, createDancerOf } from './dancerModel.ts';
 import { getGarment } from './garments/allGarments.ts';
+import { createUpright } from './loftShapes.ts';
 import type { PersonBuild } from './personBuild.ts';
+import { getTorso } from './personBuild.ts';
 import { createPerson } from './personModel.ts';
 import type { Garment, PersonLook } from './personShapes.ts';
 import { createWitchOf } from './witchModel.ts';
@@ -63,6 +73,14 @@ const HER_BUILD: PersonBuild = {
     ...{ size: 1.24, shoulders: 0.72, waist: 0.72, hips: 0.72 },
     ...{ belly: 0.95, depth: 0.76 },
 };
+/** A human's up to the shoulders. The neck has a way of its own, see `createNeck`. */
+const createChest = (build: PersonBuild) =>
+    createUpright(
+        getTorso(build).chest.filter(([y]) => y < 0.57),
+        10,
+        { start: 0, end: 0 },
+    );
+
 function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
     const { pale, main, thighs, legs, hands, crest } = plumage;
     const paintScale = paintScales(legs);
@@ -71,22 +89,25 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
         skin: pale,
         anatomy: {
             createHead: () => createHead(plumage),
-            limbs: { thigh: createThigh(), shin: createShank(), ...createArms() },
+            limbs: {
+                chest: createChest(HER_BUILD),
+                thigh: createThigh(),
+                shin: createShank(),
+                ...createArms(),
+            },
             down: {
                 upperArm: createSleeve(plumage, false),
                 lowerArm: createSleeve(plumage, true),
                 thigh: createThighFeathers(thighs),
             },
-            crouch: 0.075,
-            apart: 0.024,
-            neck: NECK,
+            posture: { crouch: 0.09, apart: 0.024, back: 0.09, lean: 0.3, foot: TALONS },
+            head: HEAD_AT,
+            hat: HAT_SEAT,
             grow(places, material) {
-                const [moveWings, moveTail] = [
-                    growWings(plumage, places, material),
-                    growTail(plumage, places.pelvis, material),
-                ];
+                const tail = growTail(plumage, places.pelvis, material);
+                const moveWings = growWings(plumage, places, material, tail.edges);
                 return (now) => {
-                    moveTail(now);
+                    tail.move(now);
                     moveWings(now);
                 };
             },
@@ -118,7 +139,11 @@ const share = (create: () => PersonLook) => {
 export const createBirdDancer: CreateShape = createDancerOf(
     share(() => createLook(SECRETARY, [{ ...createBodice(0.009), isUsual: true }])),
     // Short enough for everyone to see what she stands on.
-    { waist: [0.092, 0.112], length: 0.49 },
+    {
+        waist: [0.092, 0.112],
+        length: 0.49,
+        drape: { above: 0.16, wide: 0.3, from: 0.55, all: 0.7 },
+    },
 );
 export const createBirdHexdealer: CreateShape = createWitchOf(
     share(() =>

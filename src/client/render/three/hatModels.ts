@@ -1329,18 +1329,21 @@ export interface HeadParts {
     all: THREE.Object3D;
     /** See `PersonPart`. */
     crest?: THREE.Object3D;
+    /** Whether hats come so far down over this head that a wide one has no room for the crest either. */
+    isDeep?: boolean;
     /** Hair that hangs loose, and how it hangs from under a hat that hides the crest. Without it, both are the same. */
     tail?: { loose: THREE.Object3D; tucked: THREE.Object3D };
 }
 
 /** What nobody sees of a head in a hat, as it is inside of it. */
-type Hidden = 'nothing' | 'crest' | 'head';
+type Hidden = 'nothing' | 'crest' | 'crestIfDeep' | 'head';
 
 /** Shows a head as it is in hats that hide this much. */
 export function hideUnderHat(parts: HeadParts | undefined, hidden: readonly Hidden[]): void {
     if (!parts) return;
     parts.all.visible = !hidden.includes('head');
-    const isTucked = hidden.includes('crest');
+    const isTucked =
+        hidden.includes('crest') || (parts.isDeep === true && hidden.includes('crestIfDeep'));
     if (parts.crest) parts.crest.visible = !isTucked;
     if (!parts.tail) return;
     parts.tail.loose.visible = !isTucked;
@@ -1351,7 +1354,7 @@ export function hideUnderHat(parts: HeadParts | undefined, hidden: readonly Hidd
 export const hatModels: Readonly<Record<HatName, { build: BuildWorn; hides: Hidden }>> = {
     headband: { build: headband, hides: 'nothing' },
     crown: { build: crown, hides: 'nothing' },
-    pointedHat: { build: pointedHat, hides: 'nothing' },
+    pointedHat: { build: pointedHat, hides: 'crestIfDeep' },
     peakedCap: { build: peakedCap, hides: 'crest' },
     orrery: { build: orrery, hides: 'nothing' },
     divingHelmet: { build: divingHelmet, hides: 'head' },

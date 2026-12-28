@@ -425,8 +425,8 @@ export const createDancerOf =
             inHand.visible = mainHand.visible && !hands.held.main;
         };
         const person = createPerson(getLook(), painted, { idle: waltz, after, own: NEEDLE });
-        const { body, hips, legs, stance, chest, headParts, anchors } = person;
-        chest.add(inHand);
+        const { body, hips, legs, stance, handSpace, headParts, anchors } = person;
+        handSpace.add(inHand);
         // Only someone without a face of their own needs one.
         if (!getLook().anatomy) {
             const crescent = new THREE.Mesh(createCrescent(), bright);
@@ -434,8 +434,10 @@ export const createDancerOf =
             headParts.all.add(crescent);
         }
 
+        // Thighs that slant back are in the way of silk all along, and not only where they end.
+        const thighs = getLook().anatomy ? [0, 0.3, 0.55, 0.8] : [0];
         const along = legs.map(({ thigh, shin }) => [
-            { part: thigh, down: 0, at: new THREE.Vector3() },
+            ...thighs.map((down) => ({ part: thigh, down, at: new THREE.Vector3() })),
             ...[0, 0.5, 1].map((down) => ({ part: shin, down, at: new THREE.Vector3() })),
         ]);
         const points = along.map((leg) => leg.map(({ at }) => at));
@@ -457,6 +459,7 @@ export const createDancerOf =
                 for (const { part, down, at } of along.flat())
                     at.set(0, -JOINTS.leg * down, 0).applyMatrix4(part.matrixWorld);
                 dress.update(clock, step, dressed, stance.flare, body.position.y, points);
+                person.settle();
             },
             wear(garments) {
                 // Her own skirt stays, and takes the colour of what she wears instead of it.

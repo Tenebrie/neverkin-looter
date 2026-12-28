@@ -77,12 +77,12 @@ export const createWitchOf =
             cards.palm.set(0.27 - pace * 0.03, 0.27 + Math.sin(clock * 1.7) * 0.005, -0.2);
             left.copy(cards.palm);
         };
-        const { chest, ...person } = createPerson(getLook(), painted, {
+        const { handSpace, ...person } = createPerson(getLook(), painted, {
             idle,
             after: cards.update,
             isLeftBusy: true,
         });
-        chest.add(cards.object);
+        handSpace.add(cards.object);
         return { ...person, materials: [painted, ...cards.materials] };
     };
 

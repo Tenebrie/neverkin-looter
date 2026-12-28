@@ -1,15 +1,24 @@
 import * as THREE from 'three/webgpu';
 import type { Plumage, Three } from './birdPlumage.ts';
 import { CLAW, color, paintIn } from './birdPlumage.ts';
-import type { Spot } from './facetedSkin.ts';
+import type { SkinRing, Spot } from './facetedSkin.ts';
 import { createSkin, growFeather, layOnSkin } from './facetedSkin.ts';
 import type { Paint } from './loftShapes.ts';
-import { createBlade, createLoft, mergeShapes, paintShape, ramp } from './loftShapes.ts';
+import type { HatSeat } from './personShapes.ts';
+import {
+    createBlade,
+    createLoft,
+    mergeShapes,
+    mirrorShape,
+    paintShape,
+    ramp,
+} from './loftShapes.ts';
 
 // The head and the neck of a bird person: flat on top, widest at the eyes, and running into a neck nearly as wide.
 
-/** How much longer the neck is than a human's, in metres. */
-export const NECK = 0.07;
+/** Where the head is, from the hips up on a chest that leans, and how low on it hats sit. */
+export const HEAD_AT = { ahead: -0.023, up: 0.883 };
+export const HAT_SEAT: HatSeat = { at: [-0.012, 0.06, 0], turn: 0.14, size: 0.46, isDeep: true };
 
 const EYE_WHITE = color(0xcfc6c0);
 const PUPIL = color(0x0d090d);
@@ -17,30 +26,35 @@ const GLINT = color(0xf8f5ff);
 const SIDES = [-1, 1] as const;
 const paint = new THREE.Color();
 
-/** Measured from the middle of the head. Its lower end goes around the neck. */
+/** The part of a head that is wider than the neck, measured from its middle. */
+const SKULL: readonly SkinRing[] = [
+    [-0.045, -0.002, 0.095, 0.111, 0.106],
+    [0.01, 0, 0.111, 0.121, 0.13],
+    [0.045, -0.002, 0.109, 0.122, 0.127],
+    [0.074, -0.009, 0.095, 0.108, 0.109],
+    [0.099, -0.02, 0.06, 0.074, 0.068],
+];
+/** Below, it closes inside of the neck, so that it can turn on it without a seam. */
 const HEAD = createSkin(
-    [
-        [-0.18, -0.014, 0.065, 0.078, 0.073],
-        [-0.115, -0.014, 0.066, 0.086, 0.075],
-        [-0.08, -0.009, 0.077, 0.098, 0.086],
-        [-0.045, -0.002, 0.097, 0.111, 0.107],
-        [0.01, 0, 0.111, 0.12, 0.124],
-        [0.045, -0.002, 0.109, 0.121, 0.121],
-        [0.074, -0.009, 0.095, 0.108, 0.105],
-        [0.099, -0.02, 0.06, 0.074, 0.066],
-    ],
+    [[-0.14, -0.05, 0.034, 0.042, 0.036], [-0.088, -0.018, 0.068, 0.09, 0.074], ...SKULL],
     14,
 );
-/** Measured from the hips. Its upper end is inside of the head. */
+/** What feathers of the head lie on: the head, and the neck as it goes on below. */
+const MANE = createSkin(
+    [[-0.2, -0.075, 0.055, 0.072, 0.066], [-0.1, -0.028, 0.068, 0.088, 0.073], ...SKULL],
+    14,
+);
+/** Measured from the hips, on a chest that leans: up and back, and then ahead again into the head. */
 const THROAT = createSkin(
     [
         [0.4, 0, 0.1, 0.082, 0.122],
         [0.47, 0, 0.098, 0.084, 0.134],
-        [0.53, 0, 0.088, 0.072, 0.118],
-        [0.59, -0.002, 0.074, 0.065, 0.091],
-        [0.65, -0.006, 0.065, 0.067, 0.077],
-        [0.72, -0.01, 0.055, 0.067, 0.067],
-        [0.8, -0.012, 0.045, 0.062, 0.053],
+        [0.53, -0.002, 0.088, 0.074, 0.116],
+        [0.585, -0.018, 0.074, 0.066, 0.088],
+        [0.631, -0.034, 0.063, 0.063, 0.071],
+        [0.69, -0.046, 0.055, 0.061, 0.061],
+        [0.764, -0.043, 0.051, 0.06, 0.057],
+        [0.84, -0.033, 0.046, 0.055, 0.052],
     ],
     12,
 );
@@ -133,64 +147,121 @@ function createEye({ lids, iris, face }: Plumage, side: number): THREE.BufferGeo
     ];
 }
 
-/** Broad where it grows out of the brow, hooked, and with a mouth that runs back under the eyes. */
-function createBeak({ beak }: Plumage): THREE.BufferGeometry[] {
-    const angles = [0, 0.75, 1.75, 2.45, Math.PI, 3.83, 4.53, 5.53];
-    const upper = createLoft(
-        [
-            { at: [0.078, 0.008, 0], size: [0.026, 0.034], below: 0.034 },
-            { at: [0.106, -0.004, 0], size: [0.025, 0.038], below: 0.03 },
-            { at: [0.132, -0.016, 0], size: [0.022, 0.028], below: 0.02 },
-            { at: [0.15, -0.033, 0], size: [0.016, 0.017], below: 0.013 },
-            { at: [0.155, -0.053, 0], size: [0.009, 0.009], below: 0.008 },
-        ],
-        { up: [0.4, 1, 0], angles, start: 0, end: 0.02 },
+/**
+ * Half of a shell, and its mirror image: `rows` of points from the middle outwards, each joined with the next. Every row
+ * has as many.
+ */
+function createShell(rows: readonly (readonly Three[])[], inside: Three): THREE.BufferGeometry {
+    const middle = new THREE.Vector3(...inside);
+    const points = rows.slice(1).flatMap((next, index) =>
+        next.slice(1).flatMap((end, at) => {
+            const row = rows[index] ?? next;
+            const [a, b, c] = [row[at] ?? end, row[at + 1] ?? end, next[at] ?? end];
+            return [
+                [a, b, end],
+                [a, end, c],
+            ].flatMap((face) => {
+                const [one, two, three] = face.map((point) => new THREE.Vector3(...point)) as [
+                    THREE.Vector3,
+                    THREE.Vector3,
+                    THREE.Vector3,
+                ];
+                const out = two.clone().sub(one).cross(three.clone().sub(one));
+                const isOut = out.dot(one.clone().sub(middle)) > 0;
+                return (isOut ? [one, two, three] : [one, three, two]).flatMap((corner) =>
+                    corner.toArray(),
+                );
+            });
+        }),
     );
-    const lower = createLoft(
+    const shape = new THREE.BufferGeometry();
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+    shape.computeVertexNormals();
+    return mergeShapes([shape, mirrorShape(shape.clone())]);
+}
+
+/** The cutting edge of the upper half of a beak, on the right, from inside of the face to the hook. */
+const BEAK_EDGE: readonly Three[] = [
+    [0.074, -0.018, 0.044],
+    [0.104, -0.022, 0.037],
+    [0.128, -0.027, 0.025],
+    [0.145, -0.035, 0.013],
+];
+const HOOK: Three = [0.157, -0.064, 0];
+
+/** Broad where it grows out of the brow, and hooked. Its lower half is tucked under the hook, and the mouth is between. */
+function createBeak({ beak }: Plumage): THREE.BufferGeometry[] {
+    const ridge: readonly Three[] = [
+        [0.082, 0.036, 0],
+        [0.118, 0.022, 0],
+        [0.143, 0.003, 0],
+        [0.159, -0.021, 0],
+    ];
+    const shoulders: readonly Three[] = [
+        [0.082, 0.018, 0.031],
+        [0.112, 0.006, 0.0305],
+        [0.137, -0.008, 0.0215],
+        [0.154, -0.027, 0.012],
+    ];
+    const upper = createShell(
         [
-            { at: [0.076, -0.037, 0], size: [0.014, 0.036] },
-            { at: [0.108, -0.038, 0], size: [0.012, 0.026] },
-            { at: [0.132, -0.04, 0], size: [0.006, 0.012] },
+            ...ridge.map((top, index) => {
+                const edge = BEAK_EDGE[index] ?? HOOK;
+                return [top, shoulders[index] ?? top, edge, [edge[0], edge[1], 0] as const];
+            }),
+            [HOOK, HOOK, HOOK, HOOK],
         ],
-        { up: [0, 1, 0], sides: 6, start: 0, end: 0.006 },
+        [0.11, -0.012, 0],
+    );
+    // Just inside of the edge above it, as far as the line of the mouth between them.
+    const rim = BEAK_EDGE.map(([x, y, z], index): Three => [
+        x - 0.002,
+        y - 0.0035,
+        z - 0.003 - index * 0.0005,
+    ]);
+    const chin = [-0.047, -0.048, -0.046, -0.043];
+    const lower = createShell(
+        rim.map(([x, y, z], index) => {
+            const low = chin[index] ?? y;
+            return [
+                [x, y, 0],
+                [x, y, z],
+                [x - 0.004, low + 0.004, z * 0.55],
+                [x - 0.004, low, 0],
+            ] as const;
+        }),
+        [0.1, -0.034, 0],
+    );
+    const mouth = createShell(
+        BEAK_EDGE.map(([x, y, z], index) => {
+            const [rimX, rimY, rimZ] = rim[index] ?? [x, y, z];
+            return [
+                [x, y, z - 0.0005],
+                [rimX, rimY - 0.0005, rimZ + 0.0005],
+            ] as const;
+        }),
+        [0.1, -0.02, 0],
     );
     const nostrils = SIDES.map((side) =>
-        createBlade([0.119, -0.001, side * 0.0305], [0.105, 0.001, side * 0.0375], 0.0045, [
+        createBlade([0.116, 0.003, side * 0.0305], [0.103, 0.005, side * 0.0345], 0.0042, [
             0.4,
             0.5,
             side,
         ]),
     );
+    const inMouth = beak.root.clone().lerp(CLAW, 0.8);
     return [
         paintShape(upper, (corner, normal) =>
             paint
                 .copy(beak.root)
-                .lerp(beak.tip, ramp(corner.x - corner.y * 0.5, 0.135, 0.158))
+                .lerp(beak.tip, ramp(corner.x - corner.y * 0.5, 0.135, 0.165))
                 .multiplyScalar(1 - 0.35 * ramp(normal.y, 0, -0.9)),
         ),
-        paintShape(lower, paintIn(paint.copy(beak.root).lerp(beak.tip, 0.35).clone())),
+        paintShape(lower, paintIn(beak.root.clone().lerp(beak.tip, 0.2), 0.2)),
+        paintShape(mouth, () => inMouth, 0),
         ...nostrils.map((one) => paintShape(one, () => paint.copy(CLAW), 0)),
     ];
 }
-
-/** The corners of the mouth, on the cheeks. */
-const createSmile = (): THREE.BufferGeometry[] =>
-    SIDES.map((side) =>
-        layOnSkin(
-            HEAD,
-            (
-                [
-                    [0.24, -0.026],
-                    [0.5, -0.029],
-                    [0.72, -0.02],
-                    [0.5, -0.034],
-                    [0.24, -0.035],
-                ] as const
-            ).map((spot) => mirror(spot, side)),
-            0.005,
-            CLAW,
-        ),
-    );
 
 /** Specks on the crown, each a small pointed sliver. */
 const createSpecks = (
@@ -311,8 +382,7 @@ function createMarkings({ pale, face, main }: Plumage): THREE.BufferGeometry[] {
 const CHEEKS: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
     [[1.4, 0.02], [2.02, -0.09], 0.036, 0.03],
     [[1.28, -0.03], [1.72, -0.155], 0.038, 0.026],
-    [[0.95, -0.06], [1.1, -0.21], 0.036, 0.012],
-    [[0.45, -0.1], [0.5, -0.27], 0.036, 0.012],
+    [[0.95, -0.055], [1.12, -0.14], 0.036, 0.008],
 ];
 const BACK: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
     [[1.7, 0.066], [2.35, 0.0], 0.044, 0.044],
@@ -336,26 +406,22 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
     };
     const feathers = SIDES.flatMap((side) => [
         ...CHEEKS.map(([from, to, width, off], index) =>
-            growFeather(HEAD, mirror(from, side), mirror(to, side), {
+            growFeather(MANE, mirror(from, side), mirror(to, side), {
                 ...{ width, off },
                 paint: paintIn(isCapped && index < 1 ? nape : pale, 0.25),
-                mark: index < 3 ? mark : undefined,
+                mark,
             }),
         ),
         ...BACK.map(([from, to, width, off], index) =>
-            growFeather(HEAD, mirror(from, side), mirror(to, side), {
+            growFeather(MANE, mirror(from, side), mirror(to, side), {
                 ...{ width, off },
                 paint: paintIn(index < 2 ? crown : nape, 0.25),
                 mark,
             }),
         ),
     ]);
-    const bib = growFeather(HEAD, [0, -0.1], [0, -0.3], {
-        ...{ width: 0.036, off: 0.016 },
-        paint: paintIn(pale, 0.25),
-    });
     const spine = [0.076, 0.02, -0.05].map((y, index) =>
-        growFeather(HEAD, [Math.PI, y], [Math.PI, y - 0.11 - index * 0.01], {
+        growFeather(MANE, [Math.PI, y], [Math.PI, y - 0.11 - index * 0.01], {
             ...{ width: 0.048, off: 0.06 - index * 0.012 },
             paint: paintIn(index < 1 ? crown : nape, 0.25),
             mark,
@@ -366,10 +432,8 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
         ...createMarkings(plumage),
         ...SIDES.flatMap((side) => createEye(plumage, side)),
         ...createBeak(plumage),
-        ...createSmile(),
         ...feathers,
         ...spine,
-        bib,
     ]);
 }
 
@@ -387,6 +451,9 @@ export function createNeck({ pale, nape, face }: Plumage): THREE.BufferGeometry[
         [1.5, 0.61, 0.5, 0.056, 0.022],
         [2.1, 0.63, 0.5, 0.056, 0.026],
         [2.75, 0.64, 0.5, 0.056, 0.028],
+        [0, 0.765, 0.6, 0.03, 0.007],
+        [0.55, 0.755, 0.62, 0.032, 0.007],
+        [1.1, 0.76, 0.6, 0.034, 0.009],
         [1.75, 0.7, 0.575, 0.042, 0.02],
         [2.45, 0.7, 0.565, 0.044, 0.024],
     ];

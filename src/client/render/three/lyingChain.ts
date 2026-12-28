@@ -15,7 +15,7 @@ export interface LyingChainOptions {
 }
 
 /** Points on cloth are this far apart, about, so that what is beside a link may still reach under it. */
-const BETWEEN = 0.05;
+const BETWEEN = 0.07;
 /** How much further than its own end a link looks ahead, so that the next one begins above the clothes. */
 const AHEAD = 1.5;
 /** Never further than this, which is well above level. */

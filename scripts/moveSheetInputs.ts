@@ -8,7 +8,7 @@ import { ALL_MOVES } from '../src/sim/vfx.ts';
 export const DEFAULT_MOVE_SHEET = 'logs/moves/sheet.png';
 export const MOVE_SHEET_USAGE =
     'Usage: npm run moves:sheet -- <moves> [--weapons sword,spear] [--bodies witch,dancer,dryad] ' +
-    '[--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--commit HEAD] [--out logs/moves/sheet.png]';
+    '[--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close] [--commit HEAD] [--out logs/moves/sheet.png]';
 
 /** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
 const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
@@ -17,15 +17,19 @@ const AT_ONCE = [0, 0.11, 0.22, 0.38, 0.55, 0.75, 0.94, 1.12];
 /** The same for a transition, as a part of the time that the move takes. */
 const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
 
-/** What is drawn like a move, and is none: someone who stands there, or runs. */
-const WITHOUT_MOVE = { stand: { seconds: 1 }, run: { seconds: 1, isRunning: true } } as const;
+/** What is drawn like a move, and is none: someone who stands there, runs, or spins around quickly by half a circle, back and forth. */
+const WITHOUT_MOVE = {
+    stand: { seconds: 1 },
+    run: { seconds: 1, isRunning: true },
+    turn: { seconds: 1, isTurning: true },
+} as const;
 const isWithoutMove = (name: string): name is keyof typeof WITHOUT_MOVE =>
     Object.hasOwn(WITHOUT_MOVE, name);
 
 /** One thing after another, as `drawMove` in moveSheetPage.mjs takes it. */
 export type MovePart =
     | { move: string; from?: number; to?: number; isRunning?: boolean }
-    | { seconds: number; isRunning?: boolean };
+    | { seconds: number; isRunning?: boolean; isTurning?: boolean };
 
 export interface MoveRow {
     label: string;
@@ -36,6 +40,8 @@ export interface MoveRow {
     moments: readonly number[];
     lasts: { windup: number; recovery: number };
     isTransition: boolean;
+    /** Only what is below the hips, and larger. */
+    isClose: boolean;
 }
 
 export interface MoveSheetArgs {
@@ -64,6 +70,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
             from: { type: 'string' },
             lasts: { type: 'string', default: '0.12,0.32' },
             running: { type: 'boolean', default: false },
+            close: { type: 'boolean', default: false },
             commit: { type: 'string' },
             out: { type: 'string', default: DEFAULT_MOVE_SHEET },
         },
@@ -102,6 +109,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                         from || isWithoutMove(move) ? TRANSITION : windup === 0 ? AT_ONCE : MOMENTS,
                     lasts: { windup, recovery },
                     isTransition: from !== undefined || isWithoutMove(move),
+                    isClose: values.close,
                 };
             }),
         ),

@@ -41,7 +41,13 @@ const LEG_ROOM = { wide: 0.13, high: 0.3, most: 0.42, free: 0.78 };
  * How silk lies over a raised leg: how far above its middle, and how far to either side it still does. A leg
  * counts as raised from the first share of its length that is level, and altogether from the second.
  */
-const DRAPE = { above: 0.1, wide: 0.2, from: 0.55, all: 0.85 };
+interface Drape {
+    above: number;
+    wide: number;
+    from: number;
+    all: number;
+}
+const DRAPE: Drape = { above: 0.1, wide: 0.2, from: 0.55, all: 0.85 };
 
 /** Between two of her colours, by where a petal is. */
 const PEARL = new THREE.Color(0xf4f4ff);
@@ -109,6 +115,8 @@ export interface DressCut {
     waist: readonly [ahead: number, aside: number];
     /** How long it is, as a share of what reaches a human's ankles. */
     length: number;
+    /** How it lies over raised legs, if those aren't a human's. */
+    drape?: Drape;
 }
 const USUAL_CUT: DressCut = { waist: [0.125, 0.155], length: 1 };
 
@@ -209,21 +217,21 @@ const [one, two, wanted, moved] = Array.from({ length: 4 }, () => new THREE.Vect
 ];
 
 /** How far up a spot has to go to lie over a leg, if that is raised. */
-function getDrape(at: THREE.Vector3, leg: DressLeg): number {
+function getDrape(at: THREE.Vector3, leg: DressLeg, drape: Drape): number {
     let most = 0;
     for (let index = 0; index + 1 < leg.length; index++) {
         const [from, to] = [leg[index], leg[index + 1]];
         if (!from || !to) continue;
         const [x, z] = [to.x - from.x, to.z - from.z];
         const flat = Math.hypot(x, z);
-        const raised = ramp(flat / Math.hypot(flat, to.y - from.y), DRAPE.from, DRAPE.all);
+        const raised = ramp(flat / Math.hypot(flat, to.y - from.y), drape.from, drape.all);
         if (raised <= 0) continue;
         const along = ((at.x - from.x) * x + (at.z - from.z) * z) / (flat * flat);
         // In front of the hip and past the foot, it falls again.
         const part = Math.min(1, Math.max(0, along));
-        const away = Math.hypot(at.x - from.x - part * x, at.z - from.z - part * z) / DRAPE.wide;
+        const away = Math.hypot(at.x - from.x - part * x, at.z - from.z - part * z) / drape.wide;
         if (away >= 1) continue;
-        const short = from.y + part * (to.y - from.y) + DRAPE.above - at.y;
+        const short = from.y + part * (to.y - from.y) + drape.above - at.y;
         most = Math.max(most, short * raised * (1 - away ** 4));
     }
     return most;
@@ -414,7 +422,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
                     at.z += z * pushed;
                 }
                 // Over a leg that is raised, rather than under it, where it would hang through.
-                for (const leg of legs) at.y += getDrape(at, leg);
+                for (const leg of legs) at.y += getDrape(at, leg, cut.drape ?? DRAPE);
                 at.y = Math.max(ground + 0.03 + 0.01 * petal, at.y);
             }
             isPlaced = true;

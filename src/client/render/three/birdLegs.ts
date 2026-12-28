@@ -11,6 +11,7 @@ import {
     paintShape,
     ramp,
 } from './loftShapes.ts';
+import type { FootShape } from './walkingFeet.ts';
 import { JOINTS } from './personShapes.ts';
 
 // The legs of a bird person: a strong feathered thigh, a heel that bends backwards where a human has a knee, a scaled
@@ -119,6 +120,9 @@ export function createThighFeathers(thighs: THREE.Color): THREE.BufferGeometry[]
         ...row(9, [-0.28, 0.052], [-0.375, 0.057], 0.034),
     ];
 }
+
+/** How high the ankle is, and how far the claws reach ahead and back from there. */
+export const TALONS: FootShape = { ankle: JOINTS.hip - JOINTS.leg * 2, toes: 0.27, heel: 0.18 };
 
 /** Three toes ahead and one behind, each with a claw. Measured from the heel, as `PersonPart` says. */
 export function createTalons({ legs }: Plumage): THREE.BufferGeometry[] {

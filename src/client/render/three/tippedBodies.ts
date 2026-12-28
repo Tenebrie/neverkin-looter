@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { RecoilView } from '../renderer.ts';
 
 // Bodies that tip over one way while they face another, as in a dodge.
 
@@ -25,6 +26,22 @@ export function tipBody(
     tip.setFromAxisAngle(ASIDE, -angle);
     back.setFromAxisAngle(UP, heading - facing);
     body.quaternion.setFromAxisAngle(UP, -heading).multiply(tip).multiply(back);
+}
+
+/** How far a body tips over that is thrown out of its pose, in radians, and the most that it ever does. */
+const THROWN = { usual: 0.3, most: 0.55 };
+const over = new THREE.Vector3();
+
+/** Knocks a body away and tips it over its feet, on top of how it stands, until it is placed again. */
+export function knockBody(body: THREE.Object3D, { give, flinch }: RecoilView): void {
+    body.position.x += give.x;
+    body.position.z += give.y;
+    const thrown = Math.hypot(flinch.x, flinch.y);
+    if (thrown < 0.001) return;
+    turns.set(body, getBodyTurn(body));
+    over.set(flinch.y / thrown, 0, -flinch.x / thrown);
+    const angle = Math.min(THROWN.most, thrown * THROWN.usual);
+    body.quaternion.premultiply(tip.setFromAxisAngle(over, angle));
 }
 
 /** How far around a body is turned, also while it is tipped over. */

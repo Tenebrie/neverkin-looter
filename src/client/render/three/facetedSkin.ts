@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { Paint } from './loftShapes.ts';
-import { createLoft, mergeShapes, paintShape } from './loftShapes.ts';
+import { createLoft, paintShape } from './loftShapes.ts';
 
 // A body part of few large faces that knows where its surface is, so that eyes, markings and feathers can lie exactly on
 // it without a texture.
@@ -211,8 +211,6 @@ interface Feather {
     /** How far its tip stands off, in metres. */
     off: number;
     paint: Paint;
-    /** Of a sliver along its middle, if it has one. */
-    mark?: THREE.Color | undefined;
 }
 
 /** A feather that comes out of a skin at one spot and points to another. */
@@ -220,16 +218,12 @@ export function growFeather(
     skin: Skin,
     from: Spot,
     to: Spot,
-    { width, off, paint, mark }: Feather,
+    { width, off, paint }: Feather,
 ): THREE.BufferGeometry {
     const [root, tip] = [skin.find(from, -0.005), skin.find(to, off)];
     const out = root.out.clone().add(tip.out).normalize();
-    const plume = (start: THREE.Vector3, end: THREE.Vector3, wide: number, how: Paint) =>
-        paintShape(createPlume(start.toArray(), end.toArray(), wide, out.toArray()), how);
-    const whole = plume(root.at, tip.at, width, paint);
-    if (!mark) return whole;
-    const at = (part: number, above: number) =>
-        root.at.clone().lerp(tip.at, part).addScaledVector(out, above);
-    const sliver = plume(at(0.4, width * 0.13), at(0.82, width * 0.08), width * 0.3, () => mark);
-    return mergeShapes([whole, sliver]);
+    return paintShape(
+        createPlume(root.at.toArray(), tip.at.toArray(), width, out.toArray()),
+        paint,
+    );
 }

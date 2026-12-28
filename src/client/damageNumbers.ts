@@ -15,6 +15,8 @@ export interface DamageNumber {
     position: Vec2;
     /** How tall whoever was hit is. */
     height: number;
+    /** How high above the ground they were. */
+    lift: number;
     /** From 0 to 1. */
     progress: number;
 }
@@ -98,7 +100,17 @@ export function createDamageNumbers(
             if (isEmpty && canvas.hidden) return;
             canvas.hidden = isEmpty;
             context.clearRect(0, 0, canvas.width, canvas.height);
-            for (const { amount, text, color, lane, kind, position, height, progress } of numbers) {
+            for (const {
+                amount,
+                text,
+                color,
+                lane,
+                kind,
+                position,
+                height,
+                lift,
+                progress,
+            } of numbers) {
                 const shown = text ?? `${Math.max(1, Math.round(amount))}`;
                 const picture = pictureOf(shown, kind, color);
                 const eased = 1 - (1 - progress) ** 3;
@@ -106,7 +118,7 @@ export function createDamageNumbers(
                 const side = lane % 2 === 0 ? 1 : -1;
                 const aside = SPREAD * (0.7 + 0.6 * eased) + Math.floor(lane / 2) * LANE_WIDTH;
                 const ground = { x: position.x + side * aside, y: position.y };
-                const { x, y } = toScreen(ground, height * 0.6 + eased * RISE);
+                const { x, y } = toScreen(ground, lift + height * 0.6 + eased * RISE);
                 const pop = 1 + 0.45 * Math.max(0, 1 - progress * 7);
                 const [width, tall] = [picture.width * pop, picture.height * pop];
                 context.globalAlpha = STYLES[kind].opacity * Math.min(1, (1 - progress) * 2.5);

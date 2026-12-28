@@ -1,4 +1,5 @@
 import type { AilmentContext, BuffContext, BuffDef } from '../sim/api.ts';
+import { powerWorth } from './powerWorth.ts';
 
 // What each type of damage leaves behind on whoever it hits. All harm builds up first: every hit fills some of a
 // buildup by the damage it deals, and once that is full, it breaks out. What harms is as strong as those who
@@ -15,6 +16,9 @@ const NATURE = { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 };
 /** Mint, away from the lime of nature and the amber of sap. */
 export const LIFE = { hot: 0xf4fff8, main: 0x9dffbe, deep: 0x1f7a4c };
 const share = (value: number) => `${Math.round(value * 100)}%`;
+/** So much of a plain hit, see `getPlainHit`, as players know it: by the power that whoever dealt it has. */
+const shareOfHit = (value: number) =>
+    `[[${share(value)}|Attack Damage]] or [[${share(value * powerWorth.spell)}|Spell Power]] of whoever caused it, whichever is more`;
 
 const DAZE = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
 
@@ -39,7 +43,7 @@ const defineHarmBuildUp = (
         name,
         // Words that texts also use for other things.
         onlyWhereMarked: true,
-        description: `Fills with ${from} damage, whoever deals it, more with harder hits. Once it is full, it breaks out as ${to}, the worse the stronger those who filled it are. It drains after ${HARM_BUILD_UP_SECONDS} s.`,
+        description: `Everyone’s ${from} hits fill it, harder ones more. When full, it becomes ${to}, as strong as those who filled it. It drains after ${HARM_BUILD_UP_SECONDS} s without such a hit.`,
         ...look,
         vfx: { meter: true },
         tile: 'meter',
@@ -90,7 +94,7 @@ export const wounded: BuffDef = {
     condition: true,
     name: 'Bleeding',
     icon: BLOOD_ICON,
-    description: `Loses ${share(BLEEDING)} of a plain hit's damage over ${BLEEDING_SECONDS} s, for every time that it broke out. Kinetic hits also cut whoever bleeds.`,
+    description: `Loses health over ${BLEEDING_SECONDS} s: ${shareOfHit(BLEEDING)}. Stacks. Kinetic hits also fill [[Cuts]].`,
     theme: BLOOD,
     vfx: { mark: 'drops', coat: 'blood', full: 4 },
     seconds: BLEEDING_SECONDS,
@@ -109,9 +113,9 @@ export function openWounds(ctx: AilmentContext, amount: number): void {
 const DAZED_ICON = 'M12 3 L14.5 9.5 L21 10 L16 14 L17.5 21 L12 17.5 L6.5 21 L8 14 L3 10 L9.5 9.5 Z';
 
 export const staggering: BuffDef = {
-    name: 'Dazed Buildup',
+    name: 'Daze Buildup',
     icon: DAZED_ICON,
-    description: 'Kinetic damage adds to it. When it fills, whoever has it is Dazed.',
+    description: 'Everyone’s kinetic hits fill it. When full, they are [[Dazed]].',
     theme: DAZE,
     vfx: { meter: true },
     tile: 'meter',
@@ -150,6 +154,8 @@ export function stagger(ctx: AilmentContext, amount: number): void {
 /** What burning takes in all, for the damage of the hits that caused it. */
 const BURNING = 2;
 const BURNING_SECONDS = 4;
+/** What burning leaves of armor, and of the damage they deal. */
+const SOFTENED = { armor: 0.9, damage: 0.96 };
 
 const FIRE_ICON =
     'M12 2 C13 6 18 8 18 14 A6 6 0 0 1 6 14 C6 10 8.5 9 9 6 C10 8.5 11 9.5 12.5 10 C12.5 7 11 4.5 12 2 Z';
@@ -164,15 +170,15 @@ export const burning: BuffDef = {
     condition: true,
     name: 'Burning',
     icon: FIRE_ICON,
-    description: `Loses ${share(BURNING)} of a plain hit's damage over ${BURNING_SECONDS} s, for every time that it broke out. Each also softens armor and weapons in the heat.`,
+    description: `Loses health over ${BURNING_SECONDS} s: ${shareOfHit(BURNING)}. Has ${share(1 - SOFTENED.armor)} less armor and deals ${share(1 - SOFTENED.damage)} less damage. Stacks.`,
     theme: FIRE,
     vfx: { mark: 'flames', coat: 'embers', full: 4 },
     seconds: BURNING_SECONDS,
     maxStacks: 1000,
     stacksEndAlone: true,
     breaksOutOf: 'heat',
-    armorFactor: 0.9,
-    damageDealt: 0.96,
+    armorFactor: SOFTENED.armor,
+    damageDealt: SOFTENED.damage,
 };
 
 export function burn(ctx: AilmentContext, amount: number): void {
@@ -198,7 +204,8 @@ export const chilled: BuffDef = {
     condition: true,
     name: 'Chilled',
     icon: 'M12 2 L13.5 9 L20.7 7 L15 12 L20.7 17 L13.5 15 L12 22 L10.5 15 L3.3 17 L9 12 L3.3 7 L10.5 9 Z',
-    description: 'Slower to move and to act, the more so the colder. Freezes when full.',
+    description:
+        'Slower to move and act, the more so the fuller it is. When full, enemies are [[Frozen]].',
     theme: COLD,
     vfx: { mark: 'frost', coat: 'frost', full: 100 },
     tile: 'meter',
@@ -287,9 +294,9 @@ export function defineStatic(numbers: StaticNumbers) {
         name: 'Static Buildup',
         icon: SHOCK_ICON,
         description:
-            `A plain static hit adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]] of whoever deals it, a harder one more, and one that is 30% static 30% of that. Everyone's hits add up. ` +
-            `When it fills, lightning strikes. The first strike only deals ${share(zap)}, and leaves them Shocked. ` +
-            `Bosses build it up ${describeRate(titledRate)}. It drains ${fresh} s after the last static hit, and a dodge sheds it.`,
+            `A static hit for 100% damage adds ${charge.base} + [[${share(charge.attack)}|Attack Damage]], and others in proportion. Everyone’s hits add up. ` +
+            `When full, [[Lightning]] strikes. The first strike only deals ${share(zap)}, and leaves them Shocked. ` +
+            `Bosses build it up ${describeRate(titledRate)}. It drains ${fresh} s after the last static hit, and dodging removes it.`,
         theme: STATIC,
         // The glow stays faint, and the bar shows how full it is.
         vfx: { meter: true, glows: true, full: 400 },
@@ -306,7 +313,7 @@ export function defineStatic(numbers: StaticNumbers) {
         icon: SHOCK_ICON,
         description:
             `Every time Static Buildup fills, lightning strikes for ` +
-            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others near the shocked, if there are any, split evenly: ` +
+            `[[${share(strike.spell)}|Spell Power]] of those who filled it, each by their part. ${share(strike.jumps)} of that jumps to others nearby, split evenly: ` +
             `${strike.radius} m around, and further with more spell power. Every static hit renews Shocked.`,
         theme: STATIC,
         vfx: { mark: 'static' },
@@ -389,8 +396,8 @@ export const poisoned: BuffDef = {
     name: 'Poisoned',
     icon: POISON_ICON,
     description:
-        `Every time that it breaks out adds ${share(OUTBREAK)} of a plain hit's damage to the poison. Each second, that takes ${share(POISON_WEAR)} of itself in health, and ${share(IMMUNITY)} of it is cleared.\n` +
-        `The closer the poison gets to the health left, the weaker its victim: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
+        `Each time [[Toxin]] fills, it adds poison: ${shareOfHit(OUTBREAK)}. Every second, ${share(POISON_WEAR)} of the poison is lost as health, and ${share(IMMUNITY)} of it wears off.\n` +
+        `The more poison compared to the health they have left, the weaker they are: up to ${share(1 - WEAKNESS.dealt ** 100)} less damage dealt and ${share(WEAKNESS.taken ** 100 - 1)} more taken. ` +
         'Monsters with as much poison as health die.',
     theme: NATURE,
     vfx: { mark: 'wisps', claims: 1 / POISON },
@@ -440,7 +447,7 @@ const REGROWTH = {
 export const regeneration: BuffDef = {
     name: 'Regeneration',
     icon: 'M12 21.5 C5 16.5 1.5 13 1.5 8.8 A5.3 5.3 0 0 1 12 6.4 A5.3 5.3 0 0 1 22.5 8.8 C22.5 13 19 16.5 12 21.5 Z M12 8.4 L8 12.6 L10.6 12.6 L10.6 16.4 L13.4 16.4 L13.4 12.6 L16 12.6 Z',
-    description: `Gives [[Natural Health Recovery]], more with every heal of [[Life]], up to ${share(REGROWTH.most)} of maximum health every second. It fades soon after the last one.`,
+    description: `Grants [[Natural Health Recovery]], more with every heal of [[Life]], up to ${share(REGROWTH.most)} of maximum health every second. It wears off soon after the last heal.`,
     theme: LIFE,
     vfx: { mark: 'regrowth', full: 80 },
     // Its number is the health that it gives back every second.

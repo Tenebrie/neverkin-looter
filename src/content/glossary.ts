@@ -7,8 +7,11 @@ import {
     EVASION,
     LEVELS_TO_DOUBLE,
     MOST_VAMPIRISM,
+    RESISTANCE_PAUSE,
 } from '../sim/api.ts';
+import { STATIC_NUMBERS } from './ailments.ts';
 import { PRESENCE, words } from './gameWords.ts';
+import { SAP_PER_SECOND } from './treeSap.ts';
 
 // Words that tooltips explain when clicked, for what no skill, buff, item or damage type owns. Stats
 // go by their own names, so that the character sheet finds them.
@@ -112,6 +115,8 @@ const HEALING_ICON =
 /** What a point of might, precision, ferocity, haste or Healing Power is worth. */
 const POINTS = `At level 1, a point is 1%. Every ${LEVELS_TO_DOUBLE} levels, it takes twice as many for the same.`;
 
+const toPercent = (share: number) => `${Math.round(share * 100)}%`;
+
 const ATTACK_THEME: Theme = { hot: 0xffe2c2, main: 0xffad6a, deep: 0x7a3a10 };
 const SPELL_THEME: Theme = { hot: 0xe6ecff, main: 0xa6b6ff, deep: 0x2a3480 };
 
@@ -119,7 +124,7 @@ export const glossary = {
     attackDamage: {
         name: 'Attack Damage',
         description:
-            'What weapons roll, and attack damage from everything else on top. Attacks deal a share of it, such as 110%.',
+            'The damage of your weapon, and all other attack damage you have. Attacks deal a share of it, such as 110%.',
         icon: ATTACK_ICON,
         theme: ATTACK_THEME,
         iconColor: 0xf4f2ea,
@@ -133,14 +138,14 @@ export const glossary = {
     attackSpeed: {
         name: 'Attack Speed',
         description:
-            'How fast weapons are. Attacks and other skills that use them are that much faster, and two weapons are faster than one.',
+            'How fast your weapon is, and every skill that uses it. While dual-wielding, light attacks go by the weapon in turn, and heavy attacks by the average of both.',
         icon: ATTACK_SPEED_ICON,
         iconColor: 0xaab2d6,
     },
     damagePerSecond: {
         name: 'Damage per Second',
         description:
-            'The damage of a weapon times its speed, before affixes and anything else you have. If it shoots pellets, all of them count, as if they hit up close. Spells go by [[Spell Power]] instead.',
+            'The damage of a weapon times its speed, without affixes or anything else you have. All pellets of a shot count. Spells go by [[Spell Power]] instead.',
         icon: DAMAGE_PER_SECOND_ICON,
         iconColor: 0xe8a99a,
         onlyWhereMarked: true,
@@ -148,12 +153,12 @@ export const glossary = {
     comparing: {
         name: 'Comparing',
         description:
-            'What would change if you put this on now. Arrows straight up and down are more and less of the same, and slanted ones another affix of the same family. A two-handed weapon compares with the average damage and speed of two others, and with all they have besides.',
+            'What would change if you put this on now. Arrows up and down are more and less of the same, and other arrows another affix of the same family: better, worse or as good. A two-handed weapon compares with the average damage and speed of two others, and with all they have besides.',
         onlyWhereMarked: true,
     },
     might: {
         name: 'Might',
-        description: `Raises all damage you deal. It adds up with everything else that raises it, while [[more]] damage multiplies. ${POINTS}`,
+        description: `Increases all damage you deal. It adds up with other increases, while [[more]] damage multiplies. ${POINTS}`,
         icon: MIGHT_ICON,
         iconColor: 0xffc27a,
         // It is a word of its own.
@@ -161,7 +166,7 @@ export const glossary = {
     },
     precision: {
         name: 'Precision',
-        description: `Raises the chance that a hit is a critical hit. ${POINTS}`,
+        description: `Increases the chance that a hit is a critical hit. ${POINTS}`,
         icon: PRECISION_ICON,
         iconColor: 0xffb3a6,
     },
@@ -178,7 +183,7 @@ export const glossary = {
     },
     haste: {
         name: 'Haste',
-        description: `Makes skills faster to use, from the wind-up to the recovery. ${POINTS}`,
+        description: `Makes all your skills faster to use. ${POINTS}`,
         icon: HASTE_ICON,
         iconColor: 0xf0d9a0,
     },
@@ -205,7 +210,7 @@ export const glossary = {
     areaOfEffect: {
         name: 'Area of Effect',
         description:
-            'How much ground your skills cover. Swings get longer and wider, and thrusts mostly longer. What flies in a straight line stays as it is.',
+            'How large the area is that your skills cover. Swings get longer and wider, and thrusts mostly longer. Lines do not get longer.',
     },
     ride: {
         name: 'Ride',
@@ -238,51 +243,54 @@ export const glossary = {
     armor: {
         name: 'Armor',
         description:
-            'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones. It goes before [[Resistance]], which wears down less for it.',
+            'Takes damage off physical and kinetic hits, a larger share of small ones. It counts before [[Resistance]], which wears down less for it.',
         icon: ARMOR_ICON,
         iconColor: 0xc9d2ea,
     },
     evasion: {
         name: 'Evasion',
-        description: `Each [[evasion charge]] takes this much off a hit, which uses as many as it needs. Having any gives you ${EVASION.charges} charges.`,
+        description: `Each [[evasion charge]] takes this much off a hit, which uses as many charges as it needs. With any evasion, you have ${EVASION.charges} charges.`,
         icon: EVASION_ICON,
         // As its charges have, and what is seen of a hit that it takes.
         theme: { hot: 0xeafffa, main: 0x7ce6d4, deep: 0x14504a },
     },
     evasionCharges: {
         name: 'Evasion Charge',
-        description: `One comes back every ${EVASION.seconds} s, also in a fight. A hit that you evade completely never touched you.`,
+        description: `You regain one every ${EVASION.seconds} s, also in a fight. A hit that you evade completely has no effect at all.`,
         iconColor: 0x7ce6d4,
     },
     evasionRecovery: {
         name: 'Evasion Recovery',
-        description: '[[Evasion charges]] come back that much faster',
+        description: 'You regain [[evasion charges]] that much faster',
         iconColor: 0x7ce6d4,
     },
     evasionThreshold: {
         name: 'Evasion Threshold',
-        description: 'Hits below it use no [[evasion charge]]',
+        description: 'Hits below this use no [[evasion charge]], and reach you in full',
         iconColor: 0x7ce6d4,
     },
     resistance: {
         name: 'Resistance',
-        description:
-            'Takes away a share of each hit of its type, and all of it at 100. It wears down by what it takes, and refills after a few seconds without such hits.',
+        description: `Takes its percentage off each hit of its type. It wears down by what it takes, and refills after ${RESISTANCE_PAUSE} s without such a hit.`,
     },
     ally: {
         name: 'Ally',
-        description:
-            'You and every other player. You are your own ally, unless a text says another ally or another player.',
+        description: 'You and every other player. “Another ally” or “another player” is never you.',
     },
     barrier: {
         name: 'Barrier',
-        description: `Takes hits before health does, and settles at this much. It is generated all the time, and fades by ${BARRIER.fades * 100}% of itself every second.`,
+        description: `Takes hits before health does. It is generated all the time, and fades by ${BARRIER.fades * 100}% of itself every second, so it settles at the amount on your items.`,
         icon: BARRIER_ICON,
+        iconColor: 0x9cc4ff,
+    },
+    barrierRetention: {
+        name: 'Barrier Retention',
+        description: 'Your [[Barrier]] settles that much higher, and fades that much more slowly',
         iconColor: 0x9cc4ff,
     },
     naturalHealthRecovery: {
         name: 'Natural Health Recovery',
-        description: 'Health regained every second',
+        description: 'Health restored every second',
         icon: HEALTH_RECOVERY_ICON,
         iconColor: 0xa9e6b4,
     },
@@ -292,38 +300,35 @@ export const glossary = {
     },
     resourceRecovery: {
         name: 'Tree Sap Recovery',
-        description: 'Tree Sap that rises every second, on top of the usual',
+        description: `Tree Sap that you gain every second, on top of the usual ${SAP_PER_SECOND}`,
     },
     physicalStatus: {
         name: 'Bleed Intensity',
-        description: 'Your part of any [[Bleeding]] takes that much more health',
+        description: '[[Bleeding]] that you cause deals that much more damage',
     },
     fireStatus: {
         name: 'Burn Intensity',
-        description: 'Your part of any [[Burning]] takes that much more health',
+        description: '[[Burning]] that you cause deals that much more damage',
     },
     natureStatus: {
         name: 'Poison Intensity',
-        description: 'Your part of any poison that breaks out is that much stronger',
+        description: '[[Poisoned]] that you cause is that much stronger',
     },
     staticStatus: {
         name: 'Shock Intensity',
-        description:
-            'Your part of the lightning that strikes the [[Shocked]] is that much stronger',
+        description: '[[Lightning]] that you cause deals that much more damage',
     },
     coldStatus: {
         name: 'Freeze Duration',
-        description:
-            'Enemies stay [[Frozen]] that much longer, by the part of it that your hits built up',
+        description: 'Enemies that you freeze stay [[Frozen]] that much longer',
     },
     kineticStatus: {
         name: 'Daze Duration',
-        description:
-            'Enemies stay [[Dazed]] that much longer, by the part of it that your hits built up',
+        description: 'Enemies that you daze stay [[Dazed]] that much longer',
     },
     vampirism: {
         name: 'Vampirism',
-        description: `The share of the damage your hits deal that comes back to you as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second`,
+        description: `Restore this share of the damage of your hits as health, up to ${MOST_VAMPIRISM * 100}% of your maximum health a second`,
     },
     openingStrike: {
         name: 'Opening Strike',
@@ -331,7 +336,7 @@ export const glossary = {
     },
     healingPower: {
         name: 'Healing Power',
-        description: `What you do restores more health, to you and to anyone else. [[Natural Health Recovery]] and barriers stay as they are. ${POINTS}`,
+        description: `What you do restores more health, to you and to anyone else. It does nothing for [[Natural Health Recovery]] and [[Barrier]]. ${POINTS}`,
         icon: HEALING_ICON,
         iconColor: 0xa9e6b4,
     },
@@ -345,26 +350,26 @@ export const glossary = {
     composure: {
         name: 'Composure',
         description:
-            `The resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its share of what would build up, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, and each time it happens to someone, theirs is restored and gains ${COMPOSURE.gain}%, so it gets harder every time. Above 100%, it lasts longer. ` +
+            `Resistance to being Airborne, Stunned, Dazed or Frozen, one for each. It takes its percentage off the buildup, and wears down by that. Heavy enemies start with ${COMPOSURE.ofHeavy}%, others with none. Each time it happens to someone, their composure refills and gains ${COMPOSURE.gain}%. ` +
             `After ${COMPOSURE.pause} s without another attempt, it goes back to what it was.`,
     },
     fortitude: {
         name: 'Fortitude',
         description:
-            'Makes every [[Resistance]] hold that much more damage before it wears down. The more resistance you have, the more it is worth, and nothing without any. [[Composure]] holds more buildup, too.',
+            'Your [[Resistance]] and [[Composure]] wear down that much more slowly. Worth nothing without any.',
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },
     naturalResistanceRecovery: {
         name: 'Natural Resistance Recovery',
-        description: 'Makes worn-down resistances refill faster',
+        description: 'Worn-down [[Resistance|resistances]] refill that much faster',
         icon: RESISTANCE_RECOVERY_ICON,
         iconColor: 0xc6b8f2,
     },
     alignment: {
         name: 'Alignment',
         description:
-            'The types your damage is made of. 30% Fire alignment makes 30% of what you deal fire. If yours add up to more than 100%, they share it out.',
+            'The types your damage is made of: with 30% Fire Alignment, 30% of your damage is fire. Beyond 100% in all, each counts for its share.',
     },
     weakAlignment: {
         name: 'Weak Alignment',
@@ -374,12 +379,12 @@ export const glossary = {
     status: {
         name: 'Status',
         description:
-            'What a damage type leaves on whoever it hits, such as Burning, Chilled or Frozen, Static Buildup or Shocked. Each type counts once.',
+            'What a damage type leaves on whoever it hits, such as Burning, Chilled or Shocked. Each type counts once.',
     },
     buildUp: {
         name: 'Status Buildup',
         description:
-            'How much of its status a hit of a type builds up: [[Cuts]] to Bleeding for physical, Dazed for kinetic, [[Heat]] to Burning for fire, Chilled to Frozen for cold, Static Buildup to Shocked for static, [[Toxin]] to Poisoned for nature, and Regeneration for life. Everyone who hits fills the same buildup.',
+            'How fast your hits build up the status of their type. When a buildup is full, it becomes its status: [[Cuts]] become Bleeding, [[Heat]] Burning, Chilled Frozen, Static Buildup Shocked and [[Toxin]] Poisoned, and kinetic hits leave Dazed. Everyone’s hits fill the same buildup.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },
@@ -429,14 +434,26 @@ export const glossary = {
         name: 'Swashbuckling',
         description: 'Fighting with a weapon in one hand, and nothing in the other',
     },
+    dualWielding: {
+        name: 'Dual-Wielding',
+        description:
+            'Fighting with a weapon in each hand. [[Light Attack|Light attacks]] take turns with them, and a [[Heavy Attack]] uses both at once.',
+    },
     unarmed: {
         name: 'Unarmed',
-        description: 'Without a weapon in either hand',
+        description: 'With no weapon in either hand',
+    },
+    tier: {
+        name: 'Tier',
+        description:
+            'How high the values of an affix can roll. T1 is the best, and higher item levels unlock better ones.',
+        isPlainWord: true,
+        onlyWhereMarked: true,
     },
     affixPower: {
         name: 'Affix Power',
         description:
-            'Raises the values of other affixes: at +50%, they are half as high again. It never raises affixes that give Affix Power themselves.',
+            'Increases the values of other affixes: with +50%, 10 becomes 15. It never affects other Affix Power.',
     },
     interrupting: {
         name: 'Interrupting',
@@ -447,33 +464,41 @@ export const glossary = {
     condition: {
         name: 'Condition',
         description:
-            'Whatever hampers or harms an enemy: Slowed, Withered, Pinned, Immobilized, Airborne, and what damage types leave, such as Burning or Frozen. Each counts once, whoever caused it.',
+            'Whatever hampers or harms someone: Slowed, Withered, Pinned, Immobilized, Airborne, and any harmful [[Status]], such as Burning or Frozen. Each counts once, whoever caused it.',
         // The word is everywhere.
         onlyWhereMarked: true,
     },
     pulled: {
         name: 'Pulled',
         description:
-            'Dragged to one spot, which interrupts whatever they were about to do. Heavy enemies come only half the way, and go on.',
+            'Moved to one spot and interrupted. [[Heavy]] enemies move only half as far, and are not interrupted.',
     },
     knockedBack: {
         name: 'Knocked Back',
         description:
-            'Pushed away, which interrupts whatever they were about to do. Heavy enemies move only half as far, and go on.',
+            'Pushed away and interrupted. [[Heavy]] enemies move only half as far, and are not interrupted.',
+    },
+    weaponSkill: {
+        name: 'Weapon Skill',
+        description:
+            'A skill that uses the light and heavy attacks of your weapon, so it differs with every weapon',
+    },
+    lightAttack: {
+        name: 'Light Attack',
+        description: 'The usual attack of a weapon, quicker and weaker than its [[Heavy Attack]]',
     },
     heavyAttack: {
         name: 'Heavy Attack',
-        description: `The strongest thing that a weapon does, with which some skills end their combo and others are done. At the end of a combo, it takes about ${Math.round(((HEAVY.windup + HEAVY.recovery) / 2 - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon. With two weapons, it uses both at once.`,
+        description: `The strongest attack of a weapon. Some skills end their combo with it, and others are only that. At the end of a combo, it takes about ${Math.round(((HEAVY.windup + HEAVY.recovery) / 2 - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and differs with every weapon. While dual-wielding, it uses both weapons at once.`,
     },
     heavy: {
         name: 'Heavy',
         description:
-            'Pushed and dragged only half as far, and never interrupted by it. Pushes wear down its stamina instead, and when that runs out, it is broken.',
+            'Pushed and pulled only half as far, and never interrupted by it. Pushes wear down its stamina instead. Without stamina, it is Broken.',
     },
     lightning: {
         name: 'Lightning',
-        description:
-            'Strikes whoever is shocked when their Static Buildup fills: static damage to them for the spell power of those who filled it, each by their part. If others are near, a third of it jumps to them instead, split evenly. It leaves no effects of its own.',
+        description: `Strikes whoever’s Static Buildup fills, for static damage by the spell power of those who filled it. The first strike only deals ${toPercent(STATIC_NUMBERS.zap)}, and leaves them [[Shocked]]. After that, ${toPercent(STATIC_NUMBERS.strike.jumps)} jumps to others nearby, split evenly.`,
     },
 } satisfies Record<string, GlossaryEntry>;
 

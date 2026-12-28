@@ -40,7 +40,7 @@ export const FURY = {
 export const guardiansFury = definePlayerSkill({
     name: 'Guardian’s Fury',
     description: ({ damage, edge, growth }) =>
-        `Hold to slash everyone in front of you for ${damage} damage, over and over. Enemies at the far edge take another ${edge}.\nEach slash in a row reaches ${growth}% further.\nCosts ${FURY_COST} sap.`,
+        `Hold to keep slashing everyone in front of you for ${damage} damage, and another ${edge} at the far edge.\nEach slash in a row reaches ${growth}% further.\nEach costs ${FURY_COST} [[Tree Sap]].`,
     icon: fury.icon ?? '',
     ...forBriar('secondary'),
     vfx: {

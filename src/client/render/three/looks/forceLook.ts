@@ -9,7 +9,7 @@ import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createPressureRings } from '../pressureRings.ts';
 import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, easeOut } from '../stage.ts';
+import { between, easeOut } from '../stage.ts';
 import type { TrailSpot } from '../trailRibbons.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
@@ -143,15 +143,15 @@ export function createForceLook(stage: Stage): Look {
         },
 
         /** Two rings that go on through whoever is hit, and one that runs over the ground. */
-        hit({ theme, facing }, { share, seed, isBlow }) {
+        hit({ theme, facing }, { share, seed, isBlow, size: large }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = (isBlow ? 1.15 : 0.95) * (0.65 + 0.35 * share);
+            const size = (isBlow ? 1.15 : 0.95) * (0.65 + 0.35 * share) * large;
             const [dx, dz] = [Math.cos(facing), Math.sin(facing)];
-            return ({ position: { x, y }, progress }) => {
+            return ({ position: { x, y }, level, progress }) => {
                 for (const [begins, ahead, wide] of [
-                    [0, -0.45, 1],
-                    [0.14, 0.25, 0.75],
-                    [0.28, 0.8, 0.5],
+                    [0, -0.15, 1],
+                    [0.14, 0.5, 0.75],
+                    [0.28, 1.05, 0.5],
                 ] as const) {
                     const own = (progress - begins) / (1 - begins);
                     if (own <= 0) continue;
@@ -159,7 +159,7 @@ export function createForceLook(stage: Stage): Look {
                     rings.add(
                         [
                             x + dx * out,
-                            CHEST + 0.1,
+                            level,
                             y + dz * out,
                             size * wide * (0.2 + 0.8 * easeOut(own)),
                         ],

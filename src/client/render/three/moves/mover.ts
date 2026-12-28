@@ -6,6 +6,7 @@ import type { Lasts, Track } from './moveCurves.ts';
 import { moveAhead, paceMove, sampleTrack } from './moveCurves.ts';
 import { moveTimes } from './moveTimes.ts';
 import type { Grip, Throws } from './moveTypes.ts';
+import { JOINTS } from '../personShapes.ts';
 
 /**
  * What a body with two arms is doing, as single numbers, in the proportions of a person. The names are
@@ -79,6 +80,19 @@ export function getDrumBeat(clock: number, side: number): { out: number; up: num
     return { out: 0.5 + 0.5 * Math.sin(angle), up: Math.cos(angle) };
 }
 
+/**
+ * How a body reaches for someone below its shoulders, or above them. `share` of the slope is how far the arm goes along,
+ * and the chest and the knees do some of it. It takes until shortly before the hit, and lets go afterwards.
+ */
+const REACHING = {
+    ...{ arm: 0.55, lean: 0.3, bow: 0.25, sink: 0.09 },
+    ...{ from: -0.75, there: -0.12, holds: 0.55, until: 1 },
+    /** How soon it follows someone else, or someone who moves, per second. */
+    rate: 16,
+    /** Where a weapon points further down than this by itself, as in a blow at the ground, it goes no further. */
+    lowest: -1.1,
+};
+
 /** Between two numbers, softly at both ends. */
 export const ease = (part: number) => {
     const held = Math.min(1, Math.max(0, part));
@@ -149,6 +163,9 @@ export function createMover({
     let isTurnOfLeft = false;
     let fade = FADE.toRest;
     let isNew = true;
+    /** How far down its weapon should go, in radians, and how far it does by now, see `aim`. */
+    let slope = 0;
+    let reached = 0;
     /** How often a move began, for those that count along. */
     let begun = 0;
 
@@ -219,6 +236,27 @@ export function createMover({
         if (!findSweep(true)) to.leftZ = Math.min(-APART, to.leftZ);
     };
 
+    /** Turns the arm and the weapon of a move down to whom it is meant for, around the shoulder, and bends the body for it. */
+    const reachFor = (to: Stance, { usesWeapon }: Clip, isLeft: boolean, at: number) => {
+        if (!usesWeapon || Math.abs(reached) < 0.001) return;
+        const { from, there, holds, until } = REACHING;
+        const part =
+            ease((at - from) / (there - from)) * (1 - ease((at - holds) / (until - holds)));
+        const down = reached * part;
+        const [handX, handY, pitch] = isLeft
+            ? (['leftX', 'leftY', 'leftPitch'] as const)
+            : (['rightX', 'rightY', 'rightPitch'] as const);
+        const [ahead, up] = [to[handX], to[handY] - JOINTS.shoulder];
+        const [cos, sin] = [Math.cos(down * REACHING.arm), Math.sin(down * REACHING.arm)];
+        to[handX] = ahead * cos + up * sin;
+        to[handY] = JOINTS.shoulder + up * cos - ahead * sin;
+        const room = down > 0 ? Math.max(0, to[pitch] - REACHING.lowest) : Infinity;
+        to[pitch] -= Math.min(room, down);
+        to.lean += down * REACHING.lean;
+        to.bow += down * REACHING.bow;
+        to.sink += Math.max(0, down) * REACHING.sink;
+    };
+
     /** What should be shown in the middle of a move by one hand, or without one. */
     const aimHand = (
         to: Stance,
@@ -287,6 +325,7 @@ export function createMover({
         if (isLeft) [to.raiseRight, to.kneeRight] = [raise, knee];
         else [to.raiseLeft, to.kneeLeft] = [raise, knee];
         to.used = clip.usesWeapon ? 1 - ease((at - 0.5) / 0.5) : 0;
+        reachFor(to, clip, isLeft, at);
         if (clip.throws) {
             // Something else in the hand is put away for a conjured one, until the last has been thrown.
             const { what } = clip.throws;
@@ -322,6 +361,13 @@ export function createMover({
          * Undefined for one that doesn't sweep. `isLeft` only matters if both hands do something.
          */
         getSweep: (isLeft = false): 1 | -1 | undefined => findSweep(isLeft),
+        /**
+         * How far down from the shoulder whom the move in use is meant for is, in radians, or up if negative. Call it
+         * before `update`, in every frame.
+         */
+        aim: (to: number): void => {
+            slope = to;
+        },
         get progress() {
             return progress;
         },
@@ -375,6 +421,7 @@ export function createMover({
                 sinceLast = 0;
             }
 
+            reached += (slope - reached) * (1 - Math.exp(-step * REACHING.rate));
             const lasts = pose?.lasts ?? USUAL;
             const leanShare = pose ? getLeanShare(pose, facing) : 1;
             for (const channel of CHANNELS) before[channel] = target[channel];

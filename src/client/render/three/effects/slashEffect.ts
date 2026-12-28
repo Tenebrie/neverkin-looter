@@ -24,7 +24,8 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
     const ground = stage.layer(createSweptGround(stage.scene));
 
     return (effect, { seed, share }) => {
-        const { position, facing, arc, radius, theme, edge } = effect;
+        const { position, facing, arc, radius, theme, edge, aim, user } = effect;
+        const met = aim && stage.findLevel(aim.at, user);
         const { x, y } = position;
         const turn = stage.getSweep(effect);
         const look = getLook(looks, effect.look);
@@ -37,6 +38,9 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         // As many on each metre of a longer edge.
         const sparks = Math.min(MOST_SPARKS, Math.round((SPARKS * radius * arc) / USUAL_EDGE));
 
+        // As high as whoever swings holds the blade, or lower for whom it goes down to.
+        const level = met === undefined ? 1.55 : Math.min(1.55, met + 0.15);
+        const isLow = level < 0.9;
         for (let i = 0; i < sparks; i++) {
             // Follow the blade's edge as it passes.
             const part = Math.random();
@@ -45,7 +49,11 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
             const onwards = angle + (Math.PI / 2) * turn;
             const speed = between(3, 11);
             look.spark(theme, {
-                position: [x + Math.cos(angle) * at, between(0.6, 1.2), y + Math.sin(angle) * at],
+                position: [
+                    x + Math.cos(angle) * at,
+                    isLow ? level + between(-0.1, 0.2) : between(0.6, 1.2),
+                    y + Math.sin(angle) * at,
+                ],
                 velocity: [
                     Math.cos(onwards) * speed + Math.cos(angle) * 3,
                     between(0, 4),

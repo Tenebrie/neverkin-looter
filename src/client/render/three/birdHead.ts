@@ -3,6 +3,7 @@ import type { Plumage, Three } from './birdPlumage.ts';
 import { CLAW, color, paintIn } from './birdPlumage.ts';
 import type { SkinRing, Spot } from './facetedSkin.ts';
 import { createSkin, growFeather, layOnSkin } from './facetedSkin.ts';
+import { createFeather, createSurface, lookLike, scatter } from './birdFeathers.ts';
 import type { Paint } from './loftShapes.ts';
 import type { HatSeat } from './personShapes.ts';
 import {
@@ -14,10 +15,11 @@ import {
     ramp,
 } from './loftShapes.ts';
 
-// The head and the neck of a bird person: flat on top, widest at the eyes, and running into a neck nearly as wide.
+// The head of a bird person: domed, widest at the eyes, with rows of feathers that run back from the beak, and where her neck
+// comes out of her chest.
 
 /** Where the head is, from the hips up on a chest that leans, and how low on it hats sit. */
-export const HEAD_AT = { ahead: -0.023, up: 0.883 };
+export const HEAD_AT = { ahead: -0.023, up: 0.925 };
 export const HAT_SEAT: HatSeat = { at: [-0.012, 0.06, 0], turn: 0.14, size: 0.46, isDeep: true };
 
 const EYE_WHITE = color(0xcfc6c0);
@@ -31,30 +33,36 @@ const SKULL: readonly SkinRing[] = [
     [-0.045, -0.002, 0.095, 0.111, 0.106],
     [0.01, 0, 0.111, 0.121, 0.13],
     [0.045, -0.002, 0.109, 0.122, 0.127],
-    [0.074, -0.009, 0.095, 0.108, 0.109],
-    [0.099, -0.02, 0.06, 0.074, 0.068],
+    [0.076, -0.008, 0.096, 0.112, 0.111],
+    [0.102, -0.018, 0.074, 0.09, 0.083],
+    [0.119, -0.028, 0.042, 0.053, 0.045],
 ];
+/** How much higher its middle is than its last ring. */
+const TOP = 0.006;
 /** Below, it closes inside of the neck, so that it can turn on it without a seam. */
 const HEAD = createSkin(
     [[-0.14, -0.05, 0.034, 0.042, 0.036], [-0.088, -0.018, 0.068, 0.09, 0.074], ...SKULL],
     14,
 );
-/** What feathers of the head lie on: the head, and the neck as it goes on below. */
-const MANE = createSkin(
-    [[-0.2, -0.075, 0.055, 0.072, 0.066], [-0.1, -0.028, 0.068, 0.088, 0.073], ...SKULL],
-    14,
-);
-/** Measured from the hips, on a chest that leans: up and back, and then ahead again into the head. */
+/** Where the chest runs into the neck, measured from the hips. The rest of that is in `birdNeck.ts`. */
 const THROAT = createSkin(
     [
         [0.4, 0, 0.1, 0.082, 0.122],
         [0.47, 0, 0.098, 0.084, 0.134],
         [0.53, -0.002, 0.088, 0.074, 0.116],
-        [0.585, -0.018, 0.074, 0.066, 0.088],
-        [0.631, -0.034, 0.063, 0.063, 0.071],
-        [0.69, -0.046, 0.055, 0.061, 0.061],
-        [0.764, -0.043, 0.051, 0.06, 0.057],
-        [0.84, -0.033, 0.046, 0.055, 0.052],
+        [0.58, -0.014, 0.068, 0.058, 0.086],
+        [0.61, -0.024, 0.046, 0.042, 0.05],
+    ],
+    12,
+);
+
+/** What of that comes out of whatever she wears. */
+const COLLAR = createSkin(
+    [
+        [0.5, 0, 0.07, 0.06, 0.09],
+        [0.545, -0.004, 0.072, 0.062, 0.09],
+        [0.58, -0.012, 0.064, 0.056, 0.076],
+        [0.61, -0.022, 0.046, 0.042, 0.05],
     ],
     12,
 );
@@ -378,67 +386,187 @@ function createMarkings({ pale, face, main }: Plumage): THREE.BufferGeometry[] {
     ];
 }
 
-/** Where feathers of the head begin and where they point, on the right: few and large, back and down. */
-const CHEEKS: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
-    [[1.4, 0.02], [2.02, -0.09], 0.036, 0.03],
-    [[1.28, -0.03], [1.72, -0.155], 0.038, 0.026],
-    [[0.95, -0.055], [1.12, -0.14], 0.036, 0.008],
-];
-const BACK: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
-    [[1.7, 0.066], [2.35, 0.0], 0.044, 0.044],
-    [[2.55, 0.074], [2.86, 0.012], 0.046, 0.062],
-    [[1.9, 0.02], [2.4, -0.09], 0.046, 0.044],
-    [[2.55, 0.02], [2.85, -0.085], 0.048, 0.062],
-    [[1.95, -0.05], [2.2, -0.18], 0.044, 0.024],
-    [[2.65, -0.045], [2.85, -0.185], 0.048, 0.034],
+/** Where the feathers of a head are measured from: how far around from the beak, over the crown or under the eyes. */
+const MIDDLE = new THREE.Vector3(-0.008, 0.018, 0);
+const SKULL_SHAPE = HEAD.createShape(TOP);
+const findOnHead = createSurface(SKULL_SHAPE, MIDDLE);
+/** `over` is how far back from the beak, and `aside` how far from the crown to the throat, in radians. */
+const getWay = (over: number, aside: number, sinks = 0) =>
+    new THREE.Vector3(
+        Math.cos(over),
+        Math.sin(over) * Math.cos(aside) - sinks,
+        Math.sin(over) * Math.sin(aside),
+    );
+const toSpot = ({ x, y, z }: THREE.Vector3): Spot => [Math.atan2(z, x), y];
+/** Whether a feather would lie over an eye or its lashes. */
+function isOnEye(at: THREE.Vector3): boolean {
+    const [around, y] = toSpot(at);
+    const [cos, sin] = [Math.cos(EYE.tilt), Math.sin(EYE.tilt)];
+    const [along, up] = [(Math.abs(around) - EYE.around) * RADIAN, y - EYE.y];
+    const [x, height] = [along * cos + up * sin, up * cos - along * sin];
+    return x > -0.05 && x < 0.066 && height > -0.031 && height < 0.034;
+}
+/** Whether a spot is in an outline, on either side. */
+function isWithin([around, y]: Spot, outline: readonly Spot[]): boolean {
+    const x = Math.abs(around);
+    return outline.reduce((isIn, [toX, toY], index) => {
+        const [fromX, fromY] = outline.at(index - 1) ?? [toX, toY];
+        const isCrossed = fromY > y !== toY > y;
+        return isCrossed && x < fromX + ((y - fromY) / (toY - fromY)) * (toX - fromX)
+            ? !isIn
+            : isIn;
+    }, false);
+}
+
+/** Rows from the beak to the nape: how far back they begin, how long and wide their feathers are, and how far those stand off. */
+const ROWS = [
+    { over: 0.6, long: 0.6, wide: 0.0135, off: 0.004 },
+    { over: 0.96, long: 0.66, wide: 0.0165, off: 0.007 },
+    { over: 1.34, long: 0.72, wide: 0.019, off: 0.012 },
+    { over: 1.74, long: 0.8, wide: 0.021, off: 0.02 },
+    { over: 2.14, long: 0.86, wide: 0.022, off: 0.032 },
+    { over: 2.54, long: 0.88, wide: 0.022, off: 0.04 },
+] as const;
+/** From the crown down to below the cheeks, where the neck begins. */
+const LOWEST = 2.35;
+/** How far apart two of a row are, as an angle at the widest of the head. */
+const BESIDE = 0.27;
+
+/** All over the head, each row over the next, except where the eyes and the beak are. */
+function createCover({ pale, crown, nape, face }: Plumage): THREE.BufferGeometry[] {
+    const isCapped = face.kind === 'capped';
+    const isStreaked = face.kind === 'streaked';
+    /** What colour the head has at a spot. */
+    const getColor = (at: THREE.Vector3, over: number): THREE.Color => {
+        if (isCapped) return isWithin(toSpot(at), PALE_FACE) ? pale : at.y > 0.03 ? crown : nape;
+        if (at.y > 0.05 && over > 0.75) return crown;
+        return over > 1.95 ? nape : pale;
+    };
+    return ROWS.flatMap(({ over, long, wide, off }, row) => {
+        const apart = BESIDE / Math.sin(Math.min(2.2, over));
+        const count = Math.floor(LOWEST / apart);
+        const isOdd = row % 2 === 1;
+        return Array.from({ length: count * 2 + 1 }, (_, index) => index - count).flatMap(
+            (index) => {
+                const aside = (index + (isOdd ? 0.5 : 0)) * apart;
+                if (Math.abs(aside) > LOWEST) return [];
+                const seed = row * 41 + index;
+                // No two are as long, and those on the side of the head hang a little.
+                const own = long * (0.8 + 0.4 * scatter(seed + 0.7));
+                const side = Math.abs(Math.sin(aside));
+                const hangs = side * 0.75 * own;
+                const end = Math.min(over + own, Math.PI + 0.5 - side * 0.75);
+                const from = findOnHead(getWay(over, aside), -0.002);
+                const middle = findOnHead(
+                    getWay(over + (end - over) * 0.45, aside, hangs * 0.35),
+                    off * 0.5 + 0.004,
+                );
+                const tip = findOnHead(getWay(end, aside, hangs), off);
+                if ([from.at, middle.at, tip.at].some(isOnEye)) return [];
+                // Smooth below the eyes, as far as the cheeks.
+                if (over < 1.3 && Math.abs(aside) > 1.25) return [];
+                const isCheek = Math.abs(aside) > 1.2 && over < 1.9;
+                const mark = isStreaked && !isCheek && over > 0.8 ? face.streaks : undefined;
+                return [
+                    createFeather({
+                        spine: [from.at, middle.at, tip.at],
+                        widths: [wide * 0.4, wide, 0],
+                        out: from.out.add(tip.out).normalize(),
+                        look: lookLike(getColor(from.at, over), seed, mark),
+                        isFlat: off < 0.02,
+                    }),
+                ];
+            },
+        );
+    });
+}
+
+/** Under the cover, from behind one cheek around to the other: long ones that hang over the neck, wherever it bends. */
+function createMane({ pale, nape, face }: Plumage): THREE.BufferGeometry[] {
+    const count = 15;
+    return [0, 1].flatMap((row) =>
+        Array.from({ length: count - row }, (_, index) => {
+            const seed = 600 + row * 50 + index;
+            const from = Math.PI + ((index - (count - row - 1) / 2) / count) * 3.9;
+            const [ahead, aside] = [Math.cos(from), Math.sin(from)];
+            const behind = ramp(-ahead, -0.3, 0.8);
+            const root = findOnHead(new THREE.Vector3(ahead, -0.32 + row * 0.3, aside), -0.003);
+            const out = new THREE.Vector3(ahead, 0.25, aside).normalize();
+            const long = (0.095 + 0.055 * behind) * (0.75 + 0.5 * scatter(seed + 0.7));
+            const at = (part: number, off: number) =>
+                root.at
+                    .clone()
+                    .add(new THREE.Vector3(ahead * off, -long * part, aside * off * 0.8));
+            return createFeather({
+                spine: [root.at, at(0.4, 0.014 + row * 0.006), at(1, 0.006 + 0.022 * behind)],
+                widths: [0.009, 0.02, 0],
+                out,
+                look: lookLike(
+                    behind > 0.25 || face.kind === 'capped' ? nape : pale,
+                    seed,
+                    face.kind === 'streaked' && behind > 0.3 ? face.streaks : undefined,
+                ),
+            });
+        }),
+    );
+}
+
+/** Over each eye, from the beak back past its outer corner: layers that shade it, and make her look as proud as she is. */
+const BROW: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
+    [[0.2, 0.036], [0.66, 0.056], 0.011, 0.012],
+    [[0.36, 0.044], [0.94, 0.066], 0.0125, 0.015],
+    [[0.62, 0.052], [1.24, 0.068], 0.013, 0.017],
+    [[0.92, 0.056], [1.56, 0.062], 0.014, 0.022],
+    [[1.2, 0.051], [1.86, 0.046], 0.015, 0.027],
 ];
 
-/** Flat on top, with eyes that look ahead as well as aside, over a neck of long feathers. */
+function createBrow({ crown, face, main }: Plumage, side: number): THREE.BufferGeometry[] {
+    const one = face.kind === 'shadowed' ? face.brow : face.kind === 'capped' ? crown : main;
+    // A dark brow over a pale face is one line that swells, and others are only shade.
+    const slim = face.kind === 'shadowed' ? 0.62 : 1;
+    return BROW.map(([from, to, width, off], index) => {
+        const [root, tip] = [
+            HEAD.find(mirror(from, side), -0.001),
+            HEAD.find(mirror(to, side), off),
+        ];
+        const middle = HEAD.find(
+            mirror([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + 0.003], side),
+            off * 0.7 + 0.004,
+        );
+        return createFeather({
+            spine: [root.at, middle.at, tip.at],
+            widths: [width * 0.35 * slim, width * slim, 0],
+            out: middle.out.add(new THREE.Vector3(0, 0.5, 0)).normalize(),
+            look: lookLike(one, 400 + index),
+        });
+    });
+}
+
+/** Rows of feathers over a domed skull, with eyes that look ahead as well as aside. */
 export function createHead(plumage: Plumage): THREE.BufferGeometry {
     const { pale, crown, nape, face } = plumage;
     const isCapped = face.kind === 'capped';
-    const mark = face.kind === 'streaked' ? face.streaks : undefined;
     const paintSkull: Paint = (_corner, normal, middle) => {
         const around = Math.abs(Math.atan2(middle.z, middle.x));
         const isBack = around > 1.75 || middle.y > 0.058;
         const own = isBack ? (middle.y > 0.05 ? crown : nape) : isCapped ? crown : pale;
-        return paint.copy(own).multiplyScalar(1 - 0.15 * ramp(normal.y, -0.1, -0.9));
+        // Darker where feathers lie over it.
+        return paint
+            .copy(own)
+            .multiplyScalar((isBack ? 0.7 : 1) - 0.15 * ramp(normal.y, -0.1, -0.9));
     };
-    const feathers = SIDES.flatMap((side) => [
-        ...CHEEKS.map(([from, to, width, off], index) =>
-            growFeather(MANE, mirror(from, side), mirror(to, side), {
-                ...{ width, off },
-                paint: paintIn(isCapped && index < 1 ? nape : pale, 0.25),
-                mark,
-            }),
-        ),
-        ...BACK.map(([from, to, width, off], index) =>
-            growFeather(MANE, mirror(from, side), mirror(to, side), {
-                ...{ width, off },
-                paint: paintIn(index < 2 ? crown : nape, 0.25),
-                mark,
-            }),
-        ),
-    ]);
-    const spine = [0.076, 0.02, -0.05].map((y, index) =>
-        growFeather(MANE, [Math.PI, y], [Math.PI, y - 0.11 - index * 0.01], {
-            ...{ width: 0.048, off: 0.06 - index * 0.012 },
-            paint: paintIn(index < 1 ? crown : nape, 0.25),
-            mark,
-        }),
-    );
     return mergeShapes([
-        paintShape(HEAD.createShape(0.011), paintSkull),
+        paintShape(SKULL_SHAPE.clone(), paintSkull),
         ...createMarkings(plumage),
-        ...SIDES.flatMap((side) => createEye(plumage, side)),
+        ...createCover(plumage),
+        ...createMane(plumage),
+        ...SIDES.flatMap((side) => [...createEye(plumage, side), ...createBrow(plumage, side)]),
         ...createBeak(plumage),
-        ...feathers,
-        ...spine,
     ]);
 }
 
-/** Widens into the chest, with rows of feathers that lie over whatever is worn below them. */
-export function createNeck({ pale, nape, face }: Plumage): {
+/** Where it widens into the chest, with feathers that lie over whatever is worn below them. */
+export function createBib({ pale, nape, face }: Plumage): {
     skin: THREE.BufferGeometry;
     feathers: readonly THREE.BufferGeometry[];
 } {
@@ -448,64 +576,38 @@ export function createNeck({ pale, nape, face }: Plumage): {
             .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
     /** Around from the front, where it begins, where it ends, how wide it is and how far its tip stands off. */
     const places: readonly (readonly [number, number, number, number, number])[] = [
-        [0, 0.585, 0.425, 0.05, 0.03],
-        [0.48, 0.6, 0.45, 0.052, 0.028],
-        [0.95, 0.6, 0.475, 0.054, 0.022],
-        [1.5, 0.61, 0.5, 0.056, 0.022],
-        [2.1, 0.63, 0.5, 0.056, 0.026],
-        [2.75, 0.64, 0.5, 0.056, 0.028],
-        [0, 0.765, 0.6, 0.03, 0.007],
-        [0.55, 0.755, 0.62, 0.032, 0.007],
-        [1.1, 0.76, 0.6, 0.034, 0.009],
-        [1.75, 0.7, 0.575, 0.042, 0.02],
-        [2.45, 0.7, 0.565, 0.044, 0.024],
+        [0, 0.585, 0.425, 0.042, 0.03],
+        [0.42, 0.6, 0.44, 0.044, 0.028],
+        [0.85, 0.6, 0.462, 0.046, 0.024],
+        [1.3, 0.6, 0.485, 0.046, 0.022],
+        [1.8, 0.605, 0.5, 0.048, 0.024],
+        [2.35, 0.605, 0.5, 0.048, 0.027],
+        [2.9, 0.605, 0.49, 0.048, 0.028],
+        [0.2, 0.605, 0.5, 0.034, 0.032],
+        [0.65, 0.605, 0.515, 0.036, 0.03],
+        [1.1, 0.605, 0.53, 0.036, 0.028],
     ];
-    const plumes = places.flatMap(([around, from, to, width, off]) =>
-        (around === 0 ? [1] : SIDES).map((side) =>
-            growFeather(THROAT, mirror([around, from], side), mirror([around, to], side), {
-                ...{ width, off },
-                paint: paintIn(around > 1.7 ? nape : pale, 0.3),
-                mark: face.kind === 'streaked' && around > 0.4 ? face.streaks : undefined,
-            }),
-        ),
-    );
-    return { skin: paintShape(THROAT.createShape(), paintNeck), feathers: plumes };
-}
-
-/** Long black quills with a broad end, loose, as if she had put them behind her ear. */
-export const createQuills = (dark: THREE.Color) => (): THREE.BufferGeometry[] =>
-    (
-        [
-            [1.32, 0.2, 0.3],
-            [1.02, 0.29, -0.35],
-            [0.74, 0.27, 0.5],
-            [0.46, 0.34, -0.2],
-            [0.2, 0.3, 0.45],
-            [-0.06, 0.33, -0.5],
-            [-0.36, 0.25, 0.15],
-        ] as const
-    ).map(([up, long, aside], index) => {
-        const from: Three = [-0.075 - index * 0.005, 0.085 - index * 0.016, aside * 0.06];
-        const at = (part: number): Three => [
-            from[0] - Math.cos(up) * long * part,
-            // They hang a little under their own weight.
-            from[1] + Math.sin(up) * long * part - 0.035 * part * part,
-            from[2] + aside * 0.22 * part,
-        ];
-        return paintShape(
-            mergeShapes([
-                createLoft(
-                    [
-                        { at: from, size: [0.005, 0.005] },
-                        { at: at(0.55), size: [0.004, 0.004] },
-                    ],
-                    { up: [0, 1, 0], sides: 4, start: 0, end: 0 },
+    const plumes = places.flatMap(([around, from, to, width, off], index) =>
+        (around === 0 ? [1] : SIDES).map((side) => {
+            const root = THROAT.find(mirror([around, from], side), -0.005);
+            const tip = THROAT.find(mirror([around, to], side), off);
+            const out = root.out.clone().add(tip.out).normalize();
+            const middle = root.at.clone().lerp(tip.at, 0.38).addScaledVector(out, 0.004);
+            return createFeather({
+                spine: [root.at, middle, tip.at],
+                widths: [width * 0.4, width, 0],
+                out,
+                look: lookLike(
+                    around > 1.7 ? nape : pale,
+                    index * 2 + side,
+                    face.kind === 'streaked' && around > 0.4 ? face.streaks : undefined,
+                    0.86,
                 ),
-                createBlade(at(0.34), at(1), 0.029, [0.25, 0.5, aside < 0 ? -1 : 1]),
-            ]),
-            paintIn(dark, 0.1),
-        );
-    });
+            });
+        }),
+    );
+    return { skin: paintShape(COLLAR.createShape(), paintNeck), feathers: plumes };
+}
 
 /** A thin band around the head that dips to a point on the brow, with a crescent in it. */
 export function createCirclet(one: THREE.Color): THREE.BufferGeometry[] {

@@ -3,6 +3,10 @@ import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
 import { createFrameCapture } from '../frameCapture.ts';
 import type { BuiltActor, Seat } from './actorModels.ts';
 import { SADDLE_SEAT } from './garments/beastGarments.ts';
+import type { BodyShape } from './bodyShape.ts';
+import { measureShape } from './bodyShape.ts';
+import type { Touchable } from './contacts.ts';
+import { createContacts } from './contacts.ts';
 import type { Hands } from './stage.ts';
 import { getWeaponEnd } from './weaponEnd.ts';
 import { createActorModel, measureBody, placeBody } from './actorModels.ts';
@@ -22,6 +26,7 @@ import { createPlaces } from './places.ts';
 import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { profiler } from '../../profiler/profiler.ts';
+import { knockBody } from './tippedBodies.ts';
 import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './builtWorn.ts';
 import { dressActor, getWornKey } from './wornModels.ts';
@@ -45,6 +50,8 @@ const cameraFov = tunable('camera.fov', 40, {
 const CLOSE = { distance: 6, angle: 20, height: 1.15 };
 /** The part of the way there that is left after a second. */
 const ZOOM_LEFT = 0.0005;
+/** Bodies are made for a jolt from 0 to 1, and still look whole with this much. */
+const MOST_JOLT = 1.4;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
@@ -123,8 +130,26 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lit: readonly THREE.MeshStandardNodeMaterial[];
             /** Around the body and what it wears, in the body's own space, see `measureBody`. */
             extent: THREE.Box3;
+            /** What attacks can meet, once anyone asks. */
+            shape?: BodyShape | undefined;
         }
     >();
+    /** The shapes of those who wear nothing, which only have to be measured once for each kind. */
+    const bareShapes = new WeakMap<ActorModel, BodyShape>();
+    const contacts = createContacts((id): Touchable | undefined => {
+        const model = models.get(id);
+        if (!model) return undefined;
+        const { body, height, source, anchors } = model;
+        if (!model.shape) {
+            const known = model.worn.length === 0 ? bareShapes.get(source) : undefined;
+            const { mainHand, offHand } = anchors ?? {};
+            model.shape =
+                known ??
+                measureShape(body, height, (part) => part === mainHand || part === offHand);
+            if (model.worn.length === 0) bareShapes.set(source, model.shape);
+        }
+        return { body, height, shape: model.shape };
+    });
     const [seatAt, seatAhead] = [new THREE.Vector3(), new THREE.Vector3()];
     /** Where one sits on someone's back, as it was drawn in this frame. */
     const findSeat = ({ anchors }: Pick<BuiltActor, 'anchors'>): Seat | undefined => {
@@ -165,7 +190,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const onScreen = new THREE.Matrix4();
 
     await renderer.init();
-    const effects = createEffects(scene, camera, places.light);
+    const effects = createEffects(scene, camera, places.light, places.getPaving);
     const post = createPost(renderer, scene, camera);
     const passTimer = createPassTimer(renderer, scene);
     /** Reused, to tell the colour of a glow. */
@@ -249,6 +274,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 barsShown,
                 flash = 0,
                 pose,
+                recoil,
                 lift: rises = 0,
                 radius = 0,
                 size = 1,
@@ -291,6 +317,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     outline.forget(model.body);
                     dressActor(model, worn, createMaterial);
                     measureBody(model.body, model.extent);
+                    model.shape = undefined;
                 }
                 const mount = ridesOn === undefined ? undefined : models.get(ridesOn);
                 const seat = mount && findSeat(mount);
@@ -317,8 +344,13 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 if (outlineColor !== undefined)
                     outlined = { body: model.body, color: outlineColor };
                 model.sit?.(seat);
+                model.aim?.(pose?.aimsAt === undefined ? 0 : contacts.findSlope(id, pose.aimsAt));
                 // Whoever is held still keeps the pose they were caught in.
-                if (!still) model.sway?.(clock, step, flash, pose, health, dress, state);
+                const thrown = recoil ? Math.hypot(recoil.flinch.x, recoil.flinch.y) : 0;
+                const jolt = Math.min(MOST_JOLT, Math.max(Math.min(1, flash), thrown));
+                if (!still) model.sway?.(clock, step, jolt, pose, health, dress, state);
+                // After its feet were placed, or it would seem to walk.
+                if (recoil) knockBody(model.body, recoil);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 
@@ -377,6 +409,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     clock,
                     { focus, areas, effects: shown, ...(lockOn && { lockOn }) },
                     hands,
+                    contacts,
                 ),
             );
 

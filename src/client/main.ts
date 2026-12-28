@@ -51,6 +51,8 @@ import { createPlayerActivity } from './playerActivity.ts';
 import { createPlayerTick } from './playerTick.ts';
 import { createPointerTargets } from './pointerTargets.ts';
 import { profiler } from './profiler/profiler.ts';
+import { createHitsPanel } from './hitsPanel.ts';
+import { tuning } from './tuning.ts';
 import { createProfilerPanel } from './profiler/profilerPanel.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
 import { checkCustomEffects } from './view/customEffects.ts';
@@ -192,6 +194,7 @@ const terminal = createTerminal(document.body, content, {
     getSound: () => sound,
     getDebugViews: () => ({ collision: collisionOverlay, hitbox: hitboxes }),
     getProfiler: () => profilerPanel,
+    getHits: () => hitsPanel,
     getChanges: () => changesPanel,
     send(line, onAnswer) {
         const aim = camera.getOffset(renderer.screenToGround(input.pointer()));
@@ -267,6 +270,11 @@ const damageNumbers = createDamageNumbers(document.body, (ground, height) =>
 const labels = createLabels(document.body);
 const countFps = createFpsCounter(document.body);
 const profilerPanel = createProfilerPanel(document.body);
+const hitsPanel = createHitsPanel(document.body, content, {
+    tuning,
+    getHandling: () => connection.played?.session.world?.handling,
+    run: terminal.run,
+});
 const hitboxes = createHitboxOverlay(document.body, params.has('hitboxes'));
 const collisionOverlay = createCollisionOverlay(document.body);
 const hud = createHud(document.body, content);
@@ -499,6 +507,7 @@ function drawWorld(
     profiler.time('view', () => viewBuilder.record(shown.events, shown.time, player.id));
     const isFighting = played.fight.update(player, shown.actors, shown.events, shown.time);
     played.isInFight = isFighting;
+    hitsPanel.update();
     tellNews(content, played, player, shown, { hud, inventory, levelBanner, collectionPanel });
     const drawStart = performance.now();
     const drawn = drawPicture(played, player, { shown, isFighting, time, seconds: gap });

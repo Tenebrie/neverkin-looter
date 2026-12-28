@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import type { Crest } from './birdCrest.ts';
 import type { Paint } from './loftShapes.ts';
 import { ramp } from './loftShapes.ts';
 
@@ -37,8 +38,9 @@ export interface Plumage {
     shimmer: readonly [THREE.Color, THREE.Color, THREE.Color];
     /** Whether small dark marks are strewn over the main colour. */
     isSpeckled?: boolean;
+    crest: Crest;
     /** What else is on the head, and makes room for a hat. */
-    crest: () => THREE.BufferGeometry[];
+    jewel?: () => THREE.BufferGeometry[];
 }
 
 export type Three = readonly [number, number, number];

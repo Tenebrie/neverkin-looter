@@ -26,7 +26,7 @@ import { createRibbon } from '../ribbon.ts';
 import type { Stage } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import { getPassed, rolledOut, secondsUntil } from '../sweeps.ts';
-import { between, CHEST, createStream, easeOut, TAU } from '../stage.ts';
+import { between, createStream, easeOut, TAU } from '../stage.ts';
 import type { Look, Swing } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
 
@@ -200,36 +200,36 @@ export function createFireLook(stage: Stage): Look {
         },
 
         /** A small splash of flame: tongues that leap up and on, and embers. */
-        hit({ theme, position, facing }, { share, seed, isBlow }) {
+        hit({ theme, position, level, facing }, { share, seed, isBlow, size: large }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = (isBlow ? 1 : 0.8) * (0.6 + 0.4 * share);
+            const size = (isBlow ? 1 : 0.8) * (0.6 + 0.4 * share) * large;
             const count = Math.max(2, Math.round((isBlow ? 5 : 4) * share));
             const tongues = Array.from({ length: count }, (_, i) => ({
                 angle: facing + (i / Math.max(1, count - 1) - 0.5) * 2.6 + between(-0.25, 0.25),
                 reach: between(0.6, 0.95) * size,
                 up: between(0.45, 1) * size,
             }));
-            const from = [position.x, CHEST, position.y] as const;
+            const from = [position.x, level, position.y] as const;
             for (let i = Math.ceil(12 * share); i > 0; i--)
                 throwEmber(
                     from,
                     rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 3.6)),
                     [Math.cos(facing) * between(0, 4), Math.sin(facing) * between(0, 4)],
                 );
-            puff([position.x, CHEST + 0.4, position.y], 0.32);
-            return ({ position: { x, y }, progress }) => {
+            puff([position.x, level + 0.2, position.y], 0.32);
+            return ({ position: { x, y }, level, progress }) => {
                 const out = easeOut(Math.min(1, progress * 1.8));
                 const left = 1 - progress ** 2;
                 for (const [i, { angle, reach, up }] of tongues.entries()) {
                     const [dx, dz] = [Math.cos(angle), Math.sin(angle)];
                     // The root leaves last, so that they seem to burn away from it.
-                    const root = 0.3 + reach * 0.4 * progress;
+                    const root = 0.05 + reach * 0.4 * progress;
                     flames.add(
-                        [x + dx * root, CHEST + up * 0.4 * progress, y + dz * root, seed + i * 3],
+                        [x + dx * root, level + up * 0.4 * progress, y + dz * root, seed + i * 3],
                         [
-                            x + dx * (0.3 + reach * out),
-                            CHEST + up * out,
-                            y + dz * (0.3 + reach * out),
+                            x + dx * (0.05 + reach * out),
+                            level + up * out,
+                            y + dz * (0.05 + reach * out),
                             0.24 * size * left,
                         ],
                         [stage.clock, 1 * left, 0.6, 0],
@@ -237,7 +237,7 @@ export function createFireLook(stage: Stage): Look {
                     );
                 }
                 stage.glows.add(
-                    [x, CHEST, y, 0.8 * size],
+                    [x, level, y, 0.8 * size],
                     rgb(theme.main, 0.8 * share * (1 - progress) ** 2),
                 );
             };

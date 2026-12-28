@@ -26,8 +26,8 @@ function tieRibbons(ctx: SkillContext, targets: readonly Actor[], count: number)
 export const ribbonLash = defineWeaponSkill('ribbonLash', 'needle', {
     name: 'Ribbon Lash',
     description: ({ beside }, style) => {
-        const splash = `The ribbon of a light one also cuts others right next to whoever it hits, for ${Math.round(beside * 100)}% of the damage.\n`;
-        return `${style === 'shot' ? splash : ''}Hitting anyone ties a ribbon to them, or two with a [[Heavy Attack]], first to those without one.`;
+        const splash = `Light attacks also deal ${Math.round(beside * 100)}% of their damage to others right next to the target.\n`;
+        return `${style === 'shot' ? splash : ''}Ties a ribbon to one enemy hit, or 2 with a [[Heavy Attack]], untied ones first.`;
     },
     // A whip of silk, with a point at its end.
     icon: 'M2 20.5 L6 16.5 L8 18.5 L4 22.5 Z M7 15.5 C5 9 12 8.5 13 12 C14 15.5 19 15 18.5 9.5 C18.2 6.5 16 4.5 13 3 L21.5 1.5 L20 9 C20.5 16.5 13 19 11 13.5 C10.3 11.6 8.4 12.5 9 15.5 Z',

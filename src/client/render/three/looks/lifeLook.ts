@@ -7,7 +7,7 @@ import { createSweptAir } from '../sweptAir.ts';
 import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream, easeOut } from '../stage.ts';
+import { between, createStream, easeOut } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
 import { getLaid, getPointAlong, getPower } from './elementLook.ts';
@@ -157,10 +157,10 @@ export function createLifeLook(stage: Stage): Look {
         },
 
         /** Nothing bursts: drops gather around them and sink in, and a warm light swells and goes. */
-        hit({ theme }, { share, seed, isBlow }) {
+        hit({ theme }, { share, seed, isBlow, size: large }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const count = Math.max(3, Math.round((isBlow ? 8 : 6) * share));
-            const size = isBlow ? 1.1 : 0.95;
+            const size = (isBlow ? 1.1 : 0.95) * large;
             const gathering = Array.from({ length: count }, (_, i) => ({
                 angle: seed + (i / count) * Math.PI * 2,
                 height: between(0.1, 0.9),
@@ -168,7 +168,7 @@ export function createLifeLook(stage: Stage): Look {
                 begins: between(0, 0.25),
                 wide: between(0.05, 0.085),
             }));
-            return ({ position: { x, y }, progress }) => {
+            return ({ position: { x, y }, level, progress }) => {
                 for (const [i, { angle, height, far, begins, wide }] of gathering.entries()) {
                     const own = Math.min(1, Math.max(0, (progress - begins) / 0.72));
                     const closer = own * own * (3 - 2 * own);
@@ -179,7 +179,7 @@ export function createLifeLook(stage: Stage): Look {
                     drops.add(
                         [
                             x + Math.cos(turned) * out,
-                            CHEST + (height - 0.3) * (1 - closer) + 0.1,
+                            level + (height - 0.5) * large * (1 - closer),
                             y + Math.sin(turned) * out,
                             wide * (0.5 + 0.5 * shown),
                         ],
@@ -190,7 +190,7 @@ export function createLifeLook(stage: Stage): Look {
                 // Slowly in and slowly out, like a breath.
                 const swell = Math.sin(Math.PI * Math.min(1, progress) ** 0.8) ** 1.5;
                 stage.glows.add(
-                    [x, CHEST + 0.1, y, size * (0.8 + 0.5 * easeOut(progress))],
+                    [x, level, y, size * (0.8 + 0.5 * easeOut(progress))],
                     rgb(theme.hot, 0.5 * swell * share),
                 );
             };

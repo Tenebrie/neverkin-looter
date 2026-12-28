@@ -154,8 +154,10 @@ export interface DamageTypeDef {
     theme: Theme;
     /** What it leaves behind on whoever took this much of it, and lives. */
     onHit?(ctx: AilmentContext, amount: number): void;
-    /** The buff that `onHit` leaves, so that tooltips can name it. */
+    /** The status that its hits lead to, so that tooltips can name it. What fills up before is no status. */
     ailment?: BuffName;
+    /** What fills up on the way there, in one word: `Bleed` for `Bleed Buildup`. The name of the type, unless set. */
+    buildsUp?: string;
     /**
      * Other buffs that count as its status, for what goes by whether someone has one, such as what
      * its ailment fills up to. Its `ailment` always counts.
@@ -418,12 +420,18 @@ export const SKILL_CATEGORIES = [
 ] as const;
 export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
 
+/** What a weapon does with one use of a skill: one of its usual attacks, or a slower one that deals more. */
+export type AttackKind = 'light' | 'heavy';
+
 /** Everything about a skill, in one place. The simulation only uses the rules. */
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
     name?: string;
-    /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
-    description?(values: Values): string;
+    /**
+     * Gets the same numbers as the rules, so the two can't differ, and the weapon that it is used with, if any. A new line
+     * starts a paragraph.
+     */
+    description?(values: Values, weapon?: WeaponDef): string;
     icon?: IconPath;
     /** Of its own type. When it takes another from the user's mix, it takes that type's theme. */
     theme?: Theme;
@@ -488,6 +496,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     cooldown?: number | { seconds: number; charges?: number; backOnMiss?: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
+    /** Which attack of a weapon it is, for skills that attack with whatever is in hand. */
+    attack?: AttackKind;
     area: SkillArea;
     /** Monsters only use it on someone further away than this, in world units. */
     leastDistance?: number;

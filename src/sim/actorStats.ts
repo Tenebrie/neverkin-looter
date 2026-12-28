@@ -6,7 +6,7 @@ import { getPointShare } from './statPoints.ts';
 import type { VesselDef } from './vfx.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
 import { getTurn } from './weaponTurns.ts';
-import type { Actor, ActorIdentity } from './world.ts';
+import type { Actor, ActorIdentity, Handling } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
 
@@ -92,10 +92,15 @@ export function getCastPace(content: Content, actor: Actor, moveFactor: number):
  * How fast it can walk right now, compared with its kind's usual speed: with what it wears and has on it, and while
  * it uses a skill.
  */
-export function getWalkPace(content: Content, actor: Actor): number {
+export function getWalkPace(
+    content: Content,
+    actor: Actor,
+    { attackPace }: Pick<Handling, 'attackPace'> = {},
+): number {
     if (isStunned(content, actor)) return 0;
     const skill = actor.action && getSkillDef(content, actor.action.skill);
-    const pace = skill ? getCastPace(content, actor, skill.moveFactor) : 1;
+    const asked = skill?.attack && attackPace?.[skill.attack];
+    const pace = skill ? getCastPace(content, actor, asked ?? skill.moveFactor) : 1;
     return pace * getMoveFactor(content, actor);
 }
 

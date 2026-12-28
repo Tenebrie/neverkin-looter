@@ -13,7 +13,7 @@ export const beekeepersOutfit = defineOutfit({
         on: 'beekeepersVeil',
         // In plain hits, so that it keeps up with whoever wears it, as poison goes by how hard they hit.
         value: 4,
-        describe: (hits) => `Bees sting whoever hits you: [[Poison Buildup|Toxin]] of ${hits} hits`,
+        describe: (hits) => `Leave the [[Toxin]] of ${hits} of your hits on whoever hits you`,
         react: {
             hitTaken(ctx, { by }) {
                 if (!by) return;

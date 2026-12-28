@@ -22,10 +22,10 @@ import type { LayMark } from '../floorMarks.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createSlugs } from '../slugs.ts';
 import type { Stage } from '../stage.ts';
-import { between, CHEST, createStream, TAU } from '../stage.ts';
+import { between, createStream, TAU } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
-import { getLaid, getPointAlong, getPower } from './elementLook.ts';
+import { getLaid, getPointAlong, getPower, glance } from './elementLook.ts';
 
 /** Dust and grit are of the ground, whatever hits it. */
 const DUST = [0.5, 0.43, 0.36] as const;
@@ -227,25 +227,27 @@ export function createKineticLook(stage: Stage, layDent: LayMark): Look {
         },
 
         /** A crack of light with hard points, dust that is pushed out flat, sparks and grit that bounce. */
-        hit(effect, { share, seed, isBlow }) {
-            const { theme, position, facing } = effect;
+        hit(effect, { share, seed, isBlow, size: large }) {
+            const { theme, position, level, facing } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const size = (isBlow ? 0.95 : 0.75) * (0.7 + 0.3 * share);
-            stage.burst('sparks', Math.ceil(16 * share), effect, {
+            const size = (isBlow ? 0.95 : 0.75) * (0.7 + 0.3 * share) * large;
+            // Back from the body rather than through it.
+            const thrown = { position, facing: facing + Math.PI };
+            stage.burst('sparks', Math.ceil(16 * share), thrown, {
                 speed: [4, 12],
                 up: [0.5, 5],
                 color: () => rgb(Math.random() < 0.5 ? theme.hot : theme.main, between(2.5, 5)),
                 life: [0.35, 0.8],
                 size: [0.018, 0.034],
-                spread: 1.9,
-                height: CHEST,
+                spread: 3.4,
+                height: level,
                 ...{ drag: 0.9, gravity: 24, stretch: 0.03 },
             });
             for (let i = Math.ceil((isBlow ? 6 : 4) * share); i > 0; i--) {
-                const angle = facing + between(-1, 1);
+                const angle = glance(facing);
                 const fast = between(2, 6);
                 throwGrit(
-                    [position.x, CHEST, position.y],
+                    [position.x, level, position.y],
                     [Math.cos(angle) * fast, between(1, 4), Math.sin(angle) * fast],
                 );
             }
@@ -259,11 +261,9 @@ export function createKineticLook(stage: Stage, layDent: LayMark): Look {
                     0.3,
                 );
             }
-            // On the side that the blow came from, so that the body doesn't hide it.
-            const [backX, backY] = [Math.cos(facing) * 0.3, Math.sin(facing) * 0.3];
-            return ({ position: { x, y }, progress }) =>
+            return ({ position: { x, y }, level, progress }) =>
                 cracks.add(
-                    [x - backX, CHEST + 0.25, y - backY, size],
+                    [x, level, y, size],
                     [seed, progress, 0.6 + 0.4 * share, 0],
                     ...[hot, main],
                 );

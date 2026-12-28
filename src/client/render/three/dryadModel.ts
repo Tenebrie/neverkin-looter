@@ -267,7 +267,9 @@ export const createDryadOf =
         const aboveWaist = new THREE.Group();
         aboveWaist.position.y = -MID_BACK;
         chest.add(aboveWaist);
-        dressable.push({ part: 'chest', mesh: add(aboveWaist, shapes.chest), own: shapes.chest });
+        const chestMesh = add(aboveWaist, shapes.chest);
+        chestMesh.name = 'chest';
+        dressable.push({ part: 'chest', mesh: chestMesh, own: shapes.chest });
         const head = new THREE.Group();
         head.position.set(...(look.beast?.headAt ?? HEAD));
         aboveWaist.add(head);
@@ -497,6 +499,7 @@ export const createDryadOf =
             anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
             headParts: { all: face },
             getSweep: hands.mover.getSweep,
+            aim: hands.mover.aim,
             getFeetDown: () => treads.down,
             hold: hands.hold,
             wear,

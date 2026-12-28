@@ -25,7 +25,7 @@ export const trespassing: BuffDef = {
 export const natureReserve = definePlayerSkill({
     name: 'Nature Reserve',
     description: ({ radius, seconds, thorns }) =>
-        `Fence off a circle of ${radius} m for ${seconds} s. Enemies in it take your [[Thorns]] whenever they hit you or an ally, from any distance: ${thorns} damage each time.\nCosts ${COST} sap.`,
+        `Fence off a circle of ${radius} m for ${seconds} s. Enemies in it take ${thorns} damage from your [[Thorns]] whenever they hit an ally, from any distance.\nCosts ${COST} [[Tree Sap]].`,
     icon: ICON,
     ...forBriar('support'),
     vfx: { pose: 'raise', flight: 'brambles' },

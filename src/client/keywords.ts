@@ -55,11 +55,10 @@ const findStatusName = (content: Content, type: DamageType): string | undefined 
     return ailment && content.buffs?.[ailment]?.name;
 };
 
-/** What a type builds up, by the status that it leaves, such as `Bleeding Buildup` for physical. */
+/** What a type builds up, such as `Bleed Buildup` for physical. */
 export function getBuildUpName(content: Content, type: DamageType): string {
-    const status = findStatusName(content, type) ?? content.damageTypes?.[type]?.name ?? type;
-    // Static's status is a buildup itself.
-    return status.endsWith(' Buildup') ? status : `${status} Buildup`;
+    const def = content.damageTypes?.[type];
+    return `${def?.buildsUp ?? def?.name ?? type} Buildup`;
 }
 
 /** What a tag or a type is called where affixes ask for it, such as `Fire`. */
@@ -92,8 +91,8 @@ function listModifierKeywords(content: Content): Keyword[] {
             name,
             description:
                 names.length > 0
-                    ? `Affixes that ask for such an item: ${listed.join(' and ')}. Each still has slots of its own.`
-                    : 'Affixes that ask for such an item. There are none yet.',
+                    ? `Affixes that only drop on such items: ${listed.join(' and ')}. Each also needs the right slot.`
+                    : 'Affixes that only drop on such items. There are none yet.',
             ...(type?.icon !== undefined && { icon: type.icon }),
             ...(type && { color: type.theme.main }),
             onlyWhereMarked: true,
@@ -155,7 +154,7 @@ export function collectKeywords(content: Content): Keyword[] {
                 : [
                       {
                           name: getResistanceName(def.name),
-                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down`,
+                          description: `[[Resistance]] to [[${def.name}]] damage: takes its percentage off each such hit, and wears down by what it takes`,
                           ...look,
                           onlyWhereMarked: true,
                       },

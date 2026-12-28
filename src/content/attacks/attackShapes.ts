@@ -40,6 +40,8 @@ export interface Listener {
 export interface AttackShape extends Pick<SkillDef, 'area'> {
     /** What it fires with a weapon, if that is more than one shot. */
     fan?: (weapon: Pick<WeaponDef, 'pellets'> | undefined) => Fan;
+    /** The share of the damage that each pellet deals, if the weapon says how many it fires. */
+    getPelletShare?: (weapon: Pick<WeaponDef, 'pellets'>) => number;
     /**
      * Deals the damage. `margin` is how far a single shot may go past someone and still meet them. Everything else is
      * wide enough by itself.
@@ -208,6 +210,11 @@ export const shots = (range: number, count: number, degrees: number): AttackShap
 /** What a weapon that says nothing about pellets fires. */
 const SINGLE: PelletsDef = { count: 1, less: 0 };
 
+const getPelletShare = (
+    { pellets = SINGLE }: Pick<WeaponDef, 'pellets'>,
+    barrels: number,
+): number => (1 - pellets.less) / barrels;
+
 /** How far apart pellets fly at most, in degrees, so that few of them don't miss whoever stands right ahead. */
 const WIDEST_GAP = 8;
 
@@ -223,9 +230,9 @@ const scatterAs = (
 ): AttackShape => ({
     area: { range, arc: toRadians(degrees) },
     fan: ({ pellets = SINGLE } = {}) => fan(pellets.count),
+    getPelletShare: (weapon) => getPelletShare(weapon, barrels),
     async strike(ctx, damage, { onStruck, onLand }) {
-        const { pellets = SINGLE } = ctx.weapon ?? {};
-        const each = (damage * (1 - pellets.less)) / barrels;
+        const each = damage * getPelletShare(ctx.weapon ?? {}, barrels);
         const land = tellOnce(onLand);
         const hits: Promise<void>[] = [];
         const hit = async (target: Actor, shots: number) => {

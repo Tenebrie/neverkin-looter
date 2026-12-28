@@ -26,7 +26,7 @@ export const shatterglassGauntlets = defineItem({
     },
     stats: { armor: 2, coldResistance: 10 },
     types: { cold: 0.4 },
-    effect: `Hitting a frozen enemy shatters it. It thaws at once, and the shards deal ${DAMAGE} cold damage around it.`,
+    effect: `Hitting a [[Frozen]] enemy thaws them, and deals ${DAMAGE} cold damage around them`,
     flavor: 'A glassblower’s oven gloves, from the night the furnace froze over',
     hint: 'For hands that finish what the frost began',
     react: {

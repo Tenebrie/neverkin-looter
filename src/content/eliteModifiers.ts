@@ -86,7 +86,7 @@ const modifiers = {
     warding: {
         name: 'Warding',
         icon: 'M12 7 L19 9.5 L19 14 C19 18 16 20.5 12 22.5 C8 20.5 5 18 5 14 L5 9.5 Z M12 1.5 C16 1.5 18.5 2.6 18.5 3.9 C18.5 5.2 16 6.2 12 6.2 C8 6.2 5.5 5.2 5.5 3.9 C5.5 2.6 8 1.5 12 1.5 Z M12 2.9 C9.3 2.9 7.7 3.4 7.7 3.9 C7.7 4.4 9.3 4.9 12 4.9 C14.7 4.9 16.3 4.4 16.3 3.9 C16.3 3.4 14.7 2.9 12 2.9 Z',
-        description: 'Protects its pack for as long as it lives',
+        description: 'Protects its pack while it lives',
         theme: { hot: 0xfff4d0, main: 0xffc83a, deep: 0x7a5008 },
         vfx: { mark: 'halo' },
         casts: { skill: 'wardFriends', every: 0.5 },

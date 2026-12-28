@@ -1,0 +1,69 @@
+import type { AttackKind } from '../sim/content.ts';
+import type { Tunable } from './tuning.ts';
+import { tunable } from './tuning.ts';
+
+// What a hit feels like, for the panel that the terminal's `hits` opens. All of it is only for the eye: nothing waits
+// for a hit, and nobody else sees or hears of these values.
+
+interface FeelPart {
+    help: string;
+    least: number;
+    most: number;
+    /** What it was before hits had any of this. */
+    before: number;
+    light: number;
+    heavy: number;
+}
+
+export const FEEL_PARTS = {
+    giveWay: {
+        help: 'How far a body is knocked back, in metres',
+        ...{ least: 0, most: 1.2, before: 0, light: 0.14, heavy: 0.38 },
+    },
+    returns: {
+        help: 'Seconds until it is back',
+        ...{ least: 0.08, most: 1, before: 0.22, light: 0.22, heavy: 0.38 },
+    },
+    flinch: {
+        help: 'How far it is thrown out of its pose',
+        ...{ least: 0, most: 2, before: 0, light: 0.35, heavy: 0.9 },
+    },
+    recovers: {
+        help: 'Seconds until it has its pose again',
+        ...{ least: 0.08, most: 1, before: 0.22, light: 0.22, heavy: 0.4 },
+    },
+    shake: {
+        help: 'How much the camera shakes',
+        ...{ least: 0, most: 0.4, before: 0.035, light: 0.05, heavy: 0.13 },
+    },
+    flash: {
+        help: 'How bright a body lights up',
+        ...{ least: 0, most: 2, before: 1, light: 1, heavy: 1.35 },
+    },
+    size: {
+        help: 'How large the impact is',
+        ...{ least: 0.3, most: 2.5, before: 1, light: 1, heavy: 1.35 },
+    },
+    drag: {
+        help: 'Seconds that the blade drags as it meets a body',
+        ...{ least: 0, most: 0.25, before: 0, light: 0.045, heavy: 0.1 },
+    },
+} as const satisfies Record<string, FeelPart>;
+export type FeelName = keyof typeof FEEL_PARTS;
+export const FEEL_NAMES = Object.keys(FEEL_PARTS) as FeelName[];
+
+/** What `tune` calls one of them. */
+export const getFeelKey = (kind: AttackKind, name: FeelName) => `hits.${kind}.${name}`;
+
+const defineFeel = (kind: AttackKind) =>
+    Object.fromEntries(
+        FEEL_NAMES.map((name) => {
+            const { help, least, most, [kind]: initial } = FEEL_PARTS[name];
+            return [name, tunable(getFeelKey(kind, name), initial, { least, most, help })];
+        }),
+    ) as Record<FeelName, Tunable>;
+
+export const hitFeel: Readonly<Record<AttackKind, Record<FeelName, Tunable>>> = {
+    light: defineFeel('light'),
+    heavy: defineFeel('heavy'),
+};

@@ -15,7 +15,7 @@ What is a surprise isn't in here.
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings
   - Try: Take one step out of a Brute’s warning and wait. Then keep walking.
-- **Evasion:** Charges that take a fixed amount off a hit. A hit that is evaded completely has no effect at all.
+- **Evasion:** You have 2 charges, which each take a fixed amount off a hit. You regain one every 4 s. A hit that you evade completely has no effect at all.
   - Try: Stand in a Brute’s smash, then in a pack of rats
 - **Barrier:** Now generated all the time, and fades by 20% of itself every second. It settles at the amount on your items.
   - Try: Fight a pack of rats in Lineworker’s, then stand in a Brute’s smash
@@ -24,8 +24,18 @@ What is a surprise isn't in here.
   - Try: `rift 5 --difficulty hard`
 - **Birds:** A third body for every class
   - Try: A bird in a straw hat with a Ballast Gun
+- **Birds:** New heads with rows of feathers, and a crest for each class, which rises in a fight and lies flat in a run
+  - Try: Stand still for a while and watch her look around. Then put on a hat.
+- **Birds:** Necks now bend, and heads stay still while the body moves below them
+- **Birds:** No longer wear capes, hoods or high collars, which leaves room for wings. Wings now lift out of the way of elbows.
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
+- **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
+  - Try: A rapier, a spear and a pistol against a pack of rats
+- **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
+  - Try: `gym`, then open the sliders and switch between As before and New
+- **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
+  - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 
 #### Balance
 
@@ -36,14 +46,15 @@ What is a surprise isn't in here.
 - **Swords:** Light attacks now reach 3.1 m (previously 3.6)
 - Maximum Health now increases with each level, from 100 at level 1 to 187 at level 10
   - Try: Take everything off and stand in front of a Brute
-- While dual-wielding, heavy attacks now use both weapons
-- Dual-wielding no longer grants 30% more attack speed
+- **Dual-wielding:** Heavy attacks now use both weapons at once
+- **Dual-wielding:** No longer grants 30% more attack speed
 - Experience required to reach level 10 reduced by 52%
-- Rifts above your level now grant more experience, from 5% for 1 level to 100% for 7 levels. Rifts below your level grant less by the same amounts.
+- Rifts above your level now grant more experience: +5% for 1 level, up to +100% for 7 levels
+- Rifts below your level now grant as much less, and none from 7 levels on
 - Rifts can now be opened up to 3 levels above the highest one you have completed
 - Skills now unlock at levels 2, 3, 4, 6 and 8 (previously up to level 5)
-- Monster health on Normal increased by up to 80% at level 10
-- Monster attacks with a warning now deal 33–50% of your health, and up to 70% from bosses
+- Monster health on Normal now grows with the level of the rift, by up to 80% at level 10
+- Monster attacks with a warning now deal 33–50% of your health, up to 70% from bosses, and less in rifts below level 4
 
 #### New Items
 
@@ -55,35 +66,42 @@ What is a surprise isn't in here.
 
 #### New Affixes
 
-- **Cushioned:** +10–15% Kinetic Resistance (hat, chest, gloves, legs, back)
+- **Cushioned:** +10–15% Kinetic Resistance (hat, chest, gloves, legs, barding)
 - **Nimble:** +1 Evasion Charge (boots, hooves)
 - **Overgrown:** Turns the weak alignment of a weapon into nature (weapons)
-- **Padded:** +10–15% Physical Resistance (hat, chest, gloves, legs, back)
-- **Sealed:** Barrier settles 20–25% higher (belt, chest)
-- **Slippery:** +2–4 Evasion (chest, legs, back)
+- **Padded:** +10–15% Physical Resistance (hat, chest, gloves, legs, barding)
+- **Sealed:** +20–25% Barrier Retention, which has it settle higher and fade more slowly (belt, chest)
+- **Slippery:** +2–4 Evasion (chest, legs, barding)
 - **Springy:** +20–30% Evasion Recovery (belt, boots, hooves)
-- **Stubborn:** +40–60% Fortitude (chest, belt, legs, back)
+- **Stubborn:** +40–60% Fortitude (chest, belt, legs, barding)
 - **Unbothered:** +3–5 Evasion Threshold (hat, gloves)
 
 #### Items
 
 - Courier’s and Stormchaser’s outfits now grant Evasion (previously Armor). This applies to existing items.
 - Clothes now grant Might, Precision, Haste, Ferocity or Tempo, and no longer Attack Damage or Spell Power
-- Items now require a level, 2 below the one they drop at. Items you wear stay on.
-- Higher weapons and clothes now drop from level 8 (previously 6)
-- Affixes now gain a better tier at almost every level. T1 drops in 5% of cases, T5 in 35%.
-- Affixes with a condition now grant 10–20% more damage, or 30–40% if the condition is hard to meet
-- Alignment affixes now also grant 10% more buildup of their status
-- Alignment affixes can now drop on hats, with 40% (previously 30%)
-- Barrier no longer waits 4 s after a hit to refill
+- Items that start to drop at level 8 now require level 6. Items you already wear stay on.
+- The stronger versions of weapons and clothes now start at item level 8 (previously 6)
+- Affixes now get a better tier at almost every item level. T1, the best of 5, drops in 5% of cases, and T5 in 35%.
+- Affixes with a condition now add about 10–20% damage, or 30–40% if the condition is hard to meet
+- Alignment affixes now also grant +10% buildup of their status
+- Alignment affixes can now also drop on hats, with +40% alignment (+30% on weapons and gloves)
+- **Barrier:** Now also generated right after a hit (previously after 4 s without one)
+- **Copper Antenna:** Your lightning now leaves enough Heat to set enemies on fire with the third strike (previously almost none)
+- **Dredger’s outfit:** Now 20 Armor and 25 Health without the hat (previously 16 and 15). This applies to existing items.
+- **Diver’s outfit:** Now 32 Armor and 41 Health without the hat and belt (previously 26 and 24). This applies to existing items.
+- **Kindling Pouch, Shelf Defense and Spore Crown:** Assists now count, so another player may finish the enemy
+  - Try: Hurt a burning pack, and let another player do the rest
+- **Static Sneakers:** Now leave as much Static Buildup as a static hit (previously almost none)
 - **Emitter Belt:** Now 7 Barrier (previously 25)
-- **Gala outfit:** Now 13 Barrier (previously 30)
-- **Lineworker’s outfit:** Now 14 Barrier (previously 32)
+- **Gala outfit:** Now 13 Barrier without the hat (previously 30)
+- **Lineworker’s outfit:** Now 14 Barrier without the hat (previously 32)
+- **Stargazer’s outfit:** Now 28 Barrier with all its pieces (previously 66)
 - **Humming:** Now +2–4 Barrier (previously +7–12). Existing items are converted.
 - **Of the Lifeline:** The granted barrier now fades (previously lasted 6 s)
-- Quickcharge is no longer available. Existing items now have Sealed.
-- **Retorting:** Now deals 20–25% of the damage your barrier takes as force to whoever hit you (previously when it broke)
-- **Sharing:** Now shares up to 6–10 of your barrier with a player who has none, every 5 s (previously when it broke)
+- **Quickcharge:** No longer available. Existing items now have Sealed instead.
+- **Retorting:** Now deals force damage to whoever hit you, for 20–25% of what your barrier took (previously around you when it broke)
+- **Sharing:** Now shares up to 6–10 of your barrier with another player in your presence while they have none, every 5 s (previously when it broke)
 - Healthy can now drop on hats and belts
 - New characters now find a matching outfit in their first rift, and a weapon to go with it
   - Try: Start a new character
@@ -94,9 +112,9 @@ What is a surprise isn't in here.
 #### Monsters
 
 - Brute, Doorbuster, Floor Model and Vendling now deal kinetic damage (previously physical)
-- Monsters now Daze you after dealing two thirds of your health as kinetic damage
+- Monsters now Daze you when their kinetic hits take two thirds of your health in quick succession
 - **Quill Rat:** Now fires 5 spines (previously 2) and turns towards you in between. Total damage is unchanged.
-- **Stormbound:** Lightning no longer strikes the same place twice at once
+- **Stormbound:** Two of its lightning strikes can no longer hit you at once
 - Pillars and boats no longer protect you from monsters
 
 #### Warden
@@ -104,7 +122,7 @@ What is a surprise isn't in here.
 - Aerial Slam and Natural Nuisance are now weapon skills
 - **Guardian’s Fury:** With a ranged weapon, several thorns can now hit the same enemy. Each after the first deals 20% damage.
 - **Stampede:** Now follows the cursor while running
-- Blades are now swung (previously thrust)
+- Swords are now swung (previously thrust)
 
 #### Dancer
 
@@ -138,7 +156,10 @@ What is a surprise isn't in here.
 - Mementos now show what they changed after you use them
 - Reporting a problem with F8 no longer pauses the game
 - The game now resumes when you return to its tab, unless you had paused it yourself
-- “Beast Back” renamed to “Barding”
+- The slot “Beast Back” is now called “Barding”
+- Skills, items, affixes and explanations now use the same words everywhere, and several say more exactly what they do
+- Buildups are now called Bleed, Burn, Chill, Daze and Poison Buildup (previously Bleeding, Burning, Chilled, Dazed and Poisoned)
+- Slots are now called Hat, Belt, Gloves and Boots (previously Head, Waist, Hands and Feet)
 - Added this list
   - Try: Mark the lines that you have tried
 
@@ -148,15 +169,15 @@ What is a surprise isn't in here.
 
 #### Fixes
 
-- Fixed Alt getting stuck
-- Fixed Command stopping your character
-- Fixed leaping into a portal and landing in the wrong place
-- Fixed things in rifts blocking more or less than their shape
+- Fixed the Alt key getting stuck
+- Fixed the Command key stopping your character
+- Fixed landing in the wrong place after leaping into a portal
+- Fixed obstacles in rifts blocking more or less space than they take up
 - Fixed pillars floating in the void
 - Fixed Hexdealers holding large weapons in the hand with the cards
 - Fixed human Wardens being followed by a Hexdealer’s cards
 - Fixed Wetfield’s boss sometimes stopping its attacks
-- Fixed walking closer than needed to people in town
+- Fixed your character walking closer than needed when you talk to people in town
 
 ### 2026-12-27
 

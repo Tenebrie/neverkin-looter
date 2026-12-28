@@ -1,7 +1,8 @@
-import { getRadius } from '../../sim/actorStats.ts';
+import { getRadius, getSize } from '../../sim/actorStats.ts';
 import { getSkillOfHand, getUsedArea } from '../../sim/skills.ts';
 import { usesBoth } from '../../sim/stats.ts';
 import { spreadFan } from '../../sim/area.ts';
+import { findAim } from './aims.ts';
 import { toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getItemDef } from '../../sim/items.ts';
@@ -22,6 +23,7 @@ import type { Dressed } from './skillVfx.ts';
 import {
     colorOver,
     createPlainTheme,
+    FULL_CIRCLE,
     getActorColor,
     getFanDress,
     getSkillVfx,
@@ -40,12 +42,14 @@ const PICK_UP_REACH = 2;
 const HAND_ASIDE = 0.25;
 /** Of the marks on what is still missing. */
 const OUTFIT_THEME = { hot: 0xf4eeff, main: 0xb9a9d6, deep: 0x4a3a7a };
+/** Whoever is this close to the middle of an explosion was what set it off. */
+const IN_REACH = { range: 0.5, arc: FULL_CIRCLE };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
 export interface NewEffect extends Pick<
     EffectView,
-    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'ribbons' | 'position' | 'radius'
+    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'ribbons' | 'position' | 'radius' | 'aim' | 'struck'
 > {
     style: EffectStyle;
     facing?: number;
@@ -182,24 +186,6 @@ export function describeEventEffects(
     }
 }
 
-/** How far the first enemy is that something hits on its way. */
-function findFirstOnWay(
-    content: Content,
-    actors: ActorsById,
-    { position, radius }: Pick<NewEffect, 'position' | 'radius'>,
-    heading: number,
-): number | undefined {
-    const [ahead, aside] = [Math.cos(heading), Math.sin(heading)];
-    const hit = [...actors.values()].flatMap((actor) => {
-        if (actor.health <= 0 || getActorDef(content, actor).team !== 'monsters') return [];
-        const [x, y] = [actor.position.x - position.x, actor.position.y - position.y];
-        const along = x * ahead + y * aside;
-        const isOnWay = Math.abs(y * ahead - x * aside) < getRadius(content, actor);
-        return isOnWay && along > 0 && along < radius ? [along] : [];
-    });
-    return hit.length > 0 ? Math.min(...hit) : undefined;
-}
-
 /** A shot that bursts is a heavy one, unless that is only a small burst that comes with every shot. */
 const isHeavyShot = ({ castLands = false, explosion }: SkillVfx): boolean =>
     castLands && explosion !== undefined && explosion !== 'pop';
@@ -273,12 +259,15 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
             const sideways = velocity && getSideways(velocity, heading);
+            // Each of a fan goes its own way, and a blade goes through all of its arc.
+            const slice = { range: shape.radius, arc: shots.length > 1 ? 0 : arc };
+            const aim =
+                user && findAim(content, actors, user, { position, facing: heading }, slice);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
                 ...(tied[index] && { ribbons: tied[index] }),
-                ...(sideways && {
-                    momentum: { sideways, target: findFirstOnWay(content, actors, shape, heading) },
-                }),
+                ...(aim && { aim }),
+                ...(sideways && { momentum: { sideways, target: aim?.away } }),
             });
         }
     }
@@ -303,7 +292,8 @@ function describeEvasion(
     const from = actors.get(source)?.position ?? position;
     const facing = Math.atan2(position.y - from.y, position.x - from.x);
     const radius = getRadius(content, evader) * (isAll ? 1.7 : 1.15);
-    const height = getActorDef(content, evader).model?.height;
+    const tall = getActorDef(content, evader).model?.height;
+    const height = tall === undefined ? undefined : tall * getSize(content, evader);
     const follow = { actor: target, ticks: toTicks(EFFECT_SECONDS.evade) };
     const theme = getEvasionTheme(content);
     const look = { theme, position, facing, radius, ...(height !== undefined && { height }) };
@@ -321,7 +311,11 @@ function describeHit(
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
     const facing = hits.directionOf(target);
-    const at = { position, facing, radius };
+    const at = {
+        ...{ position, facing, radius, struck: target },
+        ...(source !== target && { user: source }),
+        ...(hits.kindOf(target) === 'heavy' && { isHeavy: true }),
+    };
     const hitter = actors.get(source);
     // What strikes by itself doesn't look like what they are doing meanwhile.
     const skill = cause === undefined ? hitter?.action?.skill : undefined;
@@ -370,10 +364,24 @@ function describeExplosion(
           }
         : getSkillVfx(content, skill, kind, variant, actors.get(source), hand);
     if (!explosion) return [];
+    // What goes off in the air does so where the body is that it hit.
+    const by = actors.get(source);
+    const aim = by && findAim(content, actors, by, { position, facing: 0 }, IN_REACH);
     // A shatter is sized by what breaks, so that its ring covers what it hits.
     const size = explosion === 'shatter' ? radius / SHATTER_REACH : radius;
     const made = { ...(look && { look }), ...(madeOf && { madeOf }) };
-    return [{ style: explosion, theme, position, radius: size, ...slice, ...made }];
+    return [
+        {
+            style: explosion,
+            theme,
+            position,
+            radius: size,
+            ...slice,
+            ...made,
+            user: source,
+            ...(aim && { aim }),
+        },
+    ];
 }
 
 function describeDeath(

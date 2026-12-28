@@ -53,6 +53,8 @@ and kinetic, and the other elements follow once the user has played it.
   shadows and its colour stay.
 - **A swing shows all that it hits.** What comes off the weapon rolls out to the edge, the air in between moves, and the floor below shows a short trace of the element, exactly as large as the area. Each look has both in
   `swept`. More area means more of it, never the same thing stretched.
+- **What breaks is a shape, not a picture.** Cracks and the pieces between them are drawn as flat facets, see `brokenFloor.ts`,
+  each as bright as the light of the place falls on a surface that leans that way, see `LightMap.facing`.
 - **Marks stay and age where they were made.** Another hit in the same place makes one heavier rather than adding another.
 
 ## How we check

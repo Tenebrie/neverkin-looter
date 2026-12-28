@@ -57,6 +57,8 @@ export default defineConfig(({ command }) => ({
     dev: isSteady ? { hmr: false, liveReload: false } : {},
     output: {
         overrideBrowserslist: ['last 2 Chrome versions'],
+        // Names stay as the code has them, so that a browser's profiler says which function takes how long.
+        minify: { jsOptions: { minimizerOptions: { mangle: false } } },
         // `verify` runs a build and a dev server at once, so only the build may clear dist.
         cleanDistPath: command === 'build',
     },

@@ -28,6 +28,8 @@ export interface AuctionDef {
     savedSeconds: number;
     /** After this many seconds without a turn, someone gets one, whatever bosses have used up. */
     longestPause: number;
+    /** The share of what it deals that an attack costs which players are warned of, as they get out of most of them. */
+    warnedCost: number;
 }
 type CrowdSize = 'few' | 'many';
 
@@ -121,12 +123,12 @@ export const isAttack = (content: Content, skill: SkillName): boolean => {
 };
 
 /**
- * What an attack costs: what it would deal, as a share of a typical player's health. A charge deals nothing
- * by itself, so it costs what its user's first skill does, which is then paid for.
+ * What an attack costs: what it would deal, as a share of a typical player's health, and less if they are warned of it.
+ * A charge deals nothing by itself, so it costs what its user's first skill does, which is then paid for.
  */
 export function getAttackPrice(
     content: Content,
-    auction: Pick<AuctionDef, 'getTypicalHealth'>,
+    auction: Pick<AuctionDef, 'getTypicalHealth' | 'warnedCost'>,
     actor: Actor,
     skill: SkillName,
 ): number {
@@ -139,7 +141,9 @@ export function getAttackPrice(
     );
     const mix = getSkillMix(content, actor, name, 0);
     const increase = getIncrease(content, actor, getStats(content, actor), mix);
-    return (declared * increase * getDamageDealt(content, actor)) / auction.getTypicalHealth(actor);
+    const dealt = declared * increase * getDamageDealt(content, actor);
+    const isWarned = getSkillDef(content, name).isWarned === true;
+    return (dealt * (isWarned ? auction.warnedCost : 1)) / auction.getTypicalHealth(actor);
 }
 
 /** One of these at random, each as likely as its weight says. */

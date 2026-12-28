@@ -1,7 +1,8 @@
-import { toRadians, defineMonsterSkill } from '../defineSkill.ts';
+import { toRadians, defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 /** Hits everything around, after a long warning. */
-export const slam = defineMonsterSkill({
+export const slam = defineWarnedAttack({
     theme: { hot: 0xffd0dc, main: 0xff3468, deep: 0x7a0a2c },
     vfx: { pose: 'embrace', windup: 'area', cast: 'slam' },
 
@@ -11,7 +12,7 @@ export const slam = defineMonsterSkill({
     moveFactor: 0,
     area: { range: 3.6, arc: toRadians(360) },
     hitsAllAround: true,
-    values: { damage: 22 },
+    values: { damage: getWarnedDamage(0.9, { ofBoss: true }) },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);
     },

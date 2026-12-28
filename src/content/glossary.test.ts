@@ -28,8 +28,8 @@ it('marks only keywords that exist', () => {
 it('has an explanation with an icon for every stat of a base item', () => {
     const keywords = getKeywords(content);
     const lacking = Object.values<ItemDef>(content.items).flatMap((def) => {
-        const { main, second, others } = listBaseStats(content, def);
-        return [main, second, ...others].flatMap((stat) =>
+        const { main, second, third, others } = listBaseStats(content, def);
+        return [main, second, third, ...others].flatMap((stat) =>
             stat && getKeyword(keywords, stat.name)?.icon === undefined ? [stat.name] : [],
         );
     });

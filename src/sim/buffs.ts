@@ -127,6 +127,8 @@ export interface BuffDef {
     damageTaken?: number;
     /** The damage of their own hits. */
     damageDealt?: number;
+    /** The same on top, only for skills that others are warned of, see `SkillDef.isWarned`. */
+    warnedDealt?: number;
     healthFactor?: number;
     /** How large they are. */
     size?: number;

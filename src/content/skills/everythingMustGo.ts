@@ -1,5 +1,6 @@
 import type { BuffDef } from '../../sim/api.ts';
-import { defineMonsterSkill } from '../defineSkill.ts';
+import { defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 // What is left of someone's patience, and then of their shopping.
 
@@ -14,7 +15,7 @@ export const clearanceBuffs: Record<'fedUp' | 'emptyHanded', BuffDef> = {
  * Both arms up, and then once around, with everything flying. It takes someone who is fed up, which it ends, so that
  * it happens once. Whoever is stopped on the way still has their bags, and tries again.
  */
-export const everythingMustGo = defineMonsterSkill({
+export const everythingMustGo = defineWarnedAttack({
     // What it carried, in its colours.
     theme: { hot: 0xb08458, main: 0x6d6844, deep: 0x6b3c30 },
     vfx: {
@@ -30,7 +31,7 @@ export const everythingMustGo = defineMonsterSkill({
     moveFactor: 0,
     area: { range: 3, arc: Math.PI * 2 },
     hitsAllAround: true,
-    values: { damage: 14 },
+    values: { damage: getWarnedDamage(0.9) },
     canUse: (self) => self.stacksOf('fedUp') > 0,
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

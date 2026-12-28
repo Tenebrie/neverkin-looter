@@ -3538,7 +3538,9 @@
                 --text: 14px;
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
-                padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93);
+                /* The margin on the left has room for signs, see comparisonSigns.ts. */
+                padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93) calc(var(--text) * 0.7)
+                    calc(var(--text) * 1.27);
                 border: 1px solid rgb(242 240 234 / 40%);
                 border-radius: 10px;
                 background: rgb(12 10 26 / 96%);
@@ -3594,8 +3596,8 @@
             .item-tooltip:has(.pictured, .affixes) {
                 width: calc(var(--text) * 30);
                 max-width: min(
-                    100vw - 16px - var(--text) * 1.86,
-                    max(var(--text) * 25, (100vw - 24px) / 3 - var(--text) * 1.86 - 2px)
+                    100vw - 16px - var(--text) * 2.2,
+                    max(var(--text) * 25, (100vw - 24px) / 3 - var(--text) * 2.2 - 2px)
                 );
             }
             /* The text starts level with the top of the picture. */
@@ -3654,6 +3656,22 @@
                 color: #fff;
                 font: 700 calc(var(--text) * 1.78) / 1.05 system-ui;
                 letter-spacing: -0.01em;
+            }
+            /* The three of a weapon are closer, to fit in one row with their arrows. */
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) {
+                column-gap: calc(var(--text) * 0.45);
+            }
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat {
+                gap: calc(var(--text) * 0.35);
+            }
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) .amount {
+                font-size: calc(var(--text) * 1.12);
+            }
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) > svg {
+                width: calc(var(--text) * 1.25);
+            }
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat.main .amount {
+                font-size: calc(var(--text) * 1.64);
             }
             .item-tooltip .stat .label {
                 color: #9aa2cc;
@@ -3913,6 +3931,59 @@
                 color: #fff6e0;
                 font-weight: inherit;
             }
+            /*
+             * What would change if it was worn, see comparisonSigns.ts. Beside lines, signs are in the margin, one below the
+             * other, so that the text stays where it is. Beside a base stat, they follow its value.
+             */
+            .item-tooltip .sign {
+                display: inline-block;
+                width: calc(var(--text) * 0.74);
+                height: calc(var(--text) * 0.74);
+                --sign: #f0cf6a;
+            }
+            .item-tooltip .sign[data-is='good'] {
+                --sign: #74d68a;
+            }
+            .item-tooltip .sign[data-is='bad'] {
+                --sign: #ff7d70;
+            }
+            .item-tooltip .sign svg,
+            .item-tooltip .stat .amount > .sign > svg {
+                display: block;
+                width: 100%;
+                fill: var(--sign);
+            }
+            .item-tooltip .stat .sign {
+                margin-left: calc(var(--text) * 0.2);
+                vertical-align: 0.08em;
+            }
+            .item-tooltip [data-line] {
+                position: relative;
+            }
+            .item-tooltip [data-line] > .sign {
+                position: absolute;
+                top: calc(var(--text) * 0.36);
+                left: calc(var(--text) * -1);
+            }
+            /* What stays on beside what would come off steps back, apart from what would change about it. */
+            .item-tooltip.compared[data-stays]
+                :is(.header, .flavor, .need, [data-line]:not(:has(> .sign))) {
+                opacity: 0.6;
+            }
+            .item-tooltip .effect[data-holds]:has(> .sign) {
+                opacity: 1;
+            }
+            /* What would change about other things that are worn. */
+            .item-tooltip .elsewhere {
+                margin-top: 8px;
+                padding-top: 7px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+                color: #f4dcb0;
+            }
+            .item-tooltip .elsewhere .on {
+                color: #9aa2cc;
+                font-size: 0.93em;
+            }
             /* Raised by Affix Power: brighter, with an arrow. */
             .item-tooltip .affix-lines[data-raised] .affix {
                 color: color-mix(in srgb, currentcolor 45%, #fff3c4);
@@ -3991,7 +4062,7 @@
             }
             /* Keywords keep their colours, and are only underlined once they can be clicked. */
             .item-tooltip:not([data-pinned], [data-held])
-                :is(.affixes, .details, .implicit)
+                :is(.affixes, .details, .implicit, .elsewhere)
                 .keyword {
                 text-decoration: none;
             }

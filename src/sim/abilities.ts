@@ -480,7 +480,7 @@ export function createAbilities(
                 hit === stats || increase <= 0
                     ? 1
                     : getIncrease(content, user, hit, types) / increase;
-            const dealt = getDamageDealt(content, user) * strength;
+            const dealt = getDamageDealt(content, user, skill) * strength;
             const added = Object.entries(next ?? {}) as [DamageType, number][];
             return {
                 factor: more * strength,
@@ -508,7 +508,7 @@ export function createAbilities(
                     if (hit.landed) ability.use.hasReached = true;
                     resolve(hit);
                 };
-                const dealt = getDamageDealt(content, user) * ability.share;
+                const dealt = getDamageDealt(content, user, skill) * ability.share;
                 const amount = baseAmount * increase * dealt;
                 const result = combat.attack(
                     {
@@ -547,7 +547,7 @@ export function createAbilities(
             const hit = ability.used ? addAfterDodge(stats) : stats;
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
-            const dealt = getDamageDealt(content, user) * ability.share * strength;
+            const dealt = getDamageDealt(content, user, skill) * ability.share * strength;
             const amount = baseAmount * getIncrease(content, user, hit, types) * dealt;
             combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,

@@ -617,6 +617,14 @@ function findHeldWeapons(content: Content, actor: Wielder) {
 export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
     getHeldWeapons(content, actor).map(({ def }) => def);
 
+/** A weapon as it is in someone's hands now, see `WeaponDef.pairedShare`. Undefined for what they don't hold. */
+export const findWeaponInHand = (
+    content: Content,
+    actor: Wielder,
+    { id }: Item,
+): WeaponDef | undefined =>
+    getHeldWeapons(content, actor).find(({ item }) => item.id === id)?.weapon;
+
 /** The same as in `getWeaponsFor`, with the hands they are in. */
 const getHeldFor = (content: Content, actor: Wielder, skill: SkillName | undefined) =>
     pickWeapons(content, getHeldWeapons(content, actor), content.skills[skill ?? '']?.needs);

@@ -1,6 +1,7 @@
 import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { NO_STEPS } from '../../tests/support/noSteps.ts';
 import type { ActorDef, Content, ItemDef, SkillDef } from '../sim/api.ts';
 import type { EventOf, SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
@@ -69,6 +70,7 @@ type Spot = readonly [x: number, y: number];
 
 function setUp(held: readonly string[], spots: readonly Spot[], kind = 'dancer') {
     const world = createWorld(1);
+    world.handling = NO_STEPS;
     const simulation = createSimulation(content, world, strictHost);
     const player = spawnActor(world, content, kind, { x: 0, y: 0 }, { body: 'human' });
     player.experience = getExperienceAt(game.levels, SKILLED_LEVEL);

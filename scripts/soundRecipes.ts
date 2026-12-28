@@ -104,11 +104,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     // From where a long swell is there.
     'coldCast-ice11': [{ raw: 'iceCast11', cut: { from: 0.8, seconds: 0.8 }, fade: 0.45 }],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
-    // An octave down and without its highs, with a punch below it.
-    'forceHit-deepPoof': [
-        { raw: 'forceCast-poof', note: -10, highs: -9, cut: { from: 0, seconds: 0.5 }, fade: 0.25 },
-        { raw: 'thump-punchSub1', loudness: 1 },
-    ],
+    // Its first boom, without the tail.
+    'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
     // Bark that closes, and stone that grows around it.
     'bark-fence': [
         { raw: 'barkEarth5' },

@@ -46,6 +46,9 @@ What is a surprise isn't in here.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Hits of light and heavy attacks now push enemies away and make them flinch, less if they are heavy themselves. Bosses stay where they are. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
+- **Steps:** You now take a short step into each melee attack, where you walk, or towards the cursor if you stand still. `hits` in the terminal has sliders for it.
+  - Try: Fight a pack with a sword, then set Steps in to 0 and do it again
+- **Camera:** Now falls behind a little when you dash, and catches up smoothly
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists
 - **Reeling:** Enemies that lose a good part of their health to one hit now reel, and can neither walk nor attack until they stand upright again. A third of it breaks off their attack, even a charge under way, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.
@@ -201,7 +204,6 @@ What is a surprise isn't in here.
 
 #### Sound
 
-- **Hits:** Hits are now deep, and critical hits are bright (previously the other way round)
 - **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows

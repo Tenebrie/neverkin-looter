@@ -1,6 +1,7 @@
 import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
+import { NO_STEPS } from '../../tests/support/noSteps.ts';
 import type { ActorDef, Content, ItemDef, SkillDef } from '../sim/api.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import type { EventOf, SimEvent } from '../sim/events.ts';
@@ -65,6 +66,7 @@ function setUp(
     spots: readonly Spot[],
 ) {
     const world = createWorld(1);
+    world.handling = NO_STEPS;
     const simulation = createSimulation(content, world, strictHost);
     const witch = spawnActor(world, content, 'hexdealer', { x: 0, y: 0 }, { body: 'human' });
     witch.experience = getExperienceAt(game.levels, SKILLED_LEVEL);

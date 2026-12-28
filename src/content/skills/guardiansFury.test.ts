@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../../tests/support/host.ts';
+import { NO_STEPS } from '../../../tests/support/noSteps.ts';
 import { SKILLED_LEVEL } from '../../../tests/support/skilledLevel.ts';
 import type { ActorDef, Content, ItemDef } from '../../sim/api.ts';
 import { giveBuff } from '../../sim/buffs.ts';
@@ -46,7 +47,7 @@ const content: Content = {
 /** Holds the skill for so long. */
 async function hold(held: readonly WeaponKind[], at: { x: number; y: number }, seconds: number) {
     const world = createWorld(1);
-    world.handling = { knock: { light: 0, heavy: 0.8 } };
+    world.handling = { ...NO_STEPS, knock: { light: 0, heavy: 0.8 } };
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 }, { body: 'human' });
     briar.experience = getExperienceAt(game.levels, SKILLED_LEVEL);

@@ -43,7 +43,7 @@ const CAST_SOUNDS: Readonly<Partial<Record<Cast, CueName>>> = {
 const EXPLOSION_SOUNDS: Readonly<
     Record<NonNullable<SkillVfx['explosion']>, { cue: CueName; tone?: CueTone } | undefined>
 > = {
-    ...{ slam: { cue: 'slam' }, roots: { cue: 'slam', tone: { softer: 4 } } },
+    ...{ slam: { cue: 'slam' }, roots: { cue: 'earthBurst' } },
     ...{ fire: { cue: 'blast' }, void: { cue: 'blast' }, burst: { cue: 'blast' } },
     ...{ curtain: { cue: 'blast' }, airburst: { cue: 'blast' } },
     geyser: { cue: 'blast', tone: { note: 7, softer: 6 } },

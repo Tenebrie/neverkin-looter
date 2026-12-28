@@ -25,6 +25,7 @@ import {
 import type { Action, OnExecute } from './skills.ts';
 import { getCarriesNow, goesSideways, interrupt, listHandAttacks, updateAction } from './skills.ts';
 import { getAreaNow } from './stats.ts';
+import { takeStrikeStep } from './strikeSteps.ts';
 import { getTurn } from './weaponTurns.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
@@ -240,5 +241,6 @@ function act(
         if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
         const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
         moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });
+        if (isPlayer(content, actor)) takeStrikeStep(content, actor, input, ground);
     }
 }

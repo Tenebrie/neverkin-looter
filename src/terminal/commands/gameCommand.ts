@@ -3,6 +3,7 @@ import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
 import type { KnockRules } from '../../sim/knocks.ts';
 import type { SetBackRules } from '../../sim/setBacks.ts';
+import type { StepRules } from '../../sim/strikeSteps.ts';
 import type { AttackKind } from '../../sim/content.ts';
 import type { Argument } from '../defineCommand.ts';
 import type { WorldContext } from '../worldContext.ts';
@@ -85,6 +86,17 @@ const setKnock = (part: keyof KnockRules, most: number, help: string): GameRule 
     },
 });
 
+const setStep = (part: keyof StepRules, most: number, help: string): GameRule => ({
+    by: 'number',
+    help,
+    ...{ usual: undefined, least: 0, most },
+    set({ world }, value) {
+        const { step, ...rest } = world.handling ?? {};
+        const rules = change(step, part, value);
+        world.handling = { ...rest, ...(Object.keys(rules).length > 0 && { step: rules }) };
+    },
+});
+
 const RULES = {
     speed: {
         by: 'number',
@@ -96,6 +108,17 @@ const RULES = {
     braking: handle('braking', 'how quickly players stop and turn'),
     lightPace: setPace('light'),
     heavyPace: setPace('heavy'),
+    stepLight: setStep(
+        'light',
+        3,
+        'how far players step into each light attack with a melee weapon, in metres',
+    ),
+    stepHeavy: setStep('heavy', 3, 'the same for a heavy attack'),
+    stepWalking: setStep(
+        'walking',
+        1,
+        'where to: 0 is towards their aim, and 1 wherever they walk',
+    ),
     knockLight: setKnock('light', 3, 'how far a hit of a light attack knocks a monster, in metres'),
     knockHeavy: setKnock('heavy', 3, 'the same for a hit of a heavy attack'),
     knockOnHeavy: setKnock('onHeavy', 1, 'the part of it that heavy monsters and rares feel'),

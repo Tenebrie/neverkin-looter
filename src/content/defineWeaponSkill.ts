@@ -189,6 +189,7 @@ export function defineWeaponSkill<Own extends Values>(
             ...(cooldown !== undefined && { cooldown }),
             moveFactor: CAST_PACE,
             attack: isHeavy ? ('heavy' as const) : ('light' as const),
+            ...(!isShot && { stepsIn: true as const }),
             area,
             ...(carries && { carries }),
             ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),

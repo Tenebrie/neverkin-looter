@@ -235,6 +235,12 @@
         "id": "3880cd19-5bb0-4294-9230-36e555844f10",
         "rejected": "Shorter and brighter than the one that was liked"
     },
+    "earthBurst-impact7": {
+        "file": "ESM_MMO_Game_Magic_Designed_Earth_Impact_07.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/919f1495546a9d9b71a9d003e69cbc0b860f51183e7cae7cd61df9d8b7751a3b/esm-mmo-game-magic-designed-earth-impact-07-wav",
+        "id": "b8bde503-1344-46d9-83e4-c9cd570b779e"
+    },
     "fireCast-designed3": {
         "file": "ESM_MMO_Game_Magic_Designed_Fire_Cast_03.wav",
         "maker": "Epic Stock Media",
@@ -258,6 +264,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/e04fa3c4a37ca87670fe5736fb910cb4eab5b17d4a4768ca35c0ad0d48f9600c/esm-qg-cinematic-fx-magic-stock-poof-hit-impact-wav",
         "id": "dedfe9db-20bc-4c9b-9d70-f3079e0b9396"
+    },
+    "forceHit-sub58": {
+        "file": "058_ESB_-_Zenhiser.wav",
+        "maker": "Zenhiser",
+        "page": "https://splice.com/sounds/sample/a6c8f3587aad6a506b98430207c2e6f4d55b0f331aaeb068c3f6736cf7014f4f/058-esb-zenhiser-wav",
+        "id": "3fa0dfeb-5881-4ea0-aa66-acfb4f21c4ba"
     },
     "frogRibbit1": {
         "file": "ESM_GT_cinematic_fx_animals_frog_ribbit_01_foley.wav",

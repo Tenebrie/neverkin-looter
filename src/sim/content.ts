@@ -504,6 +504,8 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     moveFactor: number;
     /** Which attack of a weapon it is, for skills that attack with whatever is in hand. */
     attack?: AttackKind;
+    /** Players take a short step into it, unless it carries them, see `strikeSteps.ts`. */
+    stepsIn?: true;
     area: SkillArea;
     /** Monsters only use it on someone further away than this, in world units. */
     leastDistance?: number;

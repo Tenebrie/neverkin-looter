@@ -442,7 +442,7 @@ function describeElsewhere(content: Content, signs: readonly LineSign[]): HTMLEl
             const { effect } = getItemDef(content, item.kind);
             const texts =
                 line === 'paired'
-                    ? ['Its base damage']
+                    ? [describeShareInHand(value)]
                     : line === 'effect'
                       ? [effect ?? '']
                       : describeAffix(content, item, { id, value }, power).map(({ text }) => text);
@@ -455,6 +455,12 @@ function describeElsewhere(content: Content, signs: readonly LineSign[]): HTMLEl
     }
     return element;
 }
+
+/** What a weapon that wants the other hand empty would deal, as this share of its base damage. */
+const describeShareInHand = (share: number): string =>
+    share < 1
+        ? `${Math.round((1 - share) * 100)}% less base damage, as your off-hand would no longer be empty`
+        : 'Full base damage, as your off-hand would be empty';
 
 /** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
 function describeBet(content: Content, body: BodyDef, item: Item, bet: string): HTMLElement {

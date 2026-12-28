@@ -50,8 +50,7 @@ const SWING: CueDef<never> = {
 /** All that hits have in common, apart from their sounds. */
 const HIT = {
     ...{ loudness: -4, pitch: 4, variation: 2, voices: 5, isSudden: true },
-    // Deep, as it is heard all the time. What is bright is kept for critical hits.
-    layers: [{ cue: 'thump', loudness: -3 }],
+    layers: [{ cue: 'thump', loudness: -8 }],
 } as const;
 const SLAM: CueDef<'thump'> = {
     candidates: ['slam-body1', 'slam-bodyKick'],
@@ -84,7 +83,7 @@ const ELEMENT_HIT = {
 const STRIKE_CUES = {
     swing: SWING,
     hit: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...HIT,
     },
     /** Something heavy lands on someone. */
@@ -97,7 +96,7 @@ const STRIKE_CUES = {
         ],
     },
     bladeHit: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...HIT,
     },
     pointSwing: {
@@ -147,9 +146,9 @@ const defineCues = <Name extends string>(cues: Record<Name, CueDef<NoInfer<Name>
 
 const OTHER_CUES = defineCues({
     critical: {
-        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
+        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
-        layers: [{ cue: 'thump', loudness: -6 }],
+        layers: [{ cue: 'thump', loudness: -2 }],
         ducks: { by: -3, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
@@ -181,7 +180,7 @@ const OTHER_CUES = defineCues({
     },
     natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-acid2'] },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
-    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-deepPoof'] },
+    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
     lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
     /** Something grows to protect someone. */
@@ -199,6 +198,13 @@ const OTHER_CUES = defineCues({
     conjure: {
         candidates: ['lifeCast-flutter'],
         ...{ loudness: -9, pitch: 3, variation: 1.5, voices: 2 },
+    },
+    /** The ground breaks open. */
+    earthBurst: {
+        candidates: ['earthBurst-impact7'],
+        ...{ loudness: -2, pitch: 3, variation: 2, voices: 3, isSudden: true },
+        layers: [{ cue: 'thump', loudness: -5 }],
+        spacing: 0.05,
     },
     /** What goes off whose element has no sound for that. */
     poof: {

@@ -26,6 +26,7 @@ import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import type { DamageType, StatLine } from './stats.ts';
 import type { Knock, KnockRules } from './knocks.ts';
+import type { StepRules } from './strikeSteps.ts';
 import type { Reel, SetBackRules } from './setBacks.ts';
 import type { Tie } from './ties.ts';
 
@@ -273,6 +274,8 @@ export type Handling = Partial<Record<'acceleration' | 'braking', number>> & {
     setBack?: Partial<SetBackRules>;
     /** The same instead of `KNOCK`, for how far hits knock them. */
     knock?: Partial<KnockRules>;
+    /** The same instead of `STRIKE_STEP`, for the step into each blow. */
+    step?: Partial<StepRules>;
 };
 
 export function createWorld(seed = 0): World {

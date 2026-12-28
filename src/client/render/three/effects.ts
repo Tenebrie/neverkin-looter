@@ -77,11 +77,9 @@ import {
     createSnip,
     createTiedRibbon,
     createUnravel,
-    createFallingLash,
     createBurn,
     createShed,
 } from './effects/ribbonEffects.ts';
-import { createRibbonTail } from './effects/ribbonTail.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
@@ -178,7 +176,6 @@ export function createEffects(
         shed: createShed(stage, looks),
         burn: createBurn(looks),
     };
-    const tieRibbons = createRibbonTail(stage, silk);
     const styles: {
         [Style in SharedStyle]: Style extends FlyingStyle ? FlyingEffect : Effect;
     } = {
@@ -264,7 +261,6 @@ export function createEffects(
         homecoming: createHomecoming(stage, silk),
         partner: createPartner(stage),
         lash: createLash(stage, silk),
-        fallingLash: createFallingLash(stage, silk),
         needle: createNeedle(stage, silk),
         glissade: createGlissade(stage, silk),
         ribbonSnap: createRibbonSnap(stage, silk),
@@ -288,13 +284,11 @@ export function createEffects(
         const { getLevel, update } = createFlightLevel(stage, effect.user);
         update(effect.aim, 0);
         const drawFlight = styles[style](effect, { ...start, getLevel });
-        const drawTail = effect.ribbons ? tieRibbons(effect, { ...start, getLevel }) : undefined;
         return (now, seconds) => {
             update(now.aim, seconds);
             for (const flight of now.flights ?? []) {
                 const placed = moveAside(now, flight);
                 drawFlight(flight, placed, getEmission(flight.ended) * seconds);
-                drawTail?.(flight, placed, seconds);
             }
         };
     };

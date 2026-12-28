@@ -282,11 +282,6 @@ const OTHER_CUES = defineCues({
         ...{ loudness: 2, pitch: 4, variation: 2, voices: 3 },
         layers: [{ cue: 'scrap', loudness: -2 }],
     },
-    /** A trolley of loose wire, rolling. */
-    rattle: {
-        candidates: ['mementoShake-marbles5'],
-        ...{ loudness: 2, pitch: 4, variation: 2, voices: 2 },
-    },
     /** Something that heals drops, for whoever gets there first. Soft, as it comes often. */
     treat: {
         candidates: ['treat-gemDroplet'],
@@ -296,31 +291,23 @@ const OTHER_CUES = defineCues({
     shattered: {
         candidates: ['shattered-plasticBox'],
         ...{ loudness: 0, pitch: 4, variation: 2, voices: 5 },
-        layers: [{ cue: 'rattle', loudness: -3 }],
     },
     /** Something of metal falls over. */
     crash: {
         candidates: ['hoofMetal-plate1', 'hoofMetal-plate5'],
         ...{ loudness: 3, pitch: 4, variation: 2, voices: 3 },
-        layers: [
-            { cue: 'rattle', loudness: -2 },
-            { cue: 'thump', loudness: -4 },
-        ],
+        layers: [{ cue: 'thump', loudness: -4 }],
     },
-    /** The weight of a wide barrel, under the bang of the shot, and the gravel in it. */
+    /** The weight of a wide barrel, under the bang of the shot. */
     barrel: {
         candidates: ['thump-punchSub1', 'thump-punchSub7'],
         ...{ loudness: 4, pitch: 2, variation: 1, voices: 2, isSudden: true },
-        layers: [{ cue: 'rattle', loudness: -6 }],
     },
     /** Both at once. */
     barrels: {
         candidates: ['slam-body1', 'slam-bodyKick'],
         ...{ loudness: 3, pitch: 2, variation: 1, voices: 2, isSudden: true },
-        layers: [
-            { cue: 'thump', loudness: 3 },
-            { cue: 'rattle', loudness: -3 },
-        ],
+        layers: [{ cue: 'thump', loudness: 3 }],
         ducks: { by: -3, seconds: 0.15 },
     },
     /** Somebody opens a tin and drinks it. */

@@ -213,19 +213,25 @@ type Hang = (index: number) => Pick<SwungCloth, 'swing' | 'turn' | 'over'> & { l
 function hangRibbons(
     { stage, silk: { whips, shed, burn } }: { stage: Stage; silk: Silk },
     start: EffectView,
-    { seed, lag, swung, cracks }: { seed: number; lag: number; swung: number; cracks: number },
+    {
+        seed,
+        lag,
+        swung,
+        cracks,
+        count,
+    }: { seed: number; lag: number; swung: number; cracks: number; count: number },
     hang: Hang,
 ): Draw {
     const colors = paintRibbon(start);
-    const { facing, radius, theme, ribbons = 1 } = start;
+    const { facing, radius, theme } = start;
     const began = stage.clock;
-    const cloths = Array.from({ length: ribbons }, (_, index) => {
+    const cloths = Array.from({ length: count }, (_, index) => {
         const { late, ...way } = hang(index);
         const cloth: SwungCloth = { ...{ facing, radius, lag, swung }, ...way };
         return { cloth, late, findEnd: stage.watchWeaponEnd() };
     });
     const threads = createStream(110);
-    const flames = createStream(130 / ribbons);
+    const flames = createStream(130 / count);
     let hasHit = false;
     return (effect, passed) => {
         const fading = getFading(effect.progress);
@@ -271,33 +277,11 @@ export const createLash: CreateSilkEffect =
         return hangRibbons(
             { stage, silk },
             start,
-            { seed, lag: 0.05, swung: 0.22, cracks: 0.09 },
+            { seed, lag: 0.05, swung: 0.22, cracks: 0.09, count: 1 },
             (index) => ({
                 turn: index % 2 ? (-turn as 1 | -1) : turn,
                 swing: { from, past, speed: 34 },
                 late: index * 0.03,
-            }),
-        );
-    };
-
-/** How far beyond where the weapon lands its ribbons reach, in metres. */
-const BEYOND = 1.3;
-
-/** Over her head and down with the weapon, on either side of where it lands, and then to the ground. */
-export const createFallingLash: CreateSilkEffect =
-    (stage, silk) =>
-    (start, { seed }) => {
-        const turn = stage.getSweep(start);
-        const long = { ...start, radius: start.radius + BEYOND };
-        return hangRibbons(
-            { stage, silk },
-            long,
-            { seed, lag: 0.09, swung: 0.26, cracks: 0.16 },
-            (index) => ({
-                turn: index % 2 ? (-turn as 1 | -1) : turn,
-                swing: { from: 0.1, past: 0.42, speed: 24 },
-                over: 2.1,
-                late: index * 0.04,
             }),
         );
     };
@@ -307,7 +291,7 @@ export const createNeedle: CreateSilkEffect =
     (stage, { lines }) =>
     (start, { seed }) => {
         const [hot, main] = paintRibbon(start);
-        const { facing, radius, theme, ribbons = 0 } = start;
+        const { facing, radius, theme } = start;
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         return ({ position, progress }) => {
             const flown = Math.min(1, 0.25 + progress * 1.5);
@@ -327,18 +311,6 @@ export const createNeedle: CreateSilkEffect =
                 hot,
                 main,
             );
-            // Those that are tied to it swing out to either side, and are the last to go.
-            for (let ribbon = 0; ribbon < ribbons; ribbon++) {
-                const side = ribbon % 2 ? -1 : 1;
-                lines.add(
-                    [position.x + x * 0.4, HAND, position.y + z * 0.4, seed + ribbon * 0.37],
-                    [...at, stage.clock * 1.5],
-                    [fading ** 1.4, 1, 0.26, 1.7 * (1 - fading)],
-                    [0.25 * progress, side * (0.15 + 0.5 * progress), 0.15 + 0.3 * progress, 0],
-                    hot,
-                    main,
-                );
-            }
         };
     };
 

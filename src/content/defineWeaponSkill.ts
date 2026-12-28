@@ -9,7 +9,7 @@ export interface AttackHit {
     targets: readonly Actor[];
     /** The middle of them. */
     at: Vec2;
-    /** Whether nobody was hit by this attack before. What fills a resource goes by this. */
+    /** Whether nobody was hit by this attack before, with either weapon. What fills a resource goes by this. */
     isFirst: boolean;
     isHeavy: boolean;
     /**
@@ -35,6 +35,11 @@ export interface WeaponSkillDef<Own extends Values>
     pace: Pick<SkillDef, 'windup' | 'recovery'>;
     /** So many light attacks, and then a heavy one. The buff counts them, and forgets them after a while. */
     combo: { lights: number; buff: string };
+    /**
+     * How its heavy attacks use two weapons: as two attacks at once, each in full, which goes without saying, or as
+     * one attack of the main hand with the damage and the types of both.
+     */
+    twoWeapons?: 'double' | 'combined';
     onHit: (ctx: SkillContext<Own>, hit: AttackHit) => void;
 }
 
@@ -45,12 +50,12 @@ const ORDINALS: Readonly<Record<number, string>> = { 2: 'second', 3: 'third', 4:
 const toPercent = (share: number) => `${Math.round(share * 100)}%`;
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
-/** Tells of everyone only once in each attack, so that more shots are never worth more than what they deal. */
+/** Tells of everyone only once in each use, so that more shots or weapons are never worth more than what they deal. */
 function oncePerEnemy(
+    { met }: Pick<SkillContext, 'met'>,
     isHeavy: boolean,
     onHit: (hit: AttackHit) => void,
 ): Parameters<AttackDef['strike']>[2] {
-    const met = new Set<number>();
     const reach = (others: readonly Actor[]) => {
         const fresh = others.filter(({ id }) => !met.has(id));
         for (const { id } of fresh) met.add(id);
@@ -72,7 +77,7 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
     main: WeaponKind,
     def: WeaponSkillDef<Own>,
 ): Record<WeaponSkillName<Name>, SkillDef> {
-    const { combo, pace, onHit, vfx, description, values, ...rest } = def;
+    const { combo, pace, onHit, vfx, description, values, twoWeapons = 'double', ...rest } = def;
     const others = (Object.keys(weaponAttacks) as WeaponKind[]).filter((kind) => kind !== main);
     const nameFor = (kind: string) => `${name}${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
@@ -81,6 +86,7 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
         const time = isHeavy ? HEAVY.time : 1;
         return {
             ...rest,
+            twoWeapons: isHeavy ? twoWeapons : ('inTurn' as const),
             vfx: { ...attack.vfx, ...vfx },
             needs,
             windup: pace.windup * time,
@@ -96,7 +102,7 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
             },
             execute(ctx: SkillContext<Own>) {
                 const damage = ctx.values.damage * (isHeavy ? HEAVY.damage : 1);
-                const tell = oncePerEnemy(isHeavy, (hit) => onHit(ctx, hit));
+                const tell = oncePerEnemy(ctx, isHeavy, (hit) => onHit(ctx, hit));
                 return attack.strike(ctx, damage, tell);
             },
         };

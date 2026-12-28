@@ -195,3 +195,44 @@ it('spins no further than a body can, and still ends facing ahead', () => {
     expect(most).toBeGreaterThan(0.9);
     expect(most).toBeLessThan(1.05);
 });
+
+describe('a move with either hand at once', () => {
+    const playPair = (name: Move, left: Move, grips: { main: Grip; off: Grip }) => {
+        const mover = createMover();
+        mover.hold(grips);
+        const frames: Stance[] = [];
+        for (let progress = -1; progress <= 1; progress += 0.02) {
+            mover.update({ name, left, progress, lasts: LASTS }, 0.01, STANCE);
+            frames.push({ ...mover.shown });
+        }
+        return { frames, mover };
+    };
+
+    it('mirrors two of the same, and turns the body to neither side', () => {
+        const pair = { main: 'blade', off: 'blade' } as const;
+        for (const move of ['overhead', 'slash', 'lunge'] as const)
+            for (const now of playPair(move, move, pair).frames) {
+                expect(now.leftX, move).toBeCloseTo(now.rightX);
+                expect(now.leftY, move).toBeCloseTo(now.rightY);
+                expect(now.leftZ, move).toBeCloseTo(-now.rightZ);
+                expect(now.leftYaw, move).toBeCloseTo(-now.rightYaw);
+                expect(now.turn, move).toBeCloseTo(0);
+            }
+    });
+
+    it('sweeps in opposite directions', () => {
+        const { mover } = playPair('slash', 'slash', { main: 'blade', off: 'blade' });
+        expect([mover.getSweep(), mover.getSweep(true)]).toEqual([-1, 1]);
+    });
+
+    it('gives each hand its own move, for different weapons', () => {
+        const grips = { main: 'blade', off: 'handgun' } as const;
+        const { frames } = playPair('overhead', 'powerShot', grips);
+        const alone = play('blade', [{ at: 0, move: 'overhead' }], { step: 0.01 }).frames;
+        // Up over the head with one, while the other already points ahead.
+        const most = (all: readonly Stance[], channel: 'rightY' | 'leftY') =>
+            Math.max(...all.map((now) => now[channel]));
+        expect(most(frames, 'rightY')).toBeGreaterThan(most(alone, 'rightY') * 0.9);
+        expect(most(frames, 'leftY')).toBeLessThan(most(frames, 'rightY') - 0.15);
+    });
+});

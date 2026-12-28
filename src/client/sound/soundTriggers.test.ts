@@ -19,8 +19,11 @@ const skill = (vfx: SkillVfx, more: Partial<SkillDef> = {}): SkillDef => ({
     execute() {},
     ...more,
 });
+const createSlot = (name: string, takes: string) => ({
+    ...{ name, label: '', takes, at: { x: 0, y: 0 }, size: { width: 2, height: 2 } },
+});
 const createBody = (takes: string): BodyDef => ({
-    slots: [{ name: takes, label: '', takes, at: { x: 0, y: 0 }, size: { width: 2, height: 2 } }],
+    slots: [createSlot(takes, takes)],
     size: { width: 2, height: 2 },
 });
 const createWeapon = (kind: string): ItemDef => ({
@@ -43,6 +46,13 @@ const content: Content = {
         hero: { ...stats, team: 'players', body: createBody('feet') },
         deer: { ...stats, team: 'players', body: createBody('hooves') },
         gunner: { ...stats, team: 'players', body: createBody('weapon') },
+        duelist: {
+            ...{ ...stats, team: 'players' },
+            body: {
+                ...createBody('weapon'),
+                slots: [createSlot('mainHand', 'weapon'), createSlot('offHand', 'weapon')],
+            },
+        },
         wolf: { ...stats, team: 'monsters' },
         rat: { ...stats, team: 'monsters', model: ratModel },
     },
@@ -55,6 +65,20 @@ const content: Content = {
         kick: skill(
             { cast: 'kick', strike: { material: 'hoof', lands: 'slam' } },
             { scales: { damage: 'attack' } },
+        ),
+        cleave: skill(
+            { cast: 'slash' },
+            {
+                ...{ scales: { damage: 'attack' }, windup: 0.5, twoWeapons: 'double' },
+                ...{ needs: 'blade', variations: ['snipe'] },
+            },
+        ),
+        snipe: skill(
+            { cast: 'shot' },
+            {
+                ...{ scales: { damage: 'attack' }, windup: 0.5, twoWeapons: 'double' },
+                needs: 'shot',
+            },
         ),
         smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
@@ -254,6 +278,35 @@ describe('what strikes', () => {
         expect(strikeWith('axe', 'smite')).toEqual(['swing friend', 'hit friend']);
         expect(strikeWith('pistol', 'smite')).toEqual(['swing friend', 'hit friend']);
         expect(strikeWith('pistol', 'hack')).toEqual(['swing friend', 'shotHit friend']);
+    });
+
+    it('is that of either hand when both strike at once, each heard once', () => {
+        const duelist = spawn('duelist', { x: 4, y: 0 });
+        const strike = (main: string, off: string, skills: readonly string[]) => {
+            const worn = { mainHand: { id: 900, kind: main }, offHand: { id: 901, kind: off } };
+            duelist.inventory = { bag: [], worn };
+            const [skill = ''] = skills;
+            duelist.action = { skill, elapsed: 28, executed: false, aim: { x: 1, y: 0 } };
+            const before = hear({});
+            duelist.action = { ...duelist.action, elapsed: 30, executed: true };
+            const events = skills.flatMap((name, hand) => [
+                { ...use(duelist, name), hand } as SimEvent,
+                hit(duelist, wolf, { hand }),
+            ]);
+            const after = hearEvents(...events);
+            duelist.action = null;
+            hear({});
+            return [before, after];
+        };
+        expect(strike('axe', 'axe', ['cleave', 'cleave'])).toEqual([
+            ['bladeSwing friend', 'bladeSwing friend'],
+            ['bladeHit friend', 'bladeHit friend'],
+        ]);
+        const [before, after] = strike('axe', 'pistol', ['cleave', 'snipe']);
+        expect(before).toEqual(['bladeSwing friend']);
+        expect(after).toContain('bladeHit friend');
+        expect(after).toContain('shotHit friend');
+        expect(after).toHaveLength(3);
     });
 
     it('is heard just before it lands, too', () => {

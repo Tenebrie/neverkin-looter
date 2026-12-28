@@ -4,20 +4,27 @@ import type { Area, Fan } from './area.ts';
 import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
+import type { WeaponTurn } from './weaponTurns.ts';
 import type { Vec2 } from './world.ts';
 
 /** One type of event. */
 export type EventOf<Type extends SimEvent['type']> = Extract<SimEvent, { type: Type }>;
 
-/** Things that happened during a tick. */
 /** A part of a circle: its middle direction, and its full angle, in radians. */
 export interface Wedge {
     facing: number;
     arc: number;
 }
 
+/** Of someone with two weapons, the one that it was done with, whose types it has. */
+interface ByHand {
+    hand?: WeaponTurn;
+}
+
+/** Things that happened during a tick. */
 export type SimEvent =
-    | {
+    /** A skill that uses two weapons at once is one for each, see `listHandAttacks`. */
+    | (ByHand & {
           type: 'skill';
           actor: number;
           kind: string;
@@ -30,7 +37,7 @@ export type SimEvent =
           fan?: Fan;
           /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */
           healsWith?: DamageType;
-      }
+      })
     /** An attack landed near a player, who now has to say where they were. See `Verdict`. */
     | {
           type: 'incoming';
@@ -43,7 +50,7 @@ export type SimEvent =
           /** Whoever it touches is picked up by its source, see `carrying.ts`. */
           picksUp?: true;
       }
-    | {
+    | (ByHand & {
           type: 'hit';
           source: number;
           target: number;
@@ -63,7 +70,7 @@ export type SimEvent =
           cause?: 'strike' | 'item' | 'tie';
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
           unforeseen?: true;
-      }
+      })
     /** An alignment that heals reached an ally. Never a hit, so nothing reacts to it as to one. */
     | {
           type: 'heal';
@@ -79,7 +86,7 @@ export type SimEvent =
       }
     /** A resistance that took all of every hit wore down below 100. */
     | { type: 'shatter'; actor: number; damageType: DamageType }
-    | {
+    | (ByHand & {
           type: 'explosion';
           source: number;
           kind: string;
@@ -99,9 +106,9 @@ export type SimEvent =
           radius: number;
           /** Only this part of the circle, if not all of it. */
           slice?: Wedge;
-      }
+      })
     /** Something will happen here soon, unless the ability is cancelled. */
-    | {
+    | (ByHand & {
           type: 'telegraph';
           source: number;
           kind: string;
@@ -122,7 +129,7 @@ export type SimEvent =
           /** It takes the place of all others of this ability. */
           replaces?: boolean;
           seconds: number;
-      }
+      })
     /** A player used an entity, or anyone took one, see `treats.ts`. */
     | { type: 'use'; actor: number; kind: string; position: Vec2 }
     /** Something that tied its owner to others is let go, at these ends. It `snaps` if it cut its way home. */

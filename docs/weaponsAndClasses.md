@@ -101,4 +101,3 @@ staff, on the human and the deer body. Built.
 ## Open
 
 - Whether bodies differ in more than their slots, and how to keep the number of slots fair.
-- Whether a skill may override how two weapons take turns (TASK-68).

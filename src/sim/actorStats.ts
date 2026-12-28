@@ -5,6 +5,7 @@ import { getActorDef, getBuffDef, getSkillDef } from './content.ts';
 import { getPointShare } from './statPoints.ts';
 import type { VesselDef } from './vfx.ts';
 import { getMaxHealthFrom, getStats, getWeaponSpeed, usesWeapons } from './stats.ts';
+import { getTurn } from './weaponTurns.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // What an actor's numbers come to, with everything its buffs change.
@@ -97,12 +98,16 @@ export function getWalkPace(content: Content, actor: Actor): number {
     return pace * getMoveFactor(content, actor);
 }
 
-/** How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`. */
+/**
+ * How fast it uses a skill, which those that use weapons also go by the speed of, see `usesWeapons`: that of the one
+ * whose turn it is by now, if the skill goes by a single one.
+ */
 export function getSkillSpeed(content: Content, actor: Actor, skill?: SkillName): number {
     const buffs = multiply(content, actor, (def) => def.skillSpeed);
     const haste = 1 + getPointShare(content, actor, getStats(content, actor).haste);
     const isSwung = skill !== undefined && usesWeapons(content, skill);
-    return buffs * Math.max(0.1, haste) * (isSwung ? getWeaponSpeed(content, actor, skill) : 1);
+    const weapon = isSwung ? getWeaponSpeed(content, actor, skill, getTurn(actor)) : 1;
+    return buffs * Math.max(0.1, haste) * weapon;
 }
 
 /** How fast its cooldowns recover, compared with usual. */

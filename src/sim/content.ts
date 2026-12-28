@@ -439,6 +439,12 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      */
     variations?: readonly SkillName[];
     /**
+     * How it uses two weapons. `inTurn` is one after the other, each as fast as it is itself. `double` is both at the
+     * same moment, as two attacks, each with the variation of the skill that fits it. `combined` is one attack of
+     * the main hand with the damage and the types of both. Without it, they take turns at their average speed.
+     */
+    twoWeapons?: 'inTurn' | 'double' | 'combined';
+    /**
      * Values that are shares of a power rather than numbers of their own: with `{ damage: 'attack' }`,
      * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
      * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.

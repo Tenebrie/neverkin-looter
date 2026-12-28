@@ -97,7 +97,7 @@ function getShownValues(
     const scales = getSkillDef(content, skill).scales ?? {};
     const values = getSkillValues(content, player, skill, undefined, turn);
     const stats = getStats(content, player);
-    const mix = getSkillMix(content, player, skill);
+    const mix = getSkillMix(content, player, skill, turn);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
             if (name in scales)

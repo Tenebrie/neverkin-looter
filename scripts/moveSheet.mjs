@@ -5,6 +5,7 @@
 //   npm run moves:sheet -- thrust --from pirouette:0.2                interrupted at that moment
 //   npm run moves:sheet -- slash --weapons sword --from run           out of a run
 //   npm run moves:sheet -- slash --weapons sword --running            while running
+//   npm run moves:sheet -- overhead+overhead --weapons sword+sword    one with either hand, the right one first
 //   npm run moves:sheet -- lash --commit main --out logs/moves/before.png     as it was there
 //   npm run moves:sheet -- stand,run --weapons spear                  carried, without any move
 // Weapons are the names in WEAPON_NAMES of src/sim/models.ts, or none, which is the default. Two of them

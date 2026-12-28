@@ -273,6 +273,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   goes by weapon speed and takes turns follows from it, see `usesWeapons`. Only the weapons that fit the
   skill count. Two that fit take turns by `Actor.swings`, which counts the skills that go by weapons, is
   predicted, and isn't saved.
+- **A skill that uses two weapons at once is one use of several attacks,** see `SkillDef.twoWeapons`. `listHandAttacks` says
+  which, and everything asks it: the simulation, the prediction, bodies and sounds. Each attack is the variation for its hand, with its
+  own weapon, types and rolls, and they share what counts once, see `Use` in `abilities.ts`. Events say which `hand` they came from.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.

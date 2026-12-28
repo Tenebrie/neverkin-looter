@@ -160,7 +160,10 @@ export function createOneOffEffects(
     /** If whoever it follows is gone, it stays where they were last seen. */
     const follow = (effect: Playing, actors: ActorsById, time: number) => {
         if (!effect.follow || time - effect.startedAt > effect.follow.ticks) return;
-        effect.position = actors.get(effect.follow.actor)?.position ?? effect.position;
+        const at = actors.get(effect.follow.actor)?.position;
+        if (!at) return;
+        const { x, y } = effect.follow.offset ?? { x: 0, y: 0 };
+        effect.position = { x: at.x + x, y: at.y + y };
     };
 
     /** Ends what flew into someone, and returns it. Their attacker may have hit them with something else, elsewhere. */
@@ -229,7 +232,7 @@ export function createOneOffEffects(
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
-                const { edge, look } = effect;
+                const { edge, look, isLeft } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
                 const from = {
@@ -239,6 +242,7 @@ export function createOneOffEffects(
                     ...(flights && { flights }),
                     ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),
+                    ...(isLeft && { isLeft }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };
                 const progress = Math.min(1, getProgress(startedAt, ticks, time));

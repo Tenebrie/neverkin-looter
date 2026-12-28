@@ -10,6 +10,8 @@ const PIERCING_FLIGHT = 0.16;
 const SHOT_WIDTH = 0.35;
 /** Between two looks at what something touches that flies through everyone, in seconds. */
 const STEP = 1 / 60;
+/** How far from the middle each of two weapons lands that come down side by side. */
+const BESIDE = 0.7;
 
 /** Everyone whom a part of an attack has hit at the same moment, and where. */
 export interface Struck {
@@ -65,7 +67,8 @@ export const slam = (ahead: number, radius: number): AttackShape => ({
     strike(ctx, damage, onStruck) {
         const { position, facing } = ctx.user;
         const way = toVector(facing, ctx.range);
-        const spot = { x: position.x + way.x, y: position.y + way.y };
+        const aside = toVector(facing + Math.PI / 2, BESIDE * ctx.side);
+        const spot = { x: position.x + way.x + aside.x, y: position.y + way.y + aside.y };
         return burst(ctx, spot, { radius, damage }, onStruck);
     },
 });

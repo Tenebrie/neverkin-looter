@@ -4,7 +4,7 @@ title: 'Reports of the evening of 2026-12-27'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T01:36:00Z'
-updated_date: '2026-12-28T01:36:00Z'
+updated_date: '2026-12-28T02:20:00Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -21,29 +21,31 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 33 reports by both players, in `logs/reports/`. Those that need a decision about the design are listed at the end.
 
-**Being fixed**
+**In `dev`, to be tried by the players**
 
-- Wetfield's boss can end up with nothing to do.
-- Stampede runs towards the locked target instead of the cursor.
-- An overturned boat blocks more, or elsewhere, than it looks. A corridor of 100 m. Pillars in the void beside a corridor.
-- The hand of a Hexdealer with a pike looks broken.
-- The details that Alt shows stay after letting go of it.
-- Everyone hears bets at the gambler's table.
-- The Elevator Button seemed to do nothing. Once it raises an affix, how well that rolled should stay the same.
-- Opening a report drops frames. Frames drop more the longer a game goes on, see TASK-174.
-- Many hits at once shake the camera too much.
-- One walks into the faces of people in town, instead of up to where one can talk.
-- The picture of the Courier's Runners is seen from the wrong side.
+- Wetfield's boss always has something to do.
+- Stampede follows the cursor while it runs.
+- Things in rifts block where they stand. No corridor is longer than 28 m. Pillars in the void were mirror images, and are gone.
+- Hexdealers hold what takes both hands upright in one.
+- Alt can't stick, and shows what affixes could have rolled.
+- Only whoever bets hears the dice, and only those close by hear what they win.
+- The Elevator Button raised another affix than expected, by 1. What it changed can now be read, and it keeps how well an affix rolled.
+- Opening a report no longer holds up the game. Many shocks at once shake the camera less, single ones as before.
+- One walks up to people only as far as needed.
+- Wardens swing blades and thrust points. Several thorns of Guardian's Fury hit the same enemy, each after the first for half.
+- Items need a level: that of their base, less 2. One's own bars stay in rifts and fights. "Beast Back" is "Barding".
+- Twice as many threads drop.
+- Asked for later that night: whoever leaps into a portal stays where it leads.
 
-**Being built, as suggested**
+**In progress**
 
-- Wardens slash with weapons that slash, and thrust with those that pierce.
-- Guardian's Fury can hit the same enemy with several thorns.
-- Alt shows what affixes could have rolled.
-- Items say from which level they can be worn: that of their base, less 2.
-- One's own health and resource stay visible above the head.
-- "Beast Back" becomes "Barding".
-- More threads drop.
+- The picture of the Courier's Runners.
+- A hat for each of the first six outfits, on the branch `hats`.
+
+**Known, not fixed**
+
+- `curioStall`, `innsmouth`, `mallSign`, `cornerCrates`, `cornerAnchor` and `riftstone` block up to 0.8 m more than they look, mostly at corners.
+- Two game tests of tooltips fail in Firefox, as they did before.
 
 **To decide with the user**, who wants to do so later. Suggestions of the lead developer follow each
 
@@ -51,7 +53,6 @@ workflow_history:
 - A memento that rolls an item anew, for when its first affixes are bad. Suggested: it rolls all of them anew and keeps the rarity.
 - Clothes give secondary stats instead of primary ones, see TASK-180.
 - Perks such as "while at least N% of your damage is fire", see TASK-161 and TASK-166.
-- More hats.
 - Fabulous Draw feels weak for how close one has to be. Suggested: more reach, and clearly more damage than Pick a Card.
 - With The World, one keeps throwing the same card. Suggested: every card that is played comes back as a random one.
 <!-- SECTION:DESCRIPTION:END -->

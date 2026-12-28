@@ -1,9 +1,9 @@
-# The language of affixes
+# The language of the game
 
-**A draft:** the user is still finding these words. They are what the user's own rewordings of
-2026-12-24 have in common, for writing the next affix the same way.
+How texts for players are written: affixes, skills, explanations and the changelog. A starting point that the user goes on refining. It comes from
+the user's own rewordings, and from comparing how other games of the genre write. The `proofreader` agent checks texts against it.
 
-## Lines
+## Affixes
 
 - **One plain sentence without a full stop,** from the wearer's side: "Restore 8 health after landing a killing
   blow". Several effects are several lines.
@@ -47,7 +47,7 @@ have a long, official name that says exactly what it does. The user's example: t
 Recovery was once called Regeneration, which is now the status that Life leaves. Natural Resistance Recovery goes
 by the same pattern. Where there is little room, they are Health Recovery and Resistance Recovery.
 
-More words, settled with the user on 2026-12-28 as a starting point, after comparing how other games of the genre write:
+What some words are for:
 
 | Word                       | Means                                       | Never for         |
 | -------------------------- | ------------------------------------------- | ----------------- |
@@ -66,7 +66,7 @@ More words, settled with the user on 2026-12-28 as a starting point, after compa
 
 ## Changelog
 
-For `CHANGELOG.md`, settled with the user on 2026-12-28:
+For `CHANGELOG.md`:
 
 - **The thing first,** in the words of its tooltip: "**Judgement:** Now also restores 75% of the cooldown if it hits no enemies". Its name is bold.
 - **One change in a line,** about 7 to 20 words. Reasons and jokes stay out. A `Try:` may be fun.

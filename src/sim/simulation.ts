@@ -28,6 +28,7 @@ import { asItIs } from './healing.ts';
 import { changeItems } from './itemChange.ts';
 import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
 import { createMoments } from './moments.ts';
+import { passKnocks } from './knocks.ts';
 import { spreadActors } from './movement.ts';
 import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
@@ -352,6 +353,10 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => auction.close());
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
+        // After everyone has acted, so that a knock begins in the tick that it is told of, whoever acts first.
+        attempt(() => {
+            for (const actor of world.actors) passKnocks(content, actor, groundFor(world));
+        });
         attempt(() => spreadActors(world, content, groundFor(world)));
         attempt(() => updateCarried(content, world));
         attempt(() => updateRiders(content, world));

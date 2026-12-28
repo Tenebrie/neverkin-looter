@@ -74,6 +74,8 @@ export type SimEvent =
           shots?: number;
           /** Which attack of a weapon it was, if one, also if whoever shot it does something else by now. */
           attack?: AttackKind;
+          /** How far it knocks them, see `knocks.ts`. They are on their way from this tick on. */
+          knock?: Vec2;
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */

@@ -1,5 +1,6 @@
 import type { Content } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
+import type { TimedEvent } from '../../net/snapshot.ts';
 import type { Tie } from '../../sim/ties.ts';
 import type { Ground } from '../../sim/ground.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
@@ -8,6 +9,7 @@ import type { DamageNumber } from '../damageNumbers.ts';
 import type { View } from '../render/renderer.ts';
 import { createActorViews } from './actorViews.ts';
 import type { ActorsById } from './actorsById.ts';
+import { createKnockLeads } from './knockLeads.ts';
 import { createKnownActors } from './knownActors.ts';
 import { createLastingEffects } from './lastingEffects.ts';
 import { createOneOffEffects } from './oneOffEffects.ts';
@@ -41,6 +43,7 @@ export function createViewBuilder(
     const oneOffEffects = createOneOffEffects(content, hits, createEffectId, findStop);
     const lastingEffects = createLastingEffects(content, createEffectId);
     const recoils = createRecoils(content);
+    const leads = createKnockLeads(findStop);
     const actorViews = createActorViews(content, hits, recoils, findStop);
     const damage = createRecentDamage(content, actorViews.liftOf);
 
@@ -49,9 +52,16 @@ export function createViewBuilder(
 
     return {
         /** Call with what has happened, before `view`. `self` is our own player. */
-        record(events: readonly SimEvent[], time: number, self?: number): void {
+        record(
+            events: readonly SimEvent[],
+            time: number,
+            self?: number,
+            /** What the actors only come to now. Our own hits are shown before that, as we foresee them. */
+            arrived: readonly TimedEvent[] = events.map((event) => ({ tick: time, event })),
+        ): void {
             const actors = known.all;
             for (const event of events) {
+                leads.show(event, time, actors);
                 hits.record(event, actors, time);
                 if (event.type === 'hit' && event.amount > 0 && !event.cause) {
                     const { target } = event;
@@ -67,6 +77,7 @@ export function createViewBuilder(
                 warnings.record(event, time);
                 oneOffEffects.record(event, actors, time);
             }
+            for (const { tick, event } of arrived) leads.arrive(event, tick, actors);
         },
 
         /** Call once per frame, with everyone who is there now. */
@@ -76,10 +87,20 @@ export function createViewBuilder(
             time: number,
             ties: readonly Tie[] = [],
         ): Omit<View, 'entities' | 'drops' | 'rift' | 'isInRift'> {
-            const actors: ActorsById = new Map(shown.map((actor) => [actor.id, actor]));
+            /** Where the rules have them, which every warning goes by. */
+            const real: ActorsById = new Map(shown.map((actor) => [actor.id, actor]));
+            const actors: ActorsById = new Map(
+                shown.map((actor) => {
+                    const lead = leads.update(actor.id, time);
+                    const { x, y } = actor.position;
+                    const position = lead && { x: x + lead.x, y: y + lead.y };
+                    return [actor.id, position ? { ...actor, position } : actor];
+                }),
+            );
+            leads.forgetMissing(real);
             known.see(actors, time);
             hits.forgetOld(time);
-            const { areas, flights } = warnings.view(actors, time);
+            const { areas, flights } = warnings.view(real, time);
             return {
                 time: time / TICK_RATE,
                 focus,

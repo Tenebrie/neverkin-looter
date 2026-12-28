@@ -41,7 +41,7 @@ const SLOTS = { tap: 0, hit: 1, chop: 2 } as const;
 /** Someone winds up a blow, while a hero hits them at these ticks. Returns when it lands, in ticks. */
 async function land(kind: string, hits: Partial<Record<number, Move>>, tuned = {}) {
     const world = createWorld();
-    world.handling = { setBack: { ...RULES, ...tuned } };
+    world.handling = { setBack: { ...RULES, ...tuned }, knock: { light: 0, heavy: 0 } };
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'hero', { x: 0, y: 0 });
     const foe = spawnActor(world, content, kind, { x: 2, y: 0 });

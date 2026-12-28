@@ -1,6 +1,5 @@
 import { SNAPSHOT_TICKS } from '../net/protocol.ts';
 import type { TimedEvent } from '../net/snapshot.ts';
-import type { SimEvent } from '../sim/events.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { Tie } from '../sim/ties.ts';
 import type { Entity } from '../sim/entities.ts';
@@ -24,6 +23,9 @@ export interface Scene {
 }
 
 const EMPTY: Scene = { plainEntities: [], drops: [], ties: [] };
+
+/** An event of the server. One that we foresaw comes along too, as the picture gets there only then. */
+export type ShownEvent = TimedEvent & { isShown?: true };
 
 /** Ticks after which about a third is left of how far ahead a wind-up is shown that a hit has set back. */
 const REWINDS = 2.5;
@@ -62,7 +64,9 @@ function createShownWindups() {
  */
 export function createTimeline() {
     let snapshots: { tick: number; actors: readonly Actor[]; scene: Scene }[] = [];
-    let events: TimedEvent[] = [];
+    let events: ShownEvent[] = [];
+    /** The same ones, until the actors come to them. */
+    let arrivals: TimedEvent[] = [];
     let serverTime = 0;
     let jitter = 0;
     /** As of the last frame, to go back to if we turn out to be stalled. */
@@ -80,7 +84,7 @@ export function createTimeline() {
         add(
             tick: number,
             actors: readonly Actor[],
-            newEvents: readonly TimedEvent[],
+            newEvents: readonly ShownEvent[],
             scene: Scene = EMPTY,
         ): void {
             const error = tick - serverTime;
@@ -101,6 +105,7 @@ export function createTimeline() {
                 { tick, actors, scene },
             ];
             events.push(...newEvents);
+            arrivals.push(...newEvents);
         },
 
         /** Moves on by the given number of ticks, and returns the time to show. */
@@ -148,11 +153,22 @@ export function createTimeline() {
             return snapshots[0]?.scene ?? EMPTY;
         },
 
+        /**
+         * Returns each event once, also those that we foresaw, as soon as the actors are on their way to where they were in
+         * its tick, which is a snapshot earlier.
+         */
+        takeArrivals(time: number): TimedEvent[] {
+            const isDue = ({ tick }: TimedEvent) => tick - SNAPSHOT_TICKS <= time;
+            const due = arrivals.filter(isDue);
+            arrivals = arrivals.filter((one) => !isDue(one));
+            return due;
+        },
+
         /** Returns each event once, when its time has come. */
-        takeEvents(time: number): SimEvent[] {
+        takeEvents(time: number): ShownEvent[] {
             const due = events.filter(({ tick }) => tick <= time);
             events = events.filter(({ tick }) => tick > time);
-            return due.map(({ event }) => event);
+            return due;
         },
     };
 }

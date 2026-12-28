@@ -4,7 +4,7 @@ import type { Content } from '../sim/content.ts';
 import type { SimEvent } from '../sim/events.ts';
 import type { Ground } from '../sim/ground.ts';
 import type { Action } from '../sim/skills.ts';
-import type { Actor } from '../sim/world.ts';
+import type { Actor, Handling } from '../sim/world.ts';
 import { createWorld } from '../sim/world.ts';
 
 /**
@@ -16,6 +16,8 @@ export function createSkillPrediction(
     show: (event: SimEvent) => void,
     /** Where walls are now, as the session knows them. */
     getGround: () => Ground,
+    /** What the server's world says about that, see `World.handling`. */
+    getHandling: () => Handling | undefined = () => undefined,
 ) {
     const world = createWorld();
     /** Skill code holds on to actors while it waits, so each one must stay the same object. */
@@ -62,6 +64,9 @@ export function createSkillPrediction(
     return {
         /** Call once per tick, before our player acts. */
         tick(player: Actor, others: readonly Actor[]): void {
+            const handling = getHandling();
+            if (handling) world.handling = handling;
+            else delete world.handling;
             world.actors = [player, ...others].map(copyOf);
             const present = new Set(world.actors.map(({ id }) => id));
             for (const [id, copy] of copies) {

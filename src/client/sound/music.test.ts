@@ -42,7 +42,11 @@ function hearDeathAt(deathTick: number, framesPerTick = 1): Note[] {
         }
         for (let frame = 0; frame < framesPerTick; frame++) {
             const time = timeline.advance(1 / framesPerTick);
-            music.update(timeline.actorsAt(time), timeline.takeEvents(time), time / 60);
+            music.update(
+                timeline.actorsAt(time),
+                timeline.takeEvents(time).map(({ event }) => event),
+                time / 60,
+            );
             currentTime += 1 / framesPerTick / 60;
         }
     }

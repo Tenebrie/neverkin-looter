@@ -53,6 +53,8 @@ const [BUILDER, FURY] = [0, 1];
 
 function setUp(held: readonly string[], spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
+    // Only what the skill does itself. What every weapon does is tested in `knocks.test.ts`.
+    world.handling = { knock: { light: 0, heavy: 0 } };
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 }, { body: 'human' });
     briar.experience = getExperienceAt(game.levels, SKILLED_LEVEL);

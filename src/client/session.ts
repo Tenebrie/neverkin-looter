@@ -6,7 +6,7 @@ import type { Meter } from '../net/meter.ts';
 import type { Verdict } from '../sim/combat.ts';
 import { isWithin } from '../sim/combat.ts';
 import type { ClientMessage, NewCharacter, ServerMessage, SoundOpinion } from '../net/protocol.ts';
-import type { Snapshot } from '../net/snapshot.ts';
+import type { Snapshot, TimedEvent } from '../net/snapshot.ts';
 import { createSnapshotDecoder } from '../net/snapshot.ts';
 import { TICK_RATE } from '../sim/config.ts';
 import type { Content } from '../sim/content.ts';
@@ -144,6 +144,8 @@ export interface Frame extends Scene {
     actors: Actor[];
     /** Things to show starting now. */
     events: SimEvent[];
+    /** What the actors are only coming to now, as the server has it, whether or not we showed it, see `takeArrivals`. */
+    arrived: TimedEvent[];
 }
 
 type Incoming = Extract<SimEvent, { type: 'incoming' }>;
@@ -185,6 +187,7 @@ export function createSession(
             if (event.type === 'hit') measure('hitsPredicted', 1);
         },
         () => groundFor(world),
+        () => world.handling,
     );
     let playerId: number | undefined;
     let player: Actor | undefined;
@@ -341,7 +344,9 @@ export function createSession(
         timeline.add(
             snapshot.tick,
             snapshot.actors.filter(({ id }) => !isOwn(id)),
-            snapshot.events.filter(({ event }) => !isShown(event, snapshot.ack)),
+            snapshot.events.map((one) =>
+                isShown(one.event, snapshot.ack) ? { ...one, isShown: true as const } : one,
+            ),
             {
                 plainEntities: snapshot.plainEntities,
                 drops: snapshot.drops,
@@ -586,7 +591,9 @@ export function createSession(
             saw = timeline.seenAt(time);
             const actors = [...shownOthers];
             const events = [...ownEvents];
-            for (const event of timeline.takeEvents(time)) {
+            const arrived = timeline.takeArrivals(time);
+            for (const { event, isShown: isOld } of timeline.takeEvents(time)) {
+                if (isOld) continue;
                 if (event.type === 'incoming') {
                     if (event.target === playerId) incoming.push(event);
                     continue;
@@ -627,7 +634,7 @@ export function createSession(
             // What we have just picked up is gone at once.
             const left = new Set(world.drops.map(({ id }) => id));
             return {
-                ...{ time, actors, events, plainEntities, ties },
+                ...{ time, actors, events, arrived, plainEntities, ties },
                 drops: drops.filter(({ id }) => left.has(id)),
             };
         },

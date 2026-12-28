@@ -36,7 +36,7 @@ What is a surprise isn't in here.
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 - **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
   - Try: A rapier, a spear and a pistol against a pack of rats
-- **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
+- **Weight:** Hits of light and heavy attacks now push enemies away and make them flinch, less if they are heavy themselves. Bosses stay where they are. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists

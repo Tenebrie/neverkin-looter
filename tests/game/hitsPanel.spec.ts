@@ -17,6 +17,7 @@ test('the sliders for hits change what is seen, and the world where it has to be
     const readGiveWay = () => sliders.first().inputValue();
     const heavyPace = panel.locator('label[title^="How fast you walk"] input').last();
     const getSetBack = () => page.evaluate(() => window.game?.world?.handling?.setBack);
+    const getKnock = () => page.evaluate(() => window.game?.world?.handling?.knock);
     const getPaces = () => page.evaluate(() => window.game?.world?.handling?.attackPace);
 
     await sliders.first().fill('0.6');
@@ -29,10 +30,12 @@ test('the sliders for hits change what is seen, and the world where it has to be
     expect(await readGiveWay()).toBe('0');
     await expect.poll(getPaces).toBeUndefined();
     await expect.poll(getSetBack).toEqual({ light: 0, heavy: 0 });
+    await expect.poll(getKnock).toEqual({ light: 0, heavy: 0 });
     await press('New');
     expect(await readGiveWay()).toBe('0.6');
     await expect.poll(getPaces).toEqual({ heavy: 0.8 });
     await expect.poll(getSetBack).toBeUndefined();
+    await expect.poll(getKnock).toBeUndefined();
 
     await page.reload();
     await expect(panel).toBeVisible();

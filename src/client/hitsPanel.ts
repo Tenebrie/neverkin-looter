@@ -1,4 +1,5 @@
 import type { AttackKind, Content } from '../sim/content.ts';
+import { KNOCK } from '../sim/knocks.ts';
 import { SET_BACK } from '../sim/setBacks.ts';
 import type { Handling } from '../sim/world.ts';
 import type { FeelName } from './hitFeel.ts';
@@ -134,6 +135,22 @@ export function createHitsPanel(
                 readKept: () => getHandling()?.setBack?.[kind],
             }),
         ),
+        ...KINDS.map((kind) =>
+            createWorldSetting({
+                ...{ column: kind, label: 'Pushes', least: 0, most: 1.5, before: 0 },
+                help: 'How far a hit really moves a monster, in metres',
+                line: `game knock${kind === 'light' ? 'Light' : 'Heavy'}`,
+                usual: KNOCK[kind],
+                readKept: () => getHandling()?.knock?.[kind],
+            }),
+        ),
+        createWorldSetting({
+            ...{ column: 'both', label: 'Pushes heavy', least: 0, most: 1 },
+            help: 'The part of the push that heavy monsters and rares feel. Bosses never do',
+            line: 'game knockOnHeavy',
+            usual: KNOCK.onHeavy,
+            readKept: () => getHandling()?.knock?.onHeavy,
+        }),
         createWorldSetting({
             ...{ column: 'both', label: 'From', least: 0, most: 0.5 },
             help: 'The share of its health that a hit has to take to set anything back',

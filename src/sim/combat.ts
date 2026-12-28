@@ -12,6 +12,7 @@ import { giveBuff } from './buffs.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import { refresh } from './actorFields.ts';
 import type { AttackKind, Content } from './content.ts';
+import { knock } from './knocks.ts';
 import { setBack } from './setBacks.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
@@ -286,6 +287,11 @@ export function createCombat(
         }
         loseHealth(target, amount - shielded);
         const isDeadly = target.health === 0;
+        const { attack: kind } = attack;
+        const knocked =
+            kind && from && !isDeadly && !attack.cause
+                ? knock(content, target, from.position, kind, world.handling?.knock)
+                : undefined;
         emit({
             type: 'hit',
             source,
@@ -301,7 +307,8 @@ export function createCombat(
             ...(attack.unforeseen && { unforeseen: true as const }),
             ...(attack.hand !== undefined && { hand: attack.hand }),
             ...(attack.shots !== undefined && { shots: attack.shots }),
-            ...(attack.attack && { attack: attack.attack }),
+            ...(kind && { attack: kind }),
+            ...(knocked && { knock: knocked }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
@@ -314,7 +321,7 @@ export function createCombat(
         else {
             interrupt(content, target);
             if (!attack.cause) {
-                const hit = { lost: amount - shielded, attack: attack.attack };
+                const hit = { lost: amount - shielded, attack: kind };
                 setBack(content, target, hit, world.handling?.setBack);
             }
             onHurt?.(target, { amount, source });

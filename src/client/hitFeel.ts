@@ -17,8 +17,8 @@ interface FeelPart {
 
 export const FEEL_PARTS = {
     giveWay: {
-        help: 'How far a body is knocked back, in metres',
-        ...{ least: 0, most: 1.2, before: 0, light: 0.14, heavy: 0.38 },
+        help: 'How far a body goes further than it is pushed, before it comes back, in metres',
+        ...{ least: 0, most: 1.2, before: 0, light: 0.06, heavy: 0.14 },
     },
     returns: {
         help: 'Seconds until it is back',

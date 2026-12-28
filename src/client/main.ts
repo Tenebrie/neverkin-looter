@@ -506,7 +506,9 @@ function drawWorld(
     const { time, gap, elapsed, amount } = now;
     const shown = profiler.time('game', () => session.frame(elapsed, amount));
     played.shownActors = shown.actors;
-    profiler.time('view', () => viewBuilder.record(shown.events, shown.time, player.id));
+    profiler.time('view', () =>
+        viewBuilder.record(shown.events, shown.time, player.id, shown.arrived),
+    );
     const isFighting = played.fight.update(player, shown.actors, shown.events, shown.time);
     played.isInFight = isFighting;
     hitsPanel.update();

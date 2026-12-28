@@ -1,6 +1,7 @@
 import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
+import type { KnockRules } from '../../sim/knocks.ts';
 import type { SetBackRules } from '../../sim/setBacks.ts';
 import type { AttackKind } from '../../sim/content.ts';
 import type { Argument } from '../defineCommand.ts';
@@ -73,6 +74,17 @@ const setSetBack = (part: keyof SetBackRules, most: number, help: string): GameR
     },
 });
 
+const setKnock = (part: keyof KnockRules, most: number, help: string): GameRule => ({
+    by: 'number',
+    help,
+    ...{ usual: undefined, least: 0, most },
+    set({ world }, value) {
+        const { knock, ...rest } = world.handling ?? {};
+        const rules = change(knock, part, value);
+        world.handling = { ...rest, ...(Object.keys(rules).length > 0 && { knock: rules }) };
+    },
+});
+
 const RULES = {
     speed: {
         by: 'number',
@@ -84,6 +96,9 @@ const RULES = {
     braking: handle('braking', 'how quickly players stop and turn'),
     lightPace: setPace('light'),
     heavyPace: setPace('heavy'),
+    knockLight: setKnock('light', 3, 'how far a hit of a light attack knocks a monster, in metres'),
+    knockHeavy: setKnock('heavy', 3, 'the same for a hit of a heavy attack'),
+    knockOnHeavy: setKnock('onHeavy', 1, 'the part of it that heavy monsters and rares feel'),
     setBackLight: setSetBack(
         'light',
         1,

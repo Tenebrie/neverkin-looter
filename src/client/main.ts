@@ -32,7 +32,8 @@ import {
     planHandIn,
 } from '../sim/collection.ts';
 import type { ItemAction } from '../sim/inventory.ts';
-import { getWornItems } from '../sim/inventory.ts';
+import { getWornItems, isHighEnough } from '../sim/inventory.ts';
+import { getLevel } from '../sim/levels.ts';
 import { canPickUp, findDropInReach, PICK_UP_REACH, planItemAction } from '../sim/loot.ts';
 import type { Item } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
@@ -74,7 +75,7 @@ import { createInventoryPanel } from './inventoryPanel.ts';
 import { createKeywordStack } from './keywordStack.ts';
 import { createFpsCounter } from './fpsCounter.ts';
 import { createLabels } from './labels.ts';
-import type { ScreenRect } from './render/renderer.ts';
+import type { ActorView, ScreenRect } from './render/renderer.ts';
 import { DROP_SECONDS } from './render/renderer.ts';
 import {
     createAimEase,
@@ -90,6 +91,7 @@ import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import type { Session } from './session.ts';
 import { createSession } from './session.ts';
 import { createReportBox } from './reportBox.ts';
+import { createOwnBars } from './shownBars.ts';
 import { captureScreen, describeInterface } from './reportCapture.ts';
 import {
     createTargetFrame,
@@ -358,6 +360,12 @@ const inventory = createInventoryPanel(document.body, content, (wanted) => {
             : wanted;
     if (action.type === 'move' && player && !planItemAction(content, world, player, action))
         hud.say('No room for it there');
+    if ((action.type === 'equip' || action.type === 'wear') && player) {
+        const { inventory: carried } = player;
+        const item = action.type === 'wear' ? carried?.held : findCarried(player, action.item);
+        if (item && !isHighEnough(content, getLevel(content, player), item))
+            hud.say(describeProblem('levelTooLow') ?? '');
+    }
     if ((action.type === 'sell' || action.type === 'buy') && player) {
         const problem = planTrade(content, world, player, action);
         const text = typeof problem === 'string' && describeProblem(problem);
@@ -611,6 +619,7 @@ setInterval(goBack, 1000);
 
 const lockOn = createLockOn();
 const fight = createFight(content);
+const ownBars = createOwnBars();
 const toppling = createToppling(content);
 /** The opponent our aim is locked on to, as last shown. */
 let lockedOn: Actor | undefined;
@@ -1250,6 +1259,11 @@ function runFrame(time: number) {
         profiler.end();
         // Only our own, as that of others is for them to look after.
         const resource = getResourceMeter(content, player);
+        const showOwn = (actor: ActorView): ActorView => ({
+            ...shownPose.apply(actor, view.time),
+            ...(resource && { resource }),
+            barsShown: ownBars.update(actor, isInRift || isFighting, gap),
+        });
         renderer.render({
             ...view,
             actors: view.actors
@@ -1257,11 +1271,7 @@ function runFrame(time: number) {
                 .map((actor) =>
                     actor.id === mount?.id ? { ...actor, outline: MOUNT_OUTLINE } : actor,
                 )
-                .map((actor) =>
-                    actor.id === player.id
-                        ? { ...shownPose.apply(actor, view.time), ...(resource && { resource }) }
-                        : actor,
-                ),
+                .map((actor) => (actor.id === player.id ? showOwn(actor) : actor)),
             entities: describeEntities(content, plainEntities, {
                 pointedAt: clickable?.id,
                 account: session.world.accounts?.[player.account ?? -1],

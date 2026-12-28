@@ -22,6 +22,7 @@ import {
 } from './inventory.ts';
 import type { Item } from './items.ts';
 import { getItemDef } from './items.ts';
+import { getLevel } from './levels.ts';
 import { slide } from './movement.ts';
 import { getNextFloat } from './rng.ts';
 import type { Notice } from './stickyFingers.ts';
@@ -165,6 +166,7 @@ function planChange(
     const { inventory } = actor;
     const { body } = getActorDef(content, actor);
     if (!inventory || !body || actor.health <= 0) return undefined;
+    const wearer = { body, level: getLevel(content, actor) };
     const useLocker = () => {
         const account = getAccountInReach(content, world, actor, { opens: 'locker' });
         const both =
@@ -204,7 +206,7 @@ function planChange(
         }
         const changed =
             (action.toHand && !inventory.held && { ...inventory, held: drop.item }) ||
-            wearIfFree(content, body, inventory, drop.item) ||
+            wearIfFree(content, wearer, inventory, drop.item) ||
             addToBag(content, inventory, drop.item);
         return changed
             ? { inventory: changed, pickedUp: drop.id }
@@ -220,7 +222,7 @@ function planChange(
     const both = useLocker();
     if (both) return both;
     if (action.type === 'move') return undefined;
-    const changed = changeInventory(content, body, inventory, action);
+    const changed = changeInventory(content, wearer, inventory, action);
     return changed && { inventory: changed };
 }
 
@@ -381,7 +383,8 @@ export function createLoot(
                 ? rollBet(openFor(content, actor.kind), world.rng, getOdds(def.bets, style), on)
                 : { kind: on.kind };
         const item: Item = { id: world.nextId++, ...made };
-        const wanted = receive(content, body, inventory, item, to);
+        const wearer = { body, level: getLevel(content, actor) };
+        const wanted = receive(content, wearer, inventory, item, to);
         const received = typeof wanted === 'string' ? addToBag(content, inventory, item) : wanted;
         if (received) carry(actor, shedAs(content, actor, received));
         else toss(actor, item, actor.facing, actor.id);

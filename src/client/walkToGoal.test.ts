@@ -7,7 +7,7 @@ import { moveActor } from '../sim/movement.ts';
 import type { Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import type { WalkStep } from './walkToGoal.ts';
-import { createWalkToGoal, getDropDestination } from './walkToGoal.ts';
+import { createWalkToGoal, getDropDestination, getEntityDestination } from './walkToGoal.ts';
 
 const content: Content = {
     room: { width: 40, height: 40 },
@@ -41,7 +41,7 @@ const dropAt = (id: number, position: Vec2): ItemDrop => ({
 const drops = [dropAt(7, { x: 6, y: 0 })];
 
 /** Walks a player along each tick, at a fixed speed, until the walk says otherwise. */
-function walk(steps: (Step | undefined)[], next: () => Step | undefined) {
+function walk<Goal>(steps: (WalkStep<Goal> | undefined)[], next: () => WalkStep<Goal> | undefined) {
     for (let i = 0; i < 200; i++) {
         const step = next();
         steps.push(step);
@@ -162,4 +162,24 @@ describe('walking to an item', () => {
         // With room to spare, for a correction from the server.
         expect(Math.hypot(1007.5 - x, 1003 - y)).toBeLessThanOrEqual(PICK_UP_REACH - 1);
     });
+});
+
+it('walks to someone only until they can talk', () => {
+    const [reach, position] = [4, { x: 12, y: 0 }];
+    const player = spawnActor(createWorld(), content, 'walker', { x: 0, y: 0 });
+    const def = content.actors['walker'];
+    const walker = createWalkToGoal(() =>
+        getEntityDestination({ id: 1, kind: 'person', position }, reach),
+    );
+    walker.start('there');
+    const last = walk([], () => {
+        const step = walker.step(player, town, 0.5);
+        if (step?.type === 'walk' && def) moveActor(player, step.move, def, town);
+        return step;
+    });
+    expect(last?.type).toBe('arrive');
+    const distance = Math.hypot(position.x - player.position.x, position.y - player.position.y);
+    // Within reach even if the server has them a little further back.
+    expect(distance).toBeLessThanOrEqual(reach - 0.5);
+    expect(distance).toBeGreaterThan(reach - 1);
 });

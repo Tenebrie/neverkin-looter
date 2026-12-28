@@ -64,12 +64,13 @@ const SHORTEST_WARNING = 0.6;
 const DANGER_MARGIN = 2.5;
 /** What is shown may go back by this much when the connection is uneven, without anything new. */
 const JITTER_TICKS = 6;
+/** How close one has to stand to hear what others win, in world units, and how much quieter it is then, in dB. */
+const ONLOOKERS = { reach: 10, softer: 6 };
 /** What a drop sounds like as it lands, by its shine: from 2 on, it is worth looking up for. */
 const DROP_CUES: Readonly<Record<DropView['shine'], CueName>> = {
     ...{ 0: 'loot', 1: 'magic', 2: 'rare', 3: 'legendary' },
 };
 
-/** What is heard along with the dice when a bet turns out well. */
 const MEMENTO_CUES: Readonly<Record<MementoDef['sound'], CueName>> = {
     wind: 'keyWind',
     gain: 'mementoGain',
@@ -80,9 +81,13 @@ const ENTITY_CUES: Readonly<Record<NonNullable<EntityDef['sound']>, CueName>> = 
     chest: 'chest',
     tin: 'tin',
 };
+/** What is heard along with the dice when a bet turns out well. */
 const BET_CUES: Readonly<Partial<Record<EventOf<'betWon'>['rarity'], CueName>>> = {
     ...{ rare: 'rare', legendary: 'legendary', unique: 'legendary' },
 };
+
+const isWithin = (reach: number, { x, y }: Vec2, { position }: Pick<Actor, 'position'>) =>
+    Math.hypot(x - position.x, y - position.y) <= reach;
 
 /** Everything that was shown in a frame, as the renderer gets it. */
 export interface HeardFrame {
@@ -250,10 +255,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
 
     /** How much an area matters that a monster hits, by how close to us it is. */
     const getDanger = (position: Vec2, radius: number, player: Actor | undefined): Importance => {
-        const isNear =
-            player !== undefined &&
-            Math.hypot(position.x - player.position.x, position.y - player.position.y) <=
-                radius + DANGER_MARGIN;
+        const isNear = player !== undefined && isWithin(radius + DANGER_MARGIN, position, player);
         return isNear ? 'danger' : 'rest';
     };
 
@@ -308,10 +310,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const isLeaving = !isOwn && distanceTo(event.from) < distanceTo(event.to);
             onCue('portal', isOwn ? 'own' : 'friend', isLeaving ? event.from : event.to);
         } else if (event.type === 'betWon') {
-            const importance = event.actor === self ? 'own' : 'friend';
-            onCue('dice', importance, event.position);
-            const cue = BET_CUES[event.rarity];
-            if (cue) onCue(cue, importance, event.position);
+            const { actor, position, rarity } = event;
+            const cue = BET_CUES[rarity];
+            if (actor === self) {
+                onCue('dice', 'own', position);
+                if (cue) onCue(cue, 'own', position);
+            } else if (cue && player && isWithin(ONLOOKERS.reach, position, player))
+                onCue(cue, 'friend', position, { softer: ONLOOKERS.softer });
         } else if (event.type === 'grab') {
             onCue('pickUp', event.actor === self ? 'own' : 'friend', event.position);
         } else if (event.type === 'craft') {

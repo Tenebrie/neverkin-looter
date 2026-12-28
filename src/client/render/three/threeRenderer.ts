@@ -246,6 +246,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 meter,
                 resource,
                 claimed,
+                barsShown,
                 flash = 0,
                 pose,
                 lift: rises = 0,
@@ -348,6 +349,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     ...(meter && { meter }),
                     ...(resource && { resource }),
                     ...(claimed !== undefined && { claimed }),
+                    ...(barsShown !== undefined && { barsShown }),
                 });
             }
             for (const id of unused) {

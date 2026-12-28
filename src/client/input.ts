@@ -11,6 +11,7 @@ import {
     SKILLS,
     SLOTS,
 } from './bindings.ts';
+import { watchReleases } from './keyReleases.ts';
 import { createSkillPresses } from './skillPresses.ts';
 
 const SKILL_KEYS: readonly SkillBinding[] = [...SLOTS, RECALL];
@@ -23,13 +24,6 @@ export const isTyping = ({ target }: Event): boolean =>
     ((target instanceof HTMLInputElement && target.type !== 'range') ||
         target instanceof HTMLTextAreaElement ||
         target.isContentEditable);
-
-/** The number of each mouse button, and its bit in `MouseEvent.buttons`. */
-const BUTTON_BITS = [
-    [0, 1],
-    [1, 4],
-    [2, 2],
-] as const;
 
 /** What of the player decides which of the keys counts, see `skillReadiness.ts`. */
 export interface SkillRules {
@@ -90,6 +84,7 @@ export function createInput({
 }): Input {
     /** Keys and buttons, by `Binding.code`. */
     const held = new Set<string>();
+    watchReleases(held);
     const pressed = new Set<string>();
     const skillPresses = createSkillPresses();
     let newPresses: SkillSlot[] = [];
@@ -118,7 +113,7 @@ export function createInput({
     };
 
     window.addEventListener('keydown', (event) => {
-        // Leave shortcuts alone. macOS also never reports keyup for keys held with Cmd.
+        // Leave shortcuts alone.
         if (event.metaKey || event.ctrlKey || event.repeat) return;
         // Reporting a problem types nothing, so it works from a text field as well.
         if (isTyping(event) && event.code !== REPORT.code) return;
@@ -128,10 +123,7 @@ export function createInput({
     });
     window.addEventListener('keyup', (event) => {
         if (event.key === 'Alt' && !isTyping(event)) event.preventDefault();
-        held.delete(event.code);
     });
-    // The window misses keyup while unfocused, which would leave the player running.
-    window.addEventListener('blur', () => held.clear());
     window.addEventListener('contextmenu', (event) => event.preventDefault());
     // Mouse events rather than pointer events, which tell only of the first button that goes down and
     // the last that comes up, so that a second one would be missed, or stay held forever.
@@ -141,12 +133,6 @@ export function createInput({
         const isTaken = event.button === 0 ? isUi(event.target) : isPanelLike(event.target);
         if (isTaken || (event.button === 0 && takesClick())) return;
         press(`Mouse${event.button}`);
-    });
-    window.addEventListener('mouseup', (event) => held.delete(`Mouse${event.button}`));
-    // One let go where nothing heard of it, such as outside the window.
-    window.addEventListener('mousemove', ({ buttons }) => {
-        for (const [button, bit] of BUTTON_BITS)
-            if ((buttons & bit) === 0) held.delete(`Mouse${button}`);
     });
     window.addEventListener('pointermove', (event) => {
         pointer = { x: event.clientX, y: event.clientY };

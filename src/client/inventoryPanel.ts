@@ -6,10 +6,11 @@ import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { Screen } from '../sim/entities.ts';
 import { nameBet } from '../sim/gambling.ts';
 import type { ByHand, Inventory, ItemAction } from '../sim/inventory.ts';
-import { getSlotsFor } from '../sim/inventory.ts';
+import { getSlotsFor, isHighEnough } from '../sim/inventory.ts';
 import type { BodyDef, Item, SlotDef, Turns } from '../sim/items.ts';
 import { getCount } from '../sim/stacks.ts';
 import { getCells, getItemDef, getSize, getTurnsInSlot } from '../sim/items.ts';
+import { getLevel } from '../sim/levels.ts';
 import { wouldLoveToWear } from '../sim/merchantClothes.ts';
 import type { ShelfItem, ShopDef } from '../sim/trading.ts';
 import type { Buyer } from '../sim/trading.ts';
@@ -405,7 +406,11 @@ export function createInventoryPanel(
             else if (grip && grid !== shelf) grid?.preview(pointer, held, grip.turns, isAllowed);
             if (slot && body && inventory) {
                 const fits =
-                    buyer ?? (isAllowed && getSlotsFor(content, body, inventory, held, slot.name));
+                    buyer ??
+                    (isAllowed &&
+                        player &&
+                        isHighEnough(content, getLevel(content, player), held) &&
+                        getSlotsFor(content, body, inventory, held, slot.name));
                 const element = slotElements.get(slot.name);
                 if (element) element.dataset.drop = fits ? 'free' : 'blocked';
             }
@@ -421,7 +426,7 @@ export function createInventoryPanel(
             heldPrice.replaceChildren(...(buyerPrice ? createPriceText(buyerPrice) : []));
         }
         // What the pointer is on, when the hand is free.
-        const hovered = held || !isOpen || crafting.isChoosing ? undefined : getItemUnder();
+        const hovered = held || !isOpen || crafting.isListOpen ? undefined : getItemUnder();
         if (hovered) newItems.see(hovered.id);
         // Taking something in hand lets go of what it explained.
         if (held) tooltip.unpin();

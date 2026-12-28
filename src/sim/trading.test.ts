@@ -139,13 +139,22 @@ describe('a trade', () => {
     it('sells from the bag, and buys it back for as much', () => {
         const [cap, hood] = [make('cap', 1, 1), make('hood', 1)];
         const before = { inventory: carry(cap, hood), account: own(5) };
-        const sold = trade(content, body, before, { type: 'sell', item: cap.id, shop });
+        const sold = trade(content, { body, level: 1 }, before, {
+            type: 'sell',
+            item: cap.id,
+            shop,
+        });
         expect(sold).toEqual({
             inventory: { worn: {}, bag: [{ item: hood, ...at(0, 1) }] },
             account: own(25, offer(cap, 20, 'player')),
         });
         if (typeof sold === 'string') throw new Error(sold);
-        const back = trade(content, body, sold, { type: 'buy', item: cap.id, shop, to: 'bag' });
+        const back = trade(content, { body, level: 1 }, sold, {
+            type: 'buy',
+            item: cap.id,
+            shop,
+            to: 'bag',
+        });
         expect(back).toMatchObject({ account: own(5) });
         if (typeof back === 'string') throw new Error(back);
         expect(back.inventory.bag.map(({ item }) => item).sort((a, b) => a.id - b.id)).toEqual([
@@ -154,7 +163,7 @@ describe('a trade', () => {
         ]);
         // It isn't on the shelf of anyone else.
         const elsewhere = { type: 'buy', item: cap.id, shop: 'ragman', to: 'bag' } as const;
-        expect(trade(content, body, sold, elsewhere)).toBe('gone');
+        expect(trade(content, { body, level: 1 }, sold, elsewhere)).toBe('gone');
     });
 
     it('sells what is held, and leaves the bag as it is', () => {
@@ -162,7 +171,7 @@ describe('a trade', () => {
         const inventory = { ...carry(hood), held: cap };
         const sold = trade(
             content,
-            body,
+            { body, level: 1 },
             { inventory, account: own(0) },
             {
                 ...{ type: 'sell', item: cap.id, shop },
@@ -178,12 +187,31 @@ describe('a trade', () => {
         const cap = make('cap', 1);
         const buy = { type: 'buy', item: cap.id, shop, to: 'bag' } as const;
         const account = own(30, offer(cap, 30));
-        expect(trade(content, body, { inventory: EMPTY_INVENTORY, account }, buy)).toEqual({
+        expect(
+            trade(content, { body, level: 1 }, { inventory: EMPTY_INVENTORY, account }, buy),
+        ).toEqual({
             inventory: carry(cap),
             account: { ...own(0), paid: { [cap.id]: 30 } },
         });
         const poorer = { inventory: EMPTY_INVENTORY, account: { ...account, scrap: 29 } };
-        expect(trade(content, body, poorer, buy)).toBe('tooExpensive');
+        expect(trade(content, { body, level: 1 }, poorer, buy)).toBe('tooExpensive');
+    });
+
+    it('says so when the player is of too low a level to wear it at once, and still sells it into the bag', () => {
+        const { cap: def } = content.items ?? {};
+        if (!def) throw new Error('No cap');
+        const levelled = { ...content, items: { cap: { ...def, dropLevels: { from: 6 } } } };
+        const cap = make('cap', 1);
+        const fortune = { inventory: EMPTY_INVENTORY, account: own(30, offer(cap, 30)) };
+        const buy = { type: 'buy', item: cap.id, shop } as const;
+        const wearing = { ...buy, to: { type: 'wear', slot: head.name } } as const;
+        expect(trade(levelled, { body, level: 3 }, fortune, wearing)).toBe('levelTooLow');
+        expect(trade(levelled, { body, level: 3 }, fortune, { ...buy, to: 'bag' })).toMatchObject({
+            inventory: carry(cap),
+        });
+        expect(trade(levelled, { body, level: 4 }, fortune, wearing)).toMatchObject({
+            inventory: { worn: { [head.name]: cap } },
+        });
     });
 
     it('buys nothing with a full bag, even if the hand is free', () => {
@@ -191,7 +219,7 @@ describe('a trade', () => {
         const inventory = carry(...Array.from({ length: BAG.height }, () => make('row', 1)));
         const account = own(100, offer(cap, 30));
         const buy = { type: 'buy', item: cap.id, shop, to: 'bag' } as const;
-        expect(trade(content, body, { inventory, account }, buy)).toBe('noRoomInBag');
+        expect(trade(content, { body, level: 1 }, { inventory, account }, buy)).toBe('noRoomInBag');
     });
 
     it('buys by hand to where it is put or worn, and what was in the way is in hand then', () => {
@@ -201,7 +229,7 @@ describe('a trade', () => {
         const buy = (to: ByHand, has: Inventory = inventory, scrap = 30) =>
             trade(
                 content,
-                body,
+                { body, level: 1 },
                 { inventory: has, account: { ...account, scrap } },
                 { type: 'buy', item: cap.id, shop, to },
             );
@@ -233,7 +261,7 @@ describe('a trade', () => {
         const [cap, hood] = [make('cap', 1), make('hood', 1)];
         const start = { inventory: EMPTY_INVENTORY, account: own(30, offer(cap, 30)) };
         const go = (from: Fortune, action: TradeAction): Fortune => {
-            const after = trade(content, body, from, action);
+            const after = trade(content, { body, level: 1 }, from, action);
             if (typeof after === 'string') throw new Error(after);
             return after;
         };
@@ -256,7 +284,12 @@ describe('a trade', () => {
         const [plain, worn] = [make('cap'), make('hood', 1)];
         const inventory = { ...carry(plain), worn: { head: worn } };
         const sell = (item: number) =>
-            trade(content, body, { inventory, account: own(0) }, { type: 'sell', item, shop });
+            trade(
+                content,
+                { body, level: 1 },
+                { inventory, account: own(0) },
+                { type: 'sell', item, shop },
+            );
         expect(sell(plain.id)).toMatchObject({
             account: own(0, offer(plain, 0, 'player')),
         });
@@ -276,7 +309,11 @@ describe('a trade', () => {
             const item = make('row', 1);
             sold.push(item);
             const fortune = { ...now, inventory: carry(item) };
-            const after = trade(content, body, fortune, { type: 'sell', item: item.id, shop });
+            const after = trade(content, { body, level: 1 }, fortune, {
+                type: 'sell',
+                item: item.id,
+                shop,
+            });
             if (typeof after === 'string') throw new Error(after);
             now = after;
         }
@@ -286,7 +323,7 @@ describe('a trade', () => {
         // The first can still be bought back.
         const [first] = sold;
         const buy = { type: 'buy', item: first?.id ?? -1, shop, to: 'bag' } as const;
-        expect(trade(content, body, now, buy)).toMatchObject({
+        expect(trade(content, { body, level: 1 }, now, buy)).toMatchObject({
             inventory: { bag: [{ item: first }] },
         });
     });
@@ -447,7 +484,12 @@ describe('what a shop never runs out of', () => {
         };
         const body = { slots: [], size: { width: 1, height: 1 } };
         const buy = { type: 'buy', item: supply.item.id, shop: 'ragman', to: 'bag' } as const;
-        const bought = trade(stocked, body, { inventory: EMPTY_INVENTORY, account }, buy);
+        const bought = trade(
+            stocked,
+            { body, level: 1 },
+            { inventory: EMPTY_INVENTORY, account },
+            buy,
+        );
         if (typeof bought === 'string') throw new Error(bought);
         expect(bought.account).toMatchObject({ scrap: 13, shelves: { ragman: [supply] } });
         expect(bought.order).toMatchObject({ isBet: false, on: { kind: 'key' } });
@@ -466,14 +508,14 @@ describe('what a shop never runs out of', () => {
         };
         const sold = trade(
             stocked,
-            body,
+            { body, level: 1 },
             { inventory, account },
             { type: 'sell', item: 1, shop: 'ragman' },
         );
         if (typeof sold === 'string') throw new Error(sold);
         expect(sold.account.scrap).toBe(8);
         const buy = { type: 'buy', item: 1, shop: 'ragman', to: 'bag' } as const;
-        const back = trade(stocked, body, sold, buy);
+        const back = trade(stocked, { body, level: 1 }, sold, buy);
         if (typeof back === 'string') throw new Error(back);
         expect(back.account.scrap).toBe(0);
         expect(getOffer(stocked, back.account, { id: 1, kind: 'key' })).toEqual({

@@ -3,12 +3,13 @@ import { getAccountInReach } from './accounts.ts';
 import type { Rarity } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
-import type { BagItem, Inventory, ItemAction } from './inventory.ts';
-import { addToBag, changeInventory, getWornItems } from './inventory.ts';
-import type { BodyDef, BuyerDef, Item, ItemDef } from './items.ts';
+import type { BagItem, Inventory, ItemAction, Wearer } from './inventory.ts';
+import { addToBag, changeInventory, getWornItems, isHighEnough } from './inventory.ts';
+import type { BuyerDef, Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { WorthTable } from './itemWorth.ts';
 import { getItemWorth } from './itemWorth.ts';
+import { getLevel } from './levels.ts';
 import type { BetTable } from './gambling.ts';
 import type { Fashion } from './merchantClothes.ts';
 import { findSoldSpot } from './shelfPages.ts';
@@ -113,9 +114,10 @@ export type TradeAction = Extract<ItemAction, { type: 'sell' | 'buy' }>;
 
 /**
  * Why nothing is bought or sold. `gone` is an item that isn't there, or no longer, and `noPlace` one that
- * can't go where the player wants it by hand.
+ * can't go where the player wants it by hand. `levelTooLow` is one that they can't wear yet.
  */
-export type TradeProblem = 'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace';
+export type TradeProblem =
+    'outOfReach' | 'gone' | 'tooExpensive' | 'noRoomInBag' | 'noPlace' | 'levelTooLow';
 
 /** Where something that is bought goes. */
 type Destination = Extract<TradeAction, { type: 'buy' }>['to'];
@@ -142,14 +144,15 @@ export interface Fortune {
  */
 export function receive(
     content: Content,
-    body: BodyDef,
+    wearer: Wearer,
     inventory: Inventory,
     item: Item,
     to: Destination,
 ): Inventory | TradeProblem {
     if (to === 'bag') return addToBag(content, inventory, item) ?? 'noRoomInBag';
     if (inventory.held) return 'noPlace';
-    return changeInventory(content, body, { ...inventory, held: item }, to) ?? 'noPlace';
+    if (to.type === 'wear' && !isHighEnough(content, wearer.level, item)) return 'levelTooLow';
+    return changeInventory(content, wearer, { ...inventory, held: item }, to) ?? 'noPlace';
 }
 
 /** Takes something out of the bag or the hand, by its id. Undefined if it is in neither. */
@@ -172,7 +175,7 @@ const forgetPaid = ({ paid }: Pick<Account, 'paid'>, { id }: Item): Account['pai
  */
 export function trade(
     content: Content,
-    body: BodyDef,
+    wearer: Wearer,
     { inventory, account }: Fortune,
     action: TradeAction,
 ): Fortune | TradeProblem {
@@ -183,7 +186,7 @@ export function trade(
         const wanted = shelf.find(({ item }) => item.id === action.item);
         if (!wanted) return 'gone';
         if (wanted.price > scrap) return 'tooExpensive';
-        const received = receive(content, body, inventory, wanted.item, action.to);
+        const received = receive(content, wearer, inventory, wanted.item, action.to);
         if (typeof received === 'string') return received;
         if (staysOnShelf(wanted))
             return {
@@ -307,5 +310,10 @@ export function planTrade(
     const account = getAccountInReach(content, world, actor, screen);
     const { body } = getActorDef(content, actor);
     if (!inventory || !account || !body) return 'outOfReach';
-    return trade(content, body, { inventory, account }, action);
+    return trade(
+        content,
+        { body, level: getLevel(content, actor) },
+        { inventory, account },
+        action,
+    );
 }

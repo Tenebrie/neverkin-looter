@@ -53,6 +53,20 @@ const content = {
         cold: ward({ state: { hits: 0 } }),
         shelved: ward({ shelved: true }),
         low: ward({ tiers: [{ level: 1, min: 1, max: 4 }] }),
+        wide: ward({
+            family: 'wide',
+            tiers: [
+                { level: 1, min: 1, max: 11 },
+                { level: 5, min: 20, max: 23 },
+            ],
+        }),
+        sole: ward({
+            family: 'sole',
+            tiers: [
+                { level: 1, min: 1, max: 1 },
+                { level: 5, min: 11, max: 12 },
+            ],
+        }),
         other: ward({ family: 'other' }),
         static: ward({ grows: true }),
         alone: ward({ family: 'alone' }),
@@ -295,7 +309,7 @@ it('knows how well an affix rolled, and what another would be if it had rolled s
     expect(rollAt(content, cap, roll('fire', 2), 1)).toEqual(roll('fire', 4));
 });
 
-it('raises an affix by one tier at a time, and rolls it anew there', () => {
+it('raises an affix by one tier at a time, where it rolls as well as it did', () => {
     const raise = (level: number, id: string, value: number, seed: number) => {
         const item = { ...capWith(level), affixes: [{ id, value }] };
         const bag = [
@@ -306,8 +320,18 @@ it('raises an affix by one tier at a time, and rolls it anew there', () => {
         const made = craft(content, createRng(seed), { bag, worn: {} }, action);
         return made?.inventory.bag[0]?.item.affixes?.[0]?.value;
     };
-    const raised = new Set(Array.from({ length: 60 }, (_, seed) => raise(5, 'fire', 4, seed)));
-    expect([...raised].sort()).toEqual([11, 12, 13, 14]);
+    // Whatever the dice say: the best stays the best, and the worst the worst.
+    for (let seed = 0; seed < 20; seed++)
+        expect([1, 2, 3, 4].map((value) => raise(5, 'fire', value, seed))).toEqual([
+            11, 12, 13, 14,
+        ]);
+    // Wider or narrower, it is about as far along.
+    expect([1, 5, 6, 11].map((value) => raise(5, 'wide', value, 1))).toEqual([20, 21, 22, 23]);
+    // Where all rolls are the same, there is nothing to go by.
+    const raised = new Set(Array.from({ length: 60 }, (_, seed) => raise(5, 'sole', 1, seed)));
+    expect([...raised].sort()).toEqual([11, 12]);
+    // Even if a value is better than its tier has it, as on an item from before the tiers changed.
+    expect(raise(5, 'fire', 10, 1)).toBeGreaterThanOrEqual(10);
     // Already the best there, as its better tier opens at level 5, or as it has only one.
     expect(raise(5, 'fire', 11, 1)).toBeUndefined();
     expect(raise(4, 'fire', 1, 1)).toBeUndefined();

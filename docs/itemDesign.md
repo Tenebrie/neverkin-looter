@@ -105,8 +105,10 @@ Built (2026-12-22) with the first set of `affixes.md`:
   still or moved, since its dodge, its health, whether another player is in its presence), and are asked whenever stats are.
 - **What an affix comes to now** is worked out in `src/sim/wornAffixes.ts`, from what it rolled and the Affix
   Power it gets, and everything asks there. Tooltips show the value as it is, or would be once worn, and mark
-  a raised one with an arrow. The key for affixes' names also shows by how much, and what is too small for
-  the text, such as how often it happens (`AffixDef.details`).
+  a raised one with an arrow. The key for affixes' names also shows by how much, what
+  each value could have rolled in its tier, and what is too small for the text, such as how often it happens (`AffixDef.details`).
+- **A base can be worn from two levels before it drops** (`getRequiredLevel`), and the first ones by anyone. The level only counts
+  when something is put on: what is worn stays, and one can do anything else with the item (the players, 2026-12-28).
 - **An affix may need something of what is worn** to do anything at all (`AffixDef.needs`), such as an empty
   off hand. The buffs it lists in `ownBuffs` go as soon as it stops, and what it remembers too, if that is
   `transient`.
@@ -239,8 +241,9 @@ feeling that there is always something to do and a safe way to improve.
 - **The Snow Globe** replaces a prefix with another prefix that the item can have, or a suffix with another suffix, never the same one. Meant to be rare.
 - **The Spirit Level** (by the lead developer) makes all other affixes as good a roll within their tiers as the chosen one, for better or
   worse. One with few values gets the closest that isn't better, so that levelling back and forth can't climb. Tiers stay as they are.
-- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level, and rolls its value
-  there. Tiers don't overlap, so it is always better than before. It does nothing for an affix with one tier.
+- **The Elevator Button** (by the lead developer) raises an affix by one tier, up to the best one for the item's level. It is as good a roll
+  there as it was before, so the best of one tier becomes the best of the next (a player, 2026-12-28). Tiers don't overlap, so it is
+  always better than before. It does nothing for an affix with one tier.
 - **An affix that altered the item** can be turned or replaced too, and those that came with it stay, even if the item
   couldn't roll them any more. This allows combinations that never drop, which is what the user wants
   crafting to be (2026-12-25). Keep it.

@@ -57,6 +57,7 @@ export const describeHandInProblem = (problem: HandInProblem): string | undefine
 const PROBLEMS: Readonly<Record<TradeProblem, string | undefined>> = {
     tooExpensive: 'Not enough scrap for it',
     noRoomInBag: 'No room for it in the bag',
+    levelTooLow: 'Your level is too low to wear it',
     // It shows already.
     noPlace: undefined,
     gone: undefined,

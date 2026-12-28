@@ -1,4 +1,4 @@
-import { defineForm } from '../defineItem.ts';
+import { BARDING, defineForm } from '../defineItem.ts';
 
 /** A honse. It walks, it carries what fits on a honse, and it has no other talents. */
 export const honse = defineForm({
@@ -22,7 +22,7 @@ export const honse = defineForm({
         },
         {
             name: 'back',
-            label: 'Beast Back',
+            label: BARDING,
             takes: 'back',
             silhouette: 'saddlebags',
             at: { x: 1.5, y: 1 },

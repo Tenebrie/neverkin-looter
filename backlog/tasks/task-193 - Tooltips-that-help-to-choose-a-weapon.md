@@ -4,7 +4,7 @@ title: Tooltips that help to choose a weapon
 status: In Progress
 assignee: []
 created_date: '2026-12-28T16:11:00Z'
-updated_date: '2026-12-28T16:27:00Z'
+updated_date: '2026-12-28T16:34:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -35,7 +35,7 @@ evening before, one weapon was read for over 6 minutes, see TASK-191.
 
 Signs rather than dots in three colours, so that they can be told apart without seeing colours.
 
-**Base stats** have a green arrow up or a red one down, also without Shift, and nothing if they can't be compared. **Weapons show their damage per second:** damage times attack speed, before affixes.
+**Base stats** have a green arrow up or a red one down, also without Shift, and nothing if they can't be compared, such as armor in the place of barrier. One that the other item lacks, with nothing lost for it, is a gain: a staff's spell power against a pistol. No weapon is an exception, so a staff shows its low damage too. **Weapons show their damage per second:** damage times attack speed, before affixes.
 
-Against two weapons, a two-handed one is compared with both: stats and affixes added up, and the damage per second as the average, as they take turns.
+Against two weapons, a one-handed one is compared with the one that a right click would replace. Showing both and comparing with each is a possible later step. A two-handed one is compared with both: stats and affixes added up, and the damage per second as the average, as they take turns.
 <!-- SECTION:DESCRIPTION:END -->

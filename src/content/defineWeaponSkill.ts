@@ -77,7 +77,7 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
     const nameFor = (kind: string) => `${name}${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
 
     const build = (attack: AttackDef, needs: WeaponKind | 'melee', isHeavy: boolean) => {
-        const { area, outlivesUser, carries, fan } = attack;
+        const { area, outlivesUser, fan } = attack;
         const time = isHeavy ? HEAVY.time : 1;
         return {
             ...rest,
@@ -89,7 +89,6 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
             area,
             values,
             ...(outlivesUser && { outlivesUser }),
-            ...(carries && { carries }),
             ...(fan && { fanBy: () => fan }),
             changeSelf(self: SelfContext) {
                 if (isHeavy) self.take(combo.buff);

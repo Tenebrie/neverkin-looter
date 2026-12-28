@@ -4,7 +4,7 @@ import type { AttackShape } from './attackShapes.ts';
 import { pierce, shot, shots, slam, swing } from './attackShapes.ts';
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
-export interface AttackDef extends AttackShape, Pick<SkillDef, 'carries'> {
+export interface AttackDef extends AttackShape {
     /** What it does, as a tooltip begins, such as `Swing at everyone in front of you`. `for 5 damage` follows. */
     words: string;
     vfx: NonNullable<SkillDef['vfx']>;
@@ -18,9 +18,6 @@ export interface WeaponAttacks {
 
 /** How much longer than a light attack a heavy one takes, and how much more it deals. */
 export const HEAVY = { time: 1.7, damage: 1.8 } as const;
-
-/** A short step into the lunge, which is over before she has recovered. */
-const LUNGE = { speed: 11, seconds: 0.2 };
 
 /** What anyone can do with nothing in their hands. */
 export const bareHands: WeaponAttacks = {
@@ -57,13 +54,9 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
         heavy: {
+            // Her body lunges, but she stays where she is, as she would end up behind whoever she hits.
             words: 'Lunge at everyone in a line',
             ...swing(5, 26),
-            carries: {
-                by: 'dash',
-                speed: (seconds) => LUNGE.speed * Math.max(0, 1 - seconds / LUNGE.seconds),
-                steering: 'none',
-            },
             vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
         },
     },

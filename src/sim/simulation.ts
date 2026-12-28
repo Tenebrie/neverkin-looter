@@ -1,18 +1,16 @@
 import { createAbilities } from './abilities.ts';
 import { setAccount } from './accounts.ts';
 import { EMPTY_COLLECTION } from './collection.ts';
-import { createActorHooks } from './actorHooks.ts';
 import { createAttempt } from './attempt.ts';
 import { createAuction } from './auction.ts';
 import { createAilments } from './ailments.ts';
 import type { Interventions } from './interventions.ts';
 import { createInterventions } from './interventions.ts';
-import { createItemReactions } from './itemReactions.ts';
 import { createKillCredit } from './killCredit.ts';
 import { wakeMonsters } from './ai.ts';
 import { refresh } from './actorFields.ts';
 import { getMaxHealth, isStunned } from './actorStats.ts';
-import { createBuffEffects, giveBuff } from './buffs.ts';
+import { createBuffEffects, giveBuff, WEAR_SECONDS } from './buffs.ts';
 import type { CombatHost, Disagreement } from './combat.ts';
 import { createCombat } from './combat.ts';
 import { recover } from './defences.ts';
@@ -28,6 +26,7 @@ import { createGroundSource } from './ground.ts';
 import { asItIs } from './healing.ts';
 import { changeItems } from './itemChange.ts';
 import { forgetOnDeath, settleLostAffixes } from './lostAffixes.ts';
+import { createMoments } from './moments.ts';
 import { spreadActors } from './movement.ts';
 import { findGroup } from './presence.ts';
 import type { Absence } from './absence.ts';
@@ -76,7 +75,7 @@ export interface Host {
     settle: () => Promise<unknown>;
     /**
      * Something threw, such as code in content. What it was about to do is lost, such as that use of a
-     * skill, one reaction of an item or an actor's turn, and the game goes on.
+     * skill, one reaction or an actor's turn, and the game goes on.
      */
     onError: (error: unknown) => void;
     onDisagreement: (disagreement: Disagreement) => void;
@@ -135,7 +134,6 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const attempt = createAttempt(host.onError);
     // Those in a world that was kept may lack what grows on them by now.
     for (const actor of world.actors) attempt(() => growItems(content, actor, createId));
-    const hooks = createActorHooks(content, world, attempt);
     const credit = createKillCredit(world);
     const groundFor = createGroundSource(content);
     const auction = createAuction(content, world);
@@ -143,37 +141,36 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         emit,
         onHit(actor, hit) {
             credit.note(actor.id, hit.source);
-            buffs.hit(actor, hit);
-            hooks.strike(hit);
-            items.struck(actor, hit.source, hit.amount);
+            moments.hitTaken(actor, hit.amount, hit.source);
             thorns.struck(actor, hit);
         },
         onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onLanded(attack, amount) {
             const { source, target, types = { physical: 1 }, critical = false, cause } = attack;
+            const attacker = world.actors.find(({ id }) => id === source);
+            const hit = { target, amount, types, critical };
+            if (attacker) moments.tell(attacker, 'anyHit', { ...hit, ...(cause && { cause }) });
             if (cause === 'tie') return;
             ties.share(attack, amount);
-            if (cause === 'item') return;
-            const attacker = world.actors.find(({ id }) => id === source);
-            if (attacker) vampirism.hit(attacker, amount);
-            items.hit(source, { target, amount, types, critical, ...(cause && { cause }) });
+            if (cause === 'item' || !attacker) return;
+            vampirism.hit(attacker, amount);
+            moments.tell(attacker, 'hit', { ...hit, ...(cause && { cause }) });
             if (!attack.swing || attack.swing.hasHit) return;
             attack.swing.hasHit = true;
-            items.swing(source);
+            moments.tell(attacker, 'swing');
         },
         onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
-        onAbsorbed: (actor, type, amount) => items.absorbed(actor, type, amount),
-        onBarrierBroken: (actor) => items.barrier(actor, 'broken'),
+        onAbsorbed: (actor, type, amount) => moments.tell(actor, 'absorbed', { type, amount }),
+        onBarrierBroken: (actor) => moments.tell(actor, 'barrier', 'broken'),
         onHurt(actor, hit) {
             credit.note(actor.id, hit.source);
-            hooks.hurt(actor, hit);
+            moments.damaged(actor, hit.amount, hit.source);
         },
         onDeath(actor, had, killer) {
             abilities.cancel(actor.id);
             forgetOnDeath(content, actor);
             buffs.died(actor, had);
-            items.kill(killer, actor, had);
-            for (const id of credit.settle(actor.id, killer)) items.killingBlow(id, actor);
+            moments.died({ target: actor, had }, killer, credit.settle(actor.id, killer));
             drops.died(actor, had);
             passName(world, actor);
             experience.died(actor, had);
@@ -188,7 +185,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         world,
         () => combat,
         (user, skill, had, options) => abilities.cast(user, skill, had, options),
-        attempt,
+        (actor) => moments.tell(actor, 'pulse', WEAR_SECONDS),
     );
     const thorns = createThorns(content, world, () => combat);
     const ailments = createAilments(content, world, () => combat, emit, attempt);
@@ -208,12 +205,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         emit,
         (spot, radius) => groundFor(world).findSpot(spot, radius),
     );
-    const items = createItemReactions(
+    const moments = createMoments(
         content,
         world,
         () => combat,
         emit,
         (actor, source, parts) => ailments.hit(actor, source, parts),
+        (user, skill, at) => abilities.cast(user, skill, user.buffs, { at }),
         attempt,
     );
     const removeActor = (id: number) => {
@@ -276,12 +274,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         }
 
         findGroup(content, world, actor);
-        hooks.update(actor);
-        // Before buffs, which may shed what items react to.
-        items.update(actor);
+        // Before buffs, which may shed what something reacts to.
+        moments.tell(actor, 'update');
         buffs.update(actor);
         combat.regainStamina(actor);
-        if (recover(content, world, actor)) items.barrier(actor, 'refilled');
+        if (recover(content, world, actor)) moments.tell(actor, 'barrier', 'refilled');
         const { naturalHealthRecovery } = getStats(content, actor);
         if (naturalHealthRecovery > 0)
             combat.heal(actor, asItIs(naturalHealthRecovery / TICK_RATE));
@@ -307,7 +304,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         if (actor.ridesOn === undefined && actor.carriedBy === undefined) rifts.touch(actor);
     };
 
-    // Hooks that only the server runs are attempted one by one where they are called. Everything else,
+    // Reactions are attempted one by one where they are called. Everything else,
     // such as what clients replay and the stats of affixes, may throw anywhere in these pieces.
     const runTick = async (inputs: Inputs) => {
         world.tick++;

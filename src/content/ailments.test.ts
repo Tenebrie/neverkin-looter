@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { AilmentContext, BuffContext, BuildUpOutcome, Power } from '../sim/api.ts';
+import type { AilmentContext, BuffContext, BuffDef, BuildUpOutcome, Power } from '../sim/api.ts';
 import type { StaticNumbers } from './ailments.ts';
 import {
     ailmentBuffs,
@@ -90,23 +90,23 @@ function createTarget({ isPlayer = false, isTitled = false, maxHealth = 100 } = 
             strikes.push(amount.target);
         },
     };
-    const buff = (): BuffContext => ({
-        self: { health } as BuffContext['self'],
-        healthLeft: health / maxHealth,
-        maxHealth,
-        isPlayer,
-        step: 0.25,
-        stacksOf,
-        give,
-        take,
-        heal() {},
-        cast() {},
-        wear(amount) {
-            worn += amount;
-            health -= amount;
-        },
-    });
-    return { ailment, buff, stacksOf, strikes, radii, harms, hitter, worn: () => worn };
+    const self = () => ({ health }) as BuffContext['self'];
+    /** A quarter of a second passes for them. */
+    const pulse = ({ react }: BuffDef) =>
+        react?.pulse?.(
+            {
+                ...{ self: self(), isPlayer, stacks: stacksOf('poisoned') },
+                stacksOf: (_, buff) => stacksOf(buff),
+                give: (_, buff, more) => give(buff, more),
+                take: (_, buff, less) => take(buff, less),
+                wear(_, amount) {
+                    worn += amount;
+                    health -= amount;
+                },
+            } as BuffContext,
+            0.25,
+        );
+    return { ailment, pulse, stacksOf, strikes, radii, harms, hitter, worn: () => worn };
 }
 
 describe('cold', () => {
@@ -295,9 +295,9 @@ describe('static', () => {
 describe('poison', () => {
     it('is cleared by the same share, however large its victim is', () => {
         const left = [100, 1e6].map((maxHealth) => {
-            const { ailment, buff, stacksOf } = createTarget({ maxHealth });
+            const { ailment, pulse, stacksOf } = createTarget({ maxHealth });
             ailment.give('poisoned', 1000);
-            poisoned.update!(buff());
+            pulse(poisoned);
             return stacksOf('poisoned');
         });
         expect(left[0]).toBe(left[1]);
@@ -305,9 +305,9 @@ describe('poison', () => {
     });
 
     it('is cleared over time', () => {
-        const { ailment, buff, stacksOf } = createTarget();
+        const { ailment, pulse, stacksOf } = createTarget();
         ailment.give('poisoned', 50);
-        poisoned.update!(buff());
+        pulse(poisoned);
         expect(stacksOf('poisoned')).toBeLessThan(50);
         expect(stacksOf('weakened')).toBeGreaterThan(0);
     });
@@ -315,13 +315,13 @@ describe('poison', () => {
     it('kills monsters as soon as it matches their health, but never players', () => {
         const monster = createTarget();
         monster.ailment.give('poisoned', 1e4);
-        poisoned.update!(monster.buff());
+        monster.pulse(poisoned);
         expect(monster.worn()).toBe(100);
         // Whoever survives it all the same, as the target dummy, isn't killed again and again.
         expect(monster.stacksOf('poisoned')).toBe(0);
         const player = createTarget({ isPlayer: true });
         player.ailment.give('poisoned', 1e4);
-        poisoned.update!(player.buff());
+        player.pulse(poisoned);
         expect(player.worn()).toBe(0);
         expect(player.stacksOf('weakened')).toBeLessThan(100);
     });

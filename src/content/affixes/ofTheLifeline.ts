@@ -48,14 +48,14 @@ export const ofTheLifeline = defineAffix<Thrown>({
     state: { at: null, low: null },
     react: {
         update(ctx) {
-            const { wearer, state } = ctx;
+            const { self, state } = ctx;
             const low = ctx
-                .friendsNear(wearer.position, Infinity)
-                .filter((other) => other !== wearer && ctx.isOnLowHealth(other))
+                .friendsNear(self.position, Infinity)
+                .filter((other) => other !== self && ctx.isOnLowHealth(other))
                 .map(({ id }) => id);
             // Those who were low when it first looked didn't fall while it watched.
             const before = state.low ?? low;
-            const near = ctx.friendsNear(wearer.position, PRESENCE);
+            const near = ctx.friendsNear(self.position, PRESENCE);
             const isNear = (id: number) => near.some((friend) => friend.id === id);
             const waited = state.waiting ?? [];
             const waiting = low.filter(

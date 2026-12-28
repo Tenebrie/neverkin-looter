@@ -83,9 +83,7 @@ const content: Content = {
         charged: { seconds: 5, maxStacks: 99, shedByEvading: true },
         ticking: {
             seconds: 5,
-            update(ctx) {
-                seen.push(['physical', ctx.step]);
-            },
+            react: { pulse: (_, step) => void seen.push(['physical', step]) },
         },
     },
     damageTypes: {

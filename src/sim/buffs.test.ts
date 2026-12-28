@@ -35,15 +35,19 @@ const content: Content = {
                 ...['shove', 'nudge', 'pin', 'mend', 'dart', 'jab', 'gallop', 'locked', 'follower'],
                 'cutShort',
             ],
-            onHurt: (ctx) => ctx.give('pain'),
-            onFriendHurt: (ctx) => ctx.give('worry', 2),
+            react: {
+                damaged: (ctx) => ctx.give(ctx.self, 'pain'),
+                allyDamaged: (ctx) => ctx.give(ctx.self, 'worry', 2),
+            },
         },
         dealer: {
             ...body,
             team: 'players',
-            updateSelf(self) {
-                if (self.stacksOf('card') < 5 && self.stacksOf('shuffling') === 0)
-                    self.give('shuffling');
+            replay: {
+                update(self) {
+                    if (self.stacksOf('card') < 5 && self.stacksOf('shuffling') === 0)
+                        self.give('shuffling');
+                },
             },
         },
         monster: body,
@@ -66,7 +70,7 @@ const content: Content = {
             seconds: 2,
             maxStacks: 2,
             wear: 10,
-            onHit: (ctx, { source }) => ctx.heal(source, 3),
+            react: { hitTaken: (ctx, { by }) => void (by && ctx.heal(by, 3)) },
         },
         slow: { seconds: 1, moveFactor: 0.5 },
         pinned: { seconds: 5, moveFactor: 0.2, tether: 1 },
@@ -76,7 +80,7 @@ const content: Content = {
         pain: { maxStacks: 100 },
         worry: { maxStacks: 100 },
         card: { maxStacks: 5 },
-        shuffling: { seconds: 0.5, onEnd: (self) => self.give('card') },
+        shuffling: { seconds: 0.5, replay: { end: (self) => self.give('card') } },
     },
     skills: {
         poison: {

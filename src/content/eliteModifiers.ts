@@ -57,10 +57,12 @@ const modifiers = {
         description: 'Gets faster as it loses health',
         theme: { hot: 0xffc0c0, main: 0xff2a3c, deep: 0x7a0410 },
         vfx: { mark: 'fumes' },
-        onHit(ctx) {
-            const wanted = Math.floor((1 - ctx.healthLeft) * FRENZY_STEPS);
-            const { stacks = 0 } = ctx.self.buffs.frenzy ?? {};
-            if (wanted > stacks) ctx.give('frenzy', wanted - stacks);
+        react: {
+            hitTaken(ctx) {
+                const wanted = Math.floor((1 - ctx.healthLeft) * FRENZY_STEPS);
+                const { stacks = 0 } = ctx.self.buffs.frenzy ?? {};
+                if (wanted > stacks) ctx.give(ctx.self, 'frenzy', wanted - stacks);
+            },
         },
     },
     splitting: {

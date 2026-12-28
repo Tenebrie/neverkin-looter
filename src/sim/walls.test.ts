@@ -113,7 +113,7 @@ const content: Content = {
     buffs: {
         marked: { seconds: 9 },
         cursed: { seconds: 0.2, burstsInto: 'blast' },
-        ill: { seconds: 9, update: (ctx) => ctx.wear(1, 'ill') },
+        ill: { seconds: 9, react: { pulse: (ctx) => ctx.wear(ctx.self, 1) } },
     },
     ties: {
         rope: { seconds: 5, theme, vfx: { style: 'ribbon' } },
@@ -129,7 +129,7 @@ const content: Content = {
     items: {
         bomb: {
             ...{ name: 'Bomb', icon: '', shape: ['#'], wornOn: 'hands' },
-            react: { update: (ctx) => ctx.explode(ctx.wearer.position, 4, 10, { fire: 1 }) },
+            react: { update: (ctx) => ctx.explode(ctx.self.position, 4, 10, { fire: 1 }) },
         },
     },
 };

@@ -1,4 +1,4 @@
-import type { BuffDef, ItemContext } from '../../sim/api.ts';
+import type { BuffDef, MomentContext } from '../../sim/api.ts';
 import { defineItem } from '../defineItem.ts';
 
 /** This many nails hold anyone. */
@@ -16,9 +16,9 @@ export const nailed: BuffDef = {
     vfx: { mark: 'spears', full: ENOUGH },
 };
 
-type Target = Parameters<ItemContext['give']>[0];
+type Target = Parameters<MomentContext['give']>[0];
 
-function nail(ctx: ItemContext, target: Target): void {
+function nail(ctx: MomentContext, target: Target): void {
     ctx.give(target, 'nailed');
     if (ctx.stacksOf(target, 'nailed') < ENOUGH) return;
     ctx.take(target, 'nailed');

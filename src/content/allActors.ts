@@ -1,6 +1,6 @@
 import type { ActorDef } from '../sim/api.ts';
 import { loudspeaker } from './actors/loudspeaker.ts';
-import { fountainDiva } from './actors/fountainDiva.ts';
+import { fountainDiva } from './actors/fountainDiva/fountainDiva.ts';
 import { browser } from './actors/browser.ts';
 import { doorbuster } from './actors/doorbuster.ts';
 import { brute } from './actors/brute.ts';

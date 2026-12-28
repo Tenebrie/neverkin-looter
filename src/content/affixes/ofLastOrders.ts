@@ -12,9 +12,9 @@ export const ofLastOrders = defineAffix({
     describe: (value) =>
         `Allies in your [[presence]] restore ${value} health on landing a [[killing blow]]`,
     react: {
-        allyKillingBlow(ctx, { by }) {
-            if (ctx.friendsNear(ctx.wearer.position, PRESENCE).includes(by))
-                ctx.heal(by, ctx.value);
+        allyKillOrAssist(ctx, { ally }) {
+            if (ctx.friendsNear(ctx.self.position, PRESENCE).includes(ally))
+                ctx.heal(ally, ctx.value);
         },
     },
 });

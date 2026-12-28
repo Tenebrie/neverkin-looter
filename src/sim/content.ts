@@ -7,8 +7,8 @@ import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { AuctionRole } from './ai.ts';
 import type { AuctionDef, Wish } from './auction.ts';
-import type { ActorContext, TakenHit } from './actorHooks.ts';
-import type { BuffContext, BuffDef, SelfContext } from './buffs.ts';
+import type { BuffDef, SelfContext } from './buffs.ts';
+import type { ActorContext, MomentContext, Reactions, Replayed } from './moments.ts';
 import type {
     AnyEntityDef,
     EntityContext,
@@ -284,18 +284,12 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     invulnerable?: boolean;
     /** Loses health like anyone else, but never the last of it. */
     neverDies?: boolean;
-    /** What its hooks remember, with the starting values. Plain values only. */
+    /** What its reactions remember, with the starting values. Plain values only. */
     memory?: Memory;
-    /** It took a hit and lives. */
-    onHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
-    /** Someone else on its team, and not far away, lost health and lives. */
-    onFriendHurt?(ctx: ActorContext<Memory>, hit: TakenHit): void;
-    /** One of its hits landed on someone. */
-    onStrike?(ctx: ActorContext<Memory>, hit: TakenHit): void;
-    /** Called every tick while it lives. */
-    update?(ctx: ActorContext<Memory>): void;
-    /** Called every tick while it lives. Unlike `update`, clients replay it. */
-    updateSelf?(self: SelfContext): void;
+    /** What it does when something happens to it, see `Reactions`. */
+    react?: Reactions<ActorContext<Memory>>;
+    /** What it does every tick, which clients replay. */
+    replay?: Pick<Replayed, 'update'>;
     /** How many ties it can have out at once, if they are limited. */
     ties?: TieSupply;
     /** The buff it gets from turning on the spot, quickly and always the same way, for long. */
@@ -528,7 +522,7 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** How close the user is to having what it takes, from 0 to 1, which its button shows. */
     getReadiness?(self: Pick<SelfContext, 'stacksOf'>): number;
     /** Whether now is a good moment for it, which lights up its button. */
-    shines?(self: Pick<SelfContext, 'stacksOf'> & Pick<BuffContext, 'healthLeft'>): boolean;
+    shines?(self: Pick<SelfContext, 'stacksOf'> & Pick<MomentContext, 'healthLeft'>): boolean;
     /** What using it does to the user's own buffs. Clients replay it, unlike `execute`. */
     changeSelf?(self: SelfContext): void;
     /**

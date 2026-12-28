@@ -82,7 +82,11 @@ export const conditions = {
         vfx: { mark: 'wisps' },
         seconds: 5,
         wearBy: { power: 'spell', share: WITHERING.share },
-        onHit: (ctx, { source }) => ctx.heal(source, WITHERING.healing),
+        react: {
+            hitTaken(ctx, { by }) {
+                if (by) ctx.heal(by, WITHERING.healing);
+            },
+        },
     }),
     airborne: defineCondition({
         name: 'Airborne',

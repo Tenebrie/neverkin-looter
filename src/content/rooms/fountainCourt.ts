@@ -2,7 +2,7 @@ import { defineRoom } from '../defineRoom.ts';
 
 /**
  * The stage of the Fountain Diva, in front of black water, where the way ends. Her fountain stands behind her, and its grates
- * lie where `diva/stage.ts` has the water come up. The water has to stay at the top.
+ * lie where `divaStage.ts` has the water come up. The water has to stay at the top.
  */
 export const fountainCourt = defineRoom({
     turns: 'mirrored',

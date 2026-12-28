@@ -144,6 +144,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   type, without knowing about it.
 - **A skill is one definition in one file:** rules, numbers, texts, icon, theme, vfx, and any helper only
   it needs.
+- **What belongs to one thing lies with it.** With parts of its own, it has a folder: a skill with its effect and
+  test, a unique with its affixes, form and shape. What needs one file stays one file, and what several share stays
+  with the shared things.
+- **An effect knows its skill, and never the other way round,** as the server loads skills too, but not three.js. A
+  skill says `cast: 'custom'`, and `skillEffects.ts` lists the effects by the names of skills. The client refuses to
+  start if the two don't match. In content, only files that end in `Effect` or `Shape` may use the renderer, and lint
+  keeps all others and the server from loading those.
 - **A skill's numbers live in `values`.** Both its code and its tooltip read them, so they can't
   differ, and `getSkillValues` is the one place where stats change them. A value that it `scales` reads
   as what it comes to now, then its share of a power with that power's icon, such as `12 (110% ⚔)`.
@@ -226,8 +233,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   `luck`, which changes with every skill use, the target, and how often this use has hit it. So what
   we show for our own hits is right at once, in whatever order they land.
 - **An actor who isn't a player is also one definition in one file,** with its model. What makes it
-  special lives in its hooks, such as `onHurt` and `update`, which keep what they remember in
-  `memory`. It is plain data on the actor. The target dummy is an example.
+  special lives in what it reacts to, see `Reactions`, which keeps what it remembers in `memory`. It is plain data on the actor. The target dummy is an example.
 - **Buffs are plain data on any actor,** with one definition each. Resources are buffs too, such as the
   Hexdealer's hand of cards. What a buff or skill does to its own user goes through `SelfContext`,
   which clients replay. What it does to others runs only on the server.
@@ -434,7 +440,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   that friends give. `giveBuff` keeps the strongest. With `stacksEndAlone`, stacks add up, but each ends in its
   own time.
 - **A swing is one use of a skill,** which all its hits share (`Attack.swing`), so that items can react to it once
-  (`ItemReactions.swing`) however many it hits.
+  (`Reactions.swing`) however many it hits.
 - **An affix's value is asked for in one place,** `listWornAffixes`, which adds the Affix Power of what is worn
   with it. It goes only by what someone wears, which snapshots carry for everyone, so the server, the player's
   own prediction and what others see agree. `AffixDef.needs` goes by the same, so it can't depend on stats,
@@ -457,8 +463,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Affixes reach mechanics through small engine pieces that name none of them:** alignment
   (`AffixDef.types`, added up in `getDamageMix` with items' `types`; the weapon's `weakType`, or what the class deals by nature,
   fills the rest and gives way only to other types, see `getWeakShares`), a buildup stat for each type
-  (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and item reactions to the
-  barrier breaking and filling up again (`barrier`) and to an opponent's hit (`struck`). What a hit came
+  (`AilmentContext.buildUp`), which a single hit can add to (`Attack.buildUp`), and reactions to the
+  barrier breaking and filling up again (`barrier`) and to a hit (`hitTaken`). What a hit came
   from isn't known, so "in melee" is a hit from a monster within reach.
 - **Items keep what they rolled,** level, affixes with their values and the name of a rare or
   better, so balance changes never rewrite them. Rarity is counted from the affixes, never stored. A
@@ -486,7 +492,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An affix that content lacks is left out,** such as one renamed since a world was saved, with
   a warning once for each id: stats, names, tooltips and reactions skip it, and the item keeps it.
 - **A killing blow belongs to all who hurt the enemy in its last 10 s,** see `killCredit.ts`, so affixes that go by
-  one reward helping. The reaction `kill` is still only for who hurt them last, which the curios go by.
+  one reward helping. The reaction `killOrAssist` goes by it, and `kill` is still only for who hurt them last, which the curios go by.
 - **Attack speed without a limit is safe:** a skill starts, lands and ends within one tick at most, so there are up
   to 60 uses a second, however fast someone is. Walls are checked in steps, so fast dashes don't pass them.
   Many hits in one tick are remembered as one entry.
@@ -498,17 +504,22 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   theme, and called with what got past armor, resistances and barrier, the share of the hit that
   was its type and reached the body, and what the hitter's powers come to. So an effect can have two
   halves, an attack one and a spell one, as static's buildup and Shock do. The effects are buffs in
-  `ailments.ts`. Buffs can act four times a second through `update`, and `shedByEvading` lets a dodge
+  `ailments.ts`. Buffs can act four times a second through `pulse`, and `shedByEvading` lets a dodge
   shake one off. What an effect sets off, such as a strike, counts as the attacker's but is decided
   on the server alone, so clients show it from there.
-- **Items react to what their wearer does** through `react` in their own file: a hit, a kill, what
-  resistances took, or every tick. `itemReactions.ts` calls them on the server and gives them a small
-  context, so systems never ask for a specific item. Hits that items deal set off no item directly.
-  Their static can still fill an enemy's buildup, and the lightning that follows is the
-  wearer's strike, which items react to. Such chains end, because lightning leaves no effects of
-  its own. Kills do count, because everyone dies only once. Hit reactions see the target as the hit
-  found it: after its death, or before the hit's types leave their effects. Hits and explosions that
-  items or effects cause are only known to the server, and the events say so.
+- **All content reacts to the same moments,** by the names in `Reactions` in `moments.ts`, with one set of tools:
+  items, affixes, implicits, buffs and actors each write `react`. Nobody subscribes. `tell` goes through what someone
+  is, has on them and wears, always in that order, so there is nothing to save or to forget, and systems never ask for
+  a specific item. What only one kind has, such as an affix's `value` and `state`, its own context adds. What clients
+  have to foresee is in `replay` instead, and gets only `SelfContext`.
+- **Where two moments are close, the plain name is the safe one:** `hit` leaves out what reactions deal, and `anyHit`
+  has it. `kill` is for one, and `killOrAssist` for all who helped. `hitTaken` is a hit, and `damaged` also burning.
+- **Chains of reactions end.** What a reaction deals is no `hit`. Its static can still fill an enemy's buildup, and the
+  lightning that follows is a hit again, but leaves no effects of its own. Kills do count, because everyone dies only
+  once. For every other moment, a listener that is still answering isn't told of what follows from that by the same
+  name, so two that hit each other back do it once.
+- **Reactions to a hit see the target as the hit found it:** after its death, or before the hit's types leave their
+  effects. Hits and explosions that reactions or effects cause are only known to the server, and the events say so.
 - **What makes a monster special is a buff.** Rank, modifiers and extra health for more players all
   are, so any monster can have any of them and clients already know. Buffs change numbers such as
   health and size, and can set off skills regularly or on death. `actorStats.ts` adds it all up.

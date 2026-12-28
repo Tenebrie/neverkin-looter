@@ -270,7 +270,7 @@ Rarity is counted from affixes (the user, 2026-12-22): 1–2 magic, 3–4 rare, 
 **unique** is an item with an extra effect on top of its affixes, whatever their count.
 
 - **A unique effect is an item reaction**, a module of behaviour like the curios' (see
-  `src/sim/itemReactions.ts`). That is what makes moving and extracting them possible.
+  `src/sim/moments.ts`). That is what makes moving and extracting them possible.
 - **A unique's effect may need something of what is worn** (`ItemDef.needs`), with buffs that go when it is gone
   (`ItemDef.ownBuffs`), the same as for affixes.
 - **Overlock** (the user, 2026-12-24) is a rapier made of a sewing machine. While Swashbuckling, every swing

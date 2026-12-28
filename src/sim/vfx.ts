@@ -136,12 +136,13 @@ export interface SkillVfx {
     isSudden?: boolean;
     charge?: 'charge';
     cast?:
+        /** An effect of its own, which lies next to the skill, see `SkillEffect`. */
+        | 'custom'
         | 'slash'
         | 'claw'
         | 'throw'
         | 'nova'
         | 'slam'
-        | 'flourish'
         | 'thrust'
         | 'lunge'
         | 'spear'
@@ -151,24 +152,14 @@ export interface SkillVfx {
         /** One of the many small ones that a weapon fires at once. */
         | 'pellets'
         | 'kick'
-        | 'boop'
         | 'quills'
         | 'quillShot'
-        | 'leap'
         | 'lash'
         | 'wideLash'
         | 'needle'
         | 'pirouette'
-        /** A small turn on the way, with two ribbons around it. */
-        | 'chasse'
-        /** A skirt thrown open like a fan. */
-        | 'fanDance'
-        /** Ribbons that wind themselves around their owner from the ground up. */
-        | 'redress'
         | 'glissade'
-        | 'thrownCard'
-        /** All that someone carried, thrown to the edge of the area. */
-        | 'strewn';
+        | 'thrownCard';
     /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
     isCloth?: boolean;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */

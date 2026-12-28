@@ -20,6 +20,7 @@ export interface GroundLook {
 
 type Vec3 = readonly [x: number, height: number, y: number];
 
+const SECONDS: Partial<Record<EffectView['style'], number>> = EFFECT_SECONDS;
 /** How bright a real light is for a strength of 1. */
 const REAL_LIGHT = 16;
 /** Marks fainter than this aren't worth drawing. */
@@ -66,7 +67,7 @@ export function touchGround(stage: Stage, looks: Looks, effect: EffectView) {
         /** The light of something that goes off here now. Call what it returns every frame. */
         flare(x: number, y: number, reach: number, strength: number) {
             const far = reach * Math.min(1, 0.55 + 0.45 * strength);
-            const out = Math.min(FLARE.out, EFFECT_SECONDS[effect.style] || FLARE.out);
+            const out = Math.min(FLARE.out, SECONDS[effect.style] || FLARE.out);
             let age = 0;
             return (seconds: number): void => {
                 age += seconds;

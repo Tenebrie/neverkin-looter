@@ -21,7 +21,7 @@ type GameClassDef<Memory extends object> = Omit<ClassDef<Memory>, 'team'> &
         recall?: Skill;
     };
 
-/** Defines a class that players can choose. Its hooks know the names in `memory`. */
+/** Defines a class that players can choose. Its reactions know the names in `memory`. */
 export const defineClass = <Memory extends object>(def: GameClassDef<Memory>) => ({
     ...def,
     team: 'players' as const,

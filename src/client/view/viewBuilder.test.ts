@@ -5,7 +5,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import type { Fan } from '../../sim/area.ts';
-import type { EffectStyle, EffectView } from '../render/renderer.ts';
+import type { EffectStyle, EffectView, SharedStyle } from '../render/renderer.ts';
 import {
     EFFECT_FLIGHTS,
     EFFECT_SECONDS,
@@ -467,7 +467,7 @@ describe('what flies into a wall', () => {
         chop: skill({ cast: 'slash' }),
     };
     /** With a wall at x = 4. `look` tells what is there at a part of the time of that effect. */
-    const shoot = (name: keyof typeof skills, style: EffectStyle, facing = 0, fan?: Fan) => {
+    const shoot = (name: keyof typeof skills, style: SharedStyle, facing = 0, fan?: Fan) => {
         const builder = createViewBuilder({ ...content, skills }, (from, to) =>
             to.x <= 4 ? to : { x: 4, y: from.y + ((to.y - from.y) * 4) / to.x },
         );

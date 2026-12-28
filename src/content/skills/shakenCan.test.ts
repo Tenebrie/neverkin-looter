@@ -9,7 +9,7 @@ const NUMBERS = { damage: 10, radius: 2, roll: 0.5, fuse: 1, kick: 4, shove: 2 }
 function meet(friendAt: [number, number] = [2.2, 0]) {
     const fight = createSmallFight({
         actors: {
-            vendling: { ...vendling, skills: ['shakenCan'], onFriendHurt: () => undefined },
+            vendling: { ...vendling, skills: ['shakenCan'], react: {} },
             friend: { ...BYSTANDER, team: 'monsters', maxHealth: 100 },
         },
         skills: { shakenCan: { ...shakenCan, windup: 0.3, values: NUMBERS } },

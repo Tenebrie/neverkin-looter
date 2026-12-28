@@ -18,14 +18,14 @@ export const rapidSlashes: BuffDef = {
 type Slashes = AffixState & { hits: readonly (readonly [at: number, count: number])[] };
 
 /** Forgets hits that are too long ago, and lets the buff follow. */
-function follow({ state, now, value, wearer, ...ctx }: AffixContext<Slashes>): void {
+function follow({ state, now, value, self, ...ctx }: AffixContext<Slashes>): void {
     // A world that started over has its time start over too.
     const isRecent = ([at]: Slashes['hits'][number]) => now >= at && now - at < ctx.recently;
     if (!state.hits.every(isRecent)) state.hits = state.hits.filter(isRecent);
     const speed = Math.round(value * state.hits.reduce((sum, [, count]) => sum + count, 0));
-    const missing = speed - ctx.stacksOf(wearer, 'rapidSlashes');
-    if (missing > 0) ctx.give(wearer, 'rapidSlashes', missing);
-    else if (missing < 0) ctx.take(wearer, 'rapidSlashes', -missing);
+    const missing = speed - ctx.stacksOf(self, 'rapidSlashes');
+    if (missing > 0) ctx.give(self, 'rapidSlashes', missing);
+    else if (missing < 0) ctx.take(self, 'rapidSlashes', -missing);
 }
 
 /** Rhythm: rewards hitting without a pause, and many at once. Values are in percent. */

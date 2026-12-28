@@ -7,9 +7,10 @@ import type {
     FlightView,
     FlyingStyle,
     LockOnView,
+    SharedStyle,
     View,
 } from '../renderer.ts';
-import { isFlyingStyle } from '../renderer.ts';
+import { getCustomStyle, isFlyingStyle } from '../renderer.ts';
 import { createAfterimage } from './effects/afterimageEffect.ts';
 import { createBloom, createMend } from './effects/bloomEffect.ts';
 import {
@@ -35,13 +36,11 @@ import {
     fire,
     moonburst,
 } from './effects/explosionEffect.ts';
-import { createFlourish } from './effects/flourishEffect.ts';
 import { createShatter } from './effects/shatterEffect.ts';
 import { createHeartBurst } from './effects/heartBurstEffect.ts';
 import { createHearts } from './effects/heartsEffect.ts';
-import { createBoop, createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
+import { createBoxing, createHooves, createKick } from './effects/hoovesEffects.ts';
 import { createImpact } from './effects/impactEffect.ts';
-import { createLeap } from './effects/leapEffect.ts';
 import { createLeech } from './effects/leechEffect.ts';
 import { createLevelUp } from './effects/levelUpEffect.ts';
 import { createLightning } from './effects/lightningEffect.ts';
@@ -74,9 +73,6 @@ import {
     createLash,
     createNeedle,
     createPirouette,
-    createChasse,
-    createFanDance,
-    createRedress,
     createRibbonSnap,
     createSnip,
     createTiedRibbon,
@@ -87,7 +83,6 @@ import {
 } from './effects/ribbonEffects.ts';
 import { createBrambles, createRoots } from './effects/rootEffects.ts';
 import { createSlam } from './effects/slamEffect.ts';
-import { createStrewn } from './effects/strewnEffect.ts';
 import { createSlash } from './effects/slashEffect.ts';
 import { createBlare } from './effects/blareEffect.ts';
 import { createGeyser } from './effects/geyserEffect.ts';
@@ -107,6 +102,7 @@ import type { LightMap } from './lightMap.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
+import { skillEffects } from './skillEffects.ts';
 import { createStarTrails } from './starTrails.ts';
 import type { Hands } from './stage.ts';
 import type { Stage } from './stage.ts';
@@ -171,7 +167,7 @@ export function createEffects(
         burn: createBurn(looks),
     };
     const styles: {
-        [Style in EffectStyle]: Style extends FlyingStyle ? FlyingEffect : Effect;
+        [Style in SharedStyle]: Style extends FlyingStyle ? FlyingEffect : Effect;
     } = {
         charge: createCharge(stage),
         slash: createSlash(stage, looks),
@@ -193,7 +189,6 @@ export function createEffects(
         stuckCards: createStuckCards(stage),
         lyingCard: createLyingCard(stage),
         cardHome: createCardHome(stage),
-        flourish: createFlourish(stage, layStars),
         wisps: createWisps(stage),
         verdict: createVerdict(stage),
         moons: createMoons(stage),
@@ -227,13 +222,11 @@ export function createEffects(
         shot: createShot(stage, looks),
         pellets: createPellets(stage, looks),
         kick: createKick(stage, looks),
-        boop: createBoop(stage, looks),
         quills: createQuills(stage),
         quillShot: createQuills(stage),
         spores: createSpores(stage),
         hooves: createHooves(stage),
         boxing: createBoxing(stage, looks),
-        leap: createLeap(stage),
         bloom: createBloom(stage),
         mend: createMend(stage, looks),
         leech: createLeech(stage),
@@ -244,7 +237,6 @@ export function createEffects(
         airburst: createAirburst(stage, looks),
         geyser: createGeyser(stage),
         blare: createBlare(stage),
-        strewn: createStrewn(stage),
         warp: createWarp(stage, layStars),
         hearts: createHearts(stage),
         heartBurst: createHeartBurst(stage),
@@ -261,18 +253,24 @@ export function createEffects(
         needle: createNeedle(stage, silk),
         pirouette: createPirouette(stage, silk),
         glissade: createGlissade(stage, silk),
-        chasse: createChasse(stage, silk),
-        fanDance: createFanDance(stage, silk),
-        redress: createRedress(stage, silk),
         ribbonSnap: createRibbonSnap(stage, silk),
         curtain: createCurtain(stage, silk),
         unravel: createUnravel(stage, silk),
         snip: createSnip(stage, silk),
     };
+    const customs = new Map<EffectStyle, Effect>(
+        Object.entries(skillEffects).map(([skill, effect]) => [
+            getCustomStyle(skill),
+            effect.create({ stage, looks, silk, layStars }),
+        ]),
+    );
     let running = new Map<number, Draw | undefined>();
 
     const begin = (style: EffectStyle, effect: EffectView, start: Start): Draw | undefined => {
-        if (!isFlyingStyle(style)) return styles[style](effect, start);
+        const custom = customs.get(style);
+        if (custom) return custom(effect, start);
+        if (!isFlyingStyle(style))
+            return styles[style as Exclude<SharedStyle, FlyingStyle>](effect, start);
         const drawFlight = styles[style](effect, start);
         return (now, seconds) => {
             for (const flight of now.flights ?? [])

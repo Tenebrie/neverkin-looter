@@ -17,5 +17,5 @@ export const vendling = defineActor({
     skills: ['shakenCan', 'refreshments'],
     spreads: true,
     think: takeCareFirst('refreshments', keepDistance(6)),
-    onFriendHurt: (ctx) => ctx.give('askedFor'),
+    react: { allyDamaged: (ctx) => ctx.give(ctx.self, 'askedFor') },
 });

@@ -1,15 +1,14 @@
 import { seekTreat } from './treats.ts';
 import type { BuffName, SkillName } from './names.ts';
-import type { Attempt } from './attempt.ts';
 import type { Combat } from './combat.ts';
 import { TICK_RATE } from './config.ts';
-import { getMaxHealth } from './actorStats.ts';
 import { FULL_BUILD_UP, gainComposure, resistBuildUp, settleComposure } from './composure.ts';
 import type { Content, StaminaDef, Think } from './content.ts';
 import { getActorDef, getBuffDef } from './content.ts';
 import { isEvading } from './skills.ts';
 import type { Healing } from './healing.ts';
-import { amountOf, asItIs, countHealing } from './healing.ts';
+import { amountOf, asItIs } from './healing.ts';
+import type { BuffContext, Reactions, Replayed } from './moments.ts';
 import type { PointStat } from './statPoints.ts';
 import type { DamageAmounts, DamageMix, Power, StatLine, StatName } from './stats.ts';
 import { getPower, getStats } from './stats.ts';
@@ -196,12 +195,10 @@ export interface BuffDef {
     tether?: number;
     /** Knows where its owner got it, so that a skill can bring them back, see `ReturnDef`. */
     remembersPlace?: boolean;
-    /** Its time has run out. Clients replay this. */
-    onEnd?(self: SelfContext): void;
-    /** Whoever has it was hit, even if that killed them. */
-    onHit?(ctx: BuffContext, hit: { amount: number; source: number }): void;
-    /** Called four times a second while its owner lives, together with `wear`. */
-    update?(ctx: BuffContext): void;
+    /** What it does when something happens to its owner, see `Reactions`. */
+    react?: Reactions<BuffContext>;
+    /** What it does as its time runs out, which clients replay. */
+    replay?: Pick<Replayed, 'end'>;
     /** Gone as soon as its owner evades, such as with a dodge roll. */
     shedByEvading?: boolean;
 }
@@ -219,29 +216,6 @@ export interface SelfContext {
     take(buff: BuffName, stacks?: number): void;
     /** From 0 to 1. The same for client and server. */
     random(): number;
-}
-
-/** What else a buff can do. Runs only on the server. */
-export interface BuffContext {
-    readonly self: Readonly<Actor>;
-    /** The part of its health that is left, from 0 to 1. */
-    readonly healthLeft: number;
-    readonly maxHealth: number;
-    /** Players never lose control for long, so effects that would lock them down stop short. */
-    readonly isPlayer: boolean;
-    /** Seconds since `update` was last called. */
-    readonly step: number;
-    stacksOf(buff: BuffName): number;
-    /** Whoever gave it is the one who heals. */
-    heal(actor: number, amount: number): void;
-    /** Gives its owner a buff, or more stacks of one. */
-    give(buff: BuffName, stacks?: number): void;
-    /** Takes away everything, unless told how much. */
-    take(buff: BuffName, stacks?: number): void;
-    /** Its owner uses a skill on top of what they are doing, aimed at whoever has this id. */
-    cast(skill: SkillName, at: number): void;
-    /** Takes health from its owner without hitting, for whoever gave it this buff. Can kill. */
-    wear(amount: number, buff: BuffName): void;
 }
 
 /** What someone without input does: what a buff makes them do, or go for a treat, or else what they want to. */
@@ -712,15 +686,15 @@ export function updateBuffs(content: Content, actor: Actor): void {
         for (const [name, { ticksLeft }] of aged) {
             if (ticksLeft > TINY) continue;
             const def = getBuffDef(content, name);
-            if (def.onEnd) def.onEnd(createSelfContext(content, actor));
+            def.replay?.end?.(createSelfContext(content, actor));
         }
     }
-    const def = getActorDef(content, actor);
-    if (def.updateSelf) def.updateSelf(createSelfContext(content, actor));
+    getActorDef(content, actor).replay?.update?.(createSelfContext(content, actor));
 }
 
 /** How often lasting damage is dealt. */
 const WEAR_TICKS = TICK_RATE / 4;
+export const WEAR_SECONDS = WEAR_TICKS / TICK_RATE;
 
 /** What buffs do to others, or with the help of others. Only the server decides about that. */
 export function createBuffEffects(
@@ -737,7 +711,8 @@ export function createBuffEffects(
         buffs: Actor['buffs'],
         options?: { share?: number; at?: Vec2; from?: Vec2 },
     ) => void,
-    attempt: Attempt,
+    /** Call before lasting damage is dealt to someone. */
+    pulse: (actor: Actor) => void,
 ) {
     const findActor = (id: number) => world.actors.find((other) => other.id === id);
     /** What someone has just lost goes off, for whoever gave it to them. */
@@ -748,36 +723,6 @@ export function createBuffEffects(
         // Whoever gave it may be anywhere by now, also behind a wall.
         const at = { ...owner.position };
         cast(giver, burstsInto, had, { at, from: at });
-    };
-    const contextOf = (actor: Actor, name: string): BuffContext => {
-        const maxHealth = getMaxHealth(content, actor);
-        return {
-            self: actor,
-            healthLeft: actor.health / maxHealth,
-            maxHealth,
-            isPlayer: getActorDef(content, actor).team === 'players',
-            step: WEAR_TICKS / TICK_RATE,
-            stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
-            give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
-            take: (buff, stacks) => takeBuff(actor, buff, stacks),
-            cast(skill, at) {
-                const target = findActor(at);
-                if (target) cast(actor, skill, actor.buffs, { at: { ...target.position } });
-            },
-            wear(amount, buff) {
-                const source = actor.buffs[buff]?.source ?? actor.id;
-                if (amount > 0) combat().wear(actor, amount, source);
-            },
-            heal(id, amount) {
-                const target = findActor(id);
-                const giver = findActor(actor.buffs[name]?.source ?? actor.id);
-                if (!target) return;
-                combat().heal(
-                    target,
-                    giver ? countHealing(content, giver, amount) : asItIs(amount),
-                );
-            },
-        };
     };
     return {
         /** Call once per tick for those who can act. Not everyone does it on the same one. */
@@ -799,12 +744,6 @@ export function createBuffEffects(
                 burst(actor, name, had);
             }
         },
-        hit(actor: Actor, hit: { amount: number; source: number }): void {
-            for (const name of Object.keys(actor.buffs)) {
-                const def = getBuffDef(content, name);
-                attempt(() => def.onHit?.(contextOf(actor, name), hit));
-            }
-        },
         /** Call once per tick. Not everyone loses or gains health on the same one. */
         update(actor: Actor): void {
             for (const name of Object.keys(actor.buffs)) {
@@ -824,10 +763,7 @@ export function createBuffEffects(
                 burst(actor, name, had);
             }
             if ((world.tick + actor.id) % WEAR_TICKS !== 0) return;
-            for (const name of Object.keys(actor.buffs)) {
-                const def = getBuffDef(content, name);
-                if (actor.health > 0) attempt(() => def.update?.(contextOf(actor, name)));
-            }
+            pulse(actor);
             for (const [name, buff] of Object.entries(actor.buffs)) {
                 // One of these may have just killed them, and that took all the others.
                 if (actor.health <= 0) break;

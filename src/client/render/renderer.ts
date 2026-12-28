@@ -148,7 +148,7 @@ export interface LockOnView {
 /** How far the ring of a shatter reaches, in its radius. */
 export const SHATTER_REACH = 3.2;
 
-/** Every effect, and how many seconds it takes. 0 if it lasts as long as what causes it. */
+/** Every effect that several things share, and how many seconds it takes. 0 if it lasts as long as what causes it. */
 export const EFFECT_SECONDS = {
     /** Gathering power during a wind-up. */
     charge: 0,
@@ -157,8 +157,6 @@ export const EFFECT_SECONDS = {
     claw: 0.45,
     throw: 0.2,
     nova: 1.7,
-    /** The cards are gone by 0.45 s, and their stars after a while. */
-    flourish: 1.3,
     thrust: 0.2,
     lunge: 0.34,
     /** Flies for the first 0.35 s. */
@@ -170,8 +168,6 @@ export const EFFECT_SECONDS = {
     /** The same for each of many small ones. */
     pellets: 0.35,
     kick: 0.4,
-    /** A hoof on a nose. */
-    boop: 0.3,
     /** A fan of spines. As long as `quillVolley`'s fly to the end of their range, which a test checks. */
     quills: 0.8,
     /** One spine behind another. As long as `quillShot`'s fly, the same. */
@@ -181,9 +177,6 @@ export const EFFECT_SECONDS = {
     needle: 0.32,
     pirouette: 0.6,
     glissade: 0.5,
-    chasse: 0.5,
-    fanDance: 0.55,
-    redress: 0.9,
     /** A whole dress falling open over the ground. */
     curtain: 1.3,
     /** One ribbon of it, gone in a ring. */
@@ -241,8 +234,6 @@ export const EFFECT_SECONDS = {
     geyser: 1.8,
     /** Sound that rolls out across its arc. */
     blare: 1,
-    /** Bags that fly to the edge of its radius, and lie there for a moment. */
-    strewn: 1.5,
     /** Thorny roots that burst out of the ground, and wither. */
     roots: 1.5,
     /** Someone vanishing, or appearing out of nowhere. */
@@ -264,8 +255,6 @@ export const EFFECT_SECONDS = {
     hooves: 0.55,
     /** Many hits at once, for as long as it is shown. */
     boxing: 0,
-    /** Its first part follows whoever leaps, and the rest is their landing. */
-    leap: 0.72,
     /** A ribbon between `origin` and `position`, whose height is `height`. */
     ribbon: 0,
     /** An empty suit, dancing. */
@@ -296,7 +285,12 @@ export const EFFECT_SECONDS = {
     stuckCards: 0,
 };
 
-export type EffectStyle = keyof typeof EFFECT_SECONDS;
+export type SharedStyle = keyof typeof EFFECT_SECONDS;
+/** Of a skill with an effect of its own, by its name. */
+export type CustomStyle = `custom ${string}`;
+export type EffectStyle = SharedStyle | CustomStyle;
+
+export const getCustomStyle = (skill: string): CustomStyle => `custom ${skill}`;
 
 /** As many as `quillVolley` shoots. */
 export const QUILL_SPINES = 5;
@@ -328,7 +322,7 @@ export const EFFECT_FLIGHTS = {
     quillShot: { takes: SPINE_TAKES, starts: [0, 1 - SPINE_TAKES] },
     orb: 'thrown',
     card: 'thrown',
-} as const satisfies Partial<Record<EffectStyle, Flight | 'atOnce' | 'thrown'>>;
+} as const satisfies Partial<Record<SharedStyle, Flight | 'atOnce' | 'thrown'>>;
 
 type Flights = typeof EFFECT_FLIGHTS;
 /** What has to show how it ends, rather than vanish. */

@@ -69,10 +69,8 @@ const fillWithHit = (
 /** Takes this share of a buff's stacks away every second. */
 const fade =
     (buff: string, share: number) =>
-    (ctx: BuffContext): void => {
-        const stacks = ctx.stacksOf(buff);
-        ctx.take(buff, Math.max(1, Math.round(stacks * share * ctx.step)));
-    };
+    (ctx: BuffContext, step: number): void =>
+        ctx.take(ctx.self, buff, Math.max(1, Math.round(ctx.stacks * share * step)));
 
 // Physical: blades cut, and enough cuts bleed.
 
@@ -399,21 +397,23 @@ export const poisoned: BuffDef = {
     stacksPerPoint: POISON,
     maxStacks: 1e7,
     wear: POISON_WEAR / POISON,
-    update(ctx) {
-        const { self } = ctx;
-        clearPoison(ctx);
-        const poison = ctx.stacksOf('poisoned') / POISON;
-        const share = Math.round((poison / Math.max(1, self.health)) * 100);
-        const weakness = Math.min(ctx.isPlayer ? PLAYER_WEAKNESS : 100, share);
-        const now = ctx.stacksOf('weakened');
-        if (weakness < now) ctx.take('weakened', now - weakness);
-        // Giving none still keeps it going.
-        if (weakness > 0) ctx.give('weakened', Math.max(0, weakness - now));
-        if (poison >= self.health && !ctx.isPlayer) {
-            ctx.wear(self.health, 'poisoned');
-            // It has done its work, also on whoever can't die of it.
-            ctx.take('poisoned');
-        }
+    react: {
+        pulse(ctx, step) {
+            const { self } = ctx;
+            clearPoison(ctx, step);
+            const poison = ctx.stacksOf(self, 'poisoned') / POISON;
+            const share = Math.round((poison / Math.max(1, self.health)) * 100);
+            const weakness = Math.min(ctx.isPlayer ? PLAYER_WEAKNESS : 100, share);
+            const now = ctx.stacksOf(self, 'weakened');
+            if (weakness < now) ctx.take(self, 'weakened', now - weakness);
+            // Giving none still keeps it going. It is their own, whoever poisoned them.
+            if (weakness > 0) ctx.give(self, 'weakened', Math.max(0, weakness - now), self.id);
+            if (poison >= self.health && !ctx.isPlayer) {
+                ctx.wear(self, self.health);
+                // It has done its work, also on whoever can't die of it.
+                ctx.take(self, 'poisoned');
+            }
+        },
     },
 };
 
@@ -447,7 +447,7 @@ export const regeneration: BuffDef = {
     seconds: 4,
     maxStacks: 1e6,
     stats: { naturalHealthRecovery: REGROWTH.recovery },
-    update: fade('regeneration', REGROWTH.fade),
+    react: { pulse: fade('regeneration', REGROWTH.fade) },
 };
 
 export function regrow(ctx: AilmentContext, amount: number): void {

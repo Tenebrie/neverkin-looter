@@ -32,22 +32,24 @@ export const targetDummy = defineActor({
     skills: [],
 
     memory: noFight,
-    onHurt(ctx, { amount }) {
-        const { memory, now } = ctx;
-        if (memory.damage === 0) memory.firstHitAt = now;
-        memory.damage += amount;
-        memory.lastHitAt = now;
-        showDps(ctx);
-    },
-    update(ctx) {
-        const { memory, now, setLabel, watchEnemy } = ctx;
-        watchEnemy(ATTENTION.distance, ATTENTION.speed);
-        if (memory.damage === 0) return;
-        if (now - memory.lastHitAt < FIGHT_TIMEOUT) {
+    react: {
+        damaged(ctx, { amount }) {
+            const { memory, now } = ctx;
+            if (memory.damage === 0) memory.firstHitAt = now;
+            memory.damage += amount;
+            memory.lastHitAt = now;
             showDps(ctx);
-            return;
-        }
-        memory.damage = 0;
-        setLabel(undefined);
+        },
+        update(ctx) {
+            const { memory, now, setLabel, watchEnemy } = ctx;
+            watchEnemy(ATTENTION.distance, ATTENTION.speed);
+            if (memory.damage === 0) return;
+            if (now - memory.lastHitAt < FIGHT_TIMEOUT) {
+                showDps(ctx);
+                return;
+            }
+            memory.damage = 0;
+            setLabel(undefined);
+        },
     },
 });

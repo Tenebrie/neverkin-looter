@@ -18,7 +18,7 @@ type GameActorDef<Memory extends object> = ActorDef<Memory> &
  */
 const MONSTER_TURN_SPEED = 6;
 
-/** Defines a player, monster or anyone else. Its hooks know the names in `memory`. */
+/** Defines a player, monster or anyone else. Its reactions know the names in `memory`. */
 export const defineActor = <Memory extends object>(
     def: GameActorDef<Memory>,
 ): GameActorDef<Memory> =>

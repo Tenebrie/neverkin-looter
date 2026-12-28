@@ -1,5 +1,5 @@
 import type { FormDef } from '../sim/api.ts';
-import { honse } from './forms/honse.ts';
+import { honse } from './items/honseMask/honseForm.ts';
 
 /** Everything that players can turn into, see `src/sim/forms.ts`. */
 export const forms: Readonly<Record<FormName, FormDef>> = { honse };

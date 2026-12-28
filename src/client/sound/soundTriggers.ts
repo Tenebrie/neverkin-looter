@@ -14,6 +14,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { DropView, ToppledView } from '../render/renderer.ts';
 import { DROP_SECONDS } from '../render/renderer.ts';
+import { getSkillEffect } from '../render/three/skillEffects.ts';
 import { getSkillVfx } from '../view/skillVfx.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getSkillSpeed } from '../../sim/actorStats.ts';
@@ -26,15 +27,15 @@ import { findStrikeCue, listLandingCues } from './strikeCells.ts';
 
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
 const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
-    ...(['slash', 'claw', 'throw', 'slam', 'flourish', 'thrust', 'lunge', 'spear'] as const),
-    ...(['kick', 'boop', 'lash', 'wideLash', 'needle', 'pirouette', 'chasse', 'fanDance'] as const),
+    ...(['slash', 'claw', 'throw', 'slam', 'thrust', 'lunge', 'spear'] as const),
+    ...(['kick', 'lash', 'wideLash', 'needle', 'pirouette'] as const),
 ]);
 /** Swings of the body alone, whose skills show no cast. */
 const SWUNG_POSES: ReadonlySet<SkillVfx['pose']> = new Set(['overhead'] as const);
 type Cast = NonNullable<SkillVfx['cast']>;
 /** What casts that aren't swung sound like. Others are silent, such as the quills of a rat. */
 const CAST_SOUNDS: Readonly<Partial<Record<Cast, CueName>>> = {
-    ...{ thrownCard: 'cardThrow', nova: 'conjure', redress: 'conjure' },
+    ...{ thrownCard: 'cardThrow', nova: 'conjure' },
 };
 /** What goes off sounds like this, unless it is a monster's, which is heard as it was warned of. */
 const EXPLOSION_SOUNDS: Readonly<
@@ -227,6 +228,8 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     const getCastSound = (skill: string, kind: string): CueName | undefined => {
         if (isMonster(kind)) return undefined;
         const { cast, flight } = getSkillVfx(content, skill, kind);
+        if (cast === 'custom')
+            return getSkillEffect(skill).kind === 'spell' ? 'conjure' : undefined;
         if (cast) return CAST_SOUNDS[cast];
         if (flight === 'card') return 'cardThrow';
         // Only what someone chose to use, rather than what a buff sets off.
@@ -237,7 +240,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     const getSwing = (skill: string, kind: string, user: Actor | undefined, hand?: WeaponTurn) => {
         const { cast, pose } = getSkillVfx(content, skill, kind);
         const isFiring = FIRING.has(cast);
-        const isSwung = SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
+        const isSwung =
+            cast === 'custom'
+                ? getSkillEffect(skill).kind === 'strike'
+                : SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);
             return cue && { cue, isEarly: false };

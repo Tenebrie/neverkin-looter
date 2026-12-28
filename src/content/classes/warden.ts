@@ -52,8 +52,7 @@ export const warden = defineClass({
     secondary: 'pinningSpear',
     recall: 'recall',
     respawnTime: 2,
-    updateSelf: raiseSap,
+    replay: { update: raiseSap },
     dizzyFrom: 'dizzy',
-    onHurt: gainSapWhenHurt,
-    onFriendHurt: gainSapForFriend,
+    react: { damaged: gainSapWhenHurt, allyDamaged: gainSapForFriend },
 });

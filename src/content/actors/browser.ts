@@ -24,7 +24,12 @@ export const browser = defineActor({
     // It takes people for customers like itself until they are close, so those who look can tell it from the others.
     wakeDistance: 7,
     think: chase,
-    update({ self: { buffs }, healthLeft, give }) {
-        if (healthLeft <= FED_UP && !('emptyHanded' in buffs) && !('fedUp' in buffs)) give('fedUp');
+    react: {
+        update(ctx) {
+            const { healthLeft, self } = ctx;
+            const { buffs } = self;
+            if (healthLeft <= FED_UP && !('emptyHanded' in buffs) && !('fedUp' in buffs))
+                ctx.give(self, 'fedUp');
+        },
     },
 });

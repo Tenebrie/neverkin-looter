@@ -10,7 +10,7 @@ import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
-import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
+import { EFFECT_SECONDS, getCustomStyle, SHATTER_REACH } from '../render/renderer.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { ActorsById } from './actorsById.ts';
@@ -229,7 +229,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const height = user && getActorDef(content, user).model?.height;
         const cast = {
             ...shape,
-            style: vfx.cast,
+            style: vfx.cast === 'custom' ? getCustomStyle(skill) : vfx.cast,
             user: actor,
             ...(isLeft && { isLeft }),
             ...(isHeavyShot(vfx) && { isHeavy: true }),

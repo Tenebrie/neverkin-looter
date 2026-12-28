@@ -52,8 +52,8 @@ export const sharing = defineAffix({
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;
-            for (const friend of ctx.friendsNear(ctx.wearer.position, SHARED_REACH)) {
-                if (friend === ctx.wearer) continue;
+            for (const friend of ctx.friendsNear(ctx.self.position, SHARED_REACH)) {
+                if (friend === ctx.self) continue;
                 ctx.give(friend, 'sharedBarrier', Math.round(ctx.value));
             }
         },
@@ -75,8 +75,8 @@ export const retorting = defineAffix({
     react: {
         barrier(ctx, change) {
             if (change !== 'broken') return;
-            const amount = ctx.value + RETORT_SPELL * ctx.statsOf(ctx.wearer).spellPower;
-            ctx.explode(ctx.wearer.position, RETORT_RADIUS, amount, { force: 1 });
+            const amount = ctx.value + RETORT_SPELL * ctx.statsOf(ctx.self).spellPower;
+            ctx.explode(ctx.self.position, RETORT_RADIUS, amount, { force: 1 });
         },
     },
 });

@@ -4,13 +4,8 @@ import type { Content } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { Ground } from '../../sim/ground.ts';
 import type { EffectStyle, EffectView, Flight, FlightView } from '../render/renderer.ts';
-import {
-    COASTING,
-    EFFECT_FLIGHTS,
-    EFFECT_SECONDS,
-    END_SECONDS,
-    isFlyingStyle,
-} from '../render/renderer.ts';
+import { COASTING, EFFECT_FLIGHTS, END_SECONDS, isFlyingStyle } from '../render/renderer.ts';
+import { getEffectSeconds } from '../render/three/skillEffects.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
@@ -110,7 +105,7 @@ export function createOneOffEffects(
     let playing: Playing[] = [];
 
     const play = (effect: StoppedEffect, time: number) => {
-        const ticks = toTicks(EFFECT_SECONDS[effect.style]);
+        const ticks = toTicks(getEffectSeconds(effect.style));
         playing.push({ ...effect, id: createEffectId(), startedAt: time, ticks });
     };
 

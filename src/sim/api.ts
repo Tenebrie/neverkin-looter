@@ -32,7 +32,6 @@ export {
 } from './crafting.ts';
 export { defineAffix, getRarity, isUnique, raiseValue, TIER_ODDS } from './affixes.ts';
 export type {
-    AffixContext,
     AffixDef,
     AffixPower,
     AffixEffects,
@@ -42,7 +41,7 @@ export type {
     WearerState,
     WornState,
 } from './affixes.ts';
-export type { BuffContext, BuffDef, BuildUpOutcome, SelfContext } from './buffs.ts';
+export type { BuffDef, BuildUpOutcome, SelfContext } from './buffs.ts';
 export { getHarmLeft } from './buffs.ts';
 export type {
     ActorDef,
@@ -113,10 +112,15 @@ export type { Hit } from './combat.ts';
 export { getFacing } from './rectangles.ts';
 export { ROLL_STOPS_AT } from './movement.ts';
 export type { Actor, Vec2 } from './world.ts';
-export type { ActorContext, TakenHit } from './actorHooks.ts';
 export type { AilmentContext } from './ailments.ts';
 export { distanceToLine } from './ties.ts';
 export type { TieDef, TieInUse } from './ties.ts';
-export type { ItemContext, ItemReactions } from './itemReactions.ts';
+export type {
+    ActorContext,
+    AffixContext,
+    BuffContext,
+    MomentContext,
+    TakenDamage,
+} from './moments.ts';
 export { MOST_VAMPIRISM } from './vampirism.ts';
 export type { PairShapes } from './stats.ts';

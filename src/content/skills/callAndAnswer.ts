@@ -1,7 +1,14 @@
 import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
-import { getPart, PHRASE, playsFountain } from '../diva/parts.ts';
-import type { Voice } from '../diva/stage.ts';
-import { CONES, EARSHOT, getHome, getSpeakerSpot, LATECOMERS, VOICES } from '../diva/stage.ts';
+import { getPart, PHRASE, playsFountain } from '../actors/fountainDiva/divaParts.ts';
+import type { Voice } from '../actors/fountainDiva/divaStage.ts';
+import {
+    CONES,
+    EARSHOT,
+    getHome,
+    getSpeakerSpot,
+    LATECOMERS,
+    VOICES,
+} from '../actors/fountainDiva/divaStage.ts';
 import { defineWarnedAttack } from '../defineSkill.ts';
 import { getWarnedDamage } from '../warnedAttacks.ts';
 

@@ -315,7 +315,7 @@ const content: Content = {
             tiers: [{ level: 1, min: 1, max: 1 }],
             react: {
                 update(ctx) {
-                    for (const target of ctx.opponentsNear(ctx.wearer.position, 3))
+                    for (const target of ctx.opponentsNear(ctx.self.position, 3))
                         ctx.damage(target, ctx.value, { physical: 1 }, { quiet: true });
                 },
             },

@@ -1,6 +1,6 @@
 import { shadeTheme } from './shadeTheme.ts';
 import type { Shade } from './shadeTheme.ts';
-import type { ActorContext, BuffDef, SelfContext, SkillContext, TakenHit } from '../sim/api.ts';
+import type { BuffDef, MomentContext, SelfContext, SkillContext, TakenDamage } from '../sim/api.ts';
 
 /** Briar's resource. It rises by itself, and faster when she or her friends get hurt. */
 export const SAP_LIMIT = 100;
@@ -30,11 +30,11 @@ function gatherSap(self: SelfContext): void {
     self.give('sap', whole);
 }
 
-export const gainSapWhenHurt = (ctx: ActorContext, { amount }: TakenHit): void =>
-    ctx.give('sap', Math.ceil(amount * PER_DAMAGE.own));
+export const gainSapWhenHurt = (ctx: MomentContext, { amount }: TakenDamage): void =>
+    ctx.give(ctx.self, 'sap', Math.ceil(amount * PER_DAMAGE.own));
 
-export const gainSapForFriend = (ctx: ActorContext, { amount }: TakenHit): void =>
-    ctx.give('sap', Math.ceil(amount * PER_DAMAGE.friend));
+export const gainSapForFriend = (ctx: MomentContext, { amount }: TakenDamage): void =>
+    ctx.give(ctx.self, 'sap', Math.ceil(amount * PER_DAMAGE.friend));
 
 /**
  * Sap for an attack that hit anyone, however many: a crowd would fill her up at once. A part of one is given
@@ -77,6 +77,6 @@ export const sapBuffs = {
         maxStacks: SAP_LIMIT,
         isResource: true,
     },
-    rising: { seconds: RISE.seconds, onEnd: gatherSap },
+    rising: { seconds: RISE.seconds, replay: { end: gatherSap } },
     sapDrops: { maxStacks: 100 * DROPS },
 } satisfies Record<string, BuffDef>;

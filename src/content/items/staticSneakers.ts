@@ -32,7 +32,7 @@ export const staticSneakers = defineItem({
     react: {
         update(ctx) {
             if (!ctx.isEvading()) return;
-            for (const enemy of ctx.opponentsNear(ctx.wearer.position, REACH)) {
+            for (const enemy of ctx.opponentsNear(ctx.self.position, REACH)) {
                 if (ctx.stacksOf(enemy, 'sparked') > 0) continue;
                 ctx.give(enemy, 'sparked');
                 // Static goes by who deals it, not by how much.

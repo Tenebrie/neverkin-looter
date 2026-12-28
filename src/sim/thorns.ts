@@ -1,4 +1,4 @@
-import type { TakenHit } from './actorHooks.ts';
+import type { Attack } from './combat.ts';
 import { getRadius } from './actorStats.ts';
 import { getTargetState } from './affixes.ts';
 import type { Combat } from './combat.ts';
@@ -17,7 +17,7 @@ export const MELEE_REACH = 3;
 export function createThorns(content: Content, world: World, combat: () => Combat) {
     return {
         /** Someone was hit, whether or not it went through. */
-        struck(actor: Actor, { source, cause }: Pick<TakenHit, 'source' | 'cause'>): void {
+        struck(actor: Actor, { source, cause }: Pick<Attack, 'source' | 'cause'>): void {
             // Neither do items answer items, so that thorns never go back and forth.
             if (cause === 'item' || cause === 'tie') return;
             const by = world.actors.find(({ id }) => id === source);

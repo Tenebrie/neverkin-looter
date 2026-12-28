@@ -47,11 +47,13 @@ export const hexdealer = defineClass({
     otherDodges: ['theFool'],
     recall: 'recall',
     respawnTime: 2,
-    updateSelf: shuffleCards,
+    replay: { update: shuffleCards },
     dizzyFrom: 'dizzy',
-    onHurt(ctx, { source }) {
-        ctx.give('fighting');
-        if (source !== ctx.self.id) ctx.give('provoked', 1, source);
+    react: {
+        damaged(ctx, { source }) {
+            ctx.give(ctx.self, 'fighting');
+            if (source !== ctx.self.id) ctx.give(ctx.self, 'provoked', 1, source);
+        },
+        anyHit: (ctx) => ctx.give(ctx.self, 'fighting'),
     },
-    onStrike: (ctx) => ctx.give('fighting'),
 });

@@ -1,4 +1,3 @@
-import type { TakenHit } from './actorHooks.ts';
 import type { Area } from './area.ts';
 import { touches } from './area.ts';
 import {
@@ -79,7 +78,7 @@ export interface Attack {
     shots?: number;
     /** Its source picks up whoever it lands on. The player it is about foresees that. */
     picksUp?: true;
-    /** What it came from, if not a skill. What items deal sets off no other item. */
+    /** What it came from, if not a skill. `item` is whatever a reaction deals, see `Reactions`. */
     cause?: 'strike' | 'item' | 'tie';
     /** See `SimEvent`. */
     unforeseen?: true;
@@ -109,11 +108,14 @@ export interface Boost {
     added?: DamageAmounts;
 }
 
+/** Damage that someone took, and from whom. */
+type Dealt = Pick<Attack, 'amount' | 'source' | 'cause'>;
+
 /** Who hears about what happens in combat. */
 export interface CombatHost {
     emit: (event: SimEvent) => void;
     /** Someone took a hit, which may have killed them. */
-    onHit?: (actor: Actor, hit: TakenHit) => void;
+    onHit?: (actor: Actor, hit: Dealt) => void;
     /**
      * Someone took a hit and lives, and this much of each type got past their armor, resistances
      * and barrier, as an amount and as a share of the whole hit. Damage types leave their effects
@@ -133,7 +135,7 @@ export interface CombatHost {
         buildUp?: number,
     ) => void;
     /** Someone lost health and lives. */
-    onHurt?: (actor: Actor, hit: TakenHit) => void;
+    onHurt?: (actor: Actor, hit: Dealt) => void;
     /**
      * Someone landed a hit. After the death of whoever it killed, and otherwise before its types
      * leave their effects, so either way it finds the target as the hit found it.
@@ -269,6 +271,7 @@ export function createCombat(
             ? passDefences(taken, types)
             : defend(content, world, target, taken, types, from);
         loseHealth(target, amount - shielded);
+        const isDeadly = target.health === 0;
         emit({
             type: 'hit',
             source,
@@ -289,10 +292,10 @@ export function createCombat(
             if (part > 0) onAbsorbed?.(target, type, part);
         if (barrierBroken) onBarrierBroken?.(target);
         onHit?.(target, { amount, source, ...(attack.cause && { cause: attack.cause }) });
-        if (target.health === 0) {
-            die(target, source);
-            onLanded?.(landed, amount);
-        } else {
+        if (isDeadly) die(target, source);
+        // What reacted to the hit may have killed them first.
+        if (target.health === 0) onLanded?.(landed, amount);
+        else {
             interrupt(content, target);
             onHurt?.(target, { amount, source });
             // Before the types leave their effects, so that it sees the target as it was hit. What

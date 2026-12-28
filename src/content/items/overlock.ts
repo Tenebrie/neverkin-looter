@@ -60,6 +60,6 @@ export const overlock = defineItem({
     needs: ({ isSingleWielding }) => isSingleWielding,
     ownBuffs: ['overlocked'],
     react: {
-        swing: (ctx) => ctx.give(ctx.wearer, 'overlocked', PER_SWING),
+        swing: (ctx) => ctx.give(ctx.self, 'overlocked', PER_SWING),
     },
 });

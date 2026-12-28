@@ -89,7 +89,7 @@ export const wetfieldProps = {
     teaCupFourth: { model: kit('teaCupFourth') },
     shopBench: { solid: { width: 2.3, depth: 0.8 }, model: kit('shopBench') },
     dryFountain: { model: { ...kit('dryFountain'), light: neon(PINK, 40, 13) } },
-    /** Where the water comes up, see `diva/stage.ts`. */
+    /** Where the water comes up, see `divaStage.ts`. */
     grateRound: { model: kit('grateRound') },
     grateStar: { model: kit('grateStar') },
 } satisfies Record<string, PropDef>;

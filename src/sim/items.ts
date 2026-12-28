@@ -1,7 +1,7 @@
 import type { MementoDef } from './crafting.ts';
 import type { WornState } from './affixes.ts';
 import type { Content } from './content.ts';
-import type { ItemReactions } from './itemReactions.ts';
+import type { Reactions } from './moments.ts';
 import type { WornModel } from './models.ts';
 import type { BuffName } from './names.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
@@ -130,8 +130,8 @@ export interface ItemDef {
      * what shoots. It only fills up to 100%.
      */
     weakType?: DamageType;
-    /** What it does when its wearer hits, kills, is hit or moves. */
-    react?: ItemReactions;
+    /** What it does when something happens to its wearer, see `Reactions`. */
+    react?: Reactions;
     /** Someone can ride on its wearer. */
     seat?: SeatDef;
     /** Whoever wears it or has it in their bag can sell things to it, wherever they are. */

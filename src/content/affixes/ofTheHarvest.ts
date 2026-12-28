@@ -13,8 +13,8 @@ export const ofTheHarvest = defineAffix({
     grows: true,
     describe: (value) => `Restore ${value} health after landing a [[killing blow]]`,
     react: {
-        killingBlow(ctx) {
-            ctx.heal(ctx.wearer, ctx.value);
+        killOrAssist(ctx) {
+            ctx.heal(ctx.self, ctx.value);
         },
     },
 });

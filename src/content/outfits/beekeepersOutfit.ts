@@ -15,7 +15,8 @@ export const beekeepersOutfit = defineOutfit({
         value: 4,
         describe: (hits) => `Bees sting whoever hits you: [[Poison Buildup|Toxin]] of ${hits} hits`,
         react: {
-            struck(ctx, { by }) {
+            hitTaken(ctx, { by }) {
+                if (!by) return;
                 ctx.afflict(by, { nature: ctx.value * ctx.plainHit('nature') });
                 ctx.show(by.position, STING_RADIUS, 'nature', 'pop');
             },

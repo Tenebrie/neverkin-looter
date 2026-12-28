@@ -39,11 +39,11 @@ const content: Content = {
         plain: hero(),
         itemHit: hero(['badHit', 'good']),
         itemUpdate: hero(['badUpdate']),
-        selfUpdate: { ...hero(), updateSelf: fail('updateSelf') },
+        selfUpdate: { ...hero(), replay: { update: fail('updateSelf') } },
         changer: { ...hero(), skills: ['change'] },
         dummy: monster,
-        hurt: { ...monster, onHurt: fail('onHurt') },
-        update: { ...monster, update: fail('update') },
+        hurt: { ...monster, react: { damaged: fail('onHurt') } },
+        update: { ...monster, react: { update: fail('update') } },
         think: { ...monster, think: fail('think') },
     },
     items: {
@@ -52,9 +52,9 @@ const content: Content = {
         badUpdate: { ...trinket, react: { update: fail('item update') } },
     },
     buffs: {
-        onHit: { onHit: fail('buff onHit') },
-        update: { update: fail('buff update') },
-        onEnd: { seconds: 1 / TICK_RATE, onEnd: fail('buff onEnd') },
+        onHit: { react: { hitTaken: fail('buff onHit') } },
+        update: { react: { pulse: fail('buff update') } },
+        onEnd: { seconds: 1 / TICK_RATE, replay: { end: fail('buff onEnd') } },
         think: { think: fail('buff think') },
     },
     skills: {

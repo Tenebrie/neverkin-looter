@@ -21,8 +21,11 @@ export const practiceFriend = defineActor({
     maxHealth: 100,
     skills: [],
 
-    update({ self, give }) {
-        if (self.health > practiceFriend.maxHealth * LEAST_HEALTH) give('ailing');
+    react: {
+        update(ctx) {
+            if (ctx.self.health > practiceFriend.maxHealth * LEAST_HEALTH)
+                ctx.give(ctx.self, 'ailing');
+        },
     },
 });
 

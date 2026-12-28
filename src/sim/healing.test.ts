@@ -41,14 +41,14 @@ const content: Content = {
     },
     buffs: {
         mending: { seconds: 1 },
-        tended: { seconds: 0.2, update: (ctx) => ctx.heal(ctx.self.id, 10) },
+        tended: { seconds: 0.2, react: { pulse: (ctx) => ctx.heal(ctx.self, 10) } },
         regenerating: { stats: { naturalHealthRecovery: 60 } },
     },
     items: { gloves: { name: 'Gloves', icon: '', shape: ['#'], wornOn: 'hands' } },
     affixes: {
         caring: defineAffix({
             ...{ ...affix, name: 'Caring', family: 'caring' },
-            react: { update: (ctx) => ctx.heal(ctx.wearer, ctx.value) },
+            react: { update: (ctx) => ctx.heal(ctx.self, ctx.value) },
         }),
     },
     levels: {

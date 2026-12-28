@@ -244,12 +244,19 @@ export const tarotBuffs = {
         icon: 'M11 1.5 L13 1.5 L16.6 10 L14.4 10 L12 4.4 L9.6 10 L7.4 10 Z M5 11.3 L19 11.3 L19 13 L5 13 Z M6 14.3 L8 14.3 L11.6 22.5 L9.4 22.5 L7 17 L4.6 22.5 L2.4 22.5 Z M16 14.3 L18 14.3 L21.6 22.5 L19.4 22.5 L17 17 L14.6 22.5 L12.4 22.5 Z',
         theme: HOUSE_THEME,
         seconds: HOUSE.seconds,
-        onHit(ctx, { source }) {
-            const card = getTopCard(ctx);
-            if (!card || source === ctx.self.id || ctx.stacksOf('jumped') > 0) return;
-            ctx.cast('jumpingCard', source);
-            ctx.give('jumped');
-            spendCard(ctx, card);
+        react: {
+            hitTaken(ctx, { source }) {
+                const { self } = ctx;
+                const hand: Spender = {
+                    stacksOf: (buff) => ctx.stacksOf(self, buff),
+                    take: (buff, stacks) => ctx.take(self, buff, stacks),
+                };
+                const card = getTopCard(hand);
+                if (!card || source === self.id || ctx.stacksOf(self, 'jumped') > 0) return;
+                ctx.cast('jumpingCard', source);
+                ctx.give(self, 'jumped');
+                spendCard(hand, card);
+            },
         },
     },
     /** One for every card, see `keepHouse`. */
@@ -275,5 +282,5 @@ export const tarotBuffs = {
     nextMoon: asNext(cards.moon),
     /** She hit someone or was hurt, not long ago. */
     fighting: { seconds: REST_SECONDS },
-    shuffling: { seconds: IDLE_DRAW_SECONDS, onEnd: drawIdly },
+    shuffling: { seconds: IDLE_DRAW_SECONDS, replay: { end: drawIdly } },
 } satisfies Record<string, BuffDef>;

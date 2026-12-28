@@ -363,8 +363,10 @@ it('rolls anew for each of several skills that are set off in one tick', async (
         buffs: {
             // Both at once, on the same tick.
             twice: {
-                update(ctx) {
-                    for (let i = 0; i < 2; i++) ctx.cast('cast', ctx.self.id);
+                react: {
+                    pulse(ctx) {
+                        for (let i = 0; i < 2; i++) ctx.cast('cast', ctx.self.id);
+                    },
                 },
             },
         },

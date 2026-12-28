@@ -23,7 +23,7 @@ import type {
     EffectView,
     ElementLook,
 } from '../src/client/render/renderer.ts';
-import { EFFECT_SECONDS } from '../src/client/render/renderer.ts';
+import { EFFECT_SECONDS, getCustomStyle } from '../src/client/render/renderer.ts';
 import { content } from '../src/content/gameContent.ts';
 
 const FRAMES = 240;
@@ -57,6 +57,8 @@ Math.random = () => {
 // Only now, as they ask the page for things while they load.
 const { createActorModel } = await import('../src/client/render/three/actorModels.ts');
 const { createEffects } = await import('../src/client/render/three/effects.ts');
+const { getEffectSeconds, skillEffects } =
+    await import('../src/client/render/three/skillEffects.ts');
 const { createLightMap, createLitArea } = await import('../src/client/render/three/lightMap.ts');
 
 /** Darkness, with floor everywhere. */
@@ -107,7 +109,7 @@ const measureEffect = (style: EffectStyle): Measured => {
     const effects = createEffects(scene, camera, light);
     const hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
     // What lasts as long as its cause is there all the time, and everything else begins again and again.
-    const frames = Math.round((EFFECT_SECONDS[style] || 0) * FRAMES);
+    const frames = Math.round(getEffectSeconds(style) * FRAMES);
     const draw = (frame: number) => {
         const round = frames > 0 ? Math.floor(frame / frames) : 0;
         const progress = frames > 0 ? (frame % frames) / frames : 0.6;
@@ -202,7 +204,10 @@ async function listFunctions(): Promise<void> {
 }
 
 const isWanted = (name: string) => positionals.length === 0 || positionals.includes(name);
-const styles = Object.keys(EFFECT_SECONDS) as EffectStyle[];
+const styles: EffectStyle[] = [
+    ...(Object.keys(EFFECT_SECONDS) as EffectStyle[]),
+    ...Object.keys(skillEffects).map(getCustomStyle),
+];
 const measured = [
     // What measuring itself makes, for comparison.
     measure('nothing', () => undefined, new THREE.Scene()),

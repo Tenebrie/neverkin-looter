@@ -33,9 +33,9 @@ export const bracing = defineAffix({
         `Your next hit deals ${value} extra Physical damage after being [[hit in melee]]`,
     ownBuffs: ['braced'],
     react: {
-        struck(ctx, { by }) {
-            if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
-            ctx.give(ctx.wearer, 'braced', Math.round(ctx.value));
+        hitTaken(ctx, { by }) {
+            if (!by || !ctx.opponentsNear(ctx.self.position, MELEE).includes(by)) return;
+            ctx.give(ctx.self, 'braced', Math.round(ctx.value));
         },
     },
 });
@@ -66,11 +66,11 @@ export const steadfast = defineAffix({
         `Gain ${value} armor for ${STEADFAST_SECONDS} s, up to ${STEADFAST_TIMES} times, after being [[hit in melee]]`,
     ownBuffs: ['steadfastArmor'],
     react: {
-        struck(ctx, { by }) {
-            if (!ctx.opponentsNear(ctx.wearer.position, MELEE).includes(by)) return;
+        hitTaken(ctx, { by }) {
+            if (!by || !ctx.opponentsNear(ctx.self.position, MELEE).includes(by)) return;
             const each = Math.round(ctx.value);
-            const missing = each * STEADFAST_TIMES - ctx.stacksOf(ctx.wearer, 'steadfastArmor');
-            ctx.give(ctx.wearer, 'steadfastArmor', Math.max(0, Math.min(each, missing)));
+            const missing = each * STEADFAST_TIMES - ctx.stacksOf(ctx.self, 'steadfastArmor');
+            ctx.give(ctx.self, 'steadfastArmor', Math.max(0, Math.min(each, missing)));
         },
     },
 });

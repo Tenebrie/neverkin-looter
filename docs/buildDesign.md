@@ -60,7 +60,7 @@ Proposals that came with it, still to discuss:
   no further effects, or a limit of one step, keeps that in check.
 - **In code,** skills declare their mechanics as data, and the engine announces when one happens
   (something was burned, a cursed enemy died). Talents and items listen and react, each defining its
-  own behaviour, the way `DamageTypeDef.onHit` and buff hooks already do.
+  own behaviour, the way `DamageTypeDef.onHit` and `Reactions` already do.
 
 ## How a skill's text reads
 

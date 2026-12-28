@@ -6,5 +6,6 @@
         "types": []
     },
     "include": ["src/sim", "src/content"],
-    "exclude": ["**/*.test.ts"]
+    // What content looks like belongs to the client, see `clientParts` in `eslint.config.mjs`.
+    "exclude": ["**/*.test.ts", "src/content/**/*Effect.ts", "src/content/**/*Shape.ts"]
 }

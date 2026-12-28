@@ -69,8 +69,15 @@ import {
     ofTheLateHare,
 } from './affixes/stretchedWords.ts';
 import { daring, preening, puffing, strutting } from './affixes/swashbuckler.ts';
-import { honse1, honse2, honse3, honse4, honse5, honse6 } from './affixes/honse.ts';
-import { heavySaddle, ofTheCharge, ofTheHighSeat } from './affixes/saddled.ts';
+import {
+    honse1,
+    honse2,
+    honse3,
+    honse4,
+    honse5,
+    honse6,
+} from './items/honseMask/honseMaskAffixes.ts';
+import { heavySaddle, ofTheCharge, ofTheHighSeat } from './items/highHorse/highHorseAffixes.ts';
 import { ofTheExtensionCord, ofTheLightningRod } from './affixes/lightningFamily.ts';
 import { statsWithCondition } from './affixes/statWithCondition.ts';
 import { airing, rested } from './affixes/recovery.ts';

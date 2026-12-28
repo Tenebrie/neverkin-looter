@@ -53,6 +53,7 @@ import { createPointerTargets } from './pointerTargets.ts';
 import { profiler } from './profiler/profiler.ts';
 import { createProfilerPanel } from './profiler/profilerPanel.ts';
 import { createFlatRenderer } from './render/flatRenderer.ts';
+import { checkSkillEffects } from './render/three/skillEffects.ts';
 import { createThreeRenderer } from './render/three/threeRenderer.ts';
 import { createReportBox } from './reportBox.ts';
 import { createReporting } from './reporting.ts';
@@ -82,6 +83,7 @@ const params = new URLSearchParams(window.location.search);
 const server = getServerAddress();
 const lag = Number(params.get('lag') ?? window.gameConfig?.lag ?? 0);
 
+checkSkillEffects(content);
 const createRenderer = params.get('renderer') === 'flat' ? createFlatRenderer : createThreeRenderer;
 const renderer = await createRenderer(document.body, { content, isWet: params.has('wet') });
 const camera = createCameraFocus(renderer);

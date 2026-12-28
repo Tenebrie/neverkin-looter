@@ -41,12 +41,12 @@ export const capacitorVest = defineItem({
     ownBuffs: ['capacitor'],
     react: {
         absorbed(ctx, { type, amount }) {
-            const { wearer } = ctx;
-            ctx.give(wearer, 'capacitor', Math.max(1, Math.round(amount * FILL)));
-            if (ctx.stacksOf(wearer, 'capacitor') < 100) return;
-            ctx.take(wearer, 'capacitor');
+            const { self } = ctx;
+            ctx.give(self, 'capacitor', Math.max(1, Math.round(amount * FILL)));
+            if (ctx.stacksOf(self, 'capacitor') < 100) return;
+            ctx.take(self, 'capacitor');
             // Always lightning, in the colours of what filled it.
-            ctx.explode(wearer.position, RADIUS, DISCHARGE, { [type]: 1 }, 'lightning');
+            ctx.explode(self.position, RADIUS, DISCHARGE, { [type]: 1 }, 'lightning');
         },
     },
 });

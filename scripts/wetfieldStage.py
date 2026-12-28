@@ -1,5 +1,5 @@
 """The stage at the end of Wetfield, see docs/lastSale.md: a fountain that has run dry, and the grates in the floor that its
-water comes out of. `src/content/diva/stage.ts` knows where those are. Built by `npm run models:wetfield`.
+water comes out of. `src/content/actors/fountainDiva/divaStage.ts` knows where those are. Built by `npm run models:wetfield`.
 """
 
 import math

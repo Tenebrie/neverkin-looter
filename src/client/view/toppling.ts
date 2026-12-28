@@ -8,6 +8,7 @@ import type { Actor, Vec2 } from '../../sim/world.ts';
 import { TICK_RATE } from '../../sim/config.ts';
 import { getRadius } from '../../sim/actorStats.ts';
 import type { EffectStyle, ToppledView } from '../render/renderer.ts';
+import { getSkillEffect } from '../render/three/skillEffects.ts';
 
 /** Whoever is slower than this only leans on it, in metres per second. */
 const GENTLE = 0.6;
@@ -23,19 +24,8 @@ const SOONEST = 0.42;
 
 /** What is seen of a skill that strikes all of its area. That of any other is only how far it can be aimed. */
 const STRIKING: ReadonlySet<EffectStyle> = new Set([
-    ...(['slash', 'claw', 'kick', 'boop', 'thrust', 'lunge', 'slam', 'flourish'] as const),
-    ...([
-        'lash',
-        'wideLash',
-        'needle',
-        'pirouette',
-        'chasse',
-        'fanDance',
-        'shot',
-        'pellets',
-        'thorn',
-        'spear',
-    ] as const),
+    ...(['slash', 'claw', 'kick', 'thrust', 'lunge', 'slam'] as const),
+    ...(['lash', 'wideLash', 'needle', 'pirouette', 'shot', 'pellets', 'thorn', 'spear'] as const),
 ]);
 
 /**
@@ -72,7 +62,11 @@ export function createToppling(content: Content) {
         if (event.type !== 'skill') return undefined;
         const { area, values, vfx } = getSkillDef(content, event.skill);
         if (values?.['damage'] === undefined) return undefined;
-        if (!vfx?.cast || !STRIKING.has(vfx.cast)) return undefined;
+        const strikes =
+            vfx?.cast === 'custom'
+                ? getSkillEffect(event.skill).kind === 'strike'
+                : vfx?.cast && STRIKING.has(vfx.cast);
+        if (!strikes) return undefined;
         const { position, facing, reach = 1 } = event;
         return { ...area, range: area.range * reach, position, facing };
     };

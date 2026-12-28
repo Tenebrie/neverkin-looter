@@ -6,7 +6,8 @@ import type { ActorModel, ActorView, DressView, ModelLight, PlainActorModel } fr
 import { tipBody } from './tippedBodies.ts';
 import { createBirdDancer, createBirdHexdealer, createBirdWarden } from './birdModel.ts';
 import { createDancer, createDancerEnby, createDancerMan } from './dancerModel.ts';
-import { createDryad, createDryadEnby, createDryadMan, createHonse } from './dryadModel.ts';
+import { createHonse } from '../../../content/items/honseMask/honseShape.ts';
+import { createDryad, createDryadEnby, createDryadMan } from './dryadModel.ts';
 import { createDiva } from './monsters/divaModel.ts';
 import { createLoudspeaker } from './monsters/loudspeakerModel.ts';
 import { createDoorbuster } from './monsters/doorbusterModel.ts';

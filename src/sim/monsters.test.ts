@@ -56,8 +56,10 @@ const content: Content = {
         dividing: { castsOnDeath: 'divide' },
         stormy: { casts: { skill: 'zap', every: 0.5 } },
         angry: {
-            onHit(ctx) {
-                if (ctx.healthLeft < 0.5) ctx.give('quick', 2);
+            react: {
+                hitTaken(ctx) {
+                    if (ctx.healthLeft < 0.5) ctx.give(ctx.self, 'quick', 2);
+                },
             },
         },
         mended: { seconds: 1 },

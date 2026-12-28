@@ -46,7 +46,7 @@ const content: Content = {
     },
     buffs: {
         card: { maxStacks: 5 },
-        shuffling: { seconds: 0.7, onEnd: (self) => self.give('card') },
+        shuffling: { seconds: 0.7, replay: { end: (self) => self.give('card') } },
         marked: { seconds: 0.3, burstsInto: 'burst' },
     },
     skills: {

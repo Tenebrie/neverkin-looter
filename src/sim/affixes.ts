@@ -1,9 +1,9 @@
 import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getBagFilled } from './inventory.ts';
-import type { ItemContext, ItemReactions } from './itemReactions.ts';
 import type { AffixState, Item, ItemDef, ItemState, RolledAffix } from './items.ts';
 import { getItemDef } from './items.ts';
+import type { AffixContext, Reactions } from './moments.ts';
 import type { ActorKind, BuffName } from './names.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import type { Rng } from './rng.ts';
@@ -110,23 +110,6 @@ export interface Against {
 export const raiseValue = (rolled: number, power: number): number =>
     power === 0 ? rolled : Math.max(1, Math.round(rolled * (1 + power)));
 
-/** What an affix can see and do when it reacts: what an item can, and what it rolled. */
-export interface AffixContext<State extends AffixState> extends ItemContext {
-    readonly value: number;
-    /** What it remembers, to read and change as it likes. The engine keeps, saves and sends it. */
-    readonly state: State;
-}
-
-type ReactionArgs<Name extends keyof ItemReactions> =
-    Parameters<NonNullable<ItemReactions[Name]>> extends [ItemContext, ...infer Rest]
-        ? Rest
-        : never;
-
-/** What an affix reacts to, as an item does, see `ItemReactions`. */
-export type AffixReactions<State extends AffixState> = {
-    [Name in keyof ItemReactions]?: (ctx: AffixContext<State>, ...args: ReactionArgs<Name>) => void;
-};
-
 /** What an affix asks of an item: nothing, or at least one of these tags, see `getItemTags`. */
 export type SlotRule<Tag extends string = string> = 'any' | readonly [Tag, ...Tag[]];
 
@@ -182,7 +165,8 @@ export interface AffixEffects<State extends AffixState = AffixState> {
      * when its wearer dies, and when a world is loaded.
      */
     transient?: boolean;
-    react?: AffixReactions<State>;
+    /** What it does when something happens to its wearer, see `Reactions`. */
+    react?: Reactions<AffixContext<State>>;
 }
 
 /**

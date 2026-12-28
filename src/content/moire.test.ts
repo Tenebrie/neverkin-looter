@@ -10,7 +10,7 @@ import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { RIBBONS } from './ribbons.ts';
 import { ribbonLash } from './skills/ribbonLash.ts';
-import { thirdBeat } from './skills/thirdBeat.ts';
+import { thirdBeat } from './skills/thirdBeat/thirdBeat.ts';
 import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const STILL = { x: 0, y: 0 };

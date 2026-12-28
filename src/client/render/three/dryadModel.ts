@@ -8,7 +8,6 @@ import { DEER_BACK, DEER_WAIST, getWaistHold } from './deerSurface.ts';
 import { dressPart, getDeerCloth } from './dryadClothes.ts';
 import type { DryadLook } from './dryadLooks.ts';
 import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
-import { HONSE_LOOK } from './honseLook.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
 import { createFloatingCards } from './floatingCards.ts';
@@ -814,8 +813,6 @@ export const createDryadOf =
         };
     };
 
-/** Not a dryad at all, but it runs like one. */
-export const createHonse = createDryadOf(HONSE_LOOK);
 export const createDryad = createDryadOf(HER_LOOK);
 export const createDryadMan = createDryadOf(HIS_LOOK);
 export const createDryadEnby = createDryadOf(THEIR_LOOK);

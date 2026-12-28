@@ -27,6 +27,15 @@ const drawOnly = {
     message: 'Renderers only draw. They receive what they need through the Renderer interface.',
 };
 
+/** What single things in content look like lies with them, but only the renderer in three.js may load it. */
+const clientParts = ['src/content/**/*Effect.ts', 'src/content/**/*Shape.ts'];
+const isClientPart = '(Effect|Shape)\\.ts$';
+const noClientParts = {
+    regex: isClientPart,
+    message:
+        'Skills, items and actors never know their effects and shapes, as the server loads them too. The client finds those by name.',
+};
+
 const noPackages = { regex: '^[^.]', message: `${simOnly} No packages.` };
 const deterministic = {
     'no-restricted-globals': [
@@ -217,7 +226,7 @@ export default defineConfig(
     },
     {
         files: ['src/server/**/*.ts'],
-        rules: restrictImports(noThree, {
+        rules: restrictImports(noThree, noClientParts, {
             regex: '/client/',
             message: 'The server never loads client code.',
         }),
@@ -232,9 +241,15 @@ export default defineConfig(
         }),
     },
     { files: ['src/client/render/**/*.ts'], rules: restrictImports(noThree, drawOnly) },
-    { files: ['src/client/render/three/**/*.ts'], rules: restrictImports(drawOnly) },
     {
-        files: ['src/client/render/three/**/*.ts'],
+        files: ['src/client/render/three/**/*.ts', ...clientParts],
+        rules: restrictImports({
+            ...drawOnly,
+            regex: `/(sim|net|server)/|/content/(?!.*${isClientPart})`,
+        }),
+    },
+    {
+        files: ['src/client/render/three/**/*.ts', ...clientParts],
         rules: { 'no-restricted-syntax': ['error', ...safePowers, ...throughDiscard] },
     },
     {
@@ -254,9 +269,9 @@ export default defineConfig(
     },
     {
         files: ['src/content/**/*.ts'],
-        ignores: ['**/*.test.ts'],
+        ignores: ['**/*.test.ts', ...clientParts],
         rules: {
-            ...restrictImports(noPackages, {
+            ...restrictImports(noPackages, noClientParts, {
                 regex: '/(client|server|net|terminal)/|/sim/(?!api\\.ts$)',
                 message: 'Content may only use the engine through src/sim/api.ts.',
             }),

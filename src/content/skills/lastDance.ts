@@ -1,7 +1,7 @@
 import { BEAT, BEATS_IN_BAR } from '../../sim/api.ts';
-import { getPart, PHRASE } from '../diva/parts.ts';
-import type { DivaMemory } from '../diva/stage.ts';
-import { EARSHOT, playFields } from '../diva/stage.ts';
+import { getPart, PHRASE } from '../actors/fountainDiva/divaParts.ts';
+import type { DivaMemory } from '../actors/fountainDiva/divaStage.ts';
+import { EARSHOT, playFields } from '../actors/fountainDiva/divaStage.ts';
 import { defineWarnedAttack } from '../defineSkill.ts';
 import { getWarnedDamage } from '../warnedAttacks.ts';
 

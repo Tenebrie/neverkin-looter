@@ -16,6 +16,8 @@ import type { Inventory, ItemAction } from './inventory.ts';
 import type { Item } from './items.ts';
 import { dress, EMPTY_INVENTORY } from './inventory.ts';
 import type { ItemDrop } from './loot.ts';
+import type { ItemRecipe } from './lootQueue.ts';
+import { addToQueue } from './lootQueue.ts';
 import { getFacing } from './rectangles.ts';
 import type { Rift } from './rift.ts';
 import type { Rng } from './rng.ts';
@@ -190,6 +192,11 @@ export interface Actor extends Entity {
     inventory?: Inventory;
     /** What a player has put in their slots. As their class lists it, if missing. Replaced, never changed. */
     chosenSkills?: SkillChoice;
+    /**
+     * Items that drop for a player soon, in no order, see `lootQueue.ts`. Replaced, never changed. None, if missing.
+     * Clients don't hear about it.
+     */
+    lootQueue?: readonly ItemRecipe[];
     /** Which of `World.accounts` is theirs. Someone's characters share one. */
     account?: number;
     /** See `ActorDef.memory`. Clients don't hear about it. */
@@ -309,7 +316,7 @@ export function spawnActor(
     { buffs = {}, label, unit, facing = Math.PI / 2, id, name, dressedAs, ...traits }: Traits = {},
 ): Actor {
     const identity = createIdentity(content, kind, traits);
-    const { stats, body, wears = [] } = getActorDef(content, identity);
+    const { stats, body, wears = [], firstLoot = [] } = getActorDef(content, identity);
     const { levels } = content;
     const actor: Actor = {
         id: id ?? world.nextId++,
@@ -335,6 +342,7 @@ export function spawnActor(
         if (stacks > 0) giveBuff(content, actor, buff, actor.id, { stacks });
     if (body) actor.inventory = dress(content, body, EMPTY_INVENTORY, wears, () => world.nextId++);
     else if (dressedAs?.inventory) actor.inventory = copyClothes(world, dressedAs.inventory);
+    addToQueue(content, actor, firstLoot);
     actor.health = getMaxHealth(content, actor);
     world.actors.push(actor);
     return actor;

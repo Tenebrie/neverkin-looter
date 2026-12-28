@@ -19,11 +19,13 @@ import type {
 } from './entities.ts';
 import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
+import type { ItemRecipe } from './lootQueue.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { TradeTable } from './trading.ts';
 import type { CollectionDef } from './collection.ts';
 import { getFormName, transform } from './forms.ts';
 import type { BodyDef, ItemDef } from './items.ts';
+import { fitsSlot } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
@@ -214,6 +216,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     body?: BodyDef;
     /** What it wears from the start, as keys into `Content.items`. */
     wears?: readonly string[];
+    /** What is in its loot queue from the start, see `lootQueue.ts`. What its body can't wear is left out. */
+    firstLoot?: readonly ItemRecipe[];
     radius: number;
     /** Units per second. */
     moveSpeed: number;
@@ -621,6 +625,11 @@ export function getOwnDef(content: Content, actor: ActorIdentity): ActorDef {
             `Unknown actor kind: ${actor.kind}${actor.body === undefined ? '' : ` with the body ${actor.body}`}`,
         );
     return def;
+}
+
+/** Whether someone has any slot that takes an item, when they are themselves. */
+export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
+    return getOwnDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
 }
 
 /**

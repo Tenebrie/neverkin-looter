@@ -5,6 +5,7 @@ import type {
     SavedDrop,
     SavedGarment,
     SavedItem,
+    SavedRecipe,
     SavedWorld,
 } from '../sim/savedGame.ts';
 import { DROP_PARTS, getExtra, ITEM_PARTS } from '../sim/savedGame.ts';
@@ -205,6 +206,14 @@ export function readCollection(value: unknown): SavedCollection | undefined {
 export const isScrap = (value: unknown): value is number =>
     Number.isSafeInteger(value) && Number(value) >= 0;
 
+const isRecipeAffix = (value: unknown): value is { id: string } | { family: string } =>
+    isRecord(value) && (isName(value.id) || isName(value.family));
+
+const isRecipe = (value: unknown): value is SavedRecipe & JsonRecord =>
+    isRecord(value) &&
+    isName(value.kind) &&
+    (value.affixes === undefined || isList(value.affixes, isRecipeAffix));
+
 /** The class of a character, or undefined if it can't be understood as one. */
 export const readClass = (value: Json | undefined): string | undefined =>
     isRecord(value) && isName(value.class) && Array.isArray(value.items) ? value.class : undefined;
@@ -219,6 +228,8 @@ export function readCharacter(value: JsonRecord): {
     leftOver: Json[];
 } {
     const { id, name, class: kind, body, gender, experience, skills, items } = value;
+    const { lootQueue = [] } = value;
+    const isQueue = isList(lootQueue, isRecipe);
     const { read, unread } = sortOut(Array.isArray(items) ? items : [], readItem);
     const isRight =
         typeof experience === 'number' && Number.isFinite(experience) && experience >= 0;
@@ -232,6 +243,7 @@ export function readCharacter(value: JsonRecord): {
         ...(body !== undefined && !isName(body) && { body }),
         ...(gender !== undefined && !known && { gender }),
         ...(skills !== undefined && !areSkills && { skills }),
+        ...(!isQueue && { lootQueue }),
     };
     return {
         character: {
@@ -243,6 +255,7 @@ export function readCharacter(value: JsonRecord): {
             experience: isRight ? experience : 0,
             ...(areSkills && { skills: skills as Record<string, string> }),
             items: read,
+            lootQueue: isQueue ? lootQueue : [],
         },
         unread,
         leftOver: Object.keys(odd).length > 0 ? [{ class: kind ?? null, ...odd }] : [],

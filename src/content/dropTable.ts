@@ -60,6 +60,8 @@ export const dropTable = {
     stepShare: 0.5,
     // The second bases start at level 8, so that some are found from rift 6 on, and many in rift 7.
     higherLevels: [0.2, 0.1],
+    // New players get what suits their class at first, see `ClassDef.firstLoot`.
+    fromQueue: 0.75,
 } satisfies LootTable;
 
 /** What a monster's kind or buff, or a chest, can say it drops, see `ActorDef.loot`. */

@@ -97,6 +97,7 @@ export { getSpecialDifficulty } from './rift.ts';
 export type { PlacedMonster, Rift, RiftChoice, RiftDef, RiftDifficulty, RiftPlan } from './rift.ts';
 export { findFirstLevel } from './monsterDrops.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
+export type { ItemRecipe, RecipeAffix } from './lootQueue.ts';
 export type { TradeTable } from './trading.ts';
 export type { CollectionDef, CollectionTier, Reward } from './collection.ts';
 export { getExperienceFactor, getHighestLevel } from './levels.ts';

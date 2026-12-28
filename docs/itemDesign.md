@@ -144,6 +144,7 @@ boss sometimes a unique.
 - **Item level** is the rift's `level`, within 1 to 10. One item in five is one level higher and one in ten two (the user, 2026-12-27),
   also in shops, `LootTable.higherLevels`. So the bases that start at 8 turn up from rift 6 on. A shop asks twice as much for
   one as long as no rift drops it at its own level.
+- **New players** get most of their first items from a queue that suits their class, in place of random ones, see `progression.md`.
 - **Whose:** what chests and the boss give is for each player, and any other item for the next one in
   turn. It is reserved for 20 s, then free for all, see `decisions.md`.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few

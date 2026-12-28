@@ -61,6 +61,6 @@ it('leaves a new class its skills when a choice for the last one comes late', as
 it('saves a chosen skill that this build does not have, as it does items', () => {
     const { simulation, hero } = setUp();
     const skills = { 0: 'kick', 1: 'fromAnotherBuild' };
-    simulation.restore(hero, { experience: 0, skills, items: [] });
+    simulation.restore(hero, { experience: 0, skills, items: [], lootQueue: [] });
     expect(recordCharacter(content, hero).skills).toEqual(skills);
 });

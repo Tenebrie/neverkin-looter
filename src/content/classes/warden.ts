@@ -15,6 +15,20 @@ export const warden = defineClass({
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     bodies: ['cervitaur', 'human'],
     wears: ['ashSpear'],
+    // Sturdy work clothes that hit back, with more sap to spend. The staff is as good as her spear, from afar. Only one
+    // pair of hooves is quick, as she wears two.
+    firstLoot: [
+        { kind: 'bartendersFlatCap', affixes: [{ id: 'mighty' }] },
+        { kind: 'bartendersWaistcoat', affixes: [{ id: 'spiked' }] },
+        { kind: 'ropeBelt', affixes: [{ id: 'resinous' }] },
+        { kind: 'workGloves', affixes: [{ id: 'hasty' }] },
+        { kind: 'bartendersSlacks', affixes: [{ id: 'healthy' }] },
+        { kind: 'gardenersClogs', affixes: [{ id: 'quick' }] },
+        { kind: 'bartendersPortableBar', affixes: [{ id: 'healthy' }] },
+        { kind: 'gardenersHoofSocks', affixes: [{ id: 'quick' }] },
+        { kind: 'gardenersHoofSocks' },
+        { kind: 'lightningStaff', affixes: [{ id: 'mighty' }] },
+    ],
     stats: {
         attackDamage: 5,
         spellPower: 10,

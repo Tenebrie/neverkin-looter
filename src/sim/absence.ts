@@ -52,6 +52,8 @@ export function resumeAbsence(
     // What they had none of stays as new players have it, such as experience in worlds saved before
     // there were levels.
     Object.assign(actor, kept);
+    // But only someone new gets what is in the queue of new players.
+    actor.lootQueue = kept.lootQueue ?? [];
     // Last, as what they wear, their level and their buffs add to it.
     actor.health = health ?? getMaxHealth(content, actor);
     const isSameRift = dungeon !== undefined && dungeon === world.rift?.dungeon;

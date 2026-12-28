@@ -105,7 +105,7 @@ export interface Simulation {
      */
     restore(
         actor: Actor,
-        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items'>,
+        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items' | 'lootQueue'>,
     ): SavedItem[];
     /**
      * Adds what was saved that someone has in the town, for `Actor.account`, and stocks the shops for them.
@@ -423,7 +423,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
             rifts.arrive(actor);
         },
-        restore(actor, { experience, skills, items: saved }) {
+        restore(actor, { experience, skills, items: saved, lootQueue }) {
             const body = getSavedBody(content, actor, saved);
             const createId = () => world.nextId++;
             const { inventory, left, unknown } = restoreInventory(content, body, saved, createId);
@@ -431,6 +431,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             actor.experience = experience;
             // As it is, so that a skill that only another build has is still there when that one runs again.
             if (skills) actor.chosenSkills = { ...skills };
+            actor.lootQueue = [...lootQueue];
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;

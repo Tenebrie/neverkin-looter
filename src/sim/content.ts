@@ -2,7 +2,7 @@ import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { TrackingDef } from './aiming.ts';
-import type { AreaShape, Fan } from './area.ts';
+import type { Fan, SkillArea } from './area.ts';
 import type { AffixDef, ImplicitDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
@@ -558,9 +558,6 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     /** Keeps `execute` going if the user dies. Otherwise it stops at whatever it is awaiting. */
     outlivesUser?: boolean;
 }
-
-/** In front of the user: a slice of a circle, or a lane, which shows as one while it is warned of. */
-export type SkillArea = AreaShape;
 
 /** Keeps adding one kind of actor along the room's edges. */
 export interface SpawnerDef {

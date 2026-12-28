@@ -83,6 +83,7 @@ const wideJacket: Garment = {
         chest: letOut(jacket.add?.chest),
         hips: letOut(jacket.add?.hips),
     },
+    cape: { add: letOut(jacket.cape?.add) },
     shine: {
         head: [createBlock([LAMP[0] + 0.01, LAMP[1], 0], [0.02, 0.075, 0.075], color(0xffe6a8))],
     },

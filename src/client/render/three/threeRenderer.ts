@@ -371,7 +371,10 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 bars.add({
                     x: position.x,
                     // Above that of whoever carries them.
-                    height: (mount?.height ?? model.height) * size + (mount ? 0.8 : 0.5) + lift,
+                    height:
+                        (mount?.height ?? model.height + (model.crest ?? 0)) * size +
+                        (mount ? 0.8 : 0.5) +
+                        lift,
                     z: position.y,
                     scale: Math.sqrt(size),
                     color: tint ?? model.color,

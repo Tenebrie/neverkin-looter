@@ -18,9 +18,11 @@ import {
     vec3,
 } from 'three/tsl';
 import type { AreaView } from '../renderer.ts';
+import { EFFECT_SECONDS } from '../renderer.ts';
 import type { Four } from './instances.ts';
 import { createLayer, four, createGlowingMaterial } from './instances.ts';
 import { ramp } from './colorRamp.ts';
+import { ROLL_SECONDS, secondsUntil } from './sweeps.ts';
 
 const TAU = Math.PI * 2;
 
@@ -197,9 +199,11 @@ export const createSweptGround = (scene: THREE.Scene) =>
         const inside = ramp(0, side, along)
             .mul(ramp(1, side.oneMinus(), along))
             .mul(ramp(1, 0.985, distance));
-        const head = state.x.mul(3).clamp(0, 1).oneMinus().max(0).pow(2).oneMinus().mul(1.1);
-        const swept = ramp(0, 0.08, head.sub(along));
-        const tip = ramp(0.14, 0, abs(head.sub(along).sub(0.04))).mul(distance);
+        // It comes from below the blade that rolls out over it.
+        const rolls = distance.mul(distance).mul(ROLL_SECONDS * 0.6);
+        const since = state.x.mul(EFFECT_SECONDS.slash).sub(secondsUntil(along)).sub(rolls);
+        const swept = ramp(0, 0.012, since);
+        const tip = ramp(0.03, 0, since).mul(swept).mul(distance);
         const streaks = mx_noise_float(vec3(distance.mul(14), angle.mul(1.5), state.y));
         const isEdge = ramp(shape.y.sub(0.015), shape.y.add(0.015), distance);
         const lines = ramp(0.022, 0.006, abs(distance.sub(shape.y)))

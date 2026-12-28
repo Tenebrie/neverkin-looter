@@ -35,7 +35,7 @@ it.each(GARMENT_NAMES)('knows what of a garment is a cape: %s', (name) => {
 });
 
 /** How far behind their middle the shoulders of someone in a garment reach, in metres. */
-function measureChest(name: 'witch' | 'birdWarden', garment: GarmentName) {
+function measureChest(name: 'witch' | 'dryad' | 'birdWarden', garment: GarmentName) {
     const model = createActorModel({ name, color: 0xffffff, height: 2 }, 0.5, vec3(0));
     model.wear?.([getGarment(garment, 0x808080)]);
     let chest: THREE.Mesh | undefined;
@@ -51,9 +51,10 @@ function measureChest(name: 'witch' | 'birdWarden', garment: GarmentName) {
 }
 
 it.each(['capedBodice', 'smock', 'starMantle', 'flightJacket'] as const)(
-    'leaves the cape of a %s off a bird, and on a human',
+    'leaves the cape of a %s off a bird, and on everyone else',
     (name) => {
         expect(measureChest('witch', name)).toBeGreaterThan(0.17);
+        expect(measureChest('dryad', name)).toBeGreaterThan(0.17);
         expect(measureChest('birdWarden', name)).toBeLessThan(0.15);
     },
 );

@@ -9,6 +9,7 @@ import {
     LEATHER,
     paintPlain,
 } from './garments/garmentShapes.ts';
+import type { FreeHand } from './freeHand.ts';
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
 import { createBallastGun } from './weapons/ballastGunShape.ts';
 import { createBoathook } from './weapons/boathookShape.ts';
@@ -27,7 +28,8 @@ import type { Held } from './weaponHands.ts';
 
 const paint = new THREE.Color();
 
-interface WeaponModel extends Omit<Held, 'behind' | 'open'> {
+interface WeaponModel extends Omit<Held, 'behind' | 'open' | 'freeHand'> {
+    freeHand: FreeHand;
     create(model: WornModel): WeaponShape;
 }
 
@@ -270,22 +272,77 @@ const createStaff = ({ color: hex, trim = 0xa05a34 }: WornModel): WeaponShape =>
 };
 
 export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
-    sword: { grip: 'blade', second: [-0.09, 0, 0], create: createSword },
-    sabre: { grip: 'blade', second: [-0.09, 0, 0], create: createSabre },
-    rapier: { grip: 'blade', second: [-0.09, 0, 0], create: createRapier },
-    swordcane: { grip: 'blade', second: [-0.09, 0, 0], create: createSwordcane },
-    overlock: { grip: 'blade', second: [-0.09, 0, 0], create: createOverlock },
-    cleaver: { grip: 'blade', second: [-0.08, 0, 0], create: createCleaver },
-    fence: { grip: 'pole', second: [0.4, 0, 0], create: createFence },
-    spear: { grip: 'pole', second: [0.62, 0, 0], create: createSpear },
-    boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },
-    handgun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createHandgun },
-    rivetGun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createRivetGun },
-    ballastGun: { grip: 'longGun', second: [0.34, 0.02, 0], create: createBallastGun },
-    staff: { grip: 'staff', second: [-0.32, 0, 0], create: createStaff },
-    pylonStaff: { grip: 'staff', second: [-0.32, 0, 0], create: createPylonStaff },
-    tarotDeck: { grip: 'deck', second: [-0.02, -0.04, 0], create: createTarotDeck },
-    gildedArcana: { grip: 'deck', second: [-0.02, -0.04, 0], create: createGildedArcana },
-    silverNeedle: { grip: 'needle', second: [-0.09, 0, 0], create: createSilverNeedle },
-    sailmakersNeedle: { grip: 'needle', second: [-0.09, 0, 0], create: createSailNeedle },
+    sword: { grip: 'blade', freeHand: 'behindBack', second: [-0.09, 0, 0], create: createSword },
+    sabre: { grip: 'blade', freeHand: 'behindBack', second: [-0.09, 0, 0], create: createSabre },
+    rapier: { grip: 'blade', freeHand: 'behindBack', second: [-0.09, 0, 0], create: createRapier },
+    swordcane: {
+        grip: 'blade',
+        freeHand: 'behindBack',
+        second: [-0.09, 0, 0],
+        create: createSwordcane,
+    },
+    overlock: {
+        grip: 'blade',
+        freeHand: 'behindBack',
+        second: [-0.09, 0, 0],
+        create: createOverlock,
+    },
+    cleaver: {
+        grip: 'blade',
+        freeHand: 'behindBack',
+        second: [-0.08, 0, 0],
+        create: createCleaver,
+    },
+    fence: { grip: 'pole', freeHand: 'onWeapon', second: [0.4, 0, 0], create: createFence },
+    spear: { grip: 'pole', freeHand: 'onWeapon', second: [0.62, 0, 0], create: createSpear },
+    boathook: { grip: 'pole', freeHand: 'onWeapon', second: [0.62, 0, 0], create: createBoathook },
+    handgun: {
+        grip: 'handgun',
+        freeHand: 'behindBack',
+        second: [0.01, -0.05, -0.02],
+        create: createHandgun,
+    },
+    rivetGun: {
+        grip: 'handgun',
+        freeHand: 'behindBack',
+        second: [0.01, -0.05, -0.02],
+        create: createRivetGun,
+    },
+    ballastGun: {
+        grip: 'longGun',
+        freeHand: 'onWeapon',
+        second: [0.34, 0.02, 0],
+        create: createBallastGun,
+    },
+    staff: { grip: 'staff', freeHand: 'atSide', second: [-0.32, 0, 0], create: createStaff },
+    pylonStaff: {
+        grip: 'staff',
+        freeHand: 'atSide',
+        second: [-0.32, 0, 0],
+        create: createPylonStaff,
+    },
+    tarotDeck: {
+        grip: 'deck',
+        freeHand: 'atSide',
+        second: [-0.02, -0.04, 0],
+        create: createTarotDeck,
+    },
+    gildedArcana: {
+        grip: 'deck',
+        freeHand: 'atSide',
+        second: [-0.02, -0.04, 0],
+        create: createGildedArcana,
+    },
+    silverNeedle: {
+        grip: 'needle',
+        freeHand: 'atSide',
+        second: [-0.09, 0, 0],
+        create: createSilverNeedle,
+    },
+    sailmakersNeedle: {
+        grip: 'needle',
+        freeHand: 'atSide',
+        second: [-0.09, 0, 0],
+        create: createSailNeedle,
+    },
 };

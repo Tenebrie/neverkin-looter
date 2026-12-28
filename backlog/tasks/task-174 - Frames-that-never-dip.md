@@ -4,7 +4,7 @@ title: 'Frames that never dip'
 status: In Progress
 assignee: []
 created_date: '2026-12-27T22:29:00Z'
-updated_date: '2026-12-28T20:06:00Z'
+updated_date: '2026-12-28T21:18:00Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -33,6 +33,18 @@ Measured the same day, from `logs/stats.jsonl` and from recordings on the Mac:
 **The session of the evening of 2026-12-27,** from `logs/stats.jsonl`: over two and a half hours without a reload, the slowest frame of each 5 seconds grew from 17
 to 55 ms for the user, and from 19 to 42 for Nessa, while the usual frame stayed the same. That fits something that piles up and takes ever longer to clear
 away. They played f66ecffa, from before the leaks and the garbage were fixed, so a long session on `dev` has to show whether it is gone.
+
+**The user's three Firefox recordings of 2026-12-28,** standing still in town. The one without allocations is the one to trust for times, as the others
+slow the game down a lot themselves:
+
+- A frame takes 2.6 ms of the 4.2 there are. In 31 seconds, 88 of 7,335 frames came more than 6 ms after the one before, and 7 more than 20 ms.
+- The browser's own process, which isn't the game's page, clearing its memory: 9 late frames, among them most of the longest, 20 to 32 ms.
+- The game's page clearing its memory: 19 late frames, 2 to 6 ms each time, but also part of the longest of all, 34 ms. It happens every 6.7
+  seconds, as 390 MB of memory outside JavaScript's own pile up. Where they come from isn't known yet.
+- 8 long frames without any clearing, and 52 where the page was done in time and the next frame still came late, mostly within two stretches of
+  a second or two. The cause isn't known.
+- What the game allocates: 44% while three.js draws, 20% in the simulation of cloth, 14% in the interface, half of that in the skill bar, which
+  works out in every frame which skills fit. 71% of all are the small objects that Firefox makes for each step of a `for ... of`.
 
 Next: the user plays with this in Firefox, and tries Chrome on the PC, and `logs/stats.jsonl` is compared before and after. If Chrome is smoother there, build
 an Electron client, for which characters have to be handed over, see TASK-177.

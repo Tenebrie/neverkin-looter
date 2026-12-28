@@ -173,6 +173,8 @@ export interface Posture {
     lean: number;
     /** How far their hands swing in a run, where 1 is as far as a human's. Behind them there may be wings. */
     swing: number;
+    /** How far above the hips a hand rests behind the back, where wings and a tail leave room for it. */
+    handBehind: number;
 }
 
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
@@ -393,7 +395,7 @@ const cinchCloth = (cloth: readonly ClothSpec[]): ClothSpec[] =>
     }));
 
 /** The same garment with its cape as part of it, or with what is there without one. */
-function settleCape(garment: Garment, isWorn: boolean): Garment {
+export function settleCape(garment: Garment, isWorn: boolean): Garment {
     const { cape, add, shine } = garment;
     if (!cape) return garment;
     const [shapes = [], bright = []] = isWorn ? [cape.add, cape.shine] : [cape.instead];

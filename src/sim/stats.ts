@@ -1,6 +1,7 @@
 import type { BuffName, SkillName } from './names.ts';
 import type { TargetState } from './affixes.ts';
-import type { Fan } from './area.ts';
+import type { Fan, SkillArea } from './area.ts';
+import { growArea } from './area.ts';
 import {
     describeHealth,
     findWornEffect,
@@ -852,10 +853,7 @@ function scalesWith(content: Content, skill: SkillName, powers: readonly SkillPo
 export const usesWeapons = (content: Content, skill: SkillName): boolean =>
     scalesWith(content, skill, ['attack', 'weapon']);
 
-/** Skills narrower than this go along a line, which isn't an area to grow. In radians, about 20 degrees. */
-const LINE = 0.35;
-
-/** How many times as wide as usual their skills are. The ground they cover grows with its square. */
+/** How many times as wide as usual their circles are. The ground they cover grows with its square. */
 export const getWidening = ({ areaOfEffect }: Pick<Stats, 'areaOfEffect'>): number =>
     Math.sqrt(Math.max(0, 1 + areaOfEffect));
 
@@ -863,18 +861,19 @@ const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
     stacksOf: (buff: string) => buffs[buff]?.stacks ?? 0,
 });
 
-/** How many times as far as its area a skill reaches right now, also by `SkillDef.reachBy`. */
-export function getReachNow(
+/** The area of a skill as large as it is right now, also by `SkillDef.reachBy`. */
+export function getAreaNow(
     content: Content,
     actor: Actor,
     skill: SkillName,
     turn: WeaponTurn = 0,
-): number {
+): SkillArea {
     const def = getSkillDef(content, skill);
-    const widening = (def.area.arc ?? 0) > LINE ? getWidening(getStats(content, actor)) : 1;
-    if (!def.reachBy) return widening;
+    const { areaOfEffect } = getStats(content, actor);
+    const grown = growArea(def.area, Math.max(0, 1 + areaOfEffect));
+    if (!def.reachBy) return grown;
     const values = getSkillValues(content, actor, skill, 0.5, turn);
-    return widening * def.reachBy(values, countStacks(actor));
+    return { ...grown, range: grown.range * def.reachBy(values, countStacks(actor)) };
 }
 
 /** What a skill fires right now, if that is more than one shot, see `SkillDef.fanBy`. */

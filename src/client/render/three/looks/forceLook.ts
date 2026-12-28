@@ -1,8 +1,10 @@
 import * as THREE from 'three/webgpu';
-import { abs, max, mix, mx_noise_float, sign, uv, vec3 } from 'three/tsl';
+import { abs, fract, max, mix, mx_noise_float, sign, uv, vec3 } from 'three/tsl';
 import { createBentAir, getPush } from '../bentAir.ts';
 import { createBlades } from '../blades.ts';
 import { ramp } from '../colorRamp.ts';
+import { createSweptAir } from '../sweptAir.ts';
+import { createSweptFloor } from '../sweptFloor.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
 import { createPressureRings } from '../pressureRings.ts';
 import { createRibbon } from '../ribbon.ts';
@@ -24,7 +26,13 @@ export function createForceLook(stage: Stage): Look {
     const rings = createPressureRings(stage);
     const blades = stage.layer(createPressedBlades(stage.scene));
 
+    const swept = {
+        air: createSweptAir(stage, { fine: 4, torn: 0, sways: 0, much: 0.55, hot: 0.6 }),
+        trace: layForceTrace(stage),
+    };
+
     return {
+        swept,
         ground: 'untouched',
         body: createLightBody(stage, { bright: 0.5, wide: 0.6, sharp: 1 }),
         bright: 0.8,
@@ -74,11 +82,12 @@ export function createForceLook(stage: Stage): Look {
 
         edge({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            return ({ x, y, height, facing, radius, arc, turn, progress }) =>
+            return ({ x, y, height, facing, radius, arc, turn, weapon, progress }) =>
                 blades.add(
                     [x, height, y, facing],
                     [radius * 1.04, arc * 1.15, 0.5, 1],
                     [progress, seed, 1, turn],
+                    [weapon.reach, weapon.height, 0, 0],
                     ...[hot, main],
                 );
         },
@@ -271,10 +280,10 @@ const createPressedBlades = (scene: THREE.Scene) =>
     createBlades(scene, {
         width: 0.5,
         material: createSheerMaterial(),
-        paint({ u, v, behind, progress, seed }) {
+        paint({ along, v, behind, progress, seed }) {
             const depth = v.oneMinus();
             const age = behind.max(0).mul(0.7).add(progress.mul(0.9));
-            const uneven = mx_noise_float(vec3(u.mul(5), seed, progress)).mul(0.05);
+            const uneven = mx_noise_float(vec3(along.mul(0.77), seed, progress)).mul(0.05);
             // Each echo is further in the longer it has been.
             const echo = (index: number) => {
                 const at = age
@@ -297,6 +306,26 @@ const createPressedBlades = (scene: THREE.Scene) =>
             return {
                 color: mix(main.mul(0.12), mix(main, hot, 0.55).mul(1.15), line.clamp(0, 1)),
                 opacity: shown.mul(left),
+            };
+        },
+    });
+
+/** Rings of pressed air that run out over the floor one behind the other, however far that is. */
+const layForceTrace = (stage: Stage) =>
+    createSweptFloor(stage, {
+        ...{ lasts: 0.6, strays: 0.04 },
+        paint({ out, since, aged, noise, isAhead, hot, main }) {
+            const waves = fract(out.add(noise.x.mul(0.05)).sub(since.mul(4.5)).div(0.62));
+            const line = ramp(0.78, 0.97, waves)
+                .max(0)
+                .pow(1.6)
+                .mul(ramp(1, 0.97, waves));
+            const left = aged.oneMinus().max(0).pow(1.5);
+            return {
+                light: mix(main, hot, line.mul(0.5)).mul(
+                    line.mul(left).mul(isAhead.mul(-0.32).add(0.5)),
+                ),
+                floor: waves.mul(waves).mul(left).mul(-0.45).add(1),
             };
         },
     });

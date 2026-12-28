@@ -47,6 +47,8 @@ export interface Seat {
 /** An actor as it stands in the scene. */
 export interface BuiltActor {
     body: THREE.Group;
+    /** How far something of theirs can rise over their `height`, such as a crest, in metres. Bars leave room for it. */
+    crest?: number;
     /** Lit up when it is hit. */
     materials: readonly THREE.MeshStandardNodeMaterial[];
     /** Where worn things go, on those that can wear them. They move along with the body. */
@@ -88,6 +90,7 @@ type Shape = Pick<
     BuiltActor,
     | 'body'
     | 'materials'
+    | 'crest'
     | 'sway'
     | 'sit'
     | 'wear'

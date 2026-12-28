@@ -1,10 +1,10 @@
 ---
 id: TASK-204
 title: 'Birds with heads, necks and room for wings'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:45:00Z'
-updated_date: '2026-12-28T20:45:00Z'
+updated_date: '2026-12-28T21:58:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -13,6 +13,8 @@ ordinal: 60204
 workflow_history:
   - at: '2026-12-28T20:45:00Z'
     status: In Progress
+  - at: '2026-12-28T21:58:00Z'
+    status: Acceptance
 ---
 
 ## Description

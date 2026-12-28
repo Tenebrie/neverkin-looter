@@ -3,10 +3,23 @@ import { cos, positionGeometry, sin, varying, vec2, vec3 } from 'three/tsl';
 import { createLayer, four } from './instances.ts';
 
 /** What is on the floor at one point: light that is added, and how bright the floor is under it, where 1 is as usual. */
-interface FloorPaint {
+export interface FloorPaint {
     light: THREE.Node<'vec3'>;
     floor: THREE.Node<'float'>;
 }
+
+/** Its colour is light that is added, and its opacity how much of the floor's own look is left, which may be more than all. */
+export const createFloorMaterial = () =>
+    new THREE.MeshBasicNodeMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.SrcAlphaFactor,
+        blendSrcAlpha: THREE.ZeroFactor,
+        blendDstAlpha: THREE.OneFactor,
+    });
 
 /**
  * Changes how the floor itself looks: darker, brighter, or lit in a colour. What is painted on it, its seams and its
@@ -29,17 +42,7 @@ export function createFloorPaint(
     },
     paint: (point: THREE.Node<'vec2'>, metres: THREE.Node<'vec2'>) => FloorPaint,
 ) {
-    const material = new THREE.MeshBasicNodeMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.CustomBlending,
-        // The light, and as much of the floor as its opacity says, which may be more than all of it.
-        blendSrc: THREE.OneFactor,
-        blendDst: THREE.SrcAlphaFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
-        blendDstAlpha: THREE.OneFactor,
-    });
+    const material = createFloorMaterial();
     const [place, shape] = [four('place'), four('shape')];
     const corner = positionGeometry.xy.mul(2).mul(vec2(place.z, shape.x));
     material.positionNode = vec3(

@@ -27,13 +27,13 @@ it.each([
     ['aerialVolley', ['flarePistol'], 'quickShot'],
     ['aerialSlam', ['ashSpear'], 'jab'],
     ['aerialCut', ['harbourCutlass'], 'slash'],
-    ['fabulousDraw', ['tarotDeck'], 'flourish'],
-    ['fabulousDraw', ['ashSpear'], 'slash'],
-    ['fabulousDraw', ['lightningStaff'], 'wideShot'],
+    ['fabulousDraw', ['tarotDeck'], 'deal'],
+    ['fabulousDrawSpear', ['ashSpear'], 'jab'],
+    ['fabulousDrawStaffHeavy', ['lightningStaff'], 'powerShot'],
     // It says what it looks like, whatever is in hand.
     ['stitch', ['harbourCutlass'], 'stitch'],
 ])('%s with %j looks like %s', (skill, weapons, pose) => {
-    const kind = skill === 'fabulousDraw' ? 'hexdealer' : 'dancer';
+    const kind = skill.startsWith('fabulousDraw') ? 'hexdealer' : 'dancer';
     expect(getPoseWith(kind, skill, weapons)?.name).toBe(pose);
 });
 

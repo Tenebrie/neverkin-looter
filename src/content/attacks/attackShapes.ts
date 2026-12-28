@@ -1,0 +1,139 @@
+import type { Actor, SkillContext, SkillDef, Vec2 } from '../../sim/api.ts';
+import { toRadians } from '../defineSkill.ts';
+import { toVector } from '../direction.ts';
+import { flyFan, flyToFirst } from '../straightFlight.ts';
+
+/** Seconds that a shot flies to the end of its range, as the `shot` and `thrownCard` effects draw it. */
+const FLIGHT = 0.35;
+const SHOT_WIDTH = 0.35;
+/** Between two looks at what something touches that flies through everyone, in seconds. */
+const STEP = 1 / 60;
+
+/** Everyone whom a part of an attack has hit at the same moment, and where. */
+export interface Struck {
+    targets: readonly Actor[];
+    at: Vec2;
+}
+
+/** Where an attack goes and whom it hits, whatever skill uses it. */
+export interface AttackShape extends Pick<SkillDef, 'area' | 'outlivesUser'> {
+    /** What it fires, if that is more than one shot. */
+    fan?: { shots: number; arc: number };
+    /**
+     * Deals the damage. `onStruck` hears of everyone it landed on, at once or one after another, and of the same
+     * one again if several shots hit them.
+     */
+    strike(ctx: SkillContext, damage: number, onStruck: (struck: Struck) => void): Promise<void>;
+}
+
+const getMiddle = (targets: readonly Actor[]): Vec2 => ({
+    x: targets.reduce((sum, { position }) => sum + position.x, 0) / targets.length,
+    y: targets.reduce((sum, { position }) => sum + position.y, 0) / targets.length,
+});
+
+/** Everyone in front, this far and this many degrees wide. */
+export const swing = (range: number, degrees: number): AttackShape => ({
+    area: { range, arc: toRadians(degrees) },
+    async strike(ctx, damage, onStruck) {
+        const hits = await Promise.all(
+            ctx.targets({ by: 'body', damage }).map(async (target) => {
+                const { landed } = await ctx.damage(target, damage);
+                return landed ? [target] : [];
+            }),
+        );
+        const targets = hits.flat();
+        if (targets.length > 0) onStruck({ targets, at: getMiddle(targets) });
+    },
+});
+
+async function burst(
+    ctx: SkillContext,
+    at: Vec2,
+    { radius, damage }: { radius: number; damage: number },
+    onStruck: (struck: Struck) => void,
+) {
+    const hits = await ctx.explode(at, radius, damage);
+    const targets = hits.flatMap(({ target, landed }) => (landed ? [target] : []));
+    if (targets.length > 0) onStruck({ targets, at });
+}
+
+/** Everyone around a spot on the ground, this far ahead. */
+export const slam = (ahead: number, radius: number): AttackShape => ({
+    area: { range: ahead, arc: toRadians(60) },
+    strike(ctx, damage, onStruck) {
+        const { position, facing } = ctx.user;
+        const way = toVector(facing, ctx.range);
+        const spot = { x: position.x + way.x, y: position.y + way.y };
+        return burst(ctx, spot, { radius, damage }, onStruck);
+    },
+});
+
+/** The first one in its way. With a radius, it bursts there or at the end of its way, and only that hits. */
+export const shot = (range: number, radius?: number): AttackShape => ({
+    area: { range, arc: toRadians(6) },
+    outlivesUser: true,
+    async strike(ctx, damage, onStruck) {
+        const flight = { width: SHOT_WIDTH, seconds: FLIGHT };
+        if (radius !== undefined) {
+            const { at } = await flyToFirst(ctx, { ...flight, damage: 0 });
+            return burst(ctx, at, { radius, damage }, onStruck);
+        }
+        const { target } = await flyToFirst(ctx, { ...flight, damage });
+        if (!target) return;
+        const { landed } = await ctx.damage(target, damage, { direct: true });
+        if (landed) onStruck({ targets: [target], at: { ...target.position } });
+    },
+});
+
+/** Several side by side, each at the first one in its way. They share the damage. */
+export const shots = (range: number, count: number, degrees: number): AttackShape => ({
+    area: { range, arc: toRadians(degrees) },
+    fan: { shots: count, arc: toRadians(degrees) },
+    outlivesUser: true,
+    async strike(ctx, damage, onStruck) {
+        const each = damage / count;
+        const hits: Promise<void>[] = [];
+        const hit = async (target: Actor) => {
+            const { landed } = await ctx.damage(target, each, { direct: true });
+            if (landed) onStruck({ targets: [target], at: { ...target.position } });
+        };
+        await flyFan(ctx, {
+            ...{ damageAt: () => each, width: SHOT_WIDTH, seconds: FLIGHT },
+            onMeet: (target) => hits.push(hit(target)),
+        });
+        await Promise.all(hits);
+    },
+});
+
+/** Through everyone in a line. */
+export const pierce = (range: number): AttackShape => ({
+    area: { range, arc: toRadians(6) },
+    outlivesUser: true,
+    async strike(ctx, damage, onStruck) {
+        const { facing } = ctx.user;
+        const start = { ...ctx.user.position };
+        const hits = { by: 'projectile', damage, pierces: true } as const;
+        const met = new Set<number>();
+        const landings: Promise<void>[] = [];
+        const hit = async (target: Actor) => {
+            const { landed } = await ctx.damage(target, damage, { direct: true });
+            if (landed) onStruck({ targets: [target], at: { ...target.position } });
+        };
+        /** Where it last looked. Nowhere at first, so that it meets nobody behind its user. */
+        let from: Vec2 | undefined;
+        const step = (ctx.range / FLIGHT) * STEP;
+        for (let flown = SHOT_WIDTH; flown <= ctx.range; flown += step) {
+            const way = toVector(facing, flown);
+            const at = { x: start.x + way.x, y: start.y + way.y };
+            for (const target of ctx.opponents(at, SHOT_WIDTH, { from: from ?? at, hits })) {
+                if (met.has(target.id)) continue;
+                met.add(target.id);
+                landings.push(hit(target));
+            }
+            from = at;
+            if (ctx.getEnd(at) !== at) break;
+            await ctx.wait(STEP);
+        }
+        await Promise.all(landings);
+    },
+});

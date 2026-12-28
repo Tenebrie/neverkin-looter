@@ -83,7 +83,7 @@ export const skills = {
     strike,
     jumpingGrenade,
     leechBomb,
-    fabulousDraw,
+    ...fabulousDraw,
     theSpread,
     pickACard,
     fiftyTwoPickup,

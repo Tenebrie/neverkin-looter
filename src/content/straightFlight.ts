@@ -32,24 +32,23 @@ export async function flyToFirst(
 }
 
 /**
- * All of a skill's `shots` at once, each until it hits someone or a wall. Whoever is so close
- * that several touch them stops them all, but only the first deals its full damage. Of those that touch them at once,
- * that is the one that goes straightest at them.
+ * All of a skill's `shots` at once, each until it meets someone or a wall. Whoever is so close that several touch them
+ * stops them all, and of those that touch them at once, the one that goes straightest at them comes first. `onMeet`
+ * hears of each, and how far it had flown.
  */
-export async function flyAsFan(
+export async function flyFan(
     ctx: SkillContext,
     {
         damageAt,
-        again,
         width,
         seconds,
+        onMeet,
     }: {
         /** What one deals once it has flown this far. */
         damageAt: (flown: number) => number;
-        /** The share of that which it deals to someone whom another one has hit, from 0 to 1. */
-        again: number;
         width: number;
         seconds: number;
+        onMeet: (target: Actor, flown: number) => void;
     },
 ): Promise<void> {
     const start = { ...ctx.user.position };
@@ -58,12 +57,10 @@ export async function flyAsFan(
         const way = toVector(heading, flown);
         return { x: start.x + way.x, y: start.y + way.y };
     };
-    const met = new Set<number>();
     let flying = [...ctx.shots];
     // Nowhere before at first, so that they meet nobody behind their user.
     for (let flown = width, before = width; flown <= ctx.range; before = flown, flown += step) {
-        const damage = damageAt(flown);
-        const hits = { by: 'projectile', damage, pierces: false } as const;
+        const hits = { by: 'projectile', damage: damageAt(flown), pierces: false } as const;
         const touching = flying.flatMap((heading) => {
             const from = placeOn(heading, before);
             return ctx.opponents(placeOn(heading, flown), width, { from, hits }).map((target) => {
@@ -75,10 +72,8 @@ export async function flyAsFan(
         for (const { heading, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
             // Whoever has just died stops nothing more.
             if (!flying.includes(heading) || target.health <= 0) continue;
-            const share = met.has(target.id) ? again : 1;
-            met.add(target.id);
             flying = flying.filter((other) => other !== heading);
-            void ctx.damage(target, damage * share, { direct: true });
+            onMeet(target, flown);
         }
         flying = flying.filter((heading) => {
             const at = placeOn(heading, flown);
@@ -87,4 +82,29 @@ export async function flyAsFan(
         if (flying.length === 0 || ctx.hasReachedAlly()) return;
         await ctx.wait(STEP);
     }
+}
+
+/** The same, where only the first that hits someone deals its full damage to them. */
+export function flyAsFan(
+    ctx: SkillContext,
+    {
+        again,
+        ...flight
+    }: {
+        damageAt: (flown: number) => number;
+        /** The share of that which it deals to someone whom another one has hit, from 0 to 1. */
+        again: number;
+        width: number;
+        seconds: number;
+    },
+): Promise<void> {
+    const met = new Set<number>();
+    return flyFan(ctx, {
+        ...flight,
+        onMeet(target, flown) {
+            const share = met.has(target.id) ? again : 1;
+            met.add(target.id);
+            void ctx.damage(target, flight.damageAt(flown) * share, { direct: true });
+        },
+    });
 }

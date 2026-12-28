@@ -1,10 +1,10 @@
 ---
 id: TASK-163
 title: 'Three weapon skills for every class'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-27T16:00:00Z'
-updated_date: '2026-12-28T15:05:00Z'
+updated_date: '2026-12-28T18:02:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-28T15:05:00Z'
     status: In Progress
+  - at: '2026-12-28T18:02:00Z'
+    status: Acceptance
 ---
 
 ## Description

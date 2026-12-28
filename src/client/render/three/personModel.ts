@@ -31,6 +31,11 @@ const UPRIGHT = JOINTS.hip - 0.004;
 const ANKLE_BEND = 0.9;
 /** How soon the hips are as high as the feet allow, per second. A move is in a hurry. */
 const HIPS = { standing: 14, withMove: 90 };
+/** From the middle of a leg to behind it. */
+const BEHIND_LEG = new THREE.Vector3(-0.05, 0.02, 0);
+const UP = new THREE.Vector3(0, 1, 0);
+/** Which part of what someone wears on hips and chest a tail may lie on, in metres from the hips. */
+const BEHIND = { x: -0.03, low: -0.12, high: 0.24, aside: 0.13 };
 const NOWHERE: Foot = { x: 0, z: 0, lift: 0 };
 /** How much of a turn of the chest is in the waist. The rest is in the middle of the back. */
 const SPINE = { waist: 0.4 };
@@ -92,6 +97,22 @@ export interface PersonOptions extends Pick<WeaponHandsOptions, 'isLeftBusy'> {
     own?: Held;
 }
 
+/** The corners at the back of rigid shapes that are measured from the hips. */
+function findBehind(shapes: readonly (THREE.BufferGeometry | undefined)[]): THREE.Vector3[] {
+    return shapes.flatMap((shape) => {
+        const position = shape?.getAttribute('position');
+        if (!position) return [];
+        const corners = Array.from({ length: position.count }, (_, index) =>
+            new THREE.Vector3().fromBufferAttribute(position, index),
+        ).filter(
+            ({ x, y, z }) =>
+                x < BEHIND.x && y > BEHIND.low && y < BEHIND.high && Math.abs(z) < BEHIND.aside,
+        );
+        // Faces share their corners.
+        return [...new Map(corners.map((at) => [at.toArray().join(), at])).values()];
+    });
+}
+
 /**
  * A person with legs that follow where they walk, and hands that go where they are told. `look`
  * brings their build, hair and own clothes, and `wear` dresses them in others.
@@ -103,9 +124,13 @@ export function createPerson(
 ) {
     const { build, anatomy } = look;
     const crouch = anatomy?.crouch ?? 0;
+    /** From the middle to where either leg hangs. */
+    const hipWidth = 0.085 * build.hips + (anatomy?.apart ?? 0);
     const standingHeight = UPRIGHT - crouch;
     /** How far a knee is bent for that, in radians. */
     const crouched = 2 * Math.acos(1 - crouch / (JOINTS.leg * 2));
+    /** How a leg bends while it swings ahead. One that bends backwards would stick out far behind if it bent as much. */
+    const swing = anatomy ? { ahead: 0.6, knee: 0.8 } : { ahead: 0.35, knee: 1.45 };
     /** For what shines by itself, such as an ember. */
     const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
     const EMPTY = new THREE.BufferGeometry();
@@ -141,7 +166,7 @@ export function createPerson(
     const pelvis = group(hips);
     add(pelvis, 'hips');
     const legs = [-1, 1].map((side) => {
-        const thigh = group(pelvis, 0, 0, side * 0.085 * build.hips);
+        const thigh = group(pelvis, 0, 0, side * hipWidth);
         const shin = group(thigh, 0, -JOINTS.leg);
         add(thigh, 'thigh', side < 0);
         add(shin, 'shin', side < 0);
@@ -171,6 +196,22 @@ export function createPerson(
         for (const cloth of cloths) cloth.remove();
         cloths = cloth.map((spec) => createCloth(spec, material));
         for (const { mesh } of cloths) pelvis.add(mesh);
+        if (!anatomy) return;
+        worn = [
+            ...findBehind([parts.hips, parts.chest]),
+            ...cloths.flatMap(({ points }) => points),
+        ];
+        growth.clothes = [...worn, ...drapedBehind, ...heels];
+    };
+    /** What hangs from the hips besides their clothes, and the same as seen from the pelvis, see `addDrape`. */
+    const draped: (readonly THREE.Vector3[])[] = [];
+    let drapedBehind: THREE.Vector3[] = [];
+    let worn: readonly THREE.Vector3[] = [];
+    /** Behind both legs, which come up to a tail in a run. */
+    const heels = alongLegs.map((at) => at.clone());
+    const growth: Growth = {
+        ...{ clock: 0, step: 0, pace: 0, ahead: 0, aside: 0, rise: 0 },
+        clothes: [],
     };
 
     const spine = group(hips);
@@ -249,8 +290,6 @@ export function createPerson(
         left: arms[0]?.hand ?? new THREE.Vector3(),
         right: arms[1]?.hand ?? new THREE.Vector3(),
     };
-    /** From the middle to where either leg hangs. */
-    const hipWidth = 0.085 * build.hips;
     /** Where the feet belong: a little apart, and not quite side by side. */
     const spots = legs.map(({ side }) => ({
         x: side * 0.045,
@@ -276,8 +315,9 @@ export function createPerson(
         const angle = (stride + phase) * Math.PI * 2;
         const lifted = Math.max(0, Math.cos(angle)) * pace;
         running.aside = -side * 0.09 * (1 - pace);
-        running.ahead = Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * 0.35 + crouched / 2;
-        running.knee = 0.06 + 0.14 * pace + lifted * 1.45 + crouched;
+        running.ahead =
+            Math.sin(angle) * STRIDE.angle * pace + 0.04 + lifted * swing.ahead + crouched / 2;
+        running.knee = 0.06 + 0.14 * pace + lifted * swing.knee + crouched;
         return (
             Math.cos(running.ahead) * JOINTS.leg +
             Math.cos(running.ahead - running.knee) * JOINTS.leg
@@ -460,10 +500,10 @@ export function createPerson(
 
         // Hands swing against the legs, unless they have something better to do.
         Object.assign(resting, { clock, step, pace, turn: heading * 0.25, look: 0, bow: 0 });
-        const swing = Math.sin(stride * Math.PI * 2) * pace;
+        const armSwing = Math.sin(stride * Math.PI * 2) * pace;
         for (const { side } of arms)
             (side < 0 ? resting.left : resting.right).set(
-                0.08 + 0.06 * pace + swing * side * 0.26,
+                0.08 + 0.06 * pace + armSwing * side * 0.26,
                 -0.05 + 0.2 * pace + Math.sin(clock * 1.1 + side) * 0.006,
                 side * (0.29 - 0.05 * pace) * build.shoulders,
             );
@@ -520,12 +560,6 @@ export function createPerson(
         weapons.place(doing.right, doing.left);
         Object.assign(doing, { clock, step, pace, pose });
         after?.(doing);
-        moveGrowth?.(
-            Object.assign(growth, {
-                ...{ clock, step, pace, rise: stance.rise },
-                ...{ ahead: going.forward, aside: going.right },
-            }),
-        );
         // The head keeps looking where they aim, and in a spin it stays there as long as it can.
         head.rotation.y = resting.look - turn - Math.sin(spun) * 1.1 + turning.look;
         head.rotation.z =
@@ -561,9 +595,17 @@ export function createPerson(
         for (const cloth of cloths)
             if (seat) cloth.update(clock, step, [], (point) => layOverThighs(point, legs));
             else cloth.update(clock, step, alongLegs);
+        if (!moveGrowth) return;
+        let index = 0;
+        for (const points of draped)
+            for (const point of points)
+                drapedBehind[index++]?.copy(point).applyAxisAngle(UP, -pelvis.rotation.y);
+        for (const [leg, at] of alongLegs.entries()) heels[leg]?.copy(at).add(BEHIND_LEG);
+        Object.assign(growth, { clock, step, pace, rise: stance.rise });
+        Object.assign(growth, { ahead: going.forward, aside: going.right });
+        moveGrowth(growth);
     };
     const moveGrowth = anatomy?.grow({ chest, pelvis }, material);
-    const growth: Growth = { clock: 0, step: 0, pace: 0, ahead: 0, aside: 0, rise: 0 };
     // Once every part is there.
     wear([]);
     const anchors = { head: hat, ...weapons.places };
@@ -578,6 +620,13 @@ export function createPerson(
         sway,
         sit,
         wear,
+        /** Has a tail or wings stay outside of something else that hangs from the hips, whose points these are. */
+        addDrape(points: readonly THREE.Vector3[]) {
+            if (!anatomy) return;
+            draped.push(points);
+            drapedBehind = draped.flat().map((point) => point.clone());
+            growth.clothes = [...worn, ...drapedBehind, ...heels];
+        },
         getSweep: () => weapons.mover.getSweep(),
         getFeetDown: () => treads.down,
         hold: weapons.hold,

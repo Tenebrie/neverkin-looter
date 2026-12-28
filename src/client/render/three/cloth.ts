@@ -86,6 +86,8 @@ export interface ClothSpec {
 
 export interface Cloth {
     mesh: THREE.Mesh;
+    /** Where its corners are now, in the space of the mesh. */
+    points: readonly Readonly<THREE.Vector3>[];
     /**
      * Moves it by one frame. `legs` are points along the wearer's legs in the space of the mesh,
      * which push it out. `follow` moves a point at rest along with the body under it, for a body that
@@ -277,6 +279,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     // It moves, so it is drawn wherever it could be.
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), place ? 2.6 : 1.6);
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'cloth';
     if (starry) mesh.add(starry.mesh);
 
     const last = new THREE.Matrix4();
@@ -381,6 +384,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     };
     return {
         mesh,
+        points: spots.map(({ at }) => at),
         update: (...given) => profiler.time('cloth', () => move(...given)),
         remove: () => discardObject(mesh),
     };

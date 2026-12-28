@@ -440,6 +440,7 @@ export const createDancerOf =
         ]);
         const points = along.map((leg) => leg.map(({ at }) => at));
         const dress = createDress(hips, { sheer: silk, dense: denseSilk }, cut);
+        person.addDrape(dress.points);
 
         return {
             body,

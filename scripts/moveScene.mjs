@@ -32,6 +32,8 @@ export function createMoveScene(room) {
     const sun = new THREE.DirectionalLight(0xffe6c4, 3.2);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
+    // As in places.ts, or else everything small would have ragged shadows on itself.
+    sun.shadow.normalBias = 0.06;
     Object.assign(sun.shadow.camera, { left: -room, right: room, top: room, bottom: -room });
     scene.add(sun, sun.target);
     const floor = new THREE.Mesh(
@@ -66,8 +68,11 @@ export function createMoveScene(room) {
 
 export const isDeer = (body) => body.startsWith('dryad') || body.startsWith('witchDeer');
 
-/** A body by the name of its model, with these weapons in hand, or none. */
-export function createMovingBody(scene, body, weapon, offWeapon) {
+/** What garments and hats are shown in, one after the other. */
+const DYES = [0x4b5a72, 0x7a4a3c, 0x5c6b45, 0x8a7443];
+
+/** A body by the name of its model, with these weapons in hand, or none. `wears` are names of garments and hats. */
+export function createMovingBody(scene, body, weapon, offWeapon, wears = []) {
     const source = { name: body, color: 0x6fca4f, height: isDeer(body) ? 3.1 : 2 };
     let made;
     try {
@@ -82,7 +87,9 @@ export function createMovingBody(scene, body, weapon, offWeapon) {
         shown.show({ weapon: name, isLeft });
         return shown.apply({ worn: [] }, 0).worn;
     };
-    dressActor(model, [...dress(weapon, false), ...dress(offWeapon, true)], createMaterial);
+    const clothes = wears.map((name, index) => ({ name, color: DYES[index % DYES.length] }));
+    const held = [...dress(weapon, false), ...dress(offWeapon, true)];
+    dressActor(model, [...clothes, ...held], createMaterial);
     scene.add(model.body);
     return {
         model,

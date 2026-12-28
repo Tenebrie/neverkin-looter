@@ -18,10 +18,13 @@ const SHOTS = [
     { name: 'whole', part: 'whole', steep: 10, around: 35 },
     { name: 'side', part: 'whole', steep: 5, around: 90 },
     { name: 'back', part: 'whole', steep: 15, around: 205 },
+    { name: 'from the game', part: 'whole', steep: 57, around: 40 },
     { name: 'running', part: 'whole', steep: 5, around: 80, isRunning: true },
+    { name: 'running away', part: 'whole', steep: 20, around: 150, isRunning: true },
     { name: 'face', part: 'head', steep: 5, around: 8 },
     { name: 'half turned', part: 'head', steep: 8, around: 48 },
     { name: 'profile', part: 'head', steep: 0, around: 90 },
+    { name: 'nape', part: 'head', steep: 15, around: 150 },
     { name: 'feet', part: 'feet', steep: 22, around: 50 },
 ];
 
@@ -33,11 +36,11 @@ const { scene, look } = createMoveScene(3);
 const camera = new THREE.PerspectiveCamera(24, TILE.width / TILE.height, 0.1, 100);
 
 /** Returns a picture for each of the shots, with its name. */
-export async function drawBody({ body, weapon }) {
+export async function drawBody({ body, weapon, wears = [] }) {
     await renderer.init();
     const pictures = [];
     for (const { name, part, steep, around, isRunning } of SHOTS) {
-        const { model, dispose } = createMovingBody(scene, body, weapon);
+        const { model, dispose } = createMovingBody(scene, body, weapon, undefined, wears);
         const position = { x: 0, y: 0 };
         for (let clock = 0; clock < SETTLE; clock += STEP) {
             if (isRunning) position.x += RUN * STEP;

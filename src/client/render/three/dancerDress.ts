@@ -271,6 +271,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
     geometry.computeBoundingBox();
     const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = 'cloth';
     // Over whatever is behind it, and still under the light of effects.
     mesh.renderOrder = 1;
 
@@ -297,10 +298,14 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
     };
     colour();
 
+    /** Where its spots are, as seen from the hips. In the middle, where nothing reaches, while it is gone. */
+    const points = spots.map(({ at }) => at.clone());
+
     const write = (toLocal: THREE.Matrix4) => {
         for (const [index, { at }] of spots.entries()) {
             one.copy(at).applyMatrix4(toLocal);
             position.setXYZ(index, one.x, one.y, one.z);
+            points[index]?.copy(one);
         }
         const read = (row: number, column: number, into: THREE.Vector3) =>
             into.fromBufferAttribute(
@@ -323,6 +328,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
     let isPlaced = false;
     return {
         mesh,
+        points,
         dye(color: THREE.Color | undefined) {
             dyed = color;
             colour();
@@ -346,6 +352,7 @@ function createPetal(petal: number, material: THREE.Material, tier: Tier, cut: D
             rolled = Math.min(1, Math.max(0, rolled + way));
             mesh.visible = rolled > 0;
             if (!mesh.visible) {
+                if (isPlaced) for (const point of points) point.set(0, 0, 0);
                 isPlaced = false;
                 return;
             }
@@ -454,6 +461,8 @@ export function createDress(
     }
     const toLocal = new THREE.Matrix4();
     return {
+        /** All over its silk, as seen from the hips. */
+        points: [...petals, ...over].flatMap(({ points }) => points),
         /** Takes a colour, or its own if there is none. */
         dye: (color: THREE.Color | undefined) =>
             [...petals, ...over].forEach((petal) => petal.dye(color)),

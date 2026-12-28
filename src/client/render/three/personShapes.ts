@@ -101,6 +101,8 @@ export interface Growth {
     aside: number;
     /** How high a move has them off the ground, in metres. */
     rise: number;
+    /** Points all over their clothes and their legs, from the pelvis, for a tail or wings to stay outside of. */
+    clothes: readonly THREE.Vector3[];
 }
 
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
@@ -116,6 +118,8 @@ export interface Anatomy {
      * as those of birds seem to: what looks like a knee is a heel.
      */
     crouch: number;
+    /** How much further apart each leg is from the middle than a human's of the same build, in metres. */
+    apart: number;
     /** How much further up their head is than a human's, in metres, before `PersonBuild.size`. */
     neck: number;
     /** Adds what else grows on them, and returns what moves it. */

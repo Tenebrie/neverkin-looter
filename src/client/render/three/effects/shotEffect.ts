@@ -31,7 +31,8 @@ export const createShot =
         const [ahead, high] = [height * 0.5, height * 0.7];
         const drawTrail = look.trail({
             ...start,
-            range: radius - ahead,
+            // One that bursts at the end is all there until then.
+            range: isHeavy ? Infinity : radius - ahead,
             edge: radius * edge - ahead,
         });
         const ground = touchGround(stage, looks, effect);

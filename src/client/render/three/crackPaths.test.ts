@@ -6,7 +6,7 @@ import { createCrossingFinder } from './pavingJoints.ts';
 const SEEDS = Array.from({ length: 40 }, (_, index) => index * 0.47);
 const RADII = [1.2, 2.5, 6];
 const everyGround = RADII.flatMap((radius) =>
-    SEEDS.map((seed) => ({ radius, ...breakGround(radius, seed) })),
+    SEEDS.map((seed) => ({ radius, ...breakGround(radius, seed, 1) })),
 );
 
 type Spot = Crack['points'][number];
@@ -23,8 +23,8 @@ const isCrossing = ([a, b]: readonly [Spot, Spot], [c, d]: readonly [Spot, Spot]
 
 describe('broken ground', () => {
     it('is the same for the same seed, and another for each one', () => {
-        expect(breakGround(2.5, 3)).toEqual(breakGround(2.5, 3));
-        const first = SEEDS.map((seed) => breakGround(2.5, seed).cracks[0]?.points[1]?.x);
+        expect(breakGround(2.5, 3, 1)).toEqual(breakGround(2.5, 3, 1));
+        const first = SEEDS.map((seed) => breakGround(2.5, seed, 1).cracks[0]?.points[1]?.x);
         expect(new Set(first).size).toBe(SEEDS.length);
     });
 
@@ -104,7 +104,7 @@ describe('broken ground', () => {
         const isJoint = (value: number) => Math.abs(value - Math.round(value / 2) * 2) < 0.02;
         const countAlong = (crossings?: typeof findCrossing) =>
             SEEDS.flatMap((seed) =>
-                breakGround(2.5, seed, crossings).cracks.flatMap(listPieces),
+                breakGround(2.5, seed, 1, crossings).cracks.flatMap(listPieces),
             ).filter(
                 ([from, to]) =>
                     (isJoint(from.x) && isJoint(to.x)) || (isJoint(from.y) && isJoint(to.y)),
@@ -112,5 +112,34 @@ describe('broken ground', () => {
         expect(countAlong(findCrossing)).toBeGreaterThan(SEEDS.length);
         // By chance, as some pieces are tiny.
         expect(countAlong()).toBeLessThan(SEEDS.length / 2);
+    });
+
+    it('is only a few hairlines with no force', () => {
+        for (const seed of SEEDS) {
+            const { cracks, facets, blocks, stones } = breakGround(2.5, seed, 0);
+            expect([facets, blocks, stones]).toEqual([[], [], []]);
+            expect(cracks.length).toBeGreaterThan(2);
+            expect(cracks.every(({ depth }) => depth === 0)).toBe(true);
+        }
+    });
+
+    it('breaks more and more with each step of force', () => {
+        const measured = [0, 0.25, 0.5, 0.75, 1, 1.35].map((force) => {
+            const grounds = SEEDS.map((seed) => breakGround(2.5, seed, force));
+            const sum = (count: (ground: (typeof grounds)[number]) => number) =>
+                grounds.reduce((all, ground) => all + count(ground), 0);
+            return {
+                open: sum(({ cracks }) =>
+                    Math.max(...cracks.flatMap(({ points }) => points.map(getWidth))),
+                ),
+                stones: sum(({ stones }) => stones.length),
+                blocks: sum(({ blocks }) => blocks.length),
+            };
+        });
+        for (const part of ['open', 'stones', 'blocks'] as const) {
+            const values = measured.map((one) => one[part]);
+            expect(values).toEqual(values.toSorted((a, b) => a - b));
+            expect(values.at(-2)).toBeGreaterThan(values[2] ?? 0);
+        }
     });
 });

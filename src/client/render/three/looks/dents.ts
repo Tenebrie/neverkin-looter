@@ -1,13 +1,14 @@
 import { abs, select, vec2, vec3 } from 'three/tsl';
 import { createBrokenFloor } from '../brokenFloor.ts';
 import { ramp } from '../colorRamp.ts';
-import type { LayMark } from '../floorMarks.ts';
 import { createFloorMarks } from '../floorMarks.ts';
 import type { Stage } from '../stage.ts';
 import type { GroundLook } from './groundLook.ts';
 
-/** From this weight on, a floor breaks. */
+/** From this weight on, a blow on the floor breaks it. */
 const BREAKS = 0.45;
+/** The heaviest that anything else is for the floor, which it doesn't touch, and how much of its circle that dusts. */
+const ABOVE = { weight: 0.25, part: 0.6 };
 
 /** What something light does to a floor: it scrapes it along its way, and leaves a little dust. */
 const createScuffs = (stage: Stage) =>
@@ -34,17 +35,25 @@ const createScuffs = (stage: Stage) =>
         },
     });
 
-/** What weight does to a floor. Something light only scuffs it, and something heavy breaks it. */
-export function createDents(stage: Stage): LayMark {
+/**
+ * What weight does to a floor. Only a blow on the floor itself breaks it, if it isn't light. Whatever hits someone or goes
+ * off above it only stirs up its dust, however strong it is.
+ */
+export function createDents(stage: Stage): GroundLook['leave'] {
     const layScuff = createScuffs(stage);
     const breakFloor = createBrokenFloor(stage, {
         ...{ lasts: { least: 2.5, perWeight: 5.5 }, fades: 2.8, cools: 0.28 },
     });
-    return (mark) => (mark.weight < BREAKS ? layScuff : breakFloor)(mark);
+    return (mark, how) => {
+        if (how === 'slam') return (mark.weight < BREAKS ? layScuff : breakFloor)(mark);
+        const weight = Math.min(ABOVE.weight, mark.weight);
+        const part = how === 'burst' ? ABOVE.part : 1;
+        layScuff({ ...mark, weight, radius: mark.radius * part });
+    };
 }
 
 /** Whatever comes down on a floor breaks it, whatever it is made of. For what does nothing else to the ground. */
-export const breakUnderSlams = (layDent: LayMark): GroundLook => ({
+export const breakUnderSlams = (layDent: GroundLook['leave']): GroundLook => ({
     ...{ bright: 0, flicker: 0 },
-    leave: (mark, how) => how === 'slam' && layDent(mark),
+    leave: (mark, how) => how === 'slam' && layDent(mark, how),
 });

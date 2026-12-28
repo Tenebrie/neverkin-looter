@@ -67,8 +67,8 @@ const SOFTER_IN_PART = 4;
 const SHORTEST_WARNING = 0.6;
 /** A warning this close to its area is meant for us, in world units. */
 const DANGER_MARGIN = 2.5;
-/** What is shown may go back by this much when the connection is uneven, without anything new. */
-const JITTER_TICKS = 6;
+/** A wind-up that goes back by more than this from one frame to the next is another one. What a hit sets back is shown to go back slower. */
+const REWOUND_TICKS = 20;
 /** How close one has to stand to hear what others win, in world units, and how much quieter it is then, in dB. */
 const ONLOOKERS = { reach: 10, softer: 6 };
 /** What a drop sounds like as it lands, by its shine: from 2 on, it is worth looking up for. */
@@ -140,7 +140,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** How long what is in the air has been there. */
     const flying = new Map<number, number>();
     /** How far monsters were with their skills when last seen, to tell when one begins. */
-    const windups = new Map<number, { skill: string; elapsed: number; isWarned: boolean }>();
+    const windups = new Map<
+        number,
+        { skill: string; elapsed: number; executed: boolean; isWarned: boolean }
+    >();
     /** Areas that monsters are about to hit, and when. */
     let coming: { event: EventOf<'telegraph'>; at: number }[] = [];
 
@@ -401,8 +404,12 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         }
         const { skill, elapsed } = action;
         const last = windups.get(id);
-        const isNew = last?.skill !== skill || elapsed < last.elapsed - JITTER_TICKS;
-        const now = { skill, elapsed, isWarned: !isNew && last.isWarned };
+        const { executed } = action;
+        const isNew =
+            last?.skill !== skill ||
+            (last.executed && !executed) ||
+            elapsed < last.elapsed - REWOUND_TICKS;
+        const now = { skill, elapsed, executed, isWarned: !isNew && last.isWarned };
         windups.set(id, now);
         const { windup, area } = getSkillDef(content, skill);
         if (now.isWarned && action.executed) {

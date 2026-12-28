@@ -43,6 +43,10 @@ export const getSize = (content: Content, actor: Pick<Actor, 'buffs'>): number =
 export const getRadius = (content: Content, actor: Embodied): number =>
     getActorDef(content, actor).radius * getSize(content, actor);
 
+/** Whether it is one of those that a rift ends with, who have a title. */
+export const isBoss = (content: Content, actor: Embodied): boolean =>
+    getActorDef(content, actor).title !== undefined;
+
 /** Whether it resists being pushed, see `ActorDef.heavy`. */
 export function isHeavy(content: Content, actor: Embodied): boolean {
     if (getActorDef(content, actor).heavy) return true;
@@ -124,7 +128,11 @@ export const getDamageTaken = (content: Content, actor: Actor): number =>
     multiply(content, actor, (def) => def.damageTaken);
 
 /** With a skill, what only counts for some of them is in it. */
-export const getDamageDealt = (content: Content, actor: Actor, skill?: SkillName): number => {
+export const getDamageDealt = (
+    content: Content,
+    actor: Pick<Actor, 'buffs'>,
+    skill?: SkillName,
+): number => {
     const dealt = multiply(content, actor, (def) => def.damageDealt);
     const isWarned = skill !== undefined && getSkillDef(content, skill).isWarned === true;
     return isWarned ? dealt * multiply(content, actor, (def) => def.warnedDealt) : dealt;

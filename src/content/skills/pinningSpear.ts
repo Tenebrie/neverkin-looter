@@ -1,3 +1,4 @@
+import { flyOn } from '../straightFlight.ts';
 import type { Actor, SkillContext, Vec2 } from '../../sim/api.ts';
 import { definePlayerSkill, toRadians, CAST_PACE } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
@@ -47,7 +48,7 @@ const thrown = {
         const hits: Promise<void>[] = [];
         /** Where it last looked. Nowhere at first, so that it meets nobody behind her. */
         let from: Vec2 | undefined;
-        for (let flown = width; flown <= RANGE; flown += speed * STEP) {
+        for (let flown = width; flown <= RANGE; flown = flyOn(flown, speed * STEP, RANGE)) {
             const way = toVector(facing, flown);
             const at = { x: start.x + way.x, y: start.y + way.y };
             const inTheWay = ctx.opponents(at, width, {

@@ -38,11 +38,16 @@ What is a surprise isn't in here.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
+- **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
+  - Try: Hit a Brute with a heavy attack while it raises its fists
 - **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
   - Try: A heavy attack into a pack of rats
 - **Cursor:** Now turns red on enemies, and flashes when you hit one
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
+- **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
+  - Try: The same slam at level 1 with nothing else on, and with everything that you have
+- **Shots:** No longer break the floor below when they burst in the air
 
 #### Balance
 
@@ -176,6 +181,7 @@ What is a surprise isn't in here.
 
 #### Fixes
 
+- Shots now hit up to the end of their range, and no longer fly into enemies that they do not reach
 - Fixed the Alt key getting stuck
 - Fixed the Command key stopping your character
 - Fixed landing in the wrong place after leaping into a portal

@@ -1,6 +1,7 @@
 import { updatePace } from './affixes.ts';
 import { getTrackingSpeed } from './aiming.ts';
 import { getMoveFactor, getSkillSpeed, getWalkPace, isStunned } from './actorStats.ts';
+import { passHalt } from './setBacks.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import { letGo } from './carrying.ts';
@@ -110,7 +111,8 @@ function act(
     onExecute: OnExecute,
 ): void {
     updateBuffs(content, actor);
-    const input = isStunned(content, actor) ? undefined : wanted;
+    const able = isStunned(content, actor) ? undefined : wanted;
+    const input = passHalt(actor) && able ? { ...able, move: { x: 0, y: 0 } } : able;
     if (input && (input.move.x !== 0 || input.move.y !== 0)) interrupt(content, actor);
     const def = getActorDef(content, actor);
     const { facing } = actor;

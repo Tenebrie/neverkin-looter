@@ -1,7 +1,11 @@
 import type { FlightEnd } from '../renderer.ts';
+import { SPENT_SECONDS } from '../renderer.ts';
 
 /** Seconds until the body of something that flew is gone: it dies on its way, or bursts into whoever it hit. */
-const BODY_SECONDS = { spent: 0.32, landed: 0.07 } satisfies Record<FlightEnd['how'], number>;
+const BODY_SECONDS = { spent: SPENT_SECONDS, landed: 0.07 } satisfies Record<
+    FlightEnd['how'],
+    number
+>;
 /** The same for the light around it. */
 const LIGHT_SECONDS = 0.3;
 /** Seconds that the flash takes in which a body bursts. */

@@ -62,6 +62,14 @@ export interface BrokenGround {
     stones: readonly Stone[];
 }
 
+/** How much of everything there is where the floor hardly breaks. All of it is there where it breaks well. */
+const FAINT = { strong: 0.6, open: 0.15, forks: 0.5 };
+/** From this force on the middle is crushed, and from this one on pieces come loose. Both by more and more. */
+const CRUSHED_FROM = 0.2;
+const LOOSE_FROM = 0.3;
+/** How much wider it opens for each 1 of force beyond that, which is hardly at all. */
+const WIDER_BEYOND = 0.4;
+
 /** How many strong cracks there are in the smallest one and for each metre more, and the most. */
 const STRONG = { least: 4, perMetre: 0.9, most: 9 };
 /** How far a strong one is open to either side where it begins, and how deep it is. However large all of it is. */
@@ -121,11 +129,13 @@ function findMeeting(a: Spot, b: Spot, c: Spot, d: Spot): number | undefined {
 /**
  * Breaks a floor. The same seed breaks it the same way. A few strong cracks run outwards from a crushed middle and fork
  * into weaker ones, and none ever meets another, so that they enclose nothing. With `findCrossing`, some go along the
- * joints that they come to, which is asked for places around the middle.
+ * joints that they come to, which is asked for places around the middle. With a `force` of 0 these are a few hairlines,
+ * and with 1 all of it, see `getForce`.
  */
 export function breakGround(
     radius: number,
     seed: number,
+    force: number,
     findCrossing: FindCrossing = () => undefined,
 ): BrokenGround {
     const random = createRandom(1 + Math.floor(Math.abs(seed) * 99991));
@@ -208,8 +218,17 @@ export function breakGround(
         return { points, depth: half < HAIRLINE ? 0 : DEPTH * Math.min(1, half / OPEN.least) };
     };
 
-    const count = Math.min(STRONG.most, Math.round(STRONG.least + STRONG.perMetre * radius));
-    const middle = Math.min(MIDDLE.most, radius * MIDDLE.part);
+    const most = Math.min(1, force);
+    /** From this share of it with no force to all of it. */
+    const grow = (share: number) => share + (1 - share) * most;
+    /** From nothing at one force to all of it at 1, and on. */
+    const growFrom = (from: number) => Math.max(0, (force - from) / (1 - from));
+    const count = Math.round(
+        Math.min(STRONG.most, STRONG.least + STRONG.perMetre * radius) * grow(FAINT.strong),
+    );
+    const crushed = Math.min(1, growFrom(CRUSHED_FROM));
+    const middle = Math.min(MIDDLE.most, radius * MIDDLE.part) * crushed;
+    const widening = FAINT.open ** (1 - most) + (force - most) * WIDER_BEYOND;
     const turn = random() * Math.PI * 2;
     const angles = Array.from(
         { length: count },
@@ -217,14 +236,17 @@ export function breakGround(
     );
     const nowhere: Spot = { x: 0, y: 0 };
     const strong = angles.map((angle) => {
-        const start = getPlace(nowhere, angle, middle * between(0.7, 1.3));
+        const start = getPlace(nowhere, angle, Math.max(middle, radius * 0.04) * between(0.7, 1.3));
         const length = radius * between(0.72, 1.02) - getLength(start);
         return walk(start, angle, length, [0.24, 0.62]);
     });
 
     const cracks: Crack[] = strong.map((way) =>
         // From a little inside of the middle, or one would see where it begins.
-        open([mix(way[0] ?? nowhere, nowhere, 0.12), ...way], between(OPEN.least, OPEN.most)),
+        open(
+            [mix(way[0] ?? nowhere, nowhere, 0.12), ...way],
+            between(OPEN.least, OPEN.most) * widening,
+        ),
     );
     /** Lets others branch off where one bends, on the outside of the bend, from its `first` point on. */
     const fork = ({ points }: Crack, chance: number, first = 1): Crack[] => {
@@ -248,9 +270,9 @@ export function breakGround(
         });
     };
     // The strongest first, so that only the finest are missing where there would be too many.
-    const branches = cracks.flatMap((crack) => fork(crack, 0.72, 2));
-    const twigs = branches.flatMap((branch) => fork(branch, 0.6));
-    cracks.push(...branches, ...twigs, ...twigs.flatMap((twig) => fork(twig, 0.4)));
+    const branches = cracks.flatMap((crack) => fork(crack, 0.72 * grow(FAINT.forks), 2));
+    const twigs = branches.flatMap((branch) => fork(branch, 0.6 * grow(FAINT.forks)));
+    cracks.push(...branches, ...twigs, ...twigs.flatMap((twig) => fork(twig, 0.4 * most)));
 
     const facets: Facet[] = [];
     /** Down to the middle, or up from it if it is less than 0, and `aside` of that way in radians. */
@@ -289,8 +311,8 @@ export function breakGround(
             ] as const;
             facets.push({
                 corners,
-                lean: lean(corners, steep + between(-0.12, 0.12), aside),
-                open: (isRaised ? 1.2 : 0.64) + between(-0.08, 0.08),
+                lean: lean(corners, (steep + between(-0.12, 0.12)) * most, aside),
+                open: 1 + ((isRaised ? 0.2 : -0.36) + between(-0.08, 0.08)) * most,
             });
         }
     });
@@ -305,13 +327,14 @@ export function breakGround(
         if (a && c && d)
             facets.push({
                 corners: [a, c, d],
-                lean: lean(corners, between(0.3, 0.7), 0),
-                open: 0.75,
+                lean: lean(corners, between(0.3, 0.7) * most, 0),
+                open: 1 - 0.25 * most,
             });
         return [start, notch];
     });
     const heart = getPlace(nowhere, random() * 7, middle * 0.25);
-    const seeds = Array.from({ length: Math.round(BLOCKS.least + BLOCKS.perMetre * radius) }, () =>
+    const pieces = Math.round((BLOCKS.least + BLOCKS.perMetre * radius) * crushed);
+    const seeds = Array.from({ length: pieces }, () =>
         getPlace(heart, random() * Math.PI * 2, middle * 1.15 * random() ** 0.8),
     );
     const blocks = seeds.flatMap((seed): Block[] => {
@@ -333,7 +356,8 @@ export function breakGround(
         ];
     });
 
-    const stones = Array.from({ length: Math.min(STONES, Math.round(5 + radius * 4)) }, () => {
+    const loose = Math.min(STONES, Math.round((5 + radius * 4) * growFrom(LOOSE_FROM)));
+    const stones = Array.from({ length: loose }, () => {
         // Most lie around the edge of the middle, and the further out, the smaller.
         const far = random() ** 1.6;
         const spot = getPlace(
@@ -343,5 +367,6 @@ export function breakGround(
         );
         return { ...spot, size: between(0.05, 0.13) * (1.15 - far * 0.6), roll: random() };
     });
-    return { cracks, facets, blocks, stones };
+    // Pieces that lie level look like the floor does.
+    return { cracks, facets: most > 0 ? facets : [], blocks, stones };
 }

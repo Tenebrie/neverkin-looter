@@ -7,12 +7,12 @@ import { createSweptAir } from '../sweptAir.ts';
 import { createSweptFloor } from '../sweptFloor.ts';
 import { pick } from '../tendrils.ts';
 import { createLayer, createSheerMaterial, four, rgb } from '../instances.ts';
-import type { LayMark } from '../floorMarks.ts';
 import type { Stage } from '../stage.ts';
 import { between, createStream, easeOut, TAU } from '../stage.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import { breakUnderSlams } from './dents.ts';
 import type { Look } from './elementLook.ts';
+import type { GroundLook } from './groundLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower, glance } from './elementLook.ts';
 
 type Value = THREE.Node<'float'>;
@@ -22,7 +22,7 @@ type Point = readonly [number, number, number];
 const STRAW = 0xffd9a0;
 
 /** Steel that has just been sharpened: a cut in the air as thin as an edge, brushed metal that light runs over, and sparks. */
-export function createPhysicalLook(stage: Stage, layDent: LayMark): Look {
+export function createPhysicalLook(stage: Stage, layDent: GroundLook['leave']): Look {
     const layCut = createCutTrails(stage);
     const glints = stage.layer(createGlints(stage.scene));
     const cuts = stage.layer(createCuts(stage.scene));

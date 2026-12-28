@@ -13,6 +13,7 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     action: { skill: 'jab', elapsed: 1, executed: false, aim: { x: 1, y: 0 } },
     cooldowns: { jab: 5 },
     buffs: { curse: { stacks: 1, ticksLeft: 9, source: 1 } },
+    halt: 5,
     stamina: 2,
     evasion: { spent: 1, recovered: 0.5 },
     barrier: 3,

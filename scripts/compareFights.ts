@@ -1,11 +1,12 @@
 // Whether the game still plays exactly as in another commit, for changes that should change nothing.
-// Usage: npm run fights -- [commit, default main] [--fights <number, default 24>] [--without <monsters or buffs>]
+// Usage: npm run fights -- [commit, default main] [--fights <number, default 24>] [--without <monsters or buffs>] [--ignore <fields>]
 //
 // Plays the same random fights in both, half of them in rifts, and compares the whole world and all
 // events of every tick. Where they part, it says at which tick and what differs first. It takes the
 // files as they are here, and neither draws, predicts nor sends anything, which the game tests do.
 // Monsters and buffs that only one of them has stay away from all fights, as others would come in their place.
 // Name those that changed on purpose, with commas between them, to compare everything else.
+// With `--ignore`, fields of these names don't count wherever they are, such as one that events have gained.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,6 +31,8 @@ const { values, positionals } = parseArgs({
         seeds: { type: 'string', default: '' },
         // Monsters and buffs that stay away.
         without: { type: 'string', default: '' },
+        // Fields that may differ.
+        ignore: { type: 'string', default: '' },
         // Prints the whole of this tick instead of a hash of each.
         show: { type: 'string' },
     },
@@ -50,8 +53,11 @@ async function loadGame(root: string): Promise<FightGame> {
 
 async function play(root: string, seeds: readonly number[], shown: number | undefined) {
     const game = await loadGame(root);
+    const ignored = new Set(values.ignore.split(','));
     const describe = ({ world, events, errors }: FightTick) =>
-        JSON.stringify({ errors, events, world });
+        JSON.stringify({ errors, events, world }, (name, value: unknown) =>
+            name !== '' && ignored.has(name) ? undefined : value,
+        );
     for (const seed of seeds)
         for await (const moment of playFight(game, seed, SECONDS)) {
             if (shown === undefined) {
@@ -95,6 +101,8 @@ const run = ({ root, without }: Side, seeds: readonly number[], shown?: number):
                 seeds.join(),
                 '--without',
                 without.join(),
+                '--ignore',
+                values.ignore,
                 ...show,
             ],
             { stdio: ['ignore', 'pipe', 'inherit'] },

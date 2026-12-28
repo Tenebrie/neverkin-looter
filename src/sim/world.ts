@@ -25,6 +25,7 @@ import type { Rng } from './rng.ts';
 import { createRng, getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import type { DamageType, StatLine } from './stats.ts';
+import type { SetBackRules } from './setBacks.ts';
 import type { Tie } from './ties.ts';
 
 /** A point on the ground. +x is screen right, +y is towards the camera. */
@@ -102,6 +103,8 @@ export interface Actor extends Entity {
     cooldowns: Record<SkillName, number>;
     /** By key into `Content.buffs`. Replaced, never changed. Others only hear about the stacks. */
     buffs: Readonly<Record<BuffName, Buff>>;
+    /** Ticks that a hit still keeps it from walking, or below 0, since it walks again and nothing stops it, see `setBacks.ts`. */
+    halt?: number;
     /** How much further it can be pushed before it breaks, see `ActorDef.stamina`. Full if missing. */
     stamina?: number;
     /** How much better or worse than usual it bears each buff that takes away control, see `composure.ts`. */
@@ -263,6 +266,8 @@ export interface ActorInput {
 export type Handling = Partial<Record<'acceleration' | 'braking', number>> & {
     /** Instead of `SkillDef.moveFactor`, for attacks with weapons. */
     attackPace?: Partial<Record<AttackKind, number>>;
+    /** Instead of `SET_BACK`, for what hits do to the attacks of monsters. */
+    setBack?: Partial<SetBackRules>;
 };
 
 export function createWorld(seed = 0): World {

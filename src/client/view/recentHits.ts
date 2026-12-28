@@ -1,7 +1,6 @@
 import { toTicks } from '../../sim/config.ts';
-import type { AttackKind, Content } from '../../sim/content.ts';
-import { getSkillDef } from '../../sim/content.ts';
-import type { EventOf, SimEvent } from '../../sim/events.ts';
+import type { AttackKind } from '../../sim/content.ts';
+import type { SimEvent } from '../../sim/events.ts';
 import { hitFeel } from '../hitFeel.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
@@ -9,13 +8,7 @@ import type { ActorsById } from './actorsById.ts';
 const FLASH_TICKS = toTicks(0.12);
 
 /** Remembers for a moment who was hit, and from where. */
-export function createRecentHits(content: Content) {
-    /** What strikes by itself is light, whatever they are doing meanwhile. */
-    const findKind = ({ source, cause }: EventOf<'hit'>, actors: ActorsById): AttackKind => {
-        const skill = cause === undefined ? actors.get(source)?.action?.skill : undefined;
-        return (skill !== undefined && getSkillDef(content, skill).attack) || 'light';
-    };
-
+export function createRecentHits() {
     const hits = new Map<
         number,
         { startedAt: number; direction: number | undefined; kind: AttackKind }
@@ -29,7 +22,7 @@ export function createRecentHits(content: Content) {
                 target && source && target !== source
                     ? Math.atan2(target.y - source.y, target.x - source.x)
                     : undefined;
-            hits.set(event.target, { startedAt: time, direction, kind: findKind(event, actors) });
+            hits.set(event.target, { startedAt: time, direction, kind: event.attack ?? 'light' });
         },
 
         /** Call once per frame. */

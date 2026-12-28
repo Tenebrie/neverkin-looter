@@ -1,4 +1,5 @@
 import type { AttackKind, Content } from '../sim/content.ts';
+import { SET_BACK } from '../sim/setBacks.ts';
 import type { Handling } from '../sim/world.ts';
 import type { FeelName } from './hitFeel.ts';
 import { FEEL_NAMES, FEEL_PARTS, getFeelKey, hitFeel } from './hitFeel.ts';
@@ -8,7 +9,7 @@ const OPEN_AS = 'entailorment-hits';
 const MINE_AS = 'entailorment-hits-mine';
 const KINDS = ['light', 'heavy'] as const satisfies readonly AttackKind[];
 
-const LABELS: Record<FeelName | 'pace', string> = {
+const LABELS: Record<FeelName, string> = {
     giveWay: 'Gives way',
     returns: 'Returns after',
     flinch: 'Flinches',
@@ -19,21 +20,22 @@ const LABELS: Record<FeelName | 'pace', string> = {
     drag: 'Blade drags',
     thrown: 'Thrown by death',
     fades: 'Gone after',
-    pace: 'Walking',
 };
 
 /** Everything that can be tuned, by the line of the terminal that sets it. Missing are those as usual for the world. */
 type Values = Record<string, number | undefined>;
 
 interface Setting {
-    kind: AttackKind;
+    /** Under which kind of attack it stands, or across both. */
+    column: AttackKind | 'both';
     label: string;
     help: string;
     least: number;
     most: number;
-    /** What it was before hits felt like anything, and what the code says now. Undefined for what the world has as usual. */
+    /** What it was before hits felt like anything. Undefined for what the world has as usual. */
     before: number | undefined;
-    initial: number | undefined;
+    /** Whether it follows the slider while that moves. What the world has to hear of waits until it stands still. */
+    isLive: boolean;
     read: () => number;
     /** The same, but undefined for what the world has as usual. */
     readKept: () => number | undefined;
@@ -69,13 +71,44 @@ export function createHitsPanel(
 ) {
     const usualPace = (kind: AttackKind) =>
         Object.values(content.skills).find(({ attack }) => attack === kind)?.moveFactor ?? 1;
+    /** What was last asked of the world, until it answers. */
+    const asked = new Map<string, number | undefined>();
+    /** Something that the world goes by, for everyone in it. */
+    const createWorldSetting = ({
+        usual,
+        help,
+        before,
+        ...setting
+    }: Pick<Setting, 'column' | 'label' | 'help' | 'least' | 'most' | 'line' | 'readKept'> & {
+        usual: number;
+        before?: number;
+    }): Setting => ({
+        ...setting,
+        ...{ help: `${help}. For everyone in this world`, before, isLive: false },
+        read: () => setting.readKept() ?? usual,
+        write(value) {
+            const { line, readKept } = setting;
+            if ((asked.has(line) ? asked.get(line) : readKept()) === value) return;
+            asked.set(line, value);
+            // It says so by itself if there is no world yet.
+            run(value === undefined ? line : `${line} ${value}`).catch(() => {});
+        },
+    });
     const settings: Setting[] = [
         ...FEEL_NAMES.flatMap((name) =>
             KINDS.map((kind): Setting => {
                 const { help, least, most, before, [kind]: initial } = FEEL_PARTS[name];
                 const key = getFeelKey(kind, name);
                 return {
-                    ...{ kind, label: LABELS[name], help, least, most, before, initial },
+                    ...{
+                        column: kind,
+                        label: LABELS[name],
+                        help,
+                        least,
+                        most,
+                        before,
+                        isLive: true,
+                    },
                     read: () => hitFeel[kind][name].value,
                     readKept: () => hitFeel[kind][name].value,
                     write: (value = initial) => tuning.set(key, value),
@@ -83,21 +116,37 @@ export function createHitsPanel(
                 };
             }),
         ),
-        ...KINDS.map((kind): Setting => {
-            const line = `game ${kind}Pace`;
-            const readKept = () => getHandling()?.attackPace?.[kind];
-            return {
-                ...{ kind, label: LABELS.pace, least: 0, most: 1, line },
-                help: 'How fast you walk during an attack, compared with your usual speed. For everyone in this world',
-                ...{ before: undefined, initial: undefined },
-                read: () => readKept() ?? usualPace(kind),
-                readKept,
-                write(value) {
-                    if (readKept() === value) return;
-                    // It says so by itself if there is no world yet.
-                    run(value === undefined ? line : `${line} ${value}`).catch(() => {});
-                },
-            };
+        ...KINDS.map((kind) =>
+            createWorldSetting({
+                ...{ column: kind, label: 'Walking', least: 0, most: 1 },
+                help: 'How fast you walk during an attack, compared with your usual speed',
+                line: `game ${kind}Pace`,
+                usual: usualPace(kind),
+                readKept: () => getHandling()?.attackPace?.[kind],
+            }),
+        ),
+        ...KINDS.map((kind) =>
+            createWorldSetting({
+                ...{ column: kind, label: 'Sets back', least: 0, most: 0.5, before: 0 },
+                help: 'Seconds that a hit sets back what a monster winds up, for each 10% of its health',
+                line: `game setBack${kind === 'light' ? 'Light' : 'Heavy'}`,
+                usual: SET_BACK[kind],
+                readKept: () => getHandling()?.setBack?.[kind],
+            }),
+        ),
+        createWorldSetting({
+            ...{ column: 'both', label: 'From', least: 0, most: 0.5 },
+            help: 'The share of its health that a hit has to take to set anything back',
+            line: 'game setBackFrom',
+            usual: SET_BACK.from,
+            readKept: () => getHandling()?.setBack?.from,
+        }),
+        createWorldSetting({
+            ...{ column: 'both', label: 'On heavy ones', least: 0, most: 1 },
+            help: 'The part of it that heavy monsters and rares feel. Bosses never do',
+            line: 'game setBackOnHeavy',
+            usual: SET_BACK.onHeavy,
+            readKept: () => getHandling()?.setBack?.onHeavy,
         }),
     ];
 
@@ -124,7 +173,9 @@ export function createHitsPanel(
         return button;
     };
 
-    const isAsBefore = () => settings.every(({ readKept, before }) => readKept() === before);
+    // By what needs no answer from the world, or two quick clicks would be one.
+    const isAsBefore = () =>
+        settings.every(({ isLive, readKept, before }) => !isLive || readKept() === before);
     const readAll = (): Values =>
         Object.fromEntries(settings.map(({ line, readKept }) => [line, readKept()]));
     const writeAll = (values: Values) => {
@@ -163,10 +214,11 @@ export function createHitsPanel(
     for (const kind of KINDS)
         add('span', kind === 'light' ? 'Light' : 'Heavy', table).className = 'kind';
     const shown = settings.map((setting) => {
-        const { kind, label, help, least, most, read, write } = setting;
-        if (kind === 'light') add('span', label, table).title = help;
+        const { column, label, help, least, most, read, write, isLive } = setting;
+        if (column !== 'heavy') add('span', label, table).title = help;
         const cell = add('label', '', table);
         cell.title = help;
+        cell.classList.toggle('wide', column === 'both');
         const slider = add('input', '', cell);
         Object.assign(slider, {
             type: 'range',
@@ -175,7 +227,6 @@ export function createHitsPanel(
             step: `${most / 100}`,
         });
         const value = add('span', '', cell);
-        const isLive = setting.line.startsWith('tune');
         slider.addEventListener('input', () => {
             value.textContent = format(Number(slider.value));
             if (!isLive) return;
@@ -223,6 +274,7 @@ export function createHitsPanel(
             const handling = getHandling();
             if (handling === lastHandling) return;
             lastHandling = handling;
+            asked.clear();
             if (!element.hidden) show();
         },
     };

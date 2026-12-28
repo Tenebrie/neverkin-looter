@@ -11,7 +11,8 @@ import {
 import { giveBuff } from './buffs.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import { refresh } from './actorFields.ts';
-import type { Content } from './content.ts';
+import type { AttackKind, Content } from './content.ts';
+import { setBack } from './setBacks.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { Ground } from './ground.ts';
@@ -77,6 +78,8 @@ export interface Attack {
     hand?: WeaponTurn;
     /** See `SimEvent`. */
     shots?: number;
+    /** See `SimEvent`. */
+    attack?: AttackKind;
     /** Its source picks up whoever it lands on. The player it is about foresees that. */
     picksUp?: true;
     /** What it came from, if not a skill. `item` is whatever a reaction deals, see `Reactions`. */
@@ -298,6 +301,7 @@ export function createCombat(
             ...(attack.unforeseen && { unforeseen: true as const }),
             ...(attack.hand !== undefined && { hand: attack.hand }),
             ...(attack.shots !== undefined && { shots: attack.shots }),
+            ...(attack.attack && { attack: attack.attack }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])
@@ -309,6 +313,10 @@ export function createCombat(
         if (target.health === 0) onLanded?.(landed, amount);
         else {
             interrupt(content, target);
+            if (!attack.cause) {
+                const hit = { lost: amount - shielded, attack: attack.attack };
+                setBack(content, target, hit, world.handling?.setBack);
+            }
             onHurt?.(target, { amount, source });
             // Before the types leave their effects, so that it sees the target as it was hit. What
             // it does may kill, and then there is no one left for them.

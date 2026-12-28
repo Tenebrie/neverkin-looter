@@ -374,8 +374,8 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
 export const END_SECONDS = 1.3;
-/** How far something flies on past the end of its range as its light goes out, in metres. It can't hit anything there. */
-export const COASTING = 1;
+/** Seconds that a body takes to go out that hit nobody. */
+export const SPENT_SECONDS = 0.32;
 
 /** One of those that fly in an effect. */
 export interface FlightView {
@@ -394,7 +394,7 @@ export interface FlightView {
 }
 
 export interface FlightEnd {
-    /** For how long. */
+    /** For how long. What is spent begins to go out on its way, so that it is gone at the end of it. */
     seconds: number;
     /** `spent` at the end of its range or if it was called off, and `landed` in whoever or whatever it hit. */
     how: 'spent' | 'landed';
@@ -431,6 +431,8 @@ export interface EffectView {
     madeOf?: { look: ElementLook; theme: Theme };
     /** Something that flies as part of a heavy attack, or a hit of one. */
     isHeavy?: boolean;
+    /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */
+    strength?: number;
     /** So many ribbons are tied to it: to what flies in it, or else to the weapon that swings it. */
     ribbons?: number;
     position: Vec2;

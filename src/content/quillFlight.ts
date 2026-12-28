@@ -1,3 +1,4 @@
+import { flyOn } from './straightFlight.ts';
 import type { SkillContext, Vec2 } from '../sim/api.ts';
 import { toVector } from './direction.ts';
 import { getLostPower } from './riftPower.ts';
@@ -24,7 +25,11 @@ export async function flySpine(
     const speed = range / FLIGHT;
     let state: 'free' | 'asking' | 'stopped' = 'free';
     const isStopped = () => state === 'stopped';
-    for (let flown = BACK; flown <= range && !isStopped(); flown += speed * STEP) {
+    for (
+        let flown = BACK;
+        flown <= range && !isStopped();
+        flown = flyOn(flown, speed * STEP, range)
+    ) {
         const way = toVector(angle, flown);
         const at = { x: start.x + way.x, y: start.y + way.y };
         if (ctx.getEnd(at) !== at) return;

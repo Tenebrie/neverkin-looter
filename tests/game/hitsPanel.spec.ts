@@ -15,20 +15,24 @@ test('the sliders for hits change what is seen, and the world where it has to be
     const press = (name: string) => panel.getByRole('button', { name }).click();
     const sliders = panel.locator('input');
     const readGiveWay = () => sliders.first().inputValue();
+    const heavyPace = panel.locator('label[title^="How fast you walk"] input').last();
+    const getSetBack = () => page.evaluate(() => window.game?.world?.handling?.setBack);
     const getPaces = () => page.evaluate(() => window.game?.world?.handling?.attackPace);
 
     await sliders.first().fill('0.6');
     expect(await runCommand(page, 'tune hits.light.giveWay')).toContain('giveWay 0.6');
-    await sliders.last().fill('0.8');
+    await heavyPace.fill('0.8');
     await expect.poll(getPaces).toEqual({ heavy: 0.8 });
 
     // Between how it was and what is set, and back.
     await press('As before');
     expect(await readGiveWay()).toBe('0');
     await expect.poll(getPaces).toBeUndefined();
+    await expect.poll(getSetBack).toEqual({ light: 0, heavy: 0 });
     await press('New');
     expect(await readGiveWay()).toBe('0.6');
     await expect.poll(getPaces).toEqual({ heavy: 0.8 });
+    await expect.poll(getSetBack).toBeUndefined();
 
     await page.reload();
     await expect(panel).toBeVisible();

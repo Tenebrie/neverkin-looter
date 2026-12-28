@@ -1,6 +1,7 @@
 import type { SkillName } from './names.ts';
 import type { Rarity } from './affixes.ts';
 import type { Area, Fan } from './area.ts';
+import type { AttackKind } from './content.ts';
 import type { Item } from './items.ts';
 import type { DamageType } from './stats.ts';
 import type { SkillVfx } from './vfx.ts';
@@ -38,6 +39,8 @@ export type SimEvent =
           fan?: Fan;
           /** Set if it was aimed at an ally: the type that heals them, whose theme it takes. */
           healsWith?: DamageType;
+          /** How strong it is, see `getAttackStrength`. For whatever shows it: no rule goes by it. Left out if it is 1. */
+          strength?: number;
       })
     /** An attack landed near a player, who now has to say where they were. See `Verdict`. */
     | {
@@ -69,6 +72,8 @@ export type SimEvent =
           critical?: boolean;
           /** How many shots landed as this one, if several did. */
           shots?: number;
+          /** Which attack of a weapon it was, if one, also if whoever shot it does something else by now. */
+          attack?: AttackKind;
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */
@@ -115,6 +120,8 @@ export type SimEvent =
           item?: string;
           /** What it looks like, if not what the skill or the damage type says. */
           vfx?: SkillVfx['explosion'];
+          /** As for a skill, from which it has it. */
+          strength?: number;
           /** As for a hit. */
           unforeseen?: true;
           position: Vec2;

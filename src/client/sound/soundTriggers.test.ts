@@ -408,6 +408,8 @@ describe('warnings', () => {
         // As it lands, there is only its swing.
         expect(windUp('smash', 58)).toEqual(['swing rest']);
         expect(windUp('smash', 0)).toEqual(['warning danger']);
+        // One that a hit sets back is still the same.
+        expect([windUp('smash', 30), windUp('smash', 18)]).toEqual([[], []]);
         expect(windUp('scratch', 0)).toEqual([]);
     });
 

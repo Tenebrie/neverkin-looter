@@ -18,7 +18,7 @@ interface TimedBackend {
     readonly hasTimestamp: boolean;
     /** Only with WebGPU. */
     readonly device?: GPUDevice;
-    readonly timestampQueryPool: { readonly render: QueryPool | null };
+    readonly timestampQueryPool: Readonly<Record<'render' | 'compute', QueryPool | null>>;
     hasTimestampQuery(uid: string): boolean;
     getTimestamp(uid: string): number;
 }
@@ -84,14 +84,24 @@ export function createPassTimer(renderer: THREE.WebGPURenderer, scene: THREE.Sce
         override finishRender() {
             profiler.end();
         }
+        // All that is computed is the glow, see `computedGlow.ts`.
+        override beginCompute(uid: string) {
+            if (!profiler.isOn) return;
+            profiler.begin('drawGlow');
+            untold.at(-1)?.push({ uid, pass: 'glow' });
+        }
+        override finishCompute() {
+            profiler.end();
+        }
     })();
     renderer.inspector = inspector;
 
     const getCosts = createSpanCosts();
     /** What the passes of a frame took, or undefined if it isn't known for all of them. */
     const readCosts = async (): Promise<(uids: readonly string[]) => number[] | undefined> => {
-        const { render: pool } = backend.timestampQueryPool;
-        if (!backend.device || !pool) {
+        const { device } = backend;
+        const { render: pool, compute } = backend.timestampQueryPool;
+        if (!device || !pool) {
             // WebGL measures one pass at a time, so three.js knows it all.
             await renderer.resolveTimestampsAsync('render');
             return (uids) =>
@@ -99,7 +109,9 @@ export function createPassTimer(renderer: THREE.WebGPURenderer, scene: THREE.Sce
                     ? uids.map((uid) => backend.getTimestamp(uid))
                     : undefined;
         }
-        const spans = await readSpans(backend.device, pool);
+        const pools = compute ? [pool, compute] : [pool];
+        const all = await Promise.all(pools.map((one) => readSpans(device, one)));
+        const spans = new Map(all.flatMap((its) => [...its]));
         return (uids) => {
             const its = uids.flatMap((uid) => spans.get(uid) ?? []);
             return its.length > 0 && its.length === uids.length ? getCosts(its) : undefined;

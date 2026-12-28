@@ -1,3 +1,4 @@
+import { flyOn } from '../straightFlight.ts';
 import { shadeTheme } from '../shadeTheme.ts';
 import { CARD_THEME, applyCard, CARD_THEMES, CARD_VARIANTS, takeCard } from '../tarotCards.ts';
 import type { Card } from '../tarotCards.ts';
@@ -46,7 +47,7 @@ export const pickACard = definePlayerSkill({
         for (
             let flown = width, before = width;
             flown <= ctx.range;
-            flown += (ctx.range / FLIGHT) * STEP
+            flown = flyOn(flown, (ctx.range / FLIGHT) * STEP, ctx.range)
         ) {
             // Close to her they touch the same ones, and then the card that goes straightest at someone hits.
             const touched = flying.flatMap(({ card, angle }) => {

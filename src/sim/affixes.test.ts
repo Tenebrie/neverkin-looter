@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { describeAffix } from '../client/statText.ts';
-import type { AffixDef } from './affixes.ts';
+import type { AffixDef, TierOdds } from './affixes.ts';
 import {
     defineAffix,
     forgetTransientStates,
@@ -16,6 +16,7 @@ import {
     describeRollsOn,
     isUnique,
     rollItem,
+    TIER_ODDS,
 } from './affixes.ts';
 import type { Content } from './content.ts';
 import type { Item, ItemDef, SlotDef } from './items.ts';
@@ -503,6 +504,23 @@ describe('tiers', () => {
         for (const [index, expected] of [125, 250, 500, 750, 875].entries()) {
             expect(counts[index]).toBeGreaterThan(0.8 * expected);
             expect(counts[index]).toBeLessThan(1.2 * expected);
+        }
+    });
+
+    it('have other odds for an item that is rolled with them, and cost no more random numbers', () => {
+        const affixes = { mighty: { ...affix('prefix'), family: 'might', ...might } };
+        const roll = (seed: number, tierOdds?: TierOdds) => {
+            const rng = createRng(seed);
+            const options = { affixCount: 1, ...(tierOdds && { tierOdds }) };
+            const rolled = rollItem({ ...content, affixes }, 'gloves', 10, 'magic', rng, options);
+            const [{ value = 0 } = {}] = rolled.affixes ?? [];
+            return { rank: findTier(might, 10, value)?.rank, state: rng.state };
+        };
+        for (let seed = 0; seed < 50; seed++) {
+            expect(roll(seed, [0, 0, 0, 0, 1]).rank).toBe(1);
+            expect(roll(seed, [1, 0, 0, 0, 0]).rank).toBe(5);
+            expect(roll(seed, TIER_ODDS)).toEqual(roll(seed));
+            expect(roll(seed, [0, 0, 0, 0, 1]).state).toBe(roll(seed).state);
         }
     });
 });

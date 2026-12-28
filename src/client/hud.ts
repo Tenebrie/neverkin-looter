@@ -4,7 +4,8 @@ import type { Content } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
-import { getOpenRiftLevel } from '../sim/rift.ts';
+import type { Rift, RiftDef } from '../sim/rift.ts';
+import { getOpenRiftLevel, getSpecialDifficulty } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
@@ -20,6 +21,13 @@ const VICTORY_SECONDS = 8;
 /** Such as 4:07. */
 export const formatMinutes = (seconds: number): string =>
     `${Math.floor(seconds / 60)}:${`${Math.floor(seconds % 60)}`.padStart(2, '0')}`;
+
+/** Such as "Rift level 4", or "Rift level 4, Hard". */
+export const nameRift = (
+    def: Pick<RiftDef, 'difficulties'>,
+    rift: Pick<Rift, 'level' | 'difficulty'>,
+): string =>
+    [`Rift level ${rift.level ?? 1}`, getSpecialDifficulty(def, rift)].filter(Boolean).join(', ');
 
 /**
  * Whose health the boss bar shows: the closest living actor with a title, such as a boss or an
@@ -146,7 +154,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
 
             const isInRift = rift !== null && isInside(rift.dungeon, player.position);
             showRiftLevel(
-                isInRift && content.rift?.levels ? `Rift level ${rift.level ?? 1}` : undefined,
+                isInRift && content.rift?.levels ? nameRift(content.rift, rift) : undefined,
             );
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);

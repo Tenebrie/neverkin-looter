@@ -1,6 +1,8 @@
 import type {
     AnyEntityDef,
     EntityControls,
+    EntityDifficulty,
+    EntityTier,
     Offer,
     Screen,
     SmallTalk,
@@ -13,7 +15,7 @@ import type { Rift } from '../sim/rift.ts';
 
 /** What picking an entry does. The menu stays open for an answer. */
 export type MenuAct =
-    | { type: 'use'; choice: number }
+    | { type: 'use'; chosen: { choice: number; difficulty?: string } }
     | { type: 'open'; screen: Exclude<Screen['opens'], 'shop'> }
     | { type: 'open'; screen: 'shop'; shop: string }
     | { type: 'answer'; text: string }
@@ -34,12 +36,7 @@ export interface MenuTier {
     opensBy?: string;
 }
 
-export interface MenuLevel {
-    value: number;
-    note: string;
-    does: string;
-    isOpen: boolean;
-}
+export type MenuLevel = EntityTier['levels'][number];
 
 /** What someone says, and what one can answer. */
 export interface TalkMenu {
@@ -54,6 +51,7 @@ export interface TalkMenu {
 export type MenuControls =
     | {
           asks: 'level';
+          difficulties: readonly EntityDifficulty[];
           tiers: readonly MenuTier[];
           /** The `value` of the level that is chosen to begin with. */
           start: number;
@@ -102,7 +100,7 @@ function getMenuControls(
         ...(!levels.some(isOpen) && { opensBy }),
     }));
     const start = tiers.flatMap(({ levels }) => levels).findLast(isOpen)?.value ?? 0;
-    return { asks: 'level', tiers, start };
+    return { asks: 'level', difficulties: controls.difficulties ?? [], tiers, start };
 }
 
 /** What the player hears of the world and of themselves in a menu. */

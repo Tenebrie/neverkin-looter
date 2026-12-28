@@ -117,6 +117,13 @@ it('records those who want it, and nothing of those who don’t', async () => {
     friend.send({ type: 'attention', attention: { activities: { walk: 1 }, read: {}, seen: {} } });
     me.pickUp(17001);
     await playOn(0.1);
+    const states = () => readLines().filter(({ type }) => type === 'state');
+    expect(states().at(-1)).toMatchObject({ rift: null, difficulty: null });
+    me.say('rift 2 --difficulty hard');
+    await playOn(1.1);
+    expect(states().at(-1)).toMatchObject({ rift: 2, difficulty: 'hard' });
+    me.say('home');
+    await playOn(0.1);
     // As when a rift closes.
     game.world.drops = [];
     game.world.riftsClosed = (game.world.riftsClosed ?? 0) + 1;

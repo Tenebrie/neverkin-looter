@@ -11,6 +11,7 @@ import { canPickUp } from './loot.ts';
 import type { LootBudget, LootTable } from './monsterDrops.ts';
 import { getItemWorth } from './itemWorth.ts';
 import {
+    createMonsterDrops,
     findFirstLevel,
     getItemLevel,
     rollItemLevel,
@@ -613,6 +614,50 @@ describe('drops in play', () => {
         expect(drop?.item.level).toBe(4);
         expect(drop?.owner).toBe(hero.id);
         expect(canPickUp(drop!, hero, world.tick)).toBe(true);
+    });
+
+    it('rolls tiers of affixes by the odds of the difficulty, from monsters and chests', () => {
+        const tiers = [1, 2, 3, 4, 5].map((value) => ({ level: 1, min: value, max: value }));
+        const sharp = { ...affix('prefix', 'sharp'), tiers };
+        const { rift } = content;
+        if (!rift) throw new Error('No rift');
+        const difficulties = {
+            worst: { name: 'Worst', text: '', tierOdds: [1, 0, 0, 0, 0] },
+            best: { name: 'Best', text: '', tierOdds: [0, 0, 0, 0, 1] },
+        } as const;
+        const always: LootTable = { ...forced, ordinary: { given: [{ affixes: { 1: 1 } }] } };
+        const played = { ...content, affixes: { sharp }, loot: always };
+        for (const [difficulty, value] of [
+            [undefined, 1],
+            ['worst', 1],
+            ['best', 5],
+        ] as const) {
+            const world = createWorld(3);
+            const { dungeon } = rift.generate(createRng(1), 1);
+            world.rift = {
+                ...{ dungeon, props: [], level: 4, openedAt: 0 },
+                ...(difficulty && { difficulty }),
+            };
+            const dropped: Omit<Item, 'id'>[] = [];
+            const drops = createMonsterDrops(
+                { ...played, rift: { ...rift, difficulties } },
+                world,
+                {
+                    drop(items) {
+                        dropped.push(...(items as Omit<Item, 'id'>[]));
+                        return [];
+                    },
+                },
+            );
+            const hero = spawnActor(world, played, 'hero', dungeon.entrance);
+            const mob = spawnActor(world, played, 'mob', dungeon.entrance);
+            drops.died(mob, mob.buffs);
+            drops.give('chest', hero.position);
+            expect(dropped.length).toBeGreaterThan(1);
+            const values = dropped.flatMap(({ affixes = [] }) => affixes.map((one) => one.value));
+            expect(values.length).toBeGreaterThan(0);
+            expect(new Set(values)).toEqual(new Set([value]));
+        }
     });
 
     it('drops in turn for two players in the rift, whoever killed', async () => {

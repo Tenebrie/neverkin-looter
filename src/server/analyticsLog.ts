@@ -10,6 +10,7 @@ import { getWornItems } from '../sim/inventory.ts';
 import type { Item } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { getLevel } from '../sim/levels.ts';
+import { getDifficulty } from '../sim/rift.ts';
 import { getStats } from '../sim/stats.ts';
 import type { Actor, ActorInput, World } from '../sim/world.ts';
 
@@ -164,6 +165,7 @@ export function createAnalyticsLog(
         ),
         ...{ level: getLevel(content, actor), experience: actor.experience },
         ...{ rift: now.rift?.level ?? (now.rift ? 1 : null), openRift: now.openRiftLevel },
+        difficulty: (now.rift && getDifficulty(content.rift ?? {}, now.rift)?.key) ?? null,
         isRiftDone: now.rift?.completedAt !== undefined,
         scrap: now.accounts?.[actor.account ?? -1]?.scrap,
     });

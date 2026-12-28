@@ -322,9 +322,9 @@ const hitboxes = createHitboxOverlay(document.body, params.has('hitboxes'));
 const collisionOverlay = createCollisionOverlay(document.body);
 const hud = createHud(document.body, content);
 /** What the player chose from the choices of an entity, to use it with on the next tick. */
-let chosen: number | undefined;
+let chosen: { choice: number; difficulty?: string } | undefined;
 const choiceBox = createChoiceBox(document.body, (act) => {
-    if (act.type === 'use') chosen = act.choice;
+    if (act.type === 'use') chosen = act.chosen;
     else if (act.screen === 'shop') inventory.openBeside({ opens: 'shop', shop: act.shop });
     else if (session.player) screens[act.screen](session.player);
 });
@@ -890,7 +890,7 @@ const advance = createFixedStep(() => {
     if (interact && !used && player.health > 0) rideWish ??= findRideWish(player);
     const wish = rideWish;
     rideWish = undefined;
-    const choice = chosen;
+    const picked = chosen;
     chosen = undefined;
     const item = itemActions.shift();
     const skillChoice = skillMenu.takeChoice();
@@ -899,9 +899,9 @@ const advance = createFixedStep(() => {
         aim: kept?.at ?? live,
         ...(typeof allyId === 'number' && { ally: allyId }),
         ...(skill !== undefined && { skill }),
-        ...((interact || choice !== undefined) && { interact: true }),
+        ...((interact || picked) && { interact: true }),
         ...(clicked !== undefined && { interact: clicked }),
-        ...(choice !== undefined && { choice }),
+        ...picked,
         ...(wish !== undefined && { ride: wish }),
         ...(item && { item }),
         ...(skillChoice && { skillChoice }),

@@ -1,4 +1,4 @@
-import type { Rarity } from './affixes.ts';
+import type { Rarity, TierOdds } from './affixes.ts';
 import { getRarityFor, isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
@@ -10,6 +10,7 @@ import { getItemWorth, getLeastWorth } from './itemWorth.ts';
 import { fitsSlot, getDropWeight } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
 import type { Rift } from './rift.ts';
+import { getDifficulty } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import { getUnitShare, isLastOfUnit } from './units.ts';
@@ -97,6 +98,9 @@ export interface LootTable {
      */
     higherLevels?: readonly number[];
 }
+
+/** What drops in one rift: the table, and the odds for the tiers of affixes there, which are the usual ones if missing. */
+export type RiftLoot = LootTable & { tierOdds?: TierOdds | undefined };
 
 export interface RarityStage {
     /** The level of the rift. */
@@ -289,7 +293,10 @@ function rollPlanned(
     level: number,
     rng: Rng,
     canWear: CanWear,
-    isWanted: IsWanted = () => true,
+    {
+        isWanted = () => true,
+        tierOdds,
+    }: { isWanted?: IsWanted; tierOdds?: TierOdds | undefined } = {},
 ): Omit<Item, 'id'>[] {
     if (planned === 'memento') {
         const kinds = Object.entries(content.items ?? {}).flatMap(([kind, { memento }]) =>
@@ -321,6 +328,7 @@ function rollPlanned(
     return [
         rollItem(content, kind, level, rarity, rng, {
             ...(affixCount !== undefined && { affixCount }),
+            ...(tierOdds && { tierOdds }),
         }),
     ];
 }
@@ -328,14 +336,14 @@ function rollPlanned(
 /** The same for what drops in a rift of a level, where some items are of a higher one. */
 const rollDropped = (
     content: Content,
-    table: LootTable,
+    table: RiftLoot,
     planned: PlannedItem,
     level: number,
     rng: Rng,
     canWear: CanWear,
 ) => {
     const own = planned === 'memento' ? level : rollItemLevel(table, level, rng);
-    return rollPlanned(content, planned, own, rng, canWear);
+    return rollPlanned(content, planned, own, rng, canWear, { tierOdds: table.tierOdds });
 };
 
 /** Whom something is for, which decides what it can be. */
@@ -350,7 +358,7 @@ type GetReceiver = (index: number) => Receiver;
 
 /** Rolls things until a budget is spent, see `LootBudget`. */
 function fillBudget(
-    table: LootTable,
+    table: RiftLoot,
     { budget, steps = 0, each = false }: BudgetRank,
     level: number,
     rng: Rng,
@@ -414,7 +422,7 @@ function fillBudget(
 
 /** Rolls everything that a member of a unit of a rank drops, or a unit of one. */
 function rollRank(
-    table: LootTable,
+    table: RiftLoot,
     rank: LootRank,
     level: number,
     rng: Rng,
@@ -437,7 +445,7 @@ function rollRank(
  */
 export function rollLoot(
     content: Content,
-    table: LootTable,
+    table: RiftLoot,
     rank: LootRank,
     level: number,
     rng: Rng,
@@ -467,7 +475,7 @@ export function rollWanted(
     if (!any) return undefined;
     const planned = { rarity: rarity ?? any.rarity, isSure: false };
     const roll = (unique: number) =>
-        rollPlanned(content, { ...planned, unique }, level, rng, canWear, isWanted)[0];
+        rollPlanned(content, { ...planned, unique }, level, rng, canWear, { isWanted })[0];
     return roll(0) ?? roll(1);
 }
 
@@ -517,9 +525,10 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
         part: UnitPart = WHOLE,
         options?: DropOptions,
     ) => {
-        const { loot: table } = content;
         const { rift } = world;
-        if (!table || !rift) return;
+        if (!content.loot || !rift) return;
+        const difficulty = getDifficulty(content.rift ?? {}, rift);
+        const table: RiftLoot = { ...content.loot, tierOdds: difficulty?.def.tierOdds };
         const { rng } = world;
         const level = getItemLevel(rift);
         const players = world.actors.filter((actor) => isPlayer(content, actor));

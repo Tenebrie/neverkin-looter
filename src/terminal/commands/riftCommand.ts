@@ -1,4 +1,4 @@
-import { getOpenRiftLevel } from '../../sim/rift.ts';
+import { getOpenRiftLevel, getSpecialDifficulty } from '../../sim/rift.ts';
 import { number, oneOf } from '../argumentTypes.ts';
 import { CommandError } from '../commandError.ts';
 import { defineWorldCommand, optional } from '../defineCommand.ts';
@@ -11,7 +11,7 @@ export const riftCommand = defineWorldCommand({
         'Whoever was in the old rift goes home',
         'With --in, it is in that place, also in one that is unfinished. Otherwise it is in any other than the last.',
     ],
-    examples: ['rift 3', 'rift --in drownedHarbour'],
+    examples: ['rift 3', 'rift --in drownedHarbour', 'rift 5 --difficulty hard'],
     args: {
         level: optional(
             number({
@@ -25,12 +25,23 @@ export const riftCommand = defineWorldCommand({
         in: oneOf('place', ({ content }) =>
             Object.keys(content.tilesets ?? {}).map((value) => ({ value })),
         ),
+        difficulty: oneOf('difficulty', ({ content }) =>
+            Object.entries(content.rift?.difficulties ?? {}).map(([value, { text }]) => ({
+                value,
+                note: text,
+            })),
+        ),
     },
-    run({ content, world, player, simulation: { interventions } }, { level, in: place }) {
+    run(
+        { content, world, player, simulation: { interventions } },
+        { level, in: place, difficulty },
+    ) {
         if (!content.rift) throw new CommandError('This game has no rifts');
         const opened = level ?? getOpenRiftLevel(content, world);
-        interventions.openRift(player, opened, place);
+        interventions.openRift(player, opened, place, difficulty);
         const where = place === undefined ? '' : ` in ${place}`;
-        return `You are in a new rift of level ${opened}${where}`;
+        const special = getSpecialDifficulty(content.rift, { ...(difficulty && { difficulty }) });
+        const how = special === undefined ? '' : ` on ${special}`;
+        return `You are in a new rift of level ${opened}${how}${where}`;
     },
 });

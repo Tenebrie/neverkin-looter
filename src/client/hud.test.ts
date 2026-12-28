@@ -1,12 +1,23 @@
 import { expect, it } from 'vitest';
 import type { ActorDef, Content } from '../sim/content.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
-import { findBoss, formatMinutes } from './hud.ts';
+import { findBoss, formatMinutes, nameRift } from './hud.ts';
 
 it('shows times in minutes and seconds', () => {
     expect(formatMinutes(7.9)).toBe('0:07');
     expect(formatMinutes(60)).toBe('1:00');
     expect(formatMinutes(754)).toBe('12:34');
+});
+
+it('says how hard a rift is, unless that is as usual', () => {
+    const tierOdds = [1, 1, 1, 1, 1] as const;
+    const difficulties = {
+        mild: { name: 'Mild', text: '', tierOdds },
+        grim: { name: 'Grim', text: '', tierOdds },
+    };
+    expect(nameRift({ difficulties }, { level: 4, difficulty: 'grim' })).toBe('Rift level 4, Grim');
+    expect(nameRift({ difficulties }, { level: 4 })).toBe('Rift level 4');
+    expect(nameRift({}, {})).toBe('Rift level 1');
 });
 
 it('shows the closest living one with a title near enough in the boss bar', () => {

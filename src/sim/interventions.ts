@@ -206,9 +206,12 @@ export function createInterventions(
             return changing.length;
         },
 
-        /** Opens a rift at a level, in place of any other, and takes someone in. It is in this place, or in any. */
-        openRift(actor: Actor, level: number, place?: string): void {
-            rifts.replace(level, place);
+        /**
+         * Opens a rift at a level, in place of any other, and takes someone in. It is in this place, or in any, and has
+         * this difficulty, or the usual one.
+         */
+        openRift(actor: Actor, level: number, place?: string, difficulty?: string): void {
+            rifts.replace(level, { asked: place, difficulty });
             rifts.enter(actor);
         },
 

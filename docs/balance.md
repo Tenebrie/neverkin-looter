@@ -57,6 +57,14 @@ Anything between is fine too, such as 85% attack damage and 18% spell power. Wit
 and statuses such as bleeding turn those into 17 and 33. Someone with 20 attack damage, or 40 spell power, and nothing of the other gets 20 from a
 pure builder, and a hybrid 10, so gear and skills have to match.
 
+## What a difficulty asks for
+
+The user, 2026-12-28. Simulated players, who wear whatever they find, are at about 1.8 times the curve from level 6 on, as gear got better.
+
+- **Normal puts them on par again:** monsters have 1.8 times the health at level 10, and deal the same damage.
+- **Hard expects a build:** 3 times the health and 1.4 times the damage. The numbers are in `difficulties.ts`, and `progression.md` has more about both.
+- **A single hit on Hard can take more** than the half of a health bar that a test allows on Normal, by up to 1.4 times.
+
 ## What an affix gives
 
 The user, 2026-12-28. In damage, for one affix whose tier is T3 on an item of the player's own level:

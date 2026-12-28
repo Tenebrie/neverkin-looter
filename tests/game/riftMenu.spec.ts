@@ -75,6 +75,64 @@ test('the key opens it next to the technician too, where only she is in reach', 
     await expect.poll(() => game.world.rift?.level).toBe(1);
 });
 
+test('a rift can be opened on Hard, which is still chosen the next time', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    game.world.openRiftLevel = 10;
+    const player = getPlayer(game);
+    player.position = getSpotBesideRiftstone();
+    const box = getBox(page);
+    const chosen = box.locator('.option[aria-pressed="true"]');
+    const note = box.locator('.controls > .note');
+    const measure = () => box.locator('.controls').boundingBox();
+    await expect(page.locator('#prompt')).toContainText('Open a rift');
+    await page.keyboard.press('KeyF');
+    await expect(chosen).toHaveText('Normal');
+    await expect(note).toContainText('87% damage');
+    const size = await measure();
+    // Everything stays where it is, at every level and on either.
+    for (const difficulty of ['Normal', 'Hard']) {
+        await expect(chosen).toHaveText(difficulty);
+        // The panel has been painted by then.
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: testInfo.outputPath(`${difficulty}.png`) });
+        for (let level = 10; level > 1; level--) {
+            await page.keyboard.press('ArrowLeft');
+            expect(await measure()).toEqual(size);
+        }
+        await page.keyboard.press('Digit2');
+        await page.keyboard.press('KeyX');
+    }
+    await expect(chosen).toHaveText('Normal');
+    await box.locator('.option', { hasText: 'Hard' }).click();
+    await expect(chosen).toHaveText('Hard');
+    await expect(note).toContainText('161% damage');
+    await expect(box.locator('.difficulty .note')).toContainText('better affix tiers');
+    await page.keyboard.press('KeyF');
+    await expect.poll(() => game.world.rift?.difficulty).toBe('hard');
+    const { rift } = game.world;
+    expect(rift?.level).toBe(10);
+    const boss = game.world.actors.find(({ id }) => id === rift?.boss?.id);
+    expect(boss?.buffs.hardRift?.stacks).toBe(9);
+
+    await page.keyboard.press('KeyF');
+    await expect(box.locator('.title')).toHaveText('Rift 10, Hard');
+    await page.screenshot({ path: testInfo.outputPath('open.png') });
+    // Inside, the line about the rift says so too.
+    await page.keyboard.press('Escape');
+    player.position = { ...rift!.dungeon.entrance };
+    await expect(page.locator('#rift-level')).toHaveText('Rift level 10, Hard');
+    player.position = getSpotBesideRiftstone();
+    await page.keyboard.press('KeyF');
+    await page.keyboard.press('KeyF');
+    await expect.poll(() => game.world.rift).toBeNull();
+    await expect(page.locator('#prompt')).toContainText('Open a rift');
+    await page.keyboard.press('KeyF');
+    await expect(chosen).toHaveText('Hard');
+});
+
 test('small talk is answered in place, and never in the way of the key', async ({ page, game }) => {
     await page.goto('/?renderer=flat');
     getPlayer(game).position = getSpotBesideRiftstone();

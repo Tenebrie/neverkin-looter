@@ -9,7 +9,7 @@ guesses, to tune in play.
 The user's rule: **power doubles every 10 levels.** One function gives it for everything that scales,
 `2 ^ ((level - 1) / 10)`, about 7% per level: 1 at level 1, 1.07 at 2, 1.15 at 3 and 2 at 11.
 
-- **Monsters' health and damage** follow it by rift level.
+- **Monsters' health and damage** follow it by rift level, times what the difficulty adds, see below.
 - **Gear follows it:** tiers of affixes that give flat amounts by item level, and the flat stats of bases by the
   level at which the base begins, see `itemDesign.md`.
 - **Players don't scale.** Their growth in power comes from gear, and a level gives skills.
@@ -84,6 +84,21 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
 - **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
   measured.
 
+## Difficulty
+
+The user's, 2026-12-28. Everything about each is in `difficulties.ts`, where another one is one more entry.
+
+| At rift level 10, on top of the curve | Normal | Hard |
+| ------------------------------------- | ------ | ---- |
+| Monsters' health                      | 1.8×   | 3×   |
+| Monsters' damage                      | 1×     | 1.4× |
+| T1 affixes, of all five tiers         | 5%     | 10%  |
+
+- **Both build up from 1 at level 1** by an equal factor per level, and stay the same after level 10. Nobody can build anything at level 1 yet.
+- **Normal** is for players who wear whatever they find. **Hard** expects a real build.
+- **Better odds for affix tiers** hold for what monsters, chests and the boss drop on Hard. Shops, gambling and crafting have the usual ones.
+- **Both are available at every open level,** and beating the boss on either opens the next.
+
 ## Experience and levels
 
 - **Everyone in the rift gets the full experience** of every kill, also the dead. Dying costs none.
@@ -100,7 +115,7 @@ The user's, 2026-12-26. The first few levels are quick, and from then on each ta
 - **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
   for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
   Each skill has a slight shade of its own, see `shadeTheme.ts`, and a test holds that no two are the same.
-- **Rift level** is chosen at the riftstone, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
+- **Rift level** is chosen at the riftstone next to the difficulty, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
   have higher bases from 6 on. Beating the boss opens the next for everyone, and
   lower ones stay open. Monsters' health and damage follow the curve.

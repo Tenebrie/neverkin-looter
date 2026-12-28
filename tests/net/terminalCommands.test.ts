@@ -114,6 +114,10 @@ const content: Content = {
         exit: 'exit',
         closeDelay: 2,
         levels: { highest: 3 },
+        difficulties: {
+            mild: { name: 'Mild', text: 'As usual', tierOdds: [1, 1, 1, 1, 1] },
+            grim: { name: 'Grim', text: 'Worse', tierOdds: [1, 1, 1, 1, 1] },
+        },
         getCrowdBuffs: (_players, level) => ({ grown: level }),
         generate(rng, _players, _level, { asked } = { seen: [] }) {
             const { dungeon, rooms } = carveDungeon(rng, {
@@ -588,6 +592,17 @@ describe('rifts', () => {
         expect(client.fail('rift --in nowhere')).toContain('nowhere');
         client.run('rift');
         expect(game.world.rift?.tileset).toBe('marsh');
+    });
+
+    it('open on a difficulty, and say so unless it is the usual one', () => {
+        expect(client.run('rift 2 --difficulty grim')).toBe(
+            'You are in a new rift of level 2 on Grim',
+        );
+        expect(game.world.rift?.difficulty).toBe('grim');
+        for (const line of ['rift 2 --difficulty mild', 'rift 2'])
+            expect(client.run(line)).toBe('You are in a new rift of level 2');
+        expect(game.world.rift).not.toHaveProperty('difficulty');
+        expect(client.fail('rift --difficulty worse')).toContain('worse');
     });
 });
 

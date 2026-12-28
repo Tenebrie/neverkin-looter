@@ -45,6 +45,8 @@ export const SLOTS: readonly SkillBinding[] = [
 export const RECALL: SkillBinding = { code: 'KeyT', label: 'T', slot: 'recall' };
 /** Uses the closest object, or picks up the closest item. */
 export const INTERACT: Binding = { code: 'KeyF', label: 'F' };
+/** Goes on to the next difficulty, where one is asked for. */
+export const DIFFICULTY: Binding = { code: 'KeyX', label: 'X' };
 /** Open and close the inventory. */
 export const INVENTORY: readonly Binding[] = [
     { code: 'KeyI', label: 'I' },

@@ -30,7 +30,7 @@ export {
     listTurns,
     rollAt,
 } from './crafting.ts';
-export { defineAffix, getRarity, isUnique, raiseValue } from './affixes.ts';
+export { defineAffix, getRarity, isUnique, raiseValue, TIER_ODDS } from './affixes.ts';
 export type {
     AffixContext,
     AffixDef,
@@ -90,7 +90,8 @@ export type { AffixState, BodyDef, Item, ItemDef, SlotDef } from './items.ts';
 export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.ts';
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
-export type { PlacedMonster, Rift, RiftDef, RiftPlan } from './rift.ts';
+export { getSpecialDifficulty } from './rift.ts';
+export type { PlacedMonster, Rift, RiftDef, RiftDifficulty, RiftPlan } from './rift.ts';
 export { findFirstLevel } from './monsterDrops.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';

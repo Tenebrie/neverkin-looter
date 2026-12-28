@@ -323,7 +323,9 @@ const LEVELS_PER_TIER = 2;
 /** So many of those open one level after another, ahead of the curve, and the others follow it. */
 const EARLY_TIERS = 4;
 /** How likely each tier is next to the others, from the worst that an item can have. In percent if it can have all. */
-const TIER_ODDS = [35, 30, 20, 10, 5];
+export type TierOdds = readonly [number, number, number, number, number];
+/** The usual ones, wherever nothing else is said. */
+export const TIER_ODDS: TierOdds = [35, 30, 20, 10, 5];
 
 /** How many levels after the first the tier opens that is `step` tiers above the first ones. */
 const getOpening = (step: number): number =>
@@ -389,15 +391,21 @@ export function findTier(
     return tier && { rank: at + 1, tier, count: tiers.length };
 }
 
-/** Rolls a value within a tier, which is rolled first unless it is given, better ones being rarer. */
-export function rollValue(def: Rolling, level: number, rng: Rng, rank?: number): number {
+/** Rolls a value within a tier, which is given by its rank, or else rolled first by these odds. */
+export function rollValue(
+    def: Rolling,
+    level: number,
+    rng: Rng,
+    tier: number | TierOdds = TIER_ODDS,
+): number {
+    const [rank, odds] = typeof tier === 'number' ? [tier, TIER_ODDS] : [undefined, tier];
     const all = listTiers(def, level);
     const tiers = rank === undefined ? all : all.slice(rank - 1, rank);
-    const weights = TIER_ODDS.slice(0, tiers.length).toReversed();
+    const weights = odds.slice(0, tiers.length).toReversed();
     let left = tiers.length > 1 ? getNextFloat(rng) * weights.reduce((a, b) => a + b, 0) : 0;
-    const tier = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);
-    if (!tier) throw new Error(`Nothing to roll at level ${level}`);
-    return tier.min + Math.floor(getNextFloat(rng) * (tier.max - tier.min + 1));
+    const rolled = tiers.find((_, index) => (left -= weights[index] ?? 0) < 0) ?? tiers.at(-1);
+    if (!rolled) throw new Error(`Nothing to roll at level ${level}`);
+    return rolled.min + Math.floor(getNextFloat(rng) * (rolled.max - rolled.min + 1));
 }
 
 /** Whether an affix can be on a kind of item at all, whatever its level: in any slot that it is worn on. */
@@ -520,7 +528,7 @@ interface Rolled {
  * same random numbers roll the same item. With fewer affixes for its slot than its rarity asks for,
  * it gets as many as there are. `full` gives it as many as its rarity allows, of each kind: a
  * legendary 3 prefixes and 3 suffixes. `wanted` affixes, by id, take the place of random ones; those
- * that its slot, level or rarity has no room for are left out.
+ * that its slot, level or rarity has no room for are left out. `tierOdds` are for the tiers of all of them.
  *
  * If one of its affixes alters it, that one stays, and all others roll again for what the item is by
  * then. So how often an item is altered doesn't depend on what that leads to.
@@ -531,7 +539,11 @@ export function rollItem(
     level: number,
     askedRarity: Rarity,
     rng: Rng,
-    { affixCount, wanted: asksFor = [] }: { affixCount?: number; wanted?: readonly string[] } = {},
+    {
+        affixCount,
+        wanted: asksFor = [],
+        tierOdds = TIER_ODDS,
+    }: { affixCount?: number; wanted?: readonly string[]; tierOdds?: TierOdds } = {},
 ): Omit<Item, 'id'> {
     const def = getItemDef(content, kind);
     const { inherent = [] } = def;
@@ -593,7 +605,7 @@ export function rollItem(
     const used = new Set<string>();
     const countOf = (kind: AffixKind) => rolls.filter(({ affix }) => affix.kind === kind).length;
     const add = (id: string, affix: AffixDef) => {
-        rolls.push({ affix, rolled: { id, value: rollValue(affix, level, rng) } });
+        rolls.push({ affix, rolled: { id, value: rollValue(affix, level, rng, tierOdds) } });
     };
     const rollOne = (kind: AffixKind, families: readonly string[]) => {
         const family = pick(families.filter((one) => !used.has(one)));

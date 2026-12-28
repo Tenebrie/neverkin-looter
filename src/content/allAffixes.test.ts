@@ -215,7 +215,7 @@ describe('the Altered family', () => {
     });
 
     it('turns every weapon into each other type, and never into its own', () => {
-        const types = ['cold', 'fire', 'kinetic', 'life', 'physical', 'static'];
+        const types = ['cold', 'fire', 'kinetic', 'life', 'nature', 'physical', 'static'];
         for (const [kind, def] of weapons) {
             const turned = listAltered(def).flatMap(([, { alters }]) => alters?.weakType ?? []);
             expect(turned.sort(), kind).toEqual(types.filter((type) => type !== def.weakType));

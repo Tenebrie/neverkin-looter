@@ -16,6 +16,7 @@ import { levelCommand } from './commands/levelCommand.ts';
 import { branchCommand } from './commands/branchCommand.ts';
 import { loadCommand } from './commands/loadCommand.ts';
 import { positionCommand } from './commands/positionCommand.ts';
+import { queueCommand } from './commands/queueCommand.ts';
 import { analyticsCommand } from './commands/analyticsCommand.ts';
 import { reloadCommand } from './commands/reloadCommand.ts';
 import { resetCommand } from './commands/resetCommand.ts';
@@ -51,6 +52,7 @@ export const worldCommands: readonly Command<WorldContext>[] = [
     friendCommand,
     giveCommand,
     dropCommand,
+    queueCommand,
     scrapCommand,
     collectionCommand,
     restockCommand,

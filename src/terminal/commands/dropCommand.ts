@@ -1,10 +1,10 @@
 import type { Rarity } from '../../sim/affixes.ts';
 import { alterDef, getAlteredDef, listAffixesFor, openFor } from '../../sim/affixes.ts';
+import { canEverWear } from '../../sim/content.ts';
 import { getItemTags } from '../../sim/itemTags.ts';
 import type { ItemDef } from '../../sim/items.ts';
 import { getLevel } from '../../sim/levels.ts';
 import {
-    canEverWear,
     getItemLevel,
     HIGHEST_ITEM_LEVEL,
     listDropLevels,

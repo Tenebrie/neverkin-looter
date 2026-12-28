@@ -120,6 +120,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   have left the game drop out of it, and newcomers join at the end. Nothing stops trading or giving
   afterwards. The boss and side room chests give every player in the rift their own instead
   (`LootRank.each`).
+- **A loot queue holds recipes, and content fills it.** `lootQueue.ts` knows nothing of classes or sets: `addToQueue` is the one way in, at any time, and
+  `takeFromQueue` the one way out. One function decides whether a recipe can drop at a level, for the game and for the test of all sets. One that can't, or that
+  this version doesn't know, waits there and keeps nobody else back. What comes from it replaces something that was already rolled, so it can't add
+  loot, and an empty queue uses up no random numbers.
 - **Discovery of uniques belongs to the world,** not to each player, since everyone in it is one
   party: `World.discovered` lists the kinds of unique that anyone has picked up, and is saved with
   the world. A unique of an undiscovered kind that monsters drop is marked `ItemDrop.unidentified`,

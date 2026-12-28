@@ -1,20 +1,22 @@
 import type { Rarity, TierOdds } from './affixes.ts';
-import { getRarityFor, isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
+import { getRarity, getRarityFor, isUnique, openFor, RARITIES, rollItem } from './affixes.ts';
 import type { Buff } from './buffs.ts';
 import type { Content } from './content.ts';
-import { getActorDef, getActorDefOfKind, getOwnDef, isPlayer } from './content.ts';
+import { canEverWear, getActorDef, getActorDefOfKind, isPlayer } from './content.ts';
 import { getRadius } from './actorStats.ts';
 import { isInside } from './dungeon.ts';
 import type { Item, ItemDef } from './items.ts';
 import { getItemWorth, getLeastWorth } from './itemWorth.ts';
-import { fitsSlot, getDropWeight } from './items.ts';
+import { getDropWeight } from './items.ts';
 import type { DropOptions, Loot } from './loot.ts';
+import type { Queued } from './lootQueue.ts';
+import { takeFromQueue } from './lootQueue.ts';
 import type { Rift } from './rift.ts';
 import { getDifficulty } from './rift.ts';
 import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import { getUnitShare, isLastOfUnit } from './units.ts';
-import type { Actor, ActorIdentity, Vec2, World } from './world.ts';
+import type { Actor, Vec2, World } from './world.ts';
 
 // What monsters and chests in the rift drop, and whom it is for. The numbers live in content.
 
@@ -97,6 +99,11 @@ export interface LootTable {
      * 1. So the next bases and tiers of affixes turn up now and then before their level. Never, if missing.
      */
     higherLevels?: readonly number[];
+    /**
+     * How often what drops for someone comes from their queue, if anything there can, in place of what would have
+     * dropped, from 0 to 1, see `lootQueue.ts`. A `GivenItem` never does. Never, if missing.
+     */
+    fromQueue?: number;
 }
 
 /** What drops in one rift: the table, and the odds for the tiers of affixes there, which are the usual ones if missing. */
@@ -230,6 +237,8 @@ interface PlannedGear extends Pick<GivenItem, 'unique'> {
     affixCount?: number;
     /** It drops for sure, so it is always something that whoever it is for can wear. */
     isSure: boolean;
+    /** Something from the queue of whoever it is for may take its place. */
+    isOrdinary: boolean;
 }
 
 /** Any item that is going to drop. */
@@ -237,7 +246,13 @@ type PlannedItem = PlannedGear | 'memento';
 
 function planGiven({ affixes, unique = 0 }: GivenItem, level: number): PlannedGear {
     const affixCount = getAtLevel(affixes, level);
-    return { rarity: getRarityFor(affixCount), affixCount, unique, isSure: true };
+    return {
+        rarity: getRarityFor(affixCount),
+        affixCount,
+        unique,
+        isSure: true,
+        isOrdinary: false,
+    };
 }
 
 /** How many items a member of a unit of a rank drops, or a unit of one, and of which rarities. */
@@ -249,7 +264,10 @@ function planGear(
     { share, isLast }: UnitPart,
 ): PlannedGear[] {
     const weights = Object.entries(getRarityWeights(table, level, steps)) as [Rarity, number][];
-    const any = (isSure: boolean) => ({ rarity: pickByWeight(rng, weights) ?? 'common', isSure });
+    const any = (isSure: boolean) => ({
+        ...{ rarity: pickByWeight(rng, weights) ?? 'common', isSure },
+        isOrdinary: true,
+    });
     return [
         ...(isLast ? given.map((one) => planGiven(one, level)) : []),
         ...Array.from({ length: isLast ? sure : 0 }, () => any(true)),
@@ -276,11 +294,6 @@ function planLoot(
 type CanWear = (def: ItemDef) => boolean;
 /** Whether something may drop at all, where someone asked for something. */
 type IsWanted = (kind: string, def: ItemDef) => boolean;
-
-/** Whether someone has any slot that takes an item, when they are themselves. */
-export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
-    return getOwnDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
-}
 
 /**
  * Rolls what a planned item is, and its affixes. What drops by chance is rolled once more if it can't
@@ -351,6 +364,25 @@ interface Receiver {
     /** With what is only for their class, see `openFor`. */
     content: Content;
     canWear: CanWear;
+    /** Whose queue it may come from. Nobody's, if missing. */
+    owner?: Queued | undefined;
+}
+
+/**
+ * Something from the queue of whoever it is for, to take the place of what was rolled for them, if chance has it and
+ * it `fits`. Whoever has nothing in it uses up no random numbers.
+ */
+function rollQueued(
+    table: RiftLoot,
+    { content, owner }: Receiver,
+    level: number,
+    rng: Rng,
+    fits: (item: Omit<Item, 'id'>) => boolean = () => true,
+): Omit<Item, 'id'> | undefined {
+    const { fromQueue = 0, tierOdds } = table;
+    if (!owner?.lootQueue?.length || getNextFloat(rng) >= fromQueue) return undefined;
+    const own = rollItemLevel(table, level, rng);
+    return takeFromQueue(owner, { content, level: own, rng, tierOdds, fits });
 }
 
 /** Whom the next thing is for, by how many there are before it. */
@@ -401,21 +433,46 @@ function fillBudget(
         );
     };
     const rollFirst = (atLeast: Rarity) =>
-        rollFitting(() => ({ rarity: pickRarity(atLeast) ?? atLeast, isSure: true }), CHOICES);
+        rollFitting(
+            () => ({ rarity: pickRarity(atLeast) ?? atLeast, isSure: true, isOrdinary: true }),
+            CHOICES,
+        );
     const rollNext = () =>
         rollFitting(() => {
             const rarity = pickRarity('common');
             // What everyone gets is theirs alone, so all of it is something that they can wear.
-            return rarity && { rarity, isSure: each };
+            return rarity && { rarity, isSure: each, isOrdinary: true };
         }, CHOICES);
-    let next = 'atLeast' in first ? rollFirst(first.atLeast) : roll(planGiven(first, level));
-    while (next) {
+    /**
+     * What comes from a queue in place of something usual, if it fits. It uses up as much as that would have, or more
+     * if it is worth more, so that a cheap one leaves no room for another thing.
+     */
+    const swapForQueued = (usual: NonNullable<Rolled>, atLeast: Rarity): NonNullable<Rolled> => {
+        const receiver = getReceiver(items.length);
+        const worthOf = (item: Omit<Item, 'id'>) => getItemWorth(receiver.content, item);
+        const item = rollQueued(
+            ...([table, receiver, level, rng] as const),
+            (one) =>
+                ORDER.indexOf(getRarity(one)) >= ORDER.indexOf(atLeast) &&
+                fits({ worth: worthOf(one) }),
+        );
+        return item ? { item, worth: Math.max(usual.worth, worthOf(item)) } : usual;
+    };
+    const start = (): Rolled => {
+        if (!('atLeast' in first)) return roll(planGiven(first, level));
+        const usual = rollFirst(first.atLeast);
+        return usual && swapForQueued(usual, first.atLeast);
+    };
+    const goOn = (): Rolled => {
+        const isMemento = getNextFloat(rng) < getAtLevel(mementoShare, level);
+        const usual = isMemento ? rollFitting(() => 'memento', 1) : rollNext();
+        if (!usual || !fits(usual)) return undefined;
+        return isMemento ? usual : swapForQueued(usual, 'common');
+    };
+    for (let next = start(); next; next = goOn()) {
         items.push(next.item);
         left -= next.worth;
         if (items.length >= getAtLevel(most, level)) break;
-        const isMemento = getNextFloat(rng) < getAtLevel(mementoShare, level);
-        next = isMemento ? rollFitting(() => 'memento', 1) : rollNext();
-        if (next && !fits(next)) break;
     }
     return items;
 }
@@ -432,8 +489,12 @@ function rollRank(
     if (rank.budget) return part.isLast ? fillBudget(table, rank, level, rng, getReceiver) : [];
     const items: Omit<Item, 'id'>[] = [];
     for (const planned of planLoot(table, rank, level, rng, part)) {
-        const { content, canWear } = getReceiver(items.length);
-        items.push(...rollDropped(content, table, planned, level, rng, canWear));
+        const receiver = getReceiver(items.length);
+        const { content, canWear } = receiver;
+        const [usual] = rollDropped(content, table, planned, level, rng, canWear);
+        if (!usual) continue;
+        const isOrdinary = planned !== 'memento' && planned.isOrdinary;
+        items.push((isOrdinary && rollQueued(table, receiver, level, rng)) || usual);
     }
     return items;
 }
@@ -441,7 +502,7 @@ function rollRank(
 /**
  * Rolls what a member of a unit of a rank drops, or a unit of one: how many, of which kinds and
  * rarities, and their affixes. Units of any size drop the same on average. `canWear` is about whom it
- * is for.
+ * is for, and what comes from the queue of the `owner` is gone from there.
  */
 export function rollLoot(
     content: Content,
@@ -451,8 +512,9 @@ export function rollLoot(
     rng: Rng,
     part: UnitPart = WHOLE,
     canWear: CanWear = () => true,
+    owner?: Queued,
 ): Omit<Item, 'id'>[] {
-    return rollRank(table, rank, level, rng, part, () => ({ content, canWear }));
+    return rollRank(table, rank, level, rng, part, () => ({ content, canWear, owner }));
 }
 
 /**
@@ -473,7 +535,7 @@ export function rollWanted(
 ): Omit<Item, 'id'> | undefined {
     const [any] = planGear(table, { steps: table.ordinary.steps ?? 0, sure: 1 }, level, rng, WHOLE);
     if (!any) return undefined;
-    const planned = { rarity: rarity ?? any.rarity, isSure: false };
+    const planned = { rarity: rarity ?? any.rarity, isSure: false, isOrdinary: true };
     const roll = (unique: number) =>
         rollPlanned(content, { ...planned, unique }, level, rng, canWear, { isWanted })[0];
     return roll(0) ?? roll(1);
@@ -541,6 +603,7 @@ export function createMonsterDrops(content: Content, world: World, loot: Pick<Lo
             return {
                 content: openFor(content, owner.kind),
                 canWear: (def) => canEverWear(content, owner, def),
+                owner,
             };
         };
         const land = (items: readonly { item: Omit<Item, 'id'>; owner: number | undefined }[]) => {

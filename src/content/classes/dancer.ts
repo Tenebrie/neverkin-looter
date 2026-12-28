@@ -14,6 +14,16 @@ export const dancer = defineClass({
     vessel: { style: 'silk', buffs: ['dressed'], full: RIBBONS },
     bodies: ['human'],
     wears: ['silverNeedle'],
+    // What is left of a ball gown, and leggings to run in. A foil wants the other hand empty, as it swings for two.
+    firstLoot: [
+        { kind: 'galaFascinator', affixes: [{ id: 'mighty' }] },
+        { kind: 'galaGown', affixes: [{ id: 'healthy' }] },
+        { kind: 'ropeBelt', affixes: [{ id: 'rested' }] },
+        { kind: 'galaGloves', affixes: [{ id: 'precise' }] },
+        { kind: 'galaSkirt', affixes: [{ id: 'humming' }] },
+        { kind: 'galaHeels', affixes: [{ id: 'quick' }] },
+        { kind: 'fencingFoil' },
+    ],
     stats: { attackDamage: 5, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: [
         'ribbonLash',

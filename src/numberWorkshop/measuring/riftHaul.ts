@@ -1,10 +1,11 @@
 import { openFor } from '../../sim/affixes.ts';
 import type { Content } from '../../sim/content.ts';
-import { getActorDef, isPlayer } from '../../sim/content.ts';
+import { canEverWear, getActorDef, isPlayer } from '../../sim/content.ts';
 import { getWorth } from '../../sim/experience.ts';
 import type { Item } from '../../sim/items.ts';
+import type { Queued } from '../../sim/lootQueue.ts';
 import type { LootRank, UnitPart } from '../../sim/monsterDrops.ts';
-import { canEverWear, getLootRank, rollLoot } from '../../sim/monsterDrops.ts';
+import { getLootRank, rollLoot } from '../../sim/monsterDrops.ts';
 import type { Rng } from '../../sim/rng.ts';
 import type { Host } from '../../sim/simulation.ts';
 import { createSimulation } from '../../sim/simulation.ts';
@@ -71,18 +72,22 @@ export async function surveyRift(
     };
 }
 
-/** What a player who is there alone finds in all of a rift. */
+/** What a player who is there alone finds in all of a rift. What comes from their queue is gone from it. */
 export function rollHaul(
     content: Content,
     { drops }: RiftSurvey,
     level: number,
-    who: ActorIdentity,
+    who: ActorIdentity & Queued,
     rng: Rng,
 ): Omit<Item, 'id'>[] {
     const { loot } = content;
     if (!loot) return [];
     const opened = openFor(content, who.kind);
     return drops.flatMap(({ rank, part }) =>
-        rollLoot(opened, loot, rank, level, rng, part, (def) => canEverWear(content, who, def)),
+        rollLoot(
+            ...([opened, loot, rank, level, rng, part] as const),
+            (def) => canEverWear(content, who, def),
+            who,
+        ),
     );
 }

@@ -248,6 +248,32 @@ monsters there, by their stats, next to a new player in rift 1. They only wear w
 - **Nobody falls behind where they started,** but between levels 4 and 7 gear only keeps up with the rifts, where it was 30 to 45% ahead before.
 - **The higher bases bring a leap** of a third to a half in speed at level 8.
 
+## The loot queue of new players
+
+Measured on 2026-12-28 with everything that is on the branch `weapon-skills`. It changes how soon someone is dressed who doesn't sort through their loot. In pieces of gear picked up in the order in which they drop, medians of 600 new
+players of each class, who are alone. "As good" is by the stats of each piece, next to the worst roll of the set's.
+
+| Until every slot but the hands' weapons | is filled, before | now | has something as good as the set's, before | now |
+| --------------------------------------- | ----------------- | --- | ------------------------------------------ | --- |
+| Warden                                  | 24                | 10  | 66                                         | 10  |
+| Dancer                                  | 21                | 9   | over 100                                   | 9   |
+| Hexdealer                               | 20                | 8   | 97                                         | 9   |
+
+A first rift drops about 25 pieces, with the queue as without it. The queue is empty before its end.
+
+**It makes nobody faster who tries on everything,** as simulated players do. Medians of 306 of them, next to a new player in rift 1:
+
+| Rift                              | 1    | 2    | 3    | 4    | 5    | 6    |
+| --------------------------------- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Speed, before                     | 1.00 | 0.95 | 0.89 | 1.02 | 1.11 | 1.45 |
+| Speed, now                        | 1.00 | 0.97 | 0.90 | 0.99 | 1.08 | 1.45 |
+| Seconds to live, before           | 1.00 | 1.26 | 1.30 | 1.38 | 1.40 | 1.47 |
+| Seconds to live, now              | 1.00 | 1.31 | 1.32 | 1.36 | 1.36 | 1.47 |
+| Speed without Normal's own health | 1.00 | 1.19 | 1.24 | 1.47 | 1.71 | 2.30 |
+
+- **What holds them back is mostly the health that Normal adds,** which begins at level 2 and is 1.2 to 1.5 times in these rifts, before anyone has a build.
+- **A class whose own power grew with levels** would make it 1.08, 1.05 and 1.20 in rifts 2 to 4, and a base of weapons at level 4 in between 0.97, 1.06 and 1.16. Neither is built.
+
 ## Open questions
 
 For the user to decide:

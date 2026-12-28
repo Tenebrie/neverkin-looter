@@ -77,6 +77,14 @@ export interface SavedCharacter {
     /** What is in each of their slots. As their class lists it, if missing. */
     skills?: Record<string, string>;
     items: SavedItem[];
+    /** What is going to drop for them soon. Also what the game doesn't have, which waits there until it does. */
+    lootQueue: SavedRecipe[];
+}
+
+/** What an item is going to be, see `ItemRecipe`: its kind, and its affixes by their ids or families. */
+export interface SavedRecipe {
+    kind: string;
+    affixes?: ({ id: string } | { family: string })[];
 }
 
 /** An item on the ground in the town. */
@@ -210,6 +218,7 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
         experience: player.experience,
         inventory: player.inventory,
         chosenSkills: player.chosenSkills,
+        lootQueue: player.lootQueue,
     };
     const { name, body, gender, experience = 0, inventory = EMPTY_INVENTORY } = parts;
     const { bag, worn, held }: PartsOf<Inventory> = {
@@ -234,6 +243,8 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
             ...recordPlaced(content, bag ?? []),
             ...(held ? [recordItem(content, held)] : []),
         ],
+        // Also an empty one, or the last one that wasn't would stay in the file.
+        lootQueue: copy(parts.lootQueue ?? []) as SavedRecipe[],
     };
 }
 

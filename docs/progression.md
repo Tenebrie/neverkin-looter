@@ -74,6 +74,30 @@ numbers between are first guesses, all in `dropTable.ts`.
 - **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
 - **The gear chests in the town go away.** Everything worn comes from rifts, shops and the gambler.
 
+## The loot queue
+
+The user's design, 2026-12-28: new players get dressed in their first rift, piece by piece, in what suits their class, without
+more loot than before.
+
+- **Each character has a queue of items that they get soon.** An ordinary item that drops for them comes from it with a chance of 75%, in no
+  fixed order (`fromQueue` in `dropTable.ts`). It takes the place of what was rolled, so nothing is added.
+- **By a budget,** its worth has to fit, and it uses up at least as much as what it replaces. What is promised to be magic stays so.
+- **Never in place of** the boss's item, a unique or a memento.
+- **It never looks at what someone wears or carries,** or players would undress in front of a boss.
+- **It holds recipes:** a kind and its affixes. The level, tiers and rolls come when it drops. What can't drop yet at a level waits, and
+  the others go on.
+- **It belongs to the character** and is saved with them. Characters from before have none. Players aren't told of it, and `queue` in the game's
+  terminal lists or empties it.
+- **Each class starts with a set,** `firstLoot` in its file: something for every slot, and one weapon to try next to its own. Nothing in it has a condition, and tests check that
+  all of it can drop in rift 1. A cervitaur has one quick pair of hooves and one plain one, as two would be too fast.
+
+Alone, all of it has dropped before the first rift ends. `docs/balance.md` has the numbers. **Later uses** (the user), not built: the first weapon of
+a new base, a reward at level 20, and a sample of what was just unlocked.
+
+- **The first sets** (the user, 2026-12-28): clothes of one outfit, so that a new player looks dressed, and a weapon that shows off something. The Warden is a gardener with two
+  swords, one of them Overgrown, for swinging both. The Hexdealer is a courier with a rare staff, static with strong fire on it, for elements. The Dancer comes from the gala with
+  a foil, for fighting with one weapon.
+
 ## The pace of levels
 
 The user's, 2026-12-28, in `levelPace.ts`. The first level comes after about ten monsters, and whoever rushes is level 10 in about 40 minutes.
@@ -140,4 +164,4 @@ The user's, 2026-12-28. Everything about each is in `difficulties.ts`, where ano
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
   have higher bases from 8 on. Beating a boss opens more for everyone, see above, and
   lower ones stay open. Monsters' health and damage follow the curve.
-- Experience, items, discovered uniques and open rift levels are saved, see `docs/decisions.md`.
+- Experience, items, the loot queue, discovered uniques and open rift levels are saved, see `docs/decisions.md`.

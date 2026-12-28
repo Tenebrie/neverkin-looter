@@ -75,6 +75,7 @@ export const kindled = turn('Kindled', 'fire');
 export const rimebound = turn('Rimebound', 'cold');
 export const electrified = turn('Electrified', 'static');
 export const weighted = turn('Weighted', 'kinetic');
+export const overgrown = turn('Overgrown', 'nature');
 /** Deals nothing any more, and heals allies instead. */
 export const healing = turn('Healing', 'life');
 /** Not `honed`, as items from before 2026-12-22 have an affix of that id that did something else. */

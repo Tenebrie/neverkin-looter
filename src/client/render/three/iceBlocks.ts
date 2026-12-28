@@ -18,6 +18,7 @@ import {
 } from 'three/tsl';
 import { ramp } from './colorRamp.ts';
 import { createLayer, createSheerMaterial, four } from './instances.ts';
+import { createRandom } from './steadyRandom.ts';
 
 type Point = THREE.Node<'vec3'>;
 type Value = THREE.Node<'float'>;
@@ -30,15 +31,6 @@ const PIECES = 22;
 /** Seconds that it takes to break, and how fast its pieces fall, in metres. */
 const BREAK_SECONDS = 0.9;
 const FALL = 7;
-
-/** The same every time, as all of them share one shape. */
-function createRandom(start: number): () => number {
-    let state = start;
-    return () => {
-        state = (state * 16807) % 2147483647;
-        return state / 2147483647;
-    };
-}
 
 /**
  * A rough block that stands on the ground, 1 high and about 1 in radius: a round body that is cut by planes, with edges

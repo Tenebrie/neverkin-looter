@@ -24,6 +24,8 @@ What is a surprise isn't in here.
   - Try: A bird in a straw hat with a Ballast Gun
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
+- **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
+  - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 
 #### Balance
 

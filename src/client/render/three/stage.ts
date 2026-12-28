@@ -12,6 +12,7 @@ import type { Four } from './instances.ts';
 import { createLightBodies } from './lightBodies.ts';
 import type { LightMap } from './lightMap.ts';
 import { createFlashes } from './lights.ts';
+import type { Paving } from './pavingJoints.ts';
 import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
 import type { Wave } from './postProcessing.ts';
@@ -68,7 +69,12 @@ interface Shock {
 }
 
 /** What effects share: light, particles, common shapes and the camera's reaction. */
-export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera, light: LightMap) {
+export function createStage(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    light: LightMap,
+    getPaving: () => Paving | undefined,
+) {
     const particles = createParticles(scene);
     const flashes = createFlashes(scene);
     const layers: { flush(): void }[] = [];
@@ -158,6 +164,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera,
         scene,
         /** What the lamps around shine on the floor, and where that ends. */
         light,
+        /** What the floor is laid with by now, if with slabs. */
+        getPaving,
         particles,
         layer,
         /** Bends the picture wherever that layer is drawn, with the same instances. */

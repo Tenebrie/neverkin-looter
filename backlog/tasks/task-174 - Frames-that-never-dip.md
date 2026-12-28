@@ -4,7 +4,7 @@ title: 'Frames that never dip'
 status: In Progress
 assignee: []
 created_date: '2026-12-27T22:29:00Z'
-updated_date: '2026-12-28T21:18:00Z'
+updated_date: '2026-12-28T23:12:00Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -48,7 +48,8 @@ slow the game down a lot themselves:
   works out in every frame which skills fit. 71% of all are the small objects that Firefox makes for each step of a `for ... of`.
 
 Since then, in `dev`: cloth, the Dancer's dress, chains, wings, sight and the skill bar make next to nothing per frame, about a third less in all for the
-user by estimate, and 70% less in town for a Dancer. Next is a glow in one encoder, which leaves 4 per frame and so a clearing about every 25 seconds. What three.js itself makes
+user by estimate, and 70% less in town for a Dancer. The glow takes one encoder instead of 12, which leaves 4 per frame and so a clearing about every 25 seconds, by calculation: only a new recording of the
+user can confirm it (`tune bloom.inOnePass 0` brings back the old way). What three.js itself makes
 would need a change to three.js, in about six functions.
 
 Next: the user plays with this in Firefox, and tries Chrome on the PC, and `logs/stats.jsonl` is compared before and after. If Chrome is smoother there, build

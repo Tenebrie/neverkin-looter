@@ -1,10 +1,10 @@
 ---
 id: TASK-205
 title: 'Hind Kick kicks'
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T22:52:00Z'
-updated_date: '2026-12-28T22:52:00Z'
+updated_date: '2026-12-28T23:12:00Z'
 labels: []
 milestone: m-2
 dependencies: [TASK-202]
@@ -14,6 +14,8 @@ ordinal: 60205
 workflow_history:
   - at: '2026-12-28T22:52:00Z'
     status: To Do
+  - at: '2026-12-28T23:12:00Z'
+    status: Acceptance
 ---
 
 ## Description

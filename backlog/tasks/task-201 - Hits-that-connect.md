@@ -4,7 +4,7 @@ title: Hits that connect
 status: In Progress
 assignee: []
 created_date: '2026-12-28T20:18:00Z'
-updated_date: '2026-12-28T21:44:00Z'
+updated_date: '2026-12-28T23:12:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -37,5 +37,5 @@ push would help." So attacks of weapons push for everyone in the world. First gu
 for bosses, not through walls, and many hits at once no further than about one and a half. It is over in a moment, and nobody loses control by it. What the picture alone does
 becomes smaller, so that both together look like one push. `npm run danger` says what it does to difficulty. With sliders, right after the stagger.
 
-In `dev` since 2026-12-28: hits on the body, the sliders, bodies that are thrown by the hit that kills them, and a cursor that shows opponents and hits.
+In `dev` since 2026-12-28: the stagger, three times as strong as first settled, as nobody would have noticed 0.04 s, hits on the body, the sliders, bodies that are thrown by the hit that kills them, and a cursor that shows opponents and hits.
 <!-- SECTION:DESCRIPTION:END -->

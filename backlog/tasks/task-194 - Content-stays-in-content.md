@@ -1,10 +1,10 @@
 ---
 id: TASK-194
 title: Content stays in content
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-28T16:49:00Z'
-updated_date: '2026-12-28T17:36:00Z'
+updated_date: '2026-12-28T18:13:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-28T17:36:00Z'
     status: In Progress
+  - at: '2026-12-28T18:13:00Z'
+    status: Done
 ---
 
 ## Description
@@ -39,4 +41,6 @@ Agreed with the user on 2026-12-28, as one refactoring. A new skill, unique or a
 - Vampirism stays a stat, as it is general enough (the user).
 
 Skill definitions keep their shape. Fights play out exactly as before, which `npm run fights` shows.
+
+Built on 2026-12-28. Left as they were: `forRider`, until riding is designed, and effects that fly or are explosions, which `'custom'` can't be yet.
 <!-- SECTION:DESCRIPTION:END -->

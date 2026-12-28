@@ -33,8 +33,17 @@ Left to do:
 - Health of players has to keep up. Measured before the change of clothes, a Warden lasted about 30% to 40% shorter at level 20 than at 10.
 - At least one new place with a boss.
 
+The new outfits, which the user liked as a whole on 2026-12-28 from pictures in `logs/concepts/2026-12-28_13-56-37-scenes`. Falconer's is their favourite. Sapper's was too much, and its place is open:
+
+| Level | Might        | Precision        | Haste       | Ferocity     | Tempo               | Tank          |
+| ----- | ------------ | ---------------- | ----------- | ------------ | ------------------- | ------------- |
+| 6     | there        | there            | there       | Welder's     | Beekeeper's         | there         |
+| 11    | Stevedore's  | Watchmaker's     | Skater's    | Falconer's   | Conductor's         | Boilermaker's |
+| 16    | Strongman's  | Fencing Master's | Smuggler's  | Lion Tamer's | Lighthouse Keeper's | open          |
+
+Each has an outline of its own, as from the game's camera that is most of what one sees.
+
 Suggested by the lead developer, not agreed:
 
 - Those of level 21 are called Vintage, such as Vintage Bartender's Waistcoat.
-- Those at 16 are richer versions of those at 11.
 <!-- SECTION:DESCRIPTION:END -->

@@ -33,5 +33,9 @@ Decided by the lead developer, not confirmed by the user yet:
 - It never takes the place of a boss's first item, or of a unique.
 - Characters that exist already get none.
 
-Possible later uses: the first weapon of a new base when someone reaches its level, or rewards.
+**Later uses** (the user):
+
+- The first weapon of a new base for sure, when someone reaches its level: 8, 12 and 16.
+- A reward for reaching level 20, where the endgame begins.
+- A quick sample of whatever was just unlocked.
 <!-- SECTION:DESCRIPTION:END -->

@@ -17,7 +17,7 @@ async function measureRift(level: number): Promise<number> {
     let sum = 0;
     for (let seed = 0; seed < RIFTS; seed++) {
         const world = createWorld(seed);
-        world.openRiftLevel = level;
+        world.completedRiftLevel = level;
         populateRoom(world, content);
         const player = spawnActor(world, content, 'player', {
             x: stone.position.x,
@@ -26,7 +26,8 @@ async function measureRift(level: number): Promise<number> {
         // Opened as in play, so that units are however the game makes them.
         const simulation = createSimulation(content, world, strictHost);
         const still = { x: 0, y: 0 };
-        await simulation.step(new Map([[player.id, { move: still, aim: still, interact: true }]]));
+        const input = { move: still, aim: still, interact: true, choice: level } as const;
+        await simulation.step(new Map([[player.id, input]]));
         if (world.rift?.level !== level) throw new Error('No rift of that level');
         for (const actor of world.actors)
             if (content.actors[actor.kind as 'player'].team !== 'players' && actor.asleep)

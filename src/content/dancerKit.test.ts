@@ -9,6 +9,7 @@ import type { ActorInput, SkillSlot, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { RIBBONS } from './ribbons.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const STILL = { x: 0, y: 0 };
 
@@ -17,7 +18,7 @@ function setUp(skill: string, spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const dancer = spawnActor(world, content, 'dancer', STILL);
-    dancer.experience = getExperienceAt(content.levels, 5);
+    dancer.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     dancer.chosenSkills = placeSkill(getSkillChoice(content, dancer), skill, 'secondary');
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, 'targetDummy', { x, y });

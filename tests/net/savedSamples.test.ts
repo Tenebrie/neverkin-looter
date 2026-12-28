@@ -199,7 +199,7 @@ describe('the format', () => {
         const position = { x: 1, y: 1 };
         const played: World = {
             ...createWorld(1),
-            ...{ openRiftLevel: 2, discovered: ['crown'] },
+            ...{ completedRiftLevel: 1, discovered: ['crown'] },
             drops: [
                 {
                     ...{ id: 3, item: cap(3), position, from: position, droppedAt: 0 },

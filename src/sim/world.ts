@@ -62,10 +62,10 @@ export interface World {
      */
     discovered?: readonly string[];
     /**
-     * The highest level that rifts can be opened at, for everyone, which grows as bosses die. See
-     * `getOpenRiftLevel`, which also knows where it begins.
+     * The highest level of a rift whose boss has died, for everyone. None yet, if missing. See
+     * `getCompletedRiftLevel`, which also knows where it begins, and what else follows from it there.
      */
-    openRiftLevel?: number;
+    completedRiftLevel?: number;
     /** How many rifts have closed since the server started. None yet, if missing. */
     riftsClosed?: number;
     /**

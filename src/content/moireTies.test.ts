@@ -10,6 +10,7 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const STILL = { x: 0, y: 0 };
 /** The slot of Stitch. */
@@ -24,7 +25,7 @@ function setUp(
     const simulation = createSimulation(rules, world, strictHost);
     const moire = spawnActor(world, content, 'dancer', STILL);
     moire.chosenSkills = placeSkill(getSkillChoice(content, moire), 'glissade', 'dodge');
-    moire.experience = getExperienceAt(content.levels, 3);
+    moire.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });
         enemy.health = 1e5;

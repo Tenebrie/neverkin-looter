@@ -12,6 +12,7 @@ import { aerialVolley } from './skills/aerialVolley.ts';
 import { aerialVolleyFinish } from './skills/aerialVolleyFinish.ts';
 import { guardiansFury } from './skills/guardiansFury.ts';
 import { guardiansFuryVolley } from './skills/guardiansFuryVolley.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const RANGED = ['nailGun', 'flarePistol', 'shelfDefense', 'lightningStaff'];
 
@@ -64,7 +65,7 @@ function setUp(weapon: string, spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    briar.experience = getExperienceAt(game.levels, 5);
+    briar.experience = getExperienceAt(game.levels, SKILLED_LEVEL);
     const [mainHand, offHand] = [900, 901].map((id) => ({ id, kind: weapon }));
     briar.inventory = { bag: [], worn: { mainHand: mainHand!, offHand: offHand! } };
     const posts = spots.map(([x, y]) => spawnActor(world, content, 'post', { x, y }));

@@ -105,7 +105,7 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
 2. The rest of the skills above, the Hexdealer's first and then the Dancer's.
-3. A shotgun, as a base weapon from level 6 on (the user), and an assault rifle later. They should need no change to any skill. That is the test of the whole idea.
+3. A shotgun, as a base weapon of the higher bases, from level 8 on (the user), and an assault rifle later. They should need no change to any skill. That is the test of the whole idea.
 4. Aerial Slam and Guardian's Fury last, and only if they play as they do today. Seven files would become two.
 
 ## Open

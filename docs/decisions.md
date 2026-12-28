@@ -105,7 +105,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Base items come from outfits.** `defineOutfit` in one file per outfit in `content/outfits` gives
   the name, the look for the pictures and the stats of the whole outfit, which it shares out by slot,
   see `outfits.md`. Its pieces are ordinary items, and `allOutfits.ts` lists the outfits. An
-  outfit from level 6 on `follows` a first one: it takes that one's stats, grown to its level, so that
+  outfit from level 8 on `follows` a first one: it takes that one's stats, grown to its level, so that
   only the first is balanced by hand.
 - **Bags are grids, and items have any shape,** holes included, turned in quarter turns. One item in
   the way of putting something down swaps with it.
@@ -340,8 +340,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   10 seconds, and using the stone again cancels it. An empty rift closes at once. Killing the boss
   closes nothing; it only opens a way home.
 - **A rift keeps the level it was opened at,** which decides who lives there, how strong they are and
-  what drops. `World.openRiftLevel` is the highest that can be opened, for everyone, and the boss of
-  that level opens the next.
+  what drops. `World.completedRiftLevel` is the highest whose boss was beaten, for everyone. What is open, what
+  shops sell and what someone is offered all follow from it, in `rift.ts`. Saves hold one more than that as `openRiftLevel`, which is what it was
+  when only the next one was open, so that they stay readable by earlier versions.
 - **An entity can have `controls`,** which the client shows before it is used. What was picked goes along with
   the interaction, and the entity's own `interact` reads it, so neither the interface nor the protocol knows
   about rifts. The server checks it again. Everything that can be picked has a value of its own, also closing a
@@ -517,7 +518,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   missing for the first, as in older worlds. An input carries it next to the chosen level, and an unknown one opens nothing. The
   auction of attacks leaves out all that a rift adds to damage, or else those who hit harder would attack less often.
 - **Level follows from experience and is never stored,** see `levels.ts`. The thresholds and what
-  monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
+  monsters are worth are content, in `levelTable.ts`, and so is how much more or less a rift gives by its distance from someone's level, by the same ranks that loot goes by. A test
   measures real rifts against them and says what they should be. Experience is part of the actor, so
   it survives death, travel and leaving, and worlds saved without it start like new players.
 - **Players choose which skill is in which slot,** as one whole arrangement, `SkillChoice`, in which no skill can

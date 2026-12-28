@@ -19,7 +19,9 @@ import { rollHaul } from './riftHaul.ts';
 // and wears the best of what drops there.
 
 /** The levels to measure at: all at first, and then those just before and after new bases of weapons. */
-export const LEVELS = [1, 2, 3, 4, 5, 6, 8, 10, 11, 15, 16, 20, 21, 30, 31, 40, 41, 50] as const;
+export const LEVELS = [
+    1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 15, 16, 20, 21, 30, 31, 40, 41, 50,
+] as const;
 export const HIGHEST_LEVEL = LEVELS.at(-1)!;
 
 const FIGHT_SECONDS = 40;
@@ -38,7 +40,8 @@ export interface LifeAtLevel {
     level: number;
     stats: GearStats;
     perRift: GearStats;
-    worn: number;
+    /** Missing where one rift led past the level. */
+    worn?: number;
     secondsToDie: number;
     damage?: Record<EnemyCount, FightResult>;
 }
@@ -141,7 +144,7 @@ export async function measureLife(
         };
         lived.push({
             ...{ level, stats, secondsToDie, perRift: averageStats(bumps) },
-            worn: wornNew / bumps.length,
+            ...(bumps.length > 0 && { worn: wornNew / bumps.length }),
             ...(fights && { damage: { 1: await fight(1), 5: await fight(5) } }),
         });
     }

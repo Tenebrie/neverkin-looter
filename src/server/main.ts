@@ -59,13 +59,13 @@ function toChannel(): Parameters<typeof createBuildSwitch>[0] {
         onMessage: (handler) => process.on('message', (reply) => handler(reply as SwitchReply)),
     };
 }
-// Rifts up to this level are open from the start.
+// Every rift below this level counts as completed from the start.
 const riftLevel = readLevel('--rift-level', content.rift.levels.highest);
 // The level that new players start at.
 const playerLevel = readLevel('--level', getHighestLevel(content.levels));
 const played = {
     ...content,
-    rift: { ...content.rift, levels: { ...content.rift.levels, open: riftLevel } },
+    rift: { ...content.rift, levels: { ...content.rift.levels, completed: riftLevel - 1 } },
     levels: { ...content.levels, start: playerLevel },
 };
 

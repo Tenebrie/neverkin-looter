@@ -7,10 +7,11 @@ import type { Actor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
 import { interrupt } from '../../src/sim/skills.ts';
 import { expect, layOut, test, untilFree } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // How skill presses are remembered, see `createSkillPresses`.
 
-test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
 const find = (game: Game, kind: string): Actor => {
     const found = game.world.actors.find((actor) => actor.kind === kind);

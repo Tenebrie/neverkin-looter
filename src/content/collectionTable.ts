@@ -2,6 +2,7 @@ import type { CollectionDef, Reward } from '../sim/api.ts';
 import { getPowerFactor } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 import { FIRST_LEVELS, HIGHER_LEVELS } from './defineHigherBase.ts';
+import { riftLevels } from './riftLevels.ts';
 
 const scrap = (amount: number): Reward => ({ type: 'scrap', amount });
 
@@ -15,8 +16,7 @@ const UNIQUE = [scrap(400)];
 export const collectionTable: CollectionDef = {
     tiers: [
         { ...FIRST_LEVELS, body: [scrap(100)], outfit: [scrap(300)] },
-        // Up to the highest rift there is.
-        { ...HIGHER_LEVELS, to: 10, body: [scrap(250)], outfit: [scrap(750)] },
+        { ...HIGHER_LEVELS, to: riftLevels.highest, body: [scrap(250)], outfit: [scrap(750)] },
     ],
     outfits,
     // One and a half times what a common one of the same level sells for, and less than most magic ones.

@@ -6,12 +6,13 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { SkillSlot, Vec2 } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 function setUp(spots: readonly Vec2[]) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 5);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     briar.chosenSkills = { 1: 'hoofboxing', 2: 'hoofboop' };
     const dummies = spots.map((spot) => {
         const dummy = spawnActor(world, content, 'targetDummy', spot);

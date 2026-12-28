@@ -106,7 +106,7 @@ it('has some of what only drops at higher levels, for more', () => {
         sabre: { ...weapon('sword'), dropLevels: { from: 3 } },
         hat: clothes('head'),
     };
-    const rollAt = (openRiftLevel: number) =>
+    const rollAt = (level: number) =>
         seeds.flatMap((seed) => {
             const world = createWorld(seed);
             const content: Content = {
@@ -145,7 +145,7 @@ it('has some of what only drops at higher levels, for more', () => {
                     },
                 },
             };
-            world.openRiftLevel = openRiftLevel;
+            world.completedRiftLevel = level - 1;
             return rollShelves(content, world, {}).shop ?? [];
         });
     const early = rollAt(1);

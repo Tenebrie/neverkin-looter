@@ -9,6 +9,7 @@ import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
 import { hindKick } from './skills/hindKick.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 // How skills work together: what one leaves on an enemy, another makes use of.
 
@@ -16,7 +17,7 @@ function arena(kind: 'warden' | 'hexdealer', spots: readonly (readonly [number, 
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, kind, { x: 0, y: 0 });
-    hero.experience = getExperienceAt(content.levels, 5);
+    hero.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, 'grunt', { x, y });
         enemy.health = 1e5;

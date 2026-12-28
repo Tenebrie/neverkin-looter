@@ -39,6 +39,7 @@ import { choosePlace } from './placeChoice.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
 import { isSwarm, leaveOutSwarm, rollCast } from './riftCasts.ts';
+import { riftLevels } from './riftLevels.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
 
 type EntityKind = keyof typeof entities;
@@ -559,8 +560,7 @@ export const rift = {
     arrival: { x: 3.9 * TOWN_SCALE, y: -5.2 * TOWN_SCALE },
     exit: 'exitPortal' satisfies EntityKind,
     closeDelay: 10,
-    // `npm run dev -- --rift-level 3` has them all open from the start.
-    levels: { highest: 10 },
+    levels: riftLevels,
     getVictory: (tileset) =>
         (isPlaceName(tileset) ? defs[tileset].victory : undefined) ??
         // From before there were several.

@@ -7,11 +7,15 @@ const HIGHEST = 10;
 /** What a whole rift gives, boss included, at any level. `levelTable.test.ts` measures that it still does. */
 export const EXPERIENCE_PER_RIFT = 1000;
 
+/** How much more a rift gives that is 1 to 7 levels above someone, and how much less one as far below them (the user). */
+const DISTANCE = [0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1];
+
 /** How players level up, at the pace of `levelPace.ts`. */
 export const levelTable = {
     thresholds: Array.from({ length: HIGHEST - 1 }, (_, index) =>
         Math.round(getRiftsUntil(index + 2) * EXPERIENCE_PER_RIFT),
     ),
+    distance: DISTANCE,
     worth: {
         // Close together, as early rifts have few with a rank, and are worth as much as later ones.
         ordinary: 14,

@@ -19,6 +19,7 @@ import {
     spawnEntity,
 } from './entities.ts';
 import type { Ground } from './ground.ts';
+import { getLevel } from './levels.ts';
 import type { Loot } from './loot.ts';
 import type { MonsterDrops } from './monsterDrops.ts';
 import { letGo } from './carrying.ts';
@@ -141,10 +142,11 @@ export interface RiftDef {
     /** Seconds that players inside have left when someone closes it. */
     closeDelay: number;
     /**
-     * The highest level there is, and the highest that is open from the start. Beating the boss of
-     * the highest open one opens the next. There is only one level if missing.
+     * The highest level there is, and how many above the highest one completed can be opened, which is only the
+     * next if missing. `completed` is the one that counts as completed from the start, such as for trying things
+     * out. There is only one level if all of this is missing.
      */
-    levels?: { highest: number; open?: number };
+    levels?: { highest: number; ahead?: number; completed?: number };
     /** What rifts can be opened at, at any level. The first is the usual one. Without them, all are alike. */
     difficulties?: Readonly<Record<string, RiftDifficulty>>;
     /** The buffs of everyone who lives in a rift of this level and difficulty, with this many players. */
@@ -181,14 +183,57 @@ export function getSpecialDifficulty(
     return found?.key === getUsualDifficulty(def.difficulties) ? undefined : found?.def.name;
 }
 
+type RiftProgress = Pick<World, 'completedRiftLevel'>;
+
+const getHighestRiftLevel = ({ rift }: Pick<Content, 'rift'>): number => rift?.levels?.highest ?? 1;
+
+/** The highest level whose boss was beaten, or 0. */
+export const getCompletedRiftLevel = (
+    content: Pick<Content, 'rift'>,
+    { completedRiftLevel = 0 }: RiftProgress,
+): number =>
+    Math.min(
+        getHighestRiftLevel(content),
+        Math.max(content.rift?.levels?.completed ?? 0, completedRiftLevel),
+    );
+
+/** The level after the highest completed one, if there is one, which is what shops go by. */
+export const getNextRiftLevel = (content: Pick<Content, 'rift'>, world: RiftProgress): number =>
+    Math.min(getHighestRiftLevel(content), getCompletedRiftLevel(content, world) + 1);
+
 /** The highest level that rifts can be opened at now. */
-export function getOpenRiftLevel(
-    { rift }: Pick<Content, 'rift'>,
-    { openRiftLevel = 1 }: Pick<World, 'openRiftLevel'>,
-): number {
-    const { highest = 1, open = 1 } = rift?.levels ?? {};
-    return Math.min(highest, Math.max(open, openRiftLevel));
+export const getOpenRiftLevel = (content: Pick<Content, 'rift'>, world: RiftProgress): number =>
+    Math.min(
+        getHighestRiftLevel(content),
+        getCompletedRiftLevel(content, world) + (content.rift?.levels?.ahead ?? 1),
+    );
+
+/** The level that someone is offered first: their own, or else the closest to it that is open. */
+export const getOfferedRiftLevel = (
+    content: Pick<Content, 'rift' | 'levels'>,
+    world: RiftProgress,
+    who: Pick<Actor, 'experience'>,
+): number => Math.min(getLevel(content, who), getOpenRiftLevel(content, world));
+
+/** What someone can choose from who is about to open a rift. */
+export interface RiftChoice {
+    /** The highest level that is open. */
+    readonly open: number;
+    /** See `getOfferedRiftLevel`. */
+    readonly offered: number;
+    /** Their own. */
+    readonly level: number;
 }
+
+export const getRiftChoice = (
+    content: Pick<Content, 'rift' | 'levels'>,
+    world: RiftProgress,
+    who: Pick<Actor, 'experience'>,
+): RiftChoice => ({
+    open: getOpenRiftLevel(content, world),
+    offered: getOfferedRiftLevel(content, world, who),
+    level: getLevel(content, who),
+});
 
 /** Where players are when there is nowhere else. */
 export const HOME: Readonly<Vec2> = { x: 0, y: 0 };
@@ -286,7 +331,7 @@ export function createRifts(
     };
 
     const open = (
-        level = getOpenRiftLevel(content, world),
+        level: number,
         {
             highest = getOpenRiftLevel(content, world),
             asked,
@@ -399,7 +444,8 @@ export function createRifts(
             removeEntities(world, ({ id }) => id === entity.id);
             spawnEntity(world, { ...entity, kind });
         },
-        openRift: (level, difficulty) => open(level, { difficulty }),
+        openRift: (level = getOfferedRiftLevel(content, world, actor), difficulty) =>
+            open(level, { difficulty }),
         closeRift: close,
         keepRift: keep,
         enterRift: () => enter(actor),
@@ -469,10 +515,10 @@ export function createRifts(
                 if (content.rift)
                     spawnEntity(world, { kind: content.rift.exit, position: { ...boss.home } });
                 world.rift = { ...rift, completedAt: world.tick };
-                const openLevel = getOpenRiftLevel(content, world);
-                // More may have been open in a version of the game with more levels.
-                if ((rift.level ?? 1) === openLevel)
-                    world.openRiftLevel = Math.max(world.openRiftLevel ?? 1, openLevel + 1);
+                const { level = 1 } = rift;
+                // One that a tool opened before its time doesn't count.
+                if (level <= getOpenRiftLevel(content, world))
+                    world.completedRiftLevel = Math.max(world.completedRiftLevel ?? 0, level);
                 for (const actor of insiders()) {
                     getUsedTo(actor);
                     // Also gets the dead back up, so that nobody misses the end.

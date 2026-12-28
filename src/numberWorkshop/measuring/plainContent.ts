@@ -2,7 +2,7 @@ import type { AffixDef } from '../../sim/affixes.ts';
 import type { ActorDef, Content } from '../../sim/content.ts';
 import type { StatLine, StatName } from '../../sim/stats.ts';
 import type { ItemDef } from '../../sim/items.ts';
-import { FIRST_LEVELS, getLowerBase, growBase } from '../../content/defineHigherBase.ts';
+import { getLowerBase, growBase } from '../../content/defineHigherBase.ts';
 import { getRiftsForLevel } from '../../content/levelPace.ts';
 
 // The game with what would make measuring it hard to follow taken out of it. All other rules stay.
@@ -46,28 +46,41 @@ export const countsForNothing = (affix: AffixDef): boolean =>
         (part) => affix[part] === undefined,
     );
 
-/** How many levels a base lasts before the next takes over, as from the first to the second. */
-const BASE_LEVELS = FIRST_LEVELS.to;
+/** Where the bases after the second are planned to begin, up to the highest level that players will have. */
+const PLANNED = [12, 16, 21];
+/** How many levels each lasts after those. */
+const BASE_LEVELS = 5;
+
+/** The levels at which bases begin that the game doesn't have yet. */
+const listLaterLevels = (highest: number): number[] => {
+    const last = PLANNED.at(-1)!;
+    const count = Math.max(0, Math.floor((highest - last) / BASE_LEVELS));
+    const further = Array.from({ length: count }, (_, index) => last + (index + 1) * BASE_LEVELS);
+    return [...PLANNED, ...further].filter((level) => level <= highest);
+};
 /** The first base of the same weapon, for every base. */
 const firstBases = new WeakMap<object, object>();
 
 /**
- * Items with more bases of each weapon, a new one every `BASE_LEVELS`. The game has two for the levels of
- * its rifts, and is planned to go on like that.
+ * Items with more bases of each weapon, see `listLaterLevels`. The game has two for the levels of its rifts, and is
+ * planned to go on like that.
  */
 function addLaterBases(items: Readonly<Record<string, ItemDef>>, highest: number) {
     const all: Record<string, ItemDef> = { ...items };
     for (const [kind, higher] of Object.entries(items)) {
         const first = getLowerBase(higher) as ItemDef | undefined;
         if (!first) continue;
+        const later = listLaterLevels(highest);
         const add = (name: string, from: number, def: ItemDef) => {
-            all[name] = { ...def, dropLevels: { from, to: from + BASE_LEVELS - 1 } };
+            const next = later.find((level) => level > from);
+            const dropLevels = { from, ...(next !== undefined && { to: next - 1 }) };
+            all[name] = { ...def, dropLevels };
             firstBases.set(all[name], first);
         };
         firstBases.set(first, first);
         const { from } = higher.dropLevels ?? { from: 1 };
         add(kind, from, higher);
-        for (let level = from + BASE_LEVELS; level <= highest; level += BASE_LEVELS)
+        for (const level of later)
             add(`${kind}${level}`, level, { ...higher, ...growBase(first, level) });
     }
     return all;

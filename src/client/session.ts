@@ -60,7 +60,7 @@ export interface Session {
         | 'drops'
         | 'ties'
         | 'rift'
-        | 'openRiftLevel'
+        | 'completedRiftLevel'
         | 'riftsClosed'
         | 'accounts'
         | 'handling'
@@ -366,8 +366,8 @@ export function createSession(
             world.rift = { ...getRiftBase(world.rift), ...message.status };
             return;
         }
-        if (message.type === 'openRiftLevel') {
-            world.openRiftLevel = message.level;
+        if (message.type === 'completedRiftLevel') {
+            world.completedRiftLevel = message.level;
             return;
         }
         if (message.type === 'riftsClosed') {

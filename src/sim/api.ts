@@ -81,6 +81,7 @@ export type {
     EntityContext,
     EntityControls,
     EntityDef,
+    LevelWorth,
     Offer,
     SmallTalk,
     Placement,
@@ -93,11 +94,12 @@ export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
 export { getSpecialDifficulty } from './rift.ts';
-export type { PlacedMonster, Rift, RiftDef, RiftDifficulty, RiftPlan } from './rift.ts';
+export type { PlacedMonster, Rift, RiftChoice, RiftDef, RiftDifficulty, RiftPlan } from './rift.ts';
 export { findFirstLevel } from './monsterDrops.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { TradeTable } from './trading.ts';
 export type { CollectionDef, CollectionTier, Reward } from './collection.ts';
+export { getExperienceFactor, getHighestLevel } from './levels.ts';
 export type { LevelTable } from './levels.ts';
 export type { Rng } from './rng.ts';
 export type { StrikeMaterial } from './strikes.ts';

@@ -9,13 +9,14 @@ import { getSkillIn } from '../sim/skills.ts';
 import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 /** Briar with a weapon, and dummies that neither move nor die. */
 function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear', sap = 100) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 5);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const item = { id: 900, kind: weapon };
     briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
     if (sap > 0) giveBuff(content, briar, 'sap', briar.id, { stacks: sap });

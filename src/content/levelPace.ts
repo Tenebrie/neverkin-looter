@@ -1,9 +1,9 @@
-// How long levels should take: the first comes within a rift, and from level 10 on each takes the same three rifts. It
-// grows slowly at first, so that a class has all its skills at level 5 after two rifts. The user found
-// the first levels too slow on 2026-12-28, when that took four rifts and an hour.
+// How long levels should take: the first comes after about ten monsters, and from level 10 on each takes the same two
+// rifts. It grows slowly at first, so that whoever rushes is level 10 after seven rifts, or 40 minutes (the user,
+// 2026-12-28).
 
-const FIRST = 0.3;
-const STEADY = 3;
+const FIRST = 0.12;
+const STEADY = 2;
 const STEADY_FROM = 10;
 /** 1 grows evenly, and more keeps the first levels short for longer. */
 const BEND = 1.5;

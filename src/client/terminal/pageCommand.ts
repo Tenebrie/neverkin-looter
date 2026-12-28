@@ -7,6 +7,8 @@ export interface PageContext {
     /** Every command that can be used, also those about the world. */
     commands: readonly Command<never>[];
     clear: () => void;
+    /** Closes the terminal, for whatever opens in its place. */
+    close: () => void;
 }
 
 /** Defines a command about the picture or the terminal itself. */

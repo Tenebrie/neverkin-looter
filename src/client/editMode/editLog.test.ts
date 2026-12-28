@@ -115,7 +115,7 @@ it('is listed, taken back and cleared by the command', () => {
     const known = { content: { room: { width: 1, height: 1 }, actors: {}, skills: {} } };
     const command = createEditCommand(() => editMode);
     const edit = (flags: string) => {
-        const context = { known, commands: [], clear() {} };
+        const context = { known, commands: [], clear() {}, close: () => {} };
         const said = runLine(`edit ${flags}`, [command], context, known);
         if (said instanceof Promise) throw new Error('It should answer at once');
         return said.join('\n');

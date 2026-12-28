@@ -3,8 +3,8 @@ import type { OpenPanels, PanelName } from './openPanels.ts';
 import { createOpenPanels } from './openPanels.ts';
 
 const NAMES: readonly PanelName[] = [
-    ...(['cards', 'menu', 'terminal', 'edits', 'report', 'votes', 'confirm', 'choice'] as const),
-    ...(['skills', 'locker', 'shop', 'collection', 'inventory'] as const),
+    ...(['cards', 'menu', 'terminal', 'edits', 'report', 'votes', 'changes', 'confirm'] as const),
+    ...(['choice', 'skills', 'locker', 'shop', 'collection', 'inventory'] as const),
 ];
 
 /** With these open, and what each does as the world goes away. */
@@ -25,7 +25,7 @@ function open(...opened: PanelName[]) {
 
 const BESIDE = ['locker', 'shop', 'collection'] as const;
 const BAG = [...BESIDE, 'inventory'] as const;
-const STANDING = ['cards', 'menu', 'terminal', 'edits', 'report', 'votes'] as const;
+const STANDING = ['cards', 'menu', 'terminal', 'edits', 'report', 'votes', 'changes'] as const;
 
 type Question = Parameters<OpenPanels['blocks']>[0];
 /** Which panels keep what from the game. */
@@ -33,20 +33,20 @@ const BLOCKED: Record<Question, readonly PanelName[]> = {
     world: [...STANDING, 'skills'],
     worldAtOnce: ['menu'],
     moves: STANDING,
-    itemActions: ['cards', 'menu', 'report', 'votes'],
+    itemActions: ['cards', 'menu', 'report', 'votes', 'changes'],
     facing: [...STANDING, 'choice', 'skills', ...BAG],
     clicks: STANDING,
-    people: ['cards', 'menu', 'terminal', 'edits', 'votes'],
-    mounts: ['cards', 'menu', 'terminal', 'edits', 'votes', ...BAG],
-    opponents: ['skills', ...BAG],
-    targeting: ['menu', 'terminal', 'skills', ...BAG],
-    drops: ['menu'],
-    zoom: ['menu', 'terminal', ...BAG],
-    keys: ['menu'],
+    people: ['cards', 'menu', 'terminal', 'edits', 'votes', 'changes'],
+    mounts: ['cards', 'menu', 'terminal', 'edits', 'votes', 'changes', ...BAG],
+    opponents: ['changes', 'skills', ...BAG],
+    targeting: ['menu', 'terminal', 'changes', 'skills', ...BAG],
+    drops: ['menu', 'changes'],
+    zoom: ['menu', 'terminal', 'changes', ...BAG],
+    keys: ['menu', 'changes'],
     talk: ['menu'],
     sound: ['cards'],
     toolKeys: ['report'],
-    menuWhenHidden: ['cards'],
+    menuWhenHidden: ['cards', 'changes'],
     characterSheet: ['choice', ...BESIDE],
 };
 

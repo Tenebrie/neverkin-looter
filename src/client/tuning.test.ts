@@ -29,7 +29,12 @@ function load() {
 function tune(tuning: Tuning, words: string): string[] {
     const known = { content: { room: { width: 1, height: 1 }, actors: {}, skills: {} } };
     const command = createTuneCommand(tuning);
-    const said = runLine(`tune ${words}`, [command], { known, commands: [], clear() {} }, known);
+    const said = runLine(
+        `tune ${words}`,
+        [command],
+        { known, commands: [], clear() {}, close: () => {} },
+        known,
+    );
     if (said instanceof Promise) throw new Error('It should answer at once');
     return [...said];
 }

@@ -1,10 +1,10 @@
 ---
 id: TASK-193
 title: Tooltips that help to choose a weapon
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T16:11:00Z'
-updated_date: '2026-12-28T16:34:00Z'
+updated_date: '2026-12-28T17:34:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-28T16:27:00Z'
     status: In Progress
+  - at: '2026-12-28T17:34:00Z'
+    status: Acceptance
 ---
 
 ## Description

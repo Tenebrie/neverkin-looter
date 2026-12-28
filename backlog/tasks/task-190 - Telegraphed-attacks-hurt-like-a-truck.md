@@ -1,10 +1,10 @@
 ---
 id: TASK-190
 title: Telegraphed attacks hurt like a truck
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T16:04:00Z'
-updated_date: '2026-12-28T16:04:00Z'
+updated_date: '2026-12-28T17:34:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60190
 workflow_history:
   - at: '2026-12-28T16:04:00Z'
     status: In Progress
+  - at: '2026-12-28T17:34:00Z'
+    status: Acceptance
 ---
 
 ## Description

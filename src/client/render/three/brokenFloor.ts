@@ -28,6 +28,7 @@ import { createInstances, four, rgb } from './instances.ts';
 import type { Paving } from './pavingJoints.ts';
 import { createCrossingFinder, getSlabShade } from './pavingJoints.ts';
 import type { Stage } from './stage.ts';
+import { getForce } from './strikeWeights.ts';
 import { between, TAU } from './stage.ts';
 
 type Value = THREE.Node<'float'>;
@@ -45,6 +46,8 @@ const CORNERS = QUADS * 4;
 const AT_ONCE = 2;
 /** Just above the floor, in metres. */
 const HEIGHT = 0.02;
+/** The parts of its circle and of its weight, and so of how long it lasts, that one has which hardly breaks the floor. */
+const FAINT = { reach: 0.5, weight: 0.3 };
 /** How wide the worn edge of a crack is: a part of how far that is open, and this much more. */
 const EDGE = { part: 0.3, more: 0.011 };
 /** How far the sides of a crack and its worn edges lean, as the flat part of their normals. */
@@ -493,6 +496,7 @@ export function createBrokenFloor(stage: Stage, times: MarkTimes): LayMark {
         const broken = breakGround(
             mark.radius,
             mark.seed,
+            getForce(mark.strength),
             findCrossing &&
                 ((from, to) => {
                     const found = findCrossing(
@@ -532,5 +536,13 @@ export function createBrokenFloor(stage: Stage, times: MarkTimes): LayMark {
             stones.show(used);
         },
     });
-    return marks.lay;
+    return (mark) => {
+        const force = getForce(mark.strength);
+        const grow = (share: number) => share + (1 - share) * force;
+        marks.lay({
+            ...mark,
+            radius: mark.radius * grow(FAINT.reach),
+            weight: mark.weight * grow(FAINT.weight),
+        });
+    };
 }

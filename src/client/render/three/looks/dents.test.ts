@@ -6,6 +6,7 @@ import { createFloorNoise } from '../floorNoise.ts';
 import { createLightMap, createLitArea } from '../lightMap.ts';
 import type { Stage } from '../stage.ts';
 import { createDents } from './dents.ts';
+import type { Touch } from './groundLook.ts';
 
 const FRAME = 1 / 60;
 
@@ -33,12 +34,15 @@ function createFloor() {
         .find((geometry) => geometry.hasAttribute('crackSpot'));
     if (!cracks) throw new Error('No cracks');
     return {
-        lay: (own: Partial<NewMark>) =>
-            lay({
-                ...{ x: 0, y: 0, radius: 2.5, angle: 0, weight: 1, seed: 1 },
-                theme: { hot: 0xffffff, main: 0xff8000, deep: 0x400000 },
-                ...own,
-            }),
+        lay: (own: Partial<NewMark>, how: Touch = 'slam') =>
+            lay(
+                {
+                    ...{ x: 0, y: 0, radius: 2.5, angle: 0, weight: 1, strength: 4, seed: 1 },
+                    theme: { hot: 0xffffff, main: 0xff8000, deep: 0x400000 },
+                    ...own,
+                },
+                how,
+            ),
         run(seconds: number) {
             for (let left = seconds; left > 0; left -= FRAME) {
                 clock += FRAME;
@@ -74,5 +78,23 @@ describe('a floor', () => {
         expect(floor.countPlaces()).toBeLessThan(5);
         floor.run(0.3);
         expect(floor.countPlaces()).toBe(20);
+    });
+
+    it('never breaks under what goes off or hits someone above it, however strong that is', () => {
+        const floor = createFloor();
+        for (const x of [0, 10]) floor.lay({ x, weight: 1.6, strength: 50 }, 'burst');
+        for (const x of [20, 30]) floor.lay({ x, weight: 1.6, strength: 50 }, 'hit');
+        floor.run(0.2);
+        expect(floor.countPlaces()).toBe(1);
+    });
+
+    it('stays broken for longer the stronger it was hit', () => {
+        const [weak, strong] = [1, 4].map((strength) => {
+            const floor = createFloor();
+            for (const x of [0, 10]) floor.lay({ x, strength });
+            floor.run(6);
+            return floor.countPlaces();
+        });
+        expect([weak, strong]).toEqual([1, 2]);
     });
 });

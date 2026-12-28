@@ -5,7 +5,7 @@ import { createFour, setFour, setRgb } from '../instances.ts';
 import type { Stage } from '../stage.ts';
 import type { Looks } from './allLooks.ts';
 
-/** What touches the ground: something that hit someone above it, something that went off, or a blow on the ground itself. */
+/** What touches the ground: something that hit someone above it, something that went off there, or a blow on the ground itself. */
 export type Touch = 'hit' | 'burst' | 'slam';
 
 /** What a type does to the ground, wherever its effects ask for it. */
@@ -33,7 +33,7 @@ const FLARE = { in: 0.03, out: 0.55 };
  * colours, its light has those, and its marks are of what is below them.
  */
 export function touchGround(stage: Stage, looks: Looks, effect: EffectView) {
-    const { theme, look, madeOf } = effect;
+    const { theme, look, madeOf, strength = 1 } = effect;
     const known = looks[look ?? madeOf?.look ?? 'plain'].ground;
     // Without a look of its own, it is at least as heavy as plain light is.
     const ground = known === 'untouched' && !look ? looks.plain.ground : known;
@@ -76,11 +76,11 @@ export function touchGround(stage: Stage, looks: Looks, effect: EffectView) {
                 shine(x, y, far, strength * left * Math.min(1, age / FLARE.in));
             };
         },
-        leave(how: Touch, mark: Omit<NewMark, 'theme'>): void {
+        leave(how: Touch, mark: Omit<NewMark, 'theme' | 'strength'>): void {
             if (ground === 'untouched' || mark.weight < FAINTEST) return;
             // What is light doesn't reach as far, and heavier than usual is only deeper.
             const radius = mark.radius * Math.min(1, 0.6 + 0.4 * mark.weight);
-            ground.leave({ ...mark, radius, theme: madeOf?.theme ?? theme }, how);
+            ground.leave({ ...mark, radius, strength, theme: madeOf?.theme ?? theme }, how);
         },
     };
 }

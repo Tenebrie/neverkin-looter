@@ -2,13 +2,14 @@ import type { ActorKind, BuffName, SkillName, TieName } from './names.ts';
 import type { Area } from './area.ts';
 import { spreadFan, touches } from './area.ts';
 import { getDamageDealt, getMaxHealth, getRadius, getSkillSpeed, isStunned } from './actorStats.ts';
+import { getAttackStrength } from './attackStrength.ts';
 import { copyBuff, giveBuff, isHeld, releaseActor, takeBuff, getKeptBuildUp } from './buffs.ts';
 import type { Combat, Hit, Swing } from './combat.ts';
 import { TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillValues } from './content.ts';
 import { getBuffDef, getSkillDef } from './content.ts';
 import { findNextBeat } from './beat.ts';
-import type { SimEvent, Wedge } from './events.ts';
+import type { EventOf, SimEvent, Wedge } from './events.ts';
 import { hashToFloat } from './rng.ts';
 import { getTargetState } from './affixes.ts';
 import { countHealing, countMendings } from './healing.ts';
@@ -415,6 +416,8 @@ export function createAbilities(
         types: DamageMix,
         /** The ally that it is aimed at, if what it does heals them. */
         aimedAt: Actor | undefined,
+        /** For the events of what it sets off. */
+        withStrength: Pick<EventOf<'explosion'>, 'strength'>,
     ): SkillContext => {
         const { user, skill } = ability;
         const unforeseen = !ability.used && ({ unforeseen: true } as const);
@@ -701,6 +704,7 @@ export function createAbilities(
                 emit({
                     ...{ type: 'explosion', source: id, kind, skill, position, radius },
                     ...part,
+                    ...withStrength,
                     ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
                     ...byHand,
                 });
@@ -735,6 +739,7 @@ export function createAbilities(
                     ...(variant !== undefined && { variant }),
                     ...unforeseen,
                     ...byHand,
+                    ...withStrength,
                     position: { ...placed },
                     radius,
                     ...(slice && { slice }),
@@ -949,6 +954,10 @@ export function createAbilities(
             ? findAllies(world, content, user).find((one) => one.id === ally)
             : undefined;
         const hand = getHand(content, user, skill, turn);
+        // So much is enough to look at.
+        const strength =
+            Math.round(getAttackStrength(content, user, skill, turn) * share * 100) / 100;
+        const withStrength = strength === 1 ? {} : { strength };
         emit({
             ...{ type: 'skill', actor: id, kind, skill, position: { ...position } },
             // Seen where it goes.
@@ -958,6 +967,7 @@ export function createAbilities(
             ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
             ...(hand !== undefined && { hand }),
+            ...withStrength,
         });
 
         const ability: Ability = {
@@ -979,7 +989,10 @@ export function createAbilities(
             ability.afterDodge = { turns: user.sinceDodge, from: ability.now };
         const placed = { ...now, position: { ...position }, facing };
         const shots = fan ? spreadFan(facing, fan) : [facing];
-        const ctx = createContext(ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt);
+        const ctx = createContext(
+            ...([ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt] as const),
+            withStrength,
+        );
         running.add(ability);
         const run = async () => {
             await def.execute(ctx);

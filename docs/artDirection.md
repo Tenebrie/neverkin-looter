@@ -55,6 +55,8 @@ and kinetic, and the other elements follow once the user has played it.
   `swept`. More area means more of it, never the same thing stretched.
 - **What breaks is a shape, not a picture.** Cracks and the pieces between them are drawn as flat facets, see `brokenFloor.ts`,
   each as bright as the light of the place falls on a surface that leans that way, see `LightMap.facing`.
+- **A floor breaks by how strong the blow is,** and only under what touches it. With a plain weapon a slam leaves hairlines, and each
+  doubling of its damage breaks more, see `getAttackStrength` and `getForce`. `tune floor.starts` and `tune floor.full` try other limits.
 - **Marks stay and age where they were made.** Another hit in the same place makes one heavier rather than adding another.
 
 ## How we check

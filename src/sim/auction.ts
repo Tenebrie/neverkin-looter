@@ -1,5 +1,6 @@
 import { getDamageDealt, getRadius } from './actorStats.ts';
 import type { AuctionRole } from './ai.ts';
+import { getDamageInAll, getDeclaredDamage } from './attackStrength.ts';
 import { decide } from './buffs.ts';
 import { SECONDS_PER_TICK, TICK_RATE, toTicks } from './config.ts';
 import type { Content, SkillDef } from './content.ts';
@@ -10,7 +11,6 @@ import type { Rng } from './rng.ts';
 import { getNextFloat } from './rng.ts';
 import type { Action } from './skills.ts';
 import { findOpponents, getMainSkill, getNextSkill } from './skills.ts';
-import { getIncrease, getSkillMix, getSkillValues, getStats } from './stats.ts';
 import type { Actor, ActorInput, World } from './world.ts';
 
 // Enemies share an allowance of attacks for each player, which refills over time. Those who could attack
@@ -106,12 +106,6 @@ const FAR_AWAY = 0.5;
 const between = (a: Actor, b: Actor) =>
     Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y);
 
-/** What a skill deals in all to someone who stands where it goes, by the numbers that it declares. */
-const getDeclaredDamage = (
-    skill: SkillDef,
-    values: Readonly<Record<string, number>> = skill.values ?? {},
-): number => skill.dealsInAll?.(values) ?? values.damage ?? 0;
-
 /** Whether a skill only takes its user to someone, for what they do next. */
 const isCharge = (def: SkillDef): boolean =>
     def.carries !== undefined && getDeclaredDamage(def) <= 0;
@@ -135,13 +129,7 @@ export function getAttackPrice(
     const { skills } = getActorDef(content, actor);
     const isFirst = skill === skills[0];
     const name = isCharge(getSkillDef(content, skill)) && !isFirst ? (skills[0] ?? skill) : skill;
-    const declared = getDeclaredDamage(
-        getSkillDef(content, name),
-        getSkillValues(content, actor, name),
-    );
-    const mix = getSkillMix(content, actor, name, 0);
-    const increase = getIncrease(content, actor, getStats(content, actor), mix);
-    const dealt = declared * increase * getDamageDealt(content, actor);
+    const dealt = getDamageInAll(content, actor, name) * getDamageDealt(content, actor);
     const isWarned = getSkillDef(content, name).isWarned === true;
     return (dealt * (isWarned ? auction.warnedCost : 1)) / auction.getTypicalHealth(actor);
 }

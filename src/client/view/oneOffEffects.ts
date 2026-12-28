@@ -166,9 +166,13 @@ export function createOneOffEffects(
         effect.position = { x: at.x + x, y: at.y + y };
     };
 
-    /** Ends what flew into someone, and returns it. Their attacker may have hit them with something else, elsewhere. */
+    /**
+     * Ends as many as `shots` that flew into someone, and returns the first. Their attacker may have hit them with
+     * something else, elsewhere.
+     */
     const land = (
         { source, target }: EventOf<'hit'> | EventOf<'heal'>,
+        shots: number,
         actors: ActorsById,
         time: number,
     ): Playing | undefined => {
@@ -196,16 +200,17 @@ export function createOneOffEffects(
             return { effect, miss, landed };
         };
         // The one that went straightest at them, as others of a fan fly on beside it, and of those the first.
-        const [straightest] = playing
+        const straightest = playing
             .flatMap((effect) => (effect.landsFor === source ? (measure(effect) ?? []) : []))
             .filter(({ miss }) => miss < LANDING_REACH)
-            .sort((a, b) => a.miss - b.miss);
-        if (!straightest) return undefined;
-        const { effect, landed } = straightest;
-        effect.landed = landed;
-        // Whatever was behind them.
-        effect.crashes = [];
-        return effect;
+            .sort((a, b) => a.miss - b.miss)
+            .slice(0, shots);
+        for (const { effect, landed } of straightest) {
+            effect.landed = landed;
+            // Whatever was behind them.
+            effect.crashes = [];
+        }
+        return straightest[0]?.effect;
     };
 
     return {
@@ -213,7 +218,7 @@ export function createOneOffEffects(
             // Lightning and the like come from nothing that flew.
             const landed =
                 (event.type === 'hit' && !event.cause) || event.type === 'heal'
-                    ? land(event, actors, time)
+                    ? land(event, event.type === 'hit' ? (event.shots ?? 1) : 1, actors, time)
                     : undefined;
             for (const effect of describeEventEffects(content, event, actors, hits, landed))
                 play(stopAtWalls(effect), time);

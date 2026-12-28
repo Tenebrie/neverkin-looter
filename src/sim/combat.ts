@@ -75,6 +75,8 @@ export interface Attack {
     swing?: Swing;
     /** See `SimEvent`. */
     hand?: WeaponTurn;
+    /** See `SimEvent`. */
+    shots?: number;
     /** Its source picks up whoever it lands on. The player it is about foresees that. */
     picksUp?: true;
     /** What it came from, if not a skill. What items deal sets off no other item. */
@@ -280,6 +282,7 @@ export function createCombat(
             ...(attack.cause && { cause: attack.cause }),
             ...(attack.unforeseen && { unforeseen: true as const }),
             ...(attack.hand !== undefined && { hand: attack.hand }),
+            ...(attack.shots !== undefined && { shots: attack.shots }),
         });
         for (const damageType of broken) emit({ type: 'shatter', actor: target.id, damageType });
         for (const [type, part] of Object.entries(resistedByType) as [DamageType, number][])

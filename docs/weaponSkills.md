@@ -130,7 +130,8 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 1. Light and heavy attacks for the weapons that exist, and Fabulous Draw with them, on a branch, to play with a deck, a gun and a sword. Built, and waits for the user.
 2. Aerial Slam. Built, and waits for the user. It plays as before with one weapon. Guardian's Fury keeps its attacks, so seven files became three.
 3. The rest of the skills above, the Hexdealer's first and then the Dancer's.
-4. A shotgun, as a base weapon (the user), and an assault rifle later. They should need no change to any skill. That is the test of the whole idea.
+4. A shotgun, as a base weapon (the user), and an assault rifle later. The shotgun is built, as the Ballast Gun, and waits for the user. No skill had to change for it, which was the test of the whole idea. What its tooltip says is
+   `WeaponDef.pellets`, which its attacks go by. Pellets that reach an enemy at the same moment land as one hit, with one number.
 
 ## Open
 

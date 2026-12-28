@@ -27,6 +27,7 @@ import {
     getSkillMix,
     getSkillValues,
     getStats,
+    getWeaponAt,
     getWeapons,
     usesWeapons,
 } from './stats.ts';
@@ -39,6 +40,7 @@ import {
     listHandAttacks,
     setCooldown,
 } from './skills.ts';
+import type { WeaponDef } from './weapons.ts';
 import type { WeaponTurn } from './weaponTurns.ts';
 import { getTurn } from './weaponTurns.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
@@ -98,6 +100,8 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * weapons at once share it.
      */
     readonly met: Set<number>;
+    /** What it is made with, or the weapon of the main hand if that is both at once. Undefined for bare hands. */
+    readonly weapon: Readonly<WeaponDef> | undefined;
     /** Which side of its user it is on: 1 for the right hand and -1 for the left, if both attack at once, and else 0. */
     readonly side: -1 | 0 | 1;
     /** Which way each of its shots flies, from left to right: only one, unless it has a `fanBy`. */
@@ -122,13 +126,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
      * `buildUp` is how much more of its statuses the hit builds up, see `Attack.buildUp`.
+     * `shots` is how many it stands for that landed as one, if several did.
      * `unforeseen` is for hits that depend on something the user's client can't know, such as their
      * ties. It then waits for the server to show them.
      */
     damage(
         target: Actor,
         amount: number,
-        options?: { direct?: boolean; buildUp?: number; unforeseen?: boolean },
+        options?: { direct?: boolean; buildUp?: number; shots?: number; unforeseen?: boolean },
     ): PromiseLike<Hit>;
     /**
      * Damages every opponent touching a circle, or a circle around an actor, and heals every ally there,
@@ -493,6 +498,7 @@ export function createAbilities(
             buildUp?: number,
             isUnforeseen = false,
             picksUp = false,
+            shots = 1,
         ) =>
             new Promise<Hit>((resolve) => {
                 const dealt = getDamageDealt(content, user) * ability.share;
@@ -508,6 +514,7 @@ export function createAbilities(
                         ...byHand,
                         ...(area && { area }),
                         ...(picksUp && { picksUp: true as const }),
+                        ...(shots > 1 && { shots }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
@@ -613,6 +620,7 @@ export function createAbilities(
             ),
             values: getSkillValues(content, user, skill, roll, ability.turn),
             met: ability.use.met,
+            weapon: getWeaponAt(content, user, skill, ability.turn),
             side: ability.side,
             aim,
             range: skillArea.range,
@@ -689,7 +697,11 @@ export function createAbilities(
                     ...byHand,
                 });
             },
-            damage(target, amount, { direct = false, buildUp, unforeseen: isUnforeseen } = {}) {
+            damage(
+                target,
+                amount,
+                { direct = false, buildUp, shots, unforeseen: isUnforeseen } = {},
+            ) {
                 if (!mayAct()) return never();
                 return attack(
                     target,
@@ -697,6 +709,8 @@ export function createAbilities(
                     direct ? undefined : skillArea,
                     buildUp,
                     isUnforeseen,
+                    false,
+                    shots,
                 );
             },
             explode(center, usual, amount, { variant, buildUp, spares, slice } = {}) {

@@ -39,6 +39,16 @@ export const skyShot: WeaponMove<RangedGrip> = {
             { at: 0.35, hand: [0.33, 0.82, 0.18], pitch: 1.15 },
             { at: 0.6, hand: [0.32, 0.8, 0.18], other: [-0.02, 0.32, -0.58], yaw: 0, pitch: 1.1 },
         ],
+        // The stock at the hip, and the muzzle at the clouds.
+        longGun: [
+            ...aimedUp,
+            { at: -0.75, hand: [0.22, 0.28, 0.26], yaw: 0, pitch: 0.2, both: 1 },
+            { at: -0.4, hand: [0.24, 0.42, 0.26], yaw: 0, pitch: 1, both: 1 },
+            { at: 0, hand: [0.25, 0.44, 0.25], yaw: 0, pitch: 1.05, both: 1 },
+            { at: 0.09, hand: [0.2, 0.3, 0.3], yaw: 0, pitch: 1.25, both: 1 },
+            { at: 0.35, hand: [0.24, 0.4, 0.26], yaw: 0, pitch: 1.08, both: 1 },
+            { at: 0.6, hand: [0.24, 0.4, 0.26], yaw: 0, pitch: 1.02, both: 1 },
+        ],
         // Its head points at the clouds, and is thrust at them.
         staff: [
             ...aimedUp,

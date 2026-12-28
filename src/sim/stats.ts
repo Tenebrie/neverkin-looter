@@ -676,6 +676,14 @@ function listHeldAt(
     return [first, ...others];
 }
 
+/** The weapon that one attack of a skill is made with, or that of the main hand if it is made with both. */
+export const getWeaponAt = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: WeaponTurn,
+): WeaponDef | undefined => listHeldAt(content, actor, skill, turn)[0]?.weapon;
+
 /**
  * How fast it attacks, compared with bare hands: with all of its weapons, or those that a skill uses, and
  * with what adds to the speed of attacks. Several count as their average, unless the skill is as fast as the one
@@ -846,6 +854,7 @@ export const getFanNow = (
     getSkillDef(content, skill).fanBy?.(
         getSkillValues(content, actor, skill, 0.5, turn),
         countStacks(actor),
+        getWeaponAt(content, actor, skill, turn),
     );
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);

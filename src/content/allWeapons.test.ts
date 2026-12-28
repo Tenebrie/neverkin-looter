@@ -25,18 +25,25 @@ const weapons = Object.values(items as Record<string, ItemDef>).flatMap((def) =>
 
 /** What only uniques are, so that no plain weapon has to be. */
 const onlyUnique = new Set(['maul']);
+/** The level from which on there is a kind, if not from the first. */
+const firstLevels: Readonly<Partial<Record<string, number>>> = { shotgun: 6 };
+const isThere = (kind: string, level: number) => level >= (firstLevels[kind] ?? 1);
+/** One of each two bases, for those kinds that begin with the first. Kinds that come later have one so far. */
+const countBases = (level: number) =>
+    weapons.filter(({ weapon }) => firstLevels[weapon.kind] === undefined).length / 2 +
+    weapons.filter(({ weapon: { kind } }) => firstLevels[kind] && isThere(kind, level)).length;
 
-it('drops every kind of weapon at every item level, and as many bases at each', () => {
+it('drops every kind of weapon at every item level from its first on, and as many bases at each', () => {
     for (const level of levels) {
         const kinds = weapons
             .filter((def) => getDropWeight(def, level) > 0)
             .map(({ weapon }) => weapon.kind);
         expect([...new Set(kinds)].sort(), `level ${level}`).toEqual(
             Object.keys(weaponKinds)
-                .filter((kind) => !onlyUnique.has(kind))
+                .filter((kind) => !onlyUnique.has(kind) && isThere(kind, level))
                 .sort(),
         );
-        expect(kinds, `level ${level}`).toHaveLength(weapons.length / 2);
+        expect(kinds, `level ${level}`).toHaveLength(countBases(level));
     }
 });
 
@@ -45,7 +52,7 @@ it('takes a bet on every weapon that drops, at every item level', () => {
         const bets = listBets(content, level).filter(
             (kind) => (items as Record<string, ItemDef>)[kind]?.weapon,
         );
-        expect(bets, `level ${level}`).toHaveLength(weapons.length / 2);
+        expect(bets, `level ${level}`).toHaveLength(countBases(level));
     }
 });
 
@@ -63,7 +70,7 @@ it('hits harder with the base of higher levels, at the same speed and in the sam
               ]
             : [];
     });
-    expect(pairs).toHaveLength(weapons.length / 2);
+    expect(pairs).toHaveLength(countBases(1));
     for (const { kind, low, high } of pairs) {
         expect(high.weapon.damage.min, kind).toBeGreaterThan(low.weapon.damage.min);
         expect(high.name).not.toBe(low.name);

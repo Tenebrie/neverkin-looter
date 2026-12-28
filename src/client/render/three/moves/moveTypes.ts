@@ -12,6 +12,7 @@ export const GRIPS = {
     pole: ['melee'],
     fist: ['melee'],
     handgun: ['ranged'],
+    longGun: ['ranged'],
     staff: ['ranged'],
     deck: ['melee', 'ranged'],
     needle: ['melee', 'ranged'],
@@ -162,6 +163,12 @@ export const RESTS: Readonly<Record<Grip, Rest>> = {
     handgun: {
         ...{ hand: [0.2, 0.06, 0.27], yaw: 0.1, pitch: -0.55, roll: 0, both: 0 },
         carried: { yaw: 0, pitch: 0.7, roll: 0 },
+    },
+    // Across the body in both hands, with the muzzle ahead of the other foot and down.
+    longGun: {
+        ...{ hand: [0.1, 0.2, 0.22], yaw: 0.6, pitch: -0.3, roll: 0, both: 1 },
+        carried: { yaw: 0.1, pitch: 0.95, roll: 0 },
+        alone: { hand: [0.24, 0.08, 0.31], yaw: -0.05, pitch: 1.15, roll: 0 },
     },
     // Upright beside them, as one leans on it.
     staff: {

@@ -8,6 +8,7 @@ import type { WeaponDef } from '../sim/weapons.ts';
 import { getAffixValue } from '../sim/wornAffixes.ts';
 import {
     describeFit,
+    describePellets,
     getShownValues,
     imagineWearing,
     listChangedAffixes,
@@ -291,4 +292,10 @@ it('knows which affixes are new, or have another value', () => {
     ]);
     expect(listChangedAffixes(before, item(['haste', 5]))).toEqual([]);
     expect(listChangedAffixes({ id: 1, kind: 'foil' }, before)).toEqual(['might', 'haste']);
+});
+
+it('says what a weapon trades for its pellets', () => {
+    expect(describePellets({ count: 6, less: 0.75 })).toBe(
+        'Shoots 6 pellets, each deals 75% less damage',
+    );
 });

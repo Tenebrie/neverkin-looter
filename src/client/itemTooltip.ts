@@ -17,6 +17,7 @@ import type { DamageMix } from '../sim/stats.ts';
 import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory, isHighEnough } from '../sim/inventory.ts';
+import type { PelletsDef } from '../sim/weapons.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
@@ -208,6 +209,10 @@ function appendBaseStats(
     if (!isWeapon) appendBar();
 }
 
+/** What a weapon trades for firing pellets. */
+export const describePellets = ({ count, less }: PelletsDef): string =>
+    `Shoots ${count} pellets, each deals ${Math.round(less * 100)}% less damage`;
+
 /**
  * What a piece of an outfit does beside others of it, and how many of those `imagined` has, who would wear it.
  * Nothing for an item without an implicit.
@@ -299,7 +304,10 @@ export function describeItem(
         getAlteredDef(content, item),
         getAffixTypes(content, item, (rolled) => valueOf(rolled).value),
     );
-    const { pairedShare } = def.weapon ?? {};
+    const { pairedShare, pellets } = def.weapon ?? {};
+    if (pellets) {
+        line('effect', describePellets(pellets), line('details', '', tooltip));
+    }
     if (pairedShare !== undefined) {
         const element = line('effect', '', line('details', '', tooltip));
         const less = Math.round((1 - pairedShare) * 100);

@@ -53,7 +53,7 @@ const EXPLOSION_SOUNDS: Readonly<
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
 };
 /** The casts that fire whatever weapon is in hand. */
-const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot'] as const);
+const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot', 'pellets'] as const);
 /** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
 const FIRED: ReadonlySet<StrikeMaterial | undefined> = new Set(['shot', 'magic'] as const);
 

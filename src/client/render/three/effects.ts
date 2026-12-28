@@ -92,6 +92,7 @@ import { createSlash } from './effects/slashEffect.ts';
 import { createBlare } from './effects/blareEffect.ts';
 import { createGeyser } from './effects/geyserEffect.ts';
 import { createAirburst } from './effects/airburstEffect.ts';
+import { createPellets } from './effects/pelletsEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
@@ -219,6 +220,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
         })),
         shot: createShot(stage, looks),
+        pellets: createPellets(stage, looks),
         kick: createKick(stage, looks),
         boop: createBoop(stage, looks),
         quills: createQuills(stage),

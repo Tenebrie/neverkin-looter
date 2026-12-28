@@ -1,7 +1,7 @@
 import type { SkillDef } from '../../sim/api.ts';
 import type { WeaponKind } from '../weaponKinds.ts';
 import type { AttackShape } from './attackShapes.ts';
-import { pierce, shot, shots, slam, swing } from './attackShapes.ts';
+import { pierce, scatter, shot, shots, slam, swing } from './attackShapes.ts';
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
 export interface AttackDef extends AttackShape {
@@ -118,6 +118,19 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             words: 'Shoot a charged bullet that bursts',
             ...shot(9, 2.2),
             vfx: { cast: 'shot', castLands: true, pose: 'powerShot', explosion: 'airburst' },
+        },
+    },
+    shotgun: {
+        style: 'shot',
+        light: {
+            words: 'Shoot a cone of pellets, each at the first enemy in its way',
+            ...scatter(7, 30),
+            vfx: { cast: 'pellets', castLands: true, pose: 'quickShot', sound: 'barrel' },
+        },
+        heavy: {
+            words: 'Shoot both barrels at once, twice as many pellets in a wider cone',
+            ...scatter(6.5, 46, 2),
+            vfx: { cast: 'pellets', castLands: true, pose: 'powerShot', sound: 'barrels' },
         },
     },
     staff: {

@@ -1,10 +1,10 @@
 ---
 id: TASK-165
 title: 'A bird body, with Talons'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-27T17:01:00Z'
-updated_date: '2026-12-28T15:35:00Z'
+updated_date: '2026-12-28T17:43:00Z'
 labels: []
 milestone: m-2
 dependencies:
@@ -17,6 +17,8 @@ workflow_history:
     status: To Do
   - at: '2026-12-27T22:19:00Z'
     status: In Progress
+  - at: '2026-12-28T17:43:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -75,4 +77,6 @@ The male looks are in `2026-12-27_17-28-08-scenes`.
 
 Ideas of the lead developer, not agreed: the dodge is a flutter that glides while Space is held, and each class has the plumage of another
 raptor, such as a falcon for the Hexdealer, a goshawk for the Sentinel and a white gyrfalcon for the Dancer.
+
+The third round is in `dev` (2026-12-28). Left: frame times on a quiet computer, a look at riding, dodging and choosing a character, the Dancer's silk that crosses her legs in quick turns, and then the men's and nonbinary bodies.
 <!-- SECTION:DESCRIPTION:END -->

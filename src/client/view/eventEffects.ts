@@ -219,8 +219,9 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
-    // With both hands at once, each has its own on its side.
-    const aside = user && hand !== 'both' && usesBoth(content, user, skill) ? HAND_ASIDE : 0;
+    // With both hands at once, each has its own on its side. Two blades that swing go around the same middle, and cross.
+    const isBeside = usual.cast !== 'slash' && hand !== 'both';
+    const aside = user && isBeside && usesBoth(content, user, skill) ? HAND_ASIDE : 0;
     const right = isLeft ? -aside : aside;
     const offset = { x: -Math.sin(facing) * right, y: Math.cos(facing) * right };
     const position = { x: event.position.x + offset.x, y: event.position.y + offset.y };
@@ -257,7 +258,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
             style: nameStyle(content, skill, vfx.cast),
             user: actor,
             ...(isLeft && { isLeft }),
-            ...(isHeavyShot(vfx) && { isHeavy: true }),
+            ...((isHeavyShot(vfx) || vfx.castWeight === 'heavy') && { isHeavy: true }),
             ...(strength !== undefined && { strength }),
             ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),

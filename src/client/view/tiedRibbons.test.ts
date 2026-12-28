@@ -22,8 +22,12 @@ it('hangs ribbons on a blade, as many as it ties', () => {
         ['lash', 1],
         ['slash', 0],
     ]);
+    expect(show('ribbonLashSwordHeavy')).toEqual([
+        ['lash', 2],
+        ['slash', 0],
+    ]);
     // It comes down, with nothing to see of its own but where it lands.
-    expect(show('ribbonLashSwordHeavy')).toEqual([['fallingLash', 2]]);
+    expect(show('ribbonLashMaulHeavy')).toEqual([['fallingLash', 2]]);
 });
 
 it('ties them to what is shot, and to only as many of many shots', () => {

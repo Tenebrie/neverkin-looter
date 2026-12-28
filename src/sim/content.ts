@@ -367,7 +367,7 @@ export interface StaminaDef {
 /** The numbers of a skill, by name. */
 export type SkillValues = Readonly<Record<string, number>>;
 
-/** Straight on, for as long as the skill recovers. */
+/** Straight on, for as long as the skill recovers, unless it says for how long. */
 export interface DashDef<Values extends SkillValues = SkillValues> {
     by: 'dash';
     /** In units per second. Clients replay it to predict movement, so go only by what is passed in. */
@@ -379,6 +379,11 @@ export interface DashDef<Values extends SkillValues = SkillValues> {
      * straight back. With `none`, they dash where they face, and can't turn.
      */
     steering: { by: 'moving' | 'aim'; speed: number } | 'none';
+    /**
+     * Only a step on the way: it takes so many seconds, and then its user walks on as the skill lets them. They stay
+     * where they are if their aim is closer than `leastAim` as it takes effect. It has no steering.
+     */
+    step?: { seconds: number; leastAim: number };
 }
 
 /**

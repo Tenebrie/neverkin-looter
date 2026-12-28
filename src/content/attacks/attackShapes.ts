@@ -37,7 +37,7 @@ export interface Listener {
 }
 
 /** Where an attack goes and whom it hits, whatever skill uses it. */
-export interface AttackShape extends Pick<SkillDef, 'area'> {
+export interface AttackShape extends Pick<SkillDef, 'area' | 'carries'> {
     /** What it fires with a weapon, if that is more than one shot. */
     fan?: (weapon: Pick<WeaponDef, 'pellets'> | undefined) => Fan;
     /** The share of the damage that each pellet deals, if the weapon says how many it fires. */
@@ -90,8 +90,19 @@ const getMiddle = (targets: readonly Actor[]): Vec2 => ({
     y: targets.reduce((sum, { position }) => sum + position.y, 0) / targets.length,
 });
 
-/** Everyone whom an area touches at once. */
-const hitAll = (area: AttackShape['area']): AttackShape => ({
+/** Seconds in which a sweep pushes someone back. */
+const PUSH_SECONDS = 0.22;
+
+/** Away from the user, and ahead of them for whoever stands right on them. */
+function pushBack(ctx: SkillContext, target: Actor, metres: number): void {
+    const { user } = ctx;
+    const [x, y] = [target.position.x - user.position.x, target.position.y - user.position.y];
+    const angle = Math.hypot(x, y) > 0.01 ? Math.atan2(y, x) : user.facing;
+    ctx.push(target, toVector(angle, metres), PUSH_SECONDS);
+}
+
+/** Everyone whom an area touches at once. With `pushes`, they are pushed back by so many metres, whatever else pushes them. */
+const hitAll = (area: AttackShape['area'], pushes = 0): AttackShape => ({
     area,
     async strike(ctx, damage, { onStruck, onLand }) {
         onLand?.(getEndAhead(ctx));
@@ -103,6 +114,7 @@ const hitAll = (area: AttackShape['area']): AttackShape => ({
         );
         const targets = hits.flat();
         if (targets.length > 0) onStruck({ targets, at: getMiddle(targets) });
+        if (pushes > 0) for (const target of targets) pushBack(ctx, target, pushes);
     },
 });
 
@@ -120,6 +132,30 @@ export const swing = (range: number, degrees: number): TurningShape => ({
 export const thrust = (range: number, width: number): TurningShape => ({
     ...hitAll({ range, width, widens: THRUST_WIDENS }),
     allAround: turn(range),
+});
+
+/** The same as a swing, but never all around. It may push everyone back by so many metres. */
+export const sweep = (range: number, degrees: number, pushes = 0): AttackShape =>
+    hitAll({ range, arc: toRadians(degrees), widens: 1 }, pushes);
+
+/** How far a dash goes, however much area it has, in how many seconds, and how far away one has to aim for it. */
+export const DASH = { metres: 4, seconds: 0.2, leastAim: 2.5 } as const;
+/** How much wider the lane of a dash gets for each part that it gets longer, as its length should stay easy to tell. */
+const DASH_WIDENS = 3;
+
+/**
+ * Through everyone in a lane, with its user right behind the weapon. If they aim at someone close, they stay where they are
+ * and hit the same lane. All of it is hit as they set off.
+ */
+export const dash = (range: number, width: number): AttackShape => ({
+    ...hitAll({ range, width, widens: DASH_WIDENS }),
+    carries: {
+        by: 'dash',
+        // Off at once, and still by the end.
+        speed: (seconds) => ((2 * DASH.metres) / DASH.seconds) * (1 - seconds / DASH.seconds),
+        steering: 'none',
+        step: { seconds: DASH.seconds, leastAim: DASH.leastAim },
+    },
 });
 
 async function burst(

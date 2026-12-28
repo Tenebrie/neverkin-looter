@@ -49,6 +49,8 @@ const content: Content = {
         ),
     },
 };
+/** How far the heavy attack of a spear pushes by itself, whatever the skill does. */
+const SWEPT = 2;
 const [BUILDER, FURY] = [0, 1];
 
 function setUp(held: readonly string[], spots: readonly (readonly [number, number])[]) {
@@ -96,12 +98,16 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
 }
 
 describe('Aerial Slam', () => {
-    it.each([['spear'], ['sword'], ['maul']])(
+    it.each([
+        ['spear', SWEPT],
+        ['sword', values.push],
+        ['maul', values.push],
+    ])(
         'nudges with the light attacks of a %s, and pushes with the heavy one',
-        async (weapon) => {
+        async (weapon, push) => {
             const { attack } = setUp([weapon], [[2, 0]]);
             const pushes = [await attack(), await attack(), await attack()];
-            const expected = [values.nudge, values.nudge, values.push];
+            const expected = [values.nudge, values.nudge, push];
             pushes.forEach(({ pushed }, index) =>
                 expect(pushed[0]).toBeCloseTo(expected[index]!, 1),
             );
@@ -142,7 +148,7 @@ describe('Aerial Slam', () => {
 
     it('throws up whoever either of two weapons hits', async () => {
         const { attack } = setUp(
-            ['sword', 'sword'],
+            ['maul', 'maul'],
             [
                 [2.5, 3.6],
                 [2.5, -3.6],
@@ -152,7 +158,7 @@ describe('Aerial Slam', () => {
         await attack();
         const { hits, areThrown } = await attack();
         expect(areThrown).toEqual([true, true]);
-        expect(hits).toEqual([[10 * HEAVY.damage], [10 * HEAVY.damage]]);
+        expect(hits).toEqual([[40 * HEAVY.damage], [40 * HEAVY.damage]]);
     });
 });
 

@@ -171,7 +171,7 @@ export function defineWeaponSkill<Own extends Values>(
             ownVfx?: OwnVfx | undefined;
         },
     ) => {
-        const { area, fan } = attack;
+        const { area, carries, fan } = attack;
         const isShot = style === 'shot';
         return {
             ...rest,
@@ -185,6 +185,7 @@ export function defineWeaponSkill<Own extends Values>(
             moveFactor: CAST_PACE,
             attack: isHeavy ? ('heavy' as const) : ('light' as const),
             area,
+            ...(carries && { carries }),
             ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),
             values,
             ...(isShot && { outlivesUser: true }),

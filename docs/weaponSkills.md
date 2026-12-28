@@ -16,9 +16,9 @@ All skills in the table below but Guardian's Fury are built this way: `src/conte
 
 | Weapon        | Light                      | Heavy                              |
 | ------------- | -------------------------- | ---------------------------------- |
-| Spear         | a thrust, far and narrow   | a slam on the ground ahead         |
-| Sword         | a swing, near and wide     | an overhead cut that lands ahead   |
-| Rapier        | a quick thrust             | a lunge at everyone in a long line |
+| Spear         | a thrust, far and narrow   | a wide sweep that pushes back      |
+| Sword         | a swing, near and wide     | a slash of almost a half circle    |
+| Rapier        | a quick thrust             | a dash through everyone in a line  |
 | Maul          | a slow, wide swing         | a slam, larger than any other      |
 | Handgun       | a shot                     | a charged shot, which bursts       |
 | Shotgun       | 6 pellets in a cone        | both barrels: twice as many, wider |
@@ -36,9 +36,20 @@ else on a hit, see `isShot`. What is shot flies on without its user.
 **Reach is close to the models** (the user, 2026-12-28), so that nothing is hit far beyond the blade: a sword swings 3.1 far and 90 degrees wide, a maul 3.3 and 140, a rapier thrusts 3.5, and a spear 4.1. Tables
 below were measured before that.
 
-**Thrusts hit a lane** (the user, 2026-12-28), as wide at the weapon as at its end, since a cone looked odd: 1.2 wide for a rapier, 1.1 for its lunge, which is 5 long, and 1.6 for a spear. That is as much ground as their cones covered.
+**Thrusts hit a lane** (the user, 2026-12-28), as wide at the weapon as at its end, since a cone looked odd: 1.2 wide for a rapier, 1.1 for its dash, which is 5.5 long, and 1.6 for a spear. That is as much ground as their cones covered.
 
 **More Area of Effect covers exactly that much more ground,** also up close. A swing gets as much wider as longer, and the lane of a thrust a third as much, see `growArea`. Beyond a full circle, the rest goes into length.
+
+**A heavy attack of its own for each melee weapon** (the user, 2026-12-28). Only a maul slams, and no heavy attack is bent to suit a skill.
+
+- **Sword:** 3.3 far and 170 degrees wide. Two swords slash in opposite directions around the same middle, and cross in front.
+- **Rapier:** everyone in the lane is hit at once, and its user dashes 4 m along it in 0.2 s, through enemies and up to a wall. Always as far, but only if the cursor is at least 2.5 m away as it hits.
+  Otherwise they stay and hit the same lane. More area makes the lane wider rather than longer, and the dash never longer. With two weapons, the main hand decides whether it dashes.
+- **Spear:** 4.1 far and 160 degrees wide. It pushes everyone 2 m away from its user, after whatever the skill does, so that this push counts. Heavy enemies are pushed less and bosses not at all, and as with any
+  push, it interrupts whoever is not heavy.
+
+They deal as much damage as the attacks before them against one, three and six enemies in front. Against six in a half circle around her, a sword deals 14 to 25% more in a combo and a spear 31%, as the slams
+missed those at her sides. In exchange, nothing is hit beyond their reach any more, where the slams got 5.3 m far.
 
 Where the attacks of the Warden and the Hexdealer differed, both have the Warden's, as those had been played for longer: the cut of a sword and the slam
 of a spear land 2.5 ahead with a radius of 2.8, and the burst of a handgun has one of 2.2.
@@ -178,7 +189,7 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **Guardian's Fury** has attacks of its own, and stays as it was (decided while building Aerial Slam). It is a wide slash with everything that isn't shot, also with a spear, whose light attack is a narrow thrust, and a fan of thorns with
   everything that is. Of a weapon's own attack, only the range of a handgun would be left.
 - **Natural Nuisance:** a single heavy attack. Built. The roots burst out in waves from where it lands, also if it hits nobody, and without a warning, as the attack is one. With two weapons, they come once. A blow lands
-  2.5 m ahead, where they could be sent up to 9 m away before, and a shot still gets that far.
+  as far ahead as it reaches, where they could be sent up to 9 m away before, and a shot still gets that far.
 - **Fabulous Draw:** light, light, heavy, with the next card in the attack. A heavy hit also sets the card off.
 - **52 Pickup:** light, for as long as there are cards. Built. Each attack spends one, which goes off once, at the first enemy hit, however many shots there are. Death and The Moon count for everyone whom the
   attack hits. If anyone dies of it, the card falls to the ground, one for each attack.
@@ -206,5 +217,8 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **52 Pickup with two pistols against several enemies** deals less than Fabulous Draw, 37.5 to 48.1 against three, as only heavy shots burst. It was so before as well.
 - **52 Pickup with the Ballast Gun** deals three times as much right in front of her as with a deck, as every pellet hits. At 5 m it is the same.
 - **Ribbons go out twice as fast.** If that feels rushed, one of the light attacks could tie none, or the heavy one only one.
-- **A lunge that moves her** went through whoever she hit, as only light monsters can be pushed along. For now only her body lunges.
+- **What the new heavy attacks did to skills,** for later:
+  - **Aerial Slam** no longer slams but with a maul. A sword and a spear reach less far, and a spear pushes those in the air 2 m away instead of 0.4. With a rapier, whoever is thrown up ends up behind her.
+  - **Natural Nuisance** bursts out where the attack ends: 3.3 m ahead with a sword and 4.1 with a spear instead of 2.5, and 5.5 with a rapier. Nothing shows that something hit the ground there.
+  - **Fabulous Draw, Ribbon Lash and Judgement** dash with a rapier too. The card then goes off behind her, and Judgement has become a way to get about.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

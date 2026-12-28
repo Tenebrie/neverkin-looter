@@ -429,7 +429,7 @@ export interface EffectView {
     look?: ElementLook;
     /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
     madeOf?: { look: ElementLook; theme: Theme };
-    /** Something that flies as part of a heavy attack, or a hit of one. */
+    /** Something that flies or swings as part of a heavy attack, or a hit of one. */
     isHeavy?: boolean;
     /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */
     strength?: number;

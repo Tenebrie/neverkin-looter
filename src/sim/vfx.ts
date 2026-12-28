@@ -17,6 +17,7 @@ export const MOVES = {
         'slash',
         'backslash',
         'overhead',
+        'cleave',
         'powerStrike',
         'jab',
         'lowJab',
@@ -171,6 +172,8 @@ export interface SkillVfx {
     castEdge?: number;
     /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
     castLands?: boolean;
+    /** Its cast has the whole body behind it, and shows it. Whatever goes off by itself needs no word for that. */
+    castWeight?: 'heavy';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. `custom` as for `cast`. */

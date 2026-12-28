@@ -1,6 +1,7 @@
 import { vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
+import type { PlainActorModel } from '../../../sim/models.ts';
 import { createActorModel } from './actorModels.ts';
 import { weaponModels } from './weaponShapes.ts';
 import { dressActor } from './wornModels.ts';
@@ -15,18 +16,24 @@ const BODIES = [
 ];
 const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
 
-/** How far the cards are from the left hand at most, while they stand and run. */
-function measureAway(name: (typeof BODIES)[number], weapon: keyof typeof weaponModels) {
-    const source = { name, color: 0xffffff, height: 2 } as const;
-    const model = { ...createActorModel(source, 0.5, vec3(0)), worn: [], lit: [] };
-    const { body, anchors, materials, sway } = model;
-    const ofCards = new Set<unknown>(materials.slice(1));
-    dressActor(model, [{ name: weapon, color: 0x808080, slot: 'mainHand' }], createMaterial);
+/** Everything that the materials of the cards are on. */
+function findCards({ body, materials }: { body: THREE.Object3D; materials: readonly unknown[] }) {
+    const ofCards = new Set(materials.slice(1));
     const cards: THREE.Object3D[] = [];
     body.traverse((one) => {
         if (one instanceof THREE.Mesh && ofCards.has(one.material))
             cards.push(one as THREE.Object3D);
     });
+    return cards;
+}
+
+/** How far the cards are from the left hand at most, while they stand and run. */
+function measureAway(name: (typeof BODIES)[number], weapon: keyof typeof weaponModels) {
+    const source = { name, color: 0xffffff, height: 2 } as const;
+    const model = { ...createActorModel(source, 0.5, vec3(0)), worn: [], lit: [] };
+    const { body, anchors, sway } = model;
+    dressActor(model, [{ name: weapon, color: 0x808080, slot: 'mainHand' }], createMaterial);
+    const cards = findCards(model);
     const hand = anchors?.offHand;
     if (!hand || cards.length === 0) throw new Error('No hand or no cards');
     const [palm, middle, card] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -49,3 +56,29 @@ describe.each(BODIES)('the cards of a %s', (body) => {
         expect(measureAway(body, weapon)).toBeLessThan(0.3);
     });
 });
+
+/** Whether any card can be seen a while after they took these weapons in hand. */
+function showsCards(name: PlainActorModel['name'], slots: readonly ('mainHand' | 'offHand')[]) {
+    const source = { name, color: 0xffffff, height: 2 } as const;
+    const model = { ...createActorModel(source, 0.5, vec3(0)), worn: [], lit: [] };
+    const cards = findCards(model);
+    const swords = slots.map((slot) => ({ name: 'sword', color: 0x808080, slot }) as const);
+    dressActor(model, swords, createMaterial);
+    for (let frame = 0; frame < 120; frame++)
+        model.sway?.(frame * STEP, STEP, 0, undefined, 1, { worn: 1, isChanged: false });
+    return cards.some((card) => {
+        let isShown = true;
+        card.traverseAncestors((one) => (isShown &&= one.visible));
+        return isShown;
+    });
+}
+
+it.each(BODIES)('of a %s are gone while they hold a weapon in either hand', (body) => {
+    expect(showsCards(body, ['mainHand'])).toBe(true);
+    expect(showsCards(body, ['mainHand', 'offHand'])).toBe(false);
+});
+
+it.each(['humanWarden', 'humanWardenMan', 'humanWardenEnby'] as const)(
+    'are nothing that a %s has',
+    (body) => expect(showsCards(body, ['mainHand'])).toBe(false),
+);

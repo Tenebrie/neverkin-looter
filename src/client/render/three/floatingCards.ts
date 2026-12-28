@@ -24,7 +24,7 @@ export interface FloatingCards {
     update: (doing: Pick<Doing, 'clock' | 'step' | 'pose' | 'left' | 'hands'>) => void;
 }
 
-/** The three cards that float over a Hexdealer's left hand, whatever else they hold. */
+/** The three cards that float over a Hexdealer's left hand, unless they hold a weapon in it. */
 export function createFloatingCards(createMaterial: CreateMaterial): FloatingCards {
     const object = new THREE.Group();
     const built = SCREENS.map((hex) => {
@@ -42,6 +42,8 @@ export function createFloatingCards(createMaterial: CreateMaterial): FloatingCar
     let lastBegun = 0;
     /** How far a card that was dealt has grown back. */
     let back = 1;
+    /** How much of them is there, from 0 to 1. */
+    let shown: number | undefined;
 
     return {
         object,
@@ -57,8 +59,11 @@ export function createFloatingCards(createMaterial: CreateMaterial): FloatingCar
             else if (progress < 0) back = 1;
             else back = Math.max(0.001, ramp(progress, DEALS.from, DEALS.to));
 
-            // Where that hand is busy with a weapon, or thrown about, they float there by themselves.
-            const isBusy = hands.held.off !== undefined || hands.stance.both > 0.5;
+            const wantedShare = hands.held.off ? 0 : 1;
+            shown ??= wantedShare;
+            shown += (wantedShare - shown) * (1 - Math.exp(-step * 14));
+            // Where that hand helps with a weapon, or is thrown about, they float there by themselves.
+            const isBusy = hands.stance.both > 0.5;
             const isWithHand = !isBusy && (!playing || isDealing);
             const wanted = isWithHand ? left : palm;
             if (isFloating) under.lerp(wanted, 1 - Math.exp(-step * 16));
@@ -66,7 +71,9 @@ export function createFloatingCards(createMaterial: CreateMaterial): FloatingCar
             isFloating = true;
             const hover = Math.sin(clock * 1.7) * 0.012;
             object.position.set(under.x + 0.05, under.y + 0.2 + hover, under.z);
-            object.scale.setScalar(pose?.name === 'roll' && pose.progress > 0 ? 0.001 : 1);
+            const isRolling = pose?.name === 'roll' && pose.progress > 0;
+            object.scale.setScalar(isRolling ? 0.001 : Math.max(0.001, shown));
+            object.visible = shown > 0.01;
             for (const [index, card] of built.entries()) {
                 const spot = index - 1;
                 card.object.position.set(-0.012 * spot, -0.02 * Math.abs(spot), spot * 0.095);

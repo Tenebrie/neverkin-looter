@@ -17,8 +17,12 @@ export const humanBody = defineBody({
     models: {
         hexdealer: { female: 'witch', male: 'witchMan', nonbinary: 'witchEnby' },
         dancer: { female: 'dancer', male: 'dancerMan', nonbinary: 'dancerEnby' },
-        // The Hexdealer's, until she has some of her own.
-        warden: { female: 'witch', male: 'witchMan', nonbinary: 'witchEnby' },
+        // Those of the Hexdealer without the cards, until they have a look of their own.
+        warden: {
+            female: 'humanWarden',
+            male: 'humanWardenMan',
+            nonbinary: 'humanWardenEnby',
+        },
     },
     size: { width: 7.5, height: 9.75 },
     slots: [

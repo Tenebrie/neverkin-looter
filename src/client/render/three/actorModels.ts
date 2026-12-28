@@ -21,7 +21,14 @@ import { createStray } from './monsters/strayModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitchDeer, createWitchDeerEnby, createWitchDeerMan } from './witchDeer.ts';
-import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
+import {
+    createHumanWarden,
+    createHumanWardenEnby,
+    createHumanWardenMan,
+    createWitch,
+    createWitchEnby,
+    createWitchMan,
+} from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { HeldWeapons } from './weaponHands.ts';
 import type { HeadParts } from './hatModels.ts';
@@ -195,6 +202,9 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     witch: createWitch,
     witchMan: createWitchMan,
     witchEnby: createWitchEnby,
+    humanWarden: createHumanWarden,
+    humanWardenMan: createHumanWardenMan,
+    humanWardenEnby: createHumanWardenEnby,
     witchDeer: createWitchDeer,
     witchDeerMan: createWitchDeerMan,
     witchDeerEnby: createWitchDeerEnby,

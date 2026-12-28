@@ -5,16 +5,26 @@ import type { HitView } from '../looks/elementLook.ts';
 import { touchGround } from '../looks/groundLook.ts';
 import type { EffectView } from '../../renderer.ts';
 import { hitFeel } from '../../../hitFeel.ts';
+import type { Contact } from '../contacts.ts';
+import { spreadMarks } from '../contacts.ts';
 import type { Stage } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
 
 /** How far behind whoever is hit its mark is, as they would hide it otherwise. */
 const BEHIND = 0.45;
 
-/** What hits looks like what it is made of, where it met the body, and shakes the camera a little. */
+/** How large a pellet's mark is, and how many of them weigh as much as one hit. */
+const PELLET = { size: 0.6, whole: 4 };
+
+/**
+ * What hits looks like what it is made of, where it met the body, and shakes the camera a little. Of pellets each is seen, and
+ * all of them together are as heavy as one hit.
+ */
 export const createImpact =
     (stage: Stage, looks: Looks, isBlow = false): Effect =>
-    (effect, { share, seed }) => {
+    (effect, { share: shared, seed }) => {
+        const { pellets } = effect;
+        const share = shared * Math.min(1, Math.sqrt((pellets ?? PELLET.whole) / PELLET.whole));
         const feel = hitFeel[effect.isHeavy ? 'heavy' : 'light'];
         stage.shake(effect, feel.shake.value * share);
         // Bright and short, as it may come several times a second.
@@ -28,16 +38,29 @@ export const createImpact =
             ...{ radius: 0.7 + weight, angle: facing, weight, seed },
         });
         const drawFlare = ground.flare(position.x, position.y, 2.1, (isBlow ? 0.9 : 0.7) * share);
-        const getContact = stage.touch(effect);
-        const place = (now: EffectView): HitView => {
+        const place = (now: EffectView, getContact: Contact): HitView => {
             const { x, y: level, z } = getContact();
             return { ...now, position: { x, y: z }, level };
         };
         const { hit } = getLook(looks, effect.look);
         const size = stage.findSize(effect) * feel.size.value;
-        const drawHit = hit(place(effect), { share, seed, isBlow, size });
+        const drawn =
+            pellets === undefined
+                ? [{ at: stage.touch(effect), start: { share, seed, isBlow, size } }]
+                : spreadMarks(pellets, seed).map((aside, index) => ({
+                      at: stage.touch(effect, aside),
+                      start: {
+                          ...{
+                              share: shared / Math.sqrt(pellets),
+                              seed: seed + index * 1.7,
+                              isBlow,
+                          },
+                          size: size * PELLET.size,
+                      },
+                  }));
+        const marks = drawn.map(({ at, start }) => ({ at, draw: hit(place(effect, at), start) }));
         return (now, seconds) => {
-            drawHit?.(place(now), seconds);
+            for (const { at, draw } of marks) draw?.(place(now, at), seconds);
             drawFlare(seconds);
         };
     };

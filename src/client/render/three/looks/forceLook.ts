@@ -38,14 +38,14 @@ export function createForceLook(stage: Stage): Look {
         bright: 0.8,
         pull: 0,
 
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, shown } = flying;
                 const power = getPower(flying);
                 bows.add(
                     [...getPointAlong(flying, length * 0.62), seed],
-                    [...getPointAlong(flying, -length * 0.5), 0.3 + 0.05 * power],
+                    [...getPointAlong(flying, -length * 0.5), (0.3 + 0.05 * power) * size],
                     [shown, power, 0, 0],
                     hot,
                     main,
@@ -53,26 +53,26 @@ export function createForceLook(stage: Stage): Look {
             };
         },
 
-        trail({ theme, seed, share, ...way }) {
+        trail({ theme, seed, share, size = 1, ...way }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
-            const drawWake = layWake({ hot, main, seed, ...way });
-            let left: { at: readonly [number, number, number]; born: number; size: number }[] = [];
+            const drawWake = layWake({ hot, main, seed, ...way, size });
+            let left: { at: readonly [number, number, number]; born: number; wide: number }[] = [];
             let next = 0.7;
             return (flying) => {
                 const laid = getLaid(flying, 0.2);
                 drawWake(laid);
                 if (laid && laid.place > next) {
                     next = laid.place + APART * between(0.8, 1.25);
-                    const size = between(0.36, 0.5) * (0.75 + 0.25 * share) * flying.shown;
-                    left.push({ at: laid.at, born: stage.clock, size });
+                    const wide = between(0.36, 0.5) * (0.75 + 0.25 * share) * flying.shown;
+                    left.push({ at: laid.at, born: stage.clock, wide: wide * size });
                 }
                 left = left.filter(({ born }) => stage.clock - born < LASTS);
-                for (const { at, born, size } of left) {
+                for (const { at, born, wide } of left) {
                     const progress = (stage.clock - born) / LASTS;
-                    const radius = size * (0.15 + 0.85 * easeOut(progress));
+                    const radius = wide * (0.15 + 0.85 * easeOut(progress));
                     rings.add(
                         [...at, radius],
-                        [flying.yaw, flying.pitch, 0.075, seed + born],
+                        [flying.yaw, flying.pitch, 0.075 * size, seed + born],
                         [(1 - progress) ** 1.5 * 0.9, 1, 0, 0],
                         ...[hot, main],
                     );

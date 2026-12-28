@@ -76,7 +76,7 @@ export function createSpiritLook(stage: Stage): Look {
         pull: -3.5,
 
         /** Two small lights that circle each other. */
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { yaw, flown, length, shown } = flying;
@@ -87,14 +87,14 @@ export function createSpiritLook(stage: Stage): Look {
                 ] as const) {
                     const turned = seed + flown * 2.1 + (side > 0 ? 0 : Math.PI);
                     const [x, y, z] = getPointAlong(flying, length * (0.1 * side - 0.1));
-                    const aside = Math.cos(turned) * 0.05;
+                    const aside = Math.cos(turned) * 0.05 * size;
                     const strength = 0.3 * power * shown;
                     stage.glows.add(
                         [
                             x - Math.sin(yaw) * aside,
-                            y + Math.sin(turned) * 0.05,
+                            y + Math.sin(turned) * 0.05 * size,
                             z + Math.cos(yaw) * aside,
-                            0.28,
+                            0.28 * size,
                         ],
                         [color[0] * strength, color[1] * strength, color[2] * strength, 0],
                     );
@@ -102,18 +102,18 @@ export function createSpiritLook(stage: Stage): Look {
             };
         },
 
-        trail({ theme, share, ...way }) {
-            const drawMist = layMist({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const wisps = createStream(13 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawMist = layMist({ hot: rgb(theme.hot), main: rgb(theme.main), ...way, size });
+            const wisps = createStream(13 * share * size);
             return (flying, seconds) => {
                 drawMist(getLaid(flying, flying.length * 0.3));
                 const { yaw } = flying;
                 for (let i = wisps(seconds); i > 0; i--)
                     release(
                         theme,
-                        getPointAlong(flying, -between(0.2, 1)),
+                        getPointAlong(flying, -between(0.2, 1) * size),
                         [Math.cos(yaw) * 1.6, between(-0.2, 0.5), Math.sin(yaw) * 1.6],
-                        { size: 0.075 },
+                        { size: 0.075 * size },
                     );
             };
         },

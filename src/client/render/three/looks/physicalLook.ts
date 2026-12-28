@@ -73,16 +73,16 @@ export function createPhysicalLook(stage: Stage, layDent: GroundLook['leave']): 
             };
         },
 
-        trail({ theme, share, ...way }) {
-            const drawCut = layCut({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const sparks = createStream(60 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawCut = layCut({ hot: rgb(theme.hot), main: rgb(theme.main), ...way, size });
+            const sparks = createStream(60 * share * size);
             return (flying, seconds) => {
                 drawCut(getLaid(flying, 0.2));
                 const [dx, dz] = [Math.cos(flying.yaw), Math.sin(flying.yaw)];
                 for (let i = sparks(seconds); i > 0; i--) {
                     // To both sides, and left behind.
                     const aside = between(1.2, 3.6) * (Math.random() < 0.5 ? -1 : 1);
-                    strike(theme, getPointAlong(flying, -between(0, 0.5)), [
+                    strike(theme, getPointAlong(flying, -between(0, 0.5) * size), [
                         dx * 3 - dz * aside,
                         between(-0.4, 2.4),
                         dz * 3 + dx * aside,

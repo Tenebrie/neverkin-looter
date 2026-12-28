@@ -60,7 +60,7 @@ export function createStaticLook(stage: Stage): Look {
         body: createLightBody(stage, { bright: 1.2, wide: 0.8 }),
 
         /** Small arcs that leap over it. Each is there at once and fades, as the next one leaps. */
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, thick } = flying;
@@ -74,7 +74,8 @@ export function createStaticLook(stage: Stage): Look {
                     };
                     const [x, y, z] = getPointAlong(flying, (random(0) - 0.9) * length);
                     const end = getPointAlong(flying, (random(1) * 0.5 + 0.1) * length);
-                    const [up, aside] = [(random(2) - 0.4) * 0.4, (random(3) - 0.5) * 0.5];
+                    const up = (random(2) - 0.4) * 0.4 * size;
+                    const aside = (random(3) - 0.5) * 0.5 * size;
                     bolts.add(
                         [
                             x - Math.sin(flying.yaw) * aside,
@@ -83,25 +84,25 @@ export function createStaticLook(stage: Stage): Look {
                             jump,
                         ],
                         [...end, 0.036 * shown],
-                        [(0.8 + 0.5 * power) * shown * left, 0.1, 0, 0],
+                        [(0.8 + 0.5 * power) * shown * left, 0.1 * size, 0, 0],
                         ...[hot, main],
                     );
                 }
                 stage.glows.add(
-                    [...getPointAlong(flying, length * 0.3), 0.5],
+                    [...getPointAlong(flying, length * 0.3), 0.5 * size],
                     rgb(theme.main, 0.5 * power * flying.shown),
                 );
             };
         },
 
         /** The path that it took, which stays where it was drawn, and a crackle now and then. */
-        trail({ theme, share, ...way }) {
-            const drawPath = layPath({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const crackles = createStream(26 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawPath = layPath({ hot: rgb(theme.hot), main: rgb(theme.main), ...way, size });
+            const crackles = createStream(26 * share * size);
             return (flying, seconds) => {
                 drawPath(getLaid(flying, 0.3));
                 for (let i = crackles(seconds); i > 0; i--)
-                    crackle(getPointAlong(flying, -between(0, 0.8)), theme);
+                    crackle(getPointAlong(flying, -between(0, 0.8) * size), theme);
             };
         },
 

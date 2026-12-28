@@ -48,6 +48,8 @@ and kinetic, and the other elements follow once the user has played it.
 
 - **Strength goes by weight.** A light attack gets a glow and at most a faint mark, a heavy one all three, and the slam of a
   boss the most. If everything is impactful, nothing is. `strikeWeights.ts` derives it from what an effect is and how much ground it hits.
+- **Many small ones are the same thing, smaller.** A pellet is a shot of its element at half the size, see `PartStart.size`, never a shape of
+  its own. What all of them share, such as the blast in front of the muzzle, is one effect, and each hits where it lands.
 - **An element says what it does to the ground** in the `ground` of its look, see `groundLook.ts`. Effects ask for it, and skills don't know of it.
 - **Light and marks change the floor that is there,** see `floorPaint.ts`: they darken or brighten it, so that its seams, its
   shadows and its colour stay.

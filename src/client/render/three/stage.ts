@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
-import type { Contact, Contacts } from './contacts.ts';
+import type { Aside, Contact, Contacts } from './contacts.ts';
 import { addShock, calmDown } from './cameraShake.ts';
 import { createFloorLights } from './floorLights.ts';
 import { createFloorNoise } from './floorNoise.ts';
@@ -254,8 +254,9 @@ export function createStage(
          * Where an attack met the body that it hit, whenever it is asked, as that moves on. Without a body, it is where
          * the effect is.
          */
-        touch({ struck, user, facing, position }: EffectView): Contact {
-            const contact = struck === undefined ? undefined : contacts.touch(struck, user, facing);
+        touch({ struck, user, facing, position }: EffectView, aside?: Aside): Contact {
+            const contact =
+                struck === undefined ? undefined : contacts.touch(struck, user, facing, aside);
             const still = new THREE.Vector3(position.x, CHEST, position.y);
             return contact ?? (() => still);
         },

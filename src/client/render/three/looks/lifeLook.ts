@@ -58,24 +58,29 @@ export function createLifeLook(stage: Stage): Look {
 
         /** Warmth. */
         coating:
-            ({ theme }) =>
+            ({ theme, size = 1 }) =>
             (flying) =>
                 stage.glows.add(
-                    [...getPointAlong(flying, flying.length * 0.3), 0.5],
+                    [...getPointAlong(flying, flying.length * 0.3), 0.5 * size],
                     rgb(theme.hot, 0.5 * getPower(flying) * flying.shown),
                 ),
 
-        trail({ theme, share, ...way }) {
-            const drawDrops = layDrops({ hot: rgb(theme.hot), main: rgb(theme.main), ...way });
-            const floating = createStream(20 * share);
+        trail({ theme, share, size = 1, ...way }) {
+            const drawDrops = layDrops({
+                hot: rgb(theme.hot),
+                main: rgb(theme.main),
+                ...way,
+                size,
+            });
+            const floating = createStream(20 * share * size);
             return (flying, seconds) => {
                 drawDrops(getLaid(flying, flying.length * 0.3));
                 for (let i = floating(seconds); i > 0; i--)
                     letFloat(
                         theme,
-                        getPointAlong(flying, -between(0.1, 1)),
+                        getPointAlong(flying, -between(0.1, 1) * size),
                         [between(-0.6, 0.6), between(-0.2, 0.7), between(-0.6, 0.6)],
-                        { size: 0.028, life: 0.9 },
+                        { size: 0.028 * size ** 0.5, life: 0.9 },
                     );
             };
         },

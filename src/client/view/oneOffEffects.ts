@@ -153,7 +153,7 @@ export function createOneOffEffects(
     const meetWalls = (
         effect: NewEffect,
         facing = 0,
-        { takes, abreast = 1 }: Flight,
+        { takes, abreast = 1, isSmall = false }: Flight,
         start = 0,
     ): Wave & { crashes: Crash[] } => {
         const { position, arc = 0, radius, theme, look, madeOf } = effect;
@@ -176,6 +176,7 @@ export function createOneOffEffects(
                     facing: heading + Math.PI,
                     ...(look && { look }),
                     ...(madeOf && { madeOf }),
+                    ...(isSmall && { pellets: 1 }),
                 },
             }))
             .sort((a, b) => a.progress - b.progress);
@@ -280,6 +281,7 @@ export function createOneOffEffects(
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
                 const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
                 const { edge, look, isLeft, madeOf, isHeavy, aim, struck, width } = effect;
+                const { pellets } = effect;
                 const { strength } = effect;
                 const flights = isFlyingStyle(style) ? listFlights(effect, time) : undefined;
                 if (flights?.length === 0) return [];
@@ -297,6 +299,7 @@ export function createOneOffEffects(
                     ...(width !== undefined && { width }),
                     ...(aim && { aim }),
                     ...(struck !== undefined && { struck }),
+                    ...(pellets !== undefined && { pellets }),
                     ...(effect.follow && { follows: effect.follow.actor }),
                 };
                 const progress = Math.min(1, getProgress(startedAt, ticks, time));

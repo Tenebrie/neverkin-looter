@@ -77,7 +77,7 @@ export function createFireLook(stage: Stage): Look {
         ground: { bright: 1, flicker: 0.16, leave: layScorch },
         pull: -6,
 
-        coating({ theme, seed }) {
+        coating({ theme, seed, size = 1 }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             return (flying) => {
                 const { length, thick, at } = flying;
@@ -93,27 +93,27 @@ export function createFireLook(stage: Stage): Look {
                     main,
                 );
                 stage.glows.add(
-                    [...at, 0.5 + 0.12 * power],
+                    [...at, (0.5 + 0.12 * power) * size],
                     rgb(theme.main, 0.25 * power * flying.shown),
                 );
             };
         },
 
-        trail({ theme, share, ...way }) {
+        trail({ theme, share, size = 1, ...way }) {
             const [hot, main] = [rgb(theme.hot, 0.85), rgb(theme.main, 0.85)];
-            const drawFlames = layFlames({ hot, main, ...way });
-            const lit = createStream(80 * share);
-            const smoke = createStream(16 * share);
+            const drawFlames = layFlames({ hot, main, ...way, size });
+            const lit = createStream(80 * share * size);
+            const smoke = createStream(16 * share * size);
             return (flying, seconds) => {
                 drawFlames(getLaid(flying, 0.05));
                 for (let i = lit(seconds); i > 0; i--)
                     throwEmber(
-                        getPointAlong(flying, -between(0, 0.8)),
+                        getPointAlong(flying, -between(0, 0.8) * size),
                         rgb(Math.random() < 0.4 ? theme.hot : theme.main, between(1.6, 3.6)),
                         [Math.cos(flying.yaw) * 2, Math.sin(flying.yaw) * 2],
                     );
                 for (let i = smoke(seconds); i > 0; i--)
-                    puff(getPointAlong(flying, -between(0.6, 1.2)), 0.2);
+                    puff(getPointAlong(flying, -between(0.6, 1.2) * size), 0.2 * size);
             };
         },
 

@@ -10,9 +10,12 @@ import { createTrailPath } from './trailPath.ts';
 
 type Value = THREE.Node<'float'>;
 
-/** A spot of a trail. There is no way to tell how far what laid it has flown on since, and none should be added. */
+/**
+ * A spot of a trail. There is no way to tell how far what laid it has flown on since, and none should be added. A small
+ * trail is the same one seen from further away, so all of this is as if it had its usual size.
+ */
 export interface TrailSpot {
-    /** How far along the way it is, in metres. */
+    /** How far along the way it is from where it begins, in metres. */
     place: Value;
     /** Seconds since it was laid. */
     age: Value;
@@ -58,6 +61,8 @@ export interface TrailStart {
     range: number;
     /** Where on its way it begins to come in, in metres. If left out, that is wherever it is first laid. */
     begins?: number;
+    /** How large it is, see `PartStart.size`. */
+    size?: number;
 }
 
 /** Metres in which a trail comes to its end at that of its range. Short, or it would seem to end long before what laid it. */
@@ -66,6 +71,8 @@ const THINNING = 0.8;
 export const ENDLESS = 1e4;
 /** Metres in which a trail comes in at the beginning. */
 const COMES_IN = 1.5;
+/** How much faster a trail of this size ages than one of the usual size, as there is less of it to go. */
+const getPace = (size: number) => 1 / Math.sqrt(size);
 
 /**
  * The curve between two points that heads where it is told at both ends, so that the next one goes on from there
@@ -97,6 +104,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     const [from, to, state, headings] = [four('from'), four('to'), four('state'), four('headings')];
     const wayAt = curveBetween(from.xyz, to.xyz, headings);
     const material = createSheerMaterial();
+    const size = four('main').w;
     const spotAt = (part: Value): TrailSpot => {
         const place = mix(state.x, state.y, part);
         const age = mix(from.w, to.w, part).max(0);
@@ -109,15 +117,13 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
         return {
             ...{ place, age, seed: state.z },
             aged: age.div(life).clamp(0, 1),
-            strength: ramp(0, COMES_IN, place.sub(four('main').w)).mul(
-                ramp(spent, spent.sub(THINNING), place),
-            ),
+            strength: ramp(0, COMES_IN, place).mul(ramp(spent, spent.sub(THINNING), place)),
             charged: ramp(state.w.sub(0.2), state.w.add(0.5), place),
         };
     };
     const vertex = createRibbon(
-        (part) => wayAt(part).at.add(look.drift(spotAt(part))),
-        (part) => look.half(spotAt(part)),
+        (part) => wayAt(part).at.add(look.drift(spotAt(part)).mul(size)),
+        (part) => look.half(spotAt(part)).mul(size),
         look.turns ? undefined : (part) => wayAt(part).heading,
     );
     material.vertexNode = vertex;
@@ -136,7 +142,7 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     const layer = stage.layer(createLayer(stage.scene, strip, material, names, 1536));
     layer.mesh.renderOrder = 4;
     if (look.push) {
-        const metres = look.push(painted).mul(shown);
+        const metres = look.push(painted).mul(shown).mul(size);
         const push = getPush(wayAt(uv().x).heading, to.xyz, metres);
         stage.bend(layer, createBentAir(vertex, push));
     }
@@ -147,8 +153,9 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
     };
 
     /** Begins one. Call what it returns every frame, with where it has got to for as long as it is laid. */
-    return ({ hot, main, seed, edge, range, begins }: TrailStart) => {
-        const path = createTrailPath(look.life);
+    return ({ hot, main, seed, edge, range, begins, size = 1 }: TrailStart) => {
+        const pace = getPace(size);
+        const path = createTrailPath(look.life / pace);
         let start = begins;
         return (now?: { at: readonly [number, number, number]; place: number }): void => {
             if (now) {
@@ -156,15 +163,23 @@ export function createTrailRibbons(stage: Stage, look: TrailLook) {
                 path.lay({ ...now, born: stage.clock });
             }
             const { clock } = stage;
-            const far = Math.min(edge, ENDLESS);
+            const first = start ?? 0;
+            const measure = (place: number) => (place - first) / size;
+            const far = Math.min(measure(edge), ENDLESS);
             for (const { from, to, leaves, arrives } of path.getPieces(clock))
                 layer.add(
-                    setFour(written.from, from.at[0], from.at[1], from.at[2], clock - from.born),
-                    setFour(written.to, to.at[0], to.at[1], to.at[2], clock - to.born),
-                    setFour(written.state, from.place, to.place, seed, far),
+                    setFour(
+                        written.from,
+                        from.at[0],
+                        from.at[1],
+                        from.at[2],
+                        (clock - from.born) * pace,
+                    ),
+                    setFour(written.to, to.at[0], to.at[1], to.at[2], (clock - to.born) * pace),
+                    setFour(written.state, measure(from.place), measure(to.place), seed, far),
                     setFour(written.headings, leaves[0], leaves[1], arrives[0], arrives[1]),
-                    setFour(written.hot, hot[0], hot[1], hot[2], Math.min(range, ENDLESS)),
-                    setFour(written.main, main[0], main[1], main[2], start ?? 0),
+                    setFour(written.hot, hot[0], hot[1], hot[2], Math.min(measure(range), ENDLESS)),
+                    setFour(written.main, main[0], main[1], main[2], size),
                 );
         };
     };

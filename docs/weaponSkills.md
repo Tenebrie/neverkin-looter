@@ -10,6 +10,7 @@ built yet. `weaponsAndClasses.md` has the rest about weapons.
 - **A weapon skill is a combo of those** (the user), such as light, light, heavy, with what it adds to them.
 - **More than one shot is an implicit** (the user), such as "Shoots 6 pellets, each deals 75% less damage". So the weapon says itself what it trades.
 - **Every class has three:** a builder, a spender and one more.
+- **With two weapons, a heavy attack uses both at once** (the user), such as two overhead slams side by side, or two sweeps in opposite directions. Light ones take turns, as today.
 
 ## What a weapon says
 
@@ -73,5 +74,5 @@ Kits have two skills in most categories. So these change skills that are there, 
 
 ## Open
 
-- **Two weapons:** whether a heavy attack uses both at once, for the sum of what they deal.
+- **What both weapons deal together:** the full sum would make two weapons the best choice for every combo with a heavy attack, so each probably deals a part. To be measured.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

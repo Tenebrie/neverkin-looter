@@ -70,7 +70,7 @@ export const retorting = defineAffix({
         { level: 6, min: 26, max: 30 },
     ],
     describe: (value) =>
-        `Deal ${value}% of the damage that your barrier takes as force to whoever hit you`,
+        `Deal force damage to whoever hit you, for ${value}% of what your barrier took`,
     react: {
         shielded(ctx, { by, amount }) {
             if (by) ctx.damage(by, (amount * ctx.value) / 100, { force: 1 });

@@ -43,7 +43,7 @@ export const ofRapidSlashes = defineAffix<Slashes>({
     ],
     needs: ({ isSingleWielding }) => isSingleWielding,
     describe: (value) =>
-        `Swashbuckling: gain ${value}% attack speed for each hit you made [[recently]]`,
+        `Swashbuckling: gain +${value}% attack speed for each hit you made [[recently]]`,
     state: { hits: [] },
     transient: true,
     ownBuffs: ['rapidSlashes'],

@@ -177,7 +177,7 @@ const cards = {
     },
     death: {
         name: 'Death',
-        description: 'Enemies hit are Withered',
+        description: 'Leaves enemies hit Withered',
         // Not where something explodes on death.
         onlyWhereMarked: true,
         icon: 'M12 3 A8 8 0 0 0 6 16 L8 17 L8 21 L16 21 L16 17 L18 16 A8 8 0 0 0 12 3 Z M9 13 A2 2 0 1 1 9.1 13 Z M15 13 A2 2 0 1 1 15.1 13 Z',
@@ -187,7 +187,7 @@ const cards = {
     },
     moon: {
         name: 'The Moon',
-        description: 'Enemies hit are Slowed',
+        description: 'Leaves enemies hit Slowed',
         icon: 'M15 3 A9.5 9.5 0 1 0 20 17 A8 8 0 0 1 15 3 Z',
         theme: CARD_THEMES.moon,
         tile: 'card',
@@ -208,7 +208,7 @@ const asStuck = ({
     theme,
 }: Pick<BuffDef, 'icon' | 'theme'> & { name: string }): BuffDef => ({
     name: `Stuck: ${name}`,
-    description: 'Goes off once more when its owner’s judgement comes',
+    description: 'Goes off once more when [[Judged]] explodes',
     onlyWhereMarked: true,
     ...(icon !== undefined && { icon }),
     ...(theme && { theme }),

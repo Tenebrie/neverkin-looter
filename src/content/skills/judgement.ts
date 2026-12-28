@@ -11,7 +11,7 @@ const BACK_ON_MISS = 0.75;
 export const judged: BuffDef = {
     name: 'Judged',
     icon: 'M8.14 6.17 L17.33 15.36 L21.86 10.83 L12.67 1.64 Z M11.68 9.7 L3.47 17.9 L5.6 20.03 L13.8 11.82 Z',
-    description: `Explodes on death or after ${SECONDS} s, together with every card that hit it meanwhile`,
+    description: `Explodes on death or after ${SECONDS} s, and every card that hit them meanwhile goes off once more`,
     theme: ARCANA_THEME,
     vfx: { mark: 'verdict' },
     seconds: SECONDS,
@@ -22,7 +22,7 @@ export const judged: BuffDef = {
 export const judgement = defineWeaponSkill('judgement', 'tarotDeck', {
     name: 'Judgement',
     description: ({ blast }) =>
-        `The first enemy hit is Judged, and will explode for ${blast} damage. Of several at once, it is the one closest to the cursor.\nCards that hit it meanwhile stick to it, and all go off once more with it.\nIf you hit nobody, ${BACK_ON_MISS * 100}% of the cooldown comes back.`,
+        `The first enemy hit is Judged, or of several the one closest to the cursor. On death or after ${SECONDS} s, they explode for ${blast} damage, and every card that hit them meanwhile goes off once more.\nRestore ${BACK_ON_MISS * 100}% of the cooldown if it hits no enemies.`,
     // Scales.
     icon: 'M11 2 L13 2 L13 5 L20 6.5 L23 14 A4 4 0 0 1 15 14 L18 8 L13 7 L13 19 L17 21 L7 21 L11 19 L11 7 L6 8 L9 14 A4 4 0 0 1 1 14 L4 6.5 L11 5 Z',
     styles: {

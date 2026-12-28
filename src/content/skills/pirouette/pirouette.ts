@@ -54,7 +54,7 @@ function windIn(ctx: SkillContext, { cut, seconds }: Values): void {
 export const pirouette = defineWeaponSkill('pirouette', 'needle', {
     name: 'Pirouette',
     description: ({ cut }) =>
-        `Spin, and wind in every ribbon. Each cuts everyone on its way home for ${cut} damage, and pulls whoever it was tied to over to you.`,
+        `Also pull home every ribbon. Each deals ${cut} damage to everyone on its way, and pulls whoever it was tied to over to you.`,
     icon: 'M12 1.5 A2.3 2.3 0 1 0 12.01 1.5 Z M11 7 L13 7 L14 12 L12.8 12 L12.4 18 L11.6 18 L11.2 12 L10 12 Z M2 13 C3 8.5 7 8.5 9 10 C5.5 10 4 12 5 14 C7 17.5 17 17.5 19 14 C20 12 18.5 10 15 10 C17 8.5 21 8.5 22 13 C22.5 20.5 1.5 20.5 2 13 Z M7 20.5 C10 22 14 22 17 20.5 C15 24 9 24 7 20.5 Z',
     theme: shadeTheme(SILK_THEME, { hue: -18, light: -0.02 }),
     vfx: { isCloth: true, trail: 'custom', variants: CUT },

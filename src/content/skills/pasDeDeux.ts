@@ -16,7 +16,7 @@ const endWaltz = (ctx: SkillContext) => {
 export const pasDeDeux = definePlayerSkill({
     name: 'Pas de Deux',
     description: ({ damage, seconds, healing }) =>
-        `Ask an ally to dance, or an empty suit that waltzes round where you aim. A ribbon joins you for ${seconds} s and cuts everyone it sweeps across, for ${damage} damage at a time. Each time, it heals you and your partner for ${healing * 100}% of your health.\nPartners who stay close are In Step.`,
+        `Dance with an ally, or with an empty suit where you aim. For ${seconds} s, a ribbon between you deals ${damage} damage to everyone it sweeps across, again and again. Each time it hits, it restores ${healing * 100}% of maximum health to you and your partner.\nPartners who stay close are In Step.`,
     icon: 'M7 1.5 A2.4 2.4 0 1 0 7.01 1.5 Z M17 1.5 A2.4 2.4 0 1 0 17.01 1.5 Z M4.5 7.5 L9.5 7.5 L12 9.5 L14.5 7.5 L19.5 7.5 L20 14 L18.5 14 L18.5 22.5 L15.5 22.5 L15.5 12.5 L12 12 L10 11 L12.5 22.5 L1.5 22.5 Z',
     theme: shadeTheme(ROSE_THEME, { hue: 10 }),
     vfx: { isCloth: true, pose: 'invite', explosion: 'moonburst' },

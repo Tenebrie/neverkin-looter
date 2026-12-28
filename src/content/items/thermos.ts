@@ -27,7 +27,7 @@ export const thermos = defineItem({
     },
     stats: { armor: 1, coldResistance: 15 },
     types: { fire: 0.2, cold: 0.2 },
-    effect: 'Hitting an enemy that burns and is chilled at once cracks it like hot glass in snow. Both end in a blast of kinetic damage around it, as large as the two together.',
+    effect: 'Hitting an enemy that is both [[Burning]] and [[Chilled]] ends both in an explosion. It deals the damage that Burning had left as kinetic damage, and more the colder they were.',
     flavor: 'Left on the windowsill of a mountain hut in the winter of 2077. Nobody has managed to open it since.',
     hint: 'Hot and cold at once. Best left closed.',
     react: {

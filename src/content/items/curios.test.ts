@@ -128,7 +128,9 @@ describe('Static Sneakers', () => {
         const { enemies } = await fight('staticSneakers', [{ at: [2.5, 0] }], 'dodge', {
             ticks: 30,
         });
-        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBeGreaterThan(0);
+        // As much as a plain static hit, which is a base of 14 and more by attack damage.
+        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBeGreaterThanOrEqual(14);
+        expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBeLessThan(30);
     });
 
     it('make lightning strike whoever is shocked and nearly full', async () => {
@@ -236,14 +238,28 @@ describe('Spore Crown', () => {
 });
 
 describe('Copper Antenna', () => {
-    it('sets on fire whatever lightning strikes', async () => {
+    const strike = async (heat: number) => {
         const { enemies } = await fight(
             'copperAntenna',
-            [{ at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99 } }, { at: BESIDE }],
+            [{ at: [1.2, 0], buffs: { shocked: 1, staticBuildUp: 99, heat } }, { at: BESIDE }],
             thrust,
             { ticks: 20 },
         );
         expect(stacksOf(enemies[0]!, 'staticBuildUp')).toBe(0);
-        expect(stacksOf(enemies[1]!, 'heat')).toBeGreaterThan(0);
+        return enemies;
+    };
+
+    it('leaves as much heat as three hits on whoever lightning strikes or jumps to', async () => {
+        const [struck, beside] = await strike(1);
+        // The one that was hit has some heat from the hit itself as well.
+        expect(stacksOf(struck!, 'heat')).toBeGreaterThanOrEqual(45);
+        expect(stacksOf(struck!, 'heat')).toBeLessThan(60);
+        expect(stacksOf(beside!, 'heat')).toBe(45);
+        expect(stacksOf(struck!, 'burning')).toBe(0);
+    });
+
+    it('sets them on fire with the third strike', async () => {
+        const [struck] = await strike(2 * 45);
+        expect(stacksOf(struck!, 'burning')).toBeGreaterThan(0);
     });
 });

@@ -12,7 +12,7 @@ export const provoked: BuffDef = { seconds: SECONDS };
 export const youFool = definePlayerSkill({
     name: 'You Fool!',
     description: ({ damage }) =>
-        `Within ${SECONDS} s of being hurt, flick a card at whoever did it for ${damage} damage. If they are gone, the closest enemy has to do.\nHolds ${CHARGES} charges.\n[[Interrupting]].`,
+        `Flick a card at whoever hurt you in the last ${SECONDS} s, for ${damage} damage. If they are out of reach, it hits the closest enemy.\nHolds ${CHARGES} charges.\n[[Interrupting]].`,
     icon:
         'M6.5 18 C6.5 14 5.5 11.5 3 12.5 C2.5 6 7 4 9.5 9 C10 6.5 11 5 12 4.5 C13 5 14 6.5 14.5 9 C17 4 21.5 6 21 12.5 C18.5 11.5 17.5 14 17.5 18 Z ' +
         'M2.8 13.6 A1.9 1.9 0 1 0 2.81 13.6 Z M21.2 13.6 A1.9 1.9 0 1 0 21.21 13.6 Z M12 0.4 A1.7 1.7 0 1 0 12.01 0.4 Z M6.5 19.5 L17.5 19.5 L17.5 22.5 L6.5 22.5 Z',

@@ -26,7 +26,7 @@ export const staticSneakers = defineItem({
         size: 512,
     },
     stats: { movementSpeed: FEET_SPEED, staticResistance: 15 },
-    effect: 'Dodging past enemies leaves Static Buildup on them, as much as a static hit of yours',
+    effect: 'Leave Static Buildup on enemies you dodge past, as much as a static hit',
     flavor: 'A courier wore these through the first storm after the Awakening, and delivered on time',
     hint: 'Get out of the way, and leave a shock behind',
     react: {
@@ -35,8 +35,7 @@ export const staticSneakers = defineItem({
             for (const enemy of ctx.opponentsNear(ctx.self.position, REACH)) {
                 if (ctx.stacksOf(enemy, 'sparked') > 0) continue;
                 ctx.give(enemy, 'sparked');
-                // Static goes by who deals it, not by how much.
-                ctx.afflict(enemy, { static: 1 });
+                ctx.afflict(enemy, { static: ctx.plainHit('static') });
                 ctx.show(enemy.position, 0.7, 'static', 'burst');
             }
         },

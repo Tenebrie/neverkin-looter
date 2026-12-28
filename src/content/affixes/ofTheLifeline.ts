@@ -8,7 +8,7 @@ const EVERY = 2;
 /** Only to show who has just been thrown one. What they got is their barrier. */
 export const lifeline: BuffDef = {
     name: 'Lifeline',
-    description: 'Another player has thrown you a [[Barrier]]',
+    description: 'Another player has granted you [[Barrier]]',
     icon: 'M12 2 C7 2 4 6 4 10 C4 15 8 19 12 22 C16 19 20 15 20 10 C20 6 17 2 12 2 Z M7 11 H10 L11.5 7.5 L13 14 L14.5 11 H17 V12.5 H15.4 L13.2 16.6 L11.4 10.6 L10.8 12.5 H7 Z',
     theme: { hot: 0xeafcff, main: 0x7fd8ff, deep: 0x1a4a7a },
     seconds: 3,
@@ -38,7 +38,7 @@ export const ofTheLifeline = defineAffix<Thrown>({
     tiers: [{ level: 1, min: 12, max: 20 }],
     grows: true,
     describe: (value) =>
-        `Grant ${value} barrier to another player in your [[presence]] when they reach [[low health]]`,
+        `Grant ${value} barrier to another player in your [[presence]] after they fall to [[low health]]`,
     details: `Once every ${EVERY} s`,
     state: { at: null, low: null },
     react: {

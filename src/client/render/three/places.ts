@@ -19,6 +19,7 @@ import type { PlacedLight } from './lightPool.ts';
 import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
+import type { Paving } from './pavingJoints.ts';
 import { createSea } from './sea.ts';
 import { createSight } from './sight.ts';
 import type { FragileProp } from './fragileProps.ts';
@@ -489,11 +490,14 @@ export function createPlaces(
     scene.add(samples);
     let isFirstFrame = true;
     const sight = createSight();
+    let paving: Paving | undefined;
 
     return {
         light,
         glow,
         createMaterial,
+        /** What the floor is laid with where everyone is. Undefined on the decks of the town. */
+        getPaving: (): Paving | undefined => paving,
         /** One of everything, which stays around. */
         samples,
         /** What was built for an entity, and the box around it in the world. */
@@ -535,12 +539,14 @@ export function createPlaces(
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
-                const { air } = tilesets[next?.tileset ?? ''] ?? {};
+                const { air, ground } = tilesets[next?.tileset ?? ''] ?? {};
+                paving = ground?.slabs;
                 main.color.set(air?.lamp.color ?? riftColor.value);
                 main.intensity = riftMain.value * (air?.lamp.strength ?? 1) * lightLeft;
                 ambient.intensity = riftAmbient.value * (air?.ambient.strength ?? 1) * lightLeft;
                 ambient.color.set(air?.ambient.color ?? ambientColor.value);
             } else {
+                paving = undefined;
                 aim(MOON.from, MOON.to, MOON.angle);
                 main.color.set(townColor.value);
                 main.intensity = townMain.value;
@@ -560,6 +566,7 @@ export function createPlaces(
             // Whoever is already inside, such as after a refresh, needs floor and walls right away.
             do pending.shift()?.();
             while (isInRift && (!dungeon || pending[0] === showWalls) && pending.length > 0);
+            light.follow(main, ambient);
             light.show(isInRift && dungeon ? dungeon.lit : townLight, clock, lightLeft);
             if (isInRift) showFragile(toppled, actors, focus, seconds);
             const dropped = drops.flatMap(({ age, position }) =>

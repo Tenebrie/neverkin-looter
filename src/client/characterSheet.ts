@@ -173,10 +173,11 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 defence,
                 'Evasion',
                 whole(stats.evasion),
-                `${getEvasionCharges(content, player)} / ${charges} [[evasion charges]], one every ${round(getEvasionSeconds(content, player))} s\n` +
+                `${getEvasionCharges(content, player)} / ${charges} [[evasion charges]], regain one every ${round(getEvasionSeconds(content, player))} s\n` +
                     (stats.evasionThreshold > 0
                         ? `hits below ${whole(stats.evasionThreshold)} use none\n`
                         : '') +
+                    'with all charges, ' +
                     SAMPLE_HITS.map((hit) => {
                         const { evaded } = countEvasion(stats, charges, hit);
                         return `a hit of ${hit} → ${whole(hit - evaded)}`;
@@ -190,8 +191,8 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 'Barrier',
                 whole(barrier),
                 settled > 0
-                    ? `settles at ${whole(settled)}, half of it is back in ${round(Math.LN2 / getBarrierFading(content, player))} s`
-                    : 'fades, as you have none of your own',
+                    ? `settles at ${whole(settled)}, from 0 to half of that in ${round(Math.LN2 / getBarrierFading(content, player))} s`
+                    : 'fades to 0, as your items give none',
             );
         if (countPoints(stats.healingPower) !== 0)
             line(defence, 'Healing Power', inPoints('healingPower'));
@@ -204,7 +205,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         const notes: Partial<Record<StatName, string>> = {
             fortitude:
                 resisted.length > 0
-                    ? `each 1% of resistance holds ${round(getResistanceFactor(content, player))} damage`
+                    ? `resistances wear down by 1% for every ${round(getResistanceFactor(content, player))} damage they take off`
                     : 'does nothing without resistance',
             ...(settled === 0 && { barrierRetention: 'does nothing without barrier' }),
             ...(charges === 0 && {
@@ -253,7 +254,11 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 `${Math.max(0, Math.min(1, now / Math.max(full, 100))) * 100}%`,
             );
             gauge.style.setProperty('--full', `${Math.min(1, full / Math.max(full, 100)) * 100}%`);
-            create('note', row, `holds ${whole(getResistanceLeft(content, player, type))} more`);
+            create(
+                'note',
+                row,
+                `takes off ${whole(getResistanceLeft(content, player, type))} more damage`,
+            );
         }
     };
 

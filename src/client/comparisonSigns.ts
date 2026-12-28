@@ -24,11 +24,11 @@ const SIGNS: Readonly<
     worse: { icon: ARROW, turn: 180, is: 'bad', text: 'Less of this than now' },
     higherTier: {
         ...{ icon: ARROW, turn: 45, is: 'good' },
-        text: 'Another affix of the same family, of a higher tier',
+        text: 'Another affix of the same family, of a better tier',
     },
     lowerTier: {
         ...{ icon: ARROW, turn: 135, is: 'bad' },
-        text: 'Another affix of the same family, of a lower tier',
+        text: 'Another affix of the same family, of a worse tier',
     },
     sameTier: {
         ...{ icon: ARROW, turn: 90, is: 'other' },

@@ -7,7 +7,7 @@ import { forBriar } from '../../forestLook.ts';
 export const hoofboop = definePlayerSkill({
     name: 'Hoofboop',
     description: ({ damage }) =>
-        `Rear up and boop the closest enemy on the nose, just once, for ${damage} damage. They are Stunned.`,
+        `Boop the closest enemy on the nose for ${damage} damage, and leave them Stunned`,
     // A cloven hoof from the front, and what it does to a nose.
     icon:
         'M8.6 9 Q4.6 13 5 18.4 Q5.6 22 8.8 22 Q11.2 21.8 11.2 19.4 L11.2 11.6 Q10.6 9.4 8.6 9 Z ' +

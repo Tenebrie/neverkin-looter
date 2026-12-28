@@ -9,7 +9,7 @@ export const dredgersOutfit = defineOutfit({
     look:
         'Thick oilskin and heavy rubber in muddy yellow and grey-green, with steel rivets, caked ' +
         'with dried mud.',
-    stats: { armor: 16, health: 15 },
+    stats: { armor: 20, health: 25 },
     pieces: {
         dredgersSouwester: {
             name: 'Sou’wester',

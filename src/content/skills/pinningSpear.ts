@@ -67,7 +67,7 @@ const thrown = {
 } as const;
 
 const describe = (damage: number, more = '') =>
-    `Throw an ethereal spear through everyone in a line, for ${damage} damage. It stays in them: they are Impaled.\nAirborne enemies are carried along and Pinned to the ground.${more}\nCosts ${COST} sap.`;
+    `Throw an ethereal spear through everyone in a line for ${damage} damage, which leaves them Impaled.\nAirborne enemies are carried along and Pinned.${more}\nCosts ${COST} [[Tree Sap]].`;
 
 /** With a spear in hand, which adds what it deals. */
 export const pinningSpear = definePlayerSkill({
@@ -82,5 +82,5 @@ export const pinningSpear = definePlayerSkill({
 export const conjuredSpear = definePlayerSkill({
     ...thrown,
     description: ({ damage }) =>
-        describe(damage, ' With a spear in your hands, your attack damage counts too.'),
+        describe(damage, ' With a spear equipped, it also grows with your attack damage.'),
 });

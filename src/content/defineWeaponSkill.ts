@@ -1,4 +1,4 @@
-import type { Actor, SelfContext, SkillContext, SkillDef, Vec2 } from '../sim/api.ts';
+import type { Actor, SelfContext, SkillContext, SkillDef, Vec2, WeaponDef } from '../sim/api.ts';
 import type { Struck } from './attacks/attackShapes.ts';
 import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAttacks.ts';
 import { bareHands, HEAVY, turnAround, weaponAttacks } from './attacks/weaponAttacks.ts';
@@ -83,6 +83,15 @@ export type WeaponSkillName<Name extends string, Combo extends WeaponCombo = Wea
 
 const ORDINALS: Readonly<Record<number, string>> = { 2: 'second', 3: 'third', 4: 'fourth' };
 const toPercent = (share: number) => `${Math.round(share * 100)}%`;
+/** How an attack's words go on: ` for 5 damage`, or what each pellet deals of that. */
+const describeAmount = (
+    { getPelletShare }: Pick<AttackDef, 'getPelletShare'>,
+    amount: string,
+    weapon: WeaponDef | undefined,
+): string =>
+    getPelletShare && weapon?.pellets
+        ? `, each for ${toPercent(getPelletShare(weapon))} of ${amount}`
+        : ` for ${amount}`;
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Tells of everyone only once in each use, so that more shots or weapons are never worth more than what they deal. */
@@ -228,8 +237,8 @@ export function defineWeaponSkill<Own extends Values>(
             const words = isHeavy ? `[[Heavy Attack]]: ${lowerFirst(attack.words)}` : attack.words;
             const only = definePlayerSkill<Own>({
                 ...build(attack, needs, { style, isHeavy }),
-                description: (shown) =>
-                    `${words} for ${shown.damage} damage.\n${description(shown, style)}`,
+                description: (shown, weapon) =>
+                    `${words}${describeAmount(attack, `${shown.damage} damage`, weapon)}.\n${description(shown, style)}`,
                 ...listed,
             });
             return [[own, only]];
@@ -239,8 +248,8 @@ export function defineWeaponSkill<Own extends Values>(
         const count = (self: SelfContext) => self.give(buff);
         const lightDef = definePlayerSkill<Own>({
             ...build(light, needs, { style, isHeavy: false, count }),
-            description: (shown) =>
-                `${light.words} for ${shown.damage} damage. Every ${every} is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown, style)}`,
+            description: (shown, weapon) =>
+                `${light.words}${describeAmount(light, `${shown.damage} damage`, weapon)}. Every ${every} attack is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown, style)}`,
             followUp: { skill: `${own}Heavy`, buff, stacks: lights },
             ...listed,
         });

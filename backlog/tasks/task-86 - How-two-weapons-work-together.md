@@ -1,7 +1,7 @@
 ---
 id: TASK-86
 title: How two weapons work together
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-23T19:20:00Z'
 labels: []
@@ -18,7 +18,7 @@ ordinal: 47040
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user's idea: a weapon says how it behaves beside another, such as 'alternate', 'average' or 'sum'. All of them alternate for now.
 
-**A new suggestion is in `docs/weaponSkills.md`, under Two weapons** (2026-12-28): each hand is itself, a heavy attack uses both, and the 30% more attack speed goes.
+**Agreed on 2026-12-28,** see `docs/weaponSkills.md` on the branch `weapon-skills`, under Two weapons: light attacks take turns, a heavy one uses both at once, each weapon has its own speed and element, and the 30% more attack speed goes. It is being built on the branch `two-weapons`.
 
 Open: which one decides when the two weapons differ, and whether a skill may override it.
 <!-- SECTION:DESCRIPTION:END -->

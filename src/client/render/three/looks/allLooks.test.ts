@@ -16,6 +16,7 @@ const createFakeLook = (): Look => ({
     fleck: () => undefined,
     hit: () => undefined,
     blast: 'ball',
+    ground: 'untouched',
 });
 const looks: Looks = {
     ...{ plain: createFakeLook(), fire: createFakeLook(), static: createFakeLook() },

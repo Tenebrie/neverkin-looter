@@ -14,16 +14,18 @@ import {
     color,
     createBand,
     createBlock,
+    createCollar,
     createSkirtRows,
     createTube,
     darken,
     FLAT,
+    IRON,
     LEATHER,
     paintPlain,
 } from './garmentShapes.ts';
 import { coverArms, coverChest, createSleeves } from './torsoGarments.ts';
 
-// Tops of the outfits that drop from item level 6 on. The first ones are in `torsoGarments.ts`.
+// Tops of the later outfits, see `HIGHER_LEVELS`. The first ones are in `torsoGarments.ts`.
 
 type Three = readonly [number, number, number];
 
@@ -528,5 +530,192 @@ export function createFlightJacket({ main, trim }: Dyes): Garment {
                 ),
             ],
         },
+    };
+}
+
+/** Heavy leather that opens over a second layer: an apron, held up by straps with rings, down to the knees. */
+export function createApronCoat({ main, trim }: Dyes): Garment {
+    const [dark, ember] = [darken(main, 0.6), color(0xc4591c)];
+    return {
+        slot: 'torso',
+        cover: {
+            ...coverArms(main),
+            chest: coverChest(main),
+            hips: (_corner, _normal, middle) => (middle.y > 0 ? paint.copy(main) : undefined),
+        },
+        add: {
+            chest: [
+                createTube(
+                    [
+                        [0.13, 0, 0.134, 0.13, 0.162],
+                        [0.27, 0, 0.144, 0.134, 0.17],
+                        [0.38, 0.005, 0.164, 0.142, 0.197],
+                        [0.47, 0, 0.146, 0.14, 0.218],
+                        [0.52, 0, 0.115, 0.115, 0.19],
+                        [0.56, 0, 0.08, 0.085, 0.11],
+                    ],
+                    10,
+                    paintPlain(main, 0.4),
+                ),
+                ...createCollar(0.12, main, dark),
+                // The bib, which bends over the chest.
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [0.152, 0.14, 0], size: [0.012, 0.115] },
+                            { at: [0.16, 0.27, 0], size: [0.012, 0.112] },
+                            { at: [0.178, 0.38, 0], size: [0.012, 0.1] },
+                            { at: [0.158, 0.47, 0], size: [0.012, 0.078] },
+                        ],
+                        { up: [1, 0, 0], angles: FLAT, start: 0, end: 0 },
+                    ),
+                    paintPlain(trim),
+                ),
+                ...[-1, 1].flatMap((side) => [
+                    createStrip(
+                        [
+                            [0.162, 0.47, side * 0.066],
+                            [0.13, 0.54, side * 0.088],
+                            [0.03, 0.59, side * 0.105],
+                        ],
+                        0.018,
+                        [1, 0.6, 0],
+                        darken(trim, 0.7),
+                    ),
+                    createBlock(
+                        [0.17, 0.465, side * 0.066],
+                        [0.018, 0.045, 0.045],
+                        IRON,
+                        [0.785, 0, 0],
+                    ),
+                ]),
+                createBand(0.175, 0.04, [0.166, 0.142, 0.178], darken(trim, 0.6)),
+                createBlock([0.168, 0.175, 0], [0.018, 0.056, 0.06], IRON),
+            ],
+            ...createSleeves(main, trim),
+        },
+        cloth: [
+            {
+                ...{ from: 0.62, to: Math.PI * 2 - 0.62, columns: 12 },
+                rows: createSkirtRows(0.42, 0.12, 0.022),
+                stiffness: 1.8,
+                legRoom: 0.125,
+                // Scorched along the hem, with a few holes that still glow.
+                paint: (column, row, isInside) =>
+                    !isInside && row === 4 && column % 4 === 1
+                        ? paint.copy(ember)
+                        : paint
+                              .copy(row > 3 ? dark : main)
+                              .multiplyScalar(isInside ? 0.5 : 1 - 0.03 * row),
+            },
+            {
+                ...{ from: -0.7, to: 0.7, columns: 4 },
+                rows: createSkirtRows(0.56, 0.05, 0.034),
+                stiffness: 2,
+                legRoom: 0.135,
+                paint: (_column, row, isInside) =>
+                    paint
+                        .copy(trim)
+                        .multiplyScalar((isInside ? 0.5 : 1) * (row > 4 ? 0.62 : 1 - 0.03 * row)),
+            },
+        ],
+    };
+}
+
+/** Quilted canvas, wide at the sleeves and the hem, closed at a slant, with patches of another colour. */
+export function createQuiltedCoat({ main, trim }: Dyes): Garment {
+    const [seam, comb] = [darken(main, 0.78), darken(trim, 0.7)];
+    /** A cell of a honeycomb on something, with a darker rim. */
+    const createCell = (at: Three, radius: number, turn: Three) =>
+        [
+            { size: radius, thick: 0.012, one: comb },
+            { size: radius * 0.74, thick: 0.017, one: trim },
+        ].map(({ size, thick, one }) =>
+            placeShape(
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [-0.01, 0, 0], size: [size, size] },
+                            { at: [thick, 0, 0], size: [size, size] },
+                        ],
+                        { sides: 6, start: 0, end: 0 },
+                    ),
+                    paintPlain(one),
+                ),
+                at,
+                turn,
+            ),
+        );
+    return {
+        slot: 'torso',
+        cover: {
+            ...coverArms(main),
+            chest: coverChest(main),
+            hips: (_corner, _normal, middle) => (middle.y > 0 ? paint.copy(main) : undefined),
+        },
+        add: {
+            chest: [
+                createTube(
+                    [
+                        [0.13, 0, 0.134, 0.13, 0.162],
+                        [0.25, 0, 0.158, 0.15, 0.185],
+                        [0.38, 0.005, 0.17, 0.15, 0.204],
+                        [0.47, 0, 0.148, 0.142, 0.22],
+                        [0.52, 0, 0.115, 0.115, 0.19],
+                        [0.56, 0, 0.08, 0.085, 0.11],
+                    ],
+                    10,
+                    paintPlain(main),
+                ),
+                ...createCollar(0.1, main, seam),
+                createStrip(
+                    [
+                        [0.125, 0.52, 0.075],
+                        [0.17, 0.43, 0.05],
+                        [0.182, 0.34, 0.005],
+                        [0.166, 0.24, -0.05],
+                        [0.138, 0.14, -0.085],
+                    ],
+                    0.014,
+                    [1, 0.1, 0],
+                    trim,
+                ),
+                // Up the shoulder, as if the swarm had started to build there.
+                ...createCell([0.158, 0.41, -0.09], 0.045, [0, 0.4, 0]),
+                ...createCell([0.135, 0.47, -0.13], 0.04, [0, 0.5, 0.45]),
+                ...createCell([0.158, 0.335, -0.115], 0.036, [0, 0.5, 0]),
+            ],
+            upperArm: createSleeves(main, trim).upperArm,
+            lowerArm: [
+                createElbow(main),
+                createTube(
+                    [
+                        [-0.15, 0, 0.06, 0.06, 0.06],
+                        [-0.02, 0, 0.074, 0.074, 0.07],
+                        [0.07, 0, 0.098, 0.098, 0.09],
+                    ],
+                    8,
+                    paintPlain(main),
+                    { start: 0.03, end: 0 },
+                ),
+                createBand(0.068, 0.022, [0.101, 0.101, 0.093], trim, 8),
+            ],
+        },
+        cloth: [
+            {
+                ...{ from: 0, to: Math.PI * 2, columns: 15 },
+                rows: createSkirtRows(0.42, 0.13, 0.022),
+                stiffness: 1.5,
+                legRoom: 0.125,
+                paint(column, row, isInside) {
+                    if (isInside) return paint.copy(main).multiplyScalar(0.5);
+                    // The hem, and two patches that reach up from it.
+                    const isPatch = (column % 7 === 2 && row > 1) || (column % 7 === 3 && row > 2);
+                    if (row === 5) return paint.copy(trim);
+                    if (isPatch) return paint.copy(row % 2 ? trim : comb);
+                    return paint.copy(main).multiplyScalar(column % 2 ? 1 : 0.9);
+                },
+            },
+        ],
     };
 }

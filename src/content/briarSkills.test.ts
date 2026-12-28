@@ -9,13 +9,14 @@ import { getSkillIn } from '../sim/skills.ts';
 import type { Actor, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 /** Briar with a weapon, and dummies that neither move nor die. */
 function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear', sap = 100) {
     const world = createWorld(1);
     const simulation = createSimulation(content, world, strictHost);
     const briar = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 5);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const item = { id: 900, kind: weapon };
     briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
     if (sap > 0) giveBuff(content, briar, 'sap', briar.id, { stacks: sap });
@@ -47,8 +48,8 @@ function setUp(spots: readonly (readonly [number, number])[], weapon = 'ashSpear
 }
 
 it.each([
-    ['ashSpear', 'aerialSlamFinish'],
-    ['lightningStaff', 'aerialVolleyFinish'],
+    ['ashSpear', 'aerialSlamHeavy'],
+    ['lightningStaff', 'aerialSlamStaffHeavy'],
 ])('throws enemies up with every third hit of %s', async (weapon, finish) => {
     const { dummies, events, run } = setUp([[2.6, 0]], weapon, 0);
     const [dummy] = dummies;
@@ -63,34 +64,34 @@ it.each([
     expect(events.some((event) => event.type === 'explosion')).toBe(true);
 });
 
-it.each([
-    ['ashSpear', 'aerialSlam'],
-    ['lightningStaff', 'aerialVolley'],
-])('gets 5 sap for each hit of %s and 10 for the third, however many are hit', async (weapon) => {
-    const gain = async (count: number) => {
-        const spots = Array.from({ length: count }, (_, i) => [2 + i * 0.05, 0] as const);
-        const { briar, run, sapOf } = setUp(spots, weapon, 0);
-        const gains: number[] = [];
-        for (let attack = 0; attack < 3; attack++) {
-            const before = sapOf();
-            await run(1 / 60, 0);
-            for (let i = 0; i < 120 && briar.action; i++) await run(1 / 60);
-            gains.push(sapOf() - before);
+it.each(['ashSpear', 'lightningStaff'])(
+    'gets 5 sap for each hit of %s and 10 for the third, however many are hit',
+    async (weapon) => {
+        const gain = async (count: number) => {
+            const spots = Array.from({ length: count }, (_, i) => [2 + i * 0.05, 0] as const);
+            const { briar, run, sapOf } = setUp(spots, weapon, 0);
+            const gains: number[] = [];
+            for (let attack = 0; attack < 3; attack++) {
+                const before = sapOf();
+                await run(1 / 60, 0);
+                for (let i = 0; i < 120 && briar.action; i++) await run(1 / 60);
+                gains.push(sapOf() - before);
+            }
+            return gains;
+        };
+        // One more may have risen by itself meanwhile.
+        for (const count of [1, 8]) {
+            const [first = 0, second = 0, third = 0] = await gain(count);
+            for (const [got, wanted] of [
+                [first, 5],
+                [second, 5],
+                [third, 10],
+            ] as const)
+                expect([wanted, wanted + 1, wanted + 2]).toContain(got);
         }
-        return gains;
-    };
-    // One more may have risen by itself meanwhile.
-    for (const count of [1, 8]) {
-        const [first = 0, second = 0, third = 0] = await gain(count);
-        for (const [got, wanted] of [
-            [first, 5],
-            [second, 5],
-            [third, 10],
-        ] as const)
-            expect([wanted, wanted + 1, wanted + 2]).toContain(got);
-    }
-    expect(Math.max(...(await gain(0)))).toBeLessThanOrEqual(2);
-});
+        expect(Math.max(...(await gain(0)))).toBeLessThanOrEqual(2);
+    },
+);
 
 it('boxes the closest enemy many times while held, harder and for more sap with spears in them', async () => {
     const box = async (spears: number) => {

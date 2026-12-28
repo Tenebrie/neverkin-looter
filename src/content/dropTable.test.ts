@@ -3,13 +3,8 @@ import { getRarity, isUnique } from '../sim/affixes.ts';
 import { isGrown } from '../sim/grownItems.ts';
 import { createRng } from '../sim/rng.ts';
 import type { LootBudget, LootRank } from '../sim/monsterDrops.ts';
-import {
-    canEverWear,
-    getAtLevel,
-    getLootRank,
-    getRarityWeights,
-    rollLoot,
-} from '../sim/monsterDrops.ts';
+import { canEverWear } from '../sim/content.ts';
+import { getAtLevel, getLootRank, getRarityWeights, rollLoot } from '../sim/monsterDrops.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getItemDef } from '../sim/items.ts';
 import { getItemWorth } from '../sim/itemWorth.ts';

@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join as joinPath } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -155,7 +155,12 @@ const emptyWorld: SavedWorld = { openRiftLevel: 1, discovered: [], drops: [] };
 const done = migrations.map(({ name }) => name);
 const createSave = (items: readonly (SavedItem | JsonRecord)[], world: object = emptyWorld) => ({
     ...{ migrations: done, world },
-    players: [{ key: 'me', characters: [{ id: 'first', class: 'hero', experience: 120, items }] }],
+    players: [
+        {
+            key: 'me',
+            characters: [{ id: 'first', class: 'hero', experience: 120, items, lootQueue: [] }],
+        },
+    ],
     leftOver: [],
 });
 /** Without their ids, which are new in every world. */
@@ -241,6 +246,50 @@ describe('a character', () => {
         expect(me.actor()).toMatchObject({ experience: 120, inventory: { bag: [], worn: {} } });
         const other = join(start({ ...played, levels: { ...content.levels, start: 3 } }), 'new');
         expect(other.actor().experience).toBe(300);
+    });
+
+    it('keeps what is in its loot queue, also what the game lacks, and does not get it again', () => {
+        const hero = { ...content.actors.hero, firstLoot: [{ kind: 'cap' }] };
+        const its = { ...played, actors: { ...played.actors, novice: hero } };
+        const recipes = [
+            { kind: 'crown', affixes: [{ family: 'a' }, { id: 'counting' }] },
+            { kind: 'goneFromTheGame', affixes: [{ id: 'alsoGone' }] },
+        ];
+        const game = start(its);
+        const me = join(game, 'me');
+        expect(me.actor().lootQueue).toEqual([{ kind: 'cap' }]);
+        me.actor().lootQueue = recipes;
+        game.save();
+        const second = start(its);
+        const back = join(second, 'me');
+        expect(back.actor().lootQueue).toEqual(recipes);
+        // Nothing of the last one stays in the file.
+        back.actor().lootQueue = [];
+        second.save();
+        expect(readFile().players[0]?.characters[0]?.lootQueue).toEqual([]);
+        expect(join(start(its), 'me').actor().lootQueue).toEqual([]);
+    });
+
+    it('from before there were loot queues has none, and one that makes no sense stays in the file', () => {
+        const hero = { ...content.actors.hero, firstLoot: [{ kind: 'cap' }] };
+        const its = { ...played, actors: { ...played.actors, hero } };
+        const older = { id: 'first', class: 'hero', experience: 120, items: [] };
+        const write = (character: object, since = done) =>
+            writeFile({
+                ...createSave([]),
+                migrations: since,
+                players: [{ key: 'me', characters: [character] }],
+            });
+        write(older, done.slice(0, done.indexOf('to10LootQueue')));
+        expect(join(start(its), 'me').actor().lootQueue).toEqual([]);
+        rmSync(folder, { recursive: true, force: true });
+        mkdirSync(folder);
+        const odd = [{ kind: 'cap', affixes: ['sturdy'] }];
+        write({ ...older, lootQueue: odd });
+        const game = start(its);
+        expect(join(game, 'me').actor()).toMatchObject({ experience: 120, lootQueue: [] });
+        game.save();
+        expect(readFile().leftOver).toEqual([{ class: 'hero', lootQueue: odd }]);
     });
 
     it('keeps more experience than this version has levels for', () => {
@@ -402,7 +451,7 @@ describe('the world', () => {
     it('keeps discoveries, open rifts and what lies in the town, but not in a rift', () => {
         const game = start();
         const me = join(game, 'me');
-        Object.assign(game.world, { discovered: ['crown'], openRiftLevel: 2 });
+        Object.assign(game.world, { discovered: ['crown'], completedRiftLevel: 1 });
         me.run('rift 1');
         const at = { from: { x: 0, y: 0 }, droppedAt: 0 };
         const lie = (kind: string, position: { x: number; y: number }, more: object = {}) => {
@@ -417,7 +466,7 @@ describe('the world', () => {
         game.save();
 
         const { world } = start();
-        expect(world).toMatchObject({ discovered: ['crown'], openRiftLevel: 2, rift: null });
+        expect(world).toMatchObject({ discovered: ['crown'], completedRiftLevel: 1, rift: null });
         expect(withoutIds(world.drops)).toMatchObject([
             {
                 item: { kind: 'cap', level: 2, affixes: [{ id: 'sturdy', value: 3 }] },
@@ -426,18 +475,19 @@ describe('the world', () => {
         ]);
     });
 
-    it('has rifts open that are open from the start, and never fewer than it had', () => {
-        const open = (level: number): Content => ({
+    it('has rifts completed that are from the start, and never fewer than it had', () => {
+        const complete = (level: number): Content => ({
             ...played,
-            rift: { ...content.rift, levels: { highest: 3, open: level } },
+            rift: { ...content.rift, levels: { highest: 3, completed: level } },
         });
-        start(open(2)).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
-        start(open(1)).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
+        start(complete(2)).save();
+        // As in saves from when only the next one could be opened.
+        expect(readFile().world.openRiftLevel).toBe(3);
+        start(complete(1)).save();
+        expect(readFile().world.openRiftLevel).toBe(3);
         const fewer = { ...played, rift: { ...content.rift, levels: { highest: 1 } } };
         start(fewer).save();
-        expect(readFile().world.openRiftLevel).toBe(2);
+        expect(readFile().world.openRiftLevel).toBe(3);
     });
 });
 

@@ -1,13 +1,18 @@
-// How long levels should take, as the user wants it since 2026-12-26: the first one half a rift, and the
-// same three rifts each from level 10 on. In between it grows evenly.
+// How long levels should take: the first comes after about ten monsters, and from level 10 on each takes the same two
+// rifts. It grows slowly at first, so that whoever rushes is level 10 after seven rifts, or 40 minutes (the user,
+// 2026-12-28).
 
-const FIRST = 0.5;
-const STEADY = 3;
+const FIRST = 0.12;
+const STEADY = 2;
 const STEADY_FROM = 10;
+/** 1 grows evenly, and more keeps the first levels short for longer. */
+const BEND = 1.5;
 
 /** How many whole rifts of their own level someone clears to leave a level. */
 export const getRiftsForLevel = (level: number): number =>
-    level >= STEADY_FROM ? STEADY : FIRST + ((STEADY - FIRST) * (level - 1)) / (STEADY_FROM - 1);
+    level >= STEADY_FROM
+        ? STEADY
+        : FIRST + (STEADY - FIRST) * ((level - 1) / (STEADY_FROM - 1)) ** BEND;
 
 /** How many rifts someone has cleared when they reach a level. */
 export const getRiftsUntil = (level: number): number =>

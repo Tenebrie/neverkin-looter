@@ -89,8 +89,8 @@ Where this differs from the user's parts, those hold. The user has seen the entr
   Items that suit every class speak of roles, such as "your spenders …", rather than of a resource.
 - **Seven roles on seven keys:** builder LMB, spender RMB, nuke Q, utility E, ultimate R, dodge Space,
   defense 1.
-- **Weapons for MVP-3** (agreed with the user, 2026-12-24), each with a base for item levels 1 to 5 and one
-  from 6 on: sword (Harbour Cutlass, Tidewarden's Sabre), rapier (Fencing Foil, Swordcane), spear (Ash
+- **Weapons for MVP-3** (agreed with the user, 2026-12-24), each with a base for item levels 1 to 7 and one
+  from 8 on: sword (Harbour Cutlass, Tidewarden's Sabre), rapier (Fencing Foil, Swordcane), spear (Ash
   Spear, Boathook Pike), handgun (Flare Pistol, Rivet Gun), staff (Lightning Staff, Pylon Staff), tarot
   deck (Tarot Deck, Gilded Arcana) and needle (Silver Needle, Sailmaker's Needle). Thread comes after
   them, and the rifle can wait. Axes and knives are gone.
@@ -101,4 +101,3 @@ staff, on the human and the deer body. Built.
 ## Open
 
 - Whether bodies differ in more than their slots, and how to keep the number of slots fair.
-- Whether a skill may override how two weapons take turns (TASK-68).

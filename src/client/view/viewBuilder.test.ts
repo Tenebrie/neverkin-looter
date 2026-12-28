@@ -512,6 +512,31 @@ describe('what flies into a wall', () => {
         ]);
     });
 
+    it('ends as many of a fan as a hit stands for, the straightest first', () => {
+        const world = createWorld();
+        const [hero, target] = [0, 2].map((x) =>
+            spawnActor(world, content, 'dummy', { x, y: 0 }),
+        ) as [Actor, Actor];
+        const pellets = skill({ cast: 'pellets', castLands: true });
+        const builder = createViewBuilder({ ...content, skills: { pellets } });
+        const look = (time: number) => builder.view(world.actors, origin, time).effects;
+        look(0);
+        const { id: actor, kind, position } = hero;
+        const fan = { shots: 6, arc: 0.6 };
+        const used = { actor, kind, skill: 'pellets', position, facing: 0, fan };
+        builder.record([{ type: 'skill', ...used }], 0);
+        const countFlying = (time: number) =>
+            look(time).filter((one) => one.style === 'pellets' && isStillFlying(one)).length;
+        expect(countFlying(1)).toBe(6);
+        const time = EFFECT_SECONDS.pellets * 60 * 0.3;
+        const hit = { source: hero.id, target: target.id, amount: 4 };
+        const landed = { ...hit, damageType: 'physical', shots: 4 } as const;
+        builder.record([{ type: 'hit', ...landed }], time);
+        const ended = look(time).filter((one) => one.style === 'pellets' && !isStillFlying(one));
+        expect(countFlying(time)).toBe(2);
+        for (const { facing } of ended) expect(Math.abs(facing)).toBeLessThan(0.2);
+    });
+
     it('ends each of those that fly side by side in one effect by itself', () => {
         const quills = shoot('quills', 'quills', 0)(0.45).find(({ style }) => style === 'quills');
         expect(quills?.flights).toHaveLength(QUILL_SPINES);

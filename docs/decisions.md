@@ -105,7 +105,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Base items come from outfits.** `defineOutfit` in one file per outfit in `content/outfits` gives
   the name, the look for the pictures and the stats of the whole outfit, which it shares out by slot,
   see `outfits.md`. Its pieces are ordinary items, and `allOutfits.ts` lists the outfits. An
-  outfit from level 6 on `follows` a first one: it takes that one's stats, grown to its level, so that
+  outfit from level 8 on `follows` a first one: it takes that one's stats, grown to its level, so that
   only the first is balanced by hand.
 - **Bags are grids, and items have any shape,** holes included, turned in quarter turns. One item in
   the way of putting something down swaps with it.
@@ -120,6 +120,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   have left the game drop out of it, and newcomers join at the end. Nothing stops trading or giving
   afterwards. The boss and side room chests give every player in the rift their own instead
   (`LootRank.each`).
+- **A loot queue holds recipes, and content fills it.** `lootQueue.ts` knows nothing of classes or sets: `addToQueue` is the one way in, at any time, and
+  `takeFromQueue` the one way out. One function decides whether a recipe can drop at a level, for the game and for the test of all sets. One that can't, or that
+  this version doesn't know, waits there and keeps nobody else back. What comes from it replaces something that was already rolled, so it can't add
+  loot, and an empty queue uses up no random numbers.
 - **Discovery of uniques belongs to the world,** not to each player, since everyone in it is one
   party: `World.discovered` lists the kinds of unique that anyone has picked up, and is saved with
   the world. A unique of an undiscovered kind that monsters drop is marked `ItemDrop.unidentified`,
@@ -273,6 +277,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   goes by weapon speed and takes turns follows from it, see `usesWeapons`. Only the weapons that fit the
   skill count. Two that fit take turns by `Actor.swings`, which counts the skills that go by weapons, is
   predicted, and isn't saved.
+- **A skill that uses two weapons at once is one use of several attacks,** see `SkillDef.twoWeapons`. `listHandAttacks` says
+  which, and everything asks it: the simulation, the prediction, bodies and sounds. Each attack is the variation for its hand, with its
+  own weapon, types and rolls, and they share what counts once, see `Use` in `abilities.ts`. Events say which `hand` they came from.
 - **A channel is kept up by asking for the same skill again every tick,** so holding a key needs no
   message of its own. What it costs goes through `SelfContext`, like any other resource.
 - **A cooldown counts until all charges are back.** One number is then enough for skills with charges.
@@ -337,8 +344,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   10 seconds, and using the stone again cancels it. An empty rift closes at once. Killing the boss
   closes nothing; it only opens a way home.
 - **A rift keeps the level it was opened at,** which decides who lives there, how strong they are and
-  what drops. `World.openRiftLevel` is the highest that can be opened, for everyone, and the boss of
-  that level opens the next.
+  what drops. `World.completedRiftLevel` is the highest whose boss was beaten, for everyone. What is open, what
+  shops sell and what someone is offered all follow from it, in `rift.ts`. Saves hold one more than that as `openRiftLevel`, which is what it was
+  when only the next one was open, so that they stay readable by earlier versions.
 - **An entity can have `controls`,** which the client shows before it is used. What was picked goes along with
   the interaction, and the entity's own `interact` reads it, so neither the interface nor the protocol knows
   about rifts. The server checks it again. Everything that can be picked has a value of its own, also closing a
@@ -371,6 +379,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An attack costs what it would deal,** as a share of a typical player's health, worked out from what the skill declares, see
   `getAttackPrice`. A skill that deals more than its `damage` once says so in `dealsInAll`. A test uses every attack of every
   monster and compares. A charge costs what its user's first skill does, and that bite is then paid for.
+- **What players are warned of costs only a part of that,** `AuctionDef.warnedCost`, as they get out of most of it. A larger allowance instead
+  would let a crowd bite more often as well.
+- **How hard an attack hits follows from how long it warns,** in `warnedAttacks.ts` alone. A `defineWarnedAttack` asks `getWarnedDamage` for its
+  numbers, and a `defineBasicAttack` warns of nothing and hardly hurts. `warnedAttacks.test.ts` plays every attack of every monster, measures its
+  warning and compares. In the first three rifts the buff `goingEasy` weakens only what is warned of, by `BuffDef.warnedDealt`. The auction doesn't
+  count it, so that nobody attacks more often there.
 - **All that monsters do by themselves goes through `auction.decide`,** so no `think` can get around it. It tells a `think` whether its owner
   is called, waits or is free, and a `think` says whom it is `against` before it is in reach. Skills that buffs cast, such as
   lightning around an elite, aren't a monster's own wish, so they neither wait nor pay.
@@ -514,7 +528,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   missing for the first, as in older worlds. An input carries it next to the chosen level, and an unknown one opens nothing. The
   auction of attacks leaves out all that a rift adds to damage, or else those who hit harder would attack less often.
 - **Level follows from experience and is never stored,** see `levels.ts`. The thresholds and what
-  monsters are worth are content, in `levelTable.ts`, by the same ranks that loot goes by. A test
+  monsters are worth are content, in `levelTable.ts`, and so is how much more or less a rift gives by its distance from someone's level, by the same ranks that loot goes by. A test
   measures real rifts against them and says what they should be. Experience is part of the actor, so
   it survives death, travel and leaving, and worlds saved without it start like new players.
 - **Players choose which skill is in which slot,** as one whole arrangement, `SkillChoice`, in which no skill can

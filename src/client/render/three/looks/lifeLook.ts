@@ -33,6 +33,7 @@ export function createLifeLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         /** One large drop, which trembles. */
         body({ theme, seed }) {
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];

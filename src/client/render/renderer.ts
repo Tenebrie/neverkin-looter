@@ -167,6 +167,8 @@ export const EFFECT_SECONDS = {
     thorn: 0.35,
     /** The same, as the standard projectile of what it is made of. */
     shot: 0.35,
+    /** The same for each of many small ones. */
+    pellets: 0.35,
     kick: 0.4,
     /** A hoof on a nose. */
     boop: 0.3,
@@ -317,6 +319,7 @@ const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
  */
 export const EFFECT_FLIGHTS = {
     shot: { takes: 1 },
+    pellets: { takes: 1 },
     thorn: { takes: 1 },
     thrownCard: { takes: 1 },
     spear: { takes: 0.8 },
@@ -402,6 +405,10 @@ export interface EffectView {
     theme: Theme;
     /** Of the damage type it is made of. Without one, only the theme tells types apart. */
     look?: ElementLook;
+    /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
+    madeOf?: { look: ElementLook; theme: Theme };
+    /** Something that flies as part of a heavy attack. */
+    isHeavy?: boolean;
     position: Vec2;
     origin?: Vec2;
     facing: number;
@@ -410,6 +417,8 @@ export interface EffectView {
     height?: number;
     /** Who does it, by id, if anyone. */
     user?: number;
+    /** They do it with their left hand. */
+    isLeft?: boolean;
     /** Whom it moves along with, by id, for what comes from the weapon in their hand. */
     follows?: number;
     /** The full angle, in radians. */
@@ -509,12 +518,14 @@ export interface ActorView {
      * What its body does. `progress` goes from -1 to 0 before it takes effect, then to 1. `isLeft` is
      * set if it is the left hand's turn, for what either hand can do. `heading` is which way a dodge
      * goes, if that isn't where the body faces. `lasts` is how many seconds it takes before and after it
-     * takes effect, for moves, which are smooth in time.
+     * takes effect, for moves, which are smooth in time. `left` is what the left hand does at the same moment, if
+     * both do something, and `name` is then the right one's.
      */
     pose?: {
         name: Pose;
         progress: number;
         isLeft?: boolean;
+        left?: Pose;
         heading?: number;
         lasts?: { windup: number; recovery: number };
     };

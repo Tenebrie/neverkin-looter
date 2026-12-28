@@ -15,6 +15,21 @@ export const warden = defineClass({
     vessel: { style: 'sap', buffs: ['sap'], full: SAP_LIMIT },
     bodies: ['cervitaur', 'human', 'avian'],
     wears: ['ashSpear'],
+    // Sturdy work clothes that hit back, with more sap to spend. The staff is as good as her spear, from afar. Only one
+    // pair of hooves is quick, as she wears two.
+    firstLoot: [
+        { kind: 'gardenersStrawHat', affixes: [{ id: 'mighty' }] },
+        { kind: 'gardenersSmock', affixes: [{ id: 'spiked' }] },
+        { kind: 'ropeBelt', affixes: [{ id: 'resinous' }] },
+        { kind: 'gardenersGloves', affixes: [{ id: 'hasty' }] },
+        { kind: 'gardenersSkirt', affixes: [{ id: 'healthy' }] },
+        { kind: 'gardenersClogs', affixes: [{ id: 'quick' }] },
+        { kind: 'gardenersBaskets', affixes: [{ id: 'healthy' }] },
+        { kind: 'gardenersHoofSocks', affixes: [{ id: 'quick' }] },
+        { kind: 'gardenersHoofSocks' },
+        { kind: 'harbourCutlass', affixes: [{ id: 'mighty' }] },
+        { kind: 'harbourCutlass', affixes: [{ id: 'overgrown' }] },
+    ],
     stats: {
         attackDamage: 5,
         spellPower: 10,
@@ -33,7 +48,7 @@ export const warden = defineClass({
         'natureReserve',
         'naturalNuisance',
     ],
-    opensAt: { hindKick: 2, natureReserve: 2, stampede: 3, guardiansFury: 4, naturalNuisance: 5 },
+    opensAt: { hindKick: 2, natureReserve: 3, stampede: 4, guardiansFury: 6, naturalNuisance: 8 },
     secondary: 'pinningSpear',
     recall: 'recall',
     respawnTime: 2,

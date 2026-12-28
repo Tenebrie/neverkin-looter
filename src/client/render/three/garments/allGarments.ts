@@ -4,6 +4,7 @@ import {
     createBaskets,
     createCableSaddle,
     createCaparison,
+    createHiveSaddle,
     createStarCaparison,
     createPanniers,
     createPortableBar,
@@ -52,6 +53,7 @@ import {
     createMittens,
     createOperaGloves,
     createSleeveGarters,
+    createWeldingGauntlets,
     createWorkGloves,
 } from './handGarments.ts';
 import {
@@ -68,7 +70,9 @@ import {
 } from './legGarments.ts';
 import {
     createDivingSuit,
+    createApronCoat,
     createFlightJacket,
+    createQuiltedCoat,
     createStarMantle,
     createUniformCoat,
 } from './laterTorsoGarments.ts';
@@ -151,6 +155,10 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     signalSaddle: createSignalSaddle,
     tankSaddle: createTankSaddle,
     weatherSaddle: createWeatherSaddle,
+    apronCoat: createApronCoat,
+    quiltedCoat: createQuiltedCoat,
+    weldingGauntlets: createWeldingGauntlets,
+    hiveSaddle: createHiveSaddle,
 };
 
 export const GARMENT_NAMES = Object.keys(GARMENTS) as GarmentName[];

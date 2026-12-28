@@ -92,6 +92,7 @@ import { createSlash } from './effects/slashEffect.ts';
 import { createBlare } from './effects/blareEffect.ts';
 import { createGeyser } from './effects/geyserEffect.ts';
 import { createAirburst } from './effects/airburstEffect.ts';
+import { createPellets } from './effects/pelletsEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
 import { createSpores } from './effects/sporeEffect.ts';
@@ -102,6 +103,7 @@ import { createReveal } from './effects/revealEffect.ts';
 import { getEmission } from './flightEnds.ts';
 import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks.ts';
 import { rgb } from './instances.ts';
+import type { LightMap } from './lightMap.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
@@ -151,8 +153,12 @@ interface Start {
 }
 
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
-export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    const stage = createStage(scene, camera);
+export function createEffects(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    light: LightMap,
+) {
+    const stage = createStage(scene, camera, light);
     const looks = createLooks(stage);
     const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));
@@ -219,6 +225,7 @@ export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamer
             body: createLightBody(stage, { bright: bright * 1.3, sharp: 1 }),
         })),
         shot: createShot(stage, looks),
+        pellets: createPellets(stage, looks),
         kick: createKick(stage, looks),
         boop: createBoop(stage, looks),
         quills: createQuills(stage),

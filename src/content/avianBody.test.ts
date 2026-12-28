@@ -12,7 +12,7 @@ it('puts the shoes and hoof covers of whoever has talons in their bag', () => {
         { kind: 'softBoots', worn: ['feet'] },
         { kind: 'couriersHoofWraps', worn: ['hindHooves'] },
     ];
-    simulation.restore(actor, { experience: 0, items });
+    simulation.restore(actor, { experience: 0, items, lootQueue: [] });
     expect(actor.inventory?.worn['feet']?.kind).toBe('talons');
     expect(actor.inventory?.bag.map(({ item }) => item.kind)).toEqual(
         items.map(({ kind }) => kind),

@@ -14,6 +14,23 @@ export const hexdealer = defineClass({
     vessel: { style: 'hand', buffs: ['moon', 'tower', 'death'], full: HAND_SIZE },
     bodies: ['human', 'cervitaur', 'avian'],
     wears: ['pointedHat', 'tarotDeck'],
+    // Her own hat, only better, clothes to walk away in, and a barrier. The staff has the lightning of her cards. Only
+    // one pair of hooves is quick, as a cervitaur wears two.
+    firstLoot: [
+        { kind: 'couriersCyclingCap', affixes: [{ id: 'mighty' }] },
+        { kind: 'couriersWindbreaker', affixes: [{ id: 'healthy' }] },
+        { kind: 'emitterBelt' },
+        { kind: 'couriersGripGloves', affixes: [{ id: 'hasty' }] },
+        { kind: 'couriersLeggings', affixes: [{ id: 'humming' }] },
+        { kind: 'couriersRunners', affixes: [{ id: 'quick' }] },
+        { kind: 'couriersPanniers', affixes: [{ id: 'humming' }] },
+        { kind: 'couriersHoofWraps', affixes: [{ id: 'quick' }] },
+        { kind: 'couriersHoofWraps' },
+        {
+            kind: 'lightningStaff',
+            affixes: [{ id: 'mighty' }, { id: 'searing' }, { id: 'mightAgainstShocked' }],
+        },
+    ],
     stats: { attackDamage: 5, spellPower: 10, criticalChance: 0.05, criticalDamage: 0.5 },
     skills: [
         'fabulousDraw',
@@ -25,7 +42,7 @@ export const hexdealer = defineClass({
         'fiftyTwoPickup',
         'theDevil',
     ],
-    opensAt: { judgement: 2, theFool: 2, theWorld: 3, fiftyTwoPickup: 4, theDevil: 5 },
+    opensAt: { judgement: 2, theFool: 3, theWorld: 4, fiftyTwoPickup: 6, theDevil: 8 },
     secondary: 'theSpread',
     otherDodges: ['theFool'],
     recall: 'recall',

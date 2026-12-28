@@ -33,5 +33,7 @@ Clothes that drop from item level 6 on, designed by the lead developer at the us
 
 Each has eight pieces, also a hat and a belt, with models for everyone. What they look like is in `docs/outfits.md`. The number workshop has them from level 6 on.
 
-Left to do: followers for Lineworker's and Gardener's, and the orrery and the weathervane could turn, once something worn can move by itself.
+Lineworker's and Gardener's are followed by Welder's and Beekeeper's, see TASK-184.
+
+Left to do: the orrery and the weathervane could turn, once something worn can move by itself.
 <!-- SECTION:DESCRIPTION:END -->

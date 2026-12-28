@@ -32,6 +32,7 @@ const STRIKING: ReadonlySet<EffectStyle> = new Set([
         'chasse',
         'fanDance',
         'shot',
+        'pellets',
         'thorn',
         'spear',
     ] as const),

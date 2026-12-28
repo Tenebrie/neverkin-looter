@@ -211,7 +211,7 @@ it('grows on whoever is loaded without it, whose glove goes in the bag', () => {
         // Where it can't have come from.
         { kind: 'claw', bag: { x: 5, y: 0, turns: 0 } },
     ];
-    const saved = { class: 'smith', body: 'crab', experience: 0, items };
+    const saved = { class: 'smith', body: 'crab', experience: 0, items, lootQueue: [] };
     expect(simulation.restore(actor, saved)).toEqual([]);
     expect(getClaw(actor)).toMatchObject(CLAW);
     expect(getInventory(actor).bag.map(({ item }) => item.kind)).toEqual(['glove']);

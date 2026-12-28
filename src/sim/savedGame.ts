@@ -1,5 +1,5 @@
 import type { Kept } from './actorFields.ts';
-import { findAffixDef } from './affixes.ts';
+import { findWornEffect, isTransient } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef, listPlayerKinds } from './content.ts';
 import { isInside } from './dungeon.ts';
@@ -77,6 +77,14 @@ export interface SavedCharacter {
     /** What is in each of their slots. As their class lists it, if missing. */
     skills?: Record<string, string>;
     items: SavedItem[];
+    /** What is going to drop for them soon. Also what the game doesn't have, which waits there until it does. */
+    lootQueue: SavedRecipe[];
+}
+
+/** What an item is going to be, see `ItemRecipe`: its kind, and its affixes by their ids or families. */
+export interface SavedRecipe {
+    kind: string;
+    affixes?: ({ id: string } | { family: string })[];
 }
 
 /** An item on the ground in the town. */
@@ -89,6 +97,10 @@ export interface SavedDrop {
 }
 
 export interface SavedWorld {
+    /**
+     * One above `World.completedRiftLevel`. It is from when only that one could be opened, and says the same now, so
+     * that saves stay as they were.
+     */
     openRiftLevel: number;
     /** The kinds of unique that someone has picked up. */
     discovered: string[];
@@ -136,9 +148,6 @@ function keepExtra(value: object, parts: Readonly<Record<string, true>>) {
 type PartsOf<Type> = { [Part in keyof Required<Type>]: Type[Part] | undefined };
 
 const copy = <Data>(data: Data): Data => JSON.parse(JSON.stringify(data)) as Data;
-
-const isTransient = (content: Content, affix: string): boolean =>
-    content.affixes?.[affix]?.transient === true;
 
 function recordAffix(affix: RolledAffix): SavedAffix {
     const parts: Required<{ [Part in keyof RolledAffix]: RolledAffix[Part] }> = {
@@ -209,6 +218,7 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
         experience: player.experience,
         inventory: player.inventory,
         chosenSkills: player.chosenSkills,
+        lootQueue: player.lootQueue,
     };
     const { name, body, gender, experience = 0, inventory = EMPTY_INVENTORY } = parts;
     const { bag, worn, held, dormant }: PartsOf<Inventory> = {
@@ -239,14 +249,16 @@ export function recordCharacter(content: Content, player: Recorded): Omit<SavedC
             ...recordPlaced(content, bag ?? []),
             ...(held ? [recordItem(content, held)] : []),
         ],
+        // Also an empty one, or the last one that wasn't would stay in the file.
+        lootQueue: copy(parts.lootQueue ?? []) as SavedRecipe[],
     };
 }
 
 /** What is worth saving about the world, apart from the players in it. */
 export function recordWorld(content: Content, world: World): SavedWorld {
-    const { openRiftLevel = 1, discovered = [], drops, rift } = world;
+    const { completedRiftLevel = 0, discovered = [], drops, rift } = world;
     return {
-        openRiftLevel,
+        openRiftLevel: completedRiftLevel + 1,
         discovered: [...discovered],
         // What lies in a rift goes with it.
         drops: drops
@@ -284,7 +296,7 @@ export const isKnownCharacter = (
  * Fields that hold something else by now start over.
  */
 function restoreState(content: Content, id: string, saved: AffixState): AffixState {
-    const starts = findAffixDef(content, id)?.state ?? {};
+    const starts = findWornEffect(content, id)?.state ?? {};
     const isAlike = (value: PlainValue, start: PlainValue | undefined) =>
         start === undefined ||
         start === null ||

@@ -11,6 +11,7 @@ import { content } from './gameContent.ts';
 import { RIBBONS } from './ribbons.ts';
 import { ribbonLash } from './skills/ribbonLash.ts';
 import { thirdBeat } from './skills/thirdBeat.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 const STILL = { x: 0, y: 0 };
 /** The slot of Stitch. */
@@ -22,7 +23,7 @@ function ballroom(spots: readonly (readonly [number, number])[], kind = 'targetD
     const simulation = createSimulation(content, world, strictHost);
     const moire = spawnActor(world, content, 'dancer', STILL);
     moire.chosenSkills = placeSkill(getSkillChoice(content, moire), 'glissade', 'dodge');
-    moire.experience = getExperienceAt(content.levels, 3);
+    moire.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     const enemies = spots.map(([x, y]) => {
         const enemy = spawnActor(world, content, kind, { x, y });
         enemy.health = 1e5;
@@ -148,7 +149,7 @@ describe('a stitch', () => {
         const before = enemies.map(({ position }) => ({ ...position }));
         const slot = content.classes.warden.skills.indexOf('hindKick');
         const kick = { move: STILL, aim: { x: 9, y: 0 }, skill: slot };
-        briar.experience = getExperienceAt(content.levels, 3);
+        briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
         for (let i = 0; i < 40; i++) await simulation.step(new Map([[briar.id, kick]]));
         await run(0.3);
         const [first, second] = enemies.map(({ position }, i) => position.x - before[i]!.x);

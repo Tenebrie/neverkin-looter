@@ -22,7 +22,7 @@ pieces 2×2; back pieces 3×2.
 | Legendary | orange | up to 3 and 3, 5 or 6 in all |
 
 - **A common item** has its base values (attack damage, spell power, armor, health and so on) and
-  may once have an **implicit**, which comes with its base. None has one yet. Implicits
+  may have an **implicit**, which comes with its base. So far one piece of some outfits does, see `outfits.md`. Implicits
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.
@@ -66,11 +66,21 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Colours:** white, blue, yellow and orange for the name and the frame, in the tooltip, the bag
   and on labels; a unique's name is verdigris green, with "Unique" under it. Prefixes are listed in
   blue and suffixes in green, under the base values; a condition that doesn't hold now is dimmed.
-- **Base stats stand out** in the tooltip: a weapon's damage and attack speed, or the main stat of
+- **Base stats stand out** in the tooltip: a weapon's damage, attack speed and damage per second, or the main stat of
   anything else, which is the first it has in the order of `listBaseStats`, and the others smaller.
   What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
   way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
   for everything worn, see `alignmentBar.ts`.
+- **Tooltips say what is better, never how much** (the user, 2026-12-28): there is no score, and the player judges. `compareGear` in
+  `gearComparison.ts` finds what would change between what someone wears and what they would wear, and `comparisonSigns.ts` draws it. Base stats
+  always have their arrows, and with Shift every line has its sign: the same affix with another roll, another one of its family by its tier, something
+  extra, something lost, or a swap where some are lost and others gained. A weapon for a free hand is a gain, and one in the other hand that then deals less says so on itself, also without Shift. An affix never counts as a swap for an outfit's implicit, so losing one always shows as lost. Alignment and elements are never better or worse. What does nothing
+  for the wearer has no sign.
+- **It compares with what a right click would take off,** or with what is in the slot that the item is held over. A two-handed weapon
+  compares with both others: what they deal and their speed are averages, and all else adds up. A line that changes on something that stays on,
+  such as an implicit that needs the piece that goes, is listed under the name of that item.
+- **A base stat in the place of another has no arrow,** such as armor in that of a barrier. One that is gained while none is lost does, such as
+  the spell power of a staff against two pistols, whose damage has red ones all the same (the user, 2026-12-28).
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the
@@ -82,8 +92,8 @@ Built (2026-12-22) with the first set of `affixes.md`:
   prefixes have a second one from level 6 on. Conditional suffixes wait for the user's pass over them.
 - **Tiers never overlap,** so an affix's tier follows from its value and is stored nowhere. Holding Alt shows it in tooltips.
 - **A base gives the same at every item level** (the user, 2026-12-24), so that nobody has to replace
-  their gear at every level. The next base is the upgrade: weapons and clothes have those for levels 1 to 5 and
-  others from 6 on, see `defineHigherBase` and `docs/outfits.md`. Only the one for the level drops, is sold or comes out of a bet
+  their gear at every level. The next base is the upgrade: weapons and clothes have those for levels 1 to 7 and
+  others from 8 on (the user, 2026-12-28, for levels that come faster). The next are planned for 12, 16 and 21, see `defineHigherBase` and `docs/outfits.md`. Only the one for the level drops, is sold or comes out of a bet
   (`ItemDef.dropLevels`), and those that players own stay as they are.
 - **An affix asks for tags in each slot by itself** (`AffixDef.rollsOn`): any item there, or one with at
   least one of the tags in a list. An item worn on several slots needs only one that allows the affix.
@@ -142,8 +152,9 @@ boss sometimes a unique.
 - **The boss** gives every player in the rift one item, with 3 to 6 affixes by the level of the rift, or with a 30% chance a unique.
   Only mementos fill the rest of its budget, so an item that rolled poorly comes with more or better ones.
 - **Item level** is the rift's `level`, within 1 to 10. One item in five is one level higher and one in ten two (the user, 2026-12-27),
-  also in shops, `LootTable.higherLevels`. So the bases that start at 6 turn up from rift 4 on. A shop asks twice as much for
+  also in shops, `LootTable.higherLevels`. So the bases that start at 8 turn up from rift 6 on. A shop asks twice as much for
   one as long as no rift drops it at its own level.
+- **New players** get most of their first items from a queue that suits their class, in place of random ones, see `progression.md`.
 - **Whose:** what chests and the boss give is for each player, and any other item for the next one in
   turn. It is reserved for 20 s, then free for all, see `decisions.md`.
 - **Seen:** rare and legendary drops raise a beam in their colour that sinks to a glow after a few
@@ -207,7 +218,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **The bartender is the safety net:** every shop counts as dressed at least like the bartender in what they
   love, less 5 levels. Whoever doesn't care for dressing people up sells everything there, and some of it helps.
 - **Selling pays the same everywhere,** or there would be only one place to sell.
-- **What they love:** the parts dealer Lineworker’s, the gardener Gala, the curio dealer patchwork and
+- **What they love:** the parts dealer Lineworker’s and Welder’s, the gardener Gala, the curio dealer patchwork and
   uniques, the gambler Courier’s, the bartender Dredger’s, and each a hat and a belt. The player never sees a
   number: a shop says what its keeper wishes for, and marks what they would love to put on
   in the bag, with a coat hanger.

@@ -74,15 +74,60 @@ numbers between are first guesses, all in `dropTable.ts`.
 - **Affixes roll in tiers** that open with item level along the curve above, see `itemDesign.md`.
 - **The gear chests in the town go away.** Everything worn comes from rifts, shops and the gambler.
 
+## The loot queue
+
+The user's design, 2026-12-28: new players get dressed in their first rift, piece by piece, in what suits their class, without
+more loot than before.
+
+- **Each character has a queue of items that they get soon.** An ordinary item that drops for them comes from it with a chance of 75%, in no
+  fixed order (`fromQueue` in `dropTable.ts`). It takes the place of what was rolled, so nothing is added.
+- **By a budget,** its worth has to fit, and it uses up at least as much as what it replaces. What is promised to be magic stays so.
+- **Never in place of** the boss's item, a unique or a memento.
+- **It never looks at what someone wears or carries,** or players would undress in front of a boss.
+- **It holds recipes:** a kind and its affixes. The level, tiers and rolls come when it drops. What can't drop yet at a level waits, and
+  the others go on.
+- **It belongs to the character** and is saved with them. Characters from before have none. Players aren't told of it, and `queue` in the game's
+  terminal lists or empties it.
+- **Each class starts with a set,** `firstLoot` in its file: something for every slot, and one weapon to try next to its own. Nothing in it has a condition, and tests check that
+  all of it can drop in rift 1. A cervitaur has one quick pair of hooves and one plain one, as two would be too fast.
+
+Alone, all of it has dropped before the first rift ends. `docs/balance.md` has the numbers. **Later uses** (the user), not built: the first weapon of
+a new base, a reward at level 20, and a sample of what was just unlocked.
+
+- **The first sets** (the user, 2026-12-28): clothes of one outfit, so that a new player looks dressed, and a weapon that shows off something. The Warden is a gardener with two
+  swords, one of them Overgrown, for swinging both. The Hexdealer is a courier with a rare staff, static with strong fire on it, for elements. The Dancer comes from the gala with
+  a foil, for fighting with one weapon.
+
 ## The pace of levels
 
-The user's, 2026-12-26. The first few levels are quick, and from then on each takes the same time.
+The user's, 2026-12-28, in `levelPace.ts`. The first level comes after about ten monsters, and whoever rushes is level 10 in about 40 minutes.
 
-- **Level 2 comes half way through the first rift.** From level 10 on, each level takes 3 rifts of its own level.
-- **In between it grows evenly,** which is the lead developer's reading: 0.8 rifts for level 3, 1.6 for level 6. Level 10 comes
-  after 14.5 rifts, and every 10 levels after that take 30.
-- **So a rift has to add** about 2.3% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
+- **0.12 rifts for the first level, and 2 for each from level 10 on.** In between it grows slowly at first. A rift takes 4 to 7 minutes
+  without the bag and the shop.
+
+| Level              | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 9    | 10   |
+| ------------------ | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Rifts by the table | 0.12 | 0.31 | 0.63 | 1.11 | 1.79 | 2.68 | 3.83 | 5.24 | 6.93 |
+| Of one's own level | 0.12 | 0.32 | 0.67 | 1.22 | 1.93 | 2.84 | 3.99 | 5.40 | 7.12 |
+| As high as is open | 0.11 | 0.29 | 0.61 | 1.10 | 1.74 | 2.54 | 3.53 | 4.81 | 6.42 |
+
+- **The table counts rifts that give what is usual.** Someone who opens one of their own level is above it before it ends, and so gets a
+  little less. The last row is for someone who opens the highest rift, up to 3 above their level.
+- **So a rift has to add** about 3.5% to every amount from level 10 on, as a level is worth 7%. `docs/balance.md` says how that is
   measured.
+
+## Skipping rifts
+
+The user's, 2026-12-28: whoever is strong enough skips rifts, and is rewarded for it.
+
+- **Rifts are open up to 3 levels above the highest whose boss was beaten,** within the highest there is (`riftLevels.ts`). A new world has 1 to 3 open.
+- **How far a rift is above one's own level makes its experience more,** and how far below it less: 5, 10, 20, 40, 60, 80 and 100% for 1 to 7 levels
+  (`LevelTable.distance`). Beyond that it stays at double, and at nothing.
+- **It goes by the level that each player has at that moment,** so a friend of a higher level gets less from the same monster.
+- **The riftstone offers one's own level first,** or the closest to it that is open. Below each level it shows what it gives, also below those that are
+  closed, and says it in words for the chosen one. In a rift it is below the level, at the top right. At the highest level it is shown nowhere, as there is
+  nothing to gain.
+- **Beating a boss counts for everyone,** as there is one world. Shops go by the level after the highest beaten one, and not by the highest that is open.
 
 ## Difficulty
 
@@ -97,7 +142,7 @@ The user's, 2026-12-28. Everything about each is in `difficulties.ts`, where ano
 - **Both build up from 1 at level 1** by an equal factor per level, and stay the same after level 10. Nobody can build anything at level 1 yet.
 - **Normal** is for players who wear whatever they find. **Hard** expects a real build.
 - **Better odds for affix tiers** hold for what monsters, chests and the boss drop on Hard. Shops, gambling and crafting have the usual ones.
-- **Both are available at every open level,** and beating the boss on either opens the next.
+- **Both are available at every open level,** and beating the boss on either counts as much.
 
 ## Experience and levels
 
@@ -105,18 +150,18 @@ The user's, 2026-12-28. Everything about each is in `difficulties.ts`, where ano
 - **Players' highest level is 10,** as for rifts (the user, 2026-12-26). The table follows from the pace above, as every
   rift gives about 1,000 experience.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
-- **A level gives** a skill and a full heal, and no stats.
+- **A level gives** a full heal, some a skill, and no stats. Two levels in a row share one banner, which names the skills of both.
 - **Skills: every class has the same kit** (the user, 2026-12-27), which a test holds: two each of basic, secondary, offense and
   support, one of movement and one of utility, on top of the body's dodge. Level 1 has both basics, a secondary, a
-  utility and one of offense or support. Level 2 brings the other of those and the movement skill, level 3 the one for R, level 4 the
-  second secondary, and level 5 the last one. You Fool! is in the code and hidden from the game.
-  The Warden has Stampede on R, though it is her movement skill, as it feels like an ultimate (the user, 2026-12-27). So level 2
-  brings her Nature Reserve instead, and level 5 Natural Nuisance.
+  utility and one of offense or support. Level 2 brings the other of those, level 3 the movement skill, level 4 the one for R, level 6 the
+  second secondary, and level 8 the last one (the user, 2026-12-28). You Fool! is in the code and hidden from the game.
+  The Warden has Stampede on R, though it is her movement skill, as it feels like an ultimate (the user, 2026-12-27). So level 3
+  brings her Nature Reserve instead, and level 8 Natural Nuisance.
 - **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
   for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
   Each skill has a slight shade of its own, see `shadeTheme.ts`, and a test holds that no two are the same.
 - **Rift level** is chosen at the riftstone next to the difficulty, 1–10, by tier (the user, 2026-12-24, who had it at 3 before). The Brute
   joins at 4 and the Mender at 5, who only comes with others. Above that nobody is new yet, but weapons
-  have higher bases from 6 on. Beating the boss opens the next for everyone, and
+  have higher bases from 8 on. Beating a boss opens more for everyone, see above, and
   lower ones stay open. Monsters' health and damage follow the curve.
-- Experience, items, discovered uniques and open rift levels are saved, see `docs/decisions.md`.
+- Experience, items, the loot queue, discovered uniques and open rift levels are saved, see `docs/decisions.md`.

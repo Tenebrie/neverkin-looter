@@ -114,6 +114,7 @@ const world: Complete<SavedWorld> = { openRiftLevel: 2, discovered: ['crown'], d
 const character: Complete<SavedCharacter> = {
     ...{ id: 'first', name: 'Wren', class: 'hero', body: 'human', gender: 'nonbinary' },
     ...{ experience: 1.5, skills: { dodge: 'roll' }, items: [item] },
+    lootQueue: [{ kind: 'cap', affixes: [{ id: 'counting' }, { family: 'a' }] }],
 };
 
 type Shape = string | { [part: string]: Shape } | Shape[];
@@ -194,12 +195,13 @@ describe('the format', () => {
                 gender: 'nonbinary',
                 chosenSkills: { dodge: 'roll' },
             },
+            lootQueue: [{ kind: 'cap', affixes: [{ id: 'counting' }, { family: 'a' }] }],
             inventory: { worn: { head: cap(1) }, bag: [{ item: cap(2), x: 0, y: 0, turns: 0 }] },
         });
         const position = { x: 1, y: 1 };
         const played: World = {
             ...createWorld(1),
-            ...{ openRiftLevel: 2, discovered: ['crown'] },
+            ...{ completedRiftLevel: 1, discovered: ['crown'] },
             drops: [
                 {
                     ...{ id: 3, item: cap(3), position, from: position, droppedAt: 0 },

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
 import { WEEKDAYS } from '../../src/sim/entities.ts';
 import type { Game } from '../../src/server/game.ts';
+import { getExperienceAt } from '../../src/sim/levels.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 import { expect, openRift, test } from './fixtures.ts';
 
@@ -80,8 +81,10 @@ test('a rift can be opened on Hard, which is still chosen the next time', async 
     game,
 }, testInfo) => {
     await page.goto('/?renderer=flat');
-    game.world.openRiftLevel = 10;
+    game.world.completedRiftLevel = 10;
     const player = getPlayer(game);
+    // Where every level is worth something else.
+    player.experience = getExperienceAt(content.levels, 5);
     player.position = getSpotBesideRiftstone();
     const box = getBox(page);
     const chosen = box.locator('.option[aria-pressed="true"]');
@@ -90,6 +93,7 @@ test('a rift can be opened on Hard, which is still chosen the next time', async 
     await expect(page.locator('#prompt')).toContainText('Open a rift');
     await page.keyboard.press('KeyF');
     await expect(chosen).toHaveText('Normal');
+    await page.keyboard.press('Digit2');
     await expect(note).toContainText('87% damage');
     const size = await measure();
     // Everything stays where it is, at every level and on either.
@@ -167,8 +171,9 @@ test('small talk is answered in place, and never in the way of the key', async (
 
 test('an open rift is closed or kept there, and only by who meant to', async ({ page, game }) => {
     await page.goto('/?renderer=flat');
-    game.world.openRiftLevel = 3;
+    game.world.completedRiftLevel = 2;
     const player = getPlayer(game);
+    player.experience = getExperienceAt(content.levels, 3);
     player.position = getSpotBesideRiftstone();
     const prompt = page.locator('#prompt');
     const box = getBox(page);

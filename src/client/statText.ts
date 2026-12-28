@@ -1,5 +1,5 @@
 import type { Alteration } from '../sim/affixes.ts';
-import { findAffixDef, readAffixState } from '../sim/affixes.ts';
+import { findWornEffect, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
@@ -12,6 +12,9 @@ import {
     getResistanceName,
     getWeakAlignmentName,
 } from './keywords.ts';
+import type { WeaponDef } from '../sim/weapons.ts';
+import { getDamagePerSecond } from '../sim/weapons.ts';
+import type { BaseStatKey } from './gearComparison.ts';
 import { listStats } from './statOrder.ts';
 
 // How stats read, wherever players see them.
@@ -90,6 +93,7 @@ export function formatStat(stat: StatName, value: number): string {
 
 /** One stat of a base item, as its tooltip shows it. */
 export interface BaseStatText {
+    stat: BaseStatKey;
     /** Its exact name, which is also the keyword that explains it. */
     name: string;
     /** What it is called where there is little room: a resistance goes by its type. */
@@ -124,14 +128,20 @@ const rankBaseStat = (stat: StatName): number => {
 };
 
 /**
- * What an item's tooltip shows of its base, without its alignment: its main stat, the second one, which stands
- * beside it, and any others. A weapon's are its damage, and how fast it attacks, also at 100%, so that weapons
- * compare easily.
+ * What an item's tooltip shows of its base, without its alignment: its main stat, up to two more, which stand
+ * beside it, and any others. A weapon's are its damage, how fast it attacks, also at 100%, so that weapons
+ * compare easily, and what both come to in a second. They are as they are in someone's hands, if the weapon there is given.
  */
 export function listBaseStats(
     content: Content,
     def: Pick<ItemDef, 'weapon' | 'stats'>,
-): { main?: BaseStatText; second?: BaseStatText; others: BaseStatText[] } {
+    weapon: WeaponDef | undefined = def.weapon,
+): {
+    main?: BaseStatText;
+    second?: BaseStatText;
+    third?: BaseStatText;
+    others: BaseStatText[];
+} {
     const others = (Object.entries(def.stats ?? {}) as [StatName, number][])
         .filter(([, value]) => value !== 0)
         .sort(([a], [b]) => rankBaseStat(a) - rankBaseStat(b))
@@ -139,22 +149,29 @@ export function listBaseStats(
             const name = getStatName(content, stat);
             const amount = formatStat(stat, value);
             return {
+                stat,
                 name,
                 label: SHORT_NAMES[stat] ?? name,
                 // What the item has. Only what affixes add to that has a sign.
                 value: amount.replace('+', ''),
             };
         });
-    const { weapon } = def;
     if (!weapon) {
         const [main, second, ...rest] = others;
         return { ...(main && { main }), ...(second && { second }), others: rest };
     }
-    const named = (name: string, value: string) => ({ name, label: name, value });
+    const named = (stat: BaseStatKey, name: string, value: string) => ({
+        ...{ stat, name, label: name, value },
+    });
     const { min, max } = weapon.damage;
     return {
-        main: named('Attack Damage', `${round(min)}–${round(max)}`),
-        second: named('Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
+        main: named('weaponDamage', 'Attack Damage', `${round(min)}–${round(max)}`),
+        second: named('attackSpeed', 'Attack Speed', `${Math.round((weapon.speed ?? 1) * 100)}%`),
+        third: named(
+            'damagePerSecond',
+            'Damage per Second',
+            `${round(getDamagePerSecond(weapon))}`,
+        ),
         others,
     };
 }
@@ -220,10 +237,13 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
 
 /** A line for each stat, in the words around it, see `AffixCondition.text`. */
 const describeEach = (content: Content, text: string, line: StatLine, conditional: boolean) =>
-    listStats(line).map(([stat, value]) => ({
-        text: text.replace('{stat}', describeGain(content, stat, value)),
-        conditional,
-    }));
+    listStats(line).map(([stat, value]) => {
+        const gain = describeGain(content, stat, value);
+        // After a word such as `Unarmed:`, the sentence goes on.
+        const goesOn = !text.startsWith('{stat}');
+        const its = goesOn ? `${gain.charAt(0).toLowerCase()}${gain.slice(1)}` : gain;
+        return { text: text.replace('{stat}', its), conditional };
+    });
 
 /**
  * What an affix makes of its item: its new weak alignment, which stands below its damage too, and a line
@@ -262,6 +282,7 @@ export function stressRolled(line: string, other: string | undefined): string {
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
  * wearer deals, what it adds while its condition holds, after a dodge or against some enemies, what else
  * it does, and last what it makes of the item. The value has the Affix Power that it gets in it already, see `AffixDef.stats`. A line break in any of them starts another. None for an affix that content lacks.
+ * The same goes for an implicit, see `ItemDef.implicit`.
  */
 export function describeAffix(
     content: Content,
@@ -269,7 +290,7 @@ export function describeAffix(
     { id, value: rolled }: RolledAffix,
     affixPower = 0,
 ): { text: string; conditional: boolean }[] {
-    const def = findAffixDef(content, id);
+    const def = findWornEffect(content, id);
     if (!def) return [];
     // Amounts on items from before these were rolled in whole numbers have a fraction.
     const value = def.grows ? Math.round(rolled) : rolled;

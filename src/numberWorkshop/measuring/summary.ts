@@ -1,6 +1,7 @@
 import type { FightDamage, MeasuredPlayer, Spread } from '../measurements.ts';
 import { averageSources } from '../damageSources.ts';
 import type { EnemyCount } from '../expectedCurve.ts';
+import { average } from './gearedLife.ts';
 import type { LifeAtLevel } from './measureLife.ts';
 import { averageStats } from './measureLife.ts';
 
@@ -49,11 +50,15 @@ export function summariseLives(
             sources: { 1: sourcesOf(all, 1), 5: sourcesOf(all, 5) },
             secondsToDie: spreadOut(all.map(({ secondsToDie }) => secondsToDie)),
         })),
-        gear: rows.map(({ level, all }) => ({
-            level,
-            worn: all.reduce((sum, { worn }) => sum + worn, 0) / all.length,
-            stats: averageStats(all.map(({ stats }) => stats)),
-            perRift: averageStats(all.map(({ perRift }) => perRift)),
-        })),
+        gear: rows.map(({ level, all }) => {
+            // All of them level up at the same pace, so they clear a rift there or none does.
+            const worn = all.flatMap((one) => one.worn ?? []);
+            return {
+                level,
+                ...(worn.length > 0 && { worn: average(worn) }),
+                stats: averageStats(all.map(({ stats }) => stats)),
+                perRift: averageStats(all.map(({ perRift }) => perRift)),
+            };
+        }),
     };
 }

@@ -44,6 +44,7 @@ export function createSpiritLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         /** Hardly there: a light without a shape. */
         body({ theme }) {
             const [one, other] = [rgb(theme.hot), rgb(theme.main)];

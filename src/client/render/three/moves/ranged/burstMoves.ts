@@ -55,6 +55,37 @@ export const burst: WeaponMove<RangedGrip> = {
                 { at: 0.75, shift: 0.05 },
             ],
         ],
+        // It climbs with every shot, and both arms pull it down again.
+        longGun: [
+            { at: -0.35, hand: [0.18, 0.34, 0.25], both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.22] },
+            { at: 0.07, hand: [0.13, 0.38, 0.26] },
+            { at: 0.2, hand: [0.22, 0.35, 0.23] },
+            { at: 0.27, hand: [0.1, 0.4, 0.28] },
+            { at: 0.4, hand: [0.21, 0.36, 0.24] },
+            { at: 0.48, hand: [0.07, 0.43, 0.3] },
+            { at: 0.8, hand: [0.19, 0.33, 0.25], both: 1 },
+            ...[
+                { at: -0.35, yaw: 0, pitch: 0 },
+                { at: 0, pitch: 0 },
+                { at: 0.08, pitch: 0.22 },
+                { at: 0.26, pitch: 0.03 },
+                { at: 0.33, pitch: 0.34 },
+                { at: 0.49, pitch: 0.06 },
+                { at: 0.57, pitch: 0.5 },
+                { at: 0.85, yaw: 0, pitch: 0 },
+            ],
+            ...[
+                { at: -0.35, turn: -0.1, lean: 0.08, shift: 0 },
+                { at: 0, turn: -0.06, lean: 0.14, shift: 0.07 },
+                { at: 0.07, turn: -0.2, lean: 0.02, shift: 0.01 },
+                { at: 0.17, turn: -0.08, lean: 0.12, shift: 0.05 },
+                { at: 0.25, turn: -0.26, lean: -0.03, shift: -0.02 },
+                { at: 0.35, turn: -0.1, lean: 0.09, shift: 0.03 },
+                { at: 0.45, turn: -0.34, lean: -0.12, shift: -0.08 },
+                { at: 0.75, turn: -0.12, lean: 0.04, shift: 0 },
+            ],
+        ],
         // Three flicks of its head, out of the wrist.
         staff: [
             { at: -0.35, hand: [0.18, 0.38, 0.36], other: [0.22, 0.32, -0.26] },

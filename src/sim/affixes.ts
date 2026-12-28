@@ -32,6 +32,8 @@ export interface AffixTier {
 export interface WornState {
     /** Whether it holds one weapon in one hand, and nothing in the other. */
     isSingleWielding: boolean;
+    /** Whether it holds no weapon in any hand. */
+    isUnarmed: boolean;
 }
 
 /**
@@ -136,57 +138,13 @@ export type Alteration<Tag extends string = string> =
     | { tags: readonly [Tag, ...Tag[]]; weakType?: DamageType }
     | { tags?: never; weakType: DamageType };
 
-/**
- * Everything about an affix. The simulation knows none of them by name. Content says which `Slot`s and
- * `Tag`s it has.
- */
-export interface AffixDef<
-    State extends AffixState = AffixState,
-    Slot extends string = string,
-    Tag extends string = string,
-> {
-    /** Its word in the item's name, such as `Honed` or `of the Sidestep`. */
-    name: string;
-    kind: AffixKind;
-    /** An item has one of each family at most. Its members are choices of equal worth. */
-    family: string;
-    /**
-     * What it rolls on, as in `ItemDef.wornOn`, and what it asks of an item there. Each slot stands for
-     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves. Empty for what
-     * only belongs to some item, such as a unique, which has it as `ItemDef.inherent`. That takes no tag.
-     */
-    rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
-    /** On what it rolls on, the first prefix is always one of its family. */
-    guaranteed?: boolean;
-    /**
-     * The class that it is for. It only rolls on what is made for a player of that class, see `openFor`, and
-     * does nothing for others.
-     */
-    onlyFor?: ActorKind;
-    /** Nothing rolls it. Items that have it keep it, and it works on them as ever. */
-    shelved?: true;
-    /**
-     * What it changes about its item, see `getAlteredDef`. It rolls before the others, which then go by
-     * the item as it is with it.
-     */
-    alters?: Alteration<Tag>;
-    /**
-     * What it can roll, from the worst to the best, each better than all of the one before. Items have those that
-     * their level has opened, see `listTiers`.
-     */
-    tiers: readonly AffixTier[];
-    /**
-     * It gives an amount, such as armor or health. Then `tiers` has only one, from the worst to the best roll of
-     * its first level, and all others follow from it along `getPowerFactor`. Percentages, durations, distances and counts don't grow.
-     */
-    grows?: boolean;
+/** What an affix or an implicit does for whoever wears its item. */
+export interface AffixEffects<State extends AffixState = AffixState> {
     /**
      * What has to be true of what the wearer has on for it to do anything at all: its stats, its
      * reactions and its Affix Power. Its lines in tooltips are dimmed while it isn't.
      */
     needs?(worn: WornState): boolean;
-    /** The Affix Power it gives, see `listWornAffixes`. */
-    power?: readonly AffixPower[];
     /**
      * What it always adds to the wearer, from its value. That has the Affix Power it gets in it already, so `power`
      * is only for amounts that don't go by it, such as move speed next to a value that grows. See `raiseValue`.
@@ -227,6 +185,71 @@ export interface AffixDef<
     react?: AffixReactions<State>;
 }
 
+/**
+ * Everything about an affix. The simulation knows none of them by name. Content says which `Slot`s and
+ * `Tag`s it has.
+ */
+export interface AffixDef<
+    State extends AffixState = AffixState,
+    Slot extends string = string,
+    Tag extends string = string,
+> extends AffixEffects<State> {
+    /** Its word in the item's name, such as `Honed` or `of the Sidestep`. */
+    name: string;
+    kind: AffixKind;
+    /** An item has one of each family at most. Its members are choices of equal worth. */
+    family: string;
+    /**
+     * What it rolls on, as in `ItemDef.wornOn`, and what it asks of an item there. Each slot stands for
+     * itself, so that `{ weapon: ['sword', 'rapier'], hands: 'any' }` is on every pair of gloves. Empty for what
+     * only belongs to some item, such as a unique, which has it as `ItemDef.inherent`. That takes no tag.
+     */
+    rollsOn: Readonly<Partial<Record<Slot, SlotRule<Tag>>>>;
+    /** On what it rolls on, the first prefix is always one of its family. */
+    guaranteed?: boolean;
+    /**
+     * The class that it is for. It only rolls on what is made for a player of that class, see `openFor`, and
+     * does nothing for others.
+     */
+    onlyFor?: ActorKind;
+    /** Nothing rolls it. Items that have it keep it, and it works on them as ever. */
+    shelved?: true;
+    /** The Affix Power it gives, see `listWornAffixes`. */
+    power?: readonly AffixPower[];
+    /**
+     * What it changes about its item, see `getAlteredDef`. It rolls before the others, which then go by
+     * the item as it is with it.
+     */
+    alters?: Alteration<Tag>;
+    /**
+     * What it can roll, from the worst to the best, each better than all of the one before. Items have those that
+     * their level has opened, see `listTiers`.
+     */
+    tiers: readonly AffixTier[];
+    /**
+     * It gives an amount, such as armor or health. Then `tiers` has only one, from the worst to the best roll of
+     * its first level, and all others follow from it along `getPowerFactor`. Percentages, durations, distances and counts don't grow.
+     */
+    grows?: boolean;
+}
+
+/**
+ * What one piece of an outfit does while its wearer has enough others of that outfit on, see `OTHER_PIECES`.
+ * It belongs to the base, so it doesn't roll, count towards rarity or get Affix Power.
+ */
+export interface ImplicitDef<State extends AffixState = AffixState> extends AffixEffects<State> {
+    /** Whose it is, where something lists what gives a stat. */
+    name: string;
+    // What only affixes have.
+    power?: never;
+    alters?: never;
+    grows?: never;
+    onlyFor?: never;
+}
+
+/** What something worn can have that does something, and is known by an id. */
+export type WornEffectDef = AffixDef | ImplicitDef;
+
 /** Defines an affix, with a type of its own for what it remembers. */
 export const defineAffix = <State extends AffixState = AffixState>(def: AffixDef<State>) =>
     def as unknown as AffixDef;
@@ -236,6 +259,12 @@ export function getAffixDef(content: Content, id: string): AffixDef {
     if (!def) throw new Error(`Unknown affix: ${id}`);
     return def;
 }
+
+/** Whether two affixes are of one family, whose members can turn into each other, see `listTurns`. */
+export const isSameFamily = (
+    a: Pick<AffixDef, 'family' | 'kind'>,
+    b: Pick<AffixDef, 'family' | 'kind'>,
+): boolean => a.family === b.family && a.kind === b.kind;
 
 /** Affixes that content lacks and that were warned about. */
 const missing = new Set<string>();
@@ -253,6 +282,14 @@ export function findAffixDef(content: Content, id: string): AffixDef | undefined
     host?.warn(`Unknown affix, left out: ${id}`);
     return undefined;
 }
+
+/** An affix or an implicit, by its id, as `findAffixDef` finds affixes. */
+export const findWornEffect = (content: Content, id: string): WornEffectDef | undefined =>
+    content.implicits?.[id] ?? findAffixDef(content, id);
+
+/** Whether what it remembers is forgotten when it stops doing anything, see `AffixEffects.transient`. */
+export const isTransient = ({ affixes, implicits }: Content, id: string): boolean =>
+    (implicits?.[id] ?? affixes?.[id])?.transient === true;
 
 /**
  * How many affixes an item has decides its rarity. Rarity is never stored, so this is the one place
@@ -361,15 +398,16 @@ function growTiers({ level: from, min, max }: AffixTier, level: number): AffixTi
     return tiers;
 }
 
-/** The tiers that an affix can have on an item of this level, the best first: T1, T2 and so on. */
-export function listTiers({ tiers, grows = false }: Rolling, level: number): AffixTier[] {
+/** Every tier that an affix has had up to this level, the best first. */
+function listOpenTiers({ tiers, grows = false }: Rolling, level: number): AffixTier[] {
     const [first] = tiers;
     const all = grows && first ? growTiers(first, level) : tiers;
-    return all
-        .filter((tier) => tier.level <= level)
-        .slice(-MOST_TIERS)
-        .toReversed();
+    return all.filter((tier) => tier.level <= level).toReversed();
 }
+
+/** The tiers that an affix can have on an item of this level, the best first: T1, T2 and so on. */
+export const listTiers = (def: Rolling, level: number): AffixTier[] =>
+    listOpenTiers(def, level).slice(0, MOST_TIERS);
 
 /** The least and the most that an affix can roll on an item of this level, in any tier or in one, if it rolls at all. */
 export function getRollRange(
@@ -394,6 +432,21 @@ export function findTier(
     const at = index < 0 ? tiers.length - 1 : index;
     const tier = tiers[at];
     return tier && { rank: at + 1, tier, count: tiers.length };
+}
+
+/**
+ * How many tiers a value is below the best of this level, also if no item of that level could have it any more. So
+ * rolls on items of different levels compare. Undefined for an affix with only one tier, of which none is higher.
+ */
+export function countTiersBelowBest(
+    def: Rolling,
+    level: number,
+    value: number,
+): number | undefined {
+    const tiers = listOpenTiers(def, level);
+    if (tiers.length < 2) return undefined;
+    const index = tiers.findIndex(({ min }) => value >= min);
+    return index < 0 ? tiers.length - 1 : index;
 }
 
 /** Rolls a value within a tier, which is given by its rank, or else rolled first by these odds. */
@@ -784,15 +837,18 @@ export function getTargetState(content: Content, target: Pick<Actor, 'buffs'>): 
 }
 
 /** What an affix on an item remembers now, or what it starts from. */
-export const readAffixState = (def: Pick<AffixDef, 'state'>, item: Item, id: string): AffixState =>
-    item.state?.affixes[id] ?? def.state ?? {};
+export const readAffixState = (
+    def: Pick<AffixEffects, 'state'>,
+    item: Item,
+    id: string,
+): AffixState => item.state?.affixes[id] ?? def.state ?? {};
 
 /**
  * Lets an affix's reaction change what it remembers, in place on the item, and counts a new version
  * if it changed. Reactions that it sets off, of the same affix too, read and change the same.
  */
 export function changeAffixState(
-    def: Pick<AffixDef, 'state'>,
+    def: Pick<AffixEffects, 'state'>,
     item: Item,
     id: string,
     change: (state: AffixState) => void,
@@ -828,7 +884,7 @@ export function forgetTransientState(
     const affixes = item.state?.affixes;
     if (!affixes) return;
     const kept = Object.entries(affixes).filter(
-        ([id]) => content.affixes?.[id]?.transient !== true || active.includes(id),
+        ([id]) => !isTransient(content, id) || active.includes(id),
     );
     if (kept.length === Object.keys(affixes).length) return;
     item.state = { version: (item.state?.version ?? 0) + 1, affixes: Object.fromEntries(kept) };

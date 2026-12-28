@@ -2,9 +2,10 @@ import { content } from '../../src/content/gameContent.ts';
 import { getSkillChoice, placeSkill } from '../../src/sim/skillChoice.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import { expect, readPosition, runCommand, test, untilFree } from './fixtures.ts';
+import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 
 // With every skill open.
-test.use({ spawns: false, changes: { levels: { ...content.levels, start: 3 } } });
+test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
 for (const renderer of ['three', 'flat']) {
     test(`dance as Moiré with the ${renderer} renderer`, async ({ page, game }) => {

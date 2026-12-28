@@ -26,6 +26,14 @@ describe('parseMoveSheetArgs', () => {
         expect(left).not.toHaveProperty('weapon');
     });
 
+    it('draws a move with either hand at once', () => {
+        const args = ['overhead+powerShot', '--weapons', 'sword+handgun', '--bodies', 'witch'];
+        expect(parseMoveSheetArgs(args).rows).toMatchObject([
+            { parts: [{ move: 'overhead', left: 'powerShot' }] },
+        ]);
+        expect(() => parseMoveSheetArgs(['overhead+slosh'])).toThrow('There is no move slosh');
+    });
+
     it('puts something before the move, which may be cut off', () => {
         const getParts = (from: string) =>
             parseMoveSheetArgs(['slash', '--from', from, '--bodies', 'witch']).rows[0]?.parts;

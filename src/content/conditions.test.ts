@@ -9,6 +9,7 @@ import type { Actor, ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { conditions } from './conditions.ts';
 import { content } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 /** Two Briars with every skill open, one behind the other, and someone sturdy in front of both. */
 function arena() {
@@ -16,7 +17,7 @@ function arena() {
     const simulation = createSimulation(content, world, strictHost);
     const add = (x: number) => {
         const briar = spawnActor(world, content, 'warden', { x, y: 0 });
-        briar.experience = getExperienceAt(content.levels, 5);
+        briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
         briar.health = 1e6;
         giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         return briar;

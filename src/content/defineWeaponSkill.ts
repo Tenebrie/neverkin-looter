@@ -1,0 +1,238 @@
+import type { Actor, SelfContext, SkillContext, SkillDef, Vec2 } from '../sim/api.ts';
+import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAttacks.ts';
+import { bareHands, HEAVY, weaponAttacks } from './attacks/weaponAttacks.ts';
+import { CAST_PACE, definePlayerSkill } from './defineSkill.ts';
+import type { WeaponKind } from './weaponKinds.ts';
+
+/** What a weapon skill hears of when its attack hits. It comes once for each enemy, however many shots hit them. */
+export interface AttackHit {
+    targets: readonly Actor[];
+    /** The middle of them. */
+    at: Vec2;
+    /** Whether nobody was hit by this attack before, with either weapon. What fills a resource goes by this. */
+    isFirst: boolean;
+    isHeavy: boolean;
+    /** Whether it was shot at them, rather than swung. */
+    isShot: boolean;
+    /** Which way the attack went, for whatever pushes. Its user may have turned since. */
+    facing: number;
+    /**
+     * Of these, those that this attack hasn't reached yet, who then count as hit. For what a hit sets off around it, so
+     * that it does the same to nobody twice.
+     */
+    reach: (others: readonly Actor[]) => Actor[];
+}
+
+/** `damage` is the share that each attack deals. A heavy one after light ones deals `HEAVY.damage` times as much. */
+type Values = Record<string, number> & { damage: number };
+
+/**
+ * Which attacks of the weapon a skill consists of: only light ones, a heavy one alone, or so many light ones and then a
+ * heavy one, which the buff counts and forgets after a while.
+ */
+export type WeaponCombo = 'light' | 'heavy' | { lights: number; buff: string };
+
+/** What a weapon skill is with any weapon. The rest comes from the attacks of the weapon, see `weaponAttacks.ts`. */
+export interface WeaponSkillDef<Own extends Values, Combo extends WeaponCombo = WeaponCombo>
+    extends
+        Required<Pick<SkillDef<Own>, 'name' | 'icon' | 'theme' | 'category' | 'values'>>,
+        Pick<SkillDef<Own>, 'scales' | 'adds' | 'canUse' | 'changeSelf'> {
+    /** What it is called and looks like with weapons that attack in another way than its main one. */
+    styles?: Partial<Record<AttackStyle, Partial<Pick<SkillDef, 'name' | 'icon'>>>>;
+    /** Stands after what the attacks do. */
+    description: (values: Own, style: AttackStyle) => string;
+    /** On top of what each attack shows. */
+    vfx?: Pick<NonNullable<SkillDef['vfx']>, 'withBuff' | 'variants'>;
+    /** Seconds that each attack winds up and recovers. A heavy one after light ones takes longer, see `HEAVY`. */
+    pace: Pick<SkillDef, 'windup' | 'recovery'>;
+    combo: Combo;
+    /** Only for a heavy attack alone, as a combo goes on and on. */
+    cooldown?: Combo extends 'heavy' ? NonNullable<SkillDef['cooldown']> : never;
+    /**
+     * How its heavy attacks use two weapons: as two attacks at once, each in full, which goes without saying, or as
+     * one attack of the main hand with the damage and the types of both.
+     */
+    twoWeapons?: Combo extends 'light' ? never : 'double' | 'combined';
+    /** How far a single shot may go past someone and still meet them, for a skill that has to hit. */
+    margin?: number;
+    /** What it returns doesn't matter, but if that is a promise, `onEnd` waits for it. */
+    onHit: (ctx: SkillContext<Own>, hit: AttackHit) => unknown;
+    /** Once all that a weapon's attack fired has landed and `onHit` is done, with everyone whom it hit, dead or alive. */
+    onEnd?: (ctx: SkillContext<Own>, hit: readonly Actor[]) => void | Promise<void>;
+}
+
+type Suffix = '' | 'BareHands' | Capitalize<WeaponKind>;
+/** Only a combo of both has a heavy attack beside the light one. */
+export type WeaponSkillName<Name extends string, Combo extends WeaponCombo = WeaponCombo> =
+    `${Name}${Suffix}` | (Combo extends string ? never : `${Name}${Suffix}Heavy`);
+
+const ORDINALS: Readonly<Record<number, string>> = { 2: 'second', 3: 'third', 4: 'fourth' };
+const toPercent = (share: number) => `${Math.round(share * 100)}%`;
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** Tells of everyone only once in each use, so that more shots or weapons are never worth more than what they deal. */
+function oncePerEnemy(
+    { met }: Pick<SkillContext, 'met'>,
+    attack: Pick<AttackHit, 'isHeavy' | 'isShot' | 'facing'>,
+    onHit: (hit: AttackHit) => void,
+): Parameters<AttackDef['strike']>[2] {
+    const reach = (others: readonly Actor[]) => {
+        const fresh = others.filter(({ id }) => !met.has(id));
+        for (const { id } of fresh) met.add(id);
+        return fresh;
+    };
+    return ({ targets, at }) => {
+        const isFirst = met.size === 0;
+        const fresh = reach(targets);
+        if (fresh.length > 0) onHit({ ...attack, targets: fresh, at, isFirst, reach });
+    };
+}
+
+/**
+ * Defines a skill that attacks with whatever is in hand: a version for every kind of weapon and for bare hands, by their
+ * names, and another one of each for the heavy attack at the end of a combo. Classes list `name`, which is the one for
+ * `main`, and the weapon picks the others.
+ */
+export function defineWeaponSkill<
+    Name extends string,
+    Own extends Values,
+    const Combo extends WeaponCombo,
+>(
+    name: Name,
+    main: WeaponKind,
+    def: WeaponSkillDef<Own, Combo>,
+): Record<WeaponSkillName<Name, Combo>, SkillDef>;
+export function defineWeaponSkill<Own extends Values>(
+    name: string,
+    main: WeaponKind,
+    def: WeaponSkillDef<Own>,
+): Record<string, SkillDef> {
+    const {
+        combo,
+        pace,
+        cooldown,
+        margin,
+        onHit,
+        onEnd,
+        changeSelf,
+        vfx,
+        description,
+        values,
+        styles = {},
+        twoWeapons = 'double',
+        ...rest
+    } = def;
+    const others = (Object.keys(weaponAttacks) as WeaponKind[]).filter((kind) => kind !== main);
+    const nameFor = (kind: string) => `${name}${kind.charAt(0).toUpperCase()}${kind.slice(1)}`;
+
+    const build = (
+        attack: AttackDef,
+        needs: WeaponKind | 'melee',
+        {
+            style,
+            isHeavy,
+            times = { windup: 1, recovery: 1, damage: 1 },
+            count,
+        }: {
+            style: AttackStyle;
+            isHeavy: boolean;
+            /** How much longer it takes and more it deals than the skill says. */
+            times?: Record<keyof typeof HEAVY, number>;
+            /** What it does to the combo that it is a part of. */
+            count?: (self: SelfContext) => void;
+        },
+    ) => {
+        const { area, fan } = attack;
+        const isShot = style === 'shot';
+        return {
+            ...rest,
+            ...styles[style],
+            twoWeapons: isHeavy ? twoWeapons : ('inTurn' as const),
+            vfx: { ...attack.vfx, ...vfx },
+            needs,
+            windup: pace.windup * times.windup,
+            recovery: pace.recovery * times.recovery,
+            ...(cooldown !== undefined && { cooldown }),
+            moveFactor: CAST_PACE,
+            area,
+            values,
+            ...(isShot && { outlivesUser: true }),
+            ...(fan &&
+                ({ fanBy: (_values, _self, weapon) => fan(weapon) } satisfies Pick<
+                    SkillDef,
+                    'fanBy'
+                >)),
+            changeSelf(self: SelfContext) {
+                changeSelf?.(self);
+                count?.(self);
+            },
+            async execute(ctx: SkillContext<Own>) {
+                const { facing } = ctx.user;
+                const hit: Actor[] = [];
+                const told: unknown[] = [];
+                const tell = oncePerEnemy(ctx, { isHeavy, isShot, facing }, (one) => {
+                    hit.push(...one.targets);
+                    const reach = (more: readonly Actor[]) => {
+                        const fresh = one.reach(more);
+                        hit.push(...fresh);
+                        return fresh;
+                    };
+                    told.push(onHit(ctx, { ...one, reach }));
+                });
+                await attack.strike(ctx, ctx.values.damage * times.damage, tell, margin);
+                if (!onEnd) return;
+                await Promise.all(told);
+                await onEnd(ctx, hit);
+            },
+        };
+    };
+
+    const buildAll = (
+        own: string,
+        needs: WeaponKind | 'melee',
+        { style, light, heavy }: WeaponAttacks,
+        variations?: readonly string[],
+    ): [string, SkillDef][] => {
+        const listed = variations && { variations };
+        if (typeof combo === 'string') {
+            const isHeavy = combo === 'heavy';
+            const attack = isHeavy ? heavy : light;
+            const words = isHeavy ? `[[Heavy Attack]]: ${lowerFirst(attack.words)}` : attack.words;
+            const only = definePlayerSkill<Own>({
+                ...build(attack, needs, { style, isHeavy }),
+                description: (shown) =>
+                    `${words} for ${shown.damage} damage.\n${description(shown, style)}`,
+                ...listed,
+            });
+            return [[own, only]];
+        }
+        const { lights, buff } = combo;
+        const every = ORDINALS[lights + 1] ?? `${lights + 1}th`;
+        const count = (self: SelfContext) => self.give(buff);
+        const lightDef = definePlayerSkill<Own>({
+            ...build(light, needs, { style, isHeavy: false, count }),
+            description: (shown) =>
+                `${light.words} for ${shown.damage} damage. Every ${every} is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown, style)}`,
+            followUp: { skill: `${own}Heavy`, buff, stacks: lights },
+            ...listed,
+        });
+        const startOver = (self: SelfContext) => self.take(buff);
+        const heavyDef = definePlayerSkill<Own>({
+            ...build(heavy, needs, { style, isHeavy: true, times: HEAVY, count: startOver }),
+            description: (shown) =>
+                `${heavy.words} for ${toPercent(HEAVY.damage)} of ${shown.damage} damage.\n${description(shown, style)}`,
+        });
+        return [
+            [own, lightDef],
+            [`${own}Heavy`, heavyDef],
+        ];
+    };
+
+    // Bare hands come last, as every melee weapon would do for them.
+    const variations = [...others.map(nameFor), nameFor('bareHands')];
+    return Object.fromEntries([
+        ...buildAll(name, main, weaponAttacks[main], variations),
+        ...others.flatMap((kind) => buildAll(nameFor(kind), kind, weaponAttacks[kind])),
+        ...buildAll(nameFor('bareHands'), 'melee', bareHands),
+    ]);
+}

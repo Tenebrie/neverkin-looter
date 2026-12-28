@@ -39,6 +39,7 @@ export function createDarkLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         body: createLightBody(stage, { bright: 1.35, wide: 0.7, sharp: 0.6 }),
         bright: 1.6,
         pull: 5,

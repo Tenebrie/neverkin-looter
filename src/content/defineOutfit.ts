@@ -1,4 +1,12 @@
-import type { ItemDef, StatLine, StatName, WornModel } from '../sim/api.ts';
+import type {
+    AffixEffects,
+    AffixState,
+    ImplicitDef,
+    ItemDef,
+    StatLine,
+    StatName,
+    WornModel,
+} from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
 import { FIRST_LEVELS, growBase, HIGHER_LEVELS, setLowerBase } from './defineHigherBase.ts';
@@ -13,7 +21,7 @@ import { softBoots } from './items/softBoots.ts';
 import { workGloves } from './items/workGloves.ts';
 
 // Base items come in outfits, see `docs/outfits.md`: pieces with one name, one look and one leaning
-// of stats. Wearing several gives nothing extra.
+// of stats. Wearing several gives nothing extra, but for the implicit that one of them may have.
 
 type PieceSlot = 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves' | 'head' | 'waist';
 
@@ -24,13 +32,36 @@ interface PieceDef {
     wornOn: PieceSlot;
     /** What it shows, as in `ItemDef.image`. The outfit's look goes before it when it is drawn. */
     alt: string;
+    /** Instead of the outfit's look, where that would put its cloth into a picture that has none. */
+    look?: string;
     /** What it looks like on whoever wears it, as in `ItemDef.wornModel`. */
     wornModel?: WornModel;
     /** If not the usual one for its slot. */
     icon?: ItemDef['icon'];
+    /** The colours of what it sets off, as in `ItemDef.theme`. */
+    theme?: ItemDef['theme'];
     /** Its kept picture, as `npm run images -- --keep` prints it. */
-    picture?: { style: string; seed: number; size?: number };
+    picture?: Pick<NonNullable<ItemDef['image']>, 'style' | 'seed' | 'size'>;
 }
+
+/**
+ * What one piece does while its wearer has two others of its outfit on, see `docs/outfits.md`. Everything about it
+ * is here.
+ */
+export interface OutfitImplicit<
+    Kind extends string,
+    State extends AffixState = AffixState,
+> extends AffixEffects<State> {
+    /** The piece that has it. */
+    on: Kind;
+    /** What its texts, stats and reactions get as their value. The same at every item level. */
+    value: number;
+}
+
+/** Defines an implicit, with a type of its own for what it remembers. */
+export const defineImplicit = <const Kind extends string, State extends AffixState = AffixState>(
+    def: OutfitImplicit<Kind, State>,
+) => def as unknown as OutfitImplicit<Kind>;
 
 interface OutfitLook<Kind extends string> {
     /** Before the name of every piece, such as `Bartender’s`. */
@@ -38,6 +69,8 @@ interface OutfitLook<Kind extends string> {
     /** What the whole outfit looks like, so that its pictures match. */
     look: string;
     pieces: Readonly<Record<Kind, PieceDef>>;
+    /** At most one, on the piece that makes one want to wear the outfit. */
+    implicit?: OutfitImplicit<NoInfer<Kind>>;
 }
 
 /** Clothes give no power, which comes from the class and its weapon, or nobody would wear any others. */
@@ -58,6 +91,8 @@ export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats
     items: Readonly<Record<Kind, ItemDef & { wornOn: Wearable }>>;
     /** Its pieces, in the order they are defined. */
     kinds: readonly Kind[];
+    /** What `implicit` does, by the kind of its piece. Empty without one. */
+    implicits: Readonly<Record<string, ImplicitDef>>;
 }
 
 /**
@@ -138,6 +173,7 @@ function shareStats(stats: StatLine): Record<SharingSlot, Record<string, number>
 
 /** Defines an outfit, and so its pieces as items. */
 export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<Kind> {
+    const { implicit } = def;
     const kinds = Object.keys(def.pieces) as Kind[];
     const slots = kinds.map((kind) => def.pieces[kind].wornOn);
     const twice = slots.find((slot, index) => slots.indexOf(slot) !== index);
@@ -164,17 +200,24 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 icon = ICONS[wornOn],
                 picture,
                 wornModel,
+                theme,
+                look = def.look,
             } = def.pieces[kind];
             const item: ItemDef & { wornOn: Wearable } = {
                 name: `${def.name} ${name}`,
                 wornOn,
                 shape: SHAPES[wornOn],
                 icon,
-                image: { alt, look: def.look, ...picture },
+                image: { alt, look, ...picture },
                 stats: statsOf(wornOn),
                 drop: 1,
                 dropLevels: follows ? HIGHER_LEVELS : FIRST_LEVELS,
+                outfit: def.name,
                 ...(wornModel && { wornModel }),
+                ...(theme && { theme }),
+                ...(implicit?.on === kind && {
+                    implicit: { id: kind, value: implicit.value },
+                }),
             };
             if (follows) {
                 const lower = Object.values(follows.items).find((one) => one.wornOn === wornOn);
@@ -184,7 +227,10 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
         }),
     ) as Record<Kind, ItemDef & { wornOn: Wearable }>;
     const { name, look, pieces } = def;
-    return { name, look, pieces, stats, items, kinds };
+    const implicits = implicit
+        ? { [implicit.on]: { ...implicit, name: items[implicit.on].name } }
+        : {};
+    return { name, look, pieces, stats, items, kinds, implicits };
 }
 
 type KindOf<Outfits> = {
@@ -199,3 +245,12 @@ export function getOutfitItems<Outfits extends Record<string, Outfit<string>>>(
     for (const { items } of Object.values(outfits)) Object.assign(all, items);
     return all;
 }
+
+/** The implicits of these outfits, by the kind of the piece that has each. */
+export const getOutfitImplicits = (
+    outfits: Readonly<Record<string, Outfit<string>>>,
+): Record<string, ImplicitDef> =>
+    Object.assign({}, ...Object.values(outfits).map(({ implicits }) => implicits)) as Record<
+        string,
+        ImplicitDef
+    >;

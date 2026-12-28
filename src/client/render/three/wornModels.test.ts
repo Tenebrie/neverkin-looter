@@ -103,7 +103,9 @@ const BODIES = [
     ...(['dancer', 'dancerMan', 'dancerEnby', 'witch', 'witchMan', 'witchEnby'] as const),
     ...(['dryad', 'dryadMan', 'dryadEnby', 'witchDeer', 'witchDeerMan', 'witchDeerEnby'] as const),
 ];
-const CLOSED = ['flatCap', 'souwester', 'hardHat', 'cyclingCap', 'strawHat'] as const;
+const CLOSED = [
+    ...(['flatCap', 'souwester', 'hardHat', 'cyclingCap', 'strawHat', 'veiledHat'] as const),
+];
 
 it.each(BODIES.flatMap((name) => CLOSED.map((hat) => [name, hat] as const)))(
     'keeps the hair of a %s inside of the %s',

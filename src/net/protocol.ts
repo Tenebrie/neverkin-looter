@@ -161,8 +161,8 @@ export type ServerMessage =
     | { type: 'rift'; rift: Rift | null }
     /** The same rift as before, but further along. Its map is large, so that is only sent once. */
     | { type: 'riftStatus'; status: RiftStatus }
-    /** The highest level that rifts can be opened at, when it isn't 1 or has changed. */
-    | { type: 'openRiftLevel'; level: number }
+    /** See `getCompletedRiftLevel`, when it isn't 0 or has changed. */
+    | { type: 'completedRiftLevel'; level: number }
     /** See `World.riftsClosed`, when it isn't 0 or has changed. */
     | { type: 'riftsClosed'; count: number }
     /** See `World.handling`, when it has changed. */

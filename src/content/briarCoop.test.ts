@@ -8,6 +8,7 @@ import { createSimulation } from '../sim/simulation.ts';
 import type { ActorInput, SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content as game } from './gameContent.ts';
+import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 
 /** The game, with an affix that makes half of what a weapon deals heal. */
 const content: Content = {
@@ -21,7 +22,7 @@ function setUp() {
     const events: SimEvent[] = [];
     const addBriar = (x: number, y: number, weapon = 'ashSpear', isHealing = false) => {
         const briar = spawnActor(world, content, 'warden', { x, y });
-        briar.experience = getExperienceAt(game.levels, 5);
+        briar.experience = getExperienceAt(game.levels, SKILLED_LEVEL);
         const affixes = isHealing ? [{ id: 'lively', value: 50 }] : [];
         const item = { id: 900 + briar.id, kind: weapon, affixes };
         briar.inventory = { bag: [], worn: { mainHand: item, offHand: item } };
@@ -108,7 +109,7 @@ it.each([1, 3])('heals the ally it is aimed at with shot %s of Aerial Volley', a
     const input = { ally: friend.id, aim: { x: 4, y: 0 } };
     await run(1 / 60, { [briar.id]: { ...input, skill: 0 } });
     await run(1.2, { [briar.id]: input });
-    const skill = shot === 3 ? 'aerialVolleyFinish' : 'aerialVolley';
+    const skill = shot === 3 ? 'aerialSlamStaffHeavy' : 'aerialSlamStaff';
     expect(events.some((e) => e.type === 'skill' && e.skill === skill)).toBe(true);
     expect(healed(events, friend.id)).toBeGreaterThan(0);
 });

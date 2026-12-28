@@ -13,6 +13,7 @@ import { rollShelves } from '../sim/shopStock.ts';
 import { getBuyingPrice, getSellingPrice } from '../sim/trading.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { getTalk } from '../sim/entities.ts';
+import { FIRST_LEVELS, HIGHER_LEVELS } from './defineHigherBase.ts';
 import { dropTable } from './dropTable.ts';
 import { content } from './gameContent.ts';
 
@@ -48,7 +49,7 @@ it.each(shops)('asks clearly more than it pays at %s', (_, shop) => {
 it.each(RIFT_LEVELS)(
     'has room for all of its stock, which can drop there, at rift level %i',
     (level) => {
-        const world = { ...createWorld(1), openRiftLevel: level };
+        const world = { ...createWorld(1), completedRiftLevel: level - 1 };
         for (let time = 0; time < 20; time++) {
             const shelves = rollShelves(content, world, {});
             for (const [name, shop] of shops) {
@@ -81,7 +82,7 @@ it.each(
 )(
     'has something of everything that it sells at $name, and not too much of any',
     ({ name, stock }) => {
-        for (const level of [1, 5, 6, 10]) {
+        for (const level of [1, FIRST_LEVELS.to, HIGHER_LEVELS.from, 10]) {
             const groups = new Set(
                 Object.values(content.items as Record<string, ItemDef>)
                     .filter(
@@ -91,7 +92,7 @@ it.each(
                     .flatMap(listGroups),
             );
             for (let seed = 0; seed < 15; seed++) {
-                const world = { ...createWorld(seed), openRiftLevel: level };
+                const world = { ...createWorld(seed), completedRiftLevel: level - 1 };
                 const shelf = rollShelves(content, world, {})[name] ?? [];
                 const found = shelf.map(({ item }) => listGroups(getItemDef(content, item.kind)));
                 // What fits deer and people counts for both.

@@ -6,6 +6,7 @@ import { getExperienceAt } from '../../sim/levels.ts';
 import { createSimulation } from '../../sim/simulation.ts';
 import { createWorld, spawnActor } from '../../sim/world.ts';
 import { content } from '../gameContent.ts';
+import { SKILLED_LEVEL } from '../../../tests/support/skilledLevel.ts';
 
 /**
  * As "ends at the portal, and hits nobody between the town and where she arrives", but she stops charging
@@ -23,7 +24,7 @@ async function enterPortal(heldTicks: number, then: 'letGo' | 'dodge') {
     const portal = spawnEntity(world, { kind: 'portal', position: { x: 0, y: 0 } }).id;
     world.rift = { dungeon, props: [], openedAt: 0, portal };
     const briar = spawnActor(world, content, 'warden', { x: -12, y: 0 });
-    briar.experience = getExperienceAt(content.levels, 3);
+    briar.experience = getExperienceAt(content.levels, SKILLED_LEVEL);
     giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
     const asleep = [1008, 1014].map((x) => {
         const grunt = spawnActor(world, content, 'grunt', { x, y: (1030 * x) / 1034 });

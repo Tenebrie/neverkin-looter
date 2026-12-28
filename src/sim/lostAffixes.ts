@@ -5,6 +5,7 @@ import { getBuffDef } from './content.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
 import { getItemDef } from './items.ts';
+import type { BuffName } from './names.ts';
 import type { Actor } from './world.ts';
 import { getWornState, listWornAffixes } from './wornAffixes.ts';
 
@@ -23,9 +24,9 @@ function takeLostBuffs(content: Content, actor: Actor): void {
         .filter((def) => def.needs?.(state) ?? true)
         .flatMap(({ ownBuffs = [] }) => ownBuffs);
     const own = new Set(
-        [...Object.values(content.affixes ?? {}), ...Object.values(content.items ?? {})].flatMap(
-            ({ ownBuffs = [] }) => ownBuffs,
-        ),
+        [content.affixes, content.implicits, content.items]
+            .flatMap((defs) => Object.values<{ ownBuffs?: readonly BuffName[] }>(defs ?? {}))
+            .flatMap(({ ownBuffs = [] }) => ownBuffs),
     );
     for (const buff of own) {
         const had = actor.buffs[buff];

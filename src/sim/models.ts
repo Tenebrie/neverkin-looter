@@ -31,6 +31,9 @@ export interface PlainActorModel extends ActorModelBase {
         | 'birdDancer'
         | 'birdHexdealer'
         | 'birdWarden'
+        | 'humanWarden'
+        | 'humanWardenMan'
+        | 'humanWardenEnby'
         | 'witchDeer'
         | 'witchDeerMan'
         | 'witchDeerEnby'
@@ -230,7 +233,11 @@ export type GarmentName =
     | 'leadBoots'
     | 'signalSaddle'
     | 'tankSaddle'
-    | 'weatherSaddle';
+    | 'weatherSaddle'
+    | 'apronCoat'
+    | 'quiltedCoat'
+    | 'weldingGauntlets'
+    | 'hiveSaddle';
 
 /** What goes on a head. */
 export type HatName =
@@ -246,7 +253,9 @@ export type HatName =
     | 'hardHat'
     | 'cyclingCap'
     | 'strawHat'
-    | 'fascinator';
+    | 'fascinator'
+    | 'weldingMask'
+    | 'veiledHat';
 
 /** Weapons that can be seen in the hands of whoever holds them. */
 export const WEAPON_NAMES = [
@@ -261,6 +270,7 @@ export const WEAPON_NAMES = [
     'boathook',
     'handgun',
     'rivetGun',
+    'ballastGun',
     'staff',
     'pylonStaff',
     'tarotDeck',

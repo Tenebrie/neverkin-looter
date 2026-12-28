@@ -86,8 +86,21 @@ export const createWitchOf =
         return { ...person, materials: [painted, ...cards.materials] };
     };
 
-export const createWitch = createWitchOf(share(() => createLook(HER_BUILD, createHerHair())));
-export const createWitchMan = createWitchOf(share(() => createLook(HIS_BUILD, createHisHair())));
-export const createWitchEnby = createWitchOf(
-    share(() => createLook(THEIR_BUILD, createTheirHair())),
-);
+/** The same people without any cards, for a class that has no look of its own on this body yet. */
+const createCardlessOf =
+    (getLook: () => PersonLook): CreateShape =>
+    (_model, _radius, createMaterial) => {
+        const painted = createMaterial(0xffffff);
+        painted.vertexColors = true;
+        return { ...createPerson(getLook(), painted), materials: [painted] };
+    };
+
+const getHerLook = share(() => createLook(HER_BUILD, createHerHair()));
+const getHisLook = share(() => createLook(HIS_BUILD, createHisHair()));
+const getTheirLook = share(() => createLook(THEIR_BUILD, createTheirHair()));
+export const createWitch = createWitchOf(getHerLook);
+export const createWitchMan = createWitchOf(getHisLook);
+export const createWitchEnby = createWitchOf(getTheirLook);
+export const createHumanWarden = createCardlessOf(getHerLook);
+export const createHumanWardenMan = createCardlessOf(getHisLook);
+export const createHumanWardenEnby = createCardlessOf(getTheirLook);

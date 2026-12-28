@@ -497,7 +497,7 @@ export const createDryadOf =
             materials: [painted, ...(cards?.materials ?? [])],
             anchors: { head: hatPlace, back, ...(!look.beast && hands.places) },
             headParts: { all: face },
-            getSweep: () => hands.mover.getSweep(),
+            getSweep: hands.mover.getSweep,
             getFeetDown: () => treads.down,
             hold: hands.hold,
             wear,

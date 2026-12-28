@@ -361,7 +361,7 @@ black water are what is dark. The floor is a grey lilac with little rose in it, 
 
 **Built,** and they live in Wetfield, from the levels below. The terminal's `spawn browser`, `spawn stray`, `spawn vendling`
 and `spawn floorModel` bring them. The numbers here are those of level 1, and the code has the final ones: a file for each in
-`src/content/actors`, and one for each skill in `src/content/skills`.
+`src/content/actors`, and one for each skill in `src/content/skills`. What is warned of deals what `warnedAttacks.ts` says, see `balance.md`.
 
 Only these live here, and none of the harbour's. As today, at most three kinds share a rift.
 
@@ -384,7 +384,7 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
   someone is 7 m away, later than others do. Awake, it leans forward and slides on its stand, bags dragging.
 - **Basic attack:** it swings its bags, for 6. No telegraph.
 - **Special, Everything Must Go:** once, at half health. It lifts both arms for 0.9 s with a circle of 3 m on the ground, spins once
-  and lets go of everything, for 14. Without its bags it is a third faster, hits a third less hard, and reaches out with empty hands.
+  and lets go of everything, for 37. Without its bags it is a third faster, hits a third less hard, and reaches out with empty hands.
   If it is stopped on the way it still has its bags, and tries again.
 - **What players do:** step out, or finish it before it gets there.
 
@@ -393,8 +393,8 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 - It trots like a dog, comes from whichever side of someone is closer, and lies down when nothing happens.
 - **Basic attack:** a shove with the basket, for 8. No telegraph.
 - **Special, Checkout:** it folds its legs until it stands on its wheels, for 0.8 s, with a lane of 2 × 10 m on the ground, which
-  ends at whatever would stop it: walls, railings, trolleys, tables. Then it rolls. Everyone in the lane is bumped for 5. The first one is scooped up, carried to the end and tipped out
-  there for 13. They can use skills meanwhile, and one that moves them gets them out. A mount is carried with its rider.
+  ends at whatever would stop it: walls, railings, trolleys, tables. Then it rolls. Everyone in the lane is bumped for 9. The first one is scooped up, carried to the end and tipped out
+  there for 24. They can use skills meanwhile, and one that moves them gets them out. A mount is carried with its rider.
 - **What players do:** step aside, or dodge out of the basket. If it hits a wall, a railing or a rack, or is pushed, it falls over and
   lies there for 2 s with its wheels in the air. Thrown into the air, it only lets go.
 
@@ -402,7 +402,7 @@ Only these live here, and none of the harbour's. As today, at most three kinds s
 
 - **Role:** the one at the back, who makes players leave the crowd to get it. It keeps 6 m away, is slow, and is nearly helpless
   when someone reaches it. Across water it is safe from swords, which is why every room with a ranged group behind water has a way around.
-- **Attack, the shaken can:** it rolls a can to about 1.5 m in front of someone, where it hisses for 0.9 s and bursts, for 7 within
+- **Attack, the shaken can:** it rolls a can to about 1.5 m in front of someone, where it hisses for 0.9 s and bursts, for 18 within
   1.8 m. Whoever walks into it first kicks it 4.5 m away from themselves, and there it knocks monsters back by 2 m and interrupts them,
   without hurting anyone. As it stops short, walking on kicks it back to where it came from. Over water and railings it is tossed.
 - **Special, Refreshments:** it is not an attack, and only comes after someone near it was hurt. Its eye shuts for 1 s, something clunks,
@@ -416,7 +416,7 @@ The three have nobody heavy, whose blow is worth stepping away from. This is a s
 wide, faded coral, on four short wooden legs, the plastic cover still on. Its outline from above is like nothing else here.
 
 - **Basic attack: none,** like the Brute. It waddles up to someone and does its one thing.
-- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed, for 20. Then it needs
+- **Special, Unfold:** it rears up for 1 s, with a cone of 4.5 m on the ground in front, and slams down as a bed, for 40. Then it needs
   1.5 s to fold itself up again, which is the moment to hit it.
 
 ### Together
@@ -438,11 +438,13 @@ every hit lands on one. The same attack always has the same warning time and the
 
 | Attack          | Warning        | Lands on                      | Damage, of a player's health |
 | --------------- | -------------- | ----------------------------- | ---------------------------- |
-| Fountain fields | 2 beats, 1 s   | beat 1                        | 15%                          |
-| The hem         | 3 beats, 1.5 s | beat 4                        | 25%                          |
-| Call and answer | a bar, 2 s     | the beat on which it was sung | 20% each                     |
-| Spotlight       | a bar, 2 s     | beat 1                        | 25%                          |
-| The grand turn  | a bar, 2 s     | beat 1                        | 35%                          |
+| Fountain fields | 2 beats, 1 s   | beat 1                        | 30%                          |
+| The hem         | 3 beats, 1.5 s | beat 4                        | 57%                          |
+| Call and answer | a bar, 2 s     | the beat on which it was sung | 30% each                     |
+| Spotlight       | a bar, 2 s     | beat 1                        | 30%                          |
+| The grand turn  | a bar, 2 s     | beat 1                        | 60%                          |
+
+No two of them that follow each other come to a full health bar, which `warnedAttacks.test.ts` holds. In the first three rifts all of them take less.
 
 ### Overture, 8 s
 

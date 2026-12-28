@@ -9,6 +9,9 @@ import { getTypeName } from './statText.ts';
 
 // What damage is made of, as a bar. Items and the character sheet share it, so that they compare.
 
+/** Less than this much of the bar is only rounding. */
+const NOTHING = 0.001;
+
 /** One piece of the bar. */
 export interface AlignmentShare {
     type: DamageType;
@@ -32,6 +35,19 @@ export function listShares({ own, weak }: Alignment): AlignmentShare[] {
     return shares.map((one) => ({ ...one, share: one.share / total }));
 }
 
+/** Whether two bars look the same. */
+export const hasSameShares = (
+    one: readonly AlignmentShare[],
+    other: readonly AlignmentShare[],
+): boolean =>
+    one.length === other.length &&
+    one.every(({ type, share, isWeak }) =>
+        other.some(
+            (its) =>
+                its.type === type && its.isWeak === isWeak && Math.abs(its.share - share) < NOTHING,
+        ),
+    );
+
 /** What the affixes of an item align its wearer with. `getValue` is what each comes to. */
 export const getAffixTypes = (
     content: Content,
@@ -44,7 +60,7 @@ export const getAffixTypes = (
 
 /**
  * What an item aligns its wearer with, and what it deals on its own as far as that leaves room, as if it
- * were all they wear, see `getAlignment`.
+ * were all they wear, see `listAlignments`.
  */
 export function getItemAlignment(
     { types = {}, weakType }: Pick<ItemDef, 'types' | 'weakType'>,
@@ -54,9 +70,6 @@ export function getItemAlignment(
     const weak = weakType ? getWeakShares({ [weakType]: 1 }, room, ofAffixes) : {};
     return { own: sumMixes([types, ofAffixes]), weak };
 }
-
-/** Less than this much of the bar is only rounding. */
-const NOTHING = 0.001;
 
 /**
  * A bar with a piece for each type, as wide as its share, and striped where it is weak. Under each are

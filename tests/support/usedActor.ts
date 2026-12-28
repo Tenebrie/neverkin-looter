@@ -37,6 +37,7 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     spin: 2,
     inventory: { bag: [], worn: {} },
     chosenSkills: { 0: 'jab' },
+    lootQueue: [{ kind: 'cap' }],
     account: 9,
     memory: { seen: true },
     composure: { shaken: { by: 1, gained: 0, ticksLeft: 5 } },

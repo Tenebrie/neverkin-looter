@@ -188,7 +188,7 @@ export function createGameRecord(
             const person = people.get(key) ?? createPerson();
             people.set(key, person);
             const { characters, unknown } = person;
-            const { items, ...rest } = recordCharacter(content, player);
+            const { items, lootQueue, ...rest } = recordCharacter(content, player);
             // One that can't be understood stays as it is, whatever its id.
             const index = characters.findIndex(
                 (one) => isRecord(one) && one.id === id && readClass(one) !== undefined,
@@ -199,6 +199,7 @@ export function createGameRecord(
                 ...(characters[index] as JsonRecord | undefined),
                 ...rest,
                 items: [...items.map(toJson), ...(unknown.get(id) ?? [])],
+                lootQueue: lootQueue.map(toJson),
             };
         },
         /**

@@ -8,9 +8,20 @@ import { getActorDef, getSkillDef } from './content.ts';
 import { getLevel, getOpeningLevel } from './levels.ts';
 import { aimActor, getTurnTo, toHeading } from './movement.ts';
 import { getSkillChoice, isOpenSlot } from './skillChoice.ts';
-import { getReachNow, getStats, getWeapons, getWeaponsFor, usesWeapons } from './stats.ts';
-import { getListedOf, getVariations } from './skillVariations.ts';
+import {
+    getReachNow,
+    getStats,
+    getWeapons,
+    getWeaponsFor,
+    usesBoth,
+    usesWeapons,
+} from './stats.ts';
+import { getListedOf, getPressedAs, getVariations } from './skillVariations.ts';
+import type { ItemDef } from './items.ts';
+import type { WeaponDef } from './weapons.ts';
 import { pickWeapons } from './weapons.ts';
+import type { WeaponTurn } from './weaponTurns.ts';
+import { getTurn } from './weaponTurns.ts';
 import type { Actor, ActorInput, SkillSlot, Vec2, World } from './world.ts';
 import type { Wielder } from './wornAffixes.ts';
 
@@ -88,13 +99,18 @@ function listVariationsInHand(content: Content, actor: Wielder, listed: SkillNam
     if (variations.length === 1) return [listed];
     const weapons = getWeapons(content, actor);
     const hands = weapons.length > 0 ? weapons.map((weapon) => [weapon]) : [[]];
-    return hands.flatMap(
-        (hand) =>
-            variations.find((skill) =>
-                pickWeapons(content, hand, getSkillDef(content, skill).needs),
-            ) ?? [],
-    );
+    return hands.flatMap((hand) => findVariation(content, listed, hand) ?? []);
 }
+
+/** The first variation of a skill that fits what is in a hand. */
+const findVariation = (
+    content: Content,
+    listed: SkillName,
+    hand: readonly (ItemDef & { weapon: WeaponDef })[],
+): string | undefined =>
+    getVariations(content, listed).find((skill) =>
+        pickWeapons(content, hand, getSkillDef(content, skill).needs),
+    );
 
 /**
  * The variations of a skill that take turns, as its user holds a weapon for each, such as a sword and a
@@ -110,6 +126,57 @@ export function listVariationsInTurn(
     return takeTurns && inHand.length > 0 ? inHand : [inHand[0] ?? listed];
 }
 
+/** One attack of a skill, and the weapon that it is made with. */
+export interface HandAttack {
+    skill: SkillName;
+    turn: WeaponTurn;
+}
+
+/** What each hand does in a skill that uses both at once, the main hand first: each has the variation for its weapon. */
+function listHandsAtOnce(content: Content, actor: Wielder, skill: SkillName) {
+    const listed = getPressedAs(content, skill);
+    const isFollowUp = !getVariations(content, listed).includes(skill);
+    return getWeapons(content, actor).flatMap((weapon, turn) => {
+        const variation = findVariation(content, listed, [weapon]);
+        if (variation === undefined) return [];
+        const own = isFollowUp ? getSkillDef(content, variation).followUp?.skill : variation;
+        return own === undefined ? [] : [{ skill: own, turn }];
+    });
+}
+
+/** Every attack that one use of a skill consists of, the main hand's first, see `SkillDef.twoWeapons`. */
+export function listHandAttacks(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: number,
+): readonly HandAttack[] {
+    if (!usesBoth(content, actor, skill)) return [{ skill, turn }];
+    if (getSkillDef(content, skill).twoWeapons === 'combined') return [{ skill, turn: 'both' }];
+    return listHandsAtOnce(content, actor, skill);
+}
+
+/** What the body does for that: the same, except that both hands swing for a single attack of both. */
+export const listHandMoves = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: number,
+): readonly { skill: SkillName; turn: number }[] =>
+    usesBoth(content, actor, skill) ? listHandsAtOnce(content, actor, skill) : [{ skill, turn }];
+
+/** Which skill something came from that a hand did, while its user was at this one. */
+export const getSkillOfHand = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    hand: WeaponTurn | undefined,
+): SkillName =>
+    hand === undefined || hand === 'both'
+        ? skill
+        : (listHandMoves(content, actor, skill, hand).find(({ turn }) => turn === hand)?.skill ??
+          skill);
+
 /** Whether its user holds a weapon that a skill can use, or it needs none. */
 export const hasWeapon = (content: Content, actor: Wielder, skill: SkillName): boolean =>
     getWeaponsFor(content, actor, skill) !== undefined;
@@ -120,9 +187,11 @@ export function isDodge(content: Content, actor: Wielder, skill: SkillName): boo
     return [dodge, ...otherDodges].includes(getListedOf(content, skill));
 }
 
-/** How often a skill can be used before it cools down, and how long each time takes to come back. */
-export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) =>
-    typeof cooldown === 'number' ? { seconds: cooldown, charges: 1 } : cooldown;
+/** How often a skill can be used before it cools down, how long each time takes to come back, and see `SkillDef.cooldown`. */
+export const getRecharge = ({ cooldown = 0 }: Pick<SkillDef, 'cooldown'>) => ({
+    ...{ charges: 1, backOnMiss: 0 },
+    ...(typeof cooldown === 'number' ? { seconds: cooldown } : cooldown),
+});
 
 /** Ticks until a skill has all its charges back. Its variations share them. */
 export const getCooldown = (
@@ -135,14 +204,13 @@ export function setCooldown(content: Content, actor: Actor, skill: SkillName, ti
     actor.cooldowns[getListedOf(content, skill)] = ticks;
 }
 
-/**
- * Whose turn it is of two weapons that a skill uses: that of the skill in use, or else of the next one.
- * Told of a use, it is the turn of that one.
- */
-export const getTurn = (
-    { swings = 0, action: current }: Pick<Actor, 'swings' | 'action'>,
-    action: Pick<Action, 'executed'> | null = current,
-): number => Math.max(0, swings - (action?.executed ? 1 : 0));
+/** Gives a use that has met nobody the share of its cooldown back that its skill says. */
+export function returnCooldown(content: Content, actor: Actor, skill: SkillName): void {
+    const { seconds, backOnMiss } = getRecharge(getSkillDef(content, skill));
+    if (backOnMiss <= 0) return;
+    const left = getCooldown(content, actor, skill) - seconds * backOnMiss * TICK_RATE;
+    setCooldown(content, actor, skill, Math.max(0, left));
+}
 
 /** The area of a skill as far as it reaches right now, see `getReachNow`. */
 export function getArea(content: Content, actor: Actor, skill: SkillName): SkillArea {
@@ -172,14 +240,24 @@ export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): s
     if (listed === undefined || !isUnlocked(content, actor, slot)) return undefined;
     const inTurn = listVariationsInTurn(content, actor, listed);
     const skill = inTurn[(actor.swings ?? 0) % inTurn.length] ?? listed;
+    const due = findDueFollowUp(content, actor, skill);
+    const next = due ?? skill;
+    if (!usesBoth(content, actor, next)) return next;
+    // Both hands do it, so it is no one's turn, and the main hand leads.
+    const [first = skill] = inTurn;
+    return due === undefined ? first : (findDueFollowUp(content, actor, first) ?? due);
+}
+
+/** The follow-up of a skill, if it is due and its user can use it. */
+function findDueFollowUp(content: Content, actor: Actor, skill: SkillName): string | undefined {
     const { followUp } = getSkillDef(content, skill);
-    if (!followUp) return skill;
+    if (!followUp) return undefined;
     const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
     const isDue =
         stacks >= followUp.stacks &&
         canReturn(content, actor, followUp.skill) &&
         hasWeapon(content, actor, followUp.skill);
-    return isDue ? followUp.skill : skill;
+    return isDue ? followUp.skill : undefined;
 }
 
 /**
@@ -372,7 +450,8 @@ export function updateAction(
         action.executed = true;
         actor.luck = (actor.luck + 1) | 0;
         if (actor.inventory && usesWeapons(content, action.skill))
-            actor.swings = (actor.swings ?? 0) + 1;
+            // With both at once, each has had a turn, so that the next one is whose it would have been.
+            actor.swings = (actor.swings ?? 0) + (usesBoth(content, actor, action.skill) ? 2 : 1);
         const ticksLate = Math.max(0, action.elapsed - windup) / pace;
         const { seconds } = getRecharge(def);
         if (seconds > 0) {

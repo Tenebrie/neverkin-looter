@@ -795,7 +795,7 @@ export function createPerson(
             wear(wearing);
         },
         settle,
-        getSweep: () => weapons.mover.getSweep(),
+        getSweep: weapons.mover.getSweep,
         getFeetDown: () => treads.down,
         hold: weapons.hold,
         anchors,

@@ -33,7 +33,7 @@ const isWithoutMove = (name: string): name is keyof typeof WITHOUT_MOVE =>
 
 /** One thing after another, as `drawMove` in moveSheetPage.mjs takes it. */
 export type MovePart =
-    | { move: string; from?: number; to?: number; isRunning?: boolean }
+    | { move: string; left?: string; from?: number; to?: number; isRunning?: boolean }
     | {
           seconds: number;
           isRunning?: boolean;
@@ -104,7 +104,9 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
     // Another commit may have had others.
     if (!values.commit) {
         const before = from === undefined || from === 'run' ? [] : [from.split(':')[0] ?? ''];
-        for (const move of [...moves.filter((one) => !isWithoutMove(one)), ...before])
+        for (const move of [...moves.filter((one) => !isWithoutMove(one)), ...before].flatMap(
+            (one) => one.split('+'),
+        ))
             checkName('move', move, ALL_MOVES);
         for (const held of split(values.weapons))
             for (const one of held.split('+'))
@@ -129,7 +131,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                                   ...WITHOUT_MOVE[move],
                                   ...(every > 0 && { seconds: after + EVENLY * every }),
                               }
-                            : { move, isRunning },
+                            : { ...readHands(move), isRunning },
                     ],
                     moments:
                         every > 0
@@ -147,6 +149,12 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
         ),
     );
     return { rows, out: values.out, ...(values.commit && { commit: values.commit }) };
+}
+
+/** Two moves at once, one for each hand, are written as `overhead+powerShot`, the right one first. */
+function readHands(moves: string): { move: string; left?: string } {
+    const [move = '', left] = moves.split('+');
+    return { move, ...(left && { left }) };
 }
 
 /** What comes before the move: running, or another move, up to where `:0.2` says it is interrupted. */

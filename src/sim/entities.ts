@@ -5,7 +5,7 @@ import type { LevelRange } from './collection.ts';
 import type { Item, ItemDef } from './items.ts';
 import type { GroundRect, Model, StillModel } from './models.ts';
 import type { NewItem } from './loot.ts';
-import type { Rift } from './rift.ts';
+import type { Rift, RiftChoice } from './rift.ts';
 import type { TreatDef } from './treats.ts';
 import type { EntityVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -68,8 +68,8 @@ export interface EntityContext {
     /** Puts an entity of another kind in its place, such as an opened chest. */
     replaceWith(kind: string): void;
     /**
-     * At a level that is open, which is the highest one unless told, and one of `RiftDef.difficulties`, which is
-     * the first unless told. Does nothing for any other.
+     * At a level that is open, which is the one that the user is offered unless told, and one of
+     * `RiftDef.difficulties`, which is the first unless told. Does nothing for any other.
      */
     openRift(level?: number, difficulty?: string): void;
     /** Closes it at once if nobody is inside. Otherwise it waits a moment. */
@@ -80,6 +80,14 @@ export interface EntityContext {
     enterRift(): void;
     /** Takes the player to the town. */
     goHome(): void;
+}
+
+/** What a level gives to whoever asks, next to what is usual for them. */
+export interface LevelWorth {
+    /** What to show next to the level itself, such as "+20%". Nothing where it is as usual. */
+    short?: string;
+    text: string;
+    is: 'more' | 'usual' | 'less';
 }
 
 /** Some of the levels that an entity can be used at, for the player to choose one. */
@@ -95,10 +103,12 @@ export interface EntityTier {
         does: string;
         /** What else to know about it, or that for each of the `difficulties`, by their `value`. */
         note: string | Readonly<Record<string, string>>;
+        /** What it is worth to whoever asks, if that differs between levels. */
+        worth?: LevelWorth;
         isOpen: boolean;
     }[];
-    /** What opens the first of them. */
-    opensBy: string;
+    /** What opens the first of them that isn't open yet, if there is one. */
+    opensBy?: string;
 }
 
 /** How hard something can be, for the player to choose one next to the level. */
@@ -116,8 +126,9 @@ export type EntityControls =
           readonly asks: 'level';
           /** The usual one first. Nothing to choose, if missing. */
           readonly difficulties?: readonly EntityDifficulty[];
-          /** The usual level is the highest that is open. */
           readonly tiers: readonly EntityTier[];
+          /** The `value` of the open level that is chosen to begin with. */
+          readonly start: number;
       }
     | {
           readonly asks: 'once';
@@ -191,8 +202,8 @@ export interface AnyEntityDef {
     reach?: number;
     /** What pressing the interaction key would do now. Undefined if nothing. */
     prompt?: (rift: Rift | null) => string | undefined;
-    /** What the player is asked before using it now. `openRiftLevel` is as in `World`. */
-    controls?: (rift: Rift | null, openRiftLevel: number) => EntityControls;
+    /** What the player is asked before using it now. */
+    controls?: (rift: Rift | null, choice: RiftChoice) => EntityControls;
     /** What a click does is plain to see, so that the pointer on it brings its outline but no words. */
     isPlain?: true;
     /**

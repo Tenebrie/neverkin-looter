@@ -3,7 +3,13 @@ import { strictHost } from '../../tests/support/host.ts';
 import type { Content } from './content.ts';
 import type { SimEvent } from './events.ts';
 import type { LevelTable } from './levels.ts';
-import { getExperienceAt, getHighestLevel, getLevel, getOpeningLevel } from './levels.ts';
+import {
+    getExperienceAt,
+    getExperienceFactor,
+    getHighestLevel,
+    getLevel,
+    getOpeningLevel,
+} from './levels.ts';
 import { getPowerFactor } from './powerCurve.ts';
 import { createSimulation } from './simulation.ts';
 import type { Actor, Traits } from './world.ts';
@@ -138,6 +144,45 @@ describe('experience', () => {
         await smite();
         expect(world.actors).toEqual([hero]);
         expect(hero.experience).toBe(0);
+    });
+
+    it('is more in a rift above one’s level and less in one below, for each player by themselves', async () => {
+        const distant = { ...content, levels: { ...levels, distance: [0.1, 0.5, 1] } };
+        const { world, hero, add, smite } = setup(distant);
+        const friend = add('hero', 1012);
+        const gain = async (level: number, experience: number) => {
+            Object.assign(hero, { experience });
+            Object.assign(friend, { experience: 0 });
+            if (world.rift) world.rift = { ...world.rift, level };
+            add('mob', 1006);
+            await smite();
+            return [(hero.experience ?? 0) - experience, friend.experience ?? 0];
+        };
+        // The friend is level 1, and the hero 1 or 2.
+        expect(await gain(1, 0)).toEqual([10, 10]);
+        expect(await gain(2, 20)).toEqual([10, 11]);
+        expect(await gain(1, 20)).toEqual([9, 10]);
+        expect(await gain(3, 20)).toEqual([11, 15]);
+        expect(await gain(9, 0)).toEqual([20, 20]);
+    });
+
+    it('goes by how far the rift is, and stays at the last share beyond', () => {
+        const at = (rift: number, level: number) =>
+            getExperienceFactor({ distance: [0.1, 0.5, 1] }, rift, level);
+        expect([5, 6, 7, 8, 20].map((rift) => at(rift, 5))).toEqual([1, 1.1, 1.5, 2, 2]);
+        expect([4, 3, 2, 1].map((rift) => at(rift, 5))).toEqual([0.9, 0.5, 0, 0]);
+        expect(getExperienceFactor({}, 9, 1)).toBe(1);
+    });
+
+    it('goes by the level that someone has by then', async () => {
+        const distant = { ...content, levels: { ...levels, distance: [0.5] } };
+        const { hero, add, smite } = setup(distant);
+        hero.experience = 15;
+        for (const after of [25, 30]) {
+            add('mob', 1006);
+            await smite();
+            expect(hero.experience).toBe(after);
+        }
     });
 
     it('stops at the highest level, and dying costs none', async () => {

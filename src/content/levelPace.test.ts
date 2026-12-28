@@ -1,10 +1,13 @@
 import { expect, it } from 'vitest';
 import { getLevelAfter, getRiftsForLevel, getRiftsUntil } from './levelPace.ts';
 
-it('takes half a rift for the first level, and the same three for each from level 10 on', () => {
-    expect(getRiftsForLevel(1)).toBe(0.5);
-    expect(getRiftsForLevel(10)).toBe(3);
-    expect(getRiftsForLevel(57)).toBe(3);
+it('takes a small part of a rift for the first level, and the same two for each from level 10 on', () => {
+    // Of a rift with 60 to 130 monsters, about ten.
+    expect(getRiftsForLevel(1)).toBe(0.12);
+    // Whoever rushes is there in about 40 minutes.
+    expect(getRiftsUntil(10)).toBeCloseTo(6.9, 1);
+    expect(getRiftsForLevel(10)).toBe(2);
+    expect(getRiftsForLevel(57)).toBe(2);
     for (let level = 1; level < 10; level++)
         expect(getRiftsForLevel(level + 1)).toBeGreaterThan(getRiftsForLevel(level));
 });

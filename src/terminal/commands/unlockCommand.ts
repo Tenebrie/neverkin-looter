@@ -4,9 +4,9 @@ import { defineWorldCommand } from '../defineCommand.ts';
 
 export const unlockCommand = defineWorldCommand({
     name: 'unlock',
-    help: 'Sets the highest rift that is open, up or down, and refills every shop to match',
+    help: 'Goes on or back to a rift, and refills every shop to match',
     details: [
-        'It is as if the boss of the rift below was the last one you beat',
+        'It is as if the boss of the rift below was the highest one you beat. A few above it are open too',
         'What you sold is gone from the shelves then, as with `restock`',
     ],
     examples: ['unlock 6'],
@@ -19,6 +19,6 @@ export const unlockCommand = defineWorldCommand({
     },
     run({ content, simulation: { interventions } }, { level }) {
         if (!content.rift) throw new CommandError('This game has no rifts');
-        return `The highest open rift is ${interventions.unlockRifts(level)}, and every shop has new goods`;
+        return `Every rift up to ${interventions.unlockRifts(level)} is open, and every shop has new goods`;
     },
 });

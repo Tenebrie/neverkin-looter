@@ -9,6 +9,7 @@ export const weaponKinds = {
     maul: { name: 'maul', strikes: 'blunt' },
     needle: { name: 'needle', strikes: 'point' },
     handgun: { name: 'handgun', strikes: 'shot' },
+    shotgun: { name: 'shotgun', strikes: 'shot' },
     staff: { name: 'staff', strikes: 'magic' },
     // Cards cut the air with their edges. What they set off is up to the skill.
     tarotDeck: { name: 'tarot deck', strikes: 'blade' },

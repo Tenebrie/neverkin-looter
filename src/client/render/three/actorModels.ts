@@ -22,7 +22,14 @@ import { createStray } from './monsters/strayModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitchDeer, createWitchDeerEnby, createWitchDeerMan } from './witchDeer.ts';
-import { createWitch, createWitchEnby, createWitchMan } from './witchModel.ts';
+import {
+    createHumanWarden,
+    createHumanWardenEnby,
+    createHumanWardenMan,
+    createWitch,
+    createWitchEnby,
+    createWitchMan,
+} from './witchModel.ts';
 import type { Garment } from './personShapes.ts';
 import type { HeldWeapons } from './weaponHands.ts';
 import type { HeadParts } from './hatModels.ts';
@@ -48,7 +55,7 @@ export interface BuiltActor {
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
     /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
-    getSweep?: () => 1 | -1 | undefined;
+    getSweep?: (isLeft?: boolean) => 1 | -1 | undefined;
     /** For each foot, whether it is on the ground, on those whose footfalls are heard. */
     getFeetDown?: () => readonly boolean[];
     /** Has them sit there, or stand again without one, on those who can. Call before `sway`. */
@@ -196,6 +203,9 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     witch: createWitch,
     witchMan: createWitchMan,
     witchEnby: createWitchEnby,
+    humanWarden: createHumanWarden,
+    humanWardenMan: createHumanWardenMan,
+    humanWardenEnby: createHumanWardenEnby,
     witchDeer: createWitchDeer,
     witchDeerMan: createWitchDeerMan,
     witchDeerEnby: createWitchDeerEnby,

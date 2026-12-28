@@ -1,22 +1,25 @@
 import type { FlyingEffect } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Flying, Look } from '../looks/elementLook.ts';
-import { FADE_IN, getPointAlong } from '../looks/elementLook.ts';
-import { getBodyLeft, getBurst, getEmission } from '../flightEnds.ts';
+import { FADE_IN, getPointAlong, getPower } from '../looks/elementLook.ts';
+import { getBodyLeft, getBurst, getEmission, getLightLeft } from '../flightEnds.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
+import { WEIGHTS } from '../strikeWeights.ts';
 
 /**
  * Something shot from a weapon: a flash where it leaves, and what flies on, which looks like what it is made of but for
  * the parts of its `own`. Those of a fan share one flash between them. One with an `edge` lights up there, and flies on
- * brighter and thicker.
+ * brighter and thicker. It lights the ground on its way, and a heavy one also everyone beside it.
  */
 export const createShot =
     (stage: Stage, looks: Looks, own?: (look: Look) => Partial<Look>): FlyingEffect =>
     (effect, { seed, share }) => {
         const { position, facing, radius, theme, height = 1.8, edge = Infinity } = effect;
+        const { isHeavy = false } = effect;
         const usual = getLook(looks, effect.look);
         const look = getLook(looks, effect.look, own?.(usual));
         const start = { theme, seed, share };
@@ -31,6 +34,7 @@ export const createShot =
             range: radius - ahead,
             edge: radius * edge - ahead,
         });
+        const ground = touchGround(stage, looks, effect);
         const muzzle = { x: position.x + x * ahead, y: position.y + z * ahead };
         stage.flash({ theme, position: muzzle }, 14 * part, 0.1, 5);
         stage.burst(
@@ -75,6 +79,15 @@ export const createShot =
             }
             drawTrail(flying, seconds);
             if (flying.shown > 0) for (const draw of bodyParts) draw(flying, seconds);
+            const isStrong = isHeavy || flare !== undefined;
+            const light =
+                (isStrong ? WEIGHTS.charged : WEIGHTS.flying) *
+                getPower(flying) *
+                Math.min(1, flown / FADE_IN) *
+                getLightLeft(ended) *
+                share;
+            if (isStrong) ground.shineAround(flying.at, 2.9, light);
+            else ground.shine(flying.at[0], flying.at[2], 2, light);
             const burst = getBurst(ended);
             if (burst > 0 && ended) {
                 // Where it hit, even if it was seen further on, and on this side, so that the body it hit doesn’t hide it.

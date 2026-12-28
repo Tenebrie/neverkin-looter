@@ -38,8 +38,8 @@ The class's half may grow a little with levels, so that a level 50 player can fi
 
 **Only bases give attack damage and spell power, never affixes** (the user, 2026-12-26). Anything without such an affix would
 be worthless. So power goes up in leaps, at each level where new bases of weapons begin, and in between it falls behind the curve
-a little. New bases come every 5 levels: there are some for 1 and 6 today. As the class's half stays, weapons grow for both:
-1.8 times from the first base to the second, for a total of 1.4.
+a little. There are bases for 1 and 8 today, and the next are planned for 12, 16 and 21. As the class's half stays, weapons grow for both:
+2.2 times from the first base to the second, for a total of 1.6.
 
 **The band.** Half to 3 times the curve is fine, as early gear is spiky and jumps about. Above that it is looked at, and near
 10 times something is broken. What counts is the typical one of many simulated players. The luckiest are listed apart.
@@ -63,7 +63,51 @@ The user, 2026-12-28. Simulated players, who wear whatever they find, are at abo
 
 - **Normal puts them on par again:** monsters have 1.8 times the health at level 10, and deal the same damage.
 - **Hard expects a build:** 3 times the health and 1.4 times the damage. The numbers are in `difficulties.ts`, and `progression.md` has more about both.
-- **A single hit on Hard can take more** than the half of a health bar that a test allows on Normal, by up to 1.4 times.
+- **A single hit on Hard takes up to 1.4 times** what it does on Normal, so the largest of a boss leaves a typical player with next to nothing.
+
+## What a warned attack takes
+
+The user, 2026-12-28: "Especially telegraphed ones. These should hurt like a truck!" Whoever stands in a warning should gasp, and whoever gets out feel
+clever. `warnedAttacks.ts` is the one place that says how much, as a share of a typical player's health, which is that of the curve. It follows from how long
+the attack warns:
+
+| Warning         | 0.8 s | 0.9 s | 1 s | 1.3 s | 1.5 s | 2 s and more |
+| --------------- | ----- | ----- | --- | ----- | ----- | ------------ |
+| Any monster     | 33%   | 37%   | 40% | 50%   | 50%   | 50%          |
+| Allowed a boss  | 33%   | 37%   | 40% | 50%   | 57%   | 70%          |
+| Done in passing | 17%   | 18%   | 20% | 25%   | 25%   | 25%          |
+
+- **Done in passing** is what ties its user up for less than 1.5 s, wind-up and recovery together, such as a Vendling's can. It comes again and again and leaves no opening.
+- **What can hit someone several times** while they just stand there shares 90%, such as three waves of 30%. The same goes for all that one attack
+  lands within two seconds. So none kills from full health at once on Normal, also not with two of its parts.
+- **Magic and rare monsters** multiply by 1.15 and 1.3 as always, so an elite may go a little beyond.
+- **The first three rifts take 45%, 59% and 77% of it,** for someone who has never seen a warning. That is the buff `goingEasy`.
+- **What comes without a warning stayed as it was,** at most 10%.
+- **In a rift above one's own level** the largest may kill from full health. That is the risk one takes.
+- **A warned attack costs half of what it deals** in the auction, `warnedCost`. So they come as often as when they dealt half as much, and nobody bites more often.
+- **A new monster** uses `defineWarnedAttack` with `getWarnedDamage`, or `defineBasicAttack`. `warnedAttacks.test.ts` plays every attack, measures its warning, and fails
+  if it takes more than that allows, or so little that nobody minds.
+
+### How dangerous rifts are
+
+`npm run danger` has simulated players clear whole rifts, who see a warning in time nine times out of ten. Per player and rift, all classes alone and in pairs, 24
+rifts each, on 2026-12-28. Their levels came at the pace of that day, with level 5 after 2.1 rifts:
+
+| Rift    | Warned hit, the middle one | Close calls, below 35% | Deaths    | At full health | Warned attacks a minute |
+| ------- | -------------------------- | ---------------------- | --------- | -------------- | ----------------------- |
+| 1       | 10% → 10%                  | 2.4 → 2.4              | 1.6 → 1.7 | 45% → 41%      | 22 → 20                 |
+| 3       | 10% → 18%                  | 0.9 → 1.0              | 0.6 → 0.7 | 59% → 59%      | 32 → 26                 |
+| 5       | 13% → 28%                  | 0.6 → 1.2              | 0.3 → 0.5 | 73% → 71%      | 23 → 27                 |
+| 8       | 15% → 32%                  | 0.3 → 1.2              | 0.1 → 0.4 | 82% → 73%      | 25 → 25                 |
+| 10      | 16% → 34%                  | 0.1 → 0.6              | 0.1 → 0.3 | 87% → 82%      | 27 → 26                 |
+| Hard 5  | 15% → 34%                  | 1.2 → 2.4              | 0.7 → 1.1 | 72% → 65%      | 31 → 28                 |
+| Hard 10 | 24% → 53%                  | 1.4 → 5.2              | 0.8 → 2.9 | 81% → 76%      | 30 → 32                 |
+
+- **They are hurt a little more than people.** In the game that the user played on 2026-12-27, a simulated Hexdealer and Warden die up to once in four rifts from rift 3 to 7, where
+  nobody did, and are at full health for 77% to 94% of the time, where the two were for 85% and 96%. Their largest hits were alike, 26% to 38% next to 30%.
+- **In the first rifts they are much worse than people,** and die to basic attacks, which didn't change. They neither retreat nor learn. So rifts 1 to 3 only say what changed.
+- **Alone it is harder** for those who can't heal themselves, such as the Hexdealer.
+- **They don't pick up loot,** nor go home to rest, and give up after 14 minutes, as a third to a half do on Hard 10.
 
 ## What an affix gives
 
@@ -123,7 +167,7 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
     far less exact.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
-- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels. Until 2026-12-28 the affixes there
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases at 12, 16, 21 and then every 5 levels. Until 2026-12-28 the affixes there
   were still those of level 10, which made everyone fall behind. Now the middle player stays at about 3 times the curve from level 10 to 50 against one enemy, but health doesn't keep up.
 
 ## Where the game was on 2026-12-26
@@ -134,7 +178,7 @@ Measured before anything was changed for the curve. The workshop has the current
   2.4×. Against five enemies the first two stay in it, and the Hexdealer is at 9×.
 - **By level 10 most are above the band.** Against one enemy it is 2.5× to 7.6×. Against five it is up to 33× for a
   Hexdealer who wants spell power.
-- **Two things that aren't on the curve cause most of the growth:** a second weapon, which makes attacks 30% faster, and "of
+- **Two things that aren't on the curve cause most of the growth:** a second weapon, which made attacks 30% faster until 2026-12-28, and "of
   the Sidestep", which rolls on five slots and multiplies with itself. Counted for half that is 1.8×, and just after a dodge 3×.
 - **From about level 20 on everyone falls behind,** down to 0.2× to 0.5× at level 50. No affix gives attack damage or
   spell power, so once someone has the best bases, neither grows any more. Affixes that count in points only keep up with levels.
@@ -186,6 +230,49 @@ Measured before anything was changed for the curve. The workshop has the current
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.
 - **Monsters haven't changed,** so fights take about twice as long.
+
+## The pace of 2026-12-28
+
+Medians of 144 simulated players of all classes and builds, in Normal rifts of their own level, by how many rifts they had cleared before. Speed is how fast they kill the
+monsters there, by their stats, next to a new player in rift 1. They only wear what drops, and nothing from shops.
+
+| Rift                    | 1    | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 9    | 10   |
+| ----------------------- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Level, before           | 1    | 2    | 3    | 4    | 5    | 6    | 7    | 8    | 8    | 9    |
+| Speed, before           | 1.00 | 1.41 | 1.47 | 1.36 | 1.31 | 1.31 | 1.43 | 1.48 | 1.57 | 1.37 |
+| Level, now              | 1    | 4    | 6    | 7    | 8    | 8    | 9    | 9    | 10   | 10   |
+| Speed, now              | 1.00 | 1.07 | 1.02 | 1.06 | 1.21 | 1.65 | 1.55 | 1.70 | 1.51 | 1.59 |
+| Seconds to live, before | 1.00 | 1.46 | 1.58 | 1.57 | 1.56 | 1.52 | 1.59 | 1.49 | 1.52 | 1.40 |
+| Seconds to live, now    | 1.00 | 1.23 | 1.34 | 1.49 | 1.41 | 1.52 | 1.42 | 1.49 | 1.41 | 1.42 |
+
+- **Nobody falls behind where they started,** but between levels 4 and 7 gear only keeps up with the rifts, where it was 30 to 45% ahead before.
+- **The higher bases bring a leap** of a third to a half in speed at level 8.
+
+## The loot queue of new players
+
+Measured on 2026-12-28 with everything that is on the branch `weapon-skills`. It changes how soon someone is dressed who doesn't sort through their loot. In pieces of gear picked up in the order in which they drop, medians of 600 new
+players of each class, who are alone. "As good" is by the stats of each piece, next to the worst roll of the set's.
+
+| Until every slot but the hands' weapons | is filled, before | now | has something as good as the set's, before | now |
+| --------------------------------------- | ----------------- | --- | ------------------------------------------ | --- |
+| Warden                                  | 24                | 10  | 66                                         | 10  |
+| Dancer                                  | 21                | 9   | over 100                                   | 9   |
+| Hexdealer                               | 20                | 8   | 97                                         | 9   |
+
+A first rift drops about 25 pieces, with the queue as without it. The queue is empty before its end.
+
+**It makes nobody faster who tries on everything,** as simulated players do. Medians of 306 of them, next to a new player in rift 1:
+
+| Rift                              | 1    | 2    | 3    | 4    | 5    | 6    |
+| --------------------------------- | ---- | ---- | ---- | ---- | ---- | ---- |
+| Speed, before                     | 1.00 | 0.95 | 0.89 | 1.02 | 1.11 | 1.45 |
+| Speed, now                        | 1.00 | 0.97 | 0.90 | 0.99 | 1.08 | 1.45 |
+| Seconds to live, before           | 1.00 | 1.26 | 1.30 | 1.38 | 1.40 | 1.47 |
+| Seconds to live, now              | 1.00 | 1.31 | 1.32 | 1.36 | 1.36 | 1.47 |
+| Speed without Normal's own health | 1.00 | 1.19 | 1.24 | 1.47 | 1.71 | 2.30 |
+
+- **What holds them back is mostly the health that Normal adds,** which begins at level 2 and is 1.2 to 1.5 times in these rifts, before anyone has a build.
+- **A class whose own power grew with levels** would make it 1.08, 1.05 and 1.20 in rifts 2 to 4, and a base of weapons at level 4 in between 0.97, 1.06 and 1.16. Neither is built.
 
 ## Open questions
 
@@ -258,8 +345,7 @@ brute of ×3 health behind armor took about 15 seconds, which is why magic went 
 
 ### Damage: how long it takes to die
 
-- **One hit** of fodder takes 5–8% of E, a bruiser's telegraphed hit 15–25%, a boss's largest 30–40%.
-  Nothing takes more than 40% at once, which a test checks.
+- **One hit** without a warning takes 5–8% of E. What is warned of takes far more, see "What a warned attack takes" above.
 - **Standing in an average pack** without doing anything should kill in 4–8 seconds. So a pack deals
   about E / 6 per second, shared among its members. Four grunts deal 27 per second: Briar falls in
   5.2 seconds, the Hexdealer in 3.7.

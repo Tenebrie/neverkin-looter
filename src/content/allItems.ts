@@ -1,6 +1,7 @@
 import type { ItemDef } from '../sim/api.ts';
 import { outfits } from './allOutfits.ts';
 import { getOutfitItems } from './defineOutfit.ts';
+import { ballastGun } from './items/ballastGun.ts';
 import { boathookPike } from './items/boathookPike.ts';
 import { fencingFoil } from './items/fencingFoil.ts';
 import { gildedArcana } from './items/gildedArcana.ts';
@@ -94,6 +95,7 @@ export const items = {
     sailmakersNeedle,
     ashSpear,
     boathookPike,
+    ballastGun,
     // Curios, which do more than their stats.
     shatterglassGauntlets,
     kindlingPouch,

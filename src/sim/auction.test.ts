@@ -41,6 +41,7 @@ const content: Content = {
     skills: {
         bite,
         smash: { ...bite, windup: 0.5, values: { damage: 30 } },
+        warnedSmash: { ...bite, windup: 0.5, values: { damage: 30 }, isWarned: true },
         shoot: { ...bite, cooldown: 0.5, area: { range: 9, arc: Math.PI * 2 } },
         pound: { ...bite, hitsAllAround: true, recovery: 2, values: { damage: 20 } },
         rage: { ...bite, hitsAllAround: true, values: { damage: 40 } },
@@ -64,6 +65,7 @@ const content: Content = {
         enemies: { few: 2, many: 12 },
         savedSeconds: 0.5,
         longestPause: 2,
+        warnedCost: 0.5,
     },
 };
 

@@ -2,7 +2,7 @@ import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AreaShape, Fan } from './area.ts';
-import type { AffixDef, RareNames } from './affixes.ts';
+import type { AffixDef, ImplicitDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { AuctionRole } from './ai.ts';
@@ -19,11 +19,13 @@ import type {
 } from './entities.ts';
 import type { Deck } from './decks.ts';
 import type { Ground } from './ground.ts';
+import type { ItemRecipe } from './lootQueue.ts';
 import type { LootTable } from './monsterDrops.ts';
 import type { TradeTable } from './trading.ts';
 import type { CollectionDef } from './collection.ts';
 import { getFormName, transform } from './forms.ts';
 import type { BodyDef, ItemDef, SlotDef } from './items.ts';
+import { fitsSlot } from './items.ts';
 import type { LevelTable } from './levels.ts';
 import type { ActorModel, PlainActorModel } from './models.ts';
 import type { RiftDef } from './rift.ts';
@@ -44,7 +46,7 @@ import type { TieDef, TieSupply } from './ties.ts';
 import type { TilesetDef } from './tileset.ts';
 import type { UnitRankDef } from './units.ts';
 import type { ActorVfx, DamageTypeVfx, SkillVfx, VesselDef } from './vfx.ts';
-import type { WeaponKindDef } from './weapons.ts';
+import type { WeaponDef, WeaponKindDef } from './weapons.ts';
 import type { Actor, ActorIdentity, Gender, World } from './world.ts';
 
 /**
@@ -86,6 +88,8 @@ export interface Content {
     words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
+    /** What pieces of outfits do beside others of theirs, see `ItemDef.implicit`. No affix has the same id. */
+    implicits?: Readonly<Record<string, ImplicitDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
     /** The kinds of weapons, by `WeaponDef.kind`. */
@@ -212,6 +216,8 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     body?: BodyDef;
     /** What it wears from the start, as keys into `Content.items`. */
     wears?: readonly string[];
+    /** What is in its loot queue from the start, see `lootQueue.ts`. What its body can't wear is left out. */
+    firstLoot?: readonly ItemRecipe[];
     radius: number;
     /** Units per second. */
     moveSpeed: number;
@@ -441,6 +447,12 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      */
     variations?: readonly SkillName[];
     /**
+     * How it uses two weapons. `inTurn` is one after the other, each as fast as it is itself. `double` is both at the
+     * same moment, as two attacks, each with the variation of the skill that fits it. `combined` is one attack of
+     * the main hand with the damage and the types of both. Without it, they take turns at their average speed.
+     */
+    twoWeapons?: 'inTurn' | 'double' | 'combined';
+    /**
      * Values that are shares of a power rather than numbers of their own: with `{ damage: 'attack' }`,
      * a damage of 1.2 deals 120% of attack damage. The code and the description see what they come
      * to. With any that go by weapons, the skill is also as fast as those are, see `usesWeapons`.
@@ -469,9 +481,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     recovery: number;
     /**
      * Seconds after it takes effect before it can be used again. If interrupted, it costs nothing. With
-     * charges, it can be used that often first, and they come back one by one.
+     * charges, it can be used that often first, and they come back one by one. `backOnMiss` is the share of it, from
+     * 0 to 1, that comes back once all of the use is over and it has neither hit nor healed anyone. Only the server
+     * knows about that.
      */
-    cooldown?: number | { seconds: number; charges: number };
+    cooldown?: number | { seconds: number; charges?: number; backOnMiss?: number };
     /** Multiplies the user's move speed for the whole skill. */
     moveFactor: number;
     area: SkillArea;
@@ -502,6 +516,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * several shots. For what an attack of a monster costs, see `getAttackPrice`.
      */
     dealsInAll?(values: Values): number;
+    /**
+     * Those it is for see where it lands in time to get away. So it may hurt a lot, and most of it is never dealt,
+     * see `BuffDef.warnedDealt` and `AuctionDef.warnedCost`.
+     */
+    isWarned?: boolean;
     /** Moving or being hit during the wind-up stops it. */
     interruptible?: boolean;
     /** Whether the user has what it takes, apart from the cooldown. Clients replay it. */
@@ -517,8 +536,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
      * using it.
      */
     reachBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): number;
-    /** What it fires if that is more than one shot, by the same as `reachBy`. Its effect shows as many. */
-    fanBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>): Fan;
+    /**
+     * What it fires if that is more than one shot, by the same as `reachBy` and by the weapon it is used with, if any.
+     * Its effect shows as many.
+     */
+    fanBy?(values: Values, self: Pick<SelfContext, 'stacksOf'>, weapon: WeaponDef | undefined): Fan;
     /** Used instead of this one, from the same slot, while the user has this many stacks of a buff. */
     followUp?: { skill: SkillName; buff: BuffName; stacks: number };
     /** What it does, once the wind-up ends. May be async to act over time. */
@@ -610,6 +632,11 @@ export function getOwnDef(content: Content, actor: ActorIdentity): ActorDef {
             `Unknown actor kind: ${actor.kind}${actor.body === undefined ? '' : ` with the body ${actor.body}`}`,
         );
     return def;
+}
+
+/** Whether someone has any slot that takes an item, when they are themselves. */
+export function canEverWear(content: Content, who: ActorIdentity, def: ItemDef): boolean {
+    return getOwnDef(content, who).body?.slots.some((slot) => fitsSlot(def, slot)) ?? false;
 }
 
 /**

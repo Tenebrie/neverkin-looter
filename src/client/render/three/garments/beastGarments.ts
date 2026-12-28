@@ -771,3 +771,73 @@ export function createWeatherSaddle({ main, trim }: Dyes): Garment {
         },
     };
 }
+
+/** Quilted, with a hive of two drawers under a little roof at each side, out of which honey runs. */
+export function createHiveSaddle({ main, trim }: Dyes): Garment {
+    const [wood, leather] = [color(0x8a5c2c), color(0x4a3022)];
+    const HIVE = { y: -0.13, z: 0.4 };
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(main, 0.6),
+                createGirth(0.2, leather),
+                createGirth(-0.2, leather),
+                ...SIDES.flatMap((side) => [
+                    // Trimmed all around, as what is on top is a little smaller.
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.05, 0.17, 0.3],
+                            [0, 0.008, 0.266, 0.33],
+                            [0, -0.12, 0.292, 0.33],
+                            [0, -0.33, 0.296, 0.32],
+                        ],
+                        trim,
+                    ),
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.058, 0.17, 0.285],
+                            [0, 0.012, 0.274, 0.312],
+                            [0, -0.12, 0.3, 0.312],
+                            [0, -0.305, 0.304, 0.3],
+                        ],
+                        main,
+                    ),
+                    ...[0.075, -0.075].map((up) =>
+                        createBlock(
+                            [0, HIVE.y + up, side * HIVE.z],
+                            [0.27, 0.135, 0.17],
+                            darken(wood, up > 0 ? 1.1 : 0.95),
+                        ),
+                    ),
+                    createBlock([0, HIVE.y, side * HIVE.z], [0.285, 0.02, 0.185], leather),
+                    // A board to land on, and the way in above it.
+                    createBlock([0, HIVE.y - 0.13, side * 0.5], [0.15, 0.014, 0.05], wood),
+                    createBlock([0, HIVE.y - 0.105, side * 0.486], [0.09, 0.022, 0.008], leather),
+                    createBlock([0, HIVE.y + 0.075, side * 0.488], [0.05, 0.022, 0.014], BRASS),
+                    ...[-1, 1].map((end) =>
+                        createBlock(
+                            [end * 0.082, HIVE.y + 0.19, side * HIVE.z],
+                            [0.2, 0.026, 0.22],
+                            darken(trim, 0.8),
+                            [0, 0, -end * 0.5],
+                        ),
+                    ),
+                    ...[
+                        [-0.1, 0.1],
+                        [-0.055, 0.055],
+                        [0.085, 0.075],
+                    ].map(([x = 0, long = 0]) =>
+                        createBlock(
+                            [x, HIVE.y - long / 2, side * 0.488],
+                            [0.024, long, 0.012],
+                            color(0xe0941c),
+                        ),
+                    ),
+                ]),
+            ],
+        },
+    };
+}

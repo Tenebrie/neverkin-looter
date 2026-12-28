@@ -32,6 +32,7 @@ const COLORS: Readonly<Record<WeaponName, number>> = {
     boathook: 0x8d949c,
     handgun: 0xe0703a,
     rivetGun: 0xd0a02c,
+    ballastGun: 0x5f6b70,
     staff: 0x5a4632,
     pylonStaff: 0x8f989f,
     tarotDeck: 0x171b26,

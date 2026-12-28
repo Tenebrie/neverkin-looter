@@ -6,8 +6,9 @@ import { getMaxHealth, getSize, getSkillSpeed } from '../../sim/actorStats.ts';
 import { TICK_RATE, toTicks } from '../../sim/config.ts';
 import type { Content } from '../../sim/content.ts';
 import { getActorDef, getBuffDef, getSkillDef } from '../../sim/content.ts';
-import { getRecoveryProgress, getTurn, getWindupProgress } from '../../sim/skills.ts';
+import { getRecoveryProgress, getWindupProgress, listHandMoves } from '../../sim/skills.ts';
 import { getHeldInTurn } from '../../sim/stats.ts';
+import { getTurn } from '../../sim/weaponTurns.ts';
 import type { SkillName } from '../../sim/names.ts';
 import type { Pose, PoseByWeapon } from '../../sim/vfx.ts';
 import { ALL_MOVES } from '../../sim/vfx.ts';
@@ -129,22 +130,35 @@ export function createActorViews(content: Content, hits: RecentHits) {
 /** What the skill in use makes the body do. */
 function getPose(content: Content, actor: Actor): ActorView['pose'] {
     if (!actor.action) return undefined;
-    const { pose } = getSkillVfx(content, actor.action.skill, actor.kind);
+    const [first, second] = listHandMoves(content, actor, actor.action.skill, getTurn(actor)).map(
+        (move) => getHandPose(content, actor, move),
+    );
     const windup = getWindupProgress(actor, content);
     const progress = windup === undefined ? getRecoveryProgress(actor, content) : windup - 1;
-    if (!pose || progress === undefined) return undefined;
-    const turn = getTurn(actor);
-    const held = getHeldInTurn(content, actor, actor.action.skill, turn);
-    // Fists take turns as well.
-    const isLeft = held ? held.slot === 'offHand' : turn % 2 === 1;
-    const name = typeof pose === 'string' ? pose : choosePose(pose, held?.weapon);
+    if (!first || progress === undefined) return undefined;
+    const { name, isLeft } = first;
     const { heading } = actor.action;
     return {
         ...{ name, progress },
         ...(MOVES.has(name) && { lasts: getSeconds(content, actor, actor.action.skill) }),
         ...(isLeft && { isLeft }),
+        ...(second && { left: second.name }),
         ...(heading !== undefined && { heading }),
     };
+}
+
+/** What one hand does in a skill, if that shows, and which of them it is. */
+function getHandPose(
+    content: Content,
+    actor: Actor,
+    { skill, turn }: ReturnType<typeof listHandMoves>[number],
+) {
+    const { pose } = getSkillVfx(content, skill, actor.kind);
+    if (!pose) return undefined;
+    const held = getHeldInTurn(content, actor, skill, turn);
+    // Fists take turns as well.
+    const isLeft = held ? held.slot === 'offHand' : turn % 2 === 1;
+    return { name: typeof pose === 'string' ? pose : choosePose(pose, held?.weapon), isLeft };
 }
 
 /** What a skill looks like with this weapon, or with bare hands. */

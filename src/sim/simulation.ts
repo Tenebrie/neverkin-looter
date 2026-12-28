@@ -106,7 +106,7 @@ export interface Simulation {
      */
     restore(
         actor: Actor,
-        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items'>,
+        saved: Pick<SavedCharacter, 'experience' | 'skills' | 'items' | 'lootQueue'>,
     ): SavedItem[];
     /**
      * Adds what was saved that someone has in the town, for `Actor.account`, and stocks the shops for them.
@@ -428,7 +428,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             }
             rifts.arrive(actor);
         },
-        restore(actor, { experience, skills, items: saved }) {
+        restore(actor, { experience, skills, items: saved, lootQueue }) {
             const body = getSavedBody(content, actor, saved);
             const { dormant, others } = restoreGrown(content, actor, saved, createId);
             const { inventory, left, unknown } = restoreInventory(content, body, others, createId);
@@ -437,6 +437,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             growItems(content, actor, createId);
             // As it is, so that a skill that only another build has is still there when that one runs again.
             if (skills) actor.chosenSkills = { ...skills };
+            actor.lootQueue = [...lootQueue];
             loot.dropAt(left, actor);
             actor.health = getMaxHealth(content, actor);
             return unknown;
@@ -455,7 +456,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             return { account, waiting, waitingClothes };
         },
         restoreWorld({ openRiftLevel, discovered, drops: saved }) {
-            world.openRiftLevel = openRiftLevel;
+            world.completedRiftLevel = openRiftLevel - 1;
             world.discovered = [...discovered];
             return saved.filter((drop) => {
                 const { item, x, y, unidentified = false } = drop;

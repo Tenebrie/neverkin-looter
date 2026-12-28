@@ -1,6 +1,6 @@
 import type { Account } from '../sim/accounts.ts';
 import { EMPTY_COLLECTION } from '../sim/collection.ts';
-import { getTurn } from '../sim/skills.ts';
+import { getTurn } from '../sim/weaponTurns.ts';
 import type { OwnerHears } from '../sim/actorFields.ts';
 import type { Entity } from '../sim/entities.ts';
 import type { SimEvent } from '../sim/events.ts';

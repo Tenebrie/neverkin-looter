@@ -14,6 +14,7 @@ import {
     getStats,
     getWeaponsFor,
     getWidening,
+    usesBoth,
     usesWeapons,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
@@ -97,7 +98,7 @@ function getShownValues(
     const scales = getSkillDef(content, skill).scales ?? {};
     const values = getSkillValues(content, player, skill, undefined, turn);
     const stats = getStats(content, player);
-    const mix = getSkillMix(content, player, skill);
+    const mix = getSkillMix(content, player, skill, turn);
     return Object.fromEntries(
         Object.entries(values).map(([name, value]) => {
             if (name in scales)
@@ -209,6 +210,8 @@ export function appendDescription(
     content: Content,
     def: SkillDef,
     turns: readonly SkillTurn[],
+    /** Whether each of them is there every time, rather than one after the other. */
+    isAtOnce = false,
 ): void {
     const keywords = getKeywords(content);
     let description = create('description', host);
@@ -218,12 +221,12 @@ export function appendDescription(
     for (const [place, part] of text.entries()) {
         if (typeof part !== 'string') {
             appendScaled(description, content, part);
-            // What another weapon makes of it when its turn comes.
+            // What another weapon makes of it, when its turn comes or at the same time.
             for (const other of others) {
                 const its = other[place];
                 if (typeof its !== 'object') continue;
                 if (its.value === part.value && hasSamePowers(its, part)) continue;
-                description.append(' or ');
+                description.append(isAtOnce ? ' and ' : ' or ');
                 appendScaled(description, content, its);
             }
             continue;
@@ -243,6 +246,7 @@ function fillTooltip(
     def: SkillDef,
     turns: readonly SkillTurn[],
     pace: SkillPace,
+    isAtOnce: boolean,
     /** Why it can't be used for now, such as the level at which it opens. */
     obstacles: readonly string[],
 ): void {
@@ -250,7 +254,7 @@ function fillTooltip(
     tooltip.replaceChildren();
     create('name', tooltip, name);
     for (const obstacle of obstacles) create('obstacle', tooltip, obstacle);
-    appendDescription(tooltip, content, def, turns);
+    appendDescription(tooltip, content, def, turns, isAtOnce);
     const stats = create('stats', tooltip);
     const row = (label: string, value: string) => {
         appendKeywordText(create('label', stats), label, keywords);
@@ -279,12 +283,17 @@ export function showSkill(
         ...(hasWeapon(content, player, skill) ? [] : [describeNeeds(content, skill)]),
     ];
     const turns = getSkillTurns(content, player, skill);
-    fillTooltip(tooltip, content, def.name ?? skill, def, turns, pace, obstacles);
-    // With another kind of weapon in the other hand, it is something else every other time.
+    const isAtOnce = usesBoth(content, player, skill);
+    fillTooltip(tooltip, content, def.name ?? skill, def, turns, pace, isAtOnce, obstacles);
+    // With another kind of weapon in the other hand, that does something else every other time, or at the same time.
     const other = listVariationsInTurn(content, player, listed).find((one) => one !== skill);
     if (other === undefined) return;
     const otherDef = getSkillDef(content, other);
-    create('name', tooltip, `In turns with ${otherDef.name ?? other}`);
+    create(
+        'name',
+        tooltip,
+        `${isAtOnce ? 'Together with' : 'In turns with'} ${otherDef.name ?? other}`,
+    );
     appendDescription(tooltip, content, otherDef, getSkillTurns(content, player, other));
 }
 

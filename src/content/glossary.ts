@@ -1,3 +1,4 @@
+import { HEAVY } from './attacks/weaponAttacks.ts';
 import type { GlossaryEntry, HarmfulType, StatName, Theme } from '../sim/api.ts';
 import { ASSIST_SECONDS, COMPOSURE, LEVELS_TO_DOUBLE, MOST_VAMPIRISM } from '../sim/api.ts';
 import { PRESENCE, words } from './gameWords.ts';
@@ -26,6 +27,12 @@ const ARMOR_ICON =
 const ATTACK_SPEED_ICON =
     'M22.5 1.5 L21.6 7.2 L12.4 16.4 L7.6 11.6 L16.8 2.4 Z M6.2 11.4 L12.6 17.8 L11 19.4 L8.6 17 L4.8 20.8 L3.2 19.2 L7 15.4 L4.6 13 Z ' +
     'M1.5 3 L10.5 3 L8.6 4.9 L1.5 4.9 Z M1.5 7 L6.6 7 L4.7 8.9 L1.5 8.9 Z M21 13.5 L21 22.5 L19.1 22.5 L19.1 15.4 Z M17 17.4 L17 22.5 L15.1 22.5 L15.1 19.3 Z';
+
+/** A stopwatch with a blade for its hand. */
+const DAMAGE_PER_SECOND_ICON =
+    'M9.4 0.8 L14.6 0.8 L14.6 3 L13.1 3 L13.1 4.3 A9.4 9.4 0 1 1 10.9 4.3 L10.9 3 L9.4 3 Z ' +
+    'M12 6.4 A7.2 7.2 0 1 0 12.01 6.4 Z M17.2 8.4 L16.2 11.6 L12.6 15.2 L10.4 13 L14 9.4 Z ' +
+    'M9.6 13.8 L11.8 16 L10.6 17.2 L8.4 15 Z';
 
 /** A boot with the wind behind it. */
 const MOVEMENT_ICON =
@@ -116,6 +123,20 @@ export const glossary = {
             'How fast weapons are. Attacks and other skills that use them are that much faster, and two weapons are faster than one.',
         icon: ATTACK_SPEED_ICON,
         iconColor: 0xaab2d6,
+    },
+    damagePerSecond: {
+        name: 'Damage per Second',
+        description:
+            'The damage of a weapon times its speed, before affixes and anything else you have. If it shoots pellets, all of them count, as if they hit up close. Spells go by [[Spell Power]] instead.',
+        icon: DAMAGE_PER_SECOND_ICON,
+        iconColor: 0xe8a99a,
+        onlyWhereMarked: true,
+    },
+    comparing: {
+        name: 'Comparing',
+        description:
+            'What would change if you put this on now. Arrows straight up and down are more and less of the same, and slanted ones another affix of the same family. A two-handed weapon compares with the average damage and speed of two others, and with all they have besides.',
+        onlyWhereMarked: true,
     },
     might: {
         name: 'Might',
@@ -374,6 +395,10 @@ export const glossary = {
         name: 'Swashbuckling',
         description: 'Fighting with a weapon in one hand, and nothing in the other',
     },
+    unarmed: {
+        name: 'Unarmed',
+        description: 'Without a weapon in either hand',
+    },
     affixPower: {
         name: 'Affix Power',
         description:
@@ -401,6 +426,10 @@ export const glossary = {
         name: 'Knocked Back',
         description:
             'Pushed away, which interrupts whatever they were about to do. Heavy enemies move only half as far, and go on.',
+    },
+    heavyAttack: {
+        name: 'Heavy Attack',
+        description: `The strongest thing that a weapon does, with which some skills end their combo and others are done. At the end of a combo, it takes about ${Math.round(((HEAVY.windup + HEAVY.recovery) / 2 - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon. With two weapons, it uses both at once.`,
     },
     heavy: {
         name: 'Heavy',

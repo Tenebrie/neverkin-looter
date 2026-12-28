@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest';
+import { createSmallFight } from '../../tests/support/smallFight.ts';
+import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
+import { describeAffix } from '../client/statText.ts';
+import type { ActorDef } from '../sim/content.ts';
+import type { ItemDef } from '../sim/items.ts';
+import { getStats } from '../sim/stats.ts';
+import { defineImplicit, defineOutfit } from './defineOutfit.ts';
+import { content } from './gameContent.ts';
+
+const withImplicit = Object.entries<ItemDef>(content.items).flatMap(([kind, { implicit }]) =>
+    implicit ? [{ kind, implicit }] : [],
+);
+
+describe('the implicits', () => {
+    it('are the ones that pieces have, and no affix goes by the same id', () => {
+        const ids = withImplicit.map(({ implicit }) => implicit.id);
+        expect([...new Set(ids)].toSorted()).toEqual(Object.keys(content.implicits).toSorted());
+        expect(ids.filter((id) => Object.hasOwn(content.affixes, id))).toEqual([]);
+    });
+
+    it.each(withImplicit)('of $kind says what it does, in words that exist', (one) => {
+        const { kind, implicit } = one;
+        const lines = describeAffix(content, { id: 1, kind }, implicit).map(({ text }) => text);
+        expect(lines.length).toBeGreaterThan(0);
+        expect(lines.filter((line) => line.endsWith('.'))).toEqual([]);
+        const keywords = getKeywords(content);
+        const words = lines.flatMap(listMarkedWords);
+        expect(words.filter((word) => !getKeyword(keywords, word))).toEqual([]);
+    });
+});
+
+it('is on the one piece that its outfit names', () => {
+    const piece = (name: string, wornOn: 'hands' | 'torso') => ({ name, wornOn, alt: '' });
+    const { items, implicits } = defineOutfit({
+        ...{ name: 'Tailor’s', look: '', stats: { armor: 10 } },
+        implicit: defineImplicit({
+            ...{ on: 'thimbles', value: 7 },
+            stats: (value) => ({ armor: value }),
+        }),
+        pieces: { thimbles: piece('Thimbles', 'hands'), coat: piece('Coat', 'torso') },
+    });
+    expect(items.thimbles).toMatchObject({
+        outfit: 'Tailor’s',
+        implicit: { id: 'thimbles', value: 7 },
+    });
+    expect(items.coat).toMatchObject({ outfit: 'Tailor’s' });
+    expect(items.coat.implicit).toBeUndefined();
+    expect(implicits['thimbles']).toMatchObject({ name: 'Tailor’s Thimbles' });
+});
+
+/** Dressed in these, which need no level here, with whatever is in the main hand. */
+const dress = (kinds: Record<string, string>) => ({
+    bag: [],
+    worn: Object.fromEntries(
+        Object.entries(kinds).map(([slot, kind], index) => [slot, { id: 900 + index, kind }]),
+    ),
+});
+const KNIFE = { mainHand: 'knife' };
+const items = {
+    ...content.items,
+    knife: {
+        ...{ name: 'Knife', icon: '', shape: ['#'], wornOn: 'weapon' },
+        weapon: { kind: 'sword', fights: 'melee', power: 'attack', damage: { min: 10, max: 10 } },
+    } as const satisfies ItemDef,
+};
+
+describe('Welder’s Gauntlets', () => {
+    const set = { hands: 'weldersGauntlets', head: 'weldersMask', torso: 'weldersApron' };
+
+    it('add attack damage for bare hands, beside two others', () => {
+        const { content, spawn } = createSmallFight({ items });
+        const dancer = spawn('dancer', [0, 0]);
+        const damageIn = (kinds: Record<string, string>) => {
+            dancer.inventory = dress(kinds);
+            return getStats(content, dancer).attackDamage;
+        };
+        const { value } = items.weldersGauntlets.implicit!;
+        const bare = damageIn({});
+        expect(damageIn(set)).toBe(bare + value);
+        expect(damageIn({ ...set, ...KNIFE })).toBe(bare);
+        expect(damageIn({ hands: set.hands, head: set.head })).toBe(bare);
+    });
+});
+
+describe('Beekeeper’s Veil', () => {
+    const set = { head: 'beekeepersVeil', torso: 'beekeepersCoat', waist: 'beekeepersSmokerBelt' };
+    const boxer: ActorDef = {
+        ...{ team: 'monsters', radius: 0.5, moveSpeed: 0, acceleration: 50, maxHealth: 1000 },
+        skills: ['prod'],
+        think: (_world, _content, { position }) => ({
+            ...{ move: { x: 0, y: 0 }, aim: { x: position.x - 1, y: 0 }, skill: 0 },
+        }),
+    };
+    /** Stands still while something hits them once, and says what that did to it. */
+    const takeHit = async (kinds: Record<string, string>) => {
+        const fight = createSmallFight({
+            items,
+            actors: { boxer },
+            skills: {
+                prod: {
+                    ...{ windup: 0.1, recovery: 5, moveFactor: 0 },
+                    area: { range: 3, arc: Math.PI },
+                    execute(ctx) {
+                        for (const target of ctx.targets()) void ctx.damage(target, 1);
+                    },
+                },
+            },
+        });
+        const dancer = fight.spawn('dancer', [0, 0]);
+        dancer.inventory = dress({ ...kinds, ...KNIFE });
+        fight.control(dancer, () => ({}));
+        const foe = fight.spawn('boxer', [1.5, 0]);
+        const isHit = () => fight.events.some((one) => one.type === 'hit');
+        expect(await fight.run(2, isHit)).toBe(true);
+        return {
+            toxin: foe.buffs['toxin']?.stacks ?? 0,
+            lost: boxer.maxHealth - foe.health,
+            bursts: fight.events.filter((one) => one.type === 'explosion').length,
+        };
+    };
+
+    it('stings whoever hits its wearer: buildup, seen for a moment, and no damage', async () => {
+        const { toxin, lost, bursts } = await takeHit(set);
+        // 15% for a plain hit, whatever the weapon.
+        expect(toxin).toBeCloseTo(15 * items.beekeepersVeil.implicit!.value);
+        expect([lost, bursts]).toEqual([0, 1]);
+    });
+
+    it('stings nobody without two others', async () => {
+        const { toxin, bursts } = await takeHit({ head: set.head, torso: set.torso });
+        expect([toxin, bursts]).toEqual([0, 0]);
+    });
+});

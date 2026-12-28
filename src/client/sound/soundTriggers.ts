@@ -4,8 +4,10 @@ import type { EntityDef } from '../../sim/entities.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { ItemDrop } from '../../sim/loot.ts';
 import type { Rift } from '../../sim/rift.ts';
-import { getTurn, getWindupProgress } from '../../sim/skills.ts';
-import { getWeaponsFor, usesWeapons } from '../../sim/stats.ts';
+import { getSkillOfHand, getWindupProgress, listHandAttacks } from '../../sim/skills.ts';
+import type { WeaponTurn } from '../../sim/weaponTurns.ts';
+import { getTurn } from '../../sim/weaponTurns.ts';
+import { getHeldInTurn, usesWeapons } from '../../sim/stats.ts';
 import type { StrikeMaterial } from '../../sim/strikes.ts';
 import { createSurfaceFinder } from '../../sim/surfaces.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
@@ -51,7 +53,7 @@ const EXPLOSION_SOUNDS: Readonly<
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
 };
 /** The casts that fire whatever weapon is in hand. */
-const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot'] as const);
+const FIRING: ReadonlySet<SkillVfx['cast']> = new Set(['thorn', 'shot', 'pellets'] as const);
 /** Weapons of these go off rather than swing, so they are heard as they do, and only if they are fired. */
 const FIRED: ReadonlySet<StrikeMaterial | undefined> = new Set(['shot', 'magic'] as const);
 
@@ -146,7 +148,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     let wasOpen: boolean | undefined;
 
     /** Who has been heard to swing for the skill that they are about to use. */
-    const swung = new Set<number>();
+    const swung = new Map<number, number>();
     /** How many swings of a flurry have been heard, by who is at it. */
     const drummed = new Map<number, number>();
 
@@ -159,7 +161,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     };
 
     const hearHit = (
-        { source, target, critical, damageType, cause }: EventOf<'hit'>,
+        { source, target, critical, damageType, cause, hand }: EventOf<'hit'>,
         self: number,
         find: (id: number) => Actor | undefined,
     ) => {
@@ -171,19 +173,20 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         // Lightning that strikes by itself is all there is to hear.
         if (cause === 'strike') return;
         const hitter = find(source);
-        const skill = hitter?.action?.skill;
+        const used = hitter?.action?.skill;
+        const skill = hitter && used && getSkillOfHand(content, hitter, used, hand);
         const { strike } =
             hitter && skill !== undefined ? getSkillVfx(content, skill, hitter.kind) : {};
         const landing = {
             lands: strike?.lands ?? 'hit',
-            material: skill === undefined ? undefined : getMaterial(skill, hitter),
+            material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
         for (const cue of listLandingCues(cues, landing, critical === true))
             onCue(cue, importance, position);
     };
 
     const hearSkill = (
-        { actor, kind, skill, position }: EventOf<'skill'>,
+        { actor, kind, skill, position, hand }: EventOf<'skill'>,
         self: number,
         find: (id: number) => Actor | undefined,
     ) => {
@@ -194,19 +197,29 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         }
         const { sound } = getSkillVfx(content, skill, kind);
         if (sound) onCue(sound, importance, position);
-        const swing = getSwing(skill, kind, find(actor));
-        if (!swing || (swing.isEarly && swung.delete(actor))) return;
+        const swing = getSwing(skill, kind, find(actor), hand);
+        if (!swing) return;
+        const early = swung.get(actor) ?? 0;
+        if (swing.isEarly && early > 0) {
+            swung.set(actor, early - 1);
+            return;
+        }
         onCue(swing.cue, importance, position);
     };
 
     /** What a skill strikes with: what it says, or else the weapon whose turn it is, if it uses that. */
-    const getMaterial = (skill: string, user: Actor | undefined): StrikeMaterial | undefined => {
+    const getMaterial = (
+        skill: string,
+        user: Actor | undefined,
+        hand?: WeaponTurn,
+    ): StrikeMaterial | undefined => {
         if (!user) return undefined;
         const { strike, cast } = getSkillVfx(content, skill, user.kind);
         if (strike && 'material' in strike) return strike.material;
         if (!FIRING.has(cast) && !usesWeapons(content, skill)) return undefined;
-        const weapons = getWeaponsFor(content, user, skill) ?? [];
-        const kind = weapons[getTurn(user) % Math.max(1, weapons.length)]?.weapon.kind;
+        // Both as one sound like the main hand's.
+        const turn = hand === 'both' ? 0 : (hand ?? getTurn(user));
+        const kind = getHeldInTurn(content, user, skill, turn)?.weapon.kind;
         return content.weaponKinds?.[kind ?? '']?.strikes;
     };
 
@@ -221,7 +234,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     };
 
     /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
-    const getSwing = (skill: string, kind: string, user: Actor | undefined) => {
+    const getSwing = (skill: string, kind: string, user: Actor | undefined, hand?: WeaponTurn) => {
         const { cast, pose } = getSkillVfx(content, skill, kind);
         const isFiring = FIRING.has(cast);
         const isSwung = SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
@@ -229,7 +242,7 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
             const cue = getCastSound(skill, kind);
             return cue && { cue, isEarly: false };
         }
-        const strikes = getMaterial(skill, user);
+        const strikes = getMaterial(skill, user, hand);
         // A gun that is swung makes no bang.
         const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
         const cue = findStrikeCue(cues, { moment: 'swing', material });
@@ -247,10 +260,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         const { windup, evades } = getSkillDef(content, skill);
         const left = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
         if (left > SWING_LEAD || evades !== undefined || swung.has(id)) return;
-        const swing = getSwing(skill, kind, actor);
-        if (!swing?.isEarly) return;
-        swung.add(id);
-        onCue(swing.cue, getImportance(id, kind, self), position);
+        const swings = listHandAttacks(content, actor, skill, getTurn(actor)).flatMap(
+            (attack) => getSwing(attack.skill, kind, actor, attack.turn) ?? [],
+        );
+        const early = swings.filter(({ isEarly }) => isEarly);
+        if (early.length === 0) return;
+        swung.set(id, early.length);
+        for (const { cue } of early) onCue(cue, getImportance(id, kind, self), position);
     };
 
     /** How much an area matters that a monster hits, by how close to us it is. */

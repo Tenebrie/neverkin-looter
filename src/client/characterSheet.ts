@@ -10,7 +10,7 @@ import {
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
-import { getSkillIn } from '../sim/skills.ts';
+import { getListedSkill, listVariationsInTurn } from '../sim/skills.ts';
 import type { PointStat } from '../sim/statPoints.ts';
 import {
     countPoints,
@@ -19,16 +19,16 @@ import {
     getPointShare,
 } from '../sim/statPoints.ts';
 import {
-    getAlignment,
     getStats,
     getWeapons,
     getWeaponSpeed,
     HARMFUL_TYPES,
+    listAlignments,
     listSources,
     resistanceOf,
 } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
-import { createAlignmentBar, listShares } from './alignmentBar.ts';
+import { createAlignmentBar, hasSameShares, listShares } from './alignmentBar.ts';
 import { create, css, markAsPanel } from './elements.ts';
 import { appendKeywordText, getKeywords } from './keywords.ts';
 import { MORE_DEFENCE, MORE_OFFENCE } from './statOrder.ts';
@@ -36,6 +36,9 @@ import { formatStat, getStatName, getTypeName } from './statText.ts';
 
 /** Hits that armor is shown against, small and large. */
 const SAMPLE_HITS = [10, 40];
+
+/** In the order of a body's slots. */
+const HANDS = ['Main hand', 'Off-hand'];
 
 const whole = (value: number) => `${Math.round(value)}`;
 const round = (value: number) => Number(value.toFixed(1));
@@ -79,9 +82,14 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 : `${whole(damage.min + flat)}–${whole(damage.max + flat)}`,
         );
         line(offence, 'Attack Damage', rolls.join(' / '));
-        // That of their first skill, as two weapons that don't both fit it aren't faster than one.
-        const speed = getWeaponSpeed(content, player, getSkillIn(content, player, 0));
-        line(offence, 'Attack Speed', `${Math.round(speed * 100)}%`);
+        // That of their first skill, with either weapon if it goes by the one whose turn it is.
+        const first = getListedSkill(content, player, 0);
+        const inTurn = first === undefined ? [] : listVariationsInTurn(content, player, first);
+        const speeds = [0, 1].map((turn) => {
+            const speed = getWeaponSpeed(content, player, inTurn[turn % inTurn.length], turn);
+            return `${Math.round(speed * 100)}%`;
+        });
+        line(offence, 'Attack Speed', [...new Set(speeds)].join(' / '));
         line(offence, 'Spell Power', whole(stats.spellPower));
         /** Points and what they come to at the player's level, such as `18 (18%)`. */
         const inPoints = (stat: PointStat) =>
@@ -120,7 +128,16 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             if (stats[stat] !== 0)
                 line(offence, getStatName(content, stat), formatStat(stat, stats[stat]));
 
-        createAlignmentBar(offence, content, listShares(getAlignment(content, player)));
+        // Both hands in one, for as long as they are alike.
+        const hands = listAlignments(content, player).map(listShares);
+        const [main = [], ...others] = hands;
+        if (others.every((other) => hasSameShares(main, other)))
+            createAlignmentBar(offence, content, main);
+        else
+            for (const [hand, shares] of hands.entries()) {
+                create('hand', offence, `${HANDS[hand] ?? 'Other'} alignment`);
+                createAlignmentBar(offence, content, shares);
+            }
 
         const defence = section('Defense');
         const maxHealth = getMaxHealth(content, player);

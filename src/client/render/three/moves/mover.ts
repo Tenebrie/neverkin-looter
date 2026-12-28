@@ -109,7 +109,19 @@ interface Playing {
     name: Move;
     clip: Clip;
     isLeft: boolean;
+    /** What the left hand does at the same moment, if both do something. */
+    left?: Playing | undefined;
 }
+
+/** What only one hand decides, when each does a move of its own. The feet go along with the right one. */
+const OF_LEFT = CHANNELS.filter((channel) => channel.startsWith('left'));
+const OF_RIGHT = CHANNELS.filter((channel) => channel.startsWith('right'));
+const OF_FEET = ['step', 'raiseLeft', 'kneeLeft', 'raiseRight', 'kneeRight', 'paw'] as const;
+const SHARED = CHANNELS.filter(
+    (channel) => ![...OF_LEFT, ...OF_RIGHT, ...OF_FEET, 'both', 'spin'].includes(channel),
+);
+/** How far from the middle each hand stays that does a move of its own, so that they don't meet, in metres. */
+const APART = 0.23;
 
 /**
  * Plays moves, and brings what is shown from one to the next without a jump. What was shown and what
@@ -156,7 +168,18 @@ export function createMover({
     };
 
     /** What a move is when it is begun now: itself, or what follows the last one. */
-    const begin = (name: Move, isLeftsTurn: boolean): Playing | undefined => {
+    const begin = (
+        name: Move,
+        isLeftsTurn: boolean,
+        left: Move | undefined,
+    ): Playing | undefined => {
+        const leftClip = left && getClip(left, gripOf(true), legs);
+        const rightClip = leftClip && getClip(name, gripOf(false), legs);
+        if (leftClip && rightClip)
+            return {
+                ...{ asked: name, name, clip: rightClip, isLeft: false },
+                left: { asked: left, name: left, clip: leftClip, isLeft: true },
+            };
         const chosen = choose(name, isLeftsTurn);
         if (!chosen || !last || sinceLast > SOON) return chosen;
         if (last.asked !== name || last.isLeft !== chosen.isLeft) return chosen;
@@ -169,8 +192,35 @@ export function createMover({
     const read = (track: Track | undefined, at: number, lasts: Lasts, otherwise: number) =>
         track ? sampleTrack(track, at, lasts) : otherwise;
 
-    /** What should be shown in the middle of a move, or without one. */
-    const aim = (
+    /** See `getSweep`. */
+    const findSweep = (isLefts: boolean): 1 | -1 | undefined => {
+        const move = (isLefts ? playing?.left : undefined) ?? playing;
+        if (!move) return undefined;
+        const { clip, isLeft } = move;
+        const [from, to] = SWEEP.map((at) => read(clip.tracks.handZ, at, USUAL, 0));
+        const way = ((to ?? 0) - (from ?? 0)) * (isLeft ? -1 : 1);
+        return Math.abs(way) < LEAST_SWEEP ? undefined : way > 0 ? 1 : -1;
+    };
+
+    /** What the left hand's move would do by itself. */
+    const ofLeft = { ...STANCE };
+    /**
+     * Makes one stance of a move by either hand. What the body does for them is in the middle between them, so two of
+     * the same move turn it to neither side.
+     */
+    const joinHands = (to: Stance, left: Readonly<Stance>) => {
+        for (const channel of OF_LEFT) to[channel] = left[channel];
+        for (const channel of SHARED) to[channel] = (to[channel] + left[channel]) / 2;
+        // Whole turns stay whole.
+        to.spin += left.spin;
+        to.both = 0;
+        // Without the turn of the chest, either would end up in the middle.
+        if (!findSweep(false)) to.rightZ = Math.max(APART, to.rightZ);
+        if (!findSweep(true)) to.leftZ = Math.min(-APART, to.leftZ);
+    };
+
+    /** What should be shown in the middle of a move by one hand, or without one. */
+    const aimHand = (
         to: Stance,
         idle: Readonly<Stance>,
         move: Playing | undefined,
@@ -248,6 +298,19 @@ export function createMover({
         }
     };
 
+    /** The same for whatever is played. */
+    const aim = (
+        to: Stance,
+        idle: Readonly<Stance>,
+        move: Playing | undefined,
+        ...how: [passed: number, takes: Lasts, leanShare: number]
+    ) => {
+        aimHand(to, idle, move, ...how);
+        if (!move?.left) return;
+        aimHand(ofLeft, idle, move.left, ...how);
+        joinHands(to, ofLeft);
+    };
+
     return {
         /** Everything about how the body is held now. Read only. */
         shown: shown as Readonly<Stance>,
@@ -256,15 +319,9 @@ export function createMover({
         },
         /**
          * Which way the hand goes around the body as the move in use hits: 1 to the right and -1 to the left.
-         * Undefined for one that doesn't sweep.
+         * Undefined for one that doesn't sweep. `isLeft` only matters if both hands do something.
          */
-        getSweep(): 1 | -1 | undefined {
-            if (!playing) return undefined;
-            const { clip, isLeft } = playing;
-            const [from, to] = SWEEP.map((at) => read(clip.tracks.handZ, at, USUAL, 0));
-            const way = ((to ?? 0) - (from ?? 0)) * (isLeft ? -1 : 1);
-            return Math.abs(way) < LEAST_SWEEP ? undefined : way > 0 ? 1 : -1;
-        },
+        getSweep: (isLeft = false): 1 | -1 | undefined => findSweep(isLeft),
         get progress() {
             return progress;
         },
@@ -293,6 +350,7 @@ export function createMover({
             sinceLast += step;
             const name = pose && isMove(pose.name) ? pose.name : undefined;
             const isLeft = pose?.isLeft === true;
+            const ofLeftHand = pose?.left && isMove(pose.left) ? pose.left : undefined;
             progress = pose?.progress ?? 1;
             let hasChanged = false;
             const wasTurnOfLeft = isTurnOfLeft;
@@ -300,12 +358,14 @@ export function createMover({
             if (!pose || !name) playing = undefined;
             else if (
                 was?.asked !== name ||
+                was.left?.asked !== ofLeftHand ||
                 progress < wasAt - REWOUND ||
-                (was.clip.usesWeapon &&
+                (!ofLeftHand &&
+                    was.clip.usesWeapon &&
                     isLeft !== wasTurnOfLeft &&
                     choose(name, isLeft)?.isLeft !== was.isLeft)
             ) {
-                playing = begin(name, isLeft);
+                playing = begin(name, isLeft, ofLeftHand);
                 hasChanged = true;
                 if (playing) begun++;
             }

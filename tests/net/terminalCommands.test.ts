@@ -310,6 +310,22 @@ describe('items', () => {
     });
 });
 
+describe('queue', () => {
+    it('lists what is going to drop soon, and empties it', () => {
+        expect(client.run('queue')).toBe('Nothing is in your queue');
+        client.getActor().lootQueue = [
+            { kind: 'cap' },
+            { kind: 'torch', affixes: [{ id: 'warm' }, { family: 'sun' }] },
+        ];
+        expect(client.run('queue').split('\n')).toEqual([
+            'common cap',
+            'magic torch: warm, any sun',
+        ]);
+        expect(client.run('queue clear')).toBe('Took out 2');
+        expect(client.run('queue')).toBe('Nothing is in your queue');
+    });
+});
+
 describe('drop', () => {
     /** Kinds that drop at different levels, and as often as each other. */
     const droppingContent: Content = {

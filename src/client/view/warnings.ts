@@ -46,13 +46,18 @@ export function createWarnings(
 
     /** The whole area, and on top of it a part that grows until it happens. */
     const describeArea = (
-        { kind, skill, variant }: { kind: string; skill?: string; variant?: string },
+        {
+            kind,
+            skill,
+            variant,
+            hand,
+        }: Pick<EventOf<'telegraph'>, 'kind' | 'skill' | 'variant' | 'hand'>,
         area: Pick<AreaView, 'position' | 'facing' | 'radius'> & AreaOutline,
         progress: number,
         user: Actor | undefined,
     ): AreaView[] => {
         const isDanger = isDangerous(kind);
-        const { theme } = getSkillVfx(content, skill, kind, variant, user);
+        const { theme } = getSkillVfx(content, skill, kind, variant, user, hand);
         const color = isDanger ? DANGER_COLOR : (theme.warning ?? theme.main);
         // Our own may overlap a lot, and matter less than what can hurt us.
         const strength = isDanger ? 1 : 1 / Math.sqrt(Math.max(1, telegraphs.length));
@@ -75,8 +80,8 @@ export function createWarnings(
         progress: number,
         user: Actor | undefined,
     ): EffectView[] => {
-        const { id, kind, skill, variant, position, radius } = telegraph;
-        const { theme, flight, link } = getSkillVfx(content, skill, kind, variant, user);
+        const { id, kind, skill, variant, position, radius, hand } = telegraph;
+        const { theme, flight, link } = getSkillVfx(content, skill, kind, variant, user, hand);
         // A flight keeps its start, but life flows to wherever its new owner is now.
         const isLink = telegraph.follow !== undefined;
         const style = isLink ? link : flight;

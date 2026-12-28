@@ -361,6 +361,15 @@ export const ACTOR_FIELDS = {
         restoring: kept,
         owner: apart,
     },
+    // It was made for the last class.
+    lootQueue: {
+        death: kept,
+        classChange: fresh,
+        leaving: kept,
+        restart: kept,
+        restoring: kept,
+        owner: serverOnly,
+    },
     // Which one it is means something only in the world it is in.
     account: {
         death: kept,

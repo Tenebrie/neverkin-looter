@@ -210,7 +210,9 @@ export function createPreviewPane(workshop: Workshop, about: Subject): Part {
                 dataset: { rarity: getRarity(item), keywords: '' },
             });
             tooltip.append(
-                describeItem(content, body, item, undefined, workshop.drafted.describeLines),
+                describeItem(content, body, item, undefined, {
+                    describeLines: workshop.drafted.describeLines,
+                }),
             );
             const isTooLow =
                 about.type === 'affix' && !item.affixes?.some(({ id }) => id === about.id);

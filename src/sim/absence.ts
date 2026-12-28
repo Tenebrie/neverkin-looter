@@ -54,6 +54,8 @@ export function resumeAbsence(
     // there were levels.
     Object.assign(actor, kept);
     growItems(content, actor, () => world.nextId++);
+    // But only someone new gets what is in the queue of new players.
+    actor.lootQueue = kept.lootQueue ?? [];
     // Last, as what they wear, their level and their buffs add to it.
     actor.health = health ?? getMaxHealth(content, actor);
     const isSameRift = dungeon !== undefined && dungeon === world.rift?.dungeon;

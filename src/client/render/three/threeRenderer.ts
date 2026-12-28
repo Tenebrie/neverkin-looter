@@ -137,7 +137,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     };
     const hands: Hands = {
         findWeaponEnd: (id, facing, hand) => getWeaponEnd(models.get(id)?.anchors, facing, hand),
-        findSweep: (id) => models.get(id)?.getSweep?.(),
+        findSweep: (id, isLeft) => models.get(id)?.getSweep?.(isLeft),
     };
     const drops = createDropModels(scene, glow);
     const bars = createActorBars(scene);
@@ -165,7 +165,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
     const onScreen = new THREE.Matrix4();
 
     await renderer.init();
-    const effects = createEffects(scene, camera);
+    const effects = createEffects(scene, camera, places.light);
     const post = createPost(renderer, scene, camera);
     const passTimer = createPassTimer(renderer, scene);
     /** Reused, to tell the colour of a glow. */

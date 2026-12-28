@@ -33,6 +33,8 @@ type Three = readonly [number, number, number];
 /** Reused by every painter, which hands it back before the next call. */
 const paint = new THREE.Color();
 const PANE = color(0x5fa8a4);
+/** A welding seam, seen through dark glass. */
+const SEAM = color(0xffc24a);
 
 /**
  * Wide-brimmed, patched and bent at the tip. Made for a head of 0.3 around, with the brim at the
@@ -1323,6 +1325,185 @@ const fascinator: BuildWorn = ({ color: hex, trim = 0x7a5a9c }, createMaterial) 
     );
 };
 
+/** A shield of blued steel with a wide window that glows, on a leather hood that falls over the shoulders. */
+const weldingMask: BuildWorn = ({ color: hex, trim = 0x4a2f20 }, createMaterial) => {
+    const [steel, leather] = [color(hex), color(trim)];
+    const [heated, rim] = [color(0x6b4a7c), darken(color(hex), 1.5)];
+    const reach = 1.75;
+    /** Further out in the middle, where it has a ridge, and closer to the head at its sides. */
+    const shield =
+        (out: number, y: number): Rim =>
+        (around) => [out + 0.05 * Math.cos(around) ** 3, y];
+    const paintSteel: Paint = (corner, normal, middle) =>
+        paint
+            .copy(steel)
+            // What the heat did to it, around the window and down to the chin.
+            .lerp(heated, 0.3 * scatter(Math.round(middle.y * 30) + Math.round(middle.z * 9) * 7))
+            .multiplyScalar(0.95 + 0.4 * normal.y)
+            .multiplyScalar(1 - 0.25 * ramp(corner.y, -0.3, -0.58));
+    const [high, low, wide] = [-0.05, -0.19, 0.92];
+    const window = (more: number): Rim[] => [
+        shield(0.408 + more, high),
+        shield(0.414 + more, (high + low) / 2),
+        shield(0.41 + more, low),
+    ];
+    const along = [-1, -0.5, 0, 0.5, 1].map((part) => part * (wide + 0.05));
+    const edge = (y: number) =>
+        createStrip(
+            along.map((around): Three => {
+                const out = 0.425 + 0.05 * Math.cos(around) ** 3;
+                return [Math.cos(around) * out, y, Math.sin(around) * out];
+            }),
+            0.02,
+            0.022,
+            paintPlain(rim),
+        );
+    return buildPainted(
+        createMaterial,
+        [
+            // The hood, with a fold that stands up over the shield.
+            createTube(
+                [
+                    [-0.68, -0.05, 0.3, 0.44, 0.5],
+                    [-0.52, -0.03, 0.27, 0.36, 0.37],
+                    [-0.2, -0.02, 0.36, 0.38, 0.375],
+                    [0.05, -0.02, 0.35, 0.37, 0.355],
+                    [0.2, -0.05, 0.25, 0.27, 0.23],
+                    [0.34, -0.14, 0.07, 0.1, 0.05],
+                ],
+                11,
+                paintPlain(leather, 0.45),
+                { start: 0, end: 0.02 },
+            ),
+            paintShape(
+                createShell(
+                    [
+                        shield(0.13, 0.27),
+                        shield(0.27, 0.215),
+                        shield(0.365, 0.1),
+                        shield(0.4, -0.04),
+                        shield(0.405, -0.22),
+                        shield(0.33, -0.42),
+                        shield(0.19, -0.62),
+                        shield(0.15, -0.62),
+                        shield(0.29, -0.42),
+                    ],
+                    12,
+                    { from: -reach, to: reach },
+                ),
+                paintSteel,
+                0.05,
+            ),
+            edge(high + 0.012),
+            edge(low - 0.012),
+            ...[-1, 1].map((side) =>
+                putOn(
+                    createBlock([0, 0, 0], [0.035, 0.17, 0.03], rim),
+                    side * (wide + 0.04),
+                    [0.425, (high + low) / 2],
+                    0,
+                ),
+            ),
+            // What it turns up on, at each temple.
+            ...[-1, 1].map((side) =>
+                putOn(createDisc(0.085, 0.06, rim, 9), side * 1.6, [0.375, -0.1], 0),
+            ),
+            ...[-0.95, -0.4, 0.4, 0.95].flatMap((around) => [
+                putOn(createBall([0, 0, 0], 0.018, rim, 5), around, [0.41, 0.06], 0),
+                putOn(createBall([0, 0, 0], 0.018, rim, 5), around, [0.345, -0.42], 0),
+            ]),
+        ],
+        [
+            paintShape(createShell(window(0.006), 8, { from: -wide, to: wide }), (corner) =>
+                // Brighter on one side, as something burns there.
+                paint
+                    .setHex(0x9c3a08)
+                    .lerp(SEAM, ramp(corner.z, -0.35, 0.25) * ramp(corner.y, -0.24, -0.06)),
+            ),
+        ],
+    );
+};
+
+/** Straw, wider than the shoulders, with a net that hangs from its edge all around. */
+const veiledHat: BuildWorn = ({ color: hex, trim = 0x33231a }, createMaterial) => {
+    const [straw, ribbon] = [color(hex), color(trim)];
+    const [columns, wide] = [26, 0.84];
+    const brim =
+        (part: number, lower = 0): Rim =>
+        (around) => [
+            0.332 + getRoom(around) * (1 - part) + (wide - 0.332) * part,
+            -0.1 * part ** 1.5 + 0.012 * Math.sin(around * 5) * part - lower,
+        ];
+    const paintStraw: Paint = (_corner, normal, middle) => {
+        const column = Math.floor(
+            ((Math.atan2(middle.z, middle.x) / Math.PI / 2 + 1) % 1) * columns,
+        );
+        const row = Math.floor(Math.hypot(middle.x, middle.z) * 14);
+        return paint
+            .copy(straw)
+            .multiplyScalar((column + row) % 2 ? 0.86 : 1.06)
+            .multiplyScalar(1 - 0.5 * ramp(normal.y, 0, -0.8));
+    };
+    const threads = 22;
+    /** Where the net is, this far down it, from 0 to 1. It is gathered a little towards its end. */
+    const hang = (around: number, down: number): Three => {
+        const out = wide - 0.015 - 0.07 * down ** 2 + 0.022 * Math.sin(around * 6) * down;
+        const y = -0.1 - 0.56 * down + 0.02 * Math.sin(around * 5 + 1) * down;
+        return [Math.cos(around) * out, y, Math.sin(around) * out];
+    };
+    const net = Array.from({ length: threads }, (_, index) => (index / threads) * Math.PI * 2);
+    const thread = (points: readonly Three[]) =>
+        createStrip(points, 0.011, 0.008, paintPlain(darken(ribbon, 0.75)));
+    return buildPainted(
+        createMaterial,
+        [
+            paintShape(
+                createShell(
+                    [
+                        even(0, 0.235),
+                        even(0.17, 0.25),
+                        even(0.25, 0.225),
+                        roomy(0.29, 0.12),
+                        brim(0),
+                        ...[1, 2, 3, 4, 5].map((row) => brim(row / 5)),
+                        brim(0.985, 0.022),
+                        brim(0.5, 0.022),
+                        brim(0, 0.022),
+                    ],
+                    columns,
+                ),
+                paintStraw,
+                0.05,
+            ),
+            paintShape(
+                createShell([roomy(0.3, 0.125), roomy(0.339, 0.012)], columns),
+                paintPlain(ribbon),
+            ),
+            // Knotted across, so that each thread goes around by two others on its way down.
+            ...net.flatMap((around) =>
+                [-1, 1].map((way) =>
+                    thread(
+                        [0, 0.33, 0.66, 1].map((down) =>
+                            hang(around + (way * down * 3 * Math.PI) / threads, down),
+                        ),
+                    ),
+                ),
+            ),
+            createStrip(
+                [...net, 0].map((around) => hang(around, 1)),
+                0.014,
+                0.012,
+                paintPlain(ribbon),
+            ),
+            // One bee, on the brim.
+            createBall([0.62, 0.0, 0.2], 0.036, color(0xe0a020), 6),
+            createBlock([0.62, 0.0, 0.2], [0.022, 0.06, 0.076], color(0x1c1612), [0, 0.4, 0]),
+            createBlock([0.595, 0.04, 0.2], [0.04, 0.006, 0.11], color(0xd8dcd4), [0, 0.4, 0.3]),
+        ],
+        [],
+    );
+};
+
 /** The parts of a head that hats can hide. */
 export interface HeadParts {
     /** The face and all the hair, but not antlers. */
@@ -1365,4 +1546,6 @@ export const hatModels: Readonly<Record<HatName, { build: BuildWorn; hides: Hidd
     cyclingCap: { build: cyclingCap, hides: 'crest' },
     strawHat: { build: strawHat, hides: 'crest' },
     fascinator: { build: fascinator, hides: 'nothing' },
+    weldingMask: { build: weldingMask, hides: 'head' },
+    veiledHat: { build: veiledHat, hides: 'crest' },
 };

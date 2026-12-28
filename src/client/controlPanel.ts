@@ -27,7 +27,7 @@ function addTier(
     onChoose: (value: number) => void,
 ) {
     const tier = create('tier', host);
-    tier.toggleAttribute('data-locked', opensBy !== undefined);
+    tier.toggleAttribute('data-locked', !levels.some(({ isOpen }) => isOpen));
     const key = document.createElement('kbd');
     key.textContent = `${digit}`;
     tier.append(key);
@@ -49,6 +49,14 @@ function addTier(
         row.append(button);
         return { button, value };
     });
+    if (levels.some(({ worth }) => worth)) {
+        // Right below the steps, so that nobody has to choose a level to hear of it.
+        const worths = create('worths', tier);
+        for (const { worth } of levels) {
+            const short = create('worth', worths, worth?.short ?? '');
+            if (worth) short.dataset.is = worth.is;
+        }
+    }
     if (opensBy !== undefined) create('note', tier, opensBy);
     return steps;
 }
@@ -101,6 +109,7 @@ export function createControlPanel(
     const panel = createChoicePanel('controls', host);
     const about = create('about', panel);
     const note = create('note', panel);
+    const worth = create('worth', panel);
     const use = document.createElement('button');
     use.className = 'use';
     use.dataset.spot = 'button';
@@ -134,6 +143,10 @@ export function createControlPanel(
         const difficulty = getDifficulty();
         difficulties?.mark(difficulty);
         note.textContent = now ? getNote(now, difficulty) : '';
+        const its = now && 'worth' in now ? now.worth : undefined;
+        worth.hidden = its === undefined;
+        worth.textContent = its?.text ?? '';
+        worth.dataset.is = its?.is ?? 'usual';
         does.textContent = now?.does ?? '';
         use.disabled = !now;
     };

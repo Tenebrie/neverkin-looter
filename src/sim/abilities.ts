@@ -27,9 +27,23 @@ import {
     getSkillMix,
     getSkillValues,
     getStats,
+    getWeaponAt,
+    getWeapons,
+    usesWeapons,
 } from './stats.ts';
-import type { Action } from './skills.ts';
-import { findAllies, getCooldown, getRecharge, getTurn, isDodge, setCooldown } from './skills.ts';
+import type { Action, HandAttack } from './skills.ts';
+import {
+    findAllies,
+    getCooldown,
+    getRecharge,
+    isDodge,
+    listHandAttacks,
+    returnCooldown,
+    setCooldown,
+} from './skills.ts';
+import type { WeaponDef } from './weapons.ts';
+import type { WeaponTurn } from './weaponTurns.ts';
+import { getTurn } from './weaponTurns.ts';
 import type { TieEnd, TieInUse } from './ties.ts';
 import { distanceToLine, getClosestPart, getTouchPart } from './ties.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
@@ -82,6 +96,15 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     readonly aim: Readonly<Vec2>;
     /** How far the skill's area reaches, with its user's weapon. */
     readonly range: number;
+    /**
+     * Whom this use has hit, as far as the skill has noted it here itself, for what comes once for each enemy. Two
+     * weapons at once share it.
+     */
+    readonly met: Set<number>;
+    /** What it is made with, or the weapon of the main hand if that is both at once. Undefined for bare hands. */
+    readonly weapon: Readonly<WeaponDef> | undefined;
+    /** Which side of its user it is on: 1 for the right hand and -1 for the left, if both attack at once, and else 0. */
+    readonly side: -1 | 0 | 1;
     /** Which way each of its shots flies, from left to right: only one, unless it has a `fanBy`. */
     readonly shots: readonly number[];
     /**
@@ -104,13 +127,14 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
      * Lands if the target touches the skill's area, where it was when the skill took effect. With
      * `direct` it always lands, such as for a curse or a chain. Await it only if you need the result.
      * `buildUp` is how much more of its statuses the hit builds up, see `Attack.buildUp`.
+     * `shots` is how many it stands for that landed as one, if several did.
      * `unforeseen` is for hits that depend on something the user's client can't know, such as their
      * ties. It then waits for the server to show them.
      */
     damage(
         target: Actor,
         amount: number,
-        options?: { direct?: boolean; buildUp?: number; unforeseen?: boolean },
+        options?: { direct?: boolean; buildUp?: number; shots?: number; unforeseen?: boolean },
     ): PromiseLike<Hit>;
     /**
      * Damages every opponent touching a circle, or a circle around an actor, and heals every ally there,
@@ -242,8 +266,19 @@ export interface SkillContext<Values extends SkillValues = SkillValues> {
     waitForNextAttack(seconds: number): Promise<void>;
 }
 
-/** One use of a skill, from taking effect until its code has finished. */
+/** What the attacks of one use share, which are several with two weapons at once, see `listHandAttacks`. */
+interface Use {
+    /** The user's, as of this use. */
+    luck: number;
+    /** See `SkillContext.met`. */
+    met: Set<number>;
+    /** Whether it has hit or healed anyone, whatever the skill notes. */
+    hasReached: boolean;
+}
+
+/** One attack of a skill, from taking effect until its code has finished. */
 interface Ability {
+    use: Use;
     id: number;
     skill: SkillName;
     user: Actor;
@@ -251,12 +286,13 @@ interface Ability {
     now: number;
     outlivesUser: boolean;
     cancelled: boolean;
-    /** The user's, as of this use. */
+    /** That of its use. The other hand's attack has one of its own, so that they don't roll alike. */
     luck: number;
     /** Where it comes from, if not from its user: what goes off on someone else. */
     from?: Vec2;
-    /** Whose turn it was of the user's weapons, see `getTurn`. */
-    turn: number;
+    /** Which of the user's weapons it is made with. */
+    turn: WeaponTurn;
+    side: SkillContext['side'];
     /** How often it has attacked each target so far. */
     attacks: Map<number, number>;
     /** What its hits have in common. */
@@ -314,6 +350,17 @@ const DRAG_GAP = 0.6;
 /** How far round a corner something may still be placed, such as on someone who sticks out from behind it. */
 const PLACE_REACH = 0.5;
 
+/** Which of someone's two weapons an attack is made with, for whoever hears of it. Undefined if that is no question. */
+const getHand = (
+    content: Content,
+    user: Actor,
+    skill: SkillName,
+    turn: WeaponTurn,
+): WeaponTurn | undefined => {
+    if (!usesWeapons(content, skill) || getWeapons(content, user).length < 2) return undefined;
+    return turn === 'both' ? turn : turn % 2;
+};
+
 /** A cancelled ability awaits this, and so never continues. */
 const never = <T>() => new Promise<T>(() => {});
 
@@ -343,7 +390,7 @@ export function createAbilities(
      * What everyone has last used themselves. Whether they are still at it goes by this and not by their
      * `action`, which is another object every tick where a client foresees its own skills.
      */
-    const lastUses = new WeakMap<Actor, Ability>();
+    const lastUses = new WeakMap<Actor, Use>();
     /** Skills set off by something else than their user, for as soon as it is safe to run them. */
     let queued: {
         user: Actor;
@@ -354,8 +401,8 @@ export function createAbilities(
         from?: Vec2 | undefined;
     }[] = [];
     let nextId = 1;
-    /** The only ability whose code may be running. */
-    let active: Ability | undefined;
+    /** The only use whose code may be running. */
+    let active: Use | undefined;
 
     const createContext = (
         ability: Ability,
@@ -363,16 +410,20 @@ export function createAbilities(
         shots: readonly number[],
         aim: Vec2,
         buffs: Actor['buffs'],
+        /** What the weapon rolled. */
+        roll: number,
         types: DamageMix,
         /** The ally that it is aimed at, if what it does heals them. */
         aimedAt: Actor | undefined,
     ): SkillContext => {
         const { user, skill } = ability;
         const unforeseen = !ability.used && ({ unforeseen: true } as const);
+        const hand = getHand(content, user, skill, ability.turn);
+        const byHand = hand !== undefined && { hand };
 
         /** False if the ability was cancelled while its code was still running. */
         const mayAct = () => {
-            if (settle && active !== ability) {
+            if (settle && active !== ability.use) {
                 throw new Error(
                     'A skill used its context after awaiting something from outside it',
                 );
@@ -429,7 +480,7 @@ export function createAbilities(
                 hit === stats || increase <= 0
                     ? 1
                     : getIncrease(content, user, hit, types) / increase;
-            const dealt = getDamageDealt(content, user) * strength;
+            const dealt = getDamageDealt(content, user, skill) * strength;
             const added = Object.entries(next ?? {}) as [DamageType, number][];
             return {
                 factor: more * strength,
@@ -450,9 +501,14 @@ export function createAbilities(
             buildUp?: number,
             isUnforeseen = false,
             picksUp = false,
+            shots = 1,
         ) =>
             new Promise<Hit>((resolve) => {
-                const dealt = getDamageDealt(content, user) * ability.share;
+                const note = (hit: Hit) => {
+                    if (hit.landed) ability.use.hasReached = true;
+                    resolve(hit);
+                };
+                const dealt = getDamageDealt(content, user, skill) * ability.share;
                 const amount = baseAmount * increase * dealt;
                 const result = combat.attack(
                     {
@@ -462,14 +518,16 @@ export function createAbilities(
                         types,
                         ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
                         ...(ability.used && { swing: ability.swing }),
+                        ...byHand,
                         ...(area && { area }),
                         ...(picksUp && { picksUp: true as const }),
+                        ...(shots > 1 && { shots }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
-                    (hit) => waiting.push({ ability, at: world.tick, resume: () => resolve(hit) }),
+                    (hit) => waiting.push({ ability, at: world.tick, resume: () => note(hit) }),
                 );
-                if (result) resolve(result);
+                if (result) note(result);
             });
 
         const mends = getHealingShare(types) > 0;
@@ -484,11 +542,12 @@ export function createAbilities(
         ) => {
             // Something that only finds its way there, and does the rest afterwards.
             if (baseAmount <= 0) return;
+            ability.use.hasReached = true;
             // With what a dodge adds, as for a hit. What only counts against someone hit has no part in it.
             const hit = ability.used ? addAfterDodge(stats) : stats;
             const critical = rollCritical(ally.id) < getCriticalChance(content, user, hit);
             const strength = critical ? 1 + getCriticalDamage(content, user, hit) : 1;
-            const dealt = getDamageDealt(content, user) * ability.share * strength;
+            const dealt = getDamageDealt(content, user, skill) * ability.share * strength;
             const amount = baseAmount * getIncrease(content, user, hit, types) * dealt;
             combat.mend(ally, countMendings(content, user, amount, types), {
                 source: user.id,
@@ -553,7 +612,7 @@ export function createAbilities(
         const asked = new Map<number, Vec2 | 'waiting' | 'hit'>();
 
         const isInUse = () =>
-            mayAct() && user.action?.executed === true && lastUses.get(user) === ability;
+            mayAct() && user.action?.executed === true && lastUses.get(user) === ability.use;
 
         const wait = (seconds: number) =>
             new Promise<void>((resume) => {
@@ -567,14 +626,10 @@ export function createAbilities(
             stacks: Object.fromEntries(
                 Object.entries(buffs).map(([name, buff]) => [name, buff.stacks]),
             ),
-            // The weapon rolls once for each use, and two of them take turns.
-            values: getSkillValues(
-                content,
-                user,
-                skill,
-                hashToFloat(ability.luck, -2),
-                ability.turn,
-            ),
+            values: getSkillValues(content, user, skill, roll, ability.turn),
+            met: ability.use.met,
+            weapon: getWeaponAt(content, user, skill, ability.turn),
+            side: ability.side,
             aim,
             range: skillArea.range,
             shots,
@@ -647,9 +702,14 @@ export function createAbilities(
                     ...{ type: 'explosion', source: id, kind, skill, position, radius },
                     ...part,
                     ...((isUnforeseen || !ability.used) && { unforeseen: true as const }),
+                    ...byHand,
                 });
             },
-            damage(target, amount, { direct = false, buildUp, unforeseen: isUnforeseen } = {}) {
+            damage(
+                target,
+                amount,
+                { direct = false, buildUp, shots, unforeseen: isUnforeseen } = {},
+            ) {
                 if (!mayAct()) return never();
                 return attack(
                     target,
@@ -657,6 +717,8 @@ export function createAbilities(
                     direct ? undefined : skillArea,
                     buildUp,
                     isUnforeseen,
+                    false,
+                    shots,
                 );
             },
             explode(center, usual, amount, { variant, buildUp, spares, slice } = {}) {
@@ -672,6 +734,7 @@ export function createAbilities(
                     skill,
                     ...(variant !== undefined && { variant }),
                     ...unforeseen,
+                    ...byHand,
                     position: { ...placed },
                     radius,
                     ...(slice && { slice }),
@@ -724,6 +787,7 @@ export function createAbilities(
                     ...(variant !== undefined && { variant }),
                     ...(slice && { slice }),
                     ...(replaces && { replaces }),
+                    ...byHand,
                     radius,
                     seconds,
                 });
@@ -820,7 +884,7 @@ export function createAbilities(
             },
             hasLostControl: () => user.drag !== undefined || isStunned(content, user),
             isInUse,
-            getImpact: () => (user.impact?.luck === ability.luck ? user.impact.share : 0),
+            getImpact: () => (user.impact?.luck === ability.use.luck ? user.impact.share : 0),
             endUse() {
                 if (!isInUse()) return;
                 user.action = null;
@@ -850,36 +914,39 @@ export function createAbilities(
         active = undefined;
     };
 
-    const begin = (
+    /** Everything that decides how a use turns out. */
+    interface Cause extends Pick<Actor, 'luck' | 'buffs'> {
+        turn: number;
+        ticksLate: number;
+        /** See `Ability`. */
+        used: boolean;
+        share?: number;
+        from?: Vec2 | undefined;
+    }
+
+    /** Gets one of the attacks of a use ready, and returns what begins it. */
+    const prepare = (
         user: Actor,
-        action: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
-        {
-            luck,
-            turn,
-            buffs,
-            ticksLate,
-            used,
-            share = 1,
-            from,
-        }: Pick<Actor, 'luck' | 'buffs'> &
-            Pick<Ability, 'turn' | 'used'> & {
-                ticksLate: number;
-                share?: number;
-                from?: Vec2 | undefined;
-            },
+        action: Pick<Action, 'aim' | 'ally' | 'heading'>,
+        { skill, turn }: HandAttack,
+        { buffs, ticksLate, used, share = 1, from }: Cause,
+        shared: Pick<Ability, 'use' | 'swing' | 'luck' | 'side'>,
     ) => {
-        const { skill, aim, ally, heading } = action;
+        const { aim, ally, heading } = action;
         const def = getSkillDef(content, skill);
         const { area, outlivesUser = false } = def;
         const { id, kind, position, facing } = user;
         const before = { ...user, buffs };
         const reach = getReachNow(content, before, skill, turn);
         const fan = getFanNow(content, before, skill, turn);
-        const types = getSkillMix(content, user, skill);
+        // The weapon rolls once for each attack.
+        const roll = hashToFloat(shared.luck, -2);
+        const types = getSkillMix(content, user, skill, turn, roll);
         const isAimed = ally !== undefined && ally !== id && getHealingShare(types) > 0;
         const aimedAt = isAimed
             ? findAllies(world, content, user).find((one) => one.id === ally)
             : undefined;
+        const hand = getHand(content, user, skill, turn);
         emit({
             ...{ type: 'skill', actor: id, kind, skill, position: { ...position } },
             // Seen where it goes.
@@ -887,19 +954,19 @@ export function createAbilities(
             ...(reach !== 1 && { reach }),
             ...(fan && { fan }),
             ...(aimedAt && { healsWith: getMainHealing(types) }),
+            ...(hand !== undefined && { hand }),
         });
 
         const ability: Ability = {
+            ...shared,
             id: nextId++,
             skill,
             user,
             now: world.tick - ticksLate,
             outlivesUser,
             cancelled: false,
-            luck,
             turn,
             attacks: new Map(),
-            swing: { hasHit: false },
             rolls: 0,
             used,
             share,
@@ -910,16 +977,42 @@ export function createAbilities(
         const range = area.range * reach;
         const placed = { ...area, range, position: { ...position }, facing };
         const shots = fan ? spreadFan(facing, fan) : [facing];
-        const ctx = createContext(ability, placed, shots, { ...aim }, buffs, types, aimedAt);
-        if (used) lastUses.set(user, ability);
+        const ctx = createContext(ability, placed, shots, { ...aim }, buffs, roll, types, aimedAt);
         running.add(ability);
-        active = ability;
         const run = async () => {
             await def.execute(ctx);
         };
-        run()
-            .catch(onError)
-            .finally(() => running.delete(ability));
+        return () =>
+            run()
+                .catch(onError)
+                .finally(() => running.delete(ability));
+    };
+
+    const begin = (
+        user: Actor,
+        action: Pick<Action, 'skill' | 'aim' | 'ally' | 'heading'>,
+        cause: Cause,
+    ) => {
+        const { luck } = cause;
+        const use: Use = { luck, met: new Set(), hasReached: false };
+        // An item that does something once for each swing does it once for both.
+        const swing: Swing = { hasHit: false };
+        const attacks = listHandAttacks(content, user, action.skill, cause.turn);
+        // All of them, before any changes what the others start from.
+        const runs = attacks.map((attack, hand) =>
+            prepare(user, action, attack, cause, {
+                ...{ use, swing },
+                luck: hand === 0 ? luck : Math.floor(hashToFloat(luck, -3, hand) * 2 ** 31),
+                side: attacks.length === 1 ? 0 : hand === 0 ? 1 : -1,
+            }),
+        );
+        if (cause.used) lastUses.set(user, use);
+        active = use;
+        const ends = runs.map((run) => run());
+        // Never if one of them is cancelled, as that code doesn't end.
+        void Promise.all(ends).then(() => {
+            if (cause.used && !use.hasReached) returnCooldown(content, user, action.skill);
+        });
     };
 
     return {
@@ -957,7 +1050,7 @@ export function createAbilities(
             for (const { ability, at, resume } of due) {
                 if (ability.cancelled) continue;
                 ability.now = Math.min(at, world.tick);
-                active = ability;
+                active = ability.use;
                 resume();
                 await finishTurn();
             }

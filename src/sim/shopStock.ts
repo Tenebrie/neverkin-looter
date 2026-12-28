@@ -7,7 +7,7 @@ import type { ItemDef } from './items.ts';
 import { getDropWeight } from './items.ts';
 import { findRoom } from './inventory.ts';
 import { getItemLevel, pickByWeight, rollItemLevel } from './monsterDrops.ts';
-import { getOpenRiftLevel } from './rift.ts';
+import { getNextRiftLevel } from './rift.ts';
 import type { ShelfItem, Shelves, ShopDef, ShopStock } from './trading.ts';
 import { getBuyingPrice } from './trading.ts';
 import type { Rng } from './rng.ts';
@@ -66,7 +66,7 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
     const { trade, items = {} } = content;
     if (!trade) return [];
     const { rng } = world;
-    const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
+    const level = getItemLevel({ level: getNextRiftLevel(content, world) });
     const listGoods = (at: number) =>
         Object.entries(items).flatMap(([kind, def]) => {
             const weight = getDropWeight(def, at);
@@ -113,7 +113,7 @@ function rollShelf(content: Content, world: World, stock: ShopStock, style: numb
 function layOutBets(content: Content, world: World, bets: BetTable): ShelfItem[] {
     const { trade } = content;
     if (!trade) return [];
-    const level = getItemLevel({ level: getOpenRiftLevel(content, world) });
+    const level = getItemLevel({ level: getNextRiftLevel(content, world) });
     const shelf: ShelfItem[] = [];
     for (const kind of listBets(content, level)) {
         const item = { id: world.nextId++, kind, level };
@@ -141,7 +141,7 @@ function fillShelf(content: Content, world: World, shop: ShopDef, style: number)
 }
 
 /**
- * Rolls the shelves of every shop for one player, at the level of the highest open rift, and by what
+ * Rolls the shelves of every shop for one player, at the level of the next rift to complete, and by what
  * the shopkeepers have kept to wear.
  */
 export const rollShelves = (content: Content, world: World, clothes: Account['clothes']): Shelves =>

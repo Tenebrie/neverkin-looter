@@ -3,10 +3,9 @@ import type { TargetState } from './affixes.ts';
 import type { Fan } from './area.ts';
 import {
     describeHealth,
-    findAffixDef,
+    findWornEffect,
     getAlteredDef,
     getWearerState,
-    isActive,
     readAffixState,
 } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -22,8 +21,9 @@ import type { Theme } from './theme.ts';
 import type { WeaponDef } from './weapons.ts';
 import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
+import type { WeaponTurn } from './weaponTurns.ts';
 import type { Wielder, WornAffix } from './wornAffixes.ts';
-import { getWornState, listWornAffixes } from './wornAffixes.ts';
+import { getWornState, isWorking, listWornAffixes } from './wornAffixes.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
 
@@ -420,9 +420,9 @@ export function listSources(
 
 /** Whether an affix does anything for its wearer now, and its condition holds, as `getStats` asks it. */
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
-    const def = findAffixDef(content, id);
+    const def = findWornEffect(content, id);
     const worn = getWornState(content, actor);
-    if (def && !isActive(def, actor.kind, worn)) return false;
+    if (def && !isWorking(content, actor, item, id, def)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const maxHealth = getMaxHealthFrom(content, actor, steady);
@@ -579,6 +579,7 @@ function getPaired(def: WeaponItemDef): WeaponItemDef {
 }
 
 type HeldWeapons = ReturnType<typeof findHeldWeapons>;
+type HeldWeapon = HeldWeapons[number];
 /** What was found for something worn, which never changes: whoever changes gear gets another object. */
 const heldWeapons = new WeakMap<object, { content: Content; body: unknown; held: HeldWeapons }>();
 
@@ -600,12 +601,12 @@ function findHeldWeapons(content: Content, actor: Wielder) {
         slots.findIndex(({ name }) => actor.inventory?.worn[name]?.id === item.id);
     const { isSingleWielding } = getWornState(content, actor);
     return getWorn(actor)
-        .map((item) => ({ def: getItemDef(content, item.kind), place: placeOf(item) }))
-        .filter((one): one is { def: WeaponItemDef; place: number } => !!one.def.weapon)
+        .map((item) => ({ item, def: getItemDef(content, item.kind), place: placeOf(item) }))
+        .filter((one): one is { item: Item; def: WeaponItemDef; place: number } => !!one.def.weapon)
         .map((one) => (isSingleWielding ? one : { ...one, def: getPaired(one.def) }))
         .sort((a, b) => a.place - b.place)
-        .map(({ def, place }) => ({
-            ...{ def, weapon: def.weapon, slot: slots[place]?.name },
+        .map(({ item, def, place }) => ({
+            ...{ item, def, weapon: def.weapon, slot: slots[place]?.name },
             ...(def.tags && { tags: def.tags }),
             ...(def.weakType && { weakType: def.weakType }),
             ...(def.fills !== undefined && { fills: def.fills }),
@@ -616,15 +617,26 @@ function findHeldWeapons(content: Content, actor: Wielder) {
 export const getWeapons = (content: Content, actor: Wielder): WeaponItemDef[] =>
     getHeldWeapons(content, actor).map(({ def }) => def);
 
+/** A weapon as it is in someone's hands now, see `WeaponDef.pairedShare`. Undefined for what they don't hold. */
+export const findWeaponInHand = (
+    content: Content,
+    actor: Wielder,
+    { id }: Item,
+): WeaponDef | undefined =>
+    getHeldWeapons(content, actor).find(({ item }) => item.id === id)?.weapon;
+
+/** The same as in `getWeaponsFor`, with the hands they are in. */
+const getHeldFor = (content: Content, actor: Wielder, skill: SkillName | undefined) =>
+    pickWeapons(content, getHeldWeapons(content, actor), content.skills[skill ?? '']?.needs);
+
 /** The weapon whose turn it is with a skill, and the slot it is in. Undefined for bare hands. */
 export function getHeldInTurn(
     content: Content,
     actor: Wielder,
     skill: SkillName,
     turn: number,
-): { weapon: WeaponDef; slot: string | undefined } | undefined {
-    const { needs } = content.skills[skill] ?? {};
-    const weapons = pickWeapons(content, getHeldWeapons(content, actor), needs) ?? [];
+): Readonly<HeldWeapon> | undefined {
+    const weapons = getHeldFor(content, actor, skill) ?? [];
     return weapons[turn % Math.max(1, weapons.length)];
 }
 
@@ -636,39 +648,80 @@ export const getWeaponsFor = (
     content: Content,
     actor: Wielder,
     skill: SkillName | undefined,
-): readonly WeaponItemDef[] | undefined =>
-    pickWeapons(content, getWeapons(content, actor), content.skills[skill ?? '']?.needs);
-
-/** Whose turn it is of the weapons that a skill uses. Undefined for bare hands. */
-const getWeaponInTurn = (content: Content, actor: Wielder, skill: SkillName, turn: number) => {
-    const weapons = getWeaponsFor(content, actor, skill) ?? [];
-    return weapons[turn % Math.max(1, weapons.length)]?.weapon;
-};
+): readonly WeaponItemDef[] | undefined => getHeldFor(content, actor, skill)?.map(({ def }) => def);
 
 /** All weapons that take turns as a skill is used again and again, also with variations for either. */
-function listWeaponsInTurn(content: Content, actor: Wielder, skill: SkillName | undefined) {
-    const own = getWeaponsFor(content, actor, skill) ?? [];
+function listHeldInTurn(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName | undefined,
+): readonly HeldWeapon[] {
+    const own = getHeldFor(content, actor, skill) ?? [];
     if (skill === undefined || own.length === 0 || !content.skills[skill]) return own;
     const variations = getVariations(content, getPressedAs(content, skill));
     if (variations.length === 1 || !variations.every((one) => usesWeapons(content, one)))
         return own;
-    const used = variations.flatMap((one) => getWeaponsFor(content, actor, one) ?? []);
-    return getWeapons(content, actor).filter((weapon) => used.includes(weapon));
+    const used = new Set(variations.flatMap((one) => getHeldFor(content, actor, one) ?? []));
+    return getHeldWeapons(content, actor).filter((one) => used.has(one));
 }
 
-/** How much faster two weapons swing than one. */
-export const TWO_WEAPONS_SPEED = 1.3;
+/** Whether a skill uses two weapons at the same moment, see `SkillDef.twoWeapons`, and its user holds two for it. */
+export function usesBoth(content: Content, actor: Wielder, skill: SkillName): boolean {
+    const { twoWeapons } = content.skills[skill] ?? {};
+    if (twoWeapons !== 'double' && twoWeapons !== 'combined') return false;
+    return listHeldInTurn(content, actor, skill).length > 1;
+}
+
+/** What one attack of a skill is made with. Undefined stands for bare hands. */
+function listHeldAt(
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: WeaponTurn,
+): readonly [HeldWeapon | undefined, ...HeldWeapon[]] {
+    if (turn !== 'both') return [getHeldInTurn(content, actor, skill, turn)];
+    const [first, ...others] = listHeldInTurn(content, actor, skill);
+    return [first, ...others];
+}
+
+/** The weapon that one attack of a skill is made with, or that of the main hand if it is made with both. */
+export const getWeaponAt = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn: WeaponTurn,
+): WeaponDef | undefined => listHeldAt(content, actor, skill, turn)[0]?.weapon;
 
 /**
  * How fast it attacks, compared with bare hands: with all of its weapons, or those that a skill uses, and
- * with what adds to the speed of attacks.
+ * with what adds to the speed of attacks. Several count as their average, unless the skill is as fast as the one
+ * whose `turn` it is, see `SkillDef.twoWeapons`.
  */
-export function getWeaponSpeed(content: Content, actor: Wearer, skill?: SkillName): number {
+export function getWeaponSpeed(
+    content: Content,
+    actor: Wearer,
+    skill?: SkillName,
+    turn = 0,
+): number {
     const faster = Math.max(0.1, 1 + getStats(content, actor).weaponSpeed);
-    const weapons = listWeaponsInTurn(content, actor, skill);
+    const isInTurn = content.skills[skill ?? '']?.twoWeapons === 'inTurn';
+    const inUse =
+        skill !== undefined && isInTurn ? getHeldInTurn(content, actor, skill, turn) : undefined;
+    const weapons: readonly HeldWeapon[] = inUse ? [inUse] : listHeldInTurn(content, actor, skill);
     if (weapons.length === 0) return faster;
     const mean = weapons.reduce((sum, { weapon }) => sum + (weapon.speed ?? 1), 0) / weapons.length;
-    return faster * (weapons.length > 1 ? mean * TWO_WEAPONS_SPEED : mean);
+    return faster * mean;
+}
+
+/** What an attack with this weapon deals, see `getAttackDamage`. */
+function getDamageWith(
+    content: Content,
+    actor: Wearer,
+    weapon: WeaponDef | undefined,
+    roll: number,
+): number {
+    const { min, max } = weapon?.damage ?? { min: 0, max: 0 };
+    return min + (max - min) * roll + getStats(content, actor).attackDamage;
 }
 
 /**
@@ -676,63 +729,75 @@ export function getWeaponSpeed(content: Content, actor: Wearer, skill?: SkillNam
  * flat attack damage on top. With two weapons, `turn` decides whose turn it is, see `Actor.swings`.
  * With a `skill`, only the weapons that it uses count.
  */
-export function getAttackDamage(
+export const getAttackDamage = (
     content: Content,
     actor: Wearer,
     roll = 0.5,
     turn = 0,
     skill = '',
-): number {
-    const { min, max } = getWeaponInTurn(content, actor, skill, turn)?.damage ?? { min: 0, max: 0 };
-    return min + (max - min) * roll + getStats(content, actor).attackDamage;
-}
+): number =>
+    getDamageWith(content, actor, getHeldInTurn(content, actor, skill, turn)?.weapon, roll);
 
 /** What a point of a power is worth next to a point of attack damage. */
 export const getPowerWorth = ({ powerWorth = {} }: Content, power: Power): number =>
     powerWorth[power] ?? 1;
 
+function getPowerWith(
+    content: Content,
+    actor: Wearer,
+    power: Power,
+    weapon: WeaponDef | undefined,
+    roll: number,
+): number {
+    if (power === 'attack') return getDamageWith(content, actor, weapon, roll);
+    const { spellPower, thorns } = getStats(content, actor);
+    return power === 'spell' ? spellPower : thorns;
+}
+
 /** What a value of a skill comes to for each 1 of its share. The rest is as in `getAttackDamage`. */
-export function getPower(
+export const getPower = (
     content: Content,
     actor: Wearer,
     power: Power,
     roll = 0.5,
     turn = 0,
     skill = '',
-): number {
-    if (power === 'attack') return getAttackDamage(content, actor, roll, turn, skill);
-    const { spellPower, thorns } = getStats(content, actor);
-    return power === 'spell' ? spellPower : thorns;
-}
+): number =>
+    getPowerWith(content, actor, power, getHeldInTurn(content, actor, skill, turn)?.weapon, roll);
+
+const getScalesWith = (
+    content: Content,
+    skill: SkillName,
+    weapon: WeaponDef | undefined,
+): Readonly<Record<string, Power>> => {
+    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillPower][];
+    const ofWeapon = weapon?.power ?? 'attack';
+    return Object.fromEntries(
+        scales.map(([name, power]) => [name, power === 'weapon' ? ofWeapon : power]),
+    );
+};
 
 /**
  * What each of the values that a skill `scales` grows with in its user's hands. `weapon` stands for the
  * power of the weapon whose turn it is, or attack damage for bare hands. `turn` is as in
  * `getAttackDamage`.
  */
-export function getScales(
+export const getScales = (
     content: Content,
     actor: Wielder,
     skill: SkillName,
     turn = 0,
-): Readonly<Record<string, Power>> {
-    const scales = Object.entries(content.skills[skill]?.scales ?? {}) as [string, SkillPower][];
-    const ofWeapon = getWeaponInTurn(content, actor, skill, turn)?.power ?? 'attack';
-    return Object.fromEntries(
-        scales.map(([name, power]) => [name, power === 'weapon' ? ofWeapon : power]),
-    );
-}
+): Readonly<Record<string, Power>> =>
+    getScalesWith(content, skill, getHeldInTurn(content, actor, skill, turn)?.weapon);
 
-/** Everything that each value of a skill grows by in its user's hands: what it `scales` with, and `adds`. */
-export function getGrowth(
+function getGrowthWith(
     content: Content,
-    actor: Wielder,
     skill: SkillName,
-    turn = 0,
+    weapon: WeaponDef | undefined,
 ): Readonly<Record<string, readonly Growth[]>> {
     const { values = {}, adds = {}, scales = {} } = content.skills[skill] ?? {};
     const growth: Record<string, Growth[]> = {};
-    for (const [name, power] of Object.entries(getScales(content, actor, skill, turn))) {
+    for (const [name, power] of Object.entries(getScalesWith(content, skill, weapon))) {
         // One share stands for whichever power the weapon has, so it can't know how many points that comes in.
         const worth = scales[name] === 'weapon' ? getPowerWorth(content, power) : 1;
         growth[name] = [{ power, share: (values[name] ?? 0) * worth }];
@@ -742,6 +807,15 @@ export function getGrowth(
             (growth[name] ??= []).push({ power, share });
     return growth;
 }
+
+/** Everything that each value of a skill grows by in its user's hands: what it `scales` with, and `adds`. */
+export const getGrowth = (
+    content: Content,
+    actor: Wielder,
+    skill: SkillName,
+    turn = 0,
+): Readonly<Record<string, readonly Growth[]>> =>
+    getGrowthWith(content, skill, getHeldInTurn(content, actor, skill, turn)?.weapon);
 
 function scalesWith(content: Content, skill: SkillName, powers: readonly SkillPower[]): boolean {
     const { scales = {}, adds = {} } = content.skills[skill] ?? {};
@@ -765,7 +839,12 @@ const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
 });
 
 /** How many times as far as its area a skill reaches right now, also by `SkillDef.reachBy`. */
-export function getReachNow(content: Content, actor: Actor, skill: SkillName, turn = 0): number {
+export function getReachNow(
+    content: Content,
+    actor: Actor,
+    skill: SkillName,
+    turn: WeaponTurn = 0,
+): number {
     const def = getSkillDef(content, skill);
     const widening = (def.area.arc ?? 0) > LINE ? getWidening(getStats(content, actor)) : 1;
     if (!def.reachBy) return widening;
@@ -778,11 +857,12 @@ export const getFanNow = (
     content: Content,
     actor: Actor,
     skill: SkillName,
-    turn = 0,
+    turn: WeaponTurn = 0,
 ): Fan | undefined =>
     getSkillDef(content, skill).fanBy?.(
         getSkillValues(content, actor, skill, 0.5, turn),
         countStacks(actor),
+        getWeaponAt(content, actor, skill, turn),
     );
 
 const sumOf = (mix: DamageMix) => Object.values(mix).reduce((sum, share) => sum + share, 0);
@@ -833,42 +913,67 @@ export function getWeakShares(types: DamageMix, room: number, others: DamageMix)
     return weak;
 }
 
-/**
- * Items and affixes align their wearer with types, see `ItemDef.types`. The weak alignment of its weapons,
- * or without one what its kind deals by nature, fills what those weapons themselves leave of 100%, as far
- * as other types don't take that, see `getWeakShares`.
- */
-export function getAlignment(content: Content, actor: Wearer): Alignment {
-    const ofWeapons: Partial<Record<DamageType, number>> = {};
+/** What someone deals with this weapon, or without any, see `listAlignments`. */
+function getAlignmentWith(
+    content: Content,
+    actor: Wearer,
+    held: HeldWeapon | undefined,
+): Alignment {
+    const inHands = new Set(getHeldWeapons(content, actor).map(({ item }) => item.id));
+    /** Whether an item has a say in it, as those in the other hand don't. */
+    const counts = ({ id }: Item) => id === held?.item.id || !inHands.has(id);
     const others: Partial<Record<DamageType, number>> = {};
-    const weakTypes: Partial<Record<DamageType, number>> = {};
-    for (const item of getWorn(actor)) {
-        const { types = {}, weakType } = getAlteredDef(content, item);
-        addMix(weakType ? ofWeapons : others, types);
-        // Two weapons share the room.
-        if (weakType) addMix(weakTypes, { [weakType]: 1 });
-    }
-    for (const { def, value } of listWornAffixes(content, actor))
-        addMix(others, def.types?.(value) ?? {});
-    const isArmed = sumOf(weakTypes) > 0;
-    const filling = isArmed ? weakTypes : (getNaturalTypes(content, actor) ?? { physical: 1 });
+    for (const item of getWorn(actor))
+        if (!inHands.has(item.id)) addMix(others, getAlteredDef(content, item).types ?? {});
+    for (const { item, def, value } of listWornAffixes(content, actor))
+        if (counts(item)) addMix(others, def.types?.(value) ?? {});
+    const { types: ofWeapon = {}, weakType } = held ? getAlteredDef(content, held.item) : {};
+    const filling = weakType
+        ? { [weakType]: 1 }
+        : (getNaturalTypes(content, actor) ?? { physical: 1 });
     return {
-        own: sumMixes([ofWeapons, others]),
-        weak: getWeakShares(filling, 1 - sumOf(ofWeapons), others),
+        own: sumMixes([ofWeapon, others]),
+        weak: getWeakShares(filling, 1 - sumOf(ofWeapon), others),
     };
 }
 
 /**
- * What its damage is made of, as shares that add up to 1, see `getAlignment`. Above 100%, the types share
- * what there is.
+ * What aligns each hand that holds a weapon, the main hand first, or both together if they are bare. Items and
+ * affixes align their wearer with types, see `ItemDef.types`: those of a weapon only the hand that it is in, and all
+ * others both. The weak alignment of a weapon, or without one what its wearer's kind deals by nature, fills what that
+ * weapon itself leaves of 100%, as far as other types don't take that, see `getWeakShares`.
  */
-export function getDamageMix(content: Content, actor: Wearer): DamageMix {
-    const { own, weak } = getAlignment(content, actor);
+export function listAlignments(content: Content, actor: Wearer): Alignment[] {
+    const held = getHeldWeapons(content, actor);
+    return (held.length > 0 ? held : [undefined]).map((one) =>
+        getAlignmentWith(content, actor, one),
+    );
+}
+
+/** As shares that add up to 1. Above 100%, the types of an alignment share what there is. */
+function toMix({ own, weak }: Alignment): DamageMix {
     const mix = { ...own };
     addMix(mix, weak);
     const total = sumOf(mix);
     return Object.fromEntries(Object.entries(mix).map(([type, share]) => [type, share / total]));
 }
+
+/** Several mixes in one, each with as much of a say as its weight. */
+function blendMixes(parts: readonly { mix: DamageMix; weight: number }[]): DamageMix {
+    const [first, ...others] = parts;
+    if (first && others.length === 0) return first.mix;
+    const total = parts.reduce((sum, { weight }) => sum + weight, 0);
+    const sum: Partial<Record<DamageType, number>> = {};
+    for (const { mix, weight } of parts)
+        addMix(sum, mix, total > 0 ? weight / total : 1 / parts.length);
+    return sum;
+}
+
+/** What it deals without a weapon is made of, as shares that add up to 1: the average of both hands. */
+export const getDamageMix = (content: Content, actor: Wearer): DamageMix =>
+    blendMixes(
+        listAlignments(content, actor).map((alignment) => ({ mix: toMix(alignment), weight: 1 })),
+    );
 
 /** The type with the largest share. The first in `DAMAGE_TYPES` wins a tie. */
 export function getMainType(mix: DamageMix): DamageType {
@@ -923,32 +1028,59 @@ export const getMainHealing = (mix: DamageMix): HealingType =>
 export const canHeal = (content: Content, actor: Wearer): boolean =>
     getHealingShare(getDamageMix(content, actor)) > 0;
 
-/** A skill's own type, if it has one, or else the user's mix. */
-export function getSkillMix(content: Content, actor: Wearer, skill: SkillName): DamageMix {
+/**
+ * What a skill deals is made of: its own type, if it has one, or else what the weapon whose turn it is deals. With
+ * both as one, each has as much of a say as it brings damage, see `getSkillValues`. Without a weapon, it is
+ * the average of both hands.
+ */
+export function getSkillMix(
+    content: Content,
+    actor: Wearer,
+    skill: SkillName,
+    turn: WeaponTurn,
+    roll = 0.5,
+): DamageMix {
     const own = content.skills[skill]?.damageType;
-    return own ? { [own]: 1 } : getDamageMix(content, actor);
+    if (own) return { [own]: 1 };
+    if (!usesWeapons(content, skill)) return getDamageMix(content, actor);
+    return blendMixes(
+        listHeldAt(content, actor, skill, turn).map((held) => {
+            const power = held?.weapon.power ?? 'attack';
+            const amount = getPowerWith(content, actor, power, held?.weapon, roll);
+            return {
+                mix: toMix(getAlignmentWith(content, actor, held)),
+                weight: amount * getPowerWorth(content, power),
+            };
+        }),
+    );
 }
 
 /**
  * A skill's values as its user would use them: those it `scales` are what their share of a power
- * comes to. `roll` and `turn` are as in `getAttackDamage`.
+ * comes to. `roll` and `turn` are as in `getAttackDamage`. With both weapons as one, what grows with a weapon
+ * is what each of them would make of it, added up, and what doesn't counts once.
  */
 export function getSkillValues(
     content: Content,
     actor: Wearer,
     skill: SkillName,
     roll = 0.5,
-    turn = 0,
+    turn: WeaponTurn = 0,
 ): Readonly<Record<string, number>> {
     const { values = {}, scales = {}, adds } = content.skills[skill] ?? {};
     if (!adds && Object.keys(scales).length === 0) return values;
     const resolved: Record<string, number> = { ...values };
-    for (const [name, growth] of Object.entries(getGrowth(content, actor, skill, turn))) {
-        // What it scales is only a share. Anything else is a number of its own, and grows on top.
-        if (name in scales) resolved[name] = 0;
-        for (const { power, share } of growth)
-            resolved[name]! += share * getPower(content, actor, power, roll, turn, skill);
-    }
+    // What it scales is only a share. Anything else is a number of its own, and grows on top.
+    for (const name of Object.keys(scales)) resolved[name] = 0;
+    for (const [hand, held] of listHeldAt(content, actor, skill, turn).entries())
+        for (const [name, growth] of Object.entries(getGrowthWith(content, skill, held?.weapon)))
+            for (const [place, { power, share }] of growth.entries()) {
+                const isOfWeapon = power === 'attack' || (place === 0 && scales[name] === 'weapon');
+                if (hand > 0 && !isOfWeapon) continue;
+                resolved[name] =
+                    (resolved[name] ?? 0) +
+                    share * getPowerWith(content, actor, power, held?.weapon, roll);
+            }
     return resolved;
 }
 

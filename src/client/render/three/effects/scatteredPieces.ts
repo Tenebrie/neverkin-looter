@@ -1,5 +1,4 @@
 import type { EffectView } from '../../renderer.ts';
-import { COASTING } from '../../renderer.ts';
 import type { Flying, Look } from '../looks/elementLook.ts';
 import { between, TAU } from '../stage.ts';
 
@@ -9,8 +8,6 @@ const DRAG = 2.4;
 const STEP = 0.05;
 /** Metres in which a trail comes in. A piece begins that far along, as it is at its brightest where it bursts out. */
 const HEAD_START = 1;
-/** Metres in which a trail thins out at the end of its range, so that it does before the piece is gone. */
-const THINNING = COASTING + 0.4;
 
 interface Scatter {
     /** Where it bursts, in metres above the ground. */
@@ -69,7 +66,7 @@ export function scatterPieces(
                 ...start,
                 edge: Infinity,
                 begins: 0,
-                range: Math.max(0.1, way - THINNING),
+                range: way,
             }),
             ...{ flown: HEAD_START, last: getSpot(0).at },
         };

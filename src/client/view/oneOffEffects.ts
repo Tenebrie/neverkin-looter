@@ -5,18 +5,11 @@ import type { Content } from '../../sim/content.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { Ground } from '../../sim/ground.ts';
 import type { EffectStyle, EffectView, Flight, FlightView } from '../render/renderer.ts';
-import {
-    COASTING,
-    EFFECT_FLIGHTS,
-    END_SECONDS,
-    isFlyingStyle,
-    SHOT_GIRTH,
-} from '../render/renderer.ts';
+import { EFFECT_FLIGHTS, END_SECONDS, isFlyingStyle, SPENT_SECONDS } from '../render/renderer.ts';
 import { getEffectSeconds } from '../render/three/skillEffects.ts';
 import { getProgress } from '../timing.ts';
 import type { ActorsById } from './actorsById.ts';
 import type { NewEffect } from './eventEffects.ts';
-import { findAim } from './aims.ts';
 import { getDrift } from './drift.ts';
 import { describeEventEffects } from './eventEffects.ts';
 import type { RecentHits } from './recentHits.ts';
@@ -30,15 +23,15 @@ const LANDING_AHEAD = 3;
 /** What flies ends at a body this part of its radius from its middle, as bodies fill most of that. */
 const INSIDE = 0.8;
 
+/** The last part of its way on which something goes out that hits nobody. It hits until the end, but nothing is seen past that. */
+const GOES_OUT = 0.25;
 /** How large the sparks are where something flies into a wall. */
 const WALL_IMPACT = 0.5;
 
 /** Those that set off at the same moment in an effect that flies. */
 interface Wave {
-    /** Which way each of them flies, from left to right, how far it gets before a wall stops it, and how much room it has beyond its range. */
-    ways: { heading: number; stop: number; room: number }[];
-    /** Whether those who stand beyond its range have been taken from its room. */
-    isSpent?: boolean;
+    /** Which way each of them flies, from left to right, and how far it gets before a wall stops it. */
+    ways: readonly { heading: number; stop: number }[];
 }
 /** When something flies into a wall, as a part of its effect's time, and what that looks like. */
 interface Crash {
@@ -73,10 +66,6 @@ const getFlightTime = (style: EffectStyle): number => {
     return flight && flight !== 'atOnce' ? flight.takes : 1;
 };
 
-/** How far something flies on that was this fast, in metres. It slows down smoothly, and never takes more than its room. */
-const coast = (speed: number, room: number, seconds: number): number =>
-    room > 0 ? room * (1 - Math.exp((-seconds * speed) / room)) : 0;
-
 /** What flies in an effect, and what has only just ended. Nothing once all of it has been gone for a while. */
 function listFlights(effect: Playing, time: number): FlightView[] {
     const { style, radius, waves = [], startedAt, ticks, landed } = effect;
@@ -93,22 +82,34 @@ function listFlights(effect: Playing, time: number): FlightView[] {
     };
     return waves.flatMap(({ ways }, wave) => {
         const start = starts[wave] ?? 0;
-        return ways.flatMap(({ heading, stop, room }, way) => {
+        return ways.flatMap(({ heading, stop }, way) => {
             const one = { index: wave * abreast + way, heading };
             const part = ((time - startedAt) / ticks - start) / takes;
             if (part < 0) return [];
             const own = {
                 at: startedAt + (start + (stop / radius) * takes) * ticks,
-                how: stop < radius ? ('landed' as const) : ('spent' as const),
+                // What bursts at the end of its range does so at once, as if it had hit someone.
+                how: stop < radius || effect.isHeavy ? ('landed' as const) : ('spent' as const),
                 ...{ part: stop / radius, shown: stop / radius },
             };
             const end = landed ? { ...landed, how: 'landed' as const } : own;
             const seconds = (time - end.at) / TICK_RATE;
-            if (seconds < 0) return [{ ...one, ...place(part, stop) }];
             if (seconds >= END_SECONDS) return [];
-            const further = end.how === 'spent' ? coast(pace, room, seconds) / radius : 0;
-            const ended = { seconds, how: end.how, part: end.part };
-            return [{ ...one, ...place(end.shown + further, stop), ended }];
+            const { how, part: at } = end;
+            if (how === 'spent') {
+                const out = (Math.min(1, part) - (1 - GOES_OUT)) / GOES_OUT;
+                if (out <= 0) return [{ ...one, ...place(part, stop) }];
+                const gone = out * SPENT_SECONDS + Math.max(0, seconds);
+                return [
+                    {
+                        ...one,
+                        ...place(Math.min(1, part), stop),
+                        ended: { seconds: gone, how, part: at },
+                    },
+                ];
+            }
+            if (seconds < 0) return [{ ...one, ...place(part, stop) }];
+            return [{ ...one, ...place(end.shown, stop), ended: { seconds, how, part: at } }];
         });
     });
 }
@@ -166,14 +167,13 @@ export function createOneOffEffects(
     ): Wave & { crashes: Crash[] } => {
         const { position, arc = 0, radius, theme, look, madeOf } = effect;
         const ways = spreadFan(facing, { shots: abreast, arc }).map((heading) => {
-            const far = radius + (takes === 0 ? 0 : COASTING);
             const end = {
-                x: position.x + Math.cos(heading) * far,
-                y: position.y + Math.sin(heading) * far,
+                x: position.x + Math.cos(heading) * radius,
+                y: position.y + Math.sin(heading) * radius,
             };
             const at = findStop(position, end);
-            const free = at === end ? far : Math.hypot(at.x - position.x, at.y - position.y);
-            return { heading, at, stop: Math.min(radius, free), room: Math.max(0, free - radius) };
+            const free = at === end ? radius : Math.hypot(at.x - position.x, at.y - position.y);
+            return { heading, at, stop: Math.min(radius, free) };
         });
         const crashes = ways
             .filter(({ stop }) => stop < radius)
@@ -198,37 +198,6 @@ export function createOneOffEffects(
         const due = crashes.filter((one) => one.progress <= progress);
         for (const one of due) play(one.effect, startedAt + one.progress * ticks);
         if (due.length > 0) effect.crashes = crashes.slice(due.length);
-    };
-
-    /**
-     * What has just got to the end of its range flies on until it has gone out, but only as far as nobody is in its way, or it
-     * would look as if it hit them.
-     */
-    const stopShort = (effect: Playing, actors: ActorsById, time: number): void => {
-        const flight = findFlight(effect.style);
-        const user = effect.user === undefined ? undefined : actors.get(effect.user);
-        if (!flight || flight === 'atOnce' || !user) return;
-        const { position, radius, startedAt, ticks, waves = [] } = effect;
-        for (const [index, wave] of waves.entries()) {
-            const ends = startedAt + ((flight.starts?.[index] ?? 0) + flight.takes) * ticks;
-            if (wave.isSpent || time < ends) continue;
-            wave.isSpent = true;
-            for (const way of wave.ways) {
-                const from = {
-                    position: {
-                        x: position.x + Math.cos(way.heading) * radius,
-                        y: position.y + Math.sin(way.heading) * radius,
-                    },
-                    facing: way.heading,
-                };
-                const beyond = { range: way.room + SHOT_GIRTH, width: SHOT_GIRTH * 2 };
-                const aim = findAim(content, actors, user, from, beyond);
-                const met = aim && actors.get(aim.at);
-                if (!met) continue;
-                const free = aim.away - getRadius(content, met) - SHOT_GIRTH;
-                way.room = Math.min(way.room, Math.max(0, free));
-            }
-        }
     };
 
     /** If whoever it follows is gone, it stays where they were last seen. */
@@ -264,7 +233,9 @@ export function createOneOffEffects(
             const { position, facing = 0, radius } = effect;
             const takes = getFlightTime(effect.style);
             const flight = listFlights(effect, time)[0];
-            if (!flight || flight.ended || effect.landed) return undefined;
+            // It still hits while it goes out.
+            const isOver = flight?.ended && (flight.ended.how === 'landed' || flight.part >= 1);
+            if (!flight || isOver || effect.landed) return undefined;
             const [x, y] = [at.x - position.x, at.y - position.y];
             const along = x * Math.cos(facing) + y * Math.sin(facing);
             if (along < -LANDING_REACH || along > radius * flight.part + LANDING_AHEAD)
@@ -307,7 +278,6 @@ export function createOneOffEffects(
             for (const effect of flown) {
                 setOffDue(effect, actors, time);
                 crash(effect, time);
-                stopShort(effect, actors, time);
             }
             playing = [...flown, ...playing].filter(
                 (effect) =>

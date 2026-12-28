@@ -1,4 +1,3 @@
-import { getRadius } from '../../sim/actorStats.ts';
 import { describe, expect, it } from 'vitest';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
@@ -10,8 +9,8 @@ import type { EffectStyle, EffectView, SharedStyle } from '../render/renderer.ts
 import {
     EFFECT_FLIGHTS,
     EFFECT_SECONDS,
-    COASTING,
     END_SECONDS,
+    SPENT_SECONDS,
     isFlyingStyle,
     QUILL_SPINES,
 } from '../render/renderer.ts';
@@ -583,7 +582,7 @@ describe('what flies into a wall', () => {
         // Only the third goes at the wall, which is 3 of 10 away.
         const [first, , last] =
             look(third + takes * 0.32, 0).find(({ style }) => style === 'quillShot')?.flights ?? [];
-        expect(first?.ended).toBeUndefined();
+        expect(first?.ended?.how).not.toBe('landed');
         expect(last).toMatchObject({
             ended: { how: 'landed', part: expect.closeTo(0.3) as number },
         });
@@ -680,46 +679,22 @@ describe('the end of what flies', () => {
         expect(look(over + END_SECONDS * 60)).toEqual([]);
     });
 
-    it('slows down past its range without a jump, and stops at a wall there', () => {
-        const used = { skill: 'used', position: origin, facing: 0 };
-        const getParts = (wall: number) => {
-            const vfx: SkillVfx = { cast: 'shot' };
-            const builder = createViewBuilder(
-                { ...content, skills: { used: skill(vfx) } },
-                (_, to) => (to.x <= wall ? to : { x: wall, y: 0 }),
-            );
-            const hero = spawnActor(createWorld(), content, 'hero', origin);
-            builder.view([hero], origin, 0);
-            builder.record([{ type: 'skill', actor: hero.id, kind: hero.kind, ...used }], 0);
-            const over = EFFECT_SECONDS.shot * 60;
-            return [-1, 0, 1, 2, 10, 40].map(
-                (ticks) =>
-                    builder.view([hero], origin, over + ticks).effects[0]?.flights?.[0]?.part ?? 0,
-            );
-        };
-        const parts = getParts(Infinity);
-        const steps = parts.slice(1).map((part, index) => part - (parts[index] ?? 0));
-        expect(steps[1]).toBeLessThan(steps[0] ?? 0);
-        expect(steps[1]).toBeGreaterThan((steps[0] ?? 0) * 0.5);
-        expect(steps.every((step) => step > 0)).toBe(true);
-        expect(parts.at(-1)).toBeLessThanOrEqual(1 + COASTING / 10);
-        expect(getParts(10.5).at(-1)).toBeLessThanOrEqual(1.05);
-    });
+    it('has gone out at the end of its range, and hits until then', () => {
+        const { look } = shoot();
+        const getFlight = (part: number) =>
+            look(FLIGHT * part).find(({ style }) => style === 'shot')?.flights?.[0];
+        expect(getFlight(0.7)?.ended).toBeUndefined();
+        const dying = getFlight(0.9);
+        expect(dying?.part).toBeCloseTo(0.9);
+        expect(dying?.ended?.how).toBe('spent');
+        const over = getFlight(1.05);
+        expect(over?.part).toBe(1);
+        expect(over?.ended?.seconds).toBeGreaterThanOrEqual(SPENT_SECONDS);
 
-    it('goes out before whoever stands past its range, as it would look like a hit', () => {
-        const world = createWorld();
-        const hero = spawnActor(world, content, 'hero', origin);
-        const foe = spawnActor(world, content, 'dummy', { x: 11.1, y: 0 });
-        const builder = createViewBuilder({ ...content, skills: { shot } });
-        const look = (time: number) =>
-            builder.view(world.actors, origin, time).effects[0]?.flights?.[0]?.part ?? 0;
-        look(0);
-        const { id: actor, kind, position } = hero;
-        builder.record([{ type: 'skill', actor, kind, skill: 'shot', position, facing: 0 }], 0);
-        const parts = [0, 5, 20, 40].map((ticks) => look(EFFECT_SECONDS.shot * 60 + ticks));
-        const surface = foe.position.x - getRadius(content, foe);
-        expect(Math.max(...parts) * 10).toBeLessThan(surface - 0.25);
-        expect(Math.max(...parts) * 10).toBeGreaterThan(10.1);
+        const again = shoot();
+        again.look(FLIGHT * 0.9);
+        again.reach(again.far, FLIGHT * 0.9);
+        expect(getEnd(again.look(FLIGHT * 0.9), 'shot')?.how).toBe('landed');
     });
 
     const shoot = () => {

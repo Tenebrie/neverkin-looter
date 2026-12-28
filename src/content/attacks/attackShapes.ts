@@ -3,11 +3,11 @@ import { toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { flyFan, flyToFirst } from '../straightFlight.ts';
 
-/** Seconds that a shot flies to the end of its range, as the `shot` and `thrownCard` effects draw it. */
-const FLIGHT = 0.35;
+/** Seconds that a shot flies to the end of its range, as the `shot`, `thorn` and `thrownCard` effects draw it. */
+export const SHOT_FLIGHT = 0.35;
 /** The same for what goes through everyone, as the `needle` effect draws it. */
 const PIERCING_FLIGHT = 0.16;
-const SHOT_WIDTH = 0.35;
+const SHOT_WIDTH = 0.3;
 /** Between two looks at what something touches that flies through everyone, in seconds. */
 const STEP = 1 / 60;
 /** How far from the middle each of two weapons lands that come down side by side. */
@@ -20,7 +20,7 @@ export interface Struck {
 }
 
 /** Where an attack goes and whom it hits, whatever skill uses it. */
-export interface AttackShape extends Pick<SkillDef, 'area' | 'outlivesUser'> {
+export interface AttackShape extends Pick<SkillDef, 'area'> {
     /** What it fires, if that is more than one shot. */
     fan?: { shots: number; arc: number };
     /**
@@ -76,9 +76,8 @@ export const slam = (ahead: number, radius: number): AttackShape => ({
 /** The first one in its way. With a radius, it bursts there or at the end of its way, and only that hits. */
 export const shot = (range: number, radius?: number): AttackShape => ({
     area: { range, arc: toRadians(6) },
-    outlivesUser: true,
     async strike(ctx, damage, onStruck) {
-        const flight = { width: SHOT_WIDTH, seconds: FLIGHT };
+        const flight = { width: SHOT_WIDTH, seconds: SHOT_FLIGHT };
         if (radius !== undefined) {
             const { at } = await flyToFirst(ctx, { ...flight, damage: 0 });
             return burst(ctx, at, { radius, damage }, onStruck);
@@ -94,7 +93,6 @@ export const shot = (range: number, radius?: number): AttackShape => ({
 export const shots = (range: number, count: number, degrees: number): AttackShape => ({
     area: { range, arc: toRadians(degrees) },
     fan: { shots: count, arc: toRadians(degrees) },
-    outlivesUser: true,
     async strike(ctx, damage, onStruck) {
         const each = damage / count;
         const hits: Promise<void>[] = [];
@@ -103,7 +101,7 @@ export const shots = (range: number, count: number, degrees: number): AttackShap
             if (landed) onStruck({ targets: [target], at: { ...target.position } });
         };
         await flyFan(ctx, {
-            ...{ damageAt: () => each, width: SHOT_WIDTH, seconds: FLIGHT },
+            ...{ damageAt: () => each, width: SHOT_WIDTH, seconds: SHOT_FLIGHT },
             onMeet: (target) => hits.push(hit(target)),
         });
         await Promise.all(hits);
@@ -113,7 +111,6 @@ export const shots = (range: number, count: number, degrees: number): AttackShap
 /** Through everyone in a line. */
 export const pierce = (range: number): AttackShape => ({
     area: { range, arc: toRadians(6) },
-    outlivesUser: true,
     async strike(ctx, damage, onStruck) {
         const { facing } = ctx.user;
         const start = { ...ctx.user.position };

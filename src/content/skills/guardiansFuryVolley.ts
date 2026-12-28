@@ -1,7 +1,7 @@
+import { SHOT_FLIGHT } from '../attacks/attackShapes.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
 import { forBriar } from '../forestLook.ts';
 import { flyAsFan } from '../straightFlight.ts';
-import { THORN_FLIGHT } from './aerialVolley.ts';
 import { FURY, FURY_COST } from './guardiansFury.ts';
 
 /** As wide as a fan gets, in degrees. After that it only gets denser, as nothing should fly backwards. */
@@ -28,6 +28,7 @@ export const guardiansFuryVolley = definePlayerSkill({
     needs: 'ranged',
     scales: { damage: 'attack', edge: 'spell' },
     adds: { damage: FURY.adds },
+    ...FURY.hands,
     ...FURY.pace,
     area: { range: 9, arc: toRadians(20) },
     // The spread is in degrees. The growth is in percent, and so is what further thorns deal to the same enemy.
@@ -51,6 +52,6 @@ export const guardiansFuryVolley = definePlayerSkill({
     execute(ctx) {
         const { damage, width, edge, again } = ctx.values;
         const damageAt = (flown: number) => damage + (flown >= ctx.range * CHARGED ? edge : 0);
-        return flyAsFan(ctx, { damageAt, again: again / 100, width, seconds: THORN_FLIGHT });
+        return flyAsFan(ctx, { damageAt, again: again / 100, width, seconds: SHOT_FLIGHT });
     },
 });

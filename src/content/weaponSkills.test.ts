@@ -11,7 +11,8 @@ import { getHeldInTurn, getWeaponSpeed } from '../sim/stats.ts';
 import type { SkillSlot } from '../sim/world.ts';
 import { createWorld, spawnActor } from '../sim/world.ts';
 import { content } from './gameContent.ts';
-import { aerialVolley } from './skills/aerialVolley.ts';
+import { weaponAttacks } from './attacks/weaponAttacks.ts';
+import { aerialSlam } from './skills/aerialSlam.ts';
 
 const skills: Readonly<Record<string, SkillDef>> = content.skills;
 
@@ -33,10 +34,13 @@ it('has variations that exist, need another weapon, and belong to one skill each
 /** A Warden with this in both hands, and what happens as she uses her skills. */
 function setup(kind: string, body = 'cervitaur', offHand = kind) {
     // Numbers of its own, so that balance changes don't matter here.
-    const values = { damage: 1, sap: 1, width: 0.3, beside: 0.5, radius: 1.2 };
+    const values = {
+        ...{ damage: 1, sap: 1, heavySap: 2, beside: 0.5, radius: 1.2 },
+        ...{ nudge: 0.3, push: 0.4, knock: 1.5 },
+    };
     const fixed = {
         ...content,
-        skills: { ...content.skills, aerialVolley: { ...aerialVolley, values } },
+        skills: { ...content.skills, aerialSlamStaff: { ...aerialSlam.aerialSlamStaff, values } },
     };
     const world = createWorld(1);
     const simulation = createSimulation(fixed, world, strictHost);
@@ -58,7 +62,7 @@ function setup(kind: string, body = 'cervitaur', offHand = kind) {
 
 it('shoots a thorn at the first enemy in line, and no further than its range', async () => {
     const { player, run, addDummy } = setup('lightningStaff');
-    expect(getSkillIn(content, player, 0)).toBe('aerialVolley');
+    expect(getSkillIn(content, player, 0)).toBe('aerialSlamStaff');
     addDummy(7);
     const first = addDummy(4);
     addDummy(3, 3);
@@ -67,7 +71,7 @@ it('shoots a thorn at the first enemy in line, and no further than its range', a
     expect(struck(await run(60, 0))).toEqual([first.id]);
 
     const far = setup('lightningStaff');
-    far.addDummy(aerialVolley.area.range + 3);
+    far.addDummy(aerialSlam.aerialSlamStaff.area.range + 3);
     expect(struck(await far.run(60, 0))).toEqual([]);
 });
 
@@ -79,17 +83,27 @@ it('strikes and shoots in turns with a sword in one hand and a pistol in the oth
         for (const event of await run(60, 0))
             if (event.type === 'skill' && event.actor === player.id) used.push(event.skill);
     expect(used).toEqual([
-        ...['aerialCut', 'aerialVolley', 'aerialSlamFinish'],
-        ...['aerialVolley', 'aerialCut', 'aerialVolleyFinish'],
-        'aerialCut',
+        ...[
+            'aerialSlamSword',
+            'aerialSlamHandgun',
+            'aerialSlamSwordHeavy',
+            'aerialSlamHandgunHeavy',
+        ],
+        ...[
+            'aerialSlamSword',
+            'aerialSlamHandgun',
+            'aerialSlamSwordHeavy',
+            'aerialSlamHandgunHeavy',
+        ],
+        'aerialSlamSword',
     ]);
 
-    // Both are in use, so she is as fast as with two of a kind.
+    // The heavy one is with both, so it is as fast as they are on average.
     const speedOf = (main: string, off: string) =>
-        getWeaponSpeed(content, setup(main, 'human', off).player, 'aerialCut');
+        getWeaponSpeed(content, setup(main, 'human', off).player, 'aerialSlamSwordHeavy');
     const [swords, pistols] = [
         speedOf('harbourCutlass', 'harbourCutlass'),
-        getWeaponSpeed(content, setup('flarePistol', 'human').player, 'aerialVolley'),
+        getWeaponSpeed(content, setup('flarePistol', 'human').player, 'aerialSlamHandgun'),
     ];
     expect(speedOf('harbourCutlass', 'flarePistol')).toBeCloseTo((swords + pistols) / 2);
 });
@@ -113,20 +127,15 @@ it.each(['ashSpear', 'harbourCutlass', 'flarePistol', 'lightningStaff'])(
     },
 );
 
-it('thrusts with every weapon that has a point, and swings all others and bare fists', () => {
-    const melee = Object.entries<ItemDef>(content.items).filter(
-        ([, { weapon }]) => weapon && weapon.fights !== 'ranged',
-    );
-    expect(melee.length).toBeGreaterThan(5);
-    for (const [kind, { weapon }] of melee) {
-        const { strikes } = content.weaponKinds[weapon?.kind as keyof typeof content.weaponKinds];
-        expect(getSkillIn(content, setup(kind).player, 0), kind).toBe(
-            strikes === 'point' ? 'aerialSlam' : 'aerialCut',
-        );
+it('attacks as whatever kind of weapon she holds, and punches with bare fists', () => {
+    for (const [kind, { weapon }] of Object.entries<ItemDef>(content.items)) {
+        if (!weapon) continue;
+        const skill = getSkillIn(content, setup(kind).player, 0) ?? '';
+        expect(getSkillDef(content, skill).needs, kind).toBe(weapon.kind);
     }
     const { player } = setup('harbourCutlass');
     player.inventory = { bag: [], worn: {} };
-    expect(getSkillIn(content, player, 0)).toBe('aerialCut');
+    expect(getSkillIn(content, player, 0)).toBe('aerialSlamBareHands');
 });
 
 it('takes turns between a thrust and a swing with a sword and a rapier, each with its own weapon', async () => {
@@ -139,20 +148,23 @@ it('takes turns between a thrust and a swing with a sword and a rapier, each wit
         for (let press = 0; press < 5; press++)
             for (const event of await run(60, 0)) {
                 if (event.type !== 'skill' || event.actor !== player.id) continue;
+                if (event.skill.endsWith('Heavy')) {
+                    if (used.at(-1) !== 'both') used.push('both');
+                    continue;
+                }
                 const held = getHeldInTurn(content, player, event.skill, press);
                 used.push(`${event.skill} ${held?.weapon.kind}`);
             }
-        const [cut, thrust] = ['aerialCut sword', 'aerialSlam rapier'];
-        const [first, second] = main === 'harbourCutlass' ? [cut, thrust] : [thrust, cut];
-        const slam = `aerialSlamFinish ${first?.split(' ')[1]}`;
-        expect(used).toEqual([first, second, slam, second, first]);
+        const [cut, thrust] = ['aerialSlamSword sword', 'aerialSlamRapier rapier'];
+        const [first = '', second = ''] = main === 'harbourCutlass' ? [cut, thrust] : [thrust, cut];
+        expect(used).toEqual([first, second, 'both', first, second]);
     }
 });
 
 it('swings wide and thrusts far, for the same damage at the same pace', async () => {
-    const { aerialCut, aerialSlam } = content.skills;
+    const { aerialSlamSword, aerialSlam: thrust } = content.skills;
     const pace = ({ windup, recovery, values }: SkillDef) => ({ windup, recovery, values });
-    expect(pace(aerialCut)).toEqual(pace(aerialSlam));
+    expect(pace(aerialSlamSword)).toEqual(pace(thrust));
     const hits = async (kind: string) => {
         const { run, addDummy } = setup(kind);
         const [beside, far] = [addDummy(1.7, 1.7), addDummy(4.4)];
@@ -176,5 +188,7 @@ it('gives a Warden from an old save her spear, and with it the skill she had', (
     expect([left, unknown]).toEqual([[], []]);
     const listed = content.classes.warden.skills[0] ?? '';
     expect(getSkillIn(content, { kind: 'warden', inventory }, 0)).toBe(listed);
-    expect(getVariations(content, listed)).toEqual(['aerialSlam', 'aerialCut', 'aerialVolley']);
+    expect(listed).toBe('aerialSlam');
+    // One for each kind of weapon, and one for bare hands.
+    expect(getVariations(content, listed)).toHaveLength(Object.keys(weaponAttacks).length + 1);
 });

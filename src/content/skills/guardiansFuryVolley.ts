@@ -38,7 +38,7 @@ export const guardiansFuryVolley = definePlayerSkill({
         growth: 20,
         width: 0.35,
         edge: FURY.edge,
-        again: 50,
+        again: 20,
     },
     fanBy({ shots, spread, growth }, { stacksOf }) {
         const before = stacksOf('fury');

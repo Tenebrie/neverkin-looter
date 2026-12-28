@@ -32,7 +32,7 @@ workflow_history:
 - The Elevator Button raised another affix than expected, by 1. What it changed can now be read, and it keeps how well an affix rolled.
 - Opening a report no longer holds up the game. Many shocks at once shake the camera less, single ones as before.
 - One walks up to people only as far as needed.
-- Wardens swing blades and thrust points. Several thorns of Guardian's Fury hit the same enemy, each after the first for half.
+- Wardens swing blades and thrust points. Several thorns of Guardian's Fury hit the same enemy, each after the first for 20%: with half, guns dealt almost twice what two swords do.
 - Items need a level: that of their base, less 2. One's own bars stay in rifts and fights. "Beast Back" is "Barding".
 - Twice as many threads drop.
 - Asked for later that night: whoever leaps into a portal stays where it leads.

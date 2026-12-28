@@ -48,6 +48,9 @@ What is a surprise isn't in here.
   - Try: Hit a Brute with a heavy attack while it raises its fists
 - **Reeling:** Enemies that lose a good part of their health to one hit now reel, and can neither walk nor attack until they stand upright again. A third of it breaks off their attack, even a charge under way, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a rat with a heavy attack while it charges at you
+- **Blades:** A swing or thrust now hits enemies one after the other, as the blade gets to them, rather than all at once
+  - Try: A heavy attack with a sword into a pack of rats
+- **Warnings:** The sound of a warning now stops when its attack is broken off
 - **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
   - Try: A heavy attack into a pack of rats
 - **Cursor:** Now turns red on enemies, and flashes when you hit one

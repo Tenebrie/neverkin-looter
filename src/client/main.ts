@@ -504,7 +504,11 @@ function drawWorld(
 ) {
     const { session, viewBuilder } = played;
     const { time, gap, elapsed, amount } = now;
-    const shown = profiler.time('game', () => session.frame(elapsed, amount));
+    const frame = profiler.time('game', () => session.frame(elapsed, amount));
+    // Whatever is seen or heard of a hit goes by this, so that all of it comes as the blade gets there.
+    const shown = profiler.time('view', () =>
+        played.hitMoments.follow(frame, player.id, (...asked) => renderer.getSweep?.(...asked)),
+    );
     played.shownActors = shown.actors;
     profiler.time('view', () =>
         viewBuilder.record(shown.events, shown.time, player.id, shown.arrived),

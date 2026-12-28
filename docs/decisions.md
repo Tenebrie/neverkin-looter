@@ -253,6 +253,9 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A hit of a weapon knocks a monster a little away,** in `sim/knocks.ts`, on top of whatever it does meanwhile. A push of a skill (`Combat.push`) goes
   before it. Whoever dashes through someone sends them aside. In the last moment of a warned attack nothing knocks it, so an announced area stays where it is. The `hit` event says how far, and
   `client/view/knockLeads.ts` draws the difference between when we show it and when the server's picture gets there, so it is one push with any lag.
+- **A hit is shown as the blade gets to whom it hits,** though the rules hit everyone at once. `client/view/hitMoments.ts` alone decides when, from the
+  timing that `sweeps.ts` draws the blade by. Every frame goes through it before anyone sees or hears of it: it keeps back the events of a hit, and until
+  then has whoever was hit look as before, also where they stood. So whatever reacts to a hit just takes the frame, and needs no delay of its own.
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control

@@ -116,6 +116,9 @@ const heard: string[] = [];
 let softest = 0;
 /** Of the last one. */
 let lasts: number | undefined;
+/** What the last warning was about, and what has gone silent since. */
+let about: string | undefined;
+const hushed: string[] = [];
 let triggers: ReturnType<typeof createSoundTriggers>;
 let world: ReturnType<typeof createWorld>;
 let self: Actor;
@@ -126,6 +129,7 @@ const spawn = (kind: string, position: Vec2) => spawnActor(world, content, kind,
 
 beforeEach(() => {
     softest = 0;
+    hushed.length = 0;
     world = createWorld();
     self = spawn('hero', { x: 0, y: 0 });
     friend = spawn('hero', { x: 4, y: 0 });
@@ -135,9 +139,11 @@ beforeEach(() => {
         (cue, importance, _position, tone = {}) => {
             softest = Math.max(softest, tone.softer ?? 0);
             lasts = tone.lasts;
+            about = tone.about;
             heard.push(`${cue} ${importance}`);
         },
         cues,
+        (one) => hushed.push(one),
     );
 });
 
@@ -421,6 +427,32 @@ describe('warnings', () => {
         windUp('smash', 1);
         wolf.action = null;
         expect(hear({})).toEqual([]);
+    });
+
+    it('go silent once what they warn of is broken off, and only then', () => {
+        windUp('smash', 1);
+        const name = about;
+        expect(name).toBeDefined();
+        windUp('smash', 30);
+        wolf.action = { skill: 'smash', elapsed: 60, executed: true, aim: { x: 0, y: 0 } };
+        hear({});
+        wolf.action = null;
+        hear({});
+        expect(hushed).toEqual([]);
+        windUp('smash', 1);
+        wolf.action = null;
+        hear({});
+        expect(hushed).toEqual([name]);
+        // Also if they die.
+        windUp('smash', 1);
+        world.actors = world.actors.filter(({ id }) => id !== wolf.id);
+        hear({});
+        hear({});
+        expect(hushed).toEqual([name, name]);
+        hear({ events: [telegraph('wolf', 3)], time: 100 });
+        const area = about;
+        hear({ events: [{ type: 'cancel', source: 9, ability: 1 }], time: 110 });
+        expect(hushed.at(-1)).toBe(area);
     });
 });
 

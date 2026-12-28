@@ -122,16 +122,29 @@ export interface CueTone {
     softer?: number;
     /** See `CueCall.lasts`. */
     lasts?: number;
+    /** See `CueCall.about`. */
+    about?: string;
 }
 
 /** Told what can be heard, how much it matters to us, and where it is. */
 export type OnCue = (cue: CueName, importance: Importance, position: Vec2, tone?: CueTone) => void;
 
+/** What the warning of a wind-up is about, and that of an area. */
+const nameWindup = (actor: number) => `windup ${actor}`;
+const nameArea = ({ source, ability }: Pick<EventOf<'telegraph'>, 'source' | 'ability'>) =>
+    `area ${source} ${ability}`;
+
 /**
  * Finds what can be heard in what is shown, so that sound and picture come together. The simulation and
  * the content know nothing of it.
  */
-export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues = CUES) {
+export function createSoundTriggers(
+    content: Content,
+    onCue: OnCue,
+    cues: Cues = CUES,
+    /** Told that what a warning was about doesn't come any more, see `CueTone.about`. */
+    onHush: (about: string) => void = () => {},
+) {
     const footfalls = createFootfalls(content);
     const findSurface = createSurfaceFinder(content);
     /** As last shown. Events about someone may come after they are gone. */
@@ -338,9 +351,13 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
                 );
             if (!isMonster(event.kind) || seconds < SHORTEST_WARNING) return;
             if (getSkillVfx(content, event.skill, event.kind, event.variant).isSudden) return;
-            onCue('warning', getDanger(position, radius, player), position, { lasts: seconds });
+            onCue('warning', getDanger(position, radius, player), position, {
+                lasts: seconds,
+                about: nameArea(event),
+            });
             coming.push({ event, at: time + seconds * TICK_RATE });
         } else if (event.type === 'cancel') {
+            onHush(nameArea(event));
             coming = coming.filter(
                 ({ event: { source, ability } }) =>
                     source !== event.source || ability !== event.ability,
@@ -398,17 +415,19 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
     /** The area on the ground that a monster is about to hit, see `createWarnings`. */
     const hearWindup = (actor: Actor, player: Actor | undefined) => {
         const { id, action, kind, position } = actor;
+        const last = windups.get(id);
         if (!action) {
+            if (last?.isWarned) onHush(nameWindup(id));
             windups.delete(id);
             return;
         }
         const { skill, elapsed } = action;
-        const last = windups.get(id);
         const { executed } = action;
         const isNew =
             last?.skill !== skill ||
             (last.executed && !executed) ||
             elapsed < last.elapsed - REWOUND_TICKS;
+        if (isNew && last?.isWarned) onHush(nameWindup(id));
         const now = { skill, elapsed, executed, isWarned: !isNew && last.isWarned };
         windups.set(id, now);
         const { windup, area } = getSkillDef(content, skill);
@@ -420,7 +439,10 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
         if (windup < SHORTEST_WARNING || !getSkillVfx(content, skill, kind).windup) return;
         now.isWarned = true;
         const lasts = (windup - elapsed / TICK_RATE) / getSkillSpeed(content, actor, skill);
-        onCue('warning', getDanger(position, area.range, player), position, { lasts });
+        onCue('warning', getDanger(position, area.range, player), position, {
+            lasts,
+            about: nameWindup(id),
+        });
     };
 
     /** Each strike of a skill that goes on striking swings before it lands, also the first. */
@@ -505,8 +527,15 @@ export function createSoundTriggers(content: Content, onCue: OnCue, cues: Cues =
                     );
                 }
             }
-            if (windups.size > actors.length)
-                for (const id of windups.keys()) if (!find(id)) windups.delete(id);
+            if (windups.size > 0) {
+                const present = new Set(actors.map(({ id }) => id));
+                for (const [id, { isWarned }] of windups) {
+                    if (present.has(id)) continue;
+                    // They died before it landed.
+                    if (isWarned) onHush(nameWindup(id));
+                    windups.delete(id);
+                }
+            }
             hearLanding(drops, items, self);
             hearFalls(frame.toppled ?? [], time);
             hearGate(rift !== null);

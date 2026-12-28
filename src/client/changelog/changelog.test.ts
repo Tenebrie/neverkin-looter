@@ -4,7 +4,7 @@ import { content } from '../../content/gameContent.ts';
 import { worldCommands } from '../../terminal/allWorldCommands.ts';
 import { splitLine } from '../../terminal/commandLine.ts';
 import { findCommand, readValues } from '../../terminal/runCommand.ts';
-import { listChanges, parseChangelog, splitCode } from './changelog.ts';
+import { listChanges, parseChangelog, splitLooks } from './changelog.ts';
 
 const FILE = `# Changelog
 
@@ -84,7 +84,8 @@ describe('the changelog', () => {
         ['a line that is nothing', '- Jumps jump', 'Jumps jump', 'no heading, no change'],
         ['a second Try:', '- Jumps jump', '  - Try: again', 'one Try:'],
         ['a backtick that stays open', '`round`', '`round', 'never closed'],
-        ['other markup', '- Jumps jump', '- **Jumps** jump', 'no other markup'],
+        ['other markup', '- Jumps jump', '- *Jumps* jump', 'no other markup'],
+        ['a name that stays open', '- Jumps jump', '- **Jumps jump', 'no other markup'],
     ])('refuses %s', (_, before, after, problem) => {
         expect(FILE).toContain(before);
         expect(() => parseChangelog(FILE.replace(before, after))).toThrow(problem);
@@ -94,10 +95,12 @@ describe('the changelog', () => {
         expect(() => parseChangelog('# Changelog\n')).toThrow('no versions');
     });
 
-    it('tells code from words', () => {
-        expect(splitCode('`level 8`, then wait')).toEqual([
-            { text: 'level 8', isCode: true },
-            { text: ', then wait', isCode: false },
+    it('tells names and code from words', () => {
+        expect(splitLooks('**Gym:** `level 8`, then wait')).toEqual([
+            { text: 'Gym:', look: 'name' },
+            { text: ' ', look: 'plain' },
+            { text: 'level 8', look: 'code' },
+            { text: ', then wait', look: 'plain' },
         ]);
     });
 });
@@ -121,7 +124,7 @@ describe('CHANGELOG.md', () => {
 
     it('only suggests commands that there are', () => {
         const commands = listChanges(current ? [current] : []).flatMap(({ tries = '' }) =>
-            splitCode(tries).flatMap(({ text, isCode }) => (isCode ? [text] : [])),
+            splitLooks(tries).flatMap(({ text, look }) => (look === 'code' ? [text] : [])),
         );
         for (const line of commands) {
             const [name = '', ...values] = splitLine(line).words.map(({ text }) => text);

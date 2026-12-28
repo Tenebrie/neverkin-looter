@@ -46,6 +46,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run remote -- <command>`: runs a command with this code on the user's PC, such as all game tests while
   the checks run here. It ends with 3 when the PC isn't there.
 - `npm run check:times`: how long checks take, and which tests failed by chance.
+- `npm run texts [-- <word>]`: every text that content has for players, for reading them all at once.
 - `npm run test:coverage`: how much of the code the unit tests run, by folder. Game tests aren't counted.
 - `npm run test:mutants -- <files>`: whether the unit tests notice when those files are wrong. It breaks them
   in one place after another, and lists what no test noticed. Long runs go through `npm run remote`.
@@ -197,11 +198,12 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Run `npm run perf` when the work is critical for performance: new visual systems, new graphics or
   changes to rendering. Skip it otherwise. Also run it at least once per milestone, close to its
   release, when all its features are in.
+- Have the `proofreader` agent read new texts for players before the user does.
 - Give new features fitting visuals and effects without being asked.
 - Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
   to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done
   once the user has accepted it and it is in `dev`. Add what you find left to do, and correct items that no longer hold.
-- Add lines to `CHANGELOG.md` with every merge that players notice, as `docs/affixLanguage.md` says: patch notes for
+- Add lines to `CHANGELOG.md` with every merge that players notice, as `docs/gameLanguage.md` says: patch notes for
   someone who doesn't know the code. A `Try:` line says what is worth testing. Surprises stay out of it.
 - Give board items their milestone, if the user has placed them in one, and only their direct
   dependencies, which the board draws as a graph. Write descriptions in the task's markdown by hand, so

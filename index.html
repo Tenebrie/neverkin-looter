@@ -2951,7 +2951,7 @@
             #changes .version + .version {
                 margin-top: 2em;
             }
-            #changes :is(.head, .day) {
+            #changes .head {
                 display: flex;
                 align-items: baseline;
                 gap: 1em;
@@ -2962,23 +2962,34 @@
             #changes .line {
                 height: 0.25em;
             }
+            /* The day stays on the left for as long as its changes go on, and those are all in one column. */
+            #changes .part {
+                display: grid;
+                grid-template-columns: 9em 1fr;
+                margin-top: 1.1em;
+            }
+            #changes .part + .part {
+                margin-top: 2.2em;
+            }
             #changes .day {
-                margin: 0.9em 0 0.2em;
+                position: sticky;
+                top: 1.2em;
+                align-self: start;
             }
             #changes .day .name {
                 color: #d8d0e2;
-                font: italic 500 1.4em/1.2 var(--names);
+                font: italic 500 1.4em/1.25 var(--names);
             }
-            /* What each part is about on the left, and what changed on the right. */
-            #changes .group {
-                display: grid;
-                grid-template-columns: 9em 1fr;
-                column-gap: 1em;
-                margin: 0.7em 0;
+            #changes .groups {
+                grid-column: 2;
             }
-            #changes .about .name {
-                padding-top: 0.12em;
-                font: 700 1.25em/1.3 var(--names);
+            #changes .group + .group {
+                margin-top: 1.5em;
+            }
+            #changes .group .name {
+                margin-bottom: 0.25em;
+                color: #fff6e6;
+                font: 700 1.5em/1.3 var(--names);
             }
             #changes .mark {
                 padding: 0;
@@ -3037,6 +3048,9 @@
             }
             #changes .try .text {
                 display: inline;
+            }
+            #changes strong {
+                font-weight: 700;
             }
             #changes code {
                 font:

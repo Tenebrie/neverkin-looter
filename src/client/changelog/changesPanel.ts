@@ -3,7 +3,7 @@ import { borrowFocus, create, markAsPanel, markAsTool, markAsValue } from '../el
 import { isTyping } from '../input.ts';
 import { createSurfacePainter } from '../paint/surfacePainter.ts';
 import type { Change, ChangeVersion } from './changelog.ts';
-import { listChanges, parseChangelog, splitCode } from './changelog.ts';
+import { listChanges, parseChangelog, splitLooks } from './changelog.ts';
 import { createMarkingGesture } from './markingGesture.ts';
 import type { ReadingMarks } from './readingMarks.ts';
 import { createReadingMarks } from './readingMarks.ts';
@@ -11,20 +11,23 @@ import { createReadingMarks } from './readingMarks.ts';
 /** How bright the paint under what is unread is. */
 const UNREAD = '0.3';
 
-/** Such as `Monday 28 December`. */
-const nameDay = (day: string): string =>
-    new Date(day).toLocaleDateString('en-GB', {
-        ...{ weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' },
-    });
+/** Such as `Monday`, and then `28 December`. */
+const nameDay = (day: string): string[] =>
+    [{ weekday: 'long' } as const, { day: 'numeric', month: 'long' } as const].map((parts) =>
+        new Date(day).toLocaleDateString('en-GB', { ...parts, timeZone: 'UTC' }),
+    );
+
+const TAGS = { name: 'strong', code: 'code' } as const;
 
 function addText(parent: HTMLElement, text: string): void {
-    for (const { text: part, isCode } of splitCode(text)) {
-        if (!isCode) parent.append(part);
-        else {
-            const code = document.createElement('code');
-            code.textContent = part;
-            parent.append(code);
+    for (const { text: part, look } of splitLooks(text)) {
+        if (look === 'plain') {
+            parent.append(part);
+            continue;
         }
+        const marked = document.createElement(TAGS[look]);
+        marked.textContent = part;
+        parent.append(marked);
     }
 }
 
@@ -109,25 +112,21 @@ export function createChangesPanel(host: HTMLElement, onToggle: () => void): Cha
         for (const run of updates) run();
     };
 
-    /** Marks all of a part at once, or takes it back if all of it is read. Hides the part if nothing in it is shown. */
-    const addPartButton = (
-        parent: HTMLElement,
-        part: HTMLElement,
-        name: string,
-        changes: readonly Change[],
-    ) => {
+    /** Hides a part if nothing in it is shown. */
+    const hideIfEmpty = (part: HTMLElement, changes: readonly Change[]) =>
+        updates.push(() => (part.hidden = !changes.some(({ text }) => isShown(text))));
+
+    /** Marks all of a version at once, or takes it back if all of it is read. */
+    const addMarkAll = (parent: HTMLElement, changes: readonly Change[]) => {
         const texts = changes.map(({ text }) => text);
-        const countUnread = () => texts.filter((text) => !looksRead(text)).length;
         const button = addButton(parent, 'mark', () => {
-            marks.mark(texts, countUnread() > 0);
+            marks.mark(texts, !texts.every((text) => marks.isRead(text)));
             update();
         });
         updates.push(() => {
-            const unread = countUnread();
-            part.hidden = !texts.some(isShown);
-            button.textContent = unread > 0 ? `Mark ${unread} as read` : 'Mark as unread';
-            button.setAttribute('aria-label', `${button.textContent}: ${name}`);
-            button.toggleAttribute('data-done', unread === 0);
+            const isDone = texts.every(looksRead);
+            button.textContent = isDone ? 'Mark all as unread' : 'Mark all as read';
+            button.toggleAttribute('data-done', isDone);
         });
     };
 
@@ -146,9 +145,8 @@ export function createChangesPanel(host: HTMLElement, onToggle: () => void): Cha
     };
     const addGroup = (parent: HTMLElement, name: string, changes: readonly Change[]) => {
         const group = create('group', parent);
-        const about = create('about', group);
-        create('name', about, name);
-        addPartButton(about, group, name, changes);
+        create('name', group, name);
+        hideIfEmpty(group, changes);
         const its = create('changes', group);
         const rows = changes.map((change) => ({ ...change, line: addChange(its, change) }));
         let painted = '';
@@ -176,18 +174,21 @@ export function createChangesPanel(host: HTMLElement, onToggle: () => void): Cha
         element.dataset.version = name;
         const head = create('head', element);
         create('name', head, name);
-        addPartButton(head, element, name, listChanges([version]));
+        const all = listChanges([version]);
+        hideIfEmpty(element, all);
+        // Older ones count as read from the start.
+        if (version === versions?.[0]) addMarkAll(head, all);
         create('line', element).dataset.spot = 'rule';
         for (const part of parts) {
             const { day, groups } = part;
             const its = create('part', element);
             if (day !== undefined) {
                 const about = create('day', its);
-                create('name', about, nameDay(day));
-                const changes = listChanges([{ name, parts: [part] }]);
-                addPartButton(about, its, nameDay(day), changes);
+                for (const line of nameDay(day)) create('name', about, line);
+                hideIfEmpty(its, listChanges([{ name, parts: [part] }]));
             }
-            for (const group of groups) addGroup(its, group.name, group.changes);
+            const column = create('groups', its);
+            for (const group of groups) addGroup(column, group.name, group.changes);
         }
     };
     updates.push(() => {

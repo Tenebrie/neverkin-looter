@@ -22,7 +22,9 @@ pieces exist.
 - **Hooves are their own kind of item.** Shoes fit feet and hoof pieces fit hooves; each outfit has
   both. Uniques and curios for the feet fit both. Hoof pieces take 2×2 cells in the bag, as shoes
   do.
-- **Hats and belts** came with the second outfits, from level 6. Before that, a few single ones drop. **Later:** more outfits with more striking looks towards level 50
+- **Hats** come with every outfit. The first ones had none until 2026-12-28, when the players asked for more of them. The
+  Pointed Hat drops beside them.
+- **Belts** came with the second outfits, from level 6. Before that, a few single ones drop. **Later:** more outfits with more striking looks towards level 50
   and beyond.
 
 ## Numbers
@@ -37,6 +39,8 @@ of the base items already in the game. Pieces get whole points, tenths of health
 hundredths of shares, and what is left over goes to the largest remainder, so that each body's
 pieces add up to the whole outfit. `defineOutfit` does the sums.
 
+**A hat gives another 20% of the whole outfit,** on top of those shares, at any level.
+
 **Feet and hooves give move speed, and nothing else:** 5% for shoes and for each hoof piece. Briar wears
 two pairs, so she gets twice as much: that is part of the point of having four legs. Later, affixes
 on them always include move speed, and a player may give up some of it for another stat of
@@ -45,7 +49,7 @@ equal worth, such as 10% speed, or 5% with some damage.
 **One attack damage is worth two spell power,** as the user's sheet in `balance.md` says. What each comes to in play is in the number workshop.
 
 **From level 6 on, each outfit follows one of the first** (`follows` in `defineOutfit`), and gives what that does, grown
-as in `defineHigherBase.ts`. Its hat gives another 20% of the whole outfit, and its belt 15%, on top. The first outfits and
+as in `defineHigherBase.ts`. Its belt gives another 15% of the whole outfit on top. The first outfits and
 plain clothes stop dropping then. Those that give resistance or alignment go on, as neither grows with levels, and so
 does patchwork, which the curio dealer asks for.
 
@@ -62,6 +66,8 @@ armor 10, attack damage 6.
 Look: dark charcoal and wine-red cloth with brass buttons and fittings, neat and well kept but
 mended.
 
+- **Bartender's Flat Cap** (hat): soft charcoal wool in eight panels, one of them replaced in wine-red, with a wine-red band
+  and a brass button, worn a little askew.
 - **Bartender's Waistcoat** (chest): a brocade waistcoat with a brass bottle opener on a watch chain.
 - **Bartender's Sleeve Garters** (gloves): elastic garters with brass clasps that keep the sleeves
   out of the drinks, worn over rolled-up white sleeves.
@@ -72,7 +78,7 @@ mended.
 - **Bartender's Hoof Covers** (hooves): felt covers with brass buckles, so the wearer doesn't
   clatter on the bar floor.
 
-Later: **Bartender's Flat Cap** (hat) and **Bartender's Apron** (belt).
+Later: **Bartender's Apron** (belt).
 
 ### Dredger's
 
@@ -82,6 +88,7 @@ that seeps under the Dykewall. **Armor, and health.** Whole outfit: armor 16, he
 Look: thick oilskin and heavy rubber in muddy yellow and grey-green, with steel rivets, caked with
 dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof guards into bags.)
 
+- **Dredger's Sou'wester** (hat): a yellow oilskin rain hat, a gutter at the front and a long flap over the neck, riveted.
 - **Dredger's Oilskin** (chest): a heavy oilskin smock with a hood down and a steel-buckled harness.
 - **Dredger's Gauntlets** (gloves): thick rubber gloves up to the elbow, the fingers worn smooth.
 - **Dredger's Waders** (legs): chest-high rubber waders held up by braces, patched at the knees.
@@ -97,6 +104,8 @@ Whole outfit: barrier 32, static resistance 60.
 
 Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
 
+- **Lineworker's Hard Hat** (hat): scuffed orange, ridged along the top, with a reflective strip, a faded warning sticker, and
+  a lamp whose cable runs to a battery at the back.
 - **Lineworker's Jacket** (chest): an insulated orange jacket with reflective strips and a coil of
   copper wire clipped to one shoulder.
 - **Lineworker's Gloves** (gloves): thick rubber-and-leather insulating gloves with high cuffs.
@@ -113,6 +122,7 @@ haste 12.
 
 Look: patched technical fabric in faded teal and black, bright reflective tape, a little mud.
 
+- **Courier's Cycling Cap** (hat): small, faded teal and black, reflective tape over the middle, the peak flipped up.
 - **Courier's Windbreaker** (chest): a thin, many-times-patched windbreaker with a phone mount on the
   chest strap.
 - **Courier's Grip Gloves** (gloves): fingerless cycling gloves with padded palms.
@@ -129,6 +139,7 @@ recovery.** Whole outfit: armor 10, health recovery 1.4.
 
 Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 
+- **Gardener's Straw Hat** (hat): wide and woven, frayed at one edge, with a green ribbon and a flower that is still alive.
 - **Gardener's Smock** (chest): a loose linen smock with many seed pockets, a sprig of herbs in one.
 - **Gardener's Gloves** (gloves): soft leather gardening gloves, stained green at the fingertips.
 - **Gardener's Skirt** (legs): a long, practical linen skirt, hitched up at one side with twine.
@@ -144,6 +155,7 @@ What was left of the last great parties of the 2070s, worn by people who never s
 Look: deep violet and black silk and velvet with fine LED thread that still lights in patches, a
 little frayed.
 
+- **Gala Fascinator** (hat): a tilted disc of violet velvet embroidered in glowing thread, with one long curved plume.
 - **Gala Gown** (chest): a fitted velvet bodice with a silk overlay, LED thread along the neckline.
 - **Gala Gloves** (gloves): long silk opera gloves, one with a burn mark at the wrist.
 - **Gala Skirt** (legs): a floor-length silk skirt, cut off at the knee for running, the cut edge

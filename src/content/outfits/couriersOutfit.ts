@@ -6,6 +6,12 @@ export const couriersOutfit = defineOutfit({
     look: 'Patched technical fabric in faded teal and black, bright reflective tape, a little mud.',
     stats: { armor: 5, haste: 12 },
     pieces: {
+        couriersCyclingCap: {
+            name: 'Cycling Cap',
+            wornOn: 'head',
+            alt: 'A small, soft cotton cycling cap in faded teal with a black stripe over the middle and a strip of bright yellow-green reflective tape along it, its short black peak flipped up.',
+            wornModel: { name: 'cyclingCap', color: 0x3f6e6c, trim: 0xb9c45a },
+        },
         couriersWindbreaker: {
             name: 'Windbreaker',
             wornOn: 'torso',

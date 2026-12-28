@@ -8,6 +8,12 @@ export const bartendersOutfit = defineOutfit({
         'mended.',
     stats: { armor: 10, attackDamage: 6 },
     pieces: {
+        bartendersFlatCap: {
+            name: 'Flat Cap',
+            wornOn: 'head',
+            alt: 'A soft flat cap of charcoal-grey wool in eight panels, one of them wine-red, with a short peak, a narrow wine-red band inside the edge and a small brass button on top, a little crooked.',
+            wornModel: { name: 'flatCap', color: 0x34323a, trim: 0x5a2430 },
+        },
         bartendersWaistcoat: {
             name: 'Waistcoat',
             wornOn: 'torso',

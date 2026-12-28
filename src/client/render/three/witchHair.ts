@@ -207,15 +207,18 @@ export function createTheirHair(): Hair {
         head: [
             ...[
                 cloud,
-                // On top, inside of where a hat would be, and below its brim.
-                ...createRow(5, { y: 0.165, out: 0.06, radius: 0.05, reach: Math.PI }),
+                // Inside of where a hat would be, and below its brim.
                 ...createRow(9, { y: 0.128, out: 0.11, radius: 0.043, reach: Math.PI }),
-                ...createRow(9, { y: -0.01, out: 0.225, radius: 0.066, reach: 1.8 }),
                 ...createRow(8, { y: -0.095, out: 0.235, radius: 0.07, reach: 1.7 }),
                 ...fringe,
             ].map((one) => paintShape(one, paintCurls, 0.09)),
             ...moons,
         ],
+        // What only a hat with room in it leaves standing: on top, and level with its brim.
+        crest: [
+            ...createRow(5, { y: 0.165, out: 0.06, radius: 0.05, reach: Math.PI }),
+            ...createRow(9, { y: -0.01, out: 0.225, radius: 0.066, reach: 1.8 }),
+        ].map((one) => paintShape(one, paintCurls, 0.09)),
         // The lowest ones bounce.
         hair: createRow(7, { y: -0.175, out: 0.19, radius: 0.064, reach: 1.45 }).map((one) =>
             paintShape(one.translate(0.1, 0, 0), paintCurls, 0.09),

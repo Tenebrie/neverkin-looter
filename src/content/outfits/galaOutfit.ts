@@ -8,6 +8,12 @@ export const galaOutfit = defineOutfit({
         'a little frayed.',
     stats: { barrier: 30, spellPower: 12 },
     pieces: {
+        galaFascinator: {
+            name: 'Fascinator',
+            wornOn: 'head',
+            alt: 'A fascinator: a small tilted disc of gathered violet velvet, embroidered with fine glowing thread, with one long, curved violet feather sweeping up from it and back.',
+            wornModel: { name: 'fascinator', color: 0x43285c, trim: 0x7a5a9c },
+        },
         galaGown: {
             name: 'Gown',
             wornOn: 'torso',

@@ -23,7 +23,7 @@ export const avianBody = defineBody({
     slots: [
         {
             name: 'head',
-            label: 'Head',
+            label: 'Hat',
             takes: 'head',
             silhouette: 'pointedHat',
             at: { x: 2.75, y: 0 },
@@ -39,7 +39,7 @@ export const avianBody = defineBody({
         },
         {
             name: 'waist',
-            label: 'Waist',
+            label: 'Belt',
             takes: 'waist',
             silhouette: 'ropeBelt',
             at: { x: 2.25, y: 5.5 },
@@ -74,7 +74,7 @@ export const avianBody = defineBody({
         },
         {
             name: 'hands',
-            label: 'Hands',
+            label: 'Gloves',
             takes: 'hands',
             silhouette: 'workGloves',
             at: { x: 0, y: 7.75 },

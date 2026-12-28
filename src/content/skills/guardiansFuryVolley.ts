@@ -16,7 +16,7 @@ const CHARGED = 0.55;
 export const guardiansFuryVolley = definePlayerSkill({
     name: 'Guardian’s Fury',
     description: ({ damage, shots, edge, again }) =>
-        `Hold to shoot a fan of ${shots} thorns, over and over. Each deals ${damage} damage to the first enemy in its way, or ${again}% of that to one whom the same fan has already hit. Thorns charge as they fly, and deal another ${edge} from half way on.\nEach fan in a row is wider than the last, and every second one has another thorn.\nCosts ${FURY_COST} sap.`,
+        `Hold to keep shooting fans of ${shots} thorns. Each thorn deals ${damage} damage to the first enemy in its way, and another ${edge} from half way on. Further thorns of a fan deal ${again}% to the same enemy.\nEach fan in a row is wider, and every second one has another thorn.\nEach costs ${FURY_COST} [[Tree Sap]].`,
     // Three thorns that fly apart.
     icon:
         'M12 1 L14.4 8 L13 8 L13 20 L11 20 L11 8 L9.6 8 Z ' +

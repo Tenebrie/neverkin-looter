@@ -187,16 +187,16 @@ export function listBaseStats(
 function describeStat(content: Content, stat: StatName, value: number): string {
     if (MORE_STATS.has(stat)) return `${round(value * 100)}% [[more]] damage`;
     const percent = `${Math.round(value * 100)}%`;
-    if (stat === 'barrierRetention')
-        return `Barrier fades more slowly, and settles ${percent} higher`;
+
     if (stat === 'evasionCharges')
         return `${formatStat(stat, value)} evasion charge${Math.abs(value) === 1 ? '' : 's'}`;
-    if (stat === 'buildUpKept') return `Keep ${percent} of excess [[Status Buildup]]`;
+    if (stat === 'buildUpKept')
+        return `${percent} of [[Status Buildup]] beyond full goes into the next one`;
     if (stat === 'strikeOnTarget')
-        return `Your [[Lightning]] deals ${percent} [[more]] damage to its main target`;
+        return `Your [[Lightning]] deals ${percent} [[more]] damage to its target`;
     if (stat === 'strikeNearby')
-        return `Your [[Lightning]] deals ${percent} [[more]] damage to others nearby`;
-    if (stat === 'castSlowReduced') return `Reduce move speed penalty of skills by ${percent}`;
+        return `Your [[Lightning]] deals ${percent} [[more]] damage where it jumps to`;
+    if (stat === 'castSlowReduced') return `Skills slow you down ${percent} less`;
     if (stat === 'recentlyLonger')
         return `Your actions count as [[recent|recently]] for ${round(value)} s longer`;
     if (stat === 'stationaryLonger')
@@ -218,14 +218,14 @@ function describeStat(content: Content, stat: StatName, value: number): string {
 const isSentence = (text: string) => /^[A-Z]/.test(text);
 
 /**
- * A stat that only counts sometimes, such as `Gain 20 precision`, to which the condition is added. A plus
- * is kept for what always counts, so that players can tell the two apart at a glance.
+ * A stat that only counts sometimes, such as `Gain +20 precision`, to which the condition is added. It has a plus, as
+ * everything that adds to a stat does.
  */
 function describeGain(content: Content, stat: StatName, value: number): string {
     const text = describeStat(content, stat, value);
     if (isSentence(text)) return text;
     if (MORE_STATS.has(stat)) return `Deal ${text}`;
-    return `${value < 0 ? 'Lose' : 'Gain'} ${text.replace(/^[+-]/, '')}`;
+    return `${value < 0 ? 'Lose' : 'Gain'} ${text.replace(/^-/, '')}`;
 }
 
 /** Each stat on its own. */
@@ -309,10 +309,7 @@ export function describeAffix(
     const isPicky = 'needs' in def;
     const lines = [
         ...power.map((one) => ({
-            text: one.text.replace(
-                '{power}',
-                `${isPicky ? '' : '+'}${round(one.share(value) * 100)}%`,
-            ),
+            text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
             conditional: isPicky,
         })),
         ...always.map((text) => ({ text, conditional: isPicky })),

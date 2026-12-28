@@ -14,7 +14,7 @@ import {
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
 export interface AttackDef extends AttackShape {
-    /** What it does, as a tooltip begins, such as `Swing at everyone in front of you`. `for 5 damage` follows. */
+    /** What it does, as a tooltip begins, such as `Swing at everyone in front of you`. `for 5 damage` follows, see `describeAmount`. */
     words: string;
     vfx: NonNullable<SkillDef['vfx']>;
 }
@@ -97,7 +97,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'thrust',
         light: {
             words: 'Thrust far ahead',
-            wordsAround: 'Swing it all the way around you',
+            wordsAround: 'Swing your weapon all the way around you',
             ...swing(4.4, 34),
             vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
         },
@@ -111,12 +111,12 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
         style: 'swing',
         light: {
             words: 'Swing wide at everyone in front of you',
-            wordsAround: 'Swing it all the way around you',
+            wordsAround: 'Swing your weapon all the way around you',
             ...swing(3.6, 140),
             vfx: { cast: 'slash', pose: 'slash' },
         },
         heavy: {
-            words: 'Bring it down on the ground ahead',
+            words: 'Slam your weapon into the ground ahead',
             ...slam(2.3, 3.2),
             vfx: { pose: 'powerStrike', explosion: 'slam' },
         },
@@ -152,13 +152,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
     shotgun: {
         style: 'shot',
         light: {
-            words: 'Shoot a cone of pellets, each at the first enemy in its way',
-            wordsAround: 'Shoot pellets in all directions, each at the first enemy in its way',
+            words: 'Shoot a cone of pellets',
+            wordsAround: 'Shoot pellets in all directions',
             ...scatter(7, 30),
             vfx: { cast: 'pellets', castLands: true, pose: 'quickShot', sound: 'barrel' },
         },
         heavy: {
-            words: 'Shoot both barrels at once, twice as many pellets in a wider cone',
+            words: 'Shoot both barrels at once, a wide cone of pellets',
             ...scatterAll(6.5, 46, 2),
             vfx: { cast: 'pellets', castLands: true, pose: 'powerShot', sound: 'barrels' },
         },
@@ -186,7 +186,7 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'thrownCard', castLands: true, pose: 'deal' },
         },
         heavy: {
-            words: 'Split the throw into a fan of three cards',
+            words: 'Throw three cards in a fan, together',
             ...shots(8.5, 3, 24),
             vfx: { cast: 'thrownCard', castLands: true, pose: 'flourish' },
         },

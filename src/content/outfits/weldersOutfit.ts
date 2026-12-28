@@ -10,7 +10,7 @@ export const weldersOutfit = defineOutfit({
         on: 'weldersGauntlets',
         value: 20,
         when: {
-            text: '[[Unarmed]]: {stat}',
+            text: '{stat} while [[unarmed]]',
             holds: ({ isUnarmed }) => isUnarmed,
             stats: (value) => ({ attackDamage: value }),
         },

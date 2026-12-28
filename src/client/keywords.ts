@@ -92,8 +92,8 @@ function listModifierKeywords(content: Content): Keyword[] {
             name,
             description:
                 names.length > 0
-                    ? `Affixes that ask for such an item: ${listed.join(' and ')}. Each still has slots of its own.`
-                    : 'Affixes that ask for such an item. There are none yet.',
+                    ? `Affixes that only drop on such items: ${listed.join(' and ')}. Each also needs the right slot.`
+                    : 'Affixes that only drop on such items. There are none yet.',
             ...(type?.icon !== undefined && { icon: type.icon }),
             ...(type && { color: type.theme.main }),
             onlyWhereMarked: true,
@@ -155,7 +155,7 @@ export function collectKeywords(content: Content): Keyword[] {
                 : [
                       {
                           name: getResistanceName(def.name),
-                          description: `[[Resistance]] to [[${def.name}]] damage: takes away that share of each such hit, until it wears down`,
+                          description: `[[Resistance]] to [[${def.name}]] damage: takes its percentage off each such hit, and wears down by what it takes`,
                           ...look,
                           onlyWhereMarked: true,
                       },

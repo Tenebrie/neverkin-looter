@@ -29,7 +29,7 @@ const TINY = 1e-6;
 /** The damage that a point of resistance holds, as a share of maximum health. */
 const RESISTANCE_FACTOR = 0.01;
 /** A resistance starts to refill after this long without a hit of its type. */
-const RESISTANCE_PAUSE = 3;
+export const RESISTANCE_PAUSE = 3;
 /** The points that a resistance refills each second, by nature, however much each of them holds. */
 const RESISTANCE_REFILL = 5;
 /**

@@ -20,8 +20,8 @@ export const ofTheHighSeat = defineAffix({
     family: 'highSeat',
     rollsOn,
     tiers: [{ level: 1, min: 50, max: 50 }],
-    describe: (value) => `Your [[Rider]] gains ${value}% more [[Area of Effect]]`,
-    details: 'For all abilities',
+    describe: (value) => `Grant +${value}% [[Area of Effect]] to your [[Rider]]`,
+    details: 'For all skills',
     forRider: (value) => ({ areaOfEffect: value / 100 }),
 });
 
@@ -33,6 +33,6 @@ export const ofTheCharge = defineAffix({
     tiers: [{ level: 1, min: 1, max: 1 }],
     describe: (value) =>
         `Your [[Rider]] deals ${value}% [[more]] damage for each 1% of your [[Move Speed]]`,
-    details: 'All of your move speed counts: 100%, and what adds to it or takes from it',
+    details: 'Your usual move speed counts as 100%',
     forRider: (value, { pace }) => ({ moreDamage: value * pace }),
 });

@@ -422,8 +422,11 @@ export type SkillCategory = (typeof SKILL_CATEGORIES)[number];
 export interface SkillDef<Values extends SkillValues = SkillValues> {
     // What players see.
     name?: string;
-    /** Gets the same numbers as the rules, so the two can't differ. A new line starts a paragraph. */
-    description?(values: Values): string;
+    /**
+     * Gets the same numbers as the rules, so the two can't differ, and the weapon that it is used with, if any. A new line
+     * starts a paragraph.
+     */
+    description?(values: Values, weapon?: WeaponDef): string;
     icon?: IconPath;
     /** Of its own type. When it takes another from the user's mix, it takes that type's theme. */
     theme?: Theme;

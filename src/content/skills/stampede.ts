@@ -19,7 +19,7 @@ const UPKEEP = { sap: 5, every: 0.1 };
 export const stampede = definePlayerSkill({
     name: 'Stampede',
     description: ({ damage, crash }) =>
-        `Charge towards the cursor for ${damage} damage, and push enemies along in front of you. When you stop, they are thrown forwards and Airborne.\nRunning into a wall ends the charge. Enemies you push are crushed for ${crash} damage and Stunned.\nCosts ${COST} sap. Hold to keep going, for ${UPKEEP.sap / UPKEEP.every} more every second.`,
+        `Charge towards the cursor and push enemies along for ${damage} damage. When you stop, they are left Airborne.\nRunning into a wall ends the charge, deals another ${crash} damage to them, and leaves them Stunned instead.\nCosts ${COST} [[Tree Sap]]. Hold to keep going for another ${UPKEEP.sap / UPKEEP.every} per second.`,
     icon: 'M2 6 L9 12 L2 18 L2 14 L4.5 12 L2 10 Z M9 6 L16 12 L9 18 L9 14 L11.5 12 L9 10 Z M16 6 L23 12 L16 18 L16 14 L18.5 12 L16 10 Z',
     ...forBriar('movement'),
     vfx: {

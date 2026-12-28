@@ -8,7 +8,7 @@ const DISTANCE = 6.6;
 export const leap = defineBodyDodge({
     name: 'Leap',
     description: () =>
-        `Leap where you are moving, or towards the cursor when standing still, over anything that isn't too tall or too wide. Enemies make room where you land. Attacks miss you for the first ${DODGE_SECONDS} s.\n[[Interrupting]].`,
+        `Leap where you are moving, or towards the cursor when standing still, over low obstacles. Enemies make room where you land. Attacks miss you for the first ${DODGE_SECONDS} s.\n[[Interrupting]].`,
     icon: 'M2 19 C5 8 14 5 19 11 L21.5 8.5 L22.5 17 L14 16 L16.6 13.4 C13 9.5 7 11.5 5 19 Z',
     category: 'movement',
     vfx: { pose: 'leap', cast: 'custom', castFollows: true, ghosts: true },

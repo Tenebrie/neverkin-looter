@@ -15,7 +15,7 @@ const ICON =
 /** Using it again adds to what is still to come. */
 export const sapflowing: BuffDef = {
     name: 'Sapflow',
-    description: 'Regaining health',
+    description: `Restores health over ${SECONDS} s`,
     // The skill has the same name.
     onlyWhereMarked: true,
     icon: ICON,
@@ -28,7 +28,7 @@ export const sapflowing: BuffDef = {
 export const sapflow = definePlayerSkill({
     name: 'Sapflow',
     description: ({ healing, now }) =>
-        `Heal yourself, and allies where you aim, for ${percent(healing * now)} of their health at once and ${percent(healing * (1 - now))} over ${SECONDS} s. Healing that is still to come adds up.\nCosts ${COST} sap.`,
+        `Restore ${percent(healing * now)} of maximum health to yourself and to allies where you aim, and another ${percent(healing * (1 - now))} over ${SECONDS} s. Using it again adds to that.\nCosts ${COST} [[Tree Sap]].`,
     icon: ICON,
     ...forBriar('support'),
     vfx: { cast: 'throw', pose: 'castOnSelf', flight: 'orb', explosion: 'bloom' },

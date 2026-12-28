@@ -6,7 +6,7 @@ import { ROSE_THEME } from '../ribbons.ts';
 export const stitch = definePlayerSkill({
     name: 'Stitch',
     description: ({ damage }) =>
-        `Throw a threaded needle for ${damage} damage. The first enemy it hits and the next one behind or beside it are Stitched together.\nHitting nobody leaves the ribbon on the ground.`,
+        `Throw a threaded needle for ${damage} damage. The first enemy it hits and the next one behind or beside it are Stitched together.\nA lone enemy is tied to you. If it misses, the ribbon stays on the ground.`,
     icon: 'M22.5 1.5 L10 16.5 L7.5 14 Z M6.8 14.8 L9.2 17.2 L6 18.5 C3 19.5 3 22 6.5 21 C10 20 13 19 15 21 C17 23 20 22.5 22 20 C20.5 24 15.5 24.5 13.5 22.5 C12 21 9.5 22 7 22.8 C1.5 24.5 -0.5 18 5.5 16.8 Z',
     theme: ROSE_THEME,
     vfx: { isCloth: true, cast: 'needle', pose: 'stitch', explosion: 'snip' },

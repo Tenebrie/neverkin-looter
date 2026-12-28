@@ -10,7 +10,7 @@ const BEAT = 0.12;
 export const hoofboxing = definePlayerSkill({
     name: 'Hoofboxing',
     description: ({ damage, deeper, sap, tapped }) =>
-        `Hold to box the closest enemy with both front hooves. Each of many hits deals ${damage} damage and gives ${sap} sap.\nEach spear they are Impaled by is driven deeper, for another ${deeper} damage and ${tapped} more sap a hit.`,
+        `Hold to box the closest enemy for ${damage} damage with each hit. Gain ${sap} [[Tree Sap]] with each hit.\nEach spear they are Impaled by adds another ${deeper} damage and ${tapped} Tree Sap.`,
     // A hoof, and what is left to see of the others.
     icon:
         'M14.4 7 Q19.6 8.4 21.4 13 Q22 16.6 18.8 17.4 Q16.4 17.6 15.4 15.4 L12.6 9.2 Q12.6 7.2 14.4 7 Z ' +

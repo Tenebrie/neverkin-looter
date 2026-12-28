@@ -1,7 +1,10 @@
 import { defineItem } from '../defineItem.ts';
 
-/** Fire left for each point of lightning. */
-const HEAT = 1.5;
+/**
+ * The plain hits of fire whose heat each strike leaves, whatever the strike itself deals. A plain hit fills 15% of it, so the
+ * third strike sets anyone on fire, or the second with some help.
+ */
+const HITS = 3;
 
 /** A headband with a rod on top, wound in copper. It calls the lightning down hotter. */
 export const copperAntenna = defineItem({
@@ -23,12 +26,12 @@ export const copperAntenna = defineItem({
     },
     stats: { armor: 1, staticResistance: 15 },
     types: { static: 0.3 },
-    effect: 'Lightning you set off sets everything it strikes on fire',
+    effect: `Your [[Lightning]] also leaves the [[Heat]] of ${HITS} fire hits`,
     flavor: 'Pulled off a rooftop radio that only plays thunder now',
     hint: 'It would like the weather to be worse',
     react: {
-        hit(ctx, { target, amount, cause }) {
-            if (cause === 'strike') ctx.afflict(target, { fire: amount * HEAT });
+        hit(ctx, { target, cause }) {
+            if (cause === 'strike') ctx.afflict(target, { fire: HITS * ctx.plainHit('fire') });
         },
     },
 });

@@ -9,7 +9,7 @@ const REACH = 4;
 export const nailed: BuffDef = {
     name: 'Nailed',
     icon: 'M7 1.5 L17 1.5 L17 4.5 L13.6 4.5 L13.6 17 L12 22.5 L10.4 17 L10.4 4.5 L7 4.5 Z',
-    description: `Has nails stuck in them. The ${ENOUGH}th leaves them [[Immobilized]].`,
+    description: `Has nails in them. The ${ENOUGH}th leaves them [[Immobilized]].`,
     theme: { hot: 0xffffff, main: 0xc3ccd4, deep: 0x39444e },
     seconds: 8,
     maxStacks: ENOUGH,
@@ -50,14 +50,14 @@ export const shelfDefense = defineItem({
     },
     weakType: 'kinetic',
     stats: { haste: 5 },
-    effect: `Your hits leave a nail in the enemy, and the ${ENOUGH}th one nails them to the floor: they are [[Immobilized]]. When an enemy dies, their nails fly into the others around them.`,
+    effect: `Your hits leave nails in enemies, and the ${ENOUGH}th leaves them [[Immobilized]]. After you land a [[killing blow]], their nails fly into others nearby.`,
     flavor: 'Holds shelves up and visitors off',
     hint: 'Home improvement, for unwanted guests',
     react: {
         hit(ctx, { target }) {
             if (target.health > 0) nail(ctx, target);
         },
-        kill(ctx, { target, had }) {
+        killOrAssist(ctx, { target, had }) {
             const loose = had['nailed']?.stacks ?? 0;
             const others = ctx.opponentsNear(target.position, REACH);
             if (loose === 0 || others.length === 0) return;

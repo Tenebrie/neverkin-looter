@@ -17,6 +17,7 @@ import {
     usesBoth,
     usesWeapons,
 } from '../sim/stats.ts';
+import type { WeaponDef } from '../sim/weapons.ts';
 import type { Actor } from '../sim/world.ts';
 import { create, markAsValue } from './elements.ts';
 import { appendKeywordText, createShareElement, getKeyword, getKeywords } from './keywords.ts';
@@ -125,12 +126,14 @@ const CLOSE = '\uE001';
 /**
  * A skill's description, with each value that grows apart from the text around it. `shown` are the
  * values as they come to now. Values that the description works out from those, such as twice one of
- * them, read as plain numbers. `growth` says what they grow by for someone, see `getGrowth`.
+ * them, read as plain numbers. `growth` says what they grow by for someone, see `getGrowth`, and `weapon` is what they
+ * use it with.
  */
 export function getSkillText(
     def: Pick<SkillDef, 'description'>,
     shown: SkillValues,
     growth: SkillTurn['growth'] = {},
+    weapon?: WeaponDef,
 ): SkillTextPart[] {
     // A number that reads as its name in text, but counts as itself in sums.
     const tag = (name: string, value: number): number =>
@@ -141,7 +144,7 @@ export function getSkillText(
             growth[name] ? tag(name, value) : value,
         ]),
     );
-    const text = def.description?.(tagged) ?? '';
+    const text = def.description?.(tagged, weapon) ?? '';
     return text
         .split(new RegExp(`${OPEN}([^${CLOSE}]*)${CLOSE}`))
         .flatMap((part, index): SkillTextPart[] => {
@@ -168,16 +171,19 @@ interface SkillTurn {
     values: SkillValues;
     /** What its values grow by, see `getGrowth`. */
     growth: Readonly<Record<string, readonly Growth[]>>;
+    weapon?: WeaponDef;
 }
 
 /** A skill with each of the weapons that it uses, in their order. */
 export function getSkillTurns(content: Content, player: Actor, skill: string): SkillTurn[] {
-    const count = usesWeapons(content, skill)
-        ? (getWeaponsFor(content, player, skill)?.length ?? 1)
-        : 1;
-    return Array.from({ length: Math.max(1, count) }, (_, turn) => {
+    const weapons = usesWeapons(content, skill)
+        ? (getWeaponsFor(content, player, skill) ?? [])
+        : [];
+    return Array.from({ length: Math.max(1, weapons.length) }, (_, turn) => {
         const growth = getGrowth(content, player, skill, turn);
-        return { growth, values: getShownValues(content, player, skill, growth, turn) };
+        const { weapon } = weapons[turn] ?? {};
+        const values = getShownValues(content, player, skill, growth, turn);
+        return { growth, values, ...(weapon && { weapon }) };
     });
 }
 
@@ -215,8 +221,8 @@ export function appendDescription(
 ): void {
     const keywords = getKeywords(content);
     let description = create('description', host);
-    const [text = [], ...others] = turns.map(({ values, growth }) =>
-        getSkillText(def, values, growth),
+    const [text = [], ...others] = turns.map(({ values, growth, weapon }) =>
+        getSkillText(def, values, growth, weapon),
     );
     for (const [place, part] of text.entries()) {
         if (typeof part !== 'string') {

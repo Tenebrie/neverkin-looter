@@ -14,5 +14,5 @@ export const brimming = defineAffix({
         { level: 6, min: 16, max: 20 },
     ],
     stats: (value) => ({ buildUpKept: value / 100 }),
-    details: 'Waits while they are Dazed, Frozen, Airborne or Stunned',
+    details: 'If the enemy is Dazed, Frozen, Airborne or Stunned, it counts once that is over',
 });

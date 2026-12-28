@@ -10,7 +10,7 @@ const GAP = 0.13;
 export const naturalNuisance = defineWeaponSkill('naturalNuisance', 'spear', {
     name: 'Natural Nuisance',
     description: ({ roots, bleed, radius }) =>
-        `Thorny roots burst out of the ground in waves from where it lands, up to ${radius} m away. Enemies hit take ${roots} damage, are Immobilized, and bleed for ${bleed} more.`,
+        `Roots burst out of the ground up to ${radius} m from where it lands. Enemies hit take ${roots} damage, lose another ${bleed} health to [[Bleeding]], and are left Immobilized.`,
     icon:
         'M11 23 C11 17 7 16 6 11 C5.4 8 6.5 5 9 2 C8.6 6 9 8.6 11 11 C12 7 14 5 18 4 C15 7 14 10 14.6 13 C16 11 18.4 10 21.5 10.4 C17.6 12 15.6 15 15 23 Z ' +
         'M3 13 L6.4 13.8 L6.9 15.2 Z M20 16 L16.4 17.2 L16.2 18.8 Z M2.5 20 L10 20.6 L10 22.6 L2.5 22 Z',

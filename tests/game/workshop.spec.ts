@@ -43,7 +43,9 @@ test('an edited text shows in the game’s tooltip, survives a reload and is sen
         changes: [
             {
                 ...{ type: 'text', about: { type: 'affix', id: 'retorting' }, from: before },
-                text: expect.stringMatching(/^Deal \{value\}%.*to the culprit$/) as unknown,
+                text: expect.stringMatching(
+                    /^Deal force damage to the culprit, for \{value\}%.*$/,
+                ) as unknown,
             },
         ],
     });

@@ -1,5 +1,5 @@
 import type { Kept } from './actorFields.ts';
-import { findAffixDef } from './affixes.ts';
+import { findWornEffect, isTransient } from './affixes.ts';
 import type { Content } from './content.ts';
 import { getActorDef, listPlayerKinds } from './content.ts';
 import { isInside } from './dungeon.ts';
@@ -136,9 +136,6 @@ function keepExtra(value: object, parts: Readonly<Record<string, true>>) {
 type PartsOf<Type> = { [Part in keyof Required<Type>]: Type[Part] | undefined };
 
 const copy = <Data>(data: Data): Data => JSON.parse(JSON.stringify(data)) as Data;
-
-const isTransient = (content: Content, affix: string): boolean =>
-    content.affixes?.[affix]?.transient === true;
 
 function recordAffix(affix: RolledAffix): SavedAffix {
     const parts: Required<{ [Part in keyof RolledAffix]: RolledAffix[Part] }> = {
@@ -278,7 +275,7 @@ export const isKnownCharacter = (
  * Fields that hold something else by now start over.
  */
 function restoreState(content: Content, id: string, saved: AffixState): AffixState {
-    const starts = findAffixDef(content, id)?.state ?? {};
+    const starts = findWornEffect(content, id)?.state ?? {};
     const isAlike = (value: PlainValue, start: PlainValue | undefined) =>
         start === undefined ||
         start === null ||

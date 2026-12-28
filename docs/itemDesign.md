@@ -22,7 +22,7 @@ pieces 2×2; back pieces 3×2.
 | Legendary | orange | up to 3 and 3, 5 or 6 in all |
 
 - **A common item** has its base values (attack damage, spell power, armor, health and so on) and
-  may once have an **implicit**, which comes with its base. None has one yet. Implicits
+  may have an **implicit**, which comes with its base. So far one piece of some outfits does, see `outfits.md`. Implicits
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.
@@ -207,7 +207,7 @@ Built (2026-12-23), with first guesses for numbers, in `src/content/tradeTable.t
 - **The bartender is the safety net:** every shop counts as dressed at least like the bartender in what they
   love, less 5 levels. Whoever doesn't care for dressing people up sells everything there, and some of it helps.
 - **Selling pays the same everywhere,** or there would be only one place to sell.
-- **What they love:** the parts dealer Lineworker’s, the gardener Gala, the curio dealer patchwork and
+- **What they love:** the parts dealer Lineworker’s and Welder’s, the gardener Gala, the curio dealer patchwork and
   uniques, the gambler Courier’s, the bartender Dredger’s, and each a hat and a belt. The player never sees a
   number: a shop says what its keeper wishes for, and marks what they would love to put on
   in the bag, with a coat hanger.

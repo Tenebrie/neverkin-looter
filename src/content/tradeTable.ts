@@ -23,7 +23,7 @@ export const tradeTable = {
             name: 'Salvaged parts',
             wish: 'You can never have too many pockets. Or an aerial.',
             loves: belongsTo(
-                [outfits.lineworkersOutfit, outfits.tidewardensOutfit],
+                [outfits.lineworkersOutfit, outfits.weldersOutfit, outfits.tidewardensOutfit],
                 ...['copperAntenna', 'emitterBelt'],
             ),
             stock: {

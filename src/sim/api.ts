@@ -35,6 +35,8 @@ export type {
     AffixContext,
     AffixDef,
     AffixPower,
+    AffixEffects,
+    ImplicitDef,
     RareNames,
     Rarity,
     WearerState,

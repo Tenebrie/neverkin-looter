@@ -2,7 +2,7 @@ import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
 import type { AreaShape, Fan } from './area.ts';
-import type { AffixDef, RareNames } from './affixes.ts';
+import type { AffixDef, ImplicitDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
 import type { AilmentContext } from './ailments.ts';
 import type { AuctionRole } from './ai.ts';
@@ -86,6 +86,8 @@ export interface Content {
     words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
+    /** What pieces of outfits do beside others of theirs, see `ItemDef.implicit`. No affix has the same id. */
+    implicits?: Readonly<Record<string, ImplicitDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
     /** The kinds of weapons, by `WeaponDef.kind`. */

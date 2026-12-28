@@ -3,10 +3,9 @@ import type { TargetState } from './affixes.ts';
 import type { Fan } from './area.ts';
 import {
     describeHealth,
-    findAffixDef,
+    findWornEffect,
     getAlteredDef,
     getWearerState,
-    isActive,
     readAffixState,
 } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
@@ -24,7 +23,7 @@ import { pickWeapons } from './weapons.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 import type { WeaponTurn } from './weaponTurns.ts';
 import type { Wielder, WornAffix } from './wornAffixes.ts';
-import { getWornState, listWornAffixes } from './wornAffixes.ts';
+import { getWornState, isWorking, listWornAffixes } from './wornAffixes.ts';
 
 // The numbers that classes, items and buffs add up, and what they come to.
 
@@ -421,9 +420,9 @@ export function listSources(
 
 /** Whether an affix does anything for its wearer now, and its condition holds, as `getStats` asks it. */
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
-    const def = findAffixDef(content, id);
+    const def = findWornEffect(content, id);
     const worn = getWornState(content, actor);
-    if (def && !isActive(def, actor.kind, worn)) return false;
+    if (def && !isWorking(content, actor, item, id, def)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const maxHealth = getMaxHealthFrom(content, actor, steady);

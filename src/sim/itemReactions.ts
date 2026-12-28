@@ -1,6 +1,7 @@
 import type { BuffName } from './names.ts';
 import type { AffixContext } from './affixes.ts';
 import { changeAffixState } from './affixes.ts';
+import { getPlainHit } from './ailments.ts';
 import type { Attempt } from './attempt.ts';
 import { getRadius, getTitle } from './actorStats.ts';
 import { getHarmLeft, getKeptBuildUp, giveBuff, takeBuff } from './buffs.ts';
@@ -57,6 +58,8 @@ export interface ItemContext {
      * Each type counts as a whole hit of its own, see `AilmentContext.share`.
      */
     afflict(target: Actor, parts: Partial<Record<DamageType, number>>): void;
+    /** What a plain hit of the wearer's of this type deals, whose effects are as strong as usual. */
+    plainHit(type: DamageType): number;
     /**
      * Hits one opponent for the wearer, wherever it is. A quiet hit leaves no effects of its types.
      * A defended one is already through the target's defences, such as a share of a hit that it
@@ -201,6 +204,7 @@ export function createItemReactions(
                     whole[type] = { amount, share: 1 };
                 afflict(target, wearer.id, whole);
             },
+            plainHit: (type) => getPlainHit(content, wearer, type),
             damage,
             explode(center, radius, amount, types, style) {
                 show(center, radius, types, style);

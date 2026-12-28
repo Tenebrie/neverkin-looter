@@ -2,7 +2,7 @@
 
 Base items come in outfits: pieces with one name prefix, one look and one leaning of stats, so that
 gear a player makes or finds early on matches instead of looking like a clown. They are not sets:
-wearing several pieces gives nothing extra. Uniques and curios are where single items get a story.
+wearing several pieces gives nothing extra, but for the implicit that one of them may have, see Implicits. Uniques and curios are where single items get a story.
 
 **Regular items have no flavour text** (the user, 2026-12-25). Only uniques, curios, weapons from level 6 and a few odd
 pieces do, such as the Emitter Belt: a line has to tell a story of its own, never what the item is made for.
@@ -179,6 +179,38 @@ feet or hooves.
   air tanks on the saddle.
 - **Stormchaser's** (after Courier's: light armor and haste): people who drive towards what everyone else drives away from, and sell the
   weather report. Flying leather, sheepskin, goggles, and a weather station on the saddle.
+- **Welder's** (after Lineworker's: barrier and Ferocity): those who hold the Dykewall together. Scorched leather, blued steel, a mask with
+  a glowing window, huge gauntlets, and gas bottles on the saddle.
+- **Beekeeper's** (after Gardener's: armor and Tempo): they keep the last bees of the city on its roofs. Cream canvas with patches of
+  honeycomb, a straw hat wider than the shoulders with a net all around, and hives on the saddle.
 
 **Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
-Lineworker's and Gardener's have nothing after them yet, so nothing from level 6 on gives Ferocity or Tempo. An idea for the latter is **Beekeeper's**.
+
+## Implicits
+
+Agreed with the user on 2026-12-28.
+
+- **An implicit belongs to one piece of an outfit, and needs two others of the same outfit** (the user). So nobody wears the Falconer's Glove for the falcon alone, and the falcon has a glove to land on. Which two others
+  is up to the player. With six slots for clothes, two outfits can be combined.
+- **Two that would be broken together go on the same slot** (the user), so that they can't be worn at once. Nothing else has to forbid it.
+- **One good idea per outfit,** and none before there is one. It makes one want to try something, rather than adding to what one does anyway.
+- Pieces of every level count, so the same outfit at level 21 goes on with it.
+- **It belongs to the base, as its stats do:** the same at every item level, and more on a higher base of the outfit, by the growth that
+  `growBase` gives its stats. That comes with the first such base. Affix Power doesn't raise it, and it doesn't count towards rarity.
+- **Each pair of hooves is a piece,** as Briar wears two.
+- **Unarmed** is without a weapon in any hand. What isn't a weapon may be there.
+- **How it is written:** `implicit` in the outfit's file, with what affixes can do (`AffixEffects`), the piece that has it and its value. The
+  rule about the two others is in `wornAffixes.ts`, and nothing else has to know about a new one.
+
+| Outfit            | Piece     | Implicit                                                                         |
+| ----------------- | --------- | -------------------------------------------------------------------------------- |
+| Welder's (6)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
+| Beekeeper's (6)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
+| Skater's (11)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
+| Watchmaker's (11) | Eyepiece  | Every 12th hit is critical                                                       |
+| Falconer's (11)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
+| Conductor's (11)  | Gloves    | Combos need one light attack less before the heavy one                           |
+| Strongman's (16)  | Belt      | The last strike of a combo comes twice (the user, who didn't say on which piece) |
+
+More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.
+That is worked out, not measured.

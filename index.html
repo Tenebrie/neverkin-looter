@@ -3783,6 +3783,20 @@
                 letter-spacing: 0.08em;
                 text-transform: uppercase;
             }
+            /* What a piece of an outfit does beside others of it, in the gold of effects, and what it needs below. */
+            .item-tooltip .implicit {
+                margin-top: 8px;
+                padding-top: 7px;
+                border-top: 1px solid rgb(160 170 220 / 18%);
+                color: #f4dcb0;
+            }
+            .item-tooltip .implicit .need {
+                color: #a8c79a;
+                font-size: 0.93em;
+            }
+            .item-tooltip .implicit .need[data-met='false'] {
+                color: #9a9cad;
+            }
             .item-tooltip .affixes:empty {
                 display: none;
             }
@@ -3934,7 +3948,9 @@
                 color: #aab2d8;
             }
             /* Keywords keep their colours, and are only underlined once they can be clicked. */
-            .item-tooltip:not([data-pinned], [data-held]) :is(.affixes, .details) .keyword {
+            .item-tooltip:not([data-pinned], [data-held])
+                :is(.affixes, .details, .implicit)
+                .keyword {
                 text-decoration: none;
             }
             .item-tooltip .price {

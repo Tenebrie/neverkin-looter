@@ -375,6 +375,10 @@ export const glossary = {
         name: 'Swashbuckling',
         description: 'Fighting with a weapon in one hand, and nothing in the other',
     },
+    unarmed: {
+        name: 'Unarmed',
+        description: 'Without a weapon in either hand',
+    },
     affixPower: {
         name: 'Affix Power',
         description:

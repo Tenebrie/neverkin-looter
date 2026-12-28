@@ -1,4 +1,4 @@
-import type { AffixDef, AffixPower, WornState } from './affixes.ts';
+import type { AffixPower, WornEffectDef, WornState } from './affixes.ts';
 import { findAffixDef, isActive, raiseValue } from './affixes.ts';
 import type { ActorDef, Content } from './content.ts';
 import { getActorDef } from './content.ts';
@@ -14,7 +14,7 @@ import type { Actor, ActorIdentity } from './world.ts';
 /** What decides which weapons someone holds. */
 export type Wielder = ActorIdentity & Partial<Pick<Actor, 'inventory' | 'chosenSkills'>>;
 
-const EMPTY_HANDED: WornState = { isSingleWielding: false };
+const EMPTY_HANDED: WornState = { isSingleWielding: false, isUnarmed: true };
 /** What was found for something worn, which never changes: whoever changes gear gets another object. */
 const wornStates = new WeakMap<object, { content: Content; body: unknown; state: WornState }>();
 
@@ -24,7 +24,10 @@ export function getWornState(content: Content, actor: Wielder): WornState {
     const { body } = getActorDef(content, actor);
     const known = wornStates.get(inventory.worn);
     if (known?.content === content && known.body === body) return known.state;
-    const state = { isSingleWielding: isSingleWielding(content, body, inventory) };
+    const state = {
+        isSingleWielding: isSingleWielding(content, body, inventory),
+        isUnarmed: !getWornItems(inventory).some(({ kind }) => getItemDef(content, kind).weapon),
+    };
     wornStates.set(inventory.worn, { content, body, state });
     return state;
 }
@@ -41,27 +44,59 @@ function isSingleWielding(content: Content, body: ActorDef['body'], inventory: I
     return hands.filter(({ name }) => inventory.worn[name]).length === 1;
 }
 
-/** An affix of something worn. */
+/** How many other pieces of its outfit an implicit needs on its wearer. */
+export const OTHER_PIECES = 2;
+
+/** How many other items someone wears that are of the same outfit as this one, whichever of its bases they are. */
+export function countOtherPieces(content: Content, { inventory }: Wielder, item: Item): number {
+    const { outfit } = getItemDef(content, item.kind);
+    if (outfit === undefined || !inventory) return 0;
+    return getWornItems(inventory).filter(
+        ({ id, kind }) => id !== item.id && getItemDef(content, kind).outfit === outfit,
+    ).length;
+}
+
+/** Whether an affix or the implicit of an item does anything for its wearer, with what they have on. */
+export const isWorking = (
+    content: Content,
+    actor: Wielder,
+    item: Item,
+    id: string,
+    def: WornEffectDef,
+): boolean =>
+    isActive(def, actor.kind, getWornState(content, actor)) &&
+    (getItemDef(content, item.kind).implicit?.id !== id ||
+        countOtherPieces(content, actor, item) >= OTHER_PIECES);
+
+/** An affix of something worn, or its implicit. */
 export interface WornAffix {
     item: Item;
     id: string;
-    def: AffixDef;
+    def: WornEffectDef;
     /** What it comes to now. */
     value: number;
     /** The Affix Power it gets: 0.5 for half as much again as it rolled. */
     power: number;
 }
 
-/** Works out every affix that does anything now, see `AffixDef.needs`. */
+/** Works out every affix and implicit that does anything now, see `AffixEffects.needs`. */
 function workOut(content: Content, actor: Wielder & { inventory: Inventory }): WornAffix[] {
     const { worn } = actor.inventory;
-    const state = getWornState(content, actor);
-    const active = getWornItems(actor.inventory).flatMap((item) =>
+    const items = getWornItems(actor.inventory);
+    const active = items.flatMap((item) =>
         (item.affixes ?? []).flatMap(({ id, value }) => {
             const def = findAffixDef(content, id);
-            return def && isActive(def, actor.kind, state) ? [{ item, id, def, value }] : [];
+            return def && isWorking(content, actor, item, id, def)
+                ? [{ item, id, def, value }]
+                : [];
         }),
     );
+    const implicits = items.flatMap((item): WornAffix[] => {
+        const { id, value } = getItemDef(content, item.kind).implicit ?? {};
+        const def = id === undefined ? undefined : content.implicits?.[id];
+        if (id === undefined || value === undefined || !def) return [];
+        return isWorking(content, actor, item, id, def) ? [{ item, id, def, value, power: 0 }] : [];
+    });
     const { slots = [] } = getActorDef(content, actor).body ?? {};
     const reaches = ({ to }: AffixPower, from: Item, item: Item) =>
         to === 'thisItem'
@@ -70,7 +105,7 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
     const givers = active.flatMap(({ item, def, value }) =>
         (def.power ?? []).map((power) => ({ from: item, power, share: power.share(value) })),
     );
-    return active.map(({ item, id, def, value: rolled }) => {
+    const affixes = active.map(({ item, id, def, value: rolled }) => {
         const power = def.power
             ? 0
             : givers
@@ -78,6 +113,7 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
                   .reduce((sum, { share }) => sum + share, 0);
         return { item, id, def, value: raiseValue(rolled, power), power };
     });
+    return [...implicits, ...affixes];
 }
 
 type ByDef = Map<ActorDef, readonly WornAffix[]>;
@@ -85,7 +121,7 @@ type ByDef = Map<ActorDef, readonly WornAffix[]>;
 const cache = new WeakMap<Content, WeakMap<Inventory['worn'], ByDef>>();
 const NONE: readonly WornAffix[] = [];
 
-/** Every affix of what it wears that does anything now. The same list for as long as it wears the same. */
+/** Every affix and implicit of what it wears that does anything now. The same list for as long as it wears the same. */
 export function listWornAffixes(content: Content, actor: Wielder): readonly WornAffix[] {
     const { inventory } = actor;
     if (!inventory) return NONE;

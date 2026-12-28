@@ -85,6 +85,19 @@ export interface StrikeAmount {
     jumps: number;
 }
 
+/** What someone's powers and their increases come to for a hit of a type, for one share of a power. */
+const getTypedPower = (content: Content, hitter: Actor, type: DamageType, power: Power): number =>
+    getPower(content, hitter, power) *
+    getIncrease(content, hitter, getStats(content, hitter), { [type]: 1 }) *
+    getDamageDealt(content, hitter);
+
+/** What a hit of a type with a strength of 1 deals for someone, see `AilmentContext.strength`. */
+export const getPlainHit = (content: Content, hitter: Actor, type: DamageType): number =>
+    Math.max(
+        getTypedPower(content, hitter, type, 'attack'),
+        getTypedPower(content, hitter, type, 'spell') * getPowerWorth(content, 'spell'),
+    );
+
 /** Lets the damage types do what they do to those they hit. */
 export function createAilments(
     content: Content,
@@ -157,18 +170,9 @@ export function createAilments(
             ][]) {
                 const typeDef = content.damageTypes?.[type];
                 if (!typeDef?.onHit || amount <= 0 || target.health <= 0) continue;
-                const power = (kind: Power) => {
-                    if (!hitter) return 0;
-                    const increase = getIncrease(content, hitter, getStats(content, hitter), {
-                        [type]: 1,
-                    });
-                    const dealt = getDamageDealt(content, hitter);
-                    return getPower(content, hitter, kind) * increase * dealt;
-                };
-                const plain = Math.max(
-                    power('attack'),
-                    power('spell') * getPowerWorth(content, 'spell'),
-                );
+                const power = (kind: Power) =>
+                    hitter ? getTypedPower(content, hitter, type, kind) : 0;
+                const plain = hitter ? getPlainHit(content, hitter, type) : 0;
                 const stats = hitter && getStats(content, hitter);
                 const own = stats?.[`${type}BuildUp`] ?? 0;
                 const statusPower = 1 + (type === 'life' ? 0 : (stats?.[`${type}Status`] ?? 0));

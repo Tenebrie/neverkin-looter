@@ -600,3 +600,37 @@ test('one weapon compares with both that are worn, wherever it lies in the bag',
             await page.screenshot({ path: testInfo.outputPath(`both-${width}-${index}.png`) });
         }
 });
+
+test('an implicit says how much of its outfit is there, also while it is pinned', async ({
+    page,
+    game,
+}) => {
+    await page.goto('/?renderer=flat');
+    const own = await putKnives(page, game);
+    const make = (kind: string) => ({ id: game.world.nextId++, kind, level: 6 });
+    const bag = [{ item: make('weldersGauntlets'), x: 0, y: 0, turns: 0 as const }];
+    const head = make('weldersMask');
+    Object.assign(own() ?? {}, { inventory: { bag, worn: { head } } });
+    const tooltip = page.locator('#item-tooltip');
+    const [effect, need] = [tooltip.locator('.implicit .affix'), tooltip.locator('.need')];
+    const item = page.locator('#inventory .item');
+    await expect(item).toHaveAttribute('data-item', 'weldersGauntlets');
+    const box = await item.boundingBox();
+    if (!box) throw new Error('No item');
+    await page.mouse.move(box.x + 10, box.y + 10);
+    await expect(effect).toHaveText(/^Unarmed: gain \d+ Attack Damage$/);
+    await expect(effect).toHaveAttribute('data-holds', 'false');
+    await expect(need).toHaveText('With 2 other Welder’s pieces (1 of 2)');
+    await page.keyboard.down('Alt');
+    await expect(tooltip).toHaveAttribute('data-pinned', '');
+
+    const worn = { head, torso: make('weldersApron') };
+    Object.assign(own() ?? {}, { inventory: { bag, worn } });
+    await expect(need).toHaveText('With 2 other Welder’s pieces');
+    await expect(effect).toHaveAttribute('data-holds', 'true');
+    const armed = { ...worn, mainHand: make('fencingFoil') };
+    Object.assign(own() ?? {}, { inventory: { bag, worn: armed } });
+    await expect(effect).toHaveAttribute('data-holds', 'false');
+    await expect(need).toHaveAttribute('data-met', 'true');
+    await page.keyboard.up('Alt');
+});

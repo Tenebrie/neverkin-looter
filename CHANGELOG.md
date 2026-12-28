@@ -193,6 +193,10 @@ What is a surprise isn't in here.
 
 #### Sound
 
+- **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
+  - Try: A fire weapon, then a cold one, and then a staff
+- **Nature Reserve:** Now sounds like bark that grows
+- **Handguns and shotguns:** Shots are now 20% quieter
 - Dice of other players can no longer be heard, and their winnings only up close
 
 #### Fixes

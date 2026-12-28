@@ -310,7 +310,7 @@ function describeHit(
     const position = actors.get(target)?.position;
     if (!position) return [];
     const radius = critical ? 0.9 : 0.5;
-    const facing = hits.directionOf(target);
+    const facing = hits.directionOf(target) ?? 0;
     const at = {
         ...{ position, facing, radius, struck: target },
         ...(source !== target && { user: source }),
@@ -394,7 +394,7 @@ function describeDeath(
         style: 'death',
         theme: createPlainTheme(getActorColor(content, kind)),
         position,
-        facing: hits.directionOf(actor),
+        facing: hits.directionOf(actor) ?? 0,
         radius: getRadius(content, actors.get(actor) ?? { kind, buffs: {} }),
     };
     const special = findActorDefOfKind(content, kind)?.vfx?.death;

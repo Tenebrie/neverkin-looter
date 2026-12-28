@@ -17,6 +17,8 @@ const LABELS: Record<FeelName | 'pace', string> = {
     flash: 'Flash',
     size: 'Impact size',
     drag: 'Blade drags',
+    thrown: 'Thrown by death',
+    fades: 'Gone after',
     pace: 'Walking',
 };
 

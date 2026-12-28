@@ -24,6 +24,8 @@ export interface PointedNow {
     /** Whoever skills go for, and the colour around them. */
     aimedAt: Actor | undefined;
     outline: number;
+    /** Whether that is an opponent. */
+    isOnOpponent: boolean;
     /** Whether a skill is held, which keeps the aim on them. */
     isHeld: boolean;
     /** The mark under them. */
@@ -161,7 +163,8 @@ export function createPointerTargets({
             const marked = pointedAlly ? (isHeld ? pointedAlly : undefined) : lockedOn;
             const mark = played.lockOnMark.update(marked, outline, viewTime);
             const aimedAt = pointedAlly ?? lockedOn ?? pointedAt;
-            return { clickable, mount, aimedAt, outline, isHeld, mark };
+            const isOnOpponent = !pointedAlly && aimedAt !== undefined;
+            return { clickable, mount, aimedAt, outline, isOnOpponent, isHeld, mark };
         },
         listAreas(player, entities, clickable) {
             const { shownActors, pointedAt, isInFight } = getPlayed();

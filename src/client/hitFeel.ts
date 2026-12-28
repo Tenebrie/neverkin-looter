@@ -48,6 +48,14 @@ export const FEEL_PARTS = {
         help: 'Seconds that the blade drags as it meets a body',
         ...{ least: 0, most: 0.25, before: 0, light: 0.045, heavy: 0.1 },
     },
+    thrown: {
+        help: 'How far a body is thrown that dies of it, in metres',
+        ...{ least: 0, most: 5, before: 0.55, light: 1.3, heavy: 2.4 },
+    },
+    fades: {
+        help: 'Seconds until a body is gone that died of it',
+        ...{ least: 0.1, most: 1.2, before: 0.6, light: 0.35, heavy: 0.42 },
+    },
 } as const satisfies Record<string, FeelPart>;
 export type FeelName = keyof typeof FEEL_PARTS;
 export const FEEL_NAMES = Object.keys(FEEL_PARTS) as FeelName[];

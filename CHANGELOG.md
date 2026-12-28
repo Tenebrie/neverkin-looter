@@ -32,6 +32,9 @@ What is a surprise isn't in here.
   - Try: A rapier, a spear and a pistol against a pack of rats
 - **Weight:** Enemies now give way and flinch when hit, more from a heavy attack, and less if they are heavy themselves. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
+- **Deaths:** Enemies are now thrown back by the hit that kills them, and fade faster
+  - Try: A heavy attack into a pack of rats
+- **Cursor:** Now turns red on enemies, and flashes when you hit one
 - **Slams:** Now break the floor into cracks, tilted pieces and rubble, which close again after a while
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 

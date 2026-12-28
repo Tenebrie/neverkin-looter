@@ -210,6 +210,9 @@ it('counts a condition that waits for its moment, but not one that the gear rule
     // The second weapon ends it, though the first one stays, and halves what that deals.
     const paired = compare({ main: foil }, { main: foil, off: sword });
     expect(signsOn(paired, foil)).toEqual({ alone: 'lost', paired: 'worse' });
+    // Each weapon says what becomes of itself: the new one is a gain, and the old one is what loses.
+    expect(arrowsOn(paired, foil)).toEqual({ weaponDamage: 'worse', damagePerSecond: 'worse' });
+    expect(arrowsOn(paired, sword)).toMatchObject({ weaponDamage: 'better' });
     const alone = compare({ main: foil, off: sword }, { main: foil });
     expect(signsOn(alone, foil)).toEqual({ alone: 'extra', paired: 'better' });
 });

@@ -789,7 +789,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     : `${one.item.id}:${one.stat}:${one.sign}`,
             )
             .join();
-    /** Puts its signs on it, and while comparing, below it what would change on what isn't beside it. */
+    /** Puts its signs on it, and below it what would change on what isn't beside it. */
     const sign = (under: ItemUnder) => {
         const comparison = getComparison(under);
         const isComparing = compareKey.isHeld;
@@ -798,11 +798,15 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         signedFor = key;
         showSigns(element, content, comparison, under.item.id, isComparing);
         for (const old of element.querySelectorAll('.elsewhere, .hint.choose')) old.remove();
-        if (!isComparing || !comparison) return;
-        const beside = [under.item, ...findOthers(under)].map(({ id }) => id);
-        const rest = comparison.lines.filter(({ item }) => !beside.includes(item.id));
+        if (!comparison) return;
+        const beside = isComparing ? [under.item, ...findOthers(under)].map(({ id }) => id) : [];
+        const rest = comparison.lines.filter(({ item, line }) =>
+            // That a weapon in the other hand would deal less is about its base damage, whose arrows always show.
+            isComparing ? !beside.includes(item.id) : line === 'paired',
+        );
         const elsewhere = describeElsewhere(content, rest);
         if (elsewhere) element.firstElementChild?.after(elsewhere);
+        if (!isComparing) return;
         const { slot, body, item, corner } = under;
         const def = getItemDef(content, item.kind);
         const places = body.slots.filter((one) => fitsSlot(def, one));

@@ -239,13 +239,19 @@ function compareEffects(content: Content, before: Wielder, after: Wielder): Line
     ];
 }
 
+type StayingSign = { readonly line: 'paired'; readonly sign: StatSign['sign'] };
+
 /** Weapons that want the other hand empty and stay on, whose damage would change. */
-const compareStayingWeapons = (content: Content, before: Wielder, after: Wielder): LineSign[] =>
+const compareStayingWeapons = (
+    content: Content,
+    before: Wielder,
+    after: Wielder,
+): (LineSign & StayingSign)[] =>
     getWornItems(after.inventory ?? { bag: [], worn: {} }).flatMap((item) => {
         if (!findWeaponInHand(content, before, item)) return [];
         const value = getShareInHand(content, after, item);
         const sign = compareAmounts(getShareInHand(content, before, item), value);
-        return sign ? [{ item, line: 'paired', sign, value, power: 0 }] : [];
+        return sign ? [{ item, line: 'paired' as const, sign, value, power: 0 }] : [];
     });
 
 /**
@@ -301,6 +307,9 @@ function compareBaseStats(
     ];
 }
 
+/** The numbers of a weapon that change along with what the other hand leaves it, see `compareStayingWeapons`. */
+const DAMAGE_STATS = ['weaponDamage', 'damagePerSecond'] as const;
+
 /**
  * What would change for someone if they wore this instead of what they have on: all of it, also what stops or starts to
  * work on something that stays. What does nothing for them, such as an affix of another class, has no sign on either
@@ -315,12 +324,15 @@ export function compareGear(content: Content, wearer: Wielder, worn: Worn): Gear
     const without = (items: readonly Item[], others: readonly Item[]) =>
         items.filter(({ id }) => !others.some((other) => other.id === id));
     const [gone, come] = [without(had, has), without(has, had)];
+    const staying = compareStayingWeapons(content, before, after);
     return {
         comesOff: gone.map(({ id }) => id),
-        lines: [
-            ...compareEffects(content, before, after),
-            ...compareStayingWeapons(content, before, after),
+        lines: [...compareEffects(content, before, after), ...staying],
+        stats: [
+            ...compareBaseStats(content, [before, gone], [after, come]),
+            ...staying.flatMap(({ item, sign }) =>
+                DAMAGE_STATS.map((stat) => ({ item, stat, sign })),
+            ),
         ],
-        stats: compareBaseStats(content, [before, gone], [after, come]),
     };
 }

@@ -1,10 +1,10 @@
 ---
 id: TASK-176
 title: 'Large files that everything lands in'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-27T22:50:00Z'
-updated_date: '2026-12-28T01:36:00Z'
+updated_date: '2026-12-28T14:30:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 59176
 workflow_history:
   - at: '2026-12-27T22:50:00Z'
     status: To Do
+  - at: '2026-12-28T14:30:00Z'
+    status: In Progress
 ---
 
 ## Description

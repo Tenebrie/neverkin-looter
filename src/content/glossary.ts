@@ -405,7 +405,7 @@ export const glossary = {
     },
     heavyAttack: {
         name: 'Heavy Attack',
-        description: `What some skills end their combo with. It takes ${Math.round((HEAVY.time - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon.`,
+        description: `What some skills end their combo with. It takes ${Math.round((HEAVY.time - 1) * 100)}% longer than the attacks before it, deals ${Math.round((HEAVY.damage - 1) * 100)}% more damage, and is another one with every weapon. With two weapons, it uses both at once.`,
     },
     heavy: {
         name: 'Heavy',

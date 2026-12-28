@@ -1,10 +1,10 @@
 ---
 id: TASK-201
 title: Hits that connect
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:18:00Z'
-updated_date: '2026-12-28T22:20:00Z'
+updated_date: '2026-12-29T00:12:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60201
 workflow_history:
   - at: '2026-12-28T20:18:00Z'
     status: In Progress
+  - at: '2026-12-29T00:12:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -42,4 +44,6 @@ for bosses, not through walls, and many hits at once no further than about one a
 becomes smaller, so that both together look like one push. `npm run danger` says what it does to difficulty. With sliders, right after the stagger.
 
 In `dev` since 2026-12-28: the stagger, three times as strong as first settled, as nobody would have noticed 0.04 s, hits on the body, the sliders, bodies that are thrown by the hit that kills them, and a cursor that shows opponents and hits.
+
+All five parts are in `dev` since 2026-12-29: hits really push, hard ones have enemies reel and break off attacks and charges, and hits come as the blade gets there. The sliders are in `hits`. The `breaker` should try it before it goes into `main`.
 <!-- SECTION:DESCRIPTION:END -->

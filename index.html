@@ -2898,7 +2898,7 @@
                 display: flex;
                 flex-direction: column;
                 box-sizing: border-box;
-                width: min(54em, 90vw);
+                width: min(62em, 90vw);
                 margin: auto;
                 padding: 1.8em 2.6em 1.4em;
             }
@@ -2951,7 +2951,7 @@
             #changes .version + .version {
                 margin-top: 2em;
             }
-            #changes :is(.head, .day) {
+            #changes .head {
                 display: flex;
                 align-items: baseline;
                 gap: 1em;
@@ -2962,19 +2962,29 @@
             #changes .line {
                 height: 0.25em;
             }
+            /* The day stays on the left for as long as its changes go on, and those are all in one column. */
+            #changes .part {
+                display: grid;
+                grid-template-columns: 9em 1fr;
+                margin-top: 1.1em;
+            }
+            #changes .part + .part {
+                margin-top: 2.2em;
+            }
             #changes .day {
-                margin: 0.9em 0 0.2em;
+                position: sticky;
+                top: 1.2em;
+                align-self: start;
             }
             #changes .day .name {
                 color: #d8d0e2;
-                font: italic 500 1.4em/1.2 var(--names);
+                font: italic 500 1.4em/1.25 var(--names);
             }
-            /* In the same column as the lines, so that nobody reads past it. */
-            #changes .group {
-                margin: 1.5em 0 0;
+            #changes .groups {
+                grid-column: 2;
             }
-            #changes .day + .group {
-                margin-top: 0.7em;
+            #changes .group + .group {
+                margin-top: 1.5em;
             }
             #changes .group .name {
                 margin-bottom: 0.25em;

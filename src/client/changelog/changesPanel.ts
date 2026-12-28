@@ -11,11 +11,11 @@ import { createReadingMarks } from './readingMarks.ts';
 /** How bright the paint under what is unread is. */
 const UNREAD = '0.3';
 
-/** Such as `Monday 28 December`. */
-const nameDay = (day: string): string =>
-    new Date(day).toLocaleDateString('en-GB', {
-        ...{ weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' },
-    });
+/** Such as `Monday`, and then `28 December`. */
+const nameDay = (day: string): string[] =>
+    [{ weekday: 'long' } as const, { day: 'numeric', month: 'long' } as const].map((parts) =>
+        new Date(day).toLocaleDateString('en-GB', { ...parts, timeZone: 'UTC' }),
+    );
 
 const TAGS = { name: 'strong', code: 'code' } as const;
 
@@ -184,10 +184,11 @@ export function createChangesPanel(host: HTMLElement, onToggle: () => void): Cha
             const its = create('part', element);
             if (day !== undefined) {
                 const about = create('day', its);
-                create('name', about, nameDay(day));
+                for (const line of nameDay(day)) create('name', about, line);
                 hideIfEmpty(its, listChanges([{ name, parts: [part] }]));
             }
-            for (const group of groups) addGroup(its, group.name, group.changes);
+            const column = create('groups', its);
+            for (const group of groups) addGroup(column, group.name, group.changes);
         }
     };
     updates.push(() => {

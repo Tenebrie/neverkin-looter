@@ -6,7 +6,7 @@ import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
 import type { Rift, RiftDef } from '../sim/rift.ts';
 import { getExperienceFactor, getHighestLevel, getLevel } from '../sim/levels.ts';
-import { getOpenRiftLevel, getSpecialDifficulty } from '../sim/rift.ts';
+import { getOpenRift, getOpenRiftLevel, getSpecialDifficulty } from '../sim/rift.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { INTERACT, RECALL } from './bindings.ts';
 import { layerBar } from './barGhosts.ts';
@@ -41,12 +41,17 @@ const VICTORY_SECONDS = 8;
 export const formatMinutes = (seconds: number): string =>
     `${Math.floor(seconds / 60)}:${`${Math.floor(seconds % 60)}`.padStart(2, '0')}`;
 
-/** Such as "Rift level 4", or "Rift level 4, Hard". */
+/** Such as "Rift level 4", or "Rift level 4, Hard", or "Training level 4". */
 export const nameRift = (
     def: Pick<RiftDef, 'difficulties'>,
-    rift: Pick<Rift, 'level' | 'difficulty'>,
+    rift: Pick<Rift, 'level' | 'difficulty' | 'training'>,
 ): string =>
-    [`Rift level ${rift.level ?? 1}`, getSpecialDifficulty(def, rift)].filter(Boolean).join(', ');
+    [
+        `${rift.training ? 'Training' : 'Rift'} level ${rift.level ?? 1}`,
+        getSpecialDifficulty(def, rift),
+    ]
+        .filter(Boolean)
+        .join(', ');
 
 /**
  * Whose health the boss bar shows: the closest living actor with a title, such as a boss or an
@@ -166,7 +171,8 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             const drop = isAlive ? findDropInReach(world.drops, player, tick) : undefined;
             const usable = isAlive && !drop && findUsable(content, world, player);
             const pickUp = drop && `Pick up ${getDropName(content, drop)}`;
-            const prompt = pickUp ?? (usable ? getPrompt(usable.def, rift) : undefined);
+            const prompt =
+                pickUp ?? (usable ? getPrompt(usable.def, getOpenRift(world)) : undefined);
             showPrompt(isBesideOpen ? undefined : prompt);
             const now = performance.now();
             if (discovery && now > discovery.until) discovery = undefined;
@@ -176,7 +182,7 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showRiftLevel(
                 isInRift && content.rift?.levels ? nameRift(content.rift, rift) : undefined,
             );
-            showGain(isInRift ? describeGain(content, rift, player) : undefined);
+            showGain(isInRift && !rift.training ? describeGain(content, rift, player) : undefined);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);
             const { openedAt = 0, completedAt } = rift ?? {};

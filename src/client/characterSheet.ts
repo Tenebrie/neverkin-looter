@@ -7,6 +7,7 @@ import {
     getBarrierPause,
     getMaxBarrier,
     getResistance,
+    getResistanceFactor,
     getResistanceLeft,
     reduceByArmor,
 } from '../sim/defences.ts';
@@ -29,6 +30,7 @@ import {
     listSources,
     resistanceOf,
 } from '../sim/stats.ts';
+import type { StatName } from '../sim/stats.ts';
 import type { Actor } from '../sim/world.ts';
 import { createAlignmentBar, hasSameShares, listShares } from './alignmentBar.ts';
 import { create, css, markAsPanel } from './elements.ts';
@@ -176,11 +178,23 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
         // As it is right now, such as half of it during an attack.
         line(defence, 'Move Speed', `${Math.round(getWalkPace(content, player) * 100)}%`);
+        const resisted = HARMFUL_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
+        /** What some come to, for those whose number alone doesn't say it. */
+        const notes: Partial<Record<StatName, string>> = {
+            fortitude:
+                resisted.length > 0
+                    ? `each 1% of resistance holds ${round(getResistanceFactor(content, player))} damage`
+                    : 'does nothing without resistance',
+        };
         for (const stat of MORE_DEFENCE)
             if (stats[stat] !== 0)
-                line(defence, getStatName(content, stat), formatStat(stat, stats[stat]));
+                line(
+                    defence,
+                    getStatName(content, stat),
+                    formatStat(stat, stats[stat]),
+                    notes[stat],
+                );
 
-        const resisted = HARMFUL_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
         if (resisted.length === 0) return;
         const resistances = section('Resistances');
         for (const type of resisted) {
@@ -197,7 +211,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             create(
                 'value',
                 row,
-                now < full - 0.05 ? `${whole(now)}% of ${whole(full)}%` : `${whole(full)}%`,
+                now < full - 0.05 ? `${whole(now)} / ${whole(full)}%` : `${whole(full)}%`,
             );
             const gauge = create('gauge', row);
             gauge.style.setProperty(

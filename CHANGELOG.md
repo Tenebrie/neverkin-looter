@@ -33,6 +33,10 @@ What is a surprise isn't in here.
 
 - Added the Ballast Gun, a shotgun for two hands. It shoots 6 pellets, and both barrels at once with a heavy attack. It drops from level 8 on, and can be worn from level 6.
   - Try: `level 8`, then `give ballastGun`. Stand closer than feels wise.
+- Added Padded and Cushioned, for resistance against physical and kinetic damage, which is what most monsters deal
+- Added Stubborn, which gives Fortitude: your resistances hold more before they wear down. On one piece it is hardly worth a shrug, with resistance on all of them it is worth standing still for.
+  - Try: Padded and Cushioned on everything you wear, two Stubborn ones, and a Brute
+- Healthy is on belts and hats, too
 - Added two outfits for level 8 and up: Welder’s, with Barrier and Ferocity, and Beekeeper’s, with Armor and Tempo.
 - Outfits can have an implicit: one piece does something of its own while you wear two others of the same outfit.
   - Try: Welder’s Gauntlets give 20 Attack Damage while you hold no weapon. Beekeeper’s Veil has bees, and they take your side.
@@ -70,7 +74,10 @@ What is a surprise isn't in here.
 - Monsters aim now. They turn after you while they wind up, and so do their warnings, until just before they land. One step to the side no longer beats everything, but walking on does.
   - Try: Take one step out of a Brute’s warning and wait. Then try the same with your feet moving.
 - Quill Rats shoot five spines one after another and turn after you in between, for as much damage as before. The last ones are for those who stop too early.
+- Brutes, Floor Models, Doorbusters and Vendlings deal kinetic damage. Whoever loses two thirds of their health to it in one go is dazed for a moment.
 - Nobody is safe from monsters behind a pillar or a boat any more
+- Added `gym`, a place with every pack of one tileset, each in a pen of its own. A pack rests until you hit it, comes back when the last of it is dead, and starts over when you walk away. Nobody earns anything, and dying only costs you your dignity.
+  - Try: `gym wetfield`, then hit something you usually avoid. For a second opinion, `gym --level 10 --difficulty hard`.
 
 #### World
 

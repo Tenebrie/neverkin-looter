@@ -17,6 +17,7 @@ export const doorbuster = defineActor({
     // It stops as if someone had switched it off.
     braking: 150,
     maxHealth: 22,
+    types: { kinetic: 1 },
     skills: ['bagBump'],
     spreads: true,
     wakeDistance: 7,

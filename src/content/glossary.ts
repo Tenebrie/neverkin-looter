@@ -225,7 +225,7 @@ export const glossary = {
     armor: {
         name: 'Armor',
         description:
-            'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones',
+            'Takes damage off every physical and kinetic hit, a larger share of small hits than of large ones. It goes before [[Resistance]], which wears down less for it.',
         icon: ARMOR_ICON,
         iconColor: 0xc9d2ea,
     },
@@ -317,7 +317,7 @@ export const glossary = {
     fortitude: {
         name: 'Fortitude',
         description:
-            'Makes each point of resistance hold more damage before it wears down, and each point of [[Composure]] more buildup',
+            'Makes every [[Resistance]] hold that much more damage before it wears down. The more resistance you have, the more it is worth, and nothing without any. [[Composure]] holds more buildup, too.',
         icon: FORTITUDE_ICON,
         iconColor: 0xe6c79a,
     },

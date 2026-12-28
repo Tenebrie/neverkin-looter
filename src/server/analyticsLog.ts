@@ -10,7 +10,7 @@ import { getWornItems } from '../sim/inventory.ts';
 import type { Item } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { getLevel } from '../sim/levels.ts';
-import { getDifficulty } from '../sim/rift.ts';
+import { getDifficulty, isTraining } from '../sim/rift.ts';
 import { getStats } from '../sim/stats.ts';
 import type { Actor, ActorInput, World } from '../sim/world.ts';
 
@@ -231,6 +231,7 @@ export function createAnalyticsLog(
         attend(now, player, attention) {
             const actor = now.actors.find(({ id }) => id === player);
             if (actor?.account === undefined || !followed.has(actor.account)) return;
+            if (isTraining(now, actor)) return;
             const { tick } = now;
             for (const id of Object.keys(attention.read).map(Number)) {
                 if (described.has(id)) continue;
@@ -257,10 +258,15 @@ export function createAnalyticsLog(
                 lastDrops = lastClosed = undefined;
             }
             const { tick, actors } = world;
+            // What someone only tries out says nothing about how they play.
+            const trying = world;
             const players = actors.filter(
-                ({ account }) => account !== undefined && followed.has(account),
+                (actor) =>
+                    actor.account !== undefined &&
+                    followed.has(actor.account) &&
+                    !isTraining(trying, actor),
             );
-            if (world.drops !== lastDrops) watchDrops(world, players, inputs);
+            if (world.drops !== lastDrops && players.length > 0) watchDrops(world, players, inputs);
             lastClosed = world.riftsClosed;
             for (const actor of players) {
                 const { id, inventory, chosenSkills } = actor;

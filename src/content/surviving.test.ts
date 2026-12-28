@@ -146,17 +146,11 @@ describe('someone naked', () => {
         },
     );
 
-    it('survives a strike of a storm, but not always two at once', async () => {
+    it('survives a storm, which never strikes the same one twice at once', async () => {
         const how = { kind: 'grunt', skill: 'stormStrikes', rank: 'rare', level: 10 } as const;
-        const takes: number[] = [];
-        for (let seed = 1; seed <= 40; seed++)
-            takes.push(await use({ ...how, difficulty: 'hard' }, { seed, away: CLOSE }));
-        const [most = 0, ...others] = [...new Set(takes.map((one) => one.toFixed(2)))]
-            .map(Number)
-            .sort((a, b) => b - a);
-        expect(Math.max(...others)).toBeLessThan(MOST);
-        // The one exception, which is up to the user. Once it is gone, a storm belongs with the others above.
-        expect(most).toBeGreaterThan(1);
-        expect(most).toBeLessThan(1.5);
+        for (let seed = 1; seed <= 40; seed++) {
+            const taken = await use({ ...how, difficulty: 'hard' }, { seed, away: CLOSE });
+            expect(taken, `seed ${seed}`).toBeLessThan(MOST);
+        }
     });
 });

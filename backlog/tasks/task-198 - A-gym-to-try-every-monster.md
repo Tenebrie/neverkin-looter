@@ -1,10 +1,10 @@
 ---
 id: TASK-198
 title: A gym to try every monster
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T18:43:00Z'
-updated_date: '2026-12-28T18:43:00Z'
+updated_date: '2026-12-28T19:02:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60198
 workflow_history:
   - at: '2026-12-28T18:43:00Z'
     status: In Progress
+  - at: '2026-12-28T19:02:00Z'
+    status: Acceptance
 ---
 
 ## Description

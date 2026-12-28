@@ -135,9 +135,10 @@ export const dazed: BuffDef = {
 
 /**
  * How much of its buildup kinetic damage fills, for each share of maximum health that it takes. At 1, a monster
- * dies before plain attacks daze it, so that takes a build, or help.
+ * dies before plain attacks daze it, so that takes a build, or help. A player has to lose two thirds of their health to
+ * it without a pause, so that neither a can nor a pack of weak monsters takes their control away out of nowhere.
  */
-const DAZES = { monsters: 1, players: 3 };
+const DAZES = { monsters: 1, players: 1.5 };
 
 export function stagger(ctx: AilmentContext, amount: number): void {
     if (ctx.stacksOf('wounded') > 0) openWounds(ctx, amount);

@@ -13,6 +13,7 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run play -- [commit]`: a commit of the game that stays as it is, for playing while someone works.
 - The key left of 1, also while choosing a character: a terminal, whose `help` lists its commands. Game tests and
   photo scenes run the same lines, with `runCommand(page, line)` and `run(line)`.
+- `gym` in the game's terminal: every pack of a tileset in a pen of its own, for trying out fights. Its options are those of `rift`.
 - F8, there too: the user reports a problem, which becomes a folder in `logs/reports/`.
   `npm run dev -- --load <folder>` starts from its world.
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as

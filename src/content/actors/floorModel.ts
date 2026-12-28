@@ -13,6 +13,7 @@ export const floorModel = defineActor({
     // It is much wider than it is long.
     turnSpeed: 3.2,
     maxHealth: 250,
+    types: { kinetic: 1 },
     skills: ['unfold'],
     spreads: true,
     heavy: true,

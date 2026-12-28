@@ -183,6 +183,26 @@ export const modifier = oneOf('modifier', ({ content }) =>
     ),
 );
 
+/** A level that rifts can have, whether or not it is open. */
+export const riftLevel = number({
+    least: 1,
+    most: ({ content }) => content.rift?.levels?.highest ?? 1,
+    isWhole: true,
+});
+
+/** Where rifts can be. */
+export const riftPlace = oneOf('place', ({ content }) =>
+    Object.keys(content.tilesets ?? {}).map((value) => ({ value })),
+);
+
+/** How hard rifts can be besides their level. */
+export const riftDifficulty = oneOf('difficulty', ({ content }) =>
+    Object.entries(content.rift?.difficulties ?? {}).map(([value, { text }]) => ({
+        value,
+        note: text,
+    })),
+);
+
 /** A copy of the game. Where nothing is saved, `load` says so itself. */
 export const savedGame: Argument<string> = {
     label: 'saved game',

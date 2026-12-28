@@ -98,6 +98,29 @@ describe('resistances', () => {
         expect(hit(100).dealt).toBeCloseTo(150);
     });
 
+    it('come after armor, which so saves them some wear', () => {
+        const { game, target, hit } = setup({ armor: 50, physicalResistance: 50 });
+        // Half of 10 is left after armor, and the resistance takes half of that.
+        expect(hit(10, { physical: 1 })).toMatchObject({ dealt: 2.5, resisted: 2.5 });
+        expect(getResistance(game, target, 'physical')).toBeCloseTo(49.9);
+        // Each part of a hit is on its own, and nothing but its own resistance works on fire.
+        expect(hit(20, { kinetic: 0.5, fire: 0.5 }).parts).toEqual({ kinetic: 5, fire: 10 });
+    });
+
+    it('hold more with fortitude, take no more of the first hit, and refill as many points', () => {
+        const plain = setup({ kineticResistance: 50 });
+        const stubborn = setup({ kineticResistance: 50, fortitude: 1 });
+        for (const { hit } of [plain, stubborn])
+            expect(hit(1000, { kinetic: 1 }).dealt).toBeCloseTo(500);
+        const left = ({ game, target }: typeof plain) => getResistance(game, target, 'kinetic');
+        expect([left(plain), left(stubborn)]).toEqual([30, 40]);
+        expect(getResistanceLeft(plain.game, plain.target, 'kinetic')).toBe(30 * 25);
+        expect(getResistanceLeft(stubborn.game, stubborn.target, 'kinetic')).toBe(40 * 50);
+        for (const { wait } of [plain, stubborn]) wait(4);
+        expect(left(plain)).toBeCloseTo(35, 0);
+        expect(left(stubborn)).toBeCloseTo(45, 0);
+    });
+
     it('refill after a pause without hits of their type, faster only with the recovery that is about them', () => {
         const plain = setup({ coldResistance: 50 });
         const quick = setup({ coldResistance: 50, naturalResistanceRecovery: 1 });
@@ -105,7 +128,7 @@ describe('resistances', () => {
         for (const { hit } of [plain, quick, healthy]) hit(1000);
         plain.wait(2.9);
         expect(getResistance(plain.game, plain.target, 'cold')).toBeCloseTo(30);
-        // Then 5% of health, 125, which is 5 points a second.
+        // Then 5 points a second.
         plain.wait(1.1);
         expect(getResistance(plain.game, plain.target, 'cold')).toBeCloseTo(35, 0);
         healthy.wait(4);

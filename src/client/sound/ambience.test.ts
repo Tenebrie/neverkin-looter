@@ -63,6 +63,22 @@ it('changes with the place, and is silent where nothing says otherwise', () => {
     expect(loops).toEqual([]);
 });
 
+it('sounds like training there, and not like the place it looks like', () => {
+    let loops: string[] = [];
+    const content = {
+        room,
+        tilesets: { sunken: { ambience: 'sunkenHarbour' } },
+        rift: { training: { ambience: 'trainingHall' } },
+    } as unknown as Parameters<typeof createAmbience>[0];
+    const ambience = createAmbience(content, (wanted) => (loops = [...wanted.keys()]));
+    ambience.update(
+        { dungeon, tileset: 'sunken', training: { pens: [] } },
+        { x: 1010, y: 1005 },
+        1,
+    );
+    expect(loops).toEqual(['ambience-caveRumble']);
+});
+
 it('has quieter water in town than at first: 40% of it at an edge, and 20% away from it', () => {
     const measure = (water: number) => {
         const mix = mixAmbience(

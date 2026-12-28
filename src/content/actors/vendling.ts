@@ -14,6 +14,7 @@ export const vendling = defineActor({
     moveSpeed: 2.9,
     acceleration: 20,
     maxHealth: 65,
+    types: { kinetic: 1 },
     skills: ['shakenCan', 'refreshments'],
     spreads: true,
     think: takeCareFirst('refreshments', keepDistance(6)),

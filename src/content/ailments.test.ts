@@ -132,6 +132,14 @@ describe('cold', () => {
         expect(countHits(1000, 100)).toBeLessThan(5);
     });
 
+    it('dazes players only once kinetic hits took two thirds of their health', () => {
+        const { ailment, stacksOf } = createTarget({ isPlayer: true });
+        for (let hit = 0; hit < 3; hit++) stagger(ailment, 20);
+        expect(stacksOf('dazed')).toBe(0);
+        stagger(ailment, 7);
+        expect(stacksOf('dazed')).toBe(1);
+    });
+
     it('only slows players, however cold they get', () => {
         const { ailment, stacksOf } = createTarget({ isPlayer: true });
         for (let i = 0; i < 20; i++) chill(ailment, 30);

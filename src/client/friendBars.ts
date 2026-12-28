@@ -41,7 +41,8 @@ export function describeFriends(
             const { model } = getActorDef(content, friend);
             const health = Math.max(0, friend.health) / getMaxHealth(content, friend);
             const isTogether = isInRift(friend) === isInRift(player);
-            const place = isInRift(friend) ? 'In the rift' : 'In the town';
+            const inside = rift?.training ? 'In training' : 'In the rift';
+            const place = isInRift(friend) ? inside : 'In the town';
             return {
                 id,
                 name: getName(content, friend),

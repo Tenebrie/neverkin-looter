@@ -68,6 +68,24 @@ function choose<T>(list: readonly T[], count: number): T[][] {
 export const isAnyoneNew = (newcomers: Newcomers, level: number): boolean =>
     (newcomers[level - 1]?.length ?? 0) > 0;
 
+/** Everyone of these by what they do, or undefined if nobody comes at you or nobody keeps away. */
+function sortCast(chosen: readonly Newcomer[]): Cast | undefined {
+    const kindsOf = (wanted: Role) =>
+        chosen.filter(({ role }) => role === wanted).map(({ kind }) => kind);
+    const [melee, ranged, support] = [kindsOf('melee'), kindsOf('ranged'), kindsOf('support')];
+    const alone = chosen.filter(({ isAlone }) => isAlone).map(({ kind }) => kind);
+    return isFilled(melee) && isFilled(ranged)
+        ? { melee, ranged, support, ...(alone.length > 0 && { alone }) }
+        : undefined;
+}
+
+/** All of these in one cast, however many they are. */
+export function createCast(newcomers: readonly Newcomer[]): Cast {
+    const cast = sortCast(newcomers);
+    if (!cast) throw new Error('A cast needs someone who comes at you and someone who keeps away');
+    return cast;
+}
+
 /** Every cast that a rift of this level can have. Where someone is new, they are always among them. */
 export function getCasts(newcomers: Newcomers, level: number): Cast[] {
     const known = newcomers
@@ -76,17 +94,12 @@ export function getCasts(newcomers: Newcomers, level: number): Cast[] {
         .filter(({ until = Infinity }) => level <= until);
     const latest = newcomers[level - 1];
     return choose(known, Math.min(CAST_SIZE, known.length)).flatMap((chosen) => {
-        const kindsOf = (wanted: Role) =>
-            chosen.filter(({ role }) => role === wanted).map(({ kind }) => kind);
-        const [melee, ranged, support] = [kindsOf('melee'), kindsOf('ranged'), kindsOf('support')];
+        const cast = sortCast(chosen);
         const hasNews =
             !latest?.length || chosen.some((one) => latest.includes(one) && !isSwarm(one.kind));
         // Alone in front, the swarm would be in nearly every pack.
-        const hasFighter = melee.some((kind) => !isSwarm(kind));
-        const alone = chosen.filter(({ isAlone }) => isAlone).map(({ kind }) => kind);
-        return hasNews && hasFighter && isFilled(melee) && isFilled(ranged)
-            ? [{ melee, ranged, support, ...(alone.length > 0 && { alone }) }]
-            : [];
+        const hasFighter = cast?.melee.some((kind) => !isSwarm(kind));
+        return cast && hasNews && hasFighter ? [cast] : [];
     });
 }
 

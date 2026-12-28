@@ -100,6 +100,16 @@ the last hit.
   Above 100% it is used up at full rate, and below 100% more and more slowly, so it never quite runs
   out.
 
+- **Fortitude makes each point hold more damage.** It takes no more off the first hit, but the resistance wears down less, and
+  refills as many points a second. So it multiplies what resistance someone has and does nothing without any: with one piece it saves
+  a point of health or two, and with resistance on every piece it keeps most of it through a third smash.
+- **Armor comes before resistance** where both take from a hit, as with physical and kinetic ones. Armor costs nothing, so what it takes
+  is wear that the resistance is spared.
+- **Physical and kinetic resistance are for most of the monsters,** the others for their weather. What slams, bumps or throws deals kinetic
+  damage (Brute, Floor Model, Doorbuster, Vendling), and what bites, tears or stabs deals physical.
+
+`npm run shields` prints what a big hit, small ones and several big ones take in clothes of each kind.
+
 ### The effects, when they hit us
 
 Monsters never take a player's character away for long. Effects that would lock a monster down stop
@@ -108,7 +118,7 @@ short of that on a player:
 | Type     | On a player                                                                                                                                             | What helps                                            |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Physical | Bleeding, made worse by more physical hits.                                                                                                             | Armor, and not standing in the crowd                  |
-| Kinetic  | Stagger, as today: stamina, then a short stun.                                                                                                          | Poise                                                 |
+| Kinetic  | Dazed for 0.6 s, once it took two thirds of their health without a pause of 2 s. Harder every time, by composure.                                       | Armor, kinetic resistance and Fortitude               |
 | Fire     | Melts armor for a while. Fire monsters are the answer to an armor build, and fire resistance is the answer to them.                                     | Fire resistance, and stepping out of the flames       |
 | Cold     | Chill slows, more and more, but never freezes a player.                                                                                                 | Cold resistance, Agility                              |
 | Static   | Buildup and Shock, as on monsters, and the strikes also hit friends nearby. A dodge sheds the buildup, not Shock.                                       | Static resistance, dodging in time, and spreading out |

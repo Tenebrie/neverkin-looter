@@ -4,7 +4,7 @@ title: What keeps players alive
 status: In Progress
 assignee: []
 created_date: '2026-12-28T17:34:00Z'
-updated_date: '2026-12-28T18:43:00Z'
+updated_date: '2026-12-28T19:00:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -40,6 +40,17 @@ The user, 2026-12-28: survivability on items was mostly a placeholder and was ne
 - "When your barrier breaks" goes, as a barrier that is generated all the time breaks all the time. Its supporting version could share barrier at once with an ally who has none, or is on low health.
 - Health grows with level exactly as the damage of monsters does, so 100 at level 1, 187 at level 10 and 373 at level 20 (lead developer).
 - First the gym, aiming and health by level. Then resistances with Fortitude, evasion and barrier, one at a time.
+
+**The items, settled with the user on 2026-12-28.** Numbers are first guesses, for the gym.
+
+- **Evasion is a third shield for clothes,** next to armor and barrier: how much damage each charge takes off a hit. The Courier's switches to it, and later the Skater's and the Falconer's have it. Whoever has any has 2 charges. They come back one after another, one every 4 s, also during a fight. It works before all other shields. A whole outfit of the first levels gives about 15.
+- **A hit that is evaded completely never touched them:** no status, no stagger. One that gets through in part builds up its status in part. The same goes for resistances: half of a hit resisted is half of the buildup.
+- **Healthy** also on belts and hats. **Sturdy**, **Humming** (more barrier) and the new **Slippery** (stronger charges) are one family, on chest, legs and back.
+- **Padded** (physical resistance) and **Cushioned** (kinetic) are a family of their own, apart from the elemental ones: chest, legs, back, gloves, hat. **Stubborn** gives Fortitude: chest, belt, legs.
+- **Nimble**, one more charge: boots, hooves. **Springy**, charges come back faster: boots, hooves, belt. **Unbothered**, hits below an amount use no charge: hat, gloves.
+- **Sealed**, the barrier fades more slowly: belt, chest. It takes the place of Quickcharge, which goes.
+- **Sharing** gives an ally without barrier some of one's own at once. **Retorting** deals a quarter of what the barrier absorbs as force to whoever hit. The user agreed to the set as a whole.
+- An idea of the user for a unique chest piece: evasion charges come back independently of each other.
 
 What is known, on the branch `weapon-skills`:
 

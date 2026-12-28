@@ -32,5 +32,8 @@ First ideas of the lead developer, not agreed: each hit of the Hexdealer's weapo
 next shot or swing. The Dancer's ribbon is tied to the weapon: a bullet carries it to whoever it hits, and a swing wraps it around
 those who are close.
 
+**The design is in `docs/weaponSkills.md`** since 2026-12-28: a weapon says what its light and heavy attack are, and a skill is a combo of those (the user). The ideas for each class there wait for
+the user.
+
 It may also help with TASK-161, as a weapon that changes how one plays needn't win by damage.
 <!-- SECTION:DESCRIPTION:END -->

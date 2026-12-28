@@ -1,5 +1,6 @@
 import type { Vec2 } from '../../sim/api.ts';
-import { defineMonsterSkill, toRadians } from '../defineSkill.ts';
+import { defineWarnedAttack, toRadians } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 /** How far in front of someone it stops, so that they decide whether to walk into it. */
 const SHORT = 1.5;
@@ -23,7 +24,7 @@ function goTowards(from: Vec2, to: Vec2, distance: number): Vec2 {
  * Rolls a can that somebody has shaken up to someone's feet, where it hisses and bursts. Whoever walks into it first kicks
  * it away, and then it sends the user's own friends flying instead. Where it can't roll, such as over water, it is tossed.
  */
-export const shakenCan = defineMonsterSkill({
+export const shakenCan = defineWarnedAttack({
     theme: FIZZ,
     vfx: {
         flight: 'tin',
@@ -42,7 +43,14 @@ export const shakenCan = defineMonsterSkill({
     cooldown: 3.2,
     moveFactor: 0.2,
     area: { range: 9.5, arc: toRadians(60) },
-    values: { damage: 7, radius: 1.8, roll: 0.55, fuse: 0.9, kick: 4.5, shove: 2.2 },
+    values: {
+        damage: getWarnedDamage(0.9, { inPassing: true }),
+        radius: 1.8,
+        roll: 0.55,
+        fuse: 0.9,
+        kick: 4.5,
+        shove: 2.2,
+    },
     async execute(ctx) {
         const { damage, radius, roll, fuse, kick, shove } = ctx.values;
         const start = { ...ctx.user.position };

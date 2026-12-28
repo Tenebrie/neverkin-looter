@@ -4,6 +4,7 @@ import { places } from './allPlaces.ts';
 import type { PlaceDef } from './definePlace.ts';
 import { difficultyBuffs, getDifficultyFactors } from './difficulties.ts';
 import { isAnyoneNew } from './riftCasts.ts';
+import { goingEasy } from './warnedAttacks.ts';
 
 /** What one more level multiplies by, so that stacks compound along the curve. */
 const PER_LEVEL = getPowerFactor(2);
@@ -30,8 +31,15 @@ export const getRiftDamage = (getStacks: (name: string) => number | undefined): 
  * What to multiply the damage of a skill by that outlives its user. The dead have no buffs, so
  * nothing else counts their rift any more. 1 while they live.
  */
-export const getLostPower = ({ user, stacks }: Pick<SkillContext, 'user' | 'stacks'>): number =>
-    user.health > 0 ? 1 : getRiftDamage((name) => stacks[name]);
+export function getLostPower(
+    { user, stacks }: Pick<SkillContext, 'user' | 'stacks'>,
+    { isWarned = false } = {},
+): number {
+    if (user.health > 0) return 1;
+    const { warnedDealt = 1 } = goingEasy;
+    const eased = isWarned ? warnedDealt ** (stacks.goingEasy ?? 0) : 1;
+    return getRiftDamage((name) => stacks[name]) * eased;
+}
 
 /** What a rift of this level and difficulty does to its monsters, for whoever chooses it. */
 export function describeRiftPower(level: number, difficulty?: string): string {

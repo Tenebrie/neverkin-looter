@@ -375,6 +375,12 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **An attack costs what it would deal,** as a share of a typical player's health, worked out from what the skill declares, see
   `getAttackPrice`. A skill that deals more than its `damage` once says so in `dealsInAll`. A test uses every attack of every
   monster and compares. A charge costs what its user's first skill does, and that bite is then paid for.
+- **What players are warned of costs only a part of that,** `AuctionDef.warnedCost`, as they get out of most of it. A larger allowance instead
+  would let a crowd bite more often as well.
+- **How hard an attack hits follows from how long it warns,** in `warnedAttacks.ts` alone. A `defineWarnedAttack` asks `getWarnedDamage` for its
+  numbers, and a `defineBasicAttack` warns of nothing and hardly hurts. `warnedAttacks.test.ts` plays every attack of every monster, measures its
+  warning and compares. In the first three rifts the buff `goingEasy` weakens only what is warned of, by `BuffDef.warnedDealt`. The auction doesn't
+  count it, so that nobody attacks more often there.
 - **All that monsters do by themselves goes through `auction.decide`,** so no `think` can get around it. It tells a `think` whether its owner
   is called, waits or is free, and a `think` says whom it is `against` before it is in reach. Skills that buffs cast, such as
   lightning around an elite, aren't a monster's own wish, so they neither wait nor pay.

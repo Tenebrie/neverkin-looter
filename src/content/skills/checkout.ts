@@ -1,5 +1,6 @@
 import { ROLL_STOPS_AT } from '../../sim/api.ts';
-import { defineMonsterSkill } from '../defineSkill.ts';
+import { defineWarnedAttack } from '../defineSkill.ts';
+import { getWarnedDamage } from '../warnedAttacks.ts';
 
 const LENGTH = 10;
 /** In units per second. */
@@ -9,6 +10,8 @@ const ROLLS_FOR = LENGTH / SPEED;
 const STEP = 0.05;
 /** Slower than this it has come to its end, in units per second. */
 const STOPPED = 1;
+/** What being run over deals. */
+const BUMP = 9;
 /** How far ahead it tips out whoever is in it. */
 const TIPS_OUT = 1.4;
 
@@ -17,7 +20,7 @@ const TIPS_OUT = 1.4;
  * tipped out there, unless they dodge out of it. Whatever stops it on the way makes it fall over: a wall, a push, or
  * something that has just got in its way. They are tipped out all the same.
  */
-export const checkout = defineMonsterSkill({
+export const checkout = defineWarnedAttack({
     theme: { hot: 0xffe4d0, main: 0xff4a2c, deep: 0x7a1408 },
     vfx: {
         windup: 'area',
@@ -35,7 +38,8 @@ export const checkout = defineMonsterSkill({
     moveFactor: 0,
     area: { range: LENGTH, width: 2 },
     leastDistance: 3.5,
-    values: { bump: 5, damage: 13, touch: 0.7 },
+    // Whoever is only run over gets away with a part of it.
+    values: { bump: BUMP, damage: getWarnedDamage(0.8) - BUMP, touch: 0.7 },
     dealsInAll: ({ bump = 0, damage = 0 }) => bump + damage,
     carries: {
         by: 'dash',

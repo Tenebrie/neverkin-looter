@@ -138,6 +138,15 @@ it('ends no line of an affix with a full stop', () => {
     expect(lines.map(({ text }) => text).filter((text) => text.endsWith('.'))).toEqual([]);
 });
 
+it('gives a resistance to one of the two types that armor works against, or fortitude, in so many words', () => {
+    const describeOne = (id: string, value: number) =>
+        describeAffix(content, { id: 1, kind: 'quiltedVest' }, { id, value });
+    const line = (text: string) => [{ text, conditional: false }];
+    expect(describeOne('padded', 12)).toEqual(line('+12% [[physical resistance]]'));
+    expect(describeOne('cushioned', 12)).toEqual(line('+12% [[kinetic resistance]]'));
+    expect(describeOne('stubborn', 25)).toEqual(line('+25% fortitude'));
+});
+
 it('marks only keywords that exist, in what affixes say', () => {
     const keywords = getKeywords(content);
     const unknown = Object.entries(affixes as Record<string, AffixDef>).flatMap(([id, { tiers }]) =>

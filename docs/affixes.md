@@ -43,9 +43,6 @@ reaches into a build.
 A try (2026-12-24): on a weapon, Buildup asks for the type that the weapon deals on its own. Nothing deals
 nature on its own yet, so Festering doesn't roll on weapons.
 
-Belts, legs and backs reach only two prefix families since Ward asks for supporting items, and nothing makes
-those supporting yet. A legendary there has two prefixes and three suffixes, which is still a legendary.
-
 ### Altered: what an item can become
 
 From the user's draft (2026-12-24). They give their item a tag or another weak type, which opens it to
@@ -94,21 +91,26 @@ second.
 Split by the user and the lead developer (2026-12-25), so that a family is a choice and several make a build.
 Values are at level 1. Amounts grow with the item's level, and shares and those about a resource don't.
 
-| Family        | Members (one per item)                                                                     | Slots               |
-| ------------- | ------------------------------------------------------------------------------------------ | ------------------- |
-| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                                   | weapon, hat         |
-| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                                   | weapon, gloves      |
-| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                             | gloves, hat, belt   |
-| **Vigor**     | **Healthy** +8–12 Health                                                                   | chest, legs, back   |
-| **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery | belt                |
-| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                 | chest, legs, back   |
-| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second          | weapon, gloves, hat |
-| **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery       | belt                |
+| Family        | Members (one per item)                                                                                    | Slots                          |
+| ------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Might**     | **Mighty** +3–5 Might, or what its tags allow, see below                                                  | weapon, hat                    |
+| **Critical**  | **Precise** +3–5 Precision · **Ferocious** +3–5 Ferocity                                                  | weapon, gloves                 |
+| **Pace**      | **Hasty** +3–5 Haste · **Rhythmic** +3–5 Tempo                                                            | gloves, hat, belt              |
+| **Vigor**     | **Healthy** +7–12 Health                                                                                  | chest, legs, back, belt, hat   |
+| **Padding**   | **Padded** +10–15% Physical Resistance · **Cushioned** +10–15% Kinetic Resistance, up to 20% from level 6 | chest, legs, back, gloves, hat |
+| **Fortitude** | **Stubborn** +40–60% Fortitude, up to 90% from level 6                                                    | chest, belt, legs, back        |
+| **Recovery**  | **Rested** +0.5–1 Natural Health Recovery · **Airing** +20–30% Natural Resistance Recovery                | belt                           |
+| **Guard**     | **Sturdy** +3–5 Armor · **Humming** +8–12 Barrier · **Spiked** +3–5 Thorns                                | chest, legs, back              |
+| **Vampirism** | **Vampiric** +3% Vampirism, which restores at most 10% of maximum health a second                         | weapon, gloves, hat            |
+| **Resource**  | Wardens: **Resinous** +10–20 Max Tree Sap · **Sprouting** +0.2–0.5 Tree Sap Recovery                      | belt                           |
 
 **Might** has more members on items with a tag: **Soothing** (supporting) +3–5 Healing Power, and on a weapon that
 deals the type on its own **Serrated** (physical) Bleed, **Blazing** (fire) Burn, **Virulent** (nature) Poison and
 **Thunderous** (static) Shock Intensity by 15–20%, **Glacial** (cold) Freeze and **Dizzying** (kinetic) Daze
 Duration by 20–30%. Of a status that several filled, each strengthens their own part.
+
+Padding has less than Weather, as nearly every monster deals one of its two types, and armor works against both. Fortitude is worth more the more
+resistance its wearer has, see `stats.md`.
 
 Every class gets its own members of Resource. They were on a beast's back at first, but every body can be a
 Warden. An affix that is `onlyFor` a class rolls on what drops for a player of that class, what they gamble for and

@@ -82,6 +82,8 @@ import { ofTheExtensionCord, ofTheLightningRod } from './affixes/lightningFamily
 import { statsWithCondition } from './affixes/statWithCondition.ts';
 import { airing, rested } from './affixes/recovery.ts';
 import { healthy } from './affixes/healthy.ts';
+import { cushioned, padded } from './affixes/paddingFamily.ts';
+import { stubborn } from './affixes/stubborn.ts';
 import { quickcharge, retorting, sharing } from './affixes/ward.ts';
 import { anatine, fireproof, insulated, lined, scrubbed } from './affixes/weather.ts';
 
@@ -145,6 +147,7 @@ export const affixes = {
     humming,
     spiked,
     healthy,
+    stubborn,
     rested,
     airing,
     vampiric,
@@ -160,6 +163,8 @@ export const affixes = {
     lined,
     scrubbed,
     anatine,
+    padded,
+    cushioned,
     quick,
     purposeful,
     restless,

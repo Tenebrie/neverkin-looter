@@ -48,6 +48,7 @@
     "town:paths": "node scripts/townPaths.ts",
     "collection:pace": "node --no-warnings scripts/collectionPace.ts",
     "danger": "node --no-warnings scripts/measureDanger.ts",
+    "shields": "node --no-warnings scripts/measureShields.ts",
     "board": "backlog browser --no-open --non-interactive -p 6420"
   },
   "dependencies": {

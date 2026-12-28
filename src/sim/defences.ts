@@ -16,7 +16,8 @@ import {
 import type { Actor, World } from './world.ts';
 
 // What stands between a hit and someone's health: armor, resistances that wear down as they are
-// used, and a barrier that fills up again after a pause. In that order.
+// used, and a barrier that fills up again after a pause. In that order, so that whatever takes from a hit
+// without a cost comes first: what armor took, no resistance has to wear down for, and it holds longer.
 
 /** Armor takes half off a hit this many times its size. */
 const ARMOR_SCALE = 5;
@@ -24,8 +25,8 @@ const ARMOR_SCALE = 5;
 const RESISTANCE_FACTOR = 0.01;
 /** A resistance starts to refill after this long without a hit of its type. */
 const RESISTANCE_PAUSE = 3;
-/** How much of maximum health in damage a resistance refills each second, by nature. */
-const RESISTANCE_REFILL = 0.05;
+/** The points that a resistance refills each second, by nature, however much each of them holds. */
+const RESISTANCE_REFILL = 5;
 /** A barrier starts to fill up again after this long without a hit. */
 const BARRIER_PAUSE = 4;
 /** How long an empty barrier takes to fill up again. */
@@ -181,12 +182,7 @@ export function recover(content: Content, world: World, actor: Actor): boolean {
         }
     }
     if (actor.ablation) {
-        const refill =
-            (getMaxHealth(content, actor) *
-                RESISTANCE_REFILL *
-                (1 + stats.naturalResistanceRecovery)) /
-            getResistanceFactor(content, actor) /
-            TICK_RATE;
+        const refill = (RESISTANCE_REFILL * (1 + stats.naturalResistanceRecovery)) / TICK_RATE;
         const calm = world.tick - RESISTANCE_PAUSE * TICK_RATE;
         type Worn = [string, { lost: number; since: number }];
         const next = Object.entries(actor.ablation).flatMap(([type, worn]): Worn[] => {

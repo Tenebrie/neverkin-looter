@@ -13,6 +13,7 @@ export const brute = defineActor({
     // Heavy, so it comes round more slowly than the rest.
     turnSpeed: 4,
     maxHealth: 210,
+    types: { kinetic: 1 },
     // Plated: small hits barely scratch it.
     stats: { armor: 12 },
     skills: ['smash'],

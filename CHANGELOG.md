@@ -33,6 +33,10 @@ What is a surprise isn't in here.
 
 - Added the Ballast Gun, a shotgun for two hands. It shoots 6 pellets, and both barrels at once with a heavy attack. It drops from level 8 on, and can be worn from level 6.
   - Try: `level 8`, then `give ballastGun`. Stand closer than feels wise.
+- Added Padded and Cushioned, for resistance against physical and kinetic damage, which is what most monsters deal
+- Added Stubborn, which gives Fortitude: your resistances hold more before they wear down. On one piece it is hardly worth a shrug, with resistance on all of them it is worth standing still for.
+  - Try: Padded and Cushioned on everything you wear, two Stubborn ones, and a Brute
+- Healthy is on belts and hats, too
 - Added two outfits for level 8 and up: Welder’s, with Barrier and Ferocity, and Beekeeper’s, with Armor and Tempo.
 - Outfits can have an implicit: one piece does something of its own while you wear two others of the same outfit.
   - Try: Welder’s Gauntlets give 20 Attack Damage while you hold no weapon. Beekeeper’s Veil has bees, and they take your side.
@@ -65,6 +69,7 @@ What is a surprise isn't in here.
 - Attacks with a warning now hurt, and more the longer they warn: mostly a third to half of your health, and up to 70% from a boss. The first three rifts go easier on you.
   - Try: Stand in one on purpose. Once.
 - Attacks without a warning hurt as little as before
+- Brutes, Floor Models, Doorbusters and Vendlings deal kinetic damage. Whoever loses two thirds of their health to it in one go is dazed for a moment.
 - Nobody is safe from monsters behind a pillar or a boat any more
 
 #### World

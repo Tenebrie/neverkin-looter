@@ -10,7 +10,7 @@ export {
     surround,
     takeCareFirst,
 } from './ai.ts';
-export { carveDungeon, carveRoom, hasStraightWay, isOpen } from './dungeon.ts';
+export { carveDungeon, carveRoom, DUNGEON_ORIGIN, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';
 export { joinSentences } from './sentences.ts';
 export { createRng, getNextFloat, getRandomInt } from './rng.ts';
@@ -93,7 +93,16 @@ export type { FrogPart, GroundRect, TownspersonName, WornModel } from './models.
 export type { Surface } from './surfaces.ts';
 export type { TilesetDef } from './tileset.ts';
 export { getSpecialDifficulty } from './rift.ts';
-export type { PlacedMonster, Rift, RiftChoice, RiftDef, RiftDifficulty, RiftPlan } from './rift.ts';
+export type {
+    PlacedMonster,
+    Rift,
+    RiftChoice,
+    RiftDef,
+    RiftDifficulty,
+    RiftPlan,
+    TrainingDef,
+} from './rift.ts';
+export type { Pen } from './pens.ts';
 export { findFirstLevel } from './monsterDrops.ts';
 export type { LootRank, LootTable } from './monsterDrops.ts';
 export type { ItemRecipe, RecipeAffix } from './lootQueue.ts';

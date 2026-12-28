@@ -278,6 +278,14 @@ export const ACTOR_FIELDS = {
         restoring: kept,
         owner: notPlayers,
     },
+    pen: {
+        death: kept,
+        classChange: kept,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
     experience: {
         death: kept,
         classChange: kept,

@@ -5,10 +5,8 @@ import type {
     DungeonPlan,
     DungeonRoom,
     Passage,
-    PlacedMonster,
     Placement,
     Prop,
-    PropDef,
     RiftDef,
     RiftPlan,
     RoomPlan,
@@ -19,7 +17,6 @@ import {
     carveDungeon,
     carveRoom,
     createRng,
-    getFacing,
     getNextFloat,
     getRandomInt,
     hasStraightWay,
@@ -28,20 +25,21 @@ import {
 import type { entities } from './allEntities.ts';
 import type { PlaceName } from './allPlaces.ts';
 import { places } from './allPlaces.ts';
-import { props } from './allProps.ts';
 import { BOSS_ALIGNMENTS } from './bossAlignments.ts';
 import type { PlaceDef } from './definePlace.ts';
-import { difficulties, getDifficultyBuff } from './difficulties.ts';
+import { difficulties } from './difficulties.ts';
 import { BOSS_MODIFIERS } from './eliteModifiers.ts';
 import type { Pack, Unit } from './monsterPacks.ts';
 import { createCrowd, createEasyPack, createMixedPack, createStragglers } from './monsterPacks.ts';
+import type { PlacedUnit, Spot } from './packPlacing.ts';
+import { BODY, CELL, distance, gather, getCrowdBuffs, joinUnits } from './packPlacing.ts';
 import { choosePlace } from './placeChoice.ts';
 import { pick, shuffle } from './randomPicks.ts';
 import type { Cast } from './riftCasts.ts';
 import { isSwarm, leaveOutSwarm, rollCast } from './riftCasts.ts';
 import { riftLevels } from './riftLevels.ts';
 import { rollMagicPacks, rollSpecialPacks } from './specialPacks.ts';
-import { countGoingEasy } from './warnedAttacks.ts';
+import { training } from './trainingContent.ts';
 
 type EntityKind = keyof typeof entities;
 type SceneryDef = TilesetDef['props'];
@@ -62,103 +60,8 @@ const place = <Kind extends string>(kind: Kind, x: number, y: number): Placement
     position: { x, y },
 });
 
-type Spot = Placement['position'];
-
-const distance = (a: Spot, b: Spot) => Math.hypot(a.x - b.x, a.y - b.y);
-
 /** Monsters this close to the entrance would be upon players as they arrive. */
 const PEACE = 15;
-
-/** How far from a chest monsters stand at least, so that none stands in it. */
-const AROUND_CHEST = 2;
-
-/** The members of a unit, where they stand. */
-type PlacedUnit = PlacedMonster[];
-
-/** How large the bodies are that need a straight way back to the middle of their pack. */
-const BODY = 0.5;
-/** How wide the place of a pack is at most, however many they are. */
-const WIDEST = 12;
-/** How many places are tried for each monster, before it stands in the middle of its pack. */
-const TRIES = 12;
-
-/** How far everyone stands from the middle of what falls over at a touch, in metres. */
-const CLEAR = 0.85;
-const isFragile = (kind: string): boolean => {
-    const all: Readonly<Record<string, PropDef>> = props;
-    return all[kind]?.topples !== undefined;
-};
-/** How far from what it is taken for someone stands, at least and at most. Far enough for both to have room. */
-const BESIDE = [1.2, 2.6] as const;
-
-/** Where a pack goes. */
-interface Camp {
-    dungeon: Dungeon;
-    spot: Spot;
-    /** Some things to stay away from. */
-    chests: readonly Spot[];
-    /** What stands in the room. */
-    props: readonly Prop[];
-    /** See `Newcomer.standsAmong`. */
-    newcomers: PlaceDef['monsters'];
-}
-
-/** What stands in reach of a camp that this kind is easily taken for. */
-function listLookalikes(
-    { dungeon, spot, props, newcomers }: Camp,
-    kind: string | undefined,
-): Prop[] {
-    const { standsAmong = [] } = newcomers.flat().find((one) => one.kind === kind) ?? {};
-    return props.filter(
-        (prop) =>
-            standsAmong.includes(prop.kind) &&
-            distance(prop.position, spot) < WIDEST &&
-            hasStraightWay(dungeon, spot, prop.position, BODY),
-    );
-}
-
-/** Puts a pack around a spot, where nothing is between it and that, so that no corner splits it. */
-function gather(rng: Rng, pack: Pack, camp: Camp): PlacedUnit[] {
-    const { dungeon, spot, chests } = camp;
-    // One can stand where these are, but would knock them over.
-    const fragile = camp.props.filter(({ kind }) => isFragile(kind));
-    const spread = Math.min(WIDEST, 1.5 + pack.flat().length);
-    const aside = () => (getNextFloat(rng) - 0.5) * spread;
-    const besides = ({ x, y }: Spot): Spot => {
-        const [angle, away] = [getNextFloat(rng) * Math.PI * 2, getNextFloat(rng)];
-        const far = BESIDE[0] + (BESIDE[1] - BESIDE[0]) * away;
-        return { x: x + Math.cos(angle) * far, y: y + Math.sin(angle) * far };
-    };
-    /** Those who stand beside something, which keep apart so that each looks like one more of it. */
-    const beside: Spot[] = [];
-    const findPlace = (lookalike?: Prop): Spot => {
-        for (let i = 0; i < TRIES; i++) {
-            const near = lookalike
-                ? besides(lookalike.position)
-                : { x: spot.x + aside(), y: spot.y + aside() };
-            const isAway = chests.every((chest) => distance(near, chest) >= AROUND_CHEST);
-            const isFree =
-                fragile.every(({ position }) => distance(near, position) >= CLEAR) &&
-                (!lookalike || beside.every((one) => distance(near, one) >= BESIDE[0]));
-            if (!isAway || !isFree || !hasStraightWay(dungeon, spot, near, BODY)) continue;
-            if (lookalike) beside.push(near);
-            return near;
-        }
-        // Where there is no room beside it, somewhere else around the spot.
-        return lookalike ? findPlace() : spot;
-    };
-    return pack.map((unit) => {
-        const [first, ...others] = listLookalikes(camp, unit[0]?.kind);
-        // The whole unit beside the same one, so that it wakes together.
-        const lookalike = first && pick(rng, [first, ...others]);
-        const { turn } = lookalike ?? {};
-        return unit.map((monster) => ({
-            ...monster,
-            position: findPlace(lookalike),
-            ...(turn !== undefined && { facing: getFacing(turn) }),
-        }));
-    });
-}
 
 /** The packs of a room, the most important one first. */
 type Fight = readonly Pack[];
@@ -362,19 +265,8 @@ function rollBossBuffs(
     return Object.fromEntries([alignment, ...modifiers].map((name) => [name, 1]));
 }
 
-/** More players have more to do, and it stays the same fight. Deeper and harder rifts are stronger. */
-const getCrowdBuffs = (players: number, level: number, difficulty?: string) => ({
-    crowded: players - 1,
-    riftborn: level - 1,
-    goingEasy: countGoingEasy(level),
-    ...getDifficultyBuff(level, difficulty),
-});
-
 /** One each, so that redrawing a room changes neither who lives there nor what else there is. */
 const splitRng = (rng: Rng): Rng => createRng(Math.floor(getNextFloat(rng) * 2 ** 32));
-
-/** The length of a cell's side. */
-const CELL = 2;
 
 /** Everything that stands around in a rift. */
 const furnish = (rng: Rng, plan: DungeonPlan, scenery: SceneryDef): Prop[] => [
@@ -390,19 +282,6 @@ const placeStands = (units: readonly PlacedUnit[], newcomers: PlaceDef['monsters
         const { standsOn } = newcomers.flat().find((one) => one.kind === kind) ?? {};
         return standsOn ? [{ kind: standsOn, position: { ...position } }] : [];
     });
-
-/** Everyone in these units, who know each other from now on. */
-const joinUnits = (
-    units: readonly PlacedUnit[],
-    crowd: Readonly<Record<string, number>>,
-): PlacedMonster[] =>
-    units.flatMap((unit, id) =>
-        unit.map((monster) => ({
-            ...monster,
-            buffs: { ...monster.buffs, ...crowd },
-            unit: { id, size: unit.length },
-        })),
-    );
 
 /** From where a room is drawn with a chest to the others in it, in the order in which they are filled. */
 const CHEST_SPOTS: readonly Spot[] = [
@@ -570,6 +449,7 @@ export const rift = {
         '',
     difficulties,
     getCrowdBuffs,
+    training,
 
     generate(rng, players, level = 1, { seen, asked } = { seen: [] }, difficulty?: string) {
         const chosen = choosePlace(rng, openPlaces, seen);

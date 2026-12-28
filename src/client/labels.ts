@@ -2,8 +2,8 @@ import type { Vec2 } from '../sim/world.ts';
 import { create } from './elements.ts';
 
 export interface Label {
-    /** Whose it is. */
-    id: number;
+    /** Whose it is, or something else that no other label has. */
+    id: number | string;
     text: string;
     /** What they are saying, below their name. */
     says?: string | undefined;
@@ -13,7 +13,7 @@ export interface Label {
 
 /** Texts above actors' heads. Touches the page only for what changed. */
 export function createLabels(host: HTMLElement): { show(labels: readonly Label[]): void } {
-    const elements = new Map<number, HTMLElement>();
+    const elements = new Map<Label['id'], HTMLElement>();
     return {
         show(labels) {
             const unused = new Set(elements.keys());

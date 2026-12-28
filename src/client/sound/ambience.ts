@@ -19,7 +19,9 @@ const STEP = 0.75;
 const LOOK_AGAIN = 0.2;
 
 type Place =
-    (Pick<Rift, 'dungeon' | 'tileset' | 'boss' | 'exit'> & Partial<Pick<Rift, 'props'>>) | null;
+    | (Pick<Rift, 'dungeon' | 'tileset' | 'boss' | 'exit' | 'training'> &
+          Partial<Pick<Rift, 'props'>>)
+    | null;
 
 /** Tells how close the water is to a place in town, from 0 out of earshot to about 1 at an edge. */
 export function createWaterFinder(room: Content['room']): (place: Readonly<Vec2>) => number {
@@ -67,7 +69,8 @@ export function createAmbience(
         tilesets = {},
         props = {},
         entities = {},
-    }: Pick<Content, 'room' | 'tilesets' | 'props' | 'entities'>,
+        rift: rules,
+    }: Pick<Content, 'room' | 'tilesets' | 'props' | 'entities' | 'rift'>,
     setLoops: (loops: ReadonlyMap<string, number>) => void,
 ) {
     const findWater = createWaterFinder(room);
@@ -80,6 +83,10 @@ export function createAmbience(
             return hum ? [{ hum, position }] : [];
         });
     const inTown = [...listHums(room.props, props), ...listHums(room.entities, entities)];
+    const nameAmbience = ({ training, tileset }: NonNullable<Place>) =>
+        training
+            ? rules?.training?.ambience
+            : tilesets[tileset ?? Object.keys(tilesets)[0] ?? '']?.ambience;
     let lookedAt = -Infinity;
     return {
         /** Call once per frame, with where we are. `time` is in seconds. */
@@ -87,9 +94,7 @@ export function createAmbience(
             if (Math.abs(time - lookedAt) < LOOK_AGAIN) return;
             lookedAt = time;
             const inRift = rift && isInside(rift.dungeon, place) ? rift : null;
-            const name = inRift
-                ? tilesets[inRift.tileset ?? Object.keys(tilesets)[0] ?? '']?.ambience
-                : room.ambience;
+            const name = inRift ? nameAmbience(inRift) : room.ambience;
             const water = inRift ? 0 : findWater(place);
             const depth = inRift ? getDepth(inRift, place) : 0;
             const around: Surroundings = { water, inland: 1 - water, depth };

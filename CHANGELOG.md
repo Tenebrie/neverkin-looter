@@ -71,6 +71,8 @@ What is a surprise isn't in here.
 - Attacks without a warning hurt as little as before
 - Brutes, Floor Models, Doorbusters and Vendlings deal kinetic damage. Whoever loses two thirds of their health to it in one go is dazed for a moment.
 - Nobody is safe from monsters behind a pillar or a boat any more
+- Added `gym`, a place with every pack of one tileset, each in a pen of its own. A pack rests until you hit it, comes back when the last of it is dead, and starts over when you walk away. Nobody earns anything, and dying only costs you your dignity.
+  - Try: `gym wetfield`, then hit something you usually avoid. For a second opinion, `gym --level 10 --difficulty hard`.
 
 #### World
 

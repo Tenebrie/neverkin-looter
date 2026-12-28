@@ -766,7 +766,7 @@ export function createAbilities(
                     getBuffDef(content, name).passesOn ? [[name, stacks] as const] : [],
                 );
                 summon(kind, position, {
-                    ...traits,
+                    ...{ pen: user.pen, ...traits },
                     buffs: { ...Object.fromEntries(inherited), ...traits?.buffs },
                 });
             },
@@ -1092,6 +1092,18 @@ export function createAbilities(
             const { action } = user;
             if (action?.executed && getSkillDef(content, action.skill).carries) user.action = null;
             waiting = waiting.filter(({ ability }) => !ability.cancelled);
+        },
+
+        /** Ends every skill of these, and what they have left behind, even if it outlives them. */
+        stopAll(isMeant: (user: Actor) => boolean): void {
+            for (const ability of listUnfinished()) {
+                if (!isMeant(ability.user)) continue;
+                ability.cancelled = true;
+                running.delete(ability);
+                emit({ type: 'cancel', source: ability.user.id, ability: ability.id });
+            }
+            waiting = waiting.filter(({ ability }) => !ability.cancelled);
+            queued = queued.filter(({ user }) => !isMeant(user));
         },
 
         /** Stops what a dead or departed actor was doing. */

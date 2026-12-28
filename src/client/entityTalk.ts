@@ -9,7 +9,7 @@ import {
     getTalk,
     WEEKDAYS,
 } from '../sim/entities.ts';
-import { getRiftChoice } from '../sim/rift.ts';
+import { getOpenRift, getRiftChoice } from '../sim/rift.ts';
 import type { Actor } from '../sim/world.ts';
 import type { createChoiceBox } from './choiceBox.ts';
 import type { EntityMenu } from './entityMenu.ts';
@@ -46,7 +46,7 @@ function getMenu(
     const isDressedUp = getClothesSold(content, minder ?? def, account).length > 0;
     const collection = account?.collection ?? EMPTY_COLLECTION;
     const getProgress = (rifts: LevelRange) => getTierProgress(content, collection, rifts);
-    const { rift } = world;
+    const rift = getOpenRift(world);
     const today = WEEKDAYS[new Date().getDay()]!;
     return getEntityMenu(def, { rift, choice, minder, isDressedUp, today, getProgress });
 }

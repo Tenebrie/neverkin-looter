@@ -56,6 +56,12 @@ it('tells how every other player is doing, and where they are', () => {
     // There is no way to walk there, so there is nothing to point at.
     friend.position = { ...rift.dungeon.entrance };
     expect(describeOne(false)).toMatchObject({ note: 'In the rift', direction: undefined });
+    const [training] = describeFriends(
+        ...([content, self, world.actors] as const),
+        { ...rift, training: { pens: [] } },
+        () => false,
+    );
+    expect(training?.note).toBe('In training');
     self.position = { ...rift.dungeon.entrance };
     friend.position = { x: 0, y: 0 };
     expect(describeOne(false)).toMatchObject({ note: 'In the town', direction: undefined });

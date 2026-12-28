@@ -18,6 +18,7 @@ it('says how hard a rift is, unless that is as usual', () => {
     expect(nameRift({ difficulties }, { level: 4, difficulty: 'grim' })).toBe('Rift level 4, Grim');
     expect(nameRift({ difficulties }, { level: 4 })).toBe('Rift level 4');
     expect(nameRift({}, {})).toBe('Rift level 1');
+    expect(nameRift({}, { level: 4, training: { pens: [] } })).toBe('Training level 4');
 });
 
 it('shows the closest living one with a title near enough in the boss bar', () => {

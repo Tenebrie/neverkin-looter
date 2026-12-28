@@ -40,7 +40,7 @@ import { createMonsterDrops } from './monsterDrops.ts';
 import { canPickUp, findPassengers, pickUp, putDown, updateCarried } from './carrying.ts';
 import { createTreats } from './treats.ts';
 import { ride, updateRiders } from './riding.ts';
-import { createRifts } from './rift.ts';
+import { createRifts, isTraining } from './rift.ts';
 import type {
     SavedAccount,
     SavedCharacter,
@@ -141,6 +141,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         emit,
         onHit(actor, hit) {
             credit.note(actor.id, hit.source);
+            rifts.pens.note(actor);
             moments.hitTaken(actor, hit.amount, hit.source);
             thorns.struck(actor, hit);
         },
@@ -171,9 +172,11 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             forgetOnDeath(content, actor);
             buffs.died(actor, had);
             moments.died({ target: actor, had }, killer, credit.settle(actor.id, killer));
-            drops.died(actor, had);
+            rifts.pens.note(actor);
+            const isWorthIt = !isTraining(world, actor);
+            if (isWorthIt) drops.died(actor, had);
             passName(world, actor);
-            experience.died(actor, had);
+            if (isWorthIt) experience.died(actor, had);
         },
         onBreak: (id) => abilities.cancel(id),
         onPushed: (actor, by, seconds) => ties.drag(actor, by, seconds),
@@ -236,6 +239,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         groundFor,
         (actor) => abilities.stopCarrying(actor),
         () => restockShops(content, world),
+        (isMeant) => abilities.stopAll(isMeant),
     );
     const abilities = createAbilities(
         content,
@@ -309,7 +313,8 @@ export function createSimulation(content: Content, world: World, host: Host): Si
     const runTick = async (inputs: Inputs) => {
         world.tick++;
         attempt(() => updateSpawner(world, content, groundFor(world)));
-        const woken = attempt(() => wakeMonsters(world, content, groundFor(world))) ?? [];
+        const struck = rifts.pens.takeStruck();
+        const woken = attempt(() => wakeMonsters(world, content, groundFor(world), struck)) ?? [];
         attempt(() => auction.open(woken));
 
         for (const actor of [...world.actors]) {

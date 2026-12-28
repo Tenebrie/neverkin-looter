@@ -27,6 +27,7 @@ export const createUsed = (): Omit<Required<Actor>, 'id' | 'kind' | 'health'> =>
     asleep: true,
     summoned: true,
     unit: { id: 8, size: 2 },
+    pen: 2,
     experience: 12,
     invulnerable: true,
     label: 'Someone',

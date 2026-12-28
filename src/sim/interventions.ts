@@ -215,6 +215,14 @@ export function createInterventions(
             rifts.enter(actor);
         },
 
+        /**
+         * Takes someone to a place for trying fights out, see `Rift.training`: this one, at this level and difficulty, or
+         * the usual one. Whoever is there already stays where they are while only the level or difficulty changes.
+         */
+        train(actor: Actor, place: string, level: number, difficulty?: string): void {
+            rifts.train(actor, place, { level, difficulty });
+        },
+
         /** Takes someone to the boss of the open rift, or to its end if it has none. Returns false without a rift. */
         sendToBoss(actor: Actor): boolean {
             const { rift } = world;

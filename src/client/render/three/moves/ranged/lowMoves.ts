@@ -33,6 +33,20 @@ export const lowShot: WeaponMove<RangedGrip> = {
                 { at: 0.7, turn: 0.1, lean: 0.22 },
             ],
         ],
+        // Level over the knee that is up.
+        longGun: [
+            { at: -0.45, hand: [0.18, 0.36, 0.26], yaw: 0, pitch: 0.05, both: 1 },
+            { at: 0, hand: [0.24, 0.36, 0.22], yaw: 0, pitch: 0, both: 1 },
+            { at: 0.08, hand: [0.1, 0.42, 0.28], yaw: 0.05, pitch: 0.4, both: 1 },
+            { at: 0.35, hand: [0.22, 0.36, 0.23], yaw: 0, pitch: 0.03, both: 1 },
+            { at: 0.7, hand: [0.22, 0.35, 0.23], yaw: 0, pitch: 0, both: 1 },
+            ...[
+                { at: 0, turn: -0.06, lean: 0.22 },
+                { at: 0.09, turn: -0.24, lean: 0.04 },
+                { at: 0.36, turn: -0.08, lean: 0.18 },
+                { at: 0.7, turn: -0.06, lean: 0.2 },
+            ],
+        ],
         // Levelled at the hip in both hands.
         staff: [
             { at: -0.45, hand: [0.2, 0.34, 0.36], yaw: 0, pitch: 0.9, both: 1 },

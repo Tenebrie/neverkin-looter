@@ -29,6 +29,21 @@ export const wideShot: WeaponMove<RangedGrip> = {
                 { at: 0.6, turn: 0.45 },
             ],
         ],
+        // Swept across from the hip. The chest takes it round.
+        longGun: [
+            { at: -0.3, hand: [0.16, 0.34, 0.3], yaw: -0.65, pitch: 0, both: 1 },
+            { at: 0, hand: [0.22, 0.35, 0.25], yaw: -0.3, pitch: 0.02, both: 1 },
+            { at: 0.08, hand: [0.14, 0.38, 0.26], pitch: 0.24 },
+            { at: 0.26, hand: [0.24, 0.35, 0.18], yaw: 0.4, pitch: 0.04 },
+            { at: 0.36, hand: [0.17, 0.37, 0.18], yaw: 0.55, pitch: 0.2 },
+            { at: 0.6, hand: [0.22, 0.33, 0.17], yaw: 0.55, pitch: 0, both: 1 },
+            ...[
+                { at: -0.3, turn: -0.5 },
+                { at: 0, turn: -0.3 },
+                { at: 0.3, turn: 0.3 },
+                { at: 0.6, turn: 0.32 },
+            ],
+        ],
         staff: [
             {
                 at: -0.3,
@@ -128,6 +143,20 @@ export const wideShotBack: WeaponMove<RangedGrip> = {
                 { at: 0, turn: 0.25 },
                 { at: 0.16, turn: -0.08 },
                 { at: 0.32, turn: -0.4 },
+                { at: 0.6, turn: -0.4 },
+            ],
+        ],
+        longGun: [
+            { at: -0.3, hand: [0.22, 0.34, 0.17], yaw: 0.65, pitch: 0, both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.18], yaw: 0.35, pitch: 0.02, both: 1 },
+            { at: 0.08, hand: [0.16, 0.38, 0.2], pitch: 0.24 },
+            { at: 0.26, hand: [0.22, 0.35, 0.25], yaw: -0.3, pitch: 0.04 },
+            { at: 0.36, hand: [0.14, 0.37, 0.28], yaw: -0.5, pitch: 0.2 },
+            { at: 0.6, hand: [0.16, 0.33, 0.29], yaw: -0.5, pitch: 0, both: 1 },
+            ...[
+                { at: -0.3, turn: 0.4 },
+                { at: 0, turn: 0.2 },
+                { at: 0.3, turn: -0.35 },
                 { at: 0.6, turn: -0.4 },
             ],
         ],

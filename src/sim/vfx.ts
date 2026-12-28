@@ -148,6 +148,8 @@ export interface SkillVfx {
         | 'thorn'
         /** The standard projectile of whichever damage type it is made of. */
         | 'shot'
+        /** One of the many small ones that a weapon fires at once. */
+        | 'pellets'
         | 'kick'
         | 'boop'
         | 'quills'
@@ -185,9 +187,10 @@ export interface SkillVfx {
     strike?: SkillStrike;
     /**
      * What is heard as it takes effect, along with anything else: things that fall everywhere, loose metal on wheels,
-     * something good that is handed out, or something that falls over. Also for a variant that is shown.
+     * something good that is handed out, something that falls over, or one wide barrel or two that go off. Also for a
+     * variant that is shown.
      */
-    sound?: 'strewn' | 'rattle' | 'treat' | 'crash';
+    sound?: 'strewn' | 'rattle' | 'treat' | 'crash' | 'barrel' | 'barrels';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */

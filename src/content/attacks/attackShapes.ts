@@ -1,4 +1,12 @@
-import type { Actor, SkillContext, SkillDef, Vec2 } from '../../sim/api.ts';
+import type {
+    Actor,
+    Fan,
+    PelletsDef,
+    SkillContext,
+    SkillDef,
+    Vec2,
+    WeaponDef,
+} from '../../sim/api.ts';
 import { toRadians } from '../defineSkill.ts';
 import { toVector } from '../direction.ts';
 import { flyFan, flyToFirst } from '../straightFlight.ts';
@@ -8,6 +16,7 @@ const FLIGHT = 0.35;
 /** The same for what goes through everyone, as the `needle` effect draws it. */
 const PIERCING_FLIGHT = 0.16;
 const SHOT_WIDTH = 0.35;
+const PELLET_WIDTH = 0.15;
 /** Between two looks at what something touches that flies through everyone, in seconds. */
 const STEP = 1 / 60;
 /** How far from the middle each of two weapons lands that come down side by side. */
@@ -21,8 +30,8 @@ export interface Struck {
 
 /** Where an attack goes and whom it hits, whatever skill uses it. */
 export interface AttackShape extends Pick<SkillDef, 'area' | 'outlivesUser'> {
-    /** What it fires, if that is more than one shot. */
-    fan?: { shots: number; arc: number };
+    /** What it fires with a weapon, if that is more than one shot. */
+    fan?: (weapon: Pick<WeaponDef, 'pellets'> | undefined) => Fan;
     /**
      * Deals the damage. `onStruck` hears of everyone it landed on, at once or one after another, and of the same
      * one again if several shots hit them.
@@ -93,7 +102,7 @@ export const shot = (range: number, radius?: number): AttackShape => ({
 /** Several side by side, each at the first one in its way. They share the damage. */
 export const shots = (range: number, count: number, degrees: number): AttackShape => ({
     area: { range, arc: toRadians(degrees) },
-    fan: { shots: count, arc: toRadians(degrees) },
+    fan: () => ({ shots: count, arc: toRadians(degrees) }),
     outlivesUser: true,
     async strike(ctx, damage, onStruck) {
         const each = damage / count;
@@ -105,6 +114,39 @@ export const shots = (range: number, count: number, degrees: number): AttackShap
         await flyFan(ctx, {
             ...{ damageAt: () => each, width: SHOT_WIDTH, seconds: FLIGHT },
             onMeet: (target) => hits.push(hit(target)),
+        });
+        await Promise.all(hits);
+    },
+});
+
+/** What a weapon that says nothing about pellets fires. */
+const SINGLE: PelletsDef = { count: 1, less: 0 };
+
+/** How far apart pellets fly at most, in degrees, so that few of them don't miss whoever stands right ahead. */
+const WIDEST_GAP = 8;
+
+/**
+ * A cone of the pellets that the weapon says it fires, each at the first one in its way. `barrels` fire as many each, and
+ * share the damage. Those that get to someone at the same moment hit as one, so that it is one number and one blow.
+ */
+export const scatter = (range: number, degrees: number, barrels = 1): AttackShape => ({
+    area: { range, arc: toRadians(degrees) },
+    fan({ pellets = SINGLE } = {}) {
+        const count = pellets.count * barrels;
+        return { shots: count, arc: toRadians(Math.min(degrees, (count - 1) * WIDEST_GAP)) };
+    },
+    outlivesUser: true,
+    async strike(ctx, damage, onStruck) {
+        const { pellets = SINGLE } = ctx.weapon ?? {};
+        const each = (damage * (1 - pellets.less)) / barrels;
+        const hits: Promise<void>[] = [];
+        const hit = async (target: Actor, shots: number) => {
+            const { landed } = await ctx.damage(target, each * shots, { direct: true, shots });
+            if (landed) onStruck({ targets: [target], at: { ...target.position } });
+        };
+        await flyFan(ctx, {
+            ...{ damageAt: () => each, width: PELLET_WIDTH, seconds: FLIGHT, asOne: true },
+            onMeet: (target, _, shots) => hits.push(hit(target, shots)),
         });
         await Promise.all(hits);
     },

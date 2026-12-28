@@ -18,6 +18,20 @@ export const quickShot: WeaponMove<RangedGrip> = {
             { at: 0.35, hand: [0.5, 0.5, 0.11], pitch: 0.04, turn: 0.18, lean: 0, shift: 0.03 },
             { at: 0.6, hand: [0.5, 0.49, 0.12], yaw: 0, pitch: 0, turn: 0.2 },
         ],
+        // Levelled from the hip in both hands. It throws the muzzle up, and her shoulders and hips back.
+        longGun: [
+            { at: -0.3, hand: [0.2, 0.34, 0.24], yaw: 0.05, pitch: 0, both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.22], yaw: 0, pitch: 0, both: 1 },
+            { at: 0.07, hand: [0.1, 0.4, 0.28], yaw: 0.05, pitch: 0.42, both: 1 },
+            { at: 0.38, hand: [0.2, 0.33, 0.24], yaw: 0, pitch: 0.05, both: 1 },
+            { at: 0.6, hand: [0.2, 0.32, 0.24], yaw: 0, pitch: -0.02, both: 1 },
+            ...[
+                { at: -0.3, turn: -0.12, lean: 0.05, sink: 0.04, shift: 0, step: -0.2 },
+                { at: 0, turn: -0.08, lean: 0.1, sink: 0.06, shift: 0.05, step: -0.28 },
+                { at: 0.09, turn: -0.34, lean: -0.13, sink: 0.09, shift: -0.09, step: -0.34 },
+                { at: 0.4, turn: -0.14, lean: 0.03, sink: 0.05, shift: -0.01, step: -0.3 },
+            ],
+        ],
         // A light swish: the head of the staff dips ahead.
         staff: [
             {
@@ -105,6 +119,24 @@ export const powerShot: WeaponMove<RangedGrip> = {
             ...[
                 { at: 0.07, shift: -0.08 },
                 { at: 0.5, shift: 0 },
+            ],
+        ],
+        // Pulled in under the arm with a wide stance, and pushed at them. Both barrels drive her back over her heels.
+        longGun: [
+            { at: -0.5, hand: [0.04, 0.44, 0.3], yaw: 0, pitch: -0.08, both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.22], yaw: 0, pitch: 0, both: 1 },
+            { at: 0.06, hand: [0.02, 0.46, 0.32], yaw: 0.1, pitch: 0.85, both: 1 },
+            { at: 0.3, hand: [0.06, 0.4, 0.3], yaw: 0.05, pitch: 0.45, both: 1 },
+            { at: 0.62, hand: [0.18, 0.32, 0.25], yaw: 0, pitch: 0, both: 1 },
+            ...[
+                { at: -0.5, turn: -0.2, lean: 0.12, sink: 0.12, shift: 0.02, step: -0.42 },
+                { at: 0, turn: -0.1, lean: 0.2, sink: 0.14, shift: 0.09, step: -0.5 },
+                { at: 0.08, turn: -0.5, lean: -0.32, sink: 0.12, shift: -0.2, step: -0.56 },
+                { at: 0.3, turn: -0.38, lean: -0.18, sink: 0.17, shift: -0.15, step: -0.56 },
+                { at: 0.65, turn: -0.14, lean: 0.04, sink: 0.08, shift: -0.02, step: -0.42 },
+                { at: 0, rear: 0 },
+                { at: 0.12, rear: 0.16 },
+                { at: 0.45, rear: 0 },
             ],
         ],
         // Raised in both hands, and brought down to point at them.

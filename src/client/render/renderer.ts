@@ -167,6 +167,8 @@ export const EFFECT_SECONDS = {
     thorn: 0.35,
     /** The same, as the standard projectile of what it is made of. */
     shot: 0.35,
+    /** The same for each of many small ones. */
+    pellets: 0.35,
     kick: 0.4,
     /** A hoof on a nose. */
     boop: 0.3,
@@ -317,6 +319,7 @@ const SPINE_TAKES = EFFECT_SECONDS.quills / EFFECT_SECONDS.quillShot;
  */
 export const EFFECT_FLIGHTS = {
     shot: { takes: 1 },
+    pellets: { takes: 1 },
     thorn: { takes: 1 },
     thrownCard: { takes: 1 },
     spear: { takes: 0.8 },

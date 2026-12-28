@@ -42,6 +42,23 @@ export const turningShot: WeaponMove<RangedGrip> = {
             { at: 0.36, hand: [0.5, 0.5, 0.08], other: [-0.12, 0.26, -0.42], pitch: 0.04 },
             { at: 0.65, hand: [0.5, 0.49, 0.1], yaw: 0, pitch: 0 },
         ],
+        // Held upright against the shoulder on the way, and levelled as they come round.
+        longGun: [
+            { at: -0.5, hand: [0.22, 0.32, 0.24], yaw: 0, pitch: 0.95, both: 1 },
+            { at: -0.2, hand: [0.22, 0.34, 0.25], yaw: -0.2, pitch: 0.5, both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.22], yaw: 0, pitch: 0, both: 1 },
+            { at: 0.09, hand: [0.1, 0.42, 0.28], yaw: 0.05, pitch: 0.5, both: 1 },
+            { at: 0.36, hand: [0.2, 0.34, 0.24], yaw: 0, pitch: 0.05, both: 1 },
+            { at: 0.65, hand: [0.2, 0.33, 0.24], yaw: 0, pitch: 0, both: 1 },
+            ...[
+                { at: -0.85, turn: 0.2 },
+                { at: -0.5, turn: -0.2 },
+                { at: -0.2, turn: -0.25 },
+                { at: 0, turn: -0.05, lean: 0.06 },
+                { at: 0.1, turn: -0.3, lean: -0.1 },
+                { at: 0.5, turn: -0.08, lean: 0.04 },
+            ],
+        ],
         // Its head draws the circle.
         staff: [
             {
@@ -147,6 +164,14 @@ export const turningShotBack: WeaponMove<RangedGrip> = {
             { at: 0.09, hand: [0.42, 0.58, 0.18], other: [0, 0.3, -0.44], pitch: 0.55 },
             { at: 0.36, hand: [0.5, 0.5, 0.18], other: [0.04, 0.26, -0.42], pitch: 0.04 },
             { at: 0.65, hand: [0.5, 0.49, 0.18], yaw: 0, pitch: 0 },
+        ],
+        longGun: [
+            { at: -0.5, hand: [0.24, 0.32, 0.2], yaw: 0.2, pitch: 0.95, both: 1 },
+            { at: -0.2, hand: [0.24, 0.34, 0.18], yaw: 0.3, pitch: 0.5, both: 1 },
+            { at: 0, hand: [0.24, 0.35, 0.22], yaw: 0, pitch: 0, both: 1 },
+            { at: 0.09, hand: [0.1, 0.42, 0.28], yaw: 0.05, pitch: 0.5, both: 1 },
+            { at: 0.36, hand: [0.2, 0.34, 0.24], yaw: 0, pitch: 0.05, both: 1 },
+            { at: 0.65, hand: [0.2, 0.33, 0.24], yaw: 0, pitch: 0, both: 1 },
         ],
         staff: [
             {

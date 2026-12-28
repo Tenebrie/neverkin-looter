@@ -95,7 +95,11 @@ export function defineWeaponSkill<Name extends string, Own extends Values>(
             area,
             values,
             ...(outlivesUser && { outlivesUser }),
-            ...(fan && { fanBy: () => fan }),
+            ...(fan &&
+                ({ fanBy: (_values, _self, weapon) => fan(weapon) } satisfies Pick<
+                    SkillDef,
+                    'fanBy'
+                >)),
             changeSelf(self: SelfContext) {
                 if (isHeavy) self.take(combo.buff);
                 else self.give(combo.buff);

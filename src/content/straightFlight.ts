@@ -34,7 +34,8 @@ export async function flyToFirst(
 /**
  * All of a skill's `shots` at once, each until it meets someone or a wall. Whoever is so close that several touch them
  * stops them all, and of those that touch them at once, the one that goes straightest at them comes first. `onMeet`
- * hears of each, and how far it had flown.
+ * hears of each, and how far it had flown. With `asOne`, it hears of those that touch someone at the same moment
+ * together, and an ally whom they are aimed at gets what all that go their way would deal.
  */
 export async function flyFan(
     ctx: SkillContext,
@@ -42,13 +43,15 @@ export async function flyFan(
         damageAt,
         width,
         seconds,
+        asOne = false,
         onMeet,
     }: {
         /** What one deals once it has flown this far. */
         damageAt: (flown: number) => number;
         width: number;
         seconds: number;
-        onMeet: (target: Actor, flown: number) => void;
+        asOne?: boolean;
+        onMeet: (target: Actor, flown: number, shots: number) => void;
     },
 ): Promise<void> {
     const start = { ...ctx.user.position };
@@ -57,24 +60,36 @@ export async function flyFan(
         const way = toVector(heading, flown);
         return { x: start.x + way.x, y: start.y + way.y };
     };
+    /** How far beside the way of one something is. */
+    const getAside = (heading: number, { x, y }: Vec2) =>
+        Math.abs((x - start.x) * Math.sin(heading) - (y - start.y) * Math.cos(heading));
+    const countTowards = (at: Vec2) =>
+        ctx.shots.filter((heading) => getAside(heading, at) < width + ctx.radiusOf(ctx.user))
+            .length;
     let flying = [...ctx.shots];
     // Nowhere before at first, so that they meet nobody behind their user.
     for (let flown = width, before = width; flown <= ctx.range; before = flown, flown += step) {
-        const hits = { by: 'projectile', damage: damageAt(flown), pierces: false } as const;
+        const damage = damageAt(flown);
+        const hits = {
+            by: 'projectile' as const,
+            damage: asOne ? (at: Vec2) => damage * Math.max(1, countTowards(at)) : damage,
+            pierces: false,
+        };
         const touching = flying.flatMap((heading) => {
             const from = placeOn(heading, before);
             return ctx.opponents(placeOn(heading, flown), width, { from, hits }).map((target) => {
-                const [x, y] = [target.position.x - start.x, target.position.y - start.y];
-                const aside = Math.abs(x * Math.sin(heading) - y * Math.cos(heading));
-                return { heading, target, aside };
+                return { heading, target, aside: getAside(heading, target.position) };
             });
         });
+        const met = new Map<Actor, number>();
         for (const { heading, target } of touching.toSorted((a, b) => a.aside - b.aside)) {
             // Whoever has just died stops nothing more.
             if (!flying.includes(heading) || target.health <= 0) continue;
             flying = flying.filter((other) => other !== heading);
-            onMeet(target, flown);
+            if (asOne) met.set(target, (met.get(target) ?? 0) + 1);
+            else onMeet(target, flown, 1);
         }
+        for (const [target, shots] of met) onMeet(target, flown, shots);
         flying = flying.filter((heading) => {
             const at = placeOn(heading, flown);
             return ctx.getEnd(at) === at;

@@ -302,6 +302,22 @@ const OTHER_CUES = defineCues({
             { cue: 'thump', loudness: -4 },
         ],
     },
+    /** The weight of a wide barrel, under the bang of the shot, and the gravel in it. */
+    barrel: {
+        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        ...{ loudness: 4, pitch: 2, variation: 1, voices: 2, isSudden: true },
+        layers: [{ cue: 'rattle', loudness: -6 }],
+    },
+    /** Both at once. */
+    barrels: {
+        candidates: ['slam-body1', 'slam-bodyKick'],
+        ...{ loudness: 3, pitch: 2, variation: 1, voices: 2, isSudden: true },
+        layers: [
+            { cue: 'thump', loudness: 3 },
+            { cue: 'rattle', loudness: -3 },
+        ],
+        ducks: { by: -3, seconds: 0.15 },
+    },
     /** Somebody opens a tin and drinks it. */
     tin: {
         candidates: ['drink-canGulp'],

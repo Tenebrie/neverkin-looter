@@ -17,6 +17,12 @@ export interface WeaponKindDef {
     strikes: StrikeMaterial;
 }
 
+/** What a weapon fires in place of a single shot: so many pellets, each of which deals less by this share. */
+export interface PelletsDef {
+    count: number;
+    less: number;
+}
+
 /** What makes an item a weapon. */
 export interface WeaponDef {
     /** Its own tag, which skills can need. */
@@ -29,6 +35,8 @@ export interface WeaponDef {
     damage: { min: number; max: number };
     /** The share of that damage which is left while the other hand isn't empty, for weapons that want it to be. */
     pairedShare?: number;
+    /** Makes its attacks fire pellets, for those that go by it. Its tooltip says so. One that deals everything, if missing. */
+    pellets?: PelletsDef;
     /** How fast it attacks: 1.2 is a fifth faster than bare hands. */
     speed?: number;
 }

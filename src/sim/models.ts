@@ -261,6 +261,7 @@ export const WEAPON_NAMES = [
     'boathook',
     'handgun',
     'rivetGun',
+    'ballastGun',
     'staff',
     'pylonStaff',
     'tarotDeck',

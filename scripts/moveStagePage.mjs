@@ -116,7 +116,7 @@ const weaponNames = ['none', ...Object.keys(weaponModels)];
 const gripOf = (weapon) => (weapon === 'none' ? 'fist' : weaponModels[weapon].grip);
 /** Whether someone can do this with it. Bare hands do melee. */
 const fits = (move, weapon) => getClip(move, gripOf(weapon)) !== undefined;
-const isTwoHanded = (weapon) => ['pole', 'staff', 'deck'].includes(gripOf(weapon));
+const isTwoHanded = (weapon) => ['pole', 'staff', 'deck', 'longGun'].includes(gripOf(weapon));
 
 const rows = [
     ['main', 'Weapon', () => weaponNames.filter((weapon) => fits(chosen.move, weapon))],

@@ -10,6 +10,7 @@ import {
     paintPlain,
 } from './garments/garmentShapes.ts';
 import { createLoft, mergeShapes, mute, paintShape, placeShape } from './loftShapes.ts';
+import { createBallastGun } from './weapons/ballastGunShape.ts';
 import { createBoathook } from './weapons/boathookShape.ts';
 import { createFence } from './weapons/fenceShape.ts';
 import { createGildedArcana, createTarotDeck } from './weapons/deckShapes.ts';
@@ -280,6 +281,7 @@ export const weaponModels: Readonly<Record<WeaponName, WeaponModel>> = {
     boathook: { grip: 'pole', second: [0.62, 0, 0], create: createBoathook },
     handgun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createHandgun },
     rivetGun: { grip: 'handgun', second: [0.01, -0.05, -0.02], create: createRivetGun },
+    ballastGun: { grip: 'longGun', second: [0.34, 0.02, 0], create: createBallastGun },
     staff: { grip: 'staff', second: [-0.32, 0, 0], create: createStaff },
     pylonStaff: { grip: 'staff', second: [-0.32, 0, 0], create: createPylonStaff },
     tarotDeck: { grip: 'deck', second: [-0.02, -0.04, 0], create: createTarotDeck },

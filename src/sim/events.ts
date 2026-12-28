@@ -64,6 +64,8 @@ export type SimEvent =
           resisted?: number;
           /** Already included in the amount. */
           critical?: boolean;
+          /** How many shots landed as this one, if several did. */
+          shots?: number;
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */

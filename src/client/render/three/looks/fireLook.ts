@@ -36,7 +36,9 @@ import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook
  * What burns along the path of something else catches fire this many seconds after that struck, and burns for so many times as long and
  * as high as by itself.
  */
-const CATCHES = { late: 0.045, longer: 1.7, higher: 1.5 };
+const CATCHES = { late: 0.012, longer: 1.4, higher: 1.1 };
+/** How many seconds flames take to grow out of the path that they follow. */
+const GROWS = 0.13;
 /** How many flames stand on each square metre that caught fire, and the most of them. */
 const STANDING = { perMetre: 1.1, most: 16 };
 
@@ -352,20 +354,18 @@ const createFlameTrails = (stage: Stage, path?: LookPath) =>
         paint({ place, age, aged, charged, seed, side, across }) {
             // Higher than wide, as they rise.
             const licks = mx_fractal_noise_float(
-                vec3(
-                    place.mul(path ? 5 : 3.4),
-                    across.mul(path ? 7 : 9).sub(age.mul(7)),
-                    seed.add(age.mul(3)),
-                ),
+                vec3(place.mul(3.4), across.mul(9).sub(age.mul(7)), seed.add(age.mul(3))),
                 2,
             );
             const narrow = age.mul(0.16).add(0.1).add(charged.mul(0.04));
             const struck = path?.trail({ place, seed });
-            const wide = path ? narrow.mul(CATCHES.higher) : narrow;
+            const wide = path
+                ? narrow.mul(CATCHES.higher).mul(ramp(0, GROWS, age).mul(0.75).add(0.25))
+                : narrow;
             // They let go of the path as they rise.
             const aside = struck ? across.sub(struck.aside.mul(ramp(1, 0.3, aged))) : across;
             // White-hot where it has just been, then dark red.
-            const heat = (struck ? struck.breaks.mul(0.4).add(0.7) : float(0.62))
+            const heat = (struck ? struck.breaks.mul(0.3).add(0.5) : float(0.62))
                 .add(age.mul(-13).exp().mul(0.35))
                 .sub(abs(aside).div(wide).mul(0.5))
                 .add(licks.mul(aged.mul(0.75).add(0.5)))

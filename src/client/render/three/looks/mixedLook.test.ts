@@ -36,15 +36,6 @@ it('lays both trails along the same path, each in its own colours', () => {
     expect(one?.size).toBeGreaterThan(1);
 });
 
-it('is larger than one of them alone, but small ones grow less', () => {
-    const grown = (size: number) => {
-        mixed.trail({ ...start, size });
-        return (strike.look.trail.mock.calls.at(-1)?.[0].size ?? 0) / size;
-    };
-    expect(grown(0.5)).toBeGreaterThan(1);
-    expect(grown(0.5)).toBeLessThan(grown(1));
-});
-
 it('leaves on the ground, and pulls its pieces, as what it leaves does', () => {
     expect(mixed.ground).toBe(ground);
     expect(mixed.pull).toBe(-6);

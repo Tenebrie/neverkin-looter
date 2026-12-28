@@ -4,10 +4,7 @@ import type { SweptArea } from '../sweptAreas.ts';
 import type { Flying, HitView, Look, PartStart } from './elementLook.ts';
 
 /** How large the strike of a mix is, compared with that of its element alone. What catches fire from it follows its path, so it is as large. */
-const LARGER = 1.5;
-/** Small ones come in numbers, so they grow less: the exponent of how small they are. */
-const SMALLER = 1.35;
-const enlargeBy = (size: number) => LARGER * Math.min(1, size ** (SMALLER - 1));
+const LARGER = 1.1;
 /** Where a trail begins to come in, in metres, as a strike is there at once: before it is laid, so that most of it shows from the start. */
 const BEGINS = -0.5;
 /** How much of the other is on what flies, which its path is lost in otherwise. */
@@ -18,9 +15,9 @@ const BURST = { count: 18, within: 0.2 };
 const STRUCK = { reach: 1.05, until: 0.45 };
 
 /** The same thing, but thicker. */
-const thicken = (flying: Flying, { size = 1 }: PartStart): Flying => ({
+const thicken = (flying: Flying): Flying => ({
     ...flying,
-    thick: flying.thick * enlargeBy(size),
+    thick: flying.thick * LARGER,
 });
 
 /**
@@ -30,7 +27,7 @@ const thicken = (flying: Flying, { size = 1 }: PartStart): Flying => ({
 export function mixLooks(strike: Look, left: Look, theme: Theme): Look {
     const enlarge = <Start extends PartStart>(start: Start): Start => ({
         ...start,
-        size: (start.size ?? 1) * enlargeBy(start.size ?? 1),
+        size: (start.size ?? 1) * LARGER,
     });
     const sweep = (part: 'air' | 'trace') => (area: SweptArea) => {
         strike.swept[part](area);
@@ -40,7 +37,7 @@ export function mixLooks(strike: Look, left: Look, theme: Theme): Look {
         ...strike,
         body(start) {
             const draw = strike.body(enlarge(start));
-            return (flying, seconds) => draw(thicken(flying, start), seconds);
+            return (flying, seconds) => draw(thicken(flying), seconds);
         },
         bright: Math.max(strike.bright, left.bright) * LARGER,
         pull: left.pull,
@@ -49,7 +46,7 @@ export function mixLooks(strike: Look, left: Look, theme: Theme): Look {
             const drawLeft = left.coating({ ...start, theme });
             return (flying, seconds) => {
                 drawLeft({ ...flying, shown: flying.shown * COATED }, seconds);
-                drawStrike(thicken(flying, start), seconds);
+                drawStrike(thicken(flying), seconds);
             };
         },
         trail(start) {

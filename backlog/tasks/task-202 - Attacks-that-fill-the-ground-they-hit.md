@@ -1,10 +1,10 @@
 ---
 id: TASK-202
 title: Attacks that fill the ground they hit
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:29:00Z'
-updated_date: '2026-12-28T22:20:00Z'
+updated_date: '2026-12-28T22:48:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 60202
 workflow_history:
   - at: '2026-12-28T20:29:00Z'
     status: In Progress
+  - at: '2026-12-28T22:48:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -47,5 +49,6 @@ Weapons come first, and skills follow as needed (the user). No heavy attack is b
 - **What goes off in the air doesn't break the floor below.** Fire looks good as it is, kinetic is far too much.
 
 The first half is in `dev` since 2026-12-28: effects, reach, width and Area of Effect. So are lanes for thrusts and floors that break by strength, fully from 2.5 times the usual.
-The heavy attacks are being built.
+The heavy attacks are in too, for the user to try. What skills lose by them is listed in `docs/weaponSkills.md`: Aerial Slam above all (TASK-203), and Natural Nuisance.
+A rapier dashes on every third attack while the button is held and the cursor is 2.5 m away or more: does that annoy?
 <!-- SECTION:DESCRIPTION:END -->

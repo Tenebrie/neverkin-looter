@@ -13,6 +13,12 @@ What is a surprise isn't in here.
   - Try: A fire weapon, then a cold one, and then `give theFence`
 - **Hind Kick:** Its effect now rolls out from the hooves, the way that enemies fly, and leaves a trace of its type on all of the ground that it hits
   - Try: Kick a pack of rats with a fire weapon, then with a cold one
+- **Rapiers:** Heavy attacks now dash 4 m through everyone in a line (previously a lunge on the spot). Aim close by to stay where you are.
+  - Try: Dash through a pack of rats, turn around, and do it again
+- **Spears:** Heavy attacks are now a wide sweep that pushes enemies back by 2 m (previously a slam)
+  - Try: Let a pack of rats surround you, then sweep them away
+- **Swords:** Heavy attacks are now a slash in almost a half circle (previously a slam). Two swords slash in opposite directions and cross in front of you.
+  - Try: Two swords of different damage types
 - **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
   - Try: The same skill with a sword, a spear, a pistol and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings

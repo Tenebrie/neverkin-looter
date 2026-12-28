@@ -299,8 +299,8 @@ describe('Judgement', () => {
             expect(missed).toBeGreaterThan(0);
         }
         // Only one of the two gets to them, and that is enough.
-        const beside = await measure(['sword', 'sword'], [[2.5, 3.6]]);
-        expect(beside).toBeCloseTo(await measure(['sword', 'sword'], [[2.5, 0]]));
+        const beside = await measure(['maul', 'maul'], [[2.5, 3.6]]);
+        expect(beside).toBeCloseTo(await measure(['maul', 'maul'], [[2.5, 0]]));
     });
 
     it.each(['staff', 'handgun', 'needle'])('forgives a near miss with a %s', async (kind) => {

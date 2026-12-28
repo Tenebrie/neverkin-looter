@@ -27,6 +27,7 @@ export const moveTimes: Readonly<Record<Move, MoveTimes>> = {
     slash: USUAL,
     backslash: USUAL,
     overhead: HEAVY,
+    cleave: HEAVY,
     powerStrike: HEAVY,
     jab: QUICK,
     lowJab: QUICK,

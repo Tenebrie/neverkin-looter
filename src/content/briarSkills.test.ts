@@ -60,8 +60,9 @@ it.each([
         await run(1 / 60, 0);
     }
     expect(isFinishing()).toBe(true);
-    await run(0.4);
-    expect(events.some((event) => event.type === 'explosion')).toBe(true);
+    await run(2 / 60);
+    for (let i = 0; i < 24 && !dummy?.buffs.airborne; i++) await run(1 / 60);
+    expect(dummy?.buffs).toHaveProperty('airborne');
 });
 
 it.each(['ashSpear', 'lightningStaff'])(

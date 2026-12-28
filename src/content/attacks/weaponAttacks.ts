@@ -3,12 +3,14 @@ import type { WeaponKind } from '../weaponKinds.ts';
 import type { AttackShape, TurningShape } from './attackShapes.ts';
 import {
     burstingShot,
+    dash,
     pierce,
     scatter,
     scatterAll,
     shot,
     shots,
     slam,
+    sweep,
     swing,
     thrust,
 } from './attackShapes.ts';
@@ -74,9 +76,9 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'slash', pose: 'slash' },
         },
         heavy: {
-            words: 'Cut down at the ground ahead',
-            ...slam(2.5, 2.8),
-            vfx: { pose: 'overhead', explosion: 'slam' },
+            words: 'Slash wide at everyone in front of you',
+            ...sweep(3.3, 170),
+            vfx: { cast: 'slash', castWeight: 'heavy', pose: 'cleave' },
         },
     },
     rapier: {
@@ -88,10 +90,9 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'thrust', castFollows: true, pose: 'thrust' },
         },
         heavy: {
-            // Her body lunges, but she stays where she is, as she would end up behind whoever she hits.
-            words: 'Lunge at everyone in a line',
-            ...thrust(5, 1.1),
-            vfx: { cast: 'lunge', castFollows: true, pose: 'lunge' },
+            words: 'Dash through everyone in a line, or only thrust if you aim close by,',
+            ...dash(5.5, 1.1),
+            vfx: { cast: 'lunge', castFollows: true, pose: 'lunge', ghosts: true },
         },
     },
     spear: {
@@ -103,9 +104,9 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
             vfx: { cast: 'thrust', castFollows: true, pose: 'jab' },
         },
         heavy: {
-            words: 'Slam the ground ahead',
-            ...slam(2.5, 2.8),
-            vfx: { pose: 'overhead', explosion: 'slam' },
+            words: 'Push everyone in front of you back with a wide sweep',
+            ...sweep(4.1, 160, 2),
+            vfx: { cast: 'slash', castWeight: 'heavy', pose: 'cleave' },
         },
     },
     maul: {

@@ -17,6 +17,7 @@ export const MOVES = {
         'slash',
         'backslash',
         'overhead',
+        'cleave',
         'powerStrike',
         'jab',
         'lowJab',
@@ -163,14 +164,14 @@ export interface SkillVfx {
         | 'thrownCard';
     /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
     isCloth?: boolean;
-    /** So many ribbons are tied to the weapon. They fly along behind what is shot from it, or else hang on the weapon itself. */
-    ribbons?: number;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
     /** The part of its reach from which on it is at its strongest, which its cast shows, along with all of its area. */
     castEdge?: number;
     /** Its cast flies to the end of the skill's range, and ends early in the first one it hits. */
     castLands?: boolean;
+    /** Its cast has the whole body behind it, and shows it. Whatever goes off by itself needs no word for that. */
+    castWeight?: 'heavy';
     /** Its cast moves along with the user, such as something in their hands. */
     castFollows?: boolean;
     /** Follows the user while attacks miss them, or else until the skill ends. `custom` as for `cast`. */
@@ -180,11 +181,11 @@ export interface SkillVfx {
     /** What it strikes with and how hard, for its sounds. Without it, it sounds like the weapon in use. */
     strike?: SkillStrike;
     /**
-     * What is heard as it takes effect, along with anything else: things that fall everywhere, loose metal on wheels,
+     * What is heard as it takes effect, along with anything else: things that fall everywhere,
      * something good that is handed out, something that falls over, or one wide barrel or two that go off. Also for a
      * variant that is shown.
      */
-    sound?: 'strewn' | 'rattle' | 'treat' | 'crash' | 'barrel' | 'barrels';
+    sound?: 'strewn' | 'treat' | 'crash' | 'barrel' | 'barrels';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */

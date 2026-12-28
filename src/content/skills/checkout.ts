@@ -26,7 +26,6 @@ export const checkout = defineWarnedAttack({
         windup: 'area',
         pose: 'freewheel',
         ghosts: true,
-        sound: 'rattle',
         strike: { material: 'blunt' },
         variants: { crash: { explosion: 'slam', sound: 'crash' } },
     },

@@ -54,7 +54,8 @@ function setup(kind: string | undefined) {
     const attack = async (ticks = 60) => {
         const events: SimEvent[] = [];
         for (let tick = 0; tick < ticks; tick++) {
-            const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };
+            // So close that nobody dashes.
+            const input = { move: { x: 0, y: 0 }, aim: { x: 2, y: 0 } };
             const asked = tick === 0 ? { ...input, skill: 0 } : input;
             events.push(...(await simulation.step(new Map([[player.id, asked]]))));
         }
@@ -106,12 +107,15 @@ it('tells of each enemy once, and only of the first ones as the first', async ()
     expect(heard.filter(({ isFirst }) => isFirst)).toHaveLength(1);
 });
 
-it.each(Object.keys(weaponAttacks))('never moves whoever attacks with a %s', async (kind) => {
-    const { player, attack, addDummy } = setup(kind);
-    addDummy(1.8);
-    for (let press = 0; press < 3; press++) await attack();
-    expect(player.position).toEqual({ x: 0, y: 0 });
-});
+it.each(Object.keys(weaponAttacks))(
+    'never moves whoever attacks someone close by with a %s',
+    async (kind) => {
+        const { player, attack, addDummy } = setup(kind);
+        addDummy(1.8);
+        for (let press = 0; press < 3; press++) await attack();
+        expect(player.position).toEqual({ x: 0, y: 0 });
+    },
+);
 
 it('takes longer for a heavy attack, by the same for every weapon', () => {
     const skills: Readonly<Record<string, SkillDef>> = trial;

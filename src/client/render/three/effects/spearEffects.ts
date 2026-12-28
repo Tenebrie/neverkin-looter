@@ -103,7 +103,8 @@ export const createThrust =
             // A weapon that points elsewhere by now, such as on its way back, has nothing more to leave.
             const along = end?.along ?? { x, y: 0, z };
             const straight = Math.max(0, along.x * x + along.z * z);
-            const gone = (startX - now.position.x) * x + (startZ - now.position.y) * z;
+            // Up to where the attack ends, however far its user has dashed along it.
+            const gone = (startX - startsAt) * x + (startZ - startsAtY) * z;
             const left = Math.max(0.35, radius - gone);
             const { progress } = now;
             const out = Math.min(1, progress / OUT);

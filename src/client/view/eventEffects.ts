@@ -11,7 +11,7 @@ import { getEntityDef } from '../../sim/entities.ts';
 import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
-import { EFFECT_FLIGHTS, EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
+import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { nameStyle } from './customEffects.ts';
@@ -49,16 +49,7 @@ const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 /** An effect that an event sets off. Without an arc it goes all around. */
 export interface NewEffect extends Pick<
     EffectView,
-    | 'theme'
-    | 'look'
-    | 'madeOf'
-    | 'isHeavy'
-    | 'strength'
-    | 'ribbons'
-    | 'position'
-    | 'radius'
-    | 'aim'
-    | 'struck'
+    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'strength' | 'position' | 'radius' | 'aim' | 'struck'
 > {
     style: EffectStyle;
     facing?: number;
@@ -201,16 +192,6 @@ export function describeEventEffects(
 const isHeavyShot = ({ castLands = false, explosion }: SkillVfx): boolean =>
     castLands && explosion !== undefined && explosion !== 'pop';
 
-/** How many of a skill's ribbons each of its shots pulls along: evenly spread, as there may be fewer than shots. */
-const shareRibbons = (ribbons: number, shots: number): number[] => {
-    const shares = Array.from({ length: shots }, () => 0);
-    for (let ribbon = 0; ribbon < ribbons; ribbon++) {
-        const shot = Math.floor(((ribbon + 0.5) * shots) / ribbons);
-        shares[shot] = (shares[shot] ?? 0) + 1;
-    }
-    return shares;
-};
-
 function describeSkill(content: Content, event: EventOf<'skill'>, actors: ActorsById): NewEffect[] {
     const { actor, kind, skill, facing, fan, healsWith, hand, strength } = event;
     const { recovery, dodges, channel } = getSkillDef(content, skill);
@@ -219,8 +200,9 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     const user = actors.get(actor);
     const usual = getSkillVfx(content, skill, kind, '', user, hand);
     const isLeft = hand === 1;
-    // With both hands at once, each has its own on its side.
-    const aside = user && hand !== 'both' && usesBoth(content, user, skill) ? HAND_ASIDE : 0;
+    // With both hands at once, each has its own on its side. Two blades that swing go around the same middle, and cross.
+    const isBeside = usual.cast !== 'slash' && hand !== 'both';
+    const aside = user && isBeside && usesBoth(content, user, skill) ? HAND_ASIDE : 0;
     const right = isLeft ? -aside : aside;
     const offset = { x: -Math.sin(facing) * right, y: Math.cos(facing) * right };
     const position = { x: event.position.x + offset.x, y: event.position.y + offset.y };
@@ -240,15 +222,6 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
     // Whatever goes along a lane goes straight ahead, without an arc.
     const shape = { position, facing, radius, arc, ...(width !== undefined && { width }) };
     const effects: NewEffect[] = [];
-    const { ribbons = 0 } = vfx;
-    const flies = vfx.cast !== undefined && vfx.cast in EFFECT_FLIGHTS;
-    if (ribbons > 0 && !flies) {
-        // It comes from the weapon, so it needs no offset of its own.
-        const follow = { actor, ticks: Infinity };
-        const style = vfx.cast ? 'lash' : 'fallingLash';
-        const hand = { user: actor, ...(isLeft && { isLeft }) };
-        effects.push({ ...shape, ...dress, ...hand, style, ribbons, follow });
-    }
     if (vfx.cast) {
         const follow = { actor, ticks: toTicks(recovery), ...(aside > 0 && { offset }) };
         const height = user && getActorDef(content, user).model?.height;
@@ -257,7 +230,7 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
             style: nameStyle(content, skill, vfx.cast),
             user: actor,
             ...(isLeft && { isLeft }),
-            ...(isHeavyShot(vfx) && { isHeavy: true }),
+            ...((isHeavyShot(vfx) || vfx.castWeight === 'heavy') && { isHeavy: true }),
             ...(strength !== undefined && { strength }),
             ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),
@@ -268,7 +241,6 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
         const dresses =
             castFan?.map((one) => colorOver(usual, one)) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length, hand));
-        const tied = shareRibbons(flies ? ribbons : 0, shots.length);
         const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
             const sideways = velocity && getSideways(velocity, heading);
@@ -277,7 +249,6 @@ function describeSkill(content: Content, event: EventOf<'skill'>, actors: Actors
             const aim = user && findAim(content, actors, user, { position, facing: heading }, way);
             effects.push({
                 ...{ ...cast, ...(dresses[index] ?? dress), facing: heading },
-                ...(tied[index] && { ribbons: tied[index] }),
                 ...(aim && { aim }),
                 ...(sideways && { momentum: { sideways, target: aim?.away } }),
             });

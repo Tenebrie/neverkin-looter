@@ -51,11 +51,11 @@ it('does a move with either hand when both attack at once', () => {
         return { name, left, isLeft };
     };
     expect(moves('harbourCutlass', 'harbourCutlass')).toEqual({
-        name: 'overhead',
-        left: 'overhead',
+        name: 'cleave',
+        left: 'cleave',
     });
-    expect(moves('harbourCutlass', 'flarePistol')).toEqual({ name: 'overhead', left: 'powerShot' });
-    expect(moves('flarePistol', 'harbourCutlass')).toEqual({ name: 'powerShot', left: 'overhead' });
+    expect(moves('harbourCutlass', 'flarePistol')).toEqual({ name: 'cleave', left: 'powerShot' });
+    expect(moves('flarePistol', 'harbourCutlass')).toEqual({ name: 'powerShot', left: 'cleave' });
     expect(moves('harbourCutlass').left).toBeUndefined();
 });
 

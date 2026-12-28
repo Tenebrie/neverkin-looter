@@ -5,7 +5,7 @@ import { passHalt } from './setBacks.ts';
 import { giveBuff, updateBuffs } from './buffs.ts';
 import { TICK_RATE } from './config.ts';
 import { letGo } from './carrying.ts';
-import type { ActorDef, Content } from './content.ts';
+import type { ActorDef, Content, DashDef, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
 import { findLanding } from './landing.ts';
@@ -23,7 +23,7 @@ import {
     turnActor,
 } from './movement.ts';
 import type { Action, OnExecute } from './skills.ts';
-import { goesSideways, interrupt, updateAction } from './skills.ts';
+import { getCarriesNow, goesSideways, interrupt, updateAction } from './skills.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
 /**
@@ -100,6 +100,23 @@ function isDodgeDash(content: Content, { skill }: Action): boolean {
     return carries?.by === 'dash' && dodges !== undefined;
 }
 
+/**
+ * Which moment of a dash this tick is best told by, in seconds, and the share of the tick that it takes. The moment in the
+ * middle is closest to its average. A step begins and ends within a tick, so that it is always as long.
+ */
+function getDashPart(
+    { step }: DashDef,
+    { windup }: SkillDef,
+    { elapsed }: Action,
+    pace: number,
+): { from: number; share: number } {
+    const now = elapsed / TICK_RATE - windup;
+    const long = pace / TICK_RATE;
+    if (!step) return { from: Math.max(0, now - long / 2), share: 1 };
+    const [begins, ends] = [Math.max(0, now - long), Math.min(step.seconds, now)];
+    return { from: Math.max(0, (begins + ends) / 2), share: Math.max(0, ends - begins) / long };
+}
+
 /** Less than this in a turn isn't moving, in world units. */
 const MOVED = 1e-4;
 
@@ -121,7 +138,7 @@ function act(
     // Those that turn slowly are also bound to their skill until it is over, so stepping behind one
     // buys a moment. Unless they walk on meanwhile, or else they would slide.
     const isBound =
-        (current?.carries !== undefined && !goesSideways(current)) ||
+        (getCarriesNow(content, actor) !== undefined && current && !goesSideways(current)) ||
         (def.turnSpeed !== undefined && current?.moveFactor === 0);
     // Except for what they do all around them on the way, or else they would walk backwards.
     const isOnTheWay =
@@ -145,21 +162,18 @@ function act(
     // Their mount takes them along, see `followMount`.
     if (actor.ridesOn !== undefined) return;
     // Whatever takes its user somewhere gets them out. Until then they go where they are carried.
-    if (actor.action?.executed && getSkillDef(content, actor.action.skill).carries) letGo(actor);
+    const carries = getCarriesNow(content, actor);
+    if (carries) letGo(actor);
     if (actor.carriedBy !== undefined) return;
     if (actor.action && actor.action !== before)
         planLeap(content, actor, actor.action, def, ground);
 
-    const isTaken =
-        actor.action?.executed === true &&
-        getSkillDef(content, actor.action.skill).carries !== undefined;
-    if (actor.drag || isTaken) delete actor.runOut;
+    if (actor.drag || carries) delete actor.runOut;
     if (actor.drag) {
         dragActor(actor, actor.drag, def, ground);
         return;
     }
     const skill = actor.action && getSkillDef(content, actor.action.skill);
-    const carries = actor.action?.executed ? skill?.carries : undefined;
     if (actor.action && skill && carries?.by === 'return') {
         const { aim, elapsed } = actor.action;
         const [dx, dy] = [aim.x - actor.position.x, aim.y - actor.position.y];
@@ -191,8 +205,8 @@ function act(
     } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.
         const pace = getSkillSpeed(content, actor, actor.action.skill);
-        const seconds = (actor.action.elapsed - pace / 2) / TICK_RATE - skill.windup;
-        const speed = pace * carries.speed(Math.max(0, seconds), skill.values ?? {});
+        const { from, share } = getDashPart(carries, skill, actor.action, pace);
+        const speed = pace * share * carries.speed(from, skill.values ?? {});
         const { steering } = carries;
         let heading = actor.facing;
         if (steering !== 'none' && steering.by === 'moving') {

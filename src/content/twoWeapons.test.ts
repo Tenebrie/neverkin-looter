@@ -45,6 +45,7 @@ const items = {
     hotSword: make('sword', 30, { type: 'fire', speed: 2 }),
     coldPistol: make('handgun', 20, { type: 'cold', speed: 0.5 }),
     spear: make('spear', 40),
+    maul: make('maul', 10),
 };
 const { warden } = content.classes;
 const fixed = {
@@ -151,9 +152,9 @@ describe('a heavy attack with two weapons', () => {
     });
 
     it('tells of each enemy once, whichever of the two reaches them', async () => {
-        const { attackOften, attack, addDummy } = setup('sword', 'sword');
+        const { attackOften, attack, addDummy } = setup('maul', 'maul');
         // One in the middle, and one that only the weapon on its side gets to.
-        const dummies = [addDummy(2), addDummy(2, 3.1), addDummy(2, -3.1)];
+        const dummies = [addDummy(2), addDummy(2, 3.7), addDummy(2, -3.7)];
         await attackOften(2);
         heard = [];
         const { hits, explosions } = await attack();

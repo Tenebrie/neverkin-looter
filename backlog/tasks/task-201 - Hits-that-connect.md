@@ -32,6 +32,10 @@ pose and its warning going back as well. All hits together set an attack back by
 still hit everyone at once, and each enemy shows its hit when the blade gets there, by the timing of `sweeps.ts`. Sparks, number, sound, health bar,
 giving way and death wait together, about 0.15 s at most. After the stagger, as both are in the same files.
 
+**Hard hits make enemies reel** (the user, 2026-12-28): "If I swing for the enemy's half health and it immediately STARTS attacking, then pushback isn't very useful, is it?" Today a hit
+stops someone who walks, but they may still begin an attack. So whoever reels neither walks nor begins an attack, for longer the more of their health the hit took, and a hit that takes a
+third at once also breaks off what they wind up. Heavy enemies and rares need more for it, bosses are immune, and there is a pause before the next one, so that nobody is held forever.
+
 **Hits really push** (the user, 2026-12-28): attacks feel more satisfying when bodies give way by about 0.5 m, "but it looks weird that it doesn't actually push them. I think even a small
 push would help." So attacks of weapons push for everyone in the world. First guess: 0.3 m for a light attack and 0.7 for a heavy one, a third of that for heavy enemies and rares, nothing
 for bosses, not through walls, and many hits at once no further than about one and a half. It is over in a moment, and nobody loses control by it. What the picture alone does

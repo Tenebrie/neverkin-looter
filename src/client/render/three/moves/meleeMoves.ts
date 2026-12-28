@@ -1,4 +1,5 @@
 import { flurry } from './melee/flurryMove.ts';
+import { cleave } from './melee/cleaveMove.ts';
 import { overhead, powerStrike } from './melee/heavyMoves.ts';
 import { plunge } from './melee/plungeMove.ts';
 import { risingCut, risingCutBack } from './melee/risingCutMoves.ts';
@@ -13,6 +14,7 @@ export const meleeMoves: MeleeMoves = {
     slash,
     backslash,
     overhead,
+    cleave,
     powerStrike,
     jab,
     lowJab,

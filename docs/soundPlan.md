@@ -53,6 +53,12 @@ Neither knows whether something is _good_. No study we found tested clips as sho
 model in one benchmark, a paid one, got 6 out of 10. Whether they run well on this Mac is untested. So
 they may sort and warn, never decide.
 
+**Tried on this Mac (2026-12-29),** on 32 recordings of 16 known things from ESC-50 and 7 sounds made from formulas, none of them bought:
+
+- **Matching works.** CLAP (`laion/larger_clap_general`) named 31 of 32 right out of the 16, 27 when they were cut to a second and 23 at 0.3 seconds. It may know some of them from its training. Of ours, which it can't know, it
+  named 6 of 7 right, and put the last one second. It hears short noises as wind.
+- **Describing doesn't yet.** Qwen2.5-Omni 7B took a crackling fire for a camera shutter and fireworks for a door, always sure of itself. It got 6 of 16 right.
+
 ### 4. Sounds as formulas
 
 Made in code, as the icons and the ribbons are: noise, resonance, envelopes. Measurable, tunable, free,
@@ -86,8 +92,10 @@ What we know about Splice:
 - The catalogue is described in musical terms. How good its sound effects are is under Found out.
 - The licence allows sounds in games, also as plain sound effects, and keeps what was bought after
   cancelling. It forbids passing on the raw files. So they **stay out of git**, and a list of what was
-  bought goes in instead. It also forbids training models on them. It doesn't say whether a local model
-  may listen to them, which is worth asking Splice before idea 3.
+  bought goes in instead. It also forbids training models on them. The terms of 2026-11-02 say not to
+  "use the Sounds as source or training material for generative or other types of artificial intelligence
+  models", which may or may not include a local model that only listens. Until Splice or the user has
+  answered that, no model hears a bought sound.
 
 ## Rules that make it work blind
 

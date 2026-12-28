@@ -40,11 +40,16 @@ slow the game down a lot themselves:
 - A frame takes 2.6 ms of the 4.2 there are. In 31 seconds, 88 of 7,335 frames came more than 6 ms after the one before, and 7 more than 20 ms.
 - The browser's own process, which isn't the game's page, clearing its memory: 9 late frames, among them most of the longest, 20 to 32 ms.
 - The game's page clearing its memory: 19 late frames, 2 to 6 ms each time, but also part of the longest of all, 34 ms. It happens every 6.7
-  seconds, as 390 MB of memory outside JavaScript's own pile up. Where they come from isn't known yet.
+  seconds, as 390 MB of memory outside JavaScript's own pile up. **They aren't real:** Firefox counts 16 KB for each command encoder, three.js makes one for
+  each render pass, and we have 15 per frame, 12 of them for the glow. The numbers fit to 1%. So only fewer passes make this rarer.
 - 8 long frames without any clearing, and 52 where the page was done in time and the next frame still came late, mostly within two stretches of
   a second or two. The cause isn't known.
 - What the game allocates: 44% while three.js draws, 20% in the simulation of cloth, 14% in the interface, half of that in the skill bar, which
   works out in every frame which skills fit. 71% of all are the small objects that Firefox makes for each step of a `for ... of`.
+
+Since then, in `dev`: cloth, the Dancer's dress, chains, wings, sight and the skill bar make next to nothing per frame, about a third less in all for the
+user by estimate, and 70% less in town for a Dancer. Next is a glow in one encoder, which leaves 4 per frame and so a clearing about every 25 seconds. What three.js itself makes
+would need a change to three.js, in about six functions.
 
 Next: the user plays with this in Firefox, and tries Chrome on the PC, and `logs/stats.jsonl` is compared before and after. If Chrome is smoother there, build
 an Electron client, for which characters have to be handed over, see TASK-177.

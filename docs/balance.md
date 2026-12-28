@@ -115,7 +115,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   - A type of damage: how many players use it, and how much more those deal than others like them. The latter is also there for affixes and bases, and is
     far less exact.
 - **New bases are worn from the level on at which they begin** (the user), with the affixes of the weapon before them.
-- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels.
+- **Beyond level 10** there are no rifts yet. There it is measured as if today's rules went on, with new bases every 5 levels. Until 2026-12-28 the affixes there
+  were still those of level 10, which made everyone fall behind. Now the middle player stays at about 3 times the curve from level 10 to 50 against one enemy, but health doesn't keep up.
 
 ## Where the game was on 2026-12-26
 

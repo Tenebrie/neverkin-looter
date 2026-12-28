@@ -404,6 +404,8 @@ describe('items of a higher level than usual', () => {
         expect(new Set(rollAt(9))).toEqual(new Set([9, 10]));
         expect(new Set(rollAt(10))).toEqual(new Set([10]));
         expect(rollItemLevel({}, 4, rng)).toBe(4);
+        // Tools measure levels beyond the highest.
+        expect(rollItemLevel({ higherLevels: [1] }, 30, rng)).toBe(30);
     });
 
     it('drop as what takes over there, before its level', () => {

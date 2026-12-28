@@ -135,7 +135,8 @@ export function rollItemLevel(
     if (higherLevels.length === 0) return level;
     let left = getNextFloat(rng);
     const above = higherLevels.findIndex((chance) => (left -= chance) < 0) + 1;
-    return getItemLevel({ level: level + above });
+    // Never below what it was, as tools also measure levels that the game doesn't have yet.
+    return Math.max(level, getItemLevel({ level: level + above }));
 }
 
 /** How much a unit of a kind drops, with these buffs. */

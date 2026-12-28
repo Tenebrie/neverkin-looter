@@ -172,8 +172,8 @@ Measured before anything was changed for the curve. The workshop has the current
   simulated player for attack damage held one next to a fast gun.
 - **Simulated players choose weapons by stats alone.** On 2026-12-27 most of those for attack damage hold two Bolt Throwers, a middling pair in a fight, and none the Overlock,
   which deals 59% more than the middle one for a Warden. What each weapon is worth comes from fights, see Weapons in the number workshop.
-- **An outfit for spell power gives twice the points of one for attack damage,** as each is worth half: a piece of the Gala outfit 12 spell power, and one of the Bartender's
-  6 attack damage (2026-12-27, both were 8 before). Weapons for attacks bring damage of their own.
+- **Clothes gave attack damage and spell power until 2026-12-28.** All simulated players wore only those that did. Without them, the middle one is at about 1.8 times the
+  curve from level 6 to 50 against one enemy, instead of 3.
 - **Clothes for defence cost about 6% of damage** in the chest slot, next to the average there.
 - **Unique weapons fall behind** at level 10, as their bases don't grow.
 - **Tiers made level 10 weaker** by up to a quarter, as the numbers from before are the best that can roll at level 1, not the usual.

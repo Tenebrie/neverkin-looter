@@ -46,6 +46,12 @@ const FORTITUDE_ICON =
 const HASTE_ICON =
     'M2 4 L6.5 4 L13 12 L6.5 20 L2 20 L8.5 12 Z M11 4 L15.5 4 L22 12 L15.5 20 L11 20 L17.5 12 Z';
 
+/** A war hammer, head up and to the right, and the blow beside it. */
+const MIGHT_ICON =
+    'M10.6 5.2 L15.2 0.6 L23.4 8.8 L18.8 13.4 Z M12.4 9.8 L14.2 11.6 L4.4 21.4 L2.6 19.6 Z ' +
+    'M1.4 19.2 L4.8 22.6 L3.6 23.6 L0.4 20.4 Z M18.4 16.2 L20.2 16.2 L20.2 21.6 L18.4 21.6 Z ' +
+    'M14.2 16.6 L15.6 15.4 L17 19.8 L15.6 20.4 Z M21.8 15.4 L23.2 16.6 L23.4 19 L21.8 18.6 Z';
+
 /** A crosshair. */
 const PRECISION_ICON =
     'M12 3.5 A8.5 8.5 0 1 0 12.01 3.5 Z M12 5.9 A6.1 6.1 0 1 1 11.99 5.9 Z M12 9.8 A2.2 2.2 0 1 0 12.01 9.8 Z ' +
@@ -104,6 +110,8 @@ export const glossary = {
     might: {
         name: 'Might',
         description: `Raises all damage you deal. It adds up with everything else that raises it, while [[more]] damage multiplies. ${POINTS}`,
+        icon: MIGHT_ICON,
+        iconColor: 0xffc27a,
         // It is a word of its own.
         onlyWhereMarked: false,
     },

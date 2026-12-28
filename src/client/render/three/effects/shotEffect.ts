@@ -6,6 +6,7 @@ import { getBodyLeft, getBurst, getEmission, getLightLeft } from '../flightEnds.
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
 import { touchGround } from '../looks/groundLook.ts';
+import { ENDLESS } from '../trailRibbons.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
 import { WEIGHTS } from '../strikeWeights.ts';
@@ -32,7 +33,7 @@ export const createShot =
         const drawTrail = look.trail({
             ...start,
             // One that bursts at the end is all there until then.
-            range: isHeavy ? Infinity : radius - ahead,
+            range: isHeavy ? ENDLESS : radius - ahead,
             edge: radius * edge - ahead,
         });
         const ground = touchGround(stage, looks, effect);

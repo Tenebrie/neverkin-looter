@@ -23,7 +23,8 @@ const LANDING_AHEAD = 3;
 /** What flies ends at a body this part of its radius from its middle, as bodies fill most of that. */
 const INSIDE = 0.8;
 
-/** The last part of its way on which something goes out that hits nobody. It hits until the end, but nothing is seen past that. */
+/** The last part of its way on which something goes out that hits nobody. It hits until the end, but nothing is seen past that. Trails
+ * go by it too, see `trailRibbons.ts`. */
 const GOES_OUT = 0.25;
 /** How large the sparks are where something flies into a wall. */
 const WALL_IMPACT = 0.5;

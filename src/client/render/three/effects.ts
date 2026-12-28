@@ -102,6 +102,7 @@ import { createReveal } from './effects/revealEffect.ts';
 import { getEmission } from './flightEnds.ts';
 import { createAreas, createLockOnMarks, describeAreaShape } from './groundMarks.ts';
 import { rgb } from './instances.ts';
+import type { LightMap } from './lightMap.ts';
 import { createLooks } from './looks/allLooks.ts';
 import { createLightBody } from './looks/elementLook.ts';
 import { createSilkArcs, createSilkLines, createSilkWhips } from './silkRibbons.ts';
@@ -151,8 +152,12 @@ interface Start {
 }
 
 /** Turns renderer-neutral effects into light, particles and moving shapes. */
-export function createEffects(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
-    const stage = createStage(scene, camera);
+export function createEffects(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+    light: LightMap,
+) {
+    const stage = createStage(scene, camera, light);
     const looks = createLooks(stage);
     const layStars = createStarTrails(stage);
     const areaShapes = stage.layer(createAreas(scene));

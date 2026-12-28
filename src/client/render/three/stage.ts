@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { EffectView } from '../renderer.ts';
 import { addShock, calmDown } from './cameraShake.ts';
+import { createFloorLights } from './floorLights.ts';
+import { createFloorNoise } from './floorNoise.ts';
 import { createFlyingCards } from './flyingCards.ts';
 import { createBlurStreaks } from './blurStreaks.ts';
 import { createFlyingSpears } from './flyingSpears.ts';
@@ -8,6 +10,7 @@ import { createGlows } from './glows.ts';
 import { createRings, createSigils, createWells } from './groundMarks.ts';
 import type { Four } from './instances.ts';
 import { createLightBodies } from './lightBodies.ts';
+import type { LightMap } from './lightMap.ts';
 import { createFlashes } from './lights.ts';
 import type { Particle, ParticleKind } from './particles.ts';
 import { createParticles } from './particles.ts';
@@ -65,7 +68,7 @@ interface Shock {
 }
 
 /** What effects share: light, particles, common shapes and the camera's reaction. */
-export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
+export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera, light: LightMap) {
     const particles = createParticles(scene);
     const flashes = createFlashes(scene);
     const layers: { flush(): void }[] = [];
@@ -153,6 +156,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
 
     return {
         scene,
+        /** What the lamps around shine on the floor, and where that ends. */
+        light,
         particles,
         layer,
         /** Bends the picture wherever that layer is drawn, with the same instances. */
@@ -163,6 +168,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             bending.push({ seen, bent });
         },
         burst,
+        floorNoise: createFloorNoise(),
+        floorLights: layer(createFloorLights(scene)),
         sigils: layer(createSigils(scene)),
         rings: layer(createRings(scene)),
         wells: layer(createWells(scene)),

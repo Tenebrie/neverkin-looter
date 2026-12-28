@@ -339,6 +339,7 @@ export function createPlaces(
             width: (rows[0]?.length ?? 0) * cell,
             depth: rows.length * cell,
             toWall: distanceToWall(plan),
+            toFloorEdge: distanceToWall(plan, isFloor),
         });
         dungeon = { look, built, lit };
     };
@@ -490,6 +491,7 @@ export function createPlaces(
     const sight = createSight();
 
     return {
+        light,
         glow,
         createMaterial,
         /** One of everything, which stays around. */

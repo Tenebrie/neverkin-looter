@@ -1,12 +1,14 @@
 import { rgb } from '../instances.ts';
 import type { Effect, FlyingEffect } from '../effects.ts';
-import { getBodyLeft, getEmission } from '../flightEnds.ts';
+import { getBodyLeft, getEmission, getLightLeft } from '../flightEnds.ts';
 import type { Flying } from '../looks/elementLook.ts';
 import { FADE_IN, getPointAlong } from '../looks/elementLook.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
+import { WEIGHTS } from '../strikeWeights.ts';
 
 const HEIGHT = 1.75;
 const LENGTH = 2.4;
@@ -16,9 +18,11 @@ interface ThrustStyle {
     sparks: number;
     thick: number;
     shake: number;
+    /** How heavy it is, see `strikeWeights.ts`. */
+    weight: number;
 }
-export const jab: ThrustStyle = { sparks: 7, thick: 0.07, shake: 0 };
-export const lunge: ThrustStyle = { sparks: 18, thick: 0.13, shake: 0.2 };
+export const jab: ThrustStyle = { sparks: 7, thick: 0.07, shake: 0, weight: WEIGHTS.flying };
+export const lunge: ThrustStyle = { sparks: 18, thick: 0.13, shake: 0.2, weight: WEIGHTS.charged };
 
 /** How much of its time the streak takes to get all the way out. */
 const OUT = 0.3;
@@ -30,7 +34,7 @@ const BACK = { part: 0.4, most: 0.7 };
  * weapon it is and wherever it points, out to where it hits. It stays with the weapon.
  */
 export const createThrust =
-    (stage: Stage, looks: Looks, { sparks, thick, shake }: ThrustStyle): Effect =>
+    (stage: Stage, looks: Looks, { sparks, thick, shake, weight }: ThrustStyle): Effect =>
     (effect, { seed, share }) => {
         const look = getLook(looks, effect.look);
         const { position, facing, radius, theme } = effect;
@@ -39,6 +43,12 @@ export const createThrust =
         const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
         const [x, z] = [Math.cos(facing), Math.sin(facing)];
         const reached = { x: position.x + x * radius * 0.9, y: position.y + z * radius * 0.9 };
+        const ground = touchGround(stage, looks, effect);
+        if (weight >= WEIGHTS.charged)
+            ground.leave('burst', {
+                ...{ x: reached.x, y: reached.y, angle: facing, seed },
+                ...{ radius: 1.1, weight: weight * share * 0.6 },
+            });
         const findEnd = stage.watchWeaponEnd();
         const from = findEnd(effect)?.tip.y ?? HEIGHT;
         if (shake > 0) {
@@ -114,6 +124,8 @@ export const createThrust =
                 isLaying: false,
             };
             coat?.(flying, seconds);
+            const [tipX, , tipZ] = point(length / 2);
+            ground.shine(tipX, tipZ, 1.6 + weight, strength * weight * 1.2 * share);
             stage.glows.add([startX, height, startZ, 0.45], rgb(theme.hot, strength * thick * 9));
         };
     };
@@ -133,6 +145,7 @@ export const createSpearThrow =
         const { facing, radius, theme } = effect;
         const look = getLook(looks, effect.look);
         const start = { theme, seed, share };
+        const ground = touchGround(stage, looks, effect);
         const drawCoating = look.coating(start);
         const reach = radius - 1.2;
         const drawTrail = look.trail({ ...start, range: reach, edge: Infinity });
@@ -155,6 +168,9 @@ export const createSpearThrow =
                 isLaying: getEmission(ended) > 0,
             };
             drawTrail(flying, seconds);
+            const [gx, , gz] = flying.at;
+            const light = Math.min(1, flown / FADE_IN) * getLightLeft(ended) * share;
+            ground.shine(gx, gz, 2.4, 0.6 * light);
             if (flying.shown <= 0) return;
             // Around the blade, whose light and its own are then one.
             const blade = getPointAlong(flying, LENGTH / 2 - 0.5);

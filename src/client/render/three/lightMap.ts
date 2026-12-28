@@ -25,6 +25,8 @@ export interface Area {
     depth: number;
     /** How far a point is from the closest wall. Negative inside walls. */
     toWall?: (x: number, z: number) => number;
+    /** The same for where the floor ends, also at water. Without it, there is floor everywhere. */
+    toFloorEdge?: (x: number, z: number) => number;
 }
 
 type Light = Omit<PlacedLight, 'intensity'> & { intensity: number };
@@ -32,7 +34,7 @@ type Light = Omit<PlacedLight, 'intensity'> & { intensity: number };
 /** The light in one area from everything that stands still, worked out once instead of per frame. */
 export interface LitArea {
     texture: THREE.DataTexture;
-    /** Where most of the light comes from. Shorter if it comes from several sides. */
+    /** Where most of the light comes from, shorter if it comes from several sides, and in a how far the floor's edge is. */
     directions: THREE.DataTexture;
     bounds: THREE.Vector4;
     discard(): void;
@@ -43,7 +45,7 @@ export interface LitArea {
 const keyOf = ({ x, z, color, intensity }: Light) => `${x} ${z} ${color} ${intensity}`;
 
 export function createLitArea(area: Area): LitArea {
-    const { x: left, z: top, toWall } = area;
+    const { x: left, z: top, toWall, toFloorEdge } = area;
     const columns = Math.ceil(area.width * DETAIL);
     const rows = Math.ceil(area.depth * DETAIL);
     const total = new Float32Array(columns * rows * 3);
@@ -58,7 +60,9 @@ export function createLitArea(area: Area): LitArea {
         const z = top + (Math.floor(i / columns) + 0.5) / DETAIL;
         const distance = toWall?.(x, z) ?? FAR;
         walls[i] = distance < 0 ? 1 : 0;
-        data[i * 4 + 3] = half(Math.max(-FAR, Math.min(FAR, distance)));
+        const limit = (value: number) => half(Math.max(-FAR, Math.min(FAR, value)));
+        data[i * 4 + 3] = limit(distance);
+        directionData[i * 4 + 3] = limit(toFloorEdge?.(x, z) ?? FAR);
     }
     const createMap = (values: Uint16Array<ArrayBuffer>) => {
         const { RGBAFormat, HalfFloatType } = THREE;
@@ -184,6 +188,10 @@ export function createLightMap(first: LitArea) {
         at(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec4'> {
             const found = map.sample(place(point));
             return vec4(found.rgb.mul(waver), found.a);
+        },
+        /** How far a point is from where the floor ends, at walls and at water. Negative beyond that. */
+        toFloorEdge(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'float'> {
+            return directions.sample(place(point)).a;
         },
         /** `left` is the share of all light that is left, from 0 to 1. */
         show(area: LitArea, clock: number, left: number): void {

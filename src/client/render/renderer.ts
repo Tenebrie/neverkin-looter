@@ -402,6 +402,10 @@ export interface EffectView {
     theme: Theme;
     /** Of the damage type it is made of. Without one, only the theme tells types apart. */
     look?: ElementLook;
+    /** What it is really made of, if something else gives it its colours. What it leaves on the ground goes by that. */
+    madeOf?: { look: ElementLook; theme: Theme };
+    /** Something that flies as part of a heavy attack. */
+    isHeavy?: boolean;
     position: Vec2;
     origin?: Vec2;
     facing: number;

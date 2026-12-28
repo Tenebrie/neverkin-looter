@@ -3,8 +3,10 @@ import { rgb } from '../instances.ts';
 import type { Effect } from '../effects.ts';
 import type { Looks } from '../looks/allLooks.ts';
 import { getLook } from '../looks/allLooks.ts';
+import { touchGround } from '../looks/groundLook.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
+import { WEIGHTS } from '../strikeWeights.ts';
 import { createSweptGround } from '../groundMarks.ts';
 
 /**
@@ -44,6 +46,8 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
             });
         }
         stage.flash(effect, 30, 0.2, 9);
+        const touched = touchGround(stage, looks, effect);
+        const light = (edge === undefined ? WEIGHTS.flying * 1.6 : WEIGHTS.charged) * share;
 
         const [hot, main] = [rgb(theme.hot, 1.5), rgb(theme.main, 1.3)];
         const drawEdge = look.edge({ theme, seed, share });
@@ -52,6 +56,13 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const height = isOnGround ? 0.6 : 1.55;
         return ({ progress }) => {
             drawEdge({ x, y, height, facing, radius, arc, turn, isOnGround, progress });
+            // Below the blade, and then where it ended until it has gone out.
+            const passed = 1 - (1 - Math.min(1, progress * 2.6)) ** 2;
+            const along = (passed - 0.5) * arc * turn;
+            const out = radius * 0.8;
+            const [lightX, lightY] = [Math.cos(facing + along), Math.sin(facing + along)];
+            const left = Math.min(1, progress * 8) * (1 - progress) ** 1.3;
+            touched.shine(x + lightX * out, y + lightY * out, radius * 0.75, light * left);
             if (edge === undefined) return;
             const state: Four = [progress, seed, 0.34, turn];
             ground.add([x, y, radius, facing], [arc, edge, turn, 0], state, hot, main);

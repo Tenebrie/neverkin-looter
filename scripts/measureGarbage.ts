@@ -3,6 +3,7 @@
 //   node --no-warnings scripts/measureGarbage.ts halo unhugged   those, by the name of their style or model
 //   --many 4       how many of each there are at once, 4 without it
 //   --seconds 4    how long each is measured, after as long to warm up
+//   --look fire    what the effects are made of, plain light without it
 //   --where        also in which functions, for the names given
 //
 // Garbage is what is thrown away again, in megabytes per second. Browsers stop for a moment to clear it, which is felt
@@ -16,7 +17,12 @@ import { getHeapStatistics } from 'node:v8';
 import { parseArgs } from 'node:util';
 import { vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
-import type { ActorView, EffectStyle, EffectView } from '../src/client/render/renderer.ts';
+import type {
+    ActorView,
+    EffectStyle,
+    EffectView,
+    ElementLook,
+} from '../src/client/render/renderer.ts';
 import { EFFECT_SECONDS } from '../src/client/render/renderer.ts';
 import { content } from '../src/content/gameContent.ts';
 
@@ -28,9 +34,11 @@ const { values, positionals } = parseArgs({
     options: {
         many: { type: 'string', default: '4' },
         seconds: { type: 'string', default: '4' },
+        look: { type: 'string' },
         where: { type: 'boolean', default: false },
     },
 });
+const LOOK = values.look as ElementLook | undefined;
 const MANY = Number(values.many);
 const TOTAL = Number(values.seconds) * FRAMES;
 
@@ -49,6 +57,10 @@ Math.random = () => {
 // Only now, as they ask the page for things while they load.
 const { createActorModel } = await import('../src/client/render/three/actorModels.ts');
 const { createEffects } = await import('../src/client/render/three/effects.ts');
+const { createLightMap, createLitArea } = await import('../src/client/render/three/lightMap.ts');
+
+/** Darkness, with floor everywhere. */
+const light = createLightMap(createLitArea({ x: 0, z: 0, width: 1, depth: 1 }));
 
 interface Measured {
     name: string;
@@ -92,7 +104,7 @@ const measureEffect = (style: EffectStyle): Measured => {
     camera.position.set(0, 20, 13);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
-    const effects = createEffects(scene, camera);
+    const effects = createEffects(scene, camera, light);
     const hands = { findWeaponEnd: () => undefined, findSweep: () => undefined };
     // What lasts as long as its cause is there all the time, and everything else begins again and again.
     const frames = Math.round((EFFECT_SECONDS[style] || 0) * FRAMES);
@@ -103,7 +115,15 @@ const measureEffect = (style: EffectStyle): Measured => {
             const facing = index * 1.3;
             const position = { x: index * 2 + frame * 0.002, y: 1 };
             const flights = [{ index: 0, heading: facing, part: progress }];
-            const rest = { theme: THEME, radius: 0.8, height: 1.8, arc: 1.5, facing, flights };
+            const rest = {
+                theme: THEME,
+                radius: 0.8,
+                height: 1.8,
+                arc: 1.5,
+                facing,
+                flights,
+                ...(LOOK && { look: LOOK }),
+            };
             const origin = { x: index * 2, y: 4 };
             return { id: round * MANY + index, style, position, origin, progress, ...rest };
         });

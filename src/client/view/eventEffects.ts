@@ -9,6 +9,7 @@ import { getTieDef } from '../../sim/ties.ts';
 import type { EventOf, SimEvent } from '../../sim/events.ts';
 import type { EffectStyle, EffectView } from '../render/renderer.ts';
 import { EFFECT_SECONDS, SHATTER_REACH } from '../render/renderer.ts';
+import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
@@ -16,6 +17,7 @@ import { getSideways } from './drift.ts';
 import type { RecentHits } from './recentHits.ts';
 import type { Dressed } from './skillVfx.ts';
 import {
+    colorOver,
     createPlainTheme,
     getActorColor,
     getFanDress,
@@ -34,7 +36,10 @@ const OUTFIT_THEME = { hot: 0xf4eeff, main: 0xb9a9d6, deep: 0x4a3a7a };
 const TRAVEL_THEME = { hot: 0xeafcff, main: 0x58b4ff, deep: 0x2038c0 };
 
 /** An effect that an event sets off. Without an arc it goes all around. */
-export interface NewEffect extends Pick<EffectView, 'theme' | 'look' | 'position' | 'radius'> {
+export interface NewEffect extends Pick<
+    EffectView,
+    'theme' | 'look' | 'madeOf' | 'isHeavy' | 'position' | 'radius'
+> {
     style: EffectStyle;
     facing?: number;
     arc?: number;
@@ -181,6 +186,10 @@ function findFirstOnWay(
     return hit.length > 0 ? Math.min(...hit) : undefined;
 }
 
+/** A shot that bursts is a heavy one, unless that is only a small burst that comes with every shot. */
+const isHeavyShot = ({ castLands = false, explosion }: SkillVfx): boolean =>
+    castLands && explosion !== undefined && explosion !== 'pop';
+
 function describeSkill(
     content: Content,
     { actor, kind, skill, position, facing, reach = 1, fan, healsWith }: EventOf<'skill'>,
@@ -199,9 +208,9 @@ function describeSkill(
     // made of.
     const own: Dressed | undefined =
         (healsWith && getTypeDress(content, healsWith, kind)) ||
-        (changed?.theme && { theme: changed.theme });
-    const { theme, look } = own ?? usual;
-    const dress: Dressed = { theme, ...(look && { look }) };
+        (changed?.theme && colorOver(usual, changed.theme));
+    const { theme, look, madeOf } = own ?? usual;
+    const dress: Dressed = { theme, ...(look && { look }), ...(madeOf && { madeOf }) };
     // Whatever goes along a lane goes straight ahead.
     const { arc = 0 } = area;
     const shape = { position, facing, radius: area.range * reach, arc };
@@ -213,6 +222,7 @@ function describeSkill(
             ...shape,
             style: vfx.cast,
             user: actor,
+            ...(isHeavyShot(vfx) && { isHeavy: true }),
             ...(vfx.castEdge !== undefined && { edge: vfx.castEdge }),
             ...(vfx.castFollows && { follow }),
             ...(vfx.castLands && { landsFor: actor, ...(height !== undefined && { height }) }),
@@ -220,7 +230,7 @@ function describeSkill(
         const { castFan } = vfx;
         const shots = spreadFan(facing, fan ?? { shots: castFan?.length ?? 1, arc });
         const dresses =
-            castFan?.map((one): Dressed => ({ theme: one })) ??
+            castFan?.map((one) => colorOver(usual, one)) ??
             (own ? [] : getFanDress(content, skill, kind, user, shots.length));
         const velocity = user && isPlayer(content, user) ? user.velocity : undefined;
         for (const [index, heading] of shots.entries()) {
@@ -261,9 +271,16 @@ function describeHit(
             ? getSkillVfx(content, skill, hitter.kind, '', hitter)
             : undefined;
     // Of a fan of several types, each hit looks like the shot that it was.
-    const { theme, look } = landed ?? vfx ?? { theme: HIT_THEME };
+    const plain: Dressed = { theme: HIT_THEME };
+    const { theme, look, madeOf } = landed ?? vfx ?? plain;
     if (look) return [{ ...at, style: vfx?.impact ?? 'impact', theme, look }];
-    return [{ ...at, style: vfx?.impact ?? 'impact', theme: vfx?.impact ? theme : HIT_THEME }];
+    const style = vfx?.impact ?? 'impact';
+    return [
+        {
+            ...{ ...at, style, theme: vfx?.impact ? theme : HIT_THEME },
+            ...(madeOf && { madeOf }),
+        },
+    ];
 }
 
 function describeExplosion(
@@ -275,19 +292,21 @@ function describeExplosion(
     const typeDef = damageType && content.damageTypes?.[damageType];
     // What a damage type or an item sets off looks like them, and the rest like their skill.
     const dress = damageType && getTypeDress(content, damageType, kind);
-    const { theme, look, explosion } = typeDef
+    const { theme, look, madeOf, explosion } = typeDef
         ? {
               theme:
                   (item !== undefined && getItemDef(content, item).theme) ||
                   (dress ?? typeDef).theme,
               look: dress?.look,
+              madeOf: undefined,
               explosion: vfx ?? typeDef.vfx?.explosion ?? 'burst',
           }
         : getSkillVfx(content, skill, kind, variant, actors.get(source));
     if (!explosion) return [];
     // A shatter is sized by what breaks, so that its ring covers what it hits.
     const size = explosion === 'shatter' ? radius / SHATTER_REACH : radius;
-    return [{ style: explosion, theme, position, radius: size, ...slice, ...(look && { look }) }];
+    const made = { ...(look && { look }), ...(madeOf && { madeOf }) };
+    return [{ style: explosion, theme, position, radius: size, ...slice, ...made }];
 }
 
 function describeDeath(

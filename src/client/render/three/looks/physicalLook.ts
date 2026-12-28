@@ -40,6 +40,7 @@ export function createPhysicalLook(stage: Stage): Look {
         });
 
     return {
+        ground: 'untouched',
         body: createLightBody(stage, { bright: 1.5, wide: 0.55, sharp: 1 }),
         bright: 0.55,
         pull: 4,

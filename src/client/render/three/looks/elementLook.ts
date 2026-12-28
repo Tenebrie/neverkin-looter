@@ -3,6 +3,7 @@ import type { Draw } from '../effects.ts';
 import { rgb } from '../instances.ts';
 import type { Particle } from '../particles.ts';
 import type { Stage } from '../stage.ts';
+import type { GroundLook } from './groundLook.ts';
 
 /** Something long that flies or is thrust, as it is in this frame. All in metres and radians. */
 export interface Flying {
@@ -86,6 +87,8 @@ export interface Look {
      * counts how large the explosion is meant to look.
      */
     blast: 'ball' | ((effect: EffectView, start: Omit<PartStart, 'theme'>) => Draw);
+    /** What becomes of the ground, or `untouched` for a type that does nothing to it so far. */
+    ground: 'untouched' | GroundLook;
 }
 
 /** A point on what flies, this far ahead of its middle. */

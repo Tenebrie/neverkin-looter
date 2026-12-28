@@ -123,17 +123,3 @@ it('boops only one ally with a weapon that heals, as it does with enemies', asyn
     await run(0.5, { [briar.id]: input });
     expect(friends.filter(({ id }) => healed(events, id) > 0)).toHaveLength(1);
 });
-
-it('heals an ally at the far edge of a slash for more, as it cuts an enemy there deeper', async () => {
-    const heal = async (x: number) => {
-        const { events, addBriar, add, run } = setUp();
-        const briar = addBriar(0, 0, 'ashSpear', true);
-        const friend = add('practiceFriend', x, 0, 30);
-        await run(1 / 60, { [briar.id]: { skill: slotOf('guardiansFury') } });
-        await run(0.3, { [briar.id]: {} });
-        return healed(events, friend.id);
-    };
-    const near = await heal(1.3);
-    expect(near).toBeGreaterThan(0);
-    expect(await heal(3.4)).toBeGreaterThan(near * 1.2);
-});

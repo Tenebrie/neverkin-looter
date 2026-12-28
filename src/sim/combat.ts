@@ -81,6 +81,8 @@ export interface Attack {
     shots?: number;
     /** See `SimEvent`. */
     attack?: AttackKind;
+    /** The part of the usual way that it knocks them, see `SkillDef.knockback`. */
+    knockback?: number;
     /** Its source picks up whoever it lands on. The player it is about foresees that. */
     picksUp?: true;
     /** What it came from, if not a skill. `item` is whatever a reaction deals, see `Reactions`. */
@@ -290,7 +292,7 @@ export function createCombat(
         const { attack: kind } = attack;
         const knocked =
             kind && from && !isDeadly && !attack.cause
-                ? knock(content, target, from.position, kind, world.handling?.knock)
+                ? knock(content, target, from.position, { kind, ...attack }, world.handling?.knock)
                 : undefined;
         emit({
             type: 'hit',

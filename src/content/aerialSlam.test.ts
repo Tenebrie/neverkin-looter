@@ -2,7 +2,6 @@ import { SKILLED_LEVEL } from '../../tests/support/skilledLevel.ts';
 import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, ItemDef } from '../sim/api.ts';
-import { giveBuff } from '../sim/buffs.ts';
 import type { EventOf, SimEvent } from '../sim/events.ts';
 import { getExperienceAt } from '../sim/levels.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -40,7 +39,7 @@ const content: Content = {
     },
     classes: {
         ...game.classes,
-        warden: { ...warden, skills: ['aerialSlam', 'guardiansFury'], stats: { spellPower: 0 } },
+        warden: { ...warden, skills: ['aerialSlam'], stats: { spellPower: 0 } },
     },
     skills: {
         ...game.skills,
@@ -51,7 +50,7 @@ const content: Content = {
 };
 /** How far the heavy attack of a spear pushes by itself, whatever the skill does. */
 const SWEPT = 2;
-const [BUILDER, FURY] = [0, 1];
+const BUILDER = 0;
 
 function setUp(held: readonly string[], spots: readonly (readonly [number, number])[]) {
     const world = createWorld(1);
@@ -67,17 +66,16 @@ function setUp(held: readonly string[], spots: readonly (readonly [number, numbe
     };
     const posts = spots.map(([x, y]) => spawnActor(world, content, 'post', { x, y }));
     /** Attacks once, and returns what came of it until everything had landed, without the sap that rises by itself. */
-    const attack = async (slot = BUILDER) => {
+    const attack = async () => {
         const events: SimEvent[] = [];
         const before = posts.map(({ position }) => position.x);
         briar.buffs = Object.fromEntries(
             Object.entries(briar.buffs).filter(([name]) => name !== 'sap' && name !== 'rising'),
         );
-        if (slot === FURY) giveBuff(content, briar, 'sap', briar.id, { stacks: 100 });
         let [ticks, sap] = [0, 0];
         for (let tick = 0; tick < 75; tick++) {
             const input = { move: { x: 0, y: 0 }, aim: { x: 5, y: 0 } };
-            const asked = tick === 0 ? { ...input, skill: slot } : input;
+            const asked = tick === 0 ? { ...input, skill: BUILDER } : input;
             events.push(...(await simulation.step(new Map([[briar.id, asked]]))));
             if (briar.action) ticks++;
             // Before any more has risen, which takes a second.
@@ -151,13 +149,4 @@ describe('Aerial Slam', () => {
         const { hits } = await attack();
         expect(hits).toEqual([[40 * HEAVY.damage], [40 * HEAVY.damage]]);
     });
-});
-
-it('slashes in turns in Guardian’s Fury, each as fast as its own weapon', async () => {
-    const { attack } = setUp(['sword', 'heavySword'], [[2, 0]]);
-    const slashes = [await attack(FURY), await attack(FURY), await attack(FURY)];
-    const [quick = 0, slow = 0, again = 0] = slashes.map(({ ticks }) => ticks);
-    expect(Math.abs(slow - 2 * quick)).toBeLessThanOrEqual(2);
-    expect(Math.abs(again - quick)).toBeLessThanOrEqual(1);
-    for (const { hits } of slashes) expect(hits[0]).toHaveLength(1);
 });

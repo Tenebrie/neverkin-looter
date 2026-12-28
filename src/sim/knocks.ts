@@ -53,14 +53,14 @@ export function knock(
     content: Content,
     actor: Actor,
     from: Vec2,
-    attack: AttackKind,
+    { kind, knockback = 1 }: { kind: AttackKind; knockback?: number | undefined },
     tuned: Partial<KnockRules> | undefined,
 ): Vec2 | undefined {
     if (isPlayer(content, actor) || isBoss(content, actor)) return undefined;
     const { fixed, pushedBy } = getActorDef(content, actor);
     if (fixed || pushedBy === 0 || isAboutToLand(content, actor)) return undefined;
     const rules = { ...KNOCK, ...tuned };
-    const far = rules[attack] * (isHeavy(content, actor) ? rules.onHeavy : 1);
+    const far = rules[kind] * knockback * (isHeavy(content, actor) ? rules.onHeavy : 1);
     const [x, y] = [actor.position.x - from.x, actor.position.y - from.y];
     const away = Math.hypot(x, y);
     const { knocks = [] } = actor;

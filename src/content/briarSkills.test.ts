@@ -121,31 +121,6 @@ it('stuns the closest enemy with a single boop, which has to come back first', a
     expect(briar.cooldowns).toHaveProperty('hoofboop');
 });
 
-it('slashes wider and for more sap each time while held, until the sap runs out', async () => {
-    const { events, run, slotOf, sapOf } = setUp([]);
-    await run(12, slotOf('guardiansFury'));
-    const reaches = events.flatMap((event) =>
-        event.type === 'skill' && event.skill === 'guardiansFury' ? [event.reach ?? 1] : [],
-    );
-    // 5, 6, 7 and so on out of 100, and what rises meanwhile.
-    expect(reaches.length).toBeGreaterThanOrEqual(10);
-    expect(reaches.slice(0, 8)).toEqual(reaches.slice(0, 8).toSorted((a, b) => a - b));
-    expect(new Set(reaches.slice(0, 8)).size).toBe(8);
-    expect(sapOf()).toBeLessThan(30);
-});
-
-it('cuts deepest at the far edge of a slash', async () => {
-    const { dummies, run, slotOf, lostBy } = setUp([
-        [1.3, 0],
-        [3.4, 0],
-    ]);
-    await run(1 / 60, slotOf('guardiansFury'));
-    await run(0.4);
-    const [near, far] = dummies;
-    expect(lostBy(near)).toBeGreaterThan(0);
-    expect(lostBy(far)).toBeGreaterThan(lostBy(near) * 1.3);
-});
-
 it('leaves a spear in everyone it goes through, and pins only those in the air', async () => {
     const { briar, dummies, run, sapOf } = setUp([
         [3, 0],

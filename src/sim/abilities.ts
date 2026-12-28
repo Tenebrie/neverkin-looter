@@ -24,6 +24,7 @@ import {
     getNextHit,
     getFanNow,
     getAreaNow,
+    getAreaOfEffectNow,
     getWidening,
     getSkillMix,
     getSkillValues,
@@ -447,7 +448,9 @@ export function createAbilities(
         const stats = getStats(content, user);
         const increase = getIncrease(content, user, stats, types);
         /** Of every circle that it asks for. */
-        const widening = getWidening(stats);
+        const widening = getWidening({
+            areaOfEffect: getAreaOfEffectNow(content, { ...user, buffs }, skill, ability.turn),
+        });
 
         /**
          * What a dodge adds to a hit that lands soon enough after it. That is counted in the user's
@@ -497,7 +500,7 @@ export function createAbilities(
             };
         };
 
-        const { attack: attackKind } = getSkillDef(content, skill);
+        const { attack: attackKind, knockback = 1 } = getSkillDef(content, skill);
         const attack = (
             target: Actor,
             baseAmount: number,
@@ -527,6 +530,7 @@ export function createAbilities(
                         ...(picksUp && { picksUp: true as const }),
                         ...(shots > 1 && { shots }),
                         ...(attackKind && { attack: attackKind }),
+                        ...(knockback !== 1 && { knockback }),
                         ...(buildUp !== undefined && { buildUp }),
                         boost: land(target, rollCritical(target.id)),
                     },
@@ -829,7 +833,13 @@ export function createAbilities(
                 if (mayAct()) releaseActor(content, target);
             },
             push: (target, by, seconds, { interrupts } = {}) =>
-                mayAct() && combat.push(target, by, seconds, interrupts),
+                mayAct() &&
+                combat.push(
+                    target,
+                    { x: by.x * knockback, y: by.y * knockback },
+                    seconds,
+                    interrupts,
+                ),
             drag(target, to, seconds) {
                 if (!mayAct()) return;
                 const [x, y] = [to.x - target.position.x, to.y - target.position.y];

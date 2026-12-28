@@ -855,25 +855,40 @@ export const usesWeapons = (content: Content, skill: SkillName): boolean =>
 
 /** How many times as wide as usual their circles are. The ground they cover grows with its square. */
 export const getWidening = ({ areaOfEffect }: Pick<Stats, 'areaOfEffect'>): number =>
-    Math.sqrt(Math.max(0, 1 + areaOfEffect));
+    Math.sqrt(getGround(areaOfEffect));
+
+/** How many times as much ground as usual so much Area of Effect covers. */
+const getGround = (areaOfEffect: number): number => Math.max(0, 1 + areaOfEffect);
 
 const countStacks = ({ buffs }: Pick<Actor, 'buffs'>) => ({
     stacksOf: (buff: string) => buffs[buff]?.stacks ?? 0,
 });
 
-/** The area of a skill as large as it is right now, also by `SkillDef.reachBy`. */
+/** The Area of Effect that a skill has right now, also by `SkillDef.growsBy`. */
+export function getAreaOfEffectNow(
+    content: Content,
+    actor: Actor,
+    skill: SkillName,
+    turn: WeaponTurn = 0,
+): number {
+    const { areaOfEffect } = getStats(content, actor);
+    const def = getSkillDef(content, skill);
+    if (!def.growsBy) return areaOfEffect;
+    return (
+        areaOfEffect +
+        def.growsBy(getSkillValues(content, actor, skill, 0.5, turn), countStacks(actor))
+    );
+}
+
+/** The area of a skill as large as it is right now. */
 export function getAreaNow(
     content: Content,
     actor: Actor,
     skill: SkillName,
     turn: WeaponTurn = 0,
 ): SkillArea {
-    const def = getSkillDef(content, skill);
-    const { areaOfEffect } = getStats(content, actor);
-    const grown = growArea(def.area, Math.max(0, 1 + areaOfEffect));
-    if (!def.reachBy) return grown;
-    const values = getSkillValues(content, actor, skill, 0.5, turn);
-    return { ...grown, range: grown.range * def.reachBy(values, countStacks(actor)) };
+    const { area } = getSkillDef(content, skill);
+    return growArea(area, getGround(getAreaOfEffectNow(content, actor, skill, turn)));
 }
 
 /** What a skill fires right now, if that is more than one shot, see `SkillDef.fanBy`. */

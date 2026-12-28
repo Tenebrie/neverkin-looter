@@ -1,6 +1,7 @@
 import {
     getAlteredDef,
     findAffixDef,
+    findWornEffect,
     findTier,
     getItemName,
     isUnique,
@@ -17,7 +18,7 @@ import { isHolding } from '../sim/stats.ts';
 import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory, isHighEnough } from '../sim/inventory.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { getAffixValue, getWornState } from '../sim/wornAffixes.ts';
+import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
@@ -124,11 +125,14 @@ const canPutOn = (content: Content, wearer: Actor | undefined, item: Item): bool
 const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =>
     def.needs?.(getWornState(content, imagined)) ?? true;
 
-/** What its affixes come to for whoever would wear it, as text, which says when they change. */
+/** What its affixes come to for whoever would wear it and how much of its outfit they wear, as text, which says when they change. */
 const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
-    (item.affixes ?? [])
-        .map((rolled) => getAffixValue(content, imagined, item, rolled).value)
-        .join();
+    [
+        countOtherPieces(content, imagined, item),
+        ...(item.affixes ?? []).map(
+            (rolled) => getAffixValue(content, imagined, item, rolled).value,
+        ),
+    ].join();
 
 /**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
@@ -136,15 +140,17 @@ const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
  */
 function getLiveKey(content: Content, item: Item, wearer: Actor | undefined): string {
     const def = getItemDef(content, item.kind);
-    if (!item.affixes && !def.needs) return '';
+    if (!item.affixes && !def.needs && !def.implicit) return '';
     const imagined = wearer && imagineWearing(content, wearer, item);
     const works = imagined ? Number(hasItsNeeds(content, imagined, def)) : '';
-    const holding = (item.affixes ?? []).map(({ id }) => {
-        const def = findAffixDef(content, id);
-        return imagined && (def?.when ?? def?.needs)
-            ? Number(isHolding(content, imagined, item, id))
-            : '';
-    });
+    const holding = [...(def.implicit ? [def.implicit] : []), ...(item.affixes ?? [])].map(
+        ({ id }) => {
+            const def = findWornEffect(content, id);
+            return imagined && (def?.when ?? def?.needs)
+                ? Number(isHolding(content, imagined, item, id))
+                : '';
+        },
+    );
     const values = imagined ? getValuesKey(content, imagined, item) : '';
     return `${works}.${holding.join('')}.${values}.${item.state?.version ?? 0}`;
 }
@@ -203,11 +209,37 @@ function appendBaseStats(
 }
 
 /**
+ * What a piece of an outfit does beside others of it, and how many of those `imagined` has, who would wear it.
+ * Nothing for an item without an implicit.
+ */
+function appendImplicit(
+    host: HTMLElement,
+    content: Content,
+    item: Item,
+    { outfit, implicit }: ItemDef,
+    imagined: Actor | undefined,
+): void {
+    if (!implicit || outfit === undefined) return;
+    const element = create('implicit', host);
+    for (const { text } of describeAffix(content, item, implicit)) {
+        const line = create('affix', element);
+        appendKeywordText(line, text, getKeywords(content), { asNamed: true });
+        line.dataset.affix = implicit.id;
+        line.dataset.holds = `${!imagined || isHolding(content, imagined, item, implicit.id)}`;
+    }
+    const others = imagined ? countOtherPieces(content, imagined, item) : OTHER_PIECES;
+    const isMet = others >= OTHER_PIECES;
+    const count = isMet ? '' : ` (${others} of ${OTHER_PIECES})`;
+    const need = create('need', element, `With ${OTHER_PIECES} other ${outfit} pieces${count}`);
+    need.dataset.met = `${isMet}`;
+}
+
+/**
  * Its tooltip. A header with its picture on the left, and its name in the colour of its rarity,
  * where it goes on this body and its base values to the right; then its affixes, prefixes and
  * suffixes in colours of their own, with the conditions that don't hold for `wearer` dimmed, and values
  * as they are in their hands, marked where Affix Power raises them. What it does beyond them comes
- * before the affixes, and its story last. `describeLines` says what each affix reads as, which
+ * before the affixes, as its implicit does, and its story last. `describeLines` says what each affix reads as, which
  * the item workshop tries other words for.
  */
 export function describeItem(
@@ -285,6 +317,7 @@ export function describeItem(
         const works = !imagined || hasItsNeeds(content, imagined, def);
         if (def.needs) element.dataset.holds = `${works}`;
     }
+    appendImplicit(tooltip, content, item, def, imagined);
     if (item.affixes) {
         const affixes = document.createElement('div');
         affixes.className = 'affixes';
@@ -604,8 +637,11 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         const values = getShownValues(content, shown, wearer);
         if (values !== shownValues) {
             shownValues = values;
-            const affixes = describeItem(content, body, item, wearer).querySelector('.affixes');
-            if (affixes) element.querySelector('.affixes')?.replaceWith(affixes);
+            const now = describeItem(content, body, item, wearer);
+            for (const part of ['.implicit', '.affixes']) {
+                const lines = now.querySelector(part);
+                if (lines) element.querySelector(part)?.replaceWith(lines);
+            }
         }
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
             const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '')}`;

@@ -1,5 +1,5 @@
 import type { Alteration } from '../sim/affixes.ts';
-import { findAffixDef, readAffixState } from '../sim/affixes.ts';
+import { findWornEffect, readAffixState } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { DamageMix, DamageType, StatLine, StatName } from '../sim/stats.ts';
@@ -220,10 +220,13 @@ const describeAlignment = (content: Content, mix: DamageMix) =>
 
 /** A line for each stat, in the words around it, see `AffixCondition.text`. */
 const describeEach = (content: Content, text: string, line: StatLine, conditional: boolean) =>
-    listStats(line).map(([stat, value]) => ({
-        text: text.replace('{stat}', describeGain(content, stat, value)),
-        conditional,
-    }));
+    listStats(line).map(([stat, value]) => {
+        const gain = describeGain(content, stat, value);
+        // After a word such as `Unarmed:`, the sentence goes on.
+        const goesOn = !text.startsWith('{stat}');
+        const its = goesOn ? `${gain.charAt(0).toLowerCase()}${gain.slice(1)}` : gain;
+        return { text: text.replace('{stat}', its), conditional };
+    });
 
 /**
  * What an affix makes of its item: its new weak alignment, which stands below its damage too, and a line
@@ -262,6 +265,7 @@ export function stressRolled(line: string, other: string | undefined): string {
  * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
  * wearer deals, what it adds while its condition holds, after a dodge or against some enemies, what else
  * it does, and last what it makes of the item. The value has the Affix Power that it gets in it already, see `AffixDef.stats`. A line break in any of them starts another. None for an affix that content lacks.
+ * The same goes for an implicit, see `ItemDef.implicit`.
  */
 export function describeAffix(
     content: Content,
@@ -269,7 +273,7 @@ export function describeAffix(
     { id, value: rolled }: RolledAffix,
     affixPower = 0,
 ): { text: string; conditional: boolean }[] {
-    const def = findAffixDef(content, id);
+    const def = findWornEffect(content, id);
     if (!def) return [];
     // Amounts on items from before these were rolled in whole numbers have a fraction.
     const value = def.grows ? Math.round(rolled) : rolled;

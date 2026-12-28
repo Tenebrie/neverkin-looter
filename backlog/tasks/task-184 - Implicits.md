@@ -32,5 +32,5 @@ Suggested by the lead developer, and liked by the user as a direction:
 
 The user, later that day: only as there are fun ideas, and also from level 6 on. Theirs: gloves with "Unarmed: gain 20 Attack Damage", for punching.
 
-**Agreed, see Implicits in `docs/outfits.md`:** one piece of an outfit has it, and it needs two others of the same outfit. The Welder's Gauntlets and the Beekeeper's Veil come first, on the branch `outfits`.
+**Agreed, see Implicits in `docs/outfits.md`:** one piece of an outfit has it, and it needs two others of the same outfit. The Welder's Gauntlets and the Beekeeper's Veil come first, on the branch `outfits`. Both are built there, with models for both outfits, and wait to be tried.
 <!-- SECTION:DESCRIPTION:END -->

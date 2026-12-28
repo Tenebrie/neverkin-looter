@@ -211,3 +211,45 @@ export const createOperaGloves = ({ main, trim }: Dyes): Garment => ({
     },
     add: { upperArm: [createBand(0.045, 0.018, [0.051, 0.048, 0.049], trim, 7)] },
 });
+
+/** Twice as large as the hand inside: leather with stiff cuffs up to the elbow, and fingertips that still glow. */
+export function createWeldingGauntlets({ main, trim }: Dyes): Garment {
+    const strap = darken(main, 0.5);
+    return {
+        slot: 'hands',
+        cover: { lowerArm: (_corner, _normal, middle) => (middle.y > -0.1 ? main : undefined) },
+        add: {
+            lowerArm: [
+                createThickHand(main, trim, 2.1),
+                // The thumb.
+                createBlock([0.035, 0.18, 0.066], [0.06, 0.085, 0.042], main, [0.45, 0, 0]),
+                createTube(
+                    [
+                        [-0.15, 0, 0.158, 0.158, 0.15],
+                        [-0.13, 0, 0.161, 0.161, 0.153],
+                        [0.02, 0, 0.113, 0.113, 0.108],
+                        [WRIST, 0, 0.084, 0.084, 0.076],
+                    ],
+                    7,
+                    (_corner, normal, middle) =>
+                        paint
+                            .copy(middle.y < -0.05 ? trim : main)
+                            .multiplyScalar(1 - 0.25 * normal.y),
+                    { start: -0.05, end: 0 },
+                ),
+                createBand(-0.02, 0.038, [0.133, 0.133, 0.127], strap, 7),
+                createBlock([0.131, -0.02, 0], [0.02, 0.058, 0.058], BRASS),
+                createBand(0.105, 0.022, [0.093, 0.093, 0.085], strap, 7),
+            ],
+        },
+        shine: {
+            lowerArm: [
+                [0.064, 0.212, 0.022],
+                [0.06, 0.225, -0.02],
+                [-0.055, 0.215, 0.014],
+            ].map(([x = 0, y = 0, z = 0]) =>
+                createBlock([x, y, z], [0.022, 0.026, 0.012], color(0xff8a2a), [0.4, 0, 0.3]),
+            ),
+        },
+    };
+}

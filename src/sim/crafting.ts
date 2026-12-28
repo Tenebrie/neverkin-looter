@@ -289,8 +289,13 @@ export function isCraftable(content: Content, inventory: Inventory, action: Craf
 }
 
 /** An item with these affixes instead. What those that are gone remembered is gone too. */
-function withAffixes({ state, ...item }: Item, affixes: readonly RolledAffix[]): Item {
-    const kept = new Set(affixes.map(({ id }) => id));
+function withAffixes(
+    content: Content,
+    { state, ...item }: Item,
+    affixes: readonly RolledAffix[],
+): Item {
+    const { implicit } = getItemDef(content, item.kind);
+    const kept = new Set([...(implicit ? [implicit] : []), ...affixes].map(({ id }) => id));
     const remembered = Object.fromEntries(
         Object.entries(state?.affixes ?? {}).filter(([id]) => kept.has(id)),
     );
@@ -319,7 +324,7 @@ export function craft(
         const { id, tier } = one;
         return { id, value: rollValue(getAffixDef(content, id), target.level ?? 1, rng, tier) };
     });
-    const made = withRareName(content, rng, withAffixes(target, affixes));
+    const made = withRareName(content, rng, withAffixes(content, target, affixes));
     const swap = (one: Item) => (one.id === target.id ? made : one);
     return {
         used: used.kind,

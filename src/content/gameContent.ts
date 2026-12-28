@@ -14,6 +14,8 @@ import { forms } from './allForms.ts';
 import { PRESENCE, words } from './gameWords.ts';
 import { glossary } from './glossary.ts';
 import { items } from './allItems.ts';
+import { outfits } from './allOutfits.ts';
+import { getOutfitImplicits } from './defineOutfit.ts';
 import { itemTags } from './itemTags.ts';
 import { levelTable } from './levelTable.ts';
 import { powerWorth } from './powerWorth.ts';
@@ -44,6 +46,7 @@ export const content = {
     presence: PRESENCE,
     words,
     affixes,
+    implicits: getOutfitImplicits(outfits),
     rareNames,
     weaponKinds,
     damageTypes,

@@ -1,10 +1,10 @@
 ---
 id: TASK-182
 title: 'Reports of the evening of 2026-12-27'
-status: In Progress
+status: Acceptance
 assignee: []
 created_date: '2026-12-28T01:36:00Z'
-updated_date: '2026-12-28T02:20:00Z'
+updated_date: '2026-12-28T03:16:00Z'
 labels: []
 milestone: m-3
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 59182
 workflow_history:
   - at: '2026-12-28T01:36:00Z'
     status: In Progress
+  - at: '2026-12-28T03:16:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -35,12 +37,10 @@ workflow_history:
 - Wardens swing blades and thrust points. Several thorns of Guardian's Fury hit the same enemy, each after the first for 20%: with half, guns dealt almost twice what two swords do.
 - Items need a level: that of their base, less 2. One's own bars stay in rifts and fights. "Beast Back" is "Barding".
 - Twice as many threads drop.
-- Asked for later that night: whoever leaps into a portal stays where it leads.
-
-**In progress**
-
-- The picture of the Courier's Runners.
-- A hat for each of the first six outfits, on the branch `hats`.
+- Whoever leaps into a portal stays where it leads.
+- Each of the first six outfits has a hat. Whoever had finished one needs its hat to complete it again, but keeps the rewards.
+- The Courier's Runners have a new picture.
+- Nobody is safe from monsters behind a pillar or a boat any more.
 
 **Known, not fixed**
 

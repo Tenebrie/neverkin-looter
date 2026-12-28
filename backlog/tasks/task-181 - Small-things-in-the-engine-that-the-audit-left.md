@@ -26,5 +26,4 @@ Found by the audit of 2026-12-27. The user agreed on 2026-12-28 that the lead de
 - No tests cover how the server starts and keeps time (`src/server/main.ts`, `gameClock.ts`).
 - `perf`, `photograph` and `playtest` each start a server in their own way.
 - Failed game tests on the user's PC aren't recorded for `check:times`.
-- Numbers that need a fresh run when nobody plays: `npm run numbers`, also with `--gear`, and `npm run perf`.
 <!-- SECTION:DESCRIPTION:END -->

@@ -55,11 +55,10 @@ const findStatusName = (content: Content, type: DamageType): string | undefined 
     return ailment && content.buffs?.[ailment]?.name;
 };
 
-/** What a type builds up, by the status that it leaves, such as `Bleeding Buildup` for physical. */
+/** What a type builds up, such as `Bleed Buildup` for physical. */
 export function getBuildUpName(content: Content, type: DamageType): string {
-    const status = findStatusName(content, type) ?? content.damageTypes?.[type]?.name ?? type;
-    // Static's status is a buildup itself.
-    return status.endsWith(' Buildup') ? status : `${status} Buildup`;
+    const def = content.damageTypes?.[type];
+    return `${def?.buildsUp ?? def?.name ?? type} Buildup`;
 }
 
 /** What a tag or a type is called where affixes ask for it, such as `Fire`. */

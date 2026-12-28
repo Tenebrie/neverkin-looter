@@ -141,6 +141,7 @@ What is a surprise isn't in here.
 - The game now resumes when you return to its tab, unless you had paused it yourself
 - The slot “Beast Back” is now called “Barding”
 - Skills, items, affixes and explanations now use the same words everywhere, and several say more exactly what they do
+- Buildups are now called Bleed, Burn, Chill, Daze and Poison Buildup (previously Bleeding, Burning, Chilled, Dazed and Poisoned)
 - Slots are now called Hat, Belt, Gloves and Boots (previously Head, Waist, Hands and Feet)
 - Added this list
   - Try: Mark the lines that you have tried

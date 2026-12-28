@@ -15,6 +15,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xffffff, main: 0xdfe4ee, deep: 0x6a7284 },
         onHit: openWounds,
         ailment: 'wounded',
+        buildsUp: 'Bleed',
         vfx: { look: 'physical' },
     },
     kinetic: {
@@ -25,6 +26,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xfff6e0, main: 0xffc874, deep: 0x8a5a20 },
         onHit: stagger,
         ailment: 'dazed',
+        buildsUp: 'Daze',
         vfx: { look: 'kinetic' },
     },
     fire: {
@@ -34,6 +36,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xffe9a0, main: 0xff6a14, deep: 0x8a1604 },
         onHit: burn,
         ailment: 'burning',
+        buildsUp: 'Burn',
         vfx: { look: 'fire' },
     },
     cold: {
@@ -43,6 +46,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xf0fdff, main: 0x7fd8ff, deep: 0x1a5aa8 },
         onHit: chill,
         ailment: 'chilled',
+        buildsUp: 'Chill',
         statuses: ['frozen'],
         vfx: { look: 'cold' },
     },
@@ -52,8 +56,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         icon: 'M13.6 1 L6.6 13 L11.2 13 L9.6 23 L17.4 10.2 L12.6 10.2 Z M4.6 4.6 L6.2 6 A8.6 8.6 0 0 0 4.4 15.6 L2.5 16.6 A10.8 10.8 0 0 1 4.6 4.6 Z M19.4 19.4 L17.8 18 A8.6 8.6 0 0 0 19.6 8.4 L21.5 7.4 A10.8 10.8 0 0 1 19.4 19.4 Z',
         theme: { hot: 0xffffff, main: 0xfff06a, deep: 0x8a7410 },
         onHit: charge,
-        ailment: 'staticBuildUp',
-        statuses: ['shocked'],
+        ailment: 'shocked',
         vfx: { look: 'static', explosion: 'lightning' },
     },
     nature: {
@@ -63,6 +66,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         theme: { hot: 0xf0ffc0, main: 0x8ee03a, deep: 0x2c6a10 },
         onHit: poison,
         ailment: 'poisoned',
+        buildsUp: 'Poison',
         vfx: { look: 'nature' },
     },
     force: {
@@ -88,6 +92,7 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         heals: LIFE_HEALS,
         onHit: regrow,
         ailment: 'regeneration',
+        buildsUp: 'Regeneration',
         // The light in it is warm, which tells it from the greens of nature and spirit.
         vfx: { look: 'life', theme: { ...LIFE, hot: 0xffdf9a } },
     },

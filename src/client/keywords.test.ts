@@ -128,7 +128,7 @@ it('explain what an affix that alters its item opens it to, by the affixes that 
     expect(getKeyword(keywords, 'Fire modifiers')?.description).toContain('none yet');
 });
 
-it('calls what a type builds up by the status that it leaves', () => {
-    expect(getBuildUpName(game, 'physical')).toBe('Bleeding Buildup');
+it('calls what a type builds up in one word, whatever its status is called', () => {
+    expect(getBuildUpName(game, 'physical')).toBe('Bleed Buildup');
     expect(getBuildUpName(game, 'static')).toBe('Static Buildup');
 });

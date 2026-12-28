@@ -187,9 +187,9 @@ so the same status means different things for different builds.
 | ---------------------- | ------ | --------------------------------------------------------------- |
 | **of the Storm Front** | attack | Static buildup +30%.                                            |
 | **of the Thunderhead** | spell  | Lightning strikes reach 30% farther and deal 15% more.          |
-| **of the Open Wound**  | attack | Bleeding buildup +30%.                                          |
+| **of the Open Wound**  | attack | Bleed Buildup +30%.                                             |
 | **of Haemorrhage**     | spell  | Bleeding lasts 40% longer.                                      |
-| **of Kindling**        | attack | Burning buildup +30%.                                           |
+| **of Kindling**        | attack | Burn Buildup +30%.                                              |
 | **of the Wildfire**    | spell  | Burning spreads to one enemy nearby when its target dies.       |
 | **of the Deep Freeze** | spell  | Frozen enemies take 20% more from the hit that ends the freeze. |
 

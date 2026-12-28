@@ -4,7 +4,7 @@ title: Every text in the words of the dictionary
 status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:03:00Z'
-updated_date: '2026-12-28T20:38:00Z'
+updated_date: '2026-12-28T20:45:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -24,6 +24,5 @@ The proofreader read every text in the game against `docs/gameLanguage.md` on 20
 
 With them come repairs of five uniques that didn't do what they say: Static Sneakers, Copper Antenna, Kindling Pouch, Spore Crown and Shelf Defense. The last three count assists from now on.
 
-All of it is in `dev`, with 25 more findings about the shields. Open for the user: whether Static Buildup is a status or a buildup, and whether it is "Bleed Intensity" and "Poison
-Intensity" or the forms of "Bleeding Buildup" and "Poisoned Buildup".
+All of it is in `dev`, with 25 more findings about the shields. The user settled the last two: it is Bleed Buildup and Poison Buildup, and Static Buildup is a buildup, with Shocked as its status.
 <!-- SECTION:DESCRIPTION:END -->

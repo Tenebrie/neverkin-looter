@@ -114,7 +114,12 @@ export function createInput({
 
     window.addEventListener('keydown', (event) => {
         // Leave shortcuts alone.
-        if (event.metaKey || event.ctrlKey || event.repeat) return;
+        if (event.metaKey || event.ctrlKey) return;
+        // A key that repeats is still down, also if we had to let go of it, see `watchReleases`.
+        if (event.repeat) {
+            if (event.code in MOVE_KEYS && !isTyping(event)) held.add(event.code);
+            return;
+        }
         // Reporting a problem types nothing, so it works from a text field as well.
         if (isTyping(event) && event.code !== REPORT.code) return;
         // Held in play, Alt would open the browser's menus, and with a letter do other things there.

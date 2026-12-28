@@ -77,6 +77,8 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   check that. As it stops attacks as well, something tall needs its `solid`, also where a room's plan keeps people out already.
 - **What stands on cells of a room is in the way as its `solid` says,** and with whole cells without one. `propFootprints.test.ts`
   compares that with the outlines of all models, as they are turned in every room.
+- **Nobody is safe behind something.** Whoever looks for a way goes by the shapes of things rather than by their cells, around them where that
+  is needed, see `solids.ts`, and attacks reach over what is low as they do over water. `nowhereToHide.test.ts` tries random places.
 - **Speeding up and braking are two numbers,** as turning should stay crisp while setting off is soft. Bodies
   have their own, and `game acceleration` and `game braking` try others. They belong to the world rather than to
   `tune`, because the server and the prediction of every client have to move players the same way.

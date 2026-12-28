@@ -46,11 +46,11 @@ const follow = ({ position: { x, y } }: Actor, { direction }: Route): ActorInput
 });
 
 /**
- * The straight line to someone, if attacks get there: the way itself, or the one across water. Seeing someone is
+ * The straight line to someone, if attacks get there: the way itself, or the one across water and low things. Seeing someone is
  * not being able to walk there, so whoever comes closer has to go by the route all the same.
  */
-const getLine = ({ direct, direction, distance, overWater }: Route) =>
-    direct ? { direction, distance } : overWater;
+const getLine = ({ direct, direction, distance, inSight }: Route) =>
+    direct ? { direction, distance } : inSight;
 
 /** How far away its main skill, or the one given, should be used from. */
 const reachOf = (content: Content, actor: Actor, target: Actor, skill?: SkillName): number => {
@@ -135,14 +135,14 @@ function waitClose(
     };
 }
 
-/** Walks around whatever is in between, and attacks on the way whoever is in reach across water. */
+/** Walks around whatever is in between, and attacks on the way whoever is in reach across water or something low. */
 function goAround(
     content: Content,
     actor: Actor,
     { target, route }: { target: Actor; route: Route },
 ): Wish {
-    const { overWater } = route;
-    const skill = overWater ? findSkill(content, actor, target, overWater.distance, true) : -1;
+    const { inSight } = route;
+    const skill = inSight ? findSkill(content, actor, target, inSight.distance, true) : -1;
     if (skill < 0) return follow(actor, route);
     return { move: STILL, aim: { ...target.position }, skill, against: target.id };
 }
@@ -362,9 +362,9 @@ export function wakeMonsters(world: World, content: Content, ground: Ground): Ac
             if (between(actor, other) > wakeDistance) return false;
             const noticed = wakeDistance * Math.max(0, 1 - getStats(content, other).stealth);
             if (between(actor, other) > noticed) return false;
-            // Not through walls, but across water.
+            // Not through walls, but across water and low things.
             const route = ground.route(actor.position, other.position, radius);
-            const line = route && (route.overWater ?? route);
+            const line = route && (route.inSight ?? route);
             return line !== undefined && line.distance <= noticed;
         });
     });

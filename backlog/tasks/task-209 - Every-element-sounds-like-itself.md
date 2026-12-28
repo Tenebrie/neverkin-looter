@@ -4,7 +4,7 @@ title: 'Every element sounds like itself'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T23:19:00Z'
-updated_date: '2026-12-29T00:12:00Z'
+updated_date: '2026-12-29T00:26:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -28,4 +28,6 @@ Sounds go by the weapon alone (`strikeCells.ts`). The idea: each element has two
 Of the recordings, only lightning and two flames are there. The user chooses from links before any are bought.
 
 In since 2026-12-29: all elements as they are let go, and fire, cold, static, nature and force as they land. Still to find: deep ones for force, which is a recipe of its own for now, and hits of spirit and life. The user on two candidates for nature: "literally just POTIONS", so `Acid_Cast_08` and `Acid_Cast_09` may suit drinks.
+
+Force has its deep hit since 2026-12-29, chosen by the user, and roots that break out of the ground have one of earth. Swapping the sounds of hits and critical hits was tried and undone. Still to find: hits of spirit and life.
 <!-- SECTION:DESCRIPTION:END -->

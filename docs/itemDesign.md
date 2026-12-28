@@ -74,7 +74,7 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **Tooltips say what is better, never how much** (the user, 2026-12-28): there is no score, and the player judges. `compareGear` in
   `gearComparison.ts` finds what would change between what someone wears and what they would wear, and `comparisonSigns.ts` draws it. Base stats
   always have their arrows, and with Shift every line has its sign: the same affix with another roll, another one of its family by its tier, something
-  extra, something lost, or a swap where some are lost and others gained. Alignment and elements are never better or worse. What does nothing
+  extra, something lost, or a swap where some are lost and others gained. An affix never counts as a swap for an outfit's implicit, so losing one always shows as lost. Alignment and elements are never better or worse. What does nothing
   for the wearer has no sign.
 - **It compares with what a right click would take off,** or with what is in the slot that the item is held over. A two-handed weapon
   compares with both others: what they deal and their speed are averages, and all else adds up. A line that changes on something that stays on,

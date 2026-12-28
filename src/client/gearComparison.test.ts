@@ -320,7 +320,7 @@ it('loses an implicit that a swap breaks, also on a piece that stays on', () => 
     });
     const swapped = compare(worn, { ...worn, hands: good });
     expect(signsOn(swapped, head)).toEqual({ 'implicit:smiths': 'lost' });
-    expect(signsOn(swapped, good)).toEqual({ tough: 'swapped' });
+    expect(signsOn(swapped, good)).toEqual({ tough: 'extra' });
     // The third piece makes it work, and without that, nothing is lost with it.
     const back = compare({ ...worn, hands: plain }, worn);
     expect(signsOn(back, head)).toEqual({ 'implicit:smiths': 'extra' });

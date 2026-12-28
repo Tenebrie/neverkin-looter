@@ -2,7 +2,7 @@ import { vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import type { Move } from '../../../sim/vfx.ts';
-import type { ActorView, GarmentName } from '../renderer.ts';
+import type { ActorView, GarmentName, WeaponName } from '../renderer.ts';
 import { createActorModel } from './actorModels.ts';
 import { GARMENT_NAMES, getGarment } from './garments/allGarments.ts';
 import { dressActor } from './wornModels.ts';
@@ -15,15 +15,12 @@ const LASTS = { windup: 0.38, recovery: 0.36 };
 
 type BirdName = 'birdDancer' | 'birdHexdealer' | 'birdWarden';
 
-function createBird(name: BirdName, garments: readonly GarmentName[]) {
+function createBird(name: BirdName, garments: readonly GarmentName[], weapon?: WeaponName) {
     const source = { name, color: 0xffffff, height: 2 };
     const model = { ...createActorModel(source, 0.5, vec3(0)), worn: [], lit: [] };
-    if (garments.length > 0)
-        dressActor(
-            model,
-            garments.map((garment) => ({ name: garment, color: 0x808080, slot: 'torso' })),
-            createMaterial,
-        );
+    const held = weapon ? [{ name: weapon, color: 0x808080, slot: 'mainHand' }] : [];
+    const clothes = garments.map((garment) => ({ name: garment, color: 0x808080, slot: 'torso' }));
+    if (garments.length > 0 || weapon) dressActor(model, [...clothes, ...held], createMaterial);
     const [tail, wings, cloths, legs, arms]: THREE.Object3D[][] = [[], [], [], [], []];
     model.body.traverse((one) => {
         if (one.name === 'tail') tail?.push(one);
@@ -147,6 +144,7 @@ function look(bird: Bird) {
         legs: isHit(ofLegs, [...tails, ...plumes]),
         poke: isHit(ofLegs, cloths),
         sleeves: isHit(ofWings, arms),
+        behind: isHit(ofTail, arms),
     };
 }
 
@@ -210,6 +208,7 @@ function live(bird: Bird, way: string, seconds: number) {
         legs: share((one) => one.legs),
         poke: share((one) => one.poke),
         sleeves: share((one) => one.sleeves),
+        behind: share((one) => one.behind),
     };
 }
 
@@ -259,6 +258,27 @@ const SLEEVES = GARMENT_NAMES.filter((name) => {
 it.each(SLEEVES)('lifts her wings out of the way of elbows in a %s', (garment) => {
     const { sleeves } = live(createBird('birdWarden', [garment]), 'striking while she turns', 1.5);
     expect(sleeves).toBeLessThan(0.08);
+});
+
+describe('a hand behind her back', () => {
+    it.each(BIRDS.filter((name) => name !== 'birdHexdealer'))(
+        'is under the wings of a %s',
+        (name) => {
+            for (const way of ['standing', 'running and stopping', 'striking while she turns'])
+                expect(live(createBird(name, [], 'rapier'), way, 2).sleeves, way).toBeLessThan(
+                    0.05,
+                );
+        },
+    );
+    it.each(SLEEVES)('is so in a %s, and over the tail', (garment) => {
+        const { sleeves, behind } = live(
+            createBird('birdWarden', [garment], 'rapier'),
+            'standing',
+            0.6,
+        );
+        expect(sleeves, 'wings').toBeLessThan(0.02);
+        expect(behind, 'tail').toBeLessThan(0.02);
+    });
 });
 
 /** Middles of all faces of the feathers and the body under clothes, by the part that they are on. */

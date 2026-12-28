@@ -11,6 +11,7 @@ import { HAIR_ROOT, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import { getDryadShapes } from './dryadShapes.ts';
 import type { Garment, PersonPart } from './personShapes.ts';
 import { createFloatingCards } from './floatingCards.ts';
+import { findRest } from './freeHand.ts';
 import { createArmMover } from './arms.ts';
 import type { FootLimits, Leg, LegBend, Stand } from './legs.ts';
 import { bendLeg, createFooting, mixBends, reachWithLeg } from './legs.ts';
@@ -72,6 +73,8 @@ const KNEEL = { least: 0.8, deeper: 1.6, most: 0.5 };
 const BACK_UP = 0.6;
 /** Where her upper body joins the deer, as seen from the deer. */
 const WAIST = DEER_WAIST;
+/** How far above her waist a hand rests behind her back, over that of the deer, and up to which `pace` it does. */
+const BEHIND_BACK = { up: 0.2, pace: 0.45 };
 /** How much of a turn of her chest is in her waist. The rest is in the middle of her back. */
 const SPINE = { waist: 0.4 };
 /** Where her spine bends, above her waist. */
@@ -267,7 +270,9 @@ export const createDryadOf =
         const aboveWaist = new THREE.Group();
         aboveWaist.position.y = -MID_BACK;
         chest.add(aboveWaist);
-        dressable.push({ part: 'chest', mesh: add(aboveWaist, shapes.chest), own: shapes.chest });
+        const chestMesh = add(aboveWaist, shapes.chest);
+        chestMesh.name = 'chest';
+        dressable.push({ part: 'chest', mesh: chestMesh, own: shapes.chest });
         const head = new THREE.Group();
         head.position.set(...(look.beast?.headAt ?? HEAD));
         aboveWaist.add(head);
@@ -316,9 +321,15 @@ export const createDryadOf =
         };
         /** How far she leans back from running and speeding up, which weapons make up for. */
         let swayed = 0;
+        /** Where a hand lies behind her back, over what she wears. */
+        let handRest = findRest(BEHIND_BACK.up, [shapes.chest, shapes.waist], []);
         // Weapons and moves are the same as for people, on longer arms.
         const hands = createWeaponHands(aboveWaist, {
             reach: { shoulder: 0.58, wide: 0.44, arm: LIMB * 2 },
+            findBack(out) {
+                out.copy(handRest);
+                return pace < BEHIND_BACK.pace;
+            },
             mostTurns: 1,
             legs: 4,
             isLeftBusy: hasCards,
@@ -430,6 +441,13 @@ export const createDryadOf =
                 mesh.geometry = dressed.shape;
                 addExtra(mesh, dressed.shine, bright);
             }
+            // Both are measured from her waist.
+            const torso = dressable.filter(({ part }) => part === 'chest' || part === 'hips');
+            handRest = findRest(
+                BEHIND_BACK.up,
+                torso.map(({ mesh }) => mesh.geometry),
+                [],
+            );
             const load = dressPart('beastBack', undefined, garments, look.build);
             loads = [
                 addExtra(back, load?.shape, painted),
@@ -763,6 +781,7 @@ export const createDryadOf =
                 const twist = Math.sin((stride + 0.15) * Math.PI * 2) * 0.06 * pace;
                 chest.rotation.y = twist + turning.twist * (1 - SPINE.waist);
                 hands.stick(step);
+                hands.rest();
                 holdWeapons();
                 cards?.update({ clock, step, pose, left: hands.left, hands });
                 // Her head keeps steadier than her body, so that she can see where she goes.

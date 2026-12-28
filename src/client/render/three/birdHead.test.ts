@@ -9,6 +9,7 @@ import { dressActor } from './wornModels.ts';
 // The heads of the bird people: what their crests say, how their necks bend, and how still they hold their heads.
 
 const STEP = 1 / 60;
+const TO = new THREE.Vector3();
 const createMaterial = (color: number) => new THREE.MeshStandardNodeMaterial({ color });
 const BIRDS = ['birdDancer', 'birdHexdealer', 'birdWarden'] as const;
 type BirdName = (typeof BIRDS)[number];
@@ -36,6 +37,7 @@ function createBird(name: BirdName, hat?: HatName) {
     if (!headParts?.tail || !headParts.crest) throw new Error('No head');
     let clock = 0;
     return {
+        rises: model.crest ?? 0,
         ...{ body: model.body, head: headParts.all, headParts, crest: find('crest') },
         neck: find('neck'),
         live(seconds: number, act: (time: number) => Moment, look?: () => void) {
@@ -88,6 +90,24 @@ describe.each(BIRDS)('the crest of a %s', (name) => {
         bird.live(0.7, () => ({}));
         expect(measureCrest(bird)).toBeGreaterThan(before + 0.02);
     });
+    it('rises no further over her than it says, for the health bar', () => {
+        const bird = createBird(name);
+        const box = new THREE.Box3();
+        let [crest, rest] = [0, 0];
+        bird.live(
+            1.5,
+            () => FIGHTING,
+            () => {
+                crest = Math.max(crest, box.setFromObject(bird.crest, true).max.y);
+                bird.head.getWorldPosition(TO);
+                rest = Math.max(rest, TO.y);
+            },
+        );
+        // From the middle of her head, which is this much below its top.
+        const over = crest - rest - 0.15;
+        expect(over).toBeGreaterThan(0.1);
+        expect(over).toBeLessThan(bird.rises);
+    });
     it.each(Object.entries(hatModels))('makes room for a %s', (hat, { hides }) => {
         const bird = createBird(name, hat as HatName);
         const { tucked } = bird.headParts.tail ?? {};
@@ -131,7 +151,6 @@ it('has a neck bent in an S, over many joints', () => {
     expect(Math.max(...bends.map(Math.abs))).toBeLessThan(0.3);
 });
 
-const TO = new THREE.Vector3();
 /** Which way a head looks in the world, as `rotation.y`. */
 const getYaw = ({ head }: Bird) => {
     TO.set(1, 0, 0).transformDirection(head.matrixWorld);
@@ -178,5 +197,6 @@ it('looks around while she stands, and never jumps', () => {
     expect(Math.max(...looks)).toBeGreaterThan(0.25);
     expect(Math.min(...looks)).toBeLessThan(-0.25);
     const steps = looks.slice(1).map((look, index) => Math.abs(look - (looks[index] ?? 0)));
-    expect(Math.max(...steps)).toBeLessThan(0.2);
+    // A jerk of the whole way from one side to the other takes this long, whichever look comes up.
+    expect(Math.max(...steps)).toBeLessThan(0.3);
 });

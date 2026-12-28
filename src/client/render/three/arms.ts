@@ -13,6 +13,8 @@ const AHEAD = new THREE.Vector3(0.97, -0.23, 0).normalize();
 const ELBOW = new THREE.Vector3(-0.15, -0.62, 0.77).normalize();
 /** And once it hangs, when it is swung back from there: hardly out at all, or they would look like a robot. */
 const HANGING = new THREE.Vector3(-0.15, -0.95, 0.28).normalize();
+/** And with the hand behind the back: straight out to the side, away from whatever is behind them. */
+const AKIMBO = new THREE.Vector3(0.3, -0.12, 0.95).normalize();
 const swing = new THREE.Quaternion();
 
 /**
@@ -26,8 +28,11 @@ export function aimElbow(out: THREE.Vector3, reach: THREE.Vector3, side: number)
     out.set(reach.x, reach.y, reach.z * side).normalize();
     // Not behind the back, where the elbow has to go around the body.
     const hanging = ramp(-out.y, 0.6, 0.97) * ramp(out.x, -0.4, 0);
+    // Behind them, towards the middle and down, unlike an arm that is swung back over a shoulder.
+    const isTucked = ramp(-out.x, 0.12, 0.42) * ramp(-out.z, -0.05, 0.12) * ramp(-out.y, 0.1, 0.45);
     swing.setFromUnitVectors(AHEAD, out);
     out.lerpVectors(ELBOW, HANGING, hanging).normalize().applyQuaternion(swing);
+    out.lerp(AKIMBO, isTucked).normalize();
     out.z *= side;
     return out;
 }

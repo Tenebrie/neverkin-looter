@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import type { ActorView } from '../renderer.ts';
 import type { LegCount } from './moves/allMoves.ts';
 import { LONG } from './moves/allMoves.ts';
+import type { FreeHand } from './freeHand.ts';
+import { createFreeHand } from './freeHand.ts';
 import type { Stance } from './moves/mover.ts';
 import { createMover, ease, getDrumBeat, STANCE } from './moves/mover.ts';
 import type { Grip, Rest } from './moves/moveTypes.ts';
@@ -16,6 +18,8 @@ export interface Held {
     second: readonly [number, number, number];
     /** How far it reaches out behind the hand. */
     behind: number;
+    /** What the other hand does meanwhile, if it is empty. At the side, if nothing says so. */
+    freeHand?: FreeHand;
     /** Shows how much it is being used, from 0 to 1, if that makes a difference to it. */
     open?: ((used: number) => void) | undefined;
 }
@@ -86,6 +90,11 @@ export interface WeaponHandsOptions {
     own?: Held;
     /** Whether their left hand has something of its own to do at rest, such as to hold up what their model draws. */
     isLeftBusy?: boolean;
+    /**
+     * Finds where a hand rests behind the back, in the space of the chest given. Returns false while there is no room
+     * for it, such as in a run.
+     */
+    findBack?: (out: THREE.Vector3) => boolean;
     /** See `createMover`. */
     mostTurns?: number;
     legs?: LegCount;
@@ -110,6 +119,7 @@ export function createWeaponHands(
         isLeftBusy = false,
         createSpear,
         getTip,
+        findBack,
         mostTurns = Infinity,
         legs = 2,
     }: WeaponHandsOptions = {},
@@ -133,6 +143,8 @@ export function createWeaponHands(
     const fromShoulder = new THREE.Vector3();
     const leftShoulder = new THREE.Vector3(0, reach.shoulder, -reach.wide / 2);
     const idle = { ...STANCE };
+    const freeHand = createFreeHand();
+    const spot = new THREE.Vector3();
     const [turn, bend, aim, part] = [
         new THREE.Quaternion(),
         new THREE.Quaternion(),
@@ -326,6 +338,9 @@ export function createWeaponHands(
                 Object.assign(idle, { rightYaw: yaw, rightPitch: pitch, rightRoll: roll });
             }
             idle.both = held.off ? 0 : (rest?.both ?? 0);
+            const isFree = held.main?.freeHand === 'behindBack' && !held.off && !isLeftBusy;
+            freeHand.update(step, isFree && findBack?.(spot) === true, mover.playing?.clip);
+            Object.assign(idle, { turn: freeHand.turn, hips: freeHand.hips });
             const now = mover.update(pose, step, idle, facing);
             // The chest leans and turns with the move, but the weapon goes on pointing where it should.
             bend.setFromAxisAngle(ASIDE, now.lean - (getTip?.(now) ?? 0)).multiply(
@@ -410,6 +425,12 @@ export function createWeaponHands(
             if (!holder || mover.shown.both <= 0.001) return;
             findSecond(holder);
             left.lerp(second, Math.min(1, mover.shown.both));
+        },
+        /** Puts an empty hand behind the back, as far as it has nothing better to do. Once the chest is where it will be. */
+        rest(): void {
+            if (freeHand.amount <= 0) return;
+            findBack?.(spot);
+            freeHand.place(left, spot, leftShoulder, size);
         },
         /** Puts the weapons in the hands, wherever those are by now. */
         place(rightHand: THREE.Vector3, leftHand: THREE.Vector3): void {

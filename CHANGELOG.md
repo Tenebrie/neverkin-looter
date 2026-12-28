@@ -26,6 +26,8 @@ What is a surprise isn't in here.
   - Try: Stand still for a while and watch her look around. Then put on a hat.
 - **Birds:** Necks now bend, and heads stay still while the body moves below them
 - **Birds:** No longer wear capes, hoods or high collars, which leaves room for wings. Wings now lift out of the way of elbows.
+- **Free hand:** With one sword, rapier or handgun, the other hand now rests behind the back, and comes out for large attacks
+  - Try: A Handgun in one hand and nothing in the other, on each body
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 - **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.

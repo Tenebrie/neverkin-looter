@@ -106,6 +106,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
                 back: 0.09,
                 lean: 0.3,
                 swing: 0.45,
+                handBehind: 0.24,
                 foot: TALONS,
             },
             head: HEAD_AT,
@@ -149,22 +150,32 @@ const share = (create: () => PersonLook) => {
     return () => (look ??= create());
 };
 
-export const createBirdDancer: CreateShape = createDancerOf(
-    share(() => createLook(SECRETARY, [{ ...createBodice(0.009), isUsual: true }])),
-    // Short enough for everyone to see what she stands on.
-    {
-        waist: [0.092, 0.112],
-        length: 0.49,
-        drape: { above: 0.16, wide: 0.3, from: 0.55, all: 0.7 },
-    },
+/** How far a raised crest reaches over the rest of them, in metres. */
+const CREST = 0.35;
+const addCrest =
+    (create: CreateShape): CreateShape =>
+    (...given) => ({ ...create(...given), crest: CREST });
+
+export const createBirdDancer: CreateShape = addCrest(
+    createDancerOf(
+        share(() => createLook(SECRETARY, [{ ...createBodice(0.009), isUsual: true }])),
+        // Short enough for everyone to see what she stands on.
+        {
+            waist: [0.092, 0.112],
+            length: 0.49,
+            drape: { above: 0.16, wide: 0.3, from: 0.55, all: 0.7 },
+        },
+    ),
 );
-export const createBirdHexdealer: CreateShape = createWitchOf(
-    share(() =>
-        createLook(GYRFALCON, [
-            getGarment('capedBodice', 0x4b3a5c, 0x94743f),
-            getGarment('splitSkirt', 0x4b3a5c, 0x94743f),
-            getGarment('deckBelt', 0x33261f, 0x74434f),
-        ]),
+export const createBirdHexdealer: CreateShape = addCrest(
+    createWitchOf(
+        share(() =>
+            createLook(GYRFALCON, [
+                getGarment('capedBodice', 0x4b3a5c, 0x94743f),
+                getGarment('splitSkirt', 0x4b3a5c, 0x94743f),
+                getGarment('deckBelt', 0x33261f, 0x74434f),
+            ]),
+        ),
     ),
 );
 /** The same garment with less cloth hanging from it, so that one sees what they stand on. */
@@ -185,8 +196,8 @@ const getWardenLook = share(() =>
         shorten(getGarment('kneeSkirt', 0x36503f, 0x8a7443), 0.76),
     ]),
 );
-export const createBirdWarden: CreateShape = (_model, _radius, createMaterial) => {
+export const createBirdWarden: CreateShape = addCrest((_model, _radius, createMaterial) => {
     const painted = createMaterial(0xffffff);
     painted.vertexColors = true;
     return { ...createPerson(getWardenLook(), painted), materials: [painted] };
-};
+});

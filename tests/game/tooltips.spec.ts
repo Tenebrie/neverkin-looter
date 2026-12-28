@@ -618,7 +618,7 @@ test('an implicit says how much of its outfit is there, also while it is pinned'
     const box = await item.boundingBox();
     if (!box) throw new Error('No item');
     await page.mouse.move(box.x + 10, box.y + 10);
-    await expect(effect).toHaveText(/^Unarmed: gain \d+ Attack Damage$/);
+    await expect(effect).toHaveText(/^Gain \+\d+ Attack Damage while Unarmed$/);
     await expect(effect).toHaveAttribute('data-holds', 'false');
     await expect(need).toHaveText('With 2 other Welder’s pieces (1 of 2)');
     await page.keyboard.down('Alt');

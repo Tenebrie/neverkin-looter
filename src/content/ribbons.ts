@@ -19,6 +19,8 @@ export const RIBBONS = 6;
 /** What each ribbon does, worn or out. */
 const PROTECTION = 0.05;
 const HASTE = 0.05;
+/** What dancing in step takes off the damage that both partners take. */
+const IN_STEP = 0.25;
 /** Long enough to send all of them out before the first is back. */
 const HOME_AFTER = 10;
 const BACK_WITHIN = 1.5;
@@ -32,7 +34,7 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 export const ribbonBuffs = {
     dressed: {
         name: 'Ribbons',
-        description: `What her dress is made of. Each one you wear takes ${percent(PROTECTION)} off the damage you take. Each one that is out makes you ${percent(HASTE)} faster, in all you do. Your basic skills send them out, and others call them home. They also come home after ${HOME_AFTER} s, or when what they hold dies.`,
+        description: `What her dress is made of. Each one you wear takes ${percent(PROTECTION)} off the damage you take. Each one that is out makes you move and use skills ${percent(HASTE)} faster. Your basic skills send them out, and others call them home. They also come home after ${HOME_AFTER} s, or when the enemy they are tied to dies.`,
         icon: 'M5 1.5 C14 3 16 7 11 10.5 C6 14 8 18 19 22.5 C8 22.5 1.5 16.5 6.5 11.5 C10.5 7.5 9.5 4 5 1.5 Z M14 1.5 C20 4 21 8.5 16.5 12 C13.5 14.5 15 17.5 21 20 C12.5 18.5 9.5 14.5 13.5 11 C17 8 17 4.5 14 1.5 Z',
         theme: SILK_THEME,
         tile: 'gauge',
@@ -55,12 +57,12 @@ export const ribbonBuffs = {
     glided: { seconds: BACK_WITHIN, remembersPlace: true },
     inStep: {
         name: 'In Step',
-        description: 'Takes less damage, for as long as both partners stay close',
+        description: `Takes ${percent(IN_STEP)} less damage while both partners stay close`,
         icon: 'M8 1.5 A2.4 2.4 0 1 0 8.01 1.5 Z M16 1.5 A2.4 2.4 0 1 0 16.01 1.5 Z M5.5 7.5 L10.5 7.5 L13.5 11 L18.5 7.5 L19.5 9 L14 14 L10.5 11.5 L11.5 22.5 L4 22.5 Z M15 15 L19 12 L20.5 22.5 L14 22.5 Z',
         theme: ROSE_THEME,
         vfx: { glows: true },
         seconds: 0.6,
-        damageTaken: 0.75,
+        damageTaken: 1 - IN_STEP,
     },
 } satisfies Record<string, BuffDef>;
 

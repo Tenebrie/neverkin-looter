@@ -14,6 +14,16 @@ the user's own rewordings, and from comparing how other games of the genre write
 - **After** something that happens, **while** something holds, **against** some enemies, **for each** of what is
   counted.
 
+## Explanations
+
+What the glossary and the descriptions of buffs say when someone points at a keyword.
+
+- **They may be sentences of their own,** with full stops if there are several, and up to three or four short ones. A single one has no full stop.
+- **The first says what it does,** and the rest what changes a decision. Never explain a word with itself.
+- **Several of a kind read alike,** such as the shields: what it takes, what that costs it, and how it comes back.
+- **Numbers come from the code,** never typed again into the text.
+- **What a power gives is a share with its icon,** `[[130%|Attack Damage]]`, rather than "of a plain hit's damage".
+
 ## Numbers
 
 - **Flat values rather than percentages,** where they have to grow into the endgame: "+18 precision".
@@ -27,42 +37,71 @@ the user's own rewordings, and from comparing how other games of the genre write
 What the game explains when someone points at it. One keyword for each thing, defined in `src/content/glossary.ts` or where the thing itself is, and marked in
 the text.
 
-| Keyword          | Instead of                                                                |
-| ---------------- | ------------------------------------------------------------------------- |
-| health           | life. Life is the alignment that heals                                    |
-| killing blow     | kill, on kill. It is longer on purpose, as it explains that assists count |
-| in your presence | within 8 m                                                                |
-| low health       | below 35% health                                                          |
-| recently         | in the last 4 s                                                           |
-| hit in melee     | Revenge (Melee), when a monster hits you up close                         |
-| Swashbuckling    | single-wielding, for the state. Items are still tagged with that          |
-| Affix Power      | affixes are X% stronger                                                   |
-| another player   | friend, ally. Allies are you and every other player                       |
-| in a group       | while another player is in your presence                                  |
-| Healing Power    | increased healing                                                         |
-| Fire modifiers   | affixes that ask for a fire item. The same for every type and tag         |
-| more             | a multiplier. Anything that only adds up is a plain "+15% damage"         |
-| dual-wielding    | two weapons, a weapon in each hand                                        |
-| weapon skill     | a skill that uses the light and heavy attacks of the equipped weapon      |
-| evade            | dodge, for a hit that evasion charges take away                           |
+| Keyword           | Instead of                                                                |
+| ----------------- | ------------------------------------------------------------------------- |
+| health            | life. Life is the alignment that heals                                    |
+| killing blow      | kill, on kill. It is longer on purpose, as it explains that assists count |
+| in your presence  | within 8 m                                                                |
+| low health        | below 35% health                                                          |
+| recently          | in the last 4 s                                                           |
+| hit in melee      | Revenge (Melee), when a monster hits you up close                         |
+| Swashbuckling     | single-wielding, for the state. Items are still tagged with that          |
+| Affix Power       | affixes are X% stronger                                                   |
+| another player    | friend, ally. Allies are you and every other player                       |
+| in a group        | while another player is in your presence                                  |
+| Healing Power     | increased healing                                                         |
+| Fire modifiers    | affixes that ask for a fire item. The same for every type and tag         |
+| more              | a multiplier. Anything that only adds up is a plain "+15% damage"         |
+| Dual-Wielding     | two weapons, a weapon in each hand                                        |
+| Weapon Skill      | a skill that uses the light and heavy attacks of your weapon              |
+| Light Attack      | a light one, a normal attack. "A heavy one" is Heavy Attack               |
+| Tree Sap          | sap                                                                       |
+| tier              | T1 is the best one. Never higher or lower: better and worse               |
+| Barrier Retention | barrier fades more slowly and settles higher                              |
+| evade             | dodge, for a hit that evasion charges take away                           |
 
 **The more often a mechanic is used, the shorter its name.** What is rarely mentioned may have a long, official name that says exactly what it does.
 The user's example: the stat Natural Health Recovery was once called Regeneration, which is now the status that Life leaves. Natural Resistance Recovery goes
 by the same pattern. Where there is little room, they are Health Recovery and Resistance Recovery.
 
+### Status, buildup and condition
+
+Three words for what is on someone, never one for another:
+
+- **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned and Regeneration.
+- **Buildup:** the bar that fills up first and then becomes a status. Static Buildup is one, and Shocked its status. As a stat, it is one word: Bleed Buildup, Poison
+  Buildup, like Bleed Intensity. Some have names of their own on whoever has them: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Chilled is
+  a buildup and a status at once, as it slows until it freezes. A buildup **fills**, is **full**, and **drains**.
+- **Condition:** everything that hampers or harms someone: every harmful status, and also Slowed, Withered, Pinned, Immobilized, Impaled, Stitched, Stunned and Airborne.
+
+### Slots
+
+One name each, in the order of a body: **hat, chest, belt, gloves, legs, barding, boots, hooves.** With a capital where they are labels. Never head, helmet, waist, hands,
+feet or back.
+
 ## Phrasing
 
 Plain words that always mean the same. The game doesn't explain them, so they have to be used alike everywhere.
 
-| Phrase                     | For                                | Never for         |
-| -------------------------- | ---------------------------------- | ----------------- |
-| while                      | as long as something holds         | moments           |
-| after                      | something happened                 | states            |
-| hit                        | direct damage                      | burning, bleeding |
-| gain, lose, restore, spend | a buff, taken away, health, a cost | each other        |
-| dodge                      | what the player presses            | evasion           |
-| wears down, refills        | resistance                         | barrier           |
-| fades, settles at          | barrier                            | resistance        |
+| Phrase                       | For                                                                   | Never for           |
+| ---------------------------- | --------------------------------------------------------------------- | ------------------- |
+| while                        | as long as something holds                                            | moments             |
+| after                        | something happened                                                    | states              |
+| hit                          | direct damage                                                         | burning, bleeding   |
+| gain, lose, restore, spend   | a buff, taken away, health, a cost                                    | each other          |
+| dodge                        | what the player presses                                               | evasion             |
+| takes off                    | what armor, evasion and resistance do to a hit. Barrier takes the hit | reduces, holds      |
+| wears down, refills          | resistance and Composure                                              | barrier             |
+| generated, fades, settles at | barrier                                                               | resistance          |
+| use, regain                  | evasion charges: a hit uses them, and you regain them                 | barrier, resistance |
+| fills, full, drains          | buildups                                                              | barrier             |
+| leave                        | giving someone a status or condition: "leaves them Withered"          | "they are Withered" |
+| stacks                       | what adds up with itself                                              | buildups            |
+| attack, hit                  | an attack is one use of a weapon, a hit is one enemy hit by it        | swing               |
+| another                      | an amount on top: "another 5 damage"                                  | more, a multiplier  |
+
+**Barrier is an amount,** as health is: "12 barrier", "your barrier", and never "a barrier" or "barriers". How much a resistance "holds" is never said, only how fast it wears
+down.
 
 ## Changelog
 

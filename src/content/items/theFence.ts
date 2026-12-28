@@ -43,7 +43,7 @@ export const theFence = defineItem({
         speed: 0.7,
     },
     weakType: 'physical',
-    effect: `Drop your loot off at The Fence to sell it at ${PAYS * 100}% of the price`,
+    effect: `Drop items on The Fence to sell them for ${PAYS * 100}% of their price`,
     flavor: 'It fell off the back of a garden',
     hint: 'It knows a guy. It is that guy.',
     buys: { share: PAYS, action: 'Fences for' },

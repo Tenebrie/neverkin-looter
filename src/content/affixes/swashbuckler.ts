@@ -57,6 +57,6 @@ const showOff = (name: string, called: string, to: AffixPower['to'], details?: s
     });
 
 // Each is named after how one shows off that part of oneself.
-export const puffing = showOff('Puffing', 'Chest Armor', ['torso']);
-export const strutting = showOff('Strutting', 'Boots', ['feet', 'hooves'], 'Hooves count as boots');
-export const preening = showOff('Preening', 'Helmet', ['head']);
+export const puffing = showOff('Puffing', 'chest', ['torso']);
+export const strutting = showOff('Strutting', 'boots', ['feet', 'hooves'], 'Hooves count as boots');
+export const preening = showOff('Preening', 'hat', ['head']);

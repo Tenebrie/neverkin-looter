@@ -14,7 +14,7 @@ export const honse = defineForm({
     slots: [
         {
             name: 'head',
-            label: 'Head',
+            label: 'Hat',
             takes: 'head',
             silhouette: 'honseMask',
             at: { x: 5.5, y: 0.5 },

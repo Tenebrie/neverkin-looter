@@ -393,7 +393,7 @@ const cinchCloth = (cloth: readonly ClothSpec[]): ClothSpec[] =>
     }));
 
 /** The same garment with its cape as part of it, or with what is there without one. */
-function settleCape(garment: Garment, isWorn: boolean): Garment {
+export function settleCape(garment: Garment, isWorn: boolean): Garment {
     const { cape, add, shine } = garment;
     if (!cape) return garment;
     const [shapes = [], bright = []] = isWorn ? [cape.add, cape.shine] : [cape.instead];

@@ -1,6 +1,8 @@
 /** What a change can be about, in the order in which they are listed. */
 export const CHANGE_GROUPS = [
-    ...['Skills', 'Items', 'Levels', 'Monsters'],
+    ...['Features', 'Balance', 'Skills'],
+    ...['New Items', 'New Affixes', 'Items', 'Levels', 'Monsters'],
+    ...['Warden', 'Dancer', 'Hexdealer'],
     ...['World', 'Interface', 'Sound', 'Fixes'],
 ] as const;
 

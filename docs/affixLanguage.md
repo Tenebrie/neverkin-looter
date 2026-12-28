@@ -47,6 +47,35 @@ have a long, official name that says exactly what it does. The user's example: t
 Recovery was once called Regeneration, which is now the status that Life leaves. Natural Resistance Recovery goes
 by the same pattern. Where there is little room, they are Health Recovery and Resistance Recovery.
 
+More words, settled with the user on 2026-12-28 as a starting point, after comparing how other games of the genre write:
+
+| Word                       | Means                                       | Never for         |
+| -------------------------- | ------------------------------------------- | ----------------- |
+| while                      | as long as something holds                  | moments           |
+| after                      | something happened                          | states            |
+| hit                        | direct damage                               | burning, bleeding |
+| gain, lose, restore, spend | a buff, taken away, health, a cost          | each other        |
+| dual-wielding              | a weapon in each hand                       | "two weapons"     |
+| weapon skill               | uses the light and heavy attacks of weapons |                   |
+| dodge                      | what the player presses                     | evasion           |
+| evade                      | charges take a hit away                     | the dodge         |
+| wears down, refills        | resistance                                  | barrier           |
+| fades, settles at          | barrier                                     | resistance        |
+
+"Killing blow" is longer than "kill" on purpose: it is a word that explains itself in a tooltip, and says that assists count.
+
+## Changelog
+
+For `CHANGELOG.md`, settled with the user on 2026-12-28:
+
+- **The thing first,** in the words of its tooltip: "Judgement: Now also restores 75% of the cooldown if it hits no enemies".
+- **One change in a line,** about 7 to 20 words. Reasons and jokes stay out. A `Try:` may be fun.
+- **"Now" for new behaviour, "now also" for what comes on top, "no longer" for what ended.** What replaced it is a line of its own.
+- **Old and new numbers:** "reduced by 52%", "now 5 (previously 2)".
+- **The same change to many things is one line** with their names in alphabetical order.
+- **Groups:** features, balance, content, each class with its own changes, and then the rest.
+- **New affixes** say what they roll and where: "Padded: +10–15% Physical Resistance (hat, chest)".
+
 ## Names
 
 A prefix is one word for how someone is or acts: Daring, Puffing, Steadfast. A suffix is "of" and a thing

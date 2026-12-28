@@ -201,7 +201,7 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Keep the board (`npm run board`) up to date as part of the work, as the user plans by it. Move an item
   to In Progress when you start it, to Acceptance when it waits for the user's playtest, and to Done
   once the user has accepted it and it is in `dev`. Add what you find left to do, and correct items that no longer hold.
-- Add lines to `CHANGELOG.md` with every merge that players notice, in the voice that it has: patch notes for
+- Add lines to `CHANGELOG.md` with every merge that players notice, as `docs/affixLanguage.md` says: patch notes for
   someone who doesn't know the code. A `Try:` line says what is worth testing. Surprises stay out of it.
 - Give board items their milestone, if the user has placed them in one, and only their direct
   dependencies, which the board draws as a graph. Write descriptions in the task's markdown by hand, so

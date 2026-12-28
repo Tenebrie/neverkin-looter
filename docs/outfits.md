@@ -100,8 +100,8 @@ dried mud. (Straps and buckles in the look turned the gauntlets, boots and hoof 
 
 ### Lineworker's
 
-The people who climb the patched power lines between towns. **Barrier and static resistance.**
-Whole outfit: barrier 32, static resistance 60.
+The people who climb the patched power lines between towns. **Barrier and Ferocity.**
+Whole outfit: barrier 32, Ferocity 36.
 
 Look: orange insulated canvas with reflective strips, copper fittings and rubber insulation.
 
@@ -135,8 +135,8 @@ Look: patched technical fabric in faded teal and black, bright reflective tape, 
 
 ### Gardener's
 
-The people who grow food on roofs, in tunnels and in old car parks. **Armor and health
-recovery.** Whole outfit: armor 10, health recovery 1.4.
+The people who grow food on roofs, in tunnels and in old car parks. **Armor and Tempo.**
+Whole outfit: armor 10, Tempo 12.
 
 Look: undyed linen and straw, earth-stained, with seed pockets and twine.
 
@@ -180,4 +180,5 @@ feet or hooves.
 - **Stormchaser's** (after Courier's: light armor and haste): people who drive towards what everyone else drives away from, and sell the
   weather report. Flying leather, sheepskin, goggles, and a weather station on the saddle.
 
-Lineworker's and Gardener's have nothing after them yet. An idea for the latter is **Beekeeper's**.
+**Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
+Lineworker's and Gardener's have nothing after them yet, so nothing from level 6 on gives Ferocity or Tempo. An idea for the latter is **Beekeeper's**.

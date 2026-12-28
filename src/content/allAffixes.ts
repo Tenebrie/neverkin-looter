@@ -1,7 +1,20 @@
 import type { AffixDef } from '../sim/api.ts';
 import { vampiric } from './affixes/vampiric.ts';
 import { againstStatus } from './affixes/againstStatus.ts';
-import { barbed, galvanised, leaden, rimed, searing, venomous } from './affixes/alignment.ts';
+import {
+    barbed,
+    barbedHat,
+    galvanised,
+    galvanisedHat,
+    leaden,
+    leadenHat,
+    rimed,
+    rimedHat,
+    searing,
+    searingHat,
+    venomous,
+    venomousHat,
+} from './affixes/alignment.ts';
 import {
     supportingOneHanded,
     supportingTwoHanded,
@@ -86,6 +99,12 @@ export const affixes = {
     venomous,
     leaden,
     barbed,
+    galvanisedHat,
+    searingHat,
+    rimedHat,
+    venomousHat,
+    leadenHat,
+    barbedHat,
     sparking,
     smouldering,
     frosted,

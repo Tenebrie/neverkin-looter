@@ -52,6 +52,16 @@ const MIGHT_ICON =
     'M1.4 19.2 L4.8 22.6 L3.6 23.6 L0.4 20.4 Z M18.4 16.2 L20.2 16.2 L20.2 21.6 L18.4 21.6 Z ' +
     'M14.2 16.6 L15.6 15.4 L17 19.8 L15.6 20.4 Z M21.8 15.4 L23.2 16.6 L23.4 19 L21.8 18.6 Z';
 
+/** What three claws leave behind. */
+const FEROCITY_ICON =
+    'M2.5 3 C8 7.5 9.4 14 6 22 C6.4 14.6 5.4 8.6 2.5 3 Z M9 1 C15.6 6.6 17 14.6 12.6 23.4 C13.2 14.8 12.4 7.8 9 1 Z ' +
+    'M16.5 3 C22 7.5 23.4 14 20 22 C20.4 14.6 19.4 8.6 16.5 3 Z';
+
+/** A metronome. */
+const TEMPO_ICON =
+    'M8.4 1.5 L15.6 1.5 L21 22.5 L3 22.5 Z M10.2 3.8 L6.8 17.2 L17.2 17.2 L13.8 3.8 Z ' +
+    'M10.9 16.2 L11.6 9.8 L10.4 9.6 L10.8 6.8 L13.8 7.2 L13.4 10.1 L12.9 10 L12.5 16.2 Z';
+
 /** A crosshair. */
 const PRECISION_ICON =
     'M12 3.5 A8.5 8.5 0 1 0 12.01 3.5 Z M12 5.9 A6.1 6.1 0 1 1 11.99 5.9 Z M12 9.8 A2.2 2.2 0 1 0 12.01 9.8 Z ' +
@@ -124,6 +134,8 @@ export const glossary = {
     ferocity: {
         name: 'Ferocity',
         description: `Makes critical hits deal more. ${POINTS}`,
+        icon: FEROCITY_ICON,
+        iconColor: 0xff8d7a,
     },
     criticalHit: {
         name: 'Critical Hit',
@@ -139,6 +151,8 @@ export const glossary = {
     tempo: {
         name: 'Tempo',
         description: `Makes cooldowns recover faster. ${POINTS}`,
+        icon: TEMPO_ICON,
+        iconColor: 0x9fd4ff,
     },
     movementSpeed: {
         name: 'Move Speed',

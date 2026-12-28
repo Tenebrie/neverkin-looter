@@ -4,7 +4,7 @@ import { defineOutfit } from '../defineOutfit.ts';
 export const gardenersOutfit = defineOutfit({
     name: 'Gardener’s',
     look: 'Undyed linen, canvas and soft leather in oat and sage green, earth-stained, with seed pockets, twine and wooden buttons.',
-    stats: { armor: 10, naturalHealthRecovery: 1.4 },
+    stats: { armor: 10, tempo: 12 },
     pieces: {
         gardenersStrawHat: {
             name: 'Straw Hat',

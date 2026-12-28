@@ -4,7 +4,7 @@ title: What keeps players alive
 status: In Progress
 assignee: []
 created_date: '2026-12-28T17:34:00Z'
-updated_date: '2026-12-28T18:03:00Z'
+updated_date: '2026-12-28T18:43:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -33,6 +33,13 @@ The user, 2026-12-28: survivability on items was mostly a placeholder and was ne
 - **Evasion charges** rather than a chance to dodge: a hit uses one up and is weakened by a fixed amount. Items give more charges, stronger ones, a faster recharge, and a threshold below which hits don't use one. Good against big hits, weak against small ones. Open: fixed or a share, and whether big hits use two or three.
 - **Barrier** is generated all the time and also fades by a share of itself, so that it settles where both are equal, and the first points come back fastest. No pause after hits.
 - Path of Exile 2 is a good example of layers that each get a second trick later. Only as another game's experience.
+
+**Settled with the user on 2026-12-28:**
+
+- A hit uses as many evasion charges as it needs, each of a fixed amount, and wastes what is left of the last one. One charge for any hit would be too strong against big ones.
+- "When your barrier breaks" goes, as a barrier that is generated all the time breaks all the time. Its supporting version could share barrier at once with an ally who has none, or is on low health.
+- Health grows with level exactly as the damage of monsters does, so 100 at level 1, 187 at level 10 and 373 at level 20 (lead developer).
+- First the gym, aiming and health by level. Then resistances with Fortitude, evasion and barrier, one at a time.
 
 What is known, on the branch `weapon-skills`:
 

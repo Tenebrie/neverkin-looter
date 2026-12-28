@@ -51,6 +51,8 @@ export interface CueCall<Name extends string> {
     note?: number | undefined;
     /** It leads up to something this many seconds from now, and ends with it. */
     lasts?: number | undefined;
+    /** What it is about, by which it can be ended early, see `hush`. */
+    about?: string | undefined;
 }
 
 /** How much slower or faster something may play to end on time. More would change what it sounds like. */
@@ -90,6 +92,8 @@ export interface Voice {
     readonly skips: number;
     /** How many this one stands for. */
     count: number;
+    /** What each of those is about, if it can be ended early. */
+    about: readonly string[];
     readonly startedAt: number;
     readonly endsAt: number;
 }
@@ -174,7 +178,7 @@ export function createVoices<Name extends string>(
     };
 
     const play = (
-        { cue, importance, fade, distance = 0, pan, note = 0, lasts }: CueCall<Name>,
+        { cue, importance, fade, distance = 0, pan, note = 0, lasts, about }: CueCall<Name>,
         now: number,
         extra: number,
         isInFront: boolean,
@@ -189,6 +193,7 @@ export function createVoices<Name extends string>(
                 Math.min(MERGE.most, MERGE.perDoubling * Math.log2(count));
             const alone = last.loudness - boost(last.count);
             last.count++;
+            last.about = about === undefined ? last.about : [...last.about, about];
             last.loudness = Math.max(alone, loudness) + boost(last.count);
             if (isLess(last.importance, importance)) last.importance = importance;
             speaker.change(last);
@@ -207,6 +212,7 @@ export function createVoices<Name extends string>(
         const voice: Voice = {
             ...{ cue, sound, note, rate, pan, isInFront, importance, count: 1, startedAt: now },
             ...{ waits, skips, distance },
+            about: about === undefined ? [] : [about],
             tone: vary(cue, 'tone', def.pitch * TONE_PER_SEMITONE),
             loudness: loudness + vary(cue, 'loudness', def.variation),
             endsAt: now + waits + (seconds - skips) / rate,
@@ -237,6 +243,7 @@ export function createVoices<Name extends string>(
                     isInFront: true,
                     importance: 'own',
                     count: 1,
+                    about: [],
                     waits: 0,
                     skips: 0,
                 },
@@ -273,6 +280,17 @@ export function createVoices<Name extends string>(
                 heard.push(voice);
             }
             return heard;
+        },
+
+        /** Ends what leads up to something that doesn't come any more, unless it also stands for others that do. */
+        hush(about: string): void {
+            for (const voice of playing) {
+                if (!voice.about.includes(about)) continue;
+                voice.about = voice.about.filter((one) => one !== about);
+                if (voice.about.length > 0) continue;
+                speaker.stop(voice);
+                playing = playing.filter((one) => one !== voice);
+            }
         },
     };
 }

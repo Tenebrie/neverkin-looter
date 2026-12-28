@@ -57,6 +57,7 @@ const USED: {
 } = {
     session: () => {},
     viewBuilder: () => {},
+    hitMoments: () => {},
     lockOn: ({ lockOn }) => lockOn.update(true, rat, [rat]),
     lockOnMark: () => {},
     aimEase: ({ aimEase }) => aimEase.update({ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 0, y: 5 }),

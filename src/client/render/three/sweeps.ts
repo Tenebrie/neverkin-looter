@@ -23,7 +23,25 @@ export const getPassed = (seconds: number): number => {
     return atFirst + (atLast - atFirst) * (1 - (1 - Math.min(1, seconds / SWEEP_SECONDS)) ** 2);
 };
 
-/** The same in a shader. */
+/** After how many seconds a blade gets to a part of its arc, from 0 to 1: the other way around. */
+export const getSecondsUntil = (part: number): number => {
+    const { atFirst, atLast } = PASSED;
+    const done = Math.min(1, Math.max(0, (part - atFirst) / (atLast - atFirst)));
+    return (1 - Math.sqrt(1 - done)) * SWEEP_SECONDS;
+};
+/** How far out a blade itself gets, in metres, and as a part of its attack. What comes off it gets to the rest. */
+const BLADE_REACH = { most: 1.8, part: 0.7 };
+/** How many seconds what comes off a blade takes to get so far away, in a swing with this radius. */
+export const getRollSeconds = (away: number, radius: number): number => {
+    const reach = Math.min(BLADE_REACH.most, radius * BLADE_REACH.part);
+    const out = Math.min(1, Math.max(0, (away - reach) / Math.max(0.1, radius - reach)));
+    return (1 - Math.cbrt(1 - out)) * ROLL_SECONDS;
+};
+/** The same for a thrust that has to get to a part of its way. */
+export const getThrustAt = (part: number): number =>
+    (1 - Math.sqrt(1 - Math.min(1, Math.max(0, part)))) * THRUST_SECONDS;
+
+/** How much of its arc a blade has passed, in a shader. */
 export const passedAfter = (seconds: Value): Value => {
     const left = seconds.div(SWEEP_SECONDS).clamp(0, 1).oneMinus();
     return left
@@ -33,7 +51,7 @@ export const passedAfter = (seconds: Value): Value => {
         .add(PASSED.atFirst);
 };
 
-/** After how many seconds it passes a part of its arc: the other way around. */
+/** After how many seconds it passes a part of its arc, in a shader. */
 export const secondsUntil = (part: Value): Value => {
     const { atFirst, atLast } = PASSED;
     const done = part
@@ -75,8 +93,11 @@ export interface SwungWeapon {
 
 /** For whoever has no hands, or for a skill that isn't done with a weapon. */
 const NO_WEAPON = { reach: 1.05, height: 1.2 };
+/** The part of an arc that a weapon has passed that is so far aside from its middle, in radians, as it goes this way. */
+export const getPartAt = (aside: number, way: 1 | -1, arc: number): number =>
+    (Math.atan2(Math.sin(aside), Math.cos(aside)) * way) / arc + 0.5;
 /** An arc wider than this is a whole turn, and there is no telling which of its sides a weapon is on. */
-const WHOLE_TURN = Math.PI * 1.5;
+export const WHOLE_TURN = Math.PI * 1.5;
 
 /**
  * Follows the weapon of whoever swings it. Where it was as the swing began stays, so that whatever comes off it stays where
@@ -98,8 +119,7 @@ export function followWeapon(stage: Stage, effect: EffectView, turn: 1 | -1) {
         let passed = getPassed(seconds);
         if (tip) {
             const angle = Math.atan2(tip.z - position.y, tip.x - position.x) - facing;
-            const aside = Math.atan2(Math.sin(angle), Math.cos(angle)) * turn;
-            passed = Math.max(passed, Math.min(1, aside / arc + 0.5));
+            passed = Math.max(passed, Math.min(1, getPartAt(angle, turn, arc)));
         }
         weapon.passed = Math.max(weapon.passed, passed);
         return weapon;

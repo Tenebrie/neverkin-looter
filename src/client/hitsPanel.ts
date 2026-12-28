@@ -19,6 +19,7 @@ const LABELS: Record<FeelName, string> = {
     flash: 'Flash',
     size: 'Impact size',
     drag: 'Blade drags',
+    follows: 'Follows the blade',
     thrown: 'Thrown by death',
     fades: 'Gone after',
 };

@@ -435,6 +435,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
         capture: () => frames.capture(),
 
         getFeetDown: (entityId) => models.get(entityId)?.getFeetDown?.(),
+        getSweep(entityId, isLeft, facing) {
+            const way = hands.findSweep(entityId, isLeft);
+            if (way === undefined) return undefined;
+            const tip = hands.findWeaponEnd(entityId, facing, isLeft ? 'offHand' : undefined)?.tip;
+            const body = models.get(entityId)?.body.position;
+            const points = tip && body && Math.atan2(tip.z - body.z, tip.x - body.x);
+            return { way, points };
+        },
 
         // The corners of the box around its body, where the body last stood. Those behind the camera would
         // come out mirrored, so they don't count, and without any others it is nowhere on the screen.

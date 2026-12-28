@@ -52,6 +52,8 @@ export const AMBIENCE_LAYERS: Readonly<Record<Ambience, readonly AmbienceLayer[]
         { sound: 'ambience-waterRipple', loudness: -23, swells: 59 },
         { sound: 'ambience-waterHull', loudness: -22, swells: 83 },
     ],
+    // Dry, and quiet enough to hear every hit.
+    trainingHall: [{ sound: 'ambience-caveRumble', loudness: -20 }],
 };
 
 /** What hums like what, how loud it is within `near` of its middle, and from how far away it is heard, in world units. */

@@ -149,6 +149,7 @@ const listModifiers = (pack: readonly PlacedMonster[]): string =>
         .join();
 
 export const training: TrainingDef = {
+    ambience: 'trainingHall',
     build(tileset) {
         const place = getPlace(tileset);
         const kinds = listPackKinds(place);

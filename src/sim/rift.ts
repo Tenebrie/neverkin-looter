@@ -1,4 +1,5 @@
 import type { TierOdds } from './affixes.ts';
+import type { Ambience } from './ambiences.ts';
 import type { BuffName } from './names.ts';
 import { getMaxHealth, getRadius } from './actorStats.ts';
 import type { Combat } from './combat.ts';
@@ -140,6 +141,8 @@ export interface RiftDifficulty {
 
 /** Places for trying fights out, see `Rift.training`. */
 export interface TrainingDef {
+    /** What it sounds like, whatever its tileset does. Nothing, unless set. */
+    ambience?: Ambience;
     /** One with this tileset, with nobody in it yet. The same each time. */
     build: (tileset: string) => { dungeon: Dungeon; props: Prop[]; pens: Pen[] };
     /** Who lives in a pen of a place that was built. `last` are those who lived there before, if anyone did. */

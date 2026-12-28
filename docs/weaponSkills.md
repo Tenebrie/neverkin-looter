@@ -10,7 +10,7 @@ Fabulous Draw is built this way on the branch `weapon-skills`: `src/content/atta
 - **A weapon skill is a combo of those** (the user), such as light, light, heavy, with what it adds to them.
 - **More than one shot is an implicit** (the user), such as "Shoots 6 pellets, each deals 75% less damage". So the weapon says itself what it trades.
 - **Every class has three:** a builder, a spender and one more.
-- **With two weapons, a heavy attack uses both at once** (the user), such as two overhead slams side by side, or two sweeps in opposite directions. Light ones take turns, as today.
+- **With two weapons, a heavy attack uses both at once** (the user), such as two overhead slams side by side, or two sweeps in opposite directions. Light ones take turns.
 
 ## What a weapon says
 
@@ -49,17 +49,38 @@ weapon, and a weapon differs by its reach, its shape and its speed.
 
 ## Two weapons
 
-Agreed with the user on 2026-12-28, from their questions. Not built yet.
+Agreed with the user on 2026-12-28, from their questions, and built on the branch `two-weapons`.
 
+- **Light attacks take turns, and a heavy one uses both.** A skill says how with `twoWeapons`, one of two:
+  - `double`, which goes without saying: two attacks at the same moment, each with its own shape, its full damage and its own element. Two slams land side by side.
+  - `combined`: one attack with the damage of both added up, made of the elements of both by how much damage each brings. With two kinds of weapon, it has the shape of the main hand's
+    (the lead developer), whoever's turn it was. No skill uses it yet.
+- **For the skill, both are one attack.** `onHit` comes once for each enemy, and `isFirst` once in all, however many weapons and shots hit. An item that does something once for each swing does it once too.
+- **A heavy attack with both takes no turn,** so each weapon gets as many light ones.
+- **Each light attack takes as long as its own weapon needs,** and a heavy one with both the average of the two. There is no attack speed for having two any more.
 - **Each weapon attacks with its element,** and with the alignment that it rolled itself (the user). That of gloves and a hat goes for both hands. So 30% on a weapon, 30% on gloves and 40% on a
-  hat are 100% in either hand, however many weapons there are. The character sheet shows one alignment for each hand if they differ (the user).
-- **The 30% more attack speed goes** (`TWO_WEAPONS_SPEED`), as the user wants no constant that is just there. Instead, two weapons are worth it by what they do: a heavy attack uses both, in full, and
-  there are the affixes of two. Each attack takes as long as its own weapon needs, instead of the average.
+  hat are 100% in either hand, however many weapons there are. This holds for every skill that goes by weapons, and what doesn't has the average of both hands. The character sheet shows one alignment for each hand if they differ (the user).
 - **Spell power is a stat like any other,** and that of both weapons adds up (the user). A one-handed weapon gives at most half of what a two-handed one does, so two are never worth more than a
-  staff. A test is to check it.
+  staff. A test checks it.
+- **Taking a weapon off in the middle** leaves the attack to the other one, unless it was the main hand's and the other is of another kind. Then it stops, and is due again.
 
-What that comes to: with light, light, heavy, two weapons deal 1 + 1 + 3.6 in the time in which one deals 1 + 1 + 1.8, which is 47% more. A skill with only light attacks gets nothing. If half the time goes into
-each and the spender deals twice as much, it is about 16% more, next to 30% today. To be measured, and only together with heavy attacks, as two weapons would just be worse before.
+Skills that aren't built from attacks yet, such as Aerial Slam, take turns at the average speed of both. So a second weapon like the first gives them nothing until they are.
+
+Damage per second, measured on 2026-12-28 with plain weapons of the first level, against one and three enemies:
+
+| Fabulous Draw with | Before      | Now         |
+| ------------------ | ----------- | ----------- |
+| One cutlass        | 16.3 / 49.0 | the same    |
+| Two cutlasses      | 21.2 / 63.5 | 23.0 / 69.0 |
+| One flare pistol   | 13.8 / 28.7 | the same    |
+| Two flare pistols  | 18.0 / 37.4 | 19.5 / 45.7 |
+| Cutlass and pistol | 19.7 / 49.7 | 21.2 / 56.3 |
+| One foil           | 22.0 / 27.0 | the same    |
+| Two foils          | 19.2 / 24.9 | 20.7 / 25.0 |
+| Ash spear          | 13.9 / 29.9 | the same    |
+| Lightning staff    | 16.9 / 37.2 | the same    |
+
+So two of the same deal 41% more than one, a little less than the 47% of their attacks alone, as a card goes off once. With Aerial Slam, two cutlasses went from 21.7 to 16.7, as much as one.
 
 ## Which skills
 

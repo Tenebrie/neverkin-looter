@@ -10,9 +10,9 @@ import { countPoints } from './statPoints.ts';
 import {
     getAfterDodgeStats,
     getAgainstStats,
-    getAlignment,
     getStats,
     isHolding,
+    listAlignments,
     listSources,
 } from './stats.ts';
 import { createWorld, spawnActor } from './world.ts';
@@ -140,7 +140,7 @@ describe('Affix Power', () => {
                     getAgainstStats(content, hero, stats, () => ({ statuses: 0, has: () => false }))
                         ?.might,
                 ),
-                (getAlignment(content, hero).own.fire ?? 0) * 100,
+                (listAlignments(content, hero)[0]?.own.fire ?? 0) * 100,
                 (listSources(content, hero, 'moreDamage')[0]?.value ?? 0) * 100,
                 ...heard,
             ].map((value) => Math.round((value ?? 0) * 1000) / 1000);

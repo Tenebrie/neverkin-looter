@@ -6,7 +6,7 @@ import type { SimEvent } from './events.ts';
 import type { ItemDef, SlotDef } from './items.ts';
 import { createSimulation } from './simulation.ts';
 import { getCharges, getNextSkill, getSkillIn, hasNeeds, isInUse, isUnlocked } from './skills.ts';
-import { getScales, getSkillValues, TWO_WEAPONS_SPEED } from './stats.ts';
+import { getScales, getSkillValues } from './stats.ts';
 import type { WeaponDef } from './weapons.ts';
 import type { Actor, SkillSlot } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
@@ -201,10 +201,10 @@ describe('two weapons', () => {
         const { player, use } = setup('sword', 'pistol');
         expect(getSkillSpeed(content, player, 'swordDance')).toBeCloseTo(1.5);
         for (const skill of ['strike', 'shot'])
-            expect(getSkillSpeed(content, player, skill), skill).toBeCloseTo(TWO_WEAPONS_SPEED);
+            expect(getSkillSpeed(content, player, skill), skill).toBeCloseTo((1.5 + 0.5) / 2);
         expect(getSkillValues(content, player, 'shot')).toEqual({ damage: 52 });
         // All of them, for a skill that needs nothing.
-        expect(getSkillSpeed(content, player, 'brew')).toBeCloseTo(TWO_WEAPONS_SPEED);
+        expect(getSkillSpeed(content, player, 'brew')).toBeCloseTo((1.5 + 0.5) / 2);
         expect([await use(SWORD_DANCE), await use(SWORD_DANCE)]).toEqual([[7], [7]]);
     });
 

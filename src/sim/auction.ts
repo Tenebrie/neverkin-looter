@@ -137,7 +137,7 @@ export function getAttackPrice(
         getSkillDef(content, name),
         getSkillValues(content, actor, name),
     );
-    const mix = getSkillMix(content, actor, name);
+    const mix = getSkillMix(content, actor, name, 0);
     const increase = getIncrease(content, actor, getStats(content, actor), mix);
     return (declared * increase * getDamageDealt(content, actor)) / auction.getTypicalHealth(actor);
 }

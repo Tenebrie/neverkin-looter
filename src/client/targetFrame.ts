@@ -149,7 +149,7 @@ export function getDealtTypes(content: Content, actor: Actor): DamageType[] {
         const def = content.skills[skill];
         return def?.damageType !== undefined || Object.keys(def?.values ?? {}).includes('damage');
     });
-    const types = hurting.map((skill) => getMainType(getSkillMix(content, actor, skill)));
+    const types = hurting.map((skill) => getMainType(getSkillMix(content, actor, skill, 0)));
     return DAMAGE_TYPES.filter((type) => types.includes(type));
 }
 

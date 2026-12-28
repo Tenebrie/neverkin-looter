@@ -54,7 +54,7 @@ export interface BuiltActor {
     /** Puts on garments, on those whose clothes can change. */
     wear?: (garments: readonly Garment[]) => void;
     /** Which way the weapon of a move in use sweeps, on those with hands, see `Mover.getSweep`. */
-    getSweep?: () => 1 | -1 | undefined;
+    getSweep?: (isLeft?: boolean) => 1 | -1 | undefined;
     /** For each foot, whether it is on the ground, on those whose footfalls are heard. */
     getFeetDown?: () => readonly boolean[];
     /** Has them sit there, or stand again without one, on those who can. Call before `sway`. */

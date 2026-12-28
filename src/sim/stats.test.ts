@@ -9,12 +9,11 @@ import { createSimulation } from './simulation.ts';
 import type { Points } from './statPoints.ts';
 import {
     getAttackDamage,
-    getAlignment,
     getDamageMix,
     getIncrease,
     getSkillValues,
     getStats,
-    TWO_WEAPONS_SPEED,
+    listAlignments,
 } from './stats.ts';
 import type { Actor, ActorInput } from './world.ts';
 import { createWorld, spawnActor } from './world.ts';
@@ -231,12 +230,12 @@ describe('stats', () => {
         expect(getAttackDamage(grown, wearing(11), 0)).toBeCloseTo(6);
     });
 
-    it('let two weapons take turns, and swing faster than either alone', () => {
+    it('let two weapons take turns, at their average speed', () => {
         const { player } = setup({ main: 'knife', off: 'pistol' });
         expect(getAttackDamage(content, player, 0, 0)).toBe(2 + 2);
         expect(getAttackDamage(content, player, 0, 1)).toBe(10 + 2);
         const speed = getSkillSpeed(content, player, 'jab');
-        expect(speed).toBeCloseTo(((1.5 + 0.5) / 2) * TWO_WEAPONS_SPEED);
+        expect(speed).toBeCloseTo((1.5 + 0.5) / 2);
         // Spells don't go by the weapon.
         expect(getSkillSpeed(content, player, 'bolt')).toBe(1);
     });
@@ -254,8 +253,12 @@ describe('stats', () => {
         expectMix({ head: 'charm' }, { cold: 0.5, physical: 0.5 });
         expectMix({ main: 'pistol' }, { fire: 0.3, kinetic: 0.7 });
         expectMix({ main: 'pistol', head: 'charm' }, { fire: 0.3, cold: 0.5, kinetic: 0.2 });
-        // Two weapons share what is left.
-        expectMix({ main: 'pistol', off: 'knife' }, { fire: 0.3, kinetic: 0.35, physical: 0.35 });
+        // The average of both hands, each of which has all of what isn't a weapon.
+        expectMix({ main: 'pistol', off: 'knife' }, { fire: 0.15, kinetic: 0.35, physical: 0.5 });
+        expectMix(
+            { main: 'pistol', off: 'knife', head: 'charm' },
+            { fire: 0.15, cold: 0.5, kinetic: 0.1, physical: 0.25 },
+        );
         // Above 100%, nothing weak is left, and the rest is shared out.
         expectMix({ main: 'pistol', head: 'crown' }, { fire: 0.2, cold: 0.8 });
     });
@@ -288,17 +291,18 @@ describe('stats', () => {
     });
 
     it('tell what aligns the wearer from what only fills the rest', () => {
-        const alignmentOf = (worn: Record<string, string>) =>
-            getAlignment(content, setup(worn).player);
-        expect(alignmentOf({})).toEqual({ own: {}, weak: { physical: 1 } });
-        const { own, weak } = alignmentOf({ main: 'pistol', off: 'knife' });
-        expect(own).toEqual({ fire: 0.3 });
-        expect(weak.kinetic).toBeCloseTo(0.35);
-        expect(weak.physical).toBeCloseTo(0.35);
+        const alignmentsOf = (worn: Record<string, string>) =>
+            listAlignments(content, setup(worn).player);
+        expect(alignmentsOf({})).toEqual([{ own: {}, weak: { physical: 1 } }]);
+        // Each hand by itself, the main hand first.
+        expect(alignmentsOf({ off: 'knife', main: 'pistol' })).toEqual([
+            { own: { fire: 0.3 }, weak: { kinetic: 0.7 } },
+            { own: {}, weak: { physical: 1 } },
+        ]);
         // As worn, so more than 100% in all.
-        const full = alignmentOf({ main: 'pistol', head: 'crown' });
-        expect(full.own.cold).toBeCloseTo(1.2);
-        expect(full.weak).toEqual({});
+        const [full] = alignmentsOf({ main: 'pistol', head: 'crown' });
+        expect(full?.own.cold).toBeCloseTo(1.2);
+        expect(full?.weak).toEqual({});
     });
 
     it('add up increases of everything and of the types a hit is made of', () => {

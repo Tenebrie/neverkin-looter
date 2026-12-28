@@ -278,7 +278,7 @@ describe('the monsters of a rift', () => {
             // All it does by itself is of that type.
             const types = getBuff(aligned[0] ?? '').types;
             for (const skill of content.actors.unhugged.skills)
-                expect(getSkillMix(content, actor, skill)).toEqual(types);
+                expect(getSkillMix(content, actor, skill, 0)).toEqual(types);
             seen.add(names.join());
         }
         expect(seen.size).toBeGreaterThan(10);

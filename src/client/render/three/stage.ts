@@ -54,7 +54,7 @@ type FindWeaponEnd = (
 export interface Hands {
     findWeaponEnd: FindWeaponEnd;
     /** Which way their weapon sweeps, see `Mover.getSweep`. */
-    findSweep: (actor: number) => 1 | -1 | undefined;
+    findSweep: (actor: number, isLeft?: boolean) => 1 | -1 | undefined;
 }
 
 interface Shock {
@@ -213,8 +213,8 @@ export function createStage(scene: THREE.Scene, camera: THREE.PerspectiveCamera)
             };
         },
         /** Which way a blade goes, as the hand that swings it: 1 to the right. Without one, back and forth. */
-        getSweep({ user }: Pick<EffectView, 'user'>): 1 | -1 {
-            const sweep = user === undefined ? undefined : hands.findSweep(user);
+        getSweep({ user, isLeft }: Pick<EffectView, 'user' | 'isLeft'>): 1 | -1 {
+            const sweep = user === undefined ? undefined : hands.findSweep(user, isLeft);
             if (sweep !== undefined) return sweep;
             nextTurn = nextTurn === 1 ? -1 : 1;
             return nextTurn;

@@ -42,7 +42,7 @@ export async function drawMove({ body, weapon, offWeapon, parts, moments, lasts,
         let progress = part.from ?? (lasts.windup > 0 ? -1 : 0);
         while (progress < (part.to ?? 1)) {
             made.push({
-                pose: { name: part.move, progress },
+                pose: { name: part.move, left: part.left, progress },
                 speed: part.isRunning ? RUN : 0,
                 isLast,
             });

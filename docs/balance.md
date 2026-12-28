@@ -134,7 +134,7 @@ Measured before anything was changed for the curve. The workshop has the current
   2.4×. Against five enemies the first two stay in it, and the Hexdealer is at 9×.
 - **By level 10 most are above the band.** Against one enemy it is 2.5× to 7.6×. Against five it is up to 33× for a
   Hexdealer who wants spell power.
-- **Two things that aren't on the curve cause most of the growth:** a second weapon, which makes attacks 30% faster, and "of
+- **Two things that aren't on the curve cause most of the growth:** a second weapon, which made attacks 30% faster until 2026-12-28, and "of
   the Sidestep", which rolls on five slots and multiplies with itself. Counted for half that is 1.8×, and just after a dodge 3×.
 - **From about level 20 on everyone falls behind,** down to 0.2× to 0.5× at level 50. No affix gives attack damage or
   spell power, so once someone has the best bases, neither grows any more. Affixes that count in points only keep up with levels.

@@ -4122,9 +4122,13 @@
                 font-size: 0.86em;
                 white-space: pre-line;
             }
-            #character .alignment-bar {
+            #character .alignment-bar,
+            #character .hand {
                 grid-column: 1 / -1;
                 margin-top: 0.5em;
+            }
+            #character .hand + .alignment-bar {
+                margin-top: 0.15em;
             }
             #character .resistance {
                 display: grid;

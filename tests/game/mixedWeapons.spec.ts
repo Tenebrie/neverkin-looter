@@ -33,7 +33,7 @@ test('the tooltip of a shot says what either of two different weapons deals', as
     const slot = page.locator('.slot[data-skill="aerialVolley"]');
     await expect(slot).toBeVisible();
     const amounts = [0, 1].map((turn) => {
-        const mix = getSkillMix(content, own, 'aerialVolley');
+        const mix = getSkillMix(content, own, 'aerialVolley', turn);
         const { damage = 0 } = getSkillValues(content, own, 'aerialVolley', 0.5, turn);
         return Math.round(damage * getIncrease(content, own, getStats(content, own), mix));
     });
@@ -53,12 +53,20 @@ test('the character sheet says how fast Thrust or Thorn Shot is with a sword and
     await page.keyboard.press('KeyI');
     const sheet = page.locator('#character');
     await expect(sheet).toContainText(/\d+–\d+ \/ \d+–\d+/);
+    // Both weapons are weakly aligned, one with physical and the other with kinetic.
+    const hands = sheet.locator('.hand');
+    await expect(hands).toHaveText(['Main hand alignment', 'Off-hand alignment']);
+    await expect(sheet.locator('.alignment-bar')).toHaveCount(2);
     const speeds = ['aerialSlam', 'aerialVolley'].map(
         (skill) => `${Math.round(getSkillSpeed(content, own, skill) * 100)}%`,
     );
     const line = await sheet.textContent();
     const shown = /Attack Speed(\d+%)/.exec(line ?? '')?.[1];
     expect(speeds).toContain(shown);
+
+    arm(game, 'harbourCutlass', 'harbourCutlass');
+    await expect(hands).toHaveCount(0);
+    await expect(sheet.locator('.alignment-bar')).toHaveCount(1);
 });
 
 test.describe('under lag', () => {

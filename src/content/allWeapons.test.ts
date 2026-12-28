@@ -4,8 +4,8 @@ import { isUnique } from '../sim/affixes.ts';
 import { listBets } from '../sim/gambling.ts';
 import { getDropWeight } from '../sim/items.ts';
 import { getItemLevel } from '../sim/monsterDrops.ts';
-import { TWO_WEAPONS_SPEED } from '../sim/stats.ts';
 import { items } from './allItems.ts';
+import { HEAVY } from './attacks/weaponAttacks.ts';
 import { getPowerFactor } from '../sim/powerCurve.ts';
 import { getLowerBase, growBase } from './defineHigherBase.ts';
 import { content } from './gameContent.ts';
@@ -101,7 +101,7 @@ it('drops everything in some rift that players can open', () => {
             ).toBe(true);
 });
 
-it('makes a rapier alone about as good as two swords, and worse than those with anything beside it', () => {
+it('makes a rapier alone better than one sword and no better than two in a combo, and worse than those with anything beside it', () => {
     const own = content.classes.warden.stats?.attackDamage ?? 0;
     const plain = (kind: string, level: number) => {
         const found = weapons.find(
@@ -112,12 +112,35 @@ it('makes a rapier alone about as good as two swords, and worse than those with 
     };
     const rate = ({ damage, speed = 1 }: (typeof weapons)[number]['weapon'], share = 1) =>
         (((damage.min + damage.max) / 2) * share + own) * speed;
+    // Two light attacks and a heavy one, which both weapons do at once.
+    const ofTwo = (2 + 2 * HEAVY.damage) / (2 + HEAVY.damage);
     for (const level of levels) {
         const [rapier, sword] = [plain('rapier', level), plain('sword', level)];
-        const twoSwords = rate(sword) * TWO_WEAPONS_SPEED;
-        expect(rate(rapier) / twoSwords, `level ${level}`).toBeCloseTo(1, 0);
-        expect(rate(rapier) / twoSwords, `level ${level}`).toBeGreaterThan(0.9);
-        const twoRapiers = rate(rapier, rapier.pairedShare) * TWO_WEAPONS_SPEED;
-        expect(twoRapiers, `level ${level}`).toBeLessThan(twoSwords * 0.95);
+        const share = rate(rapier) / rate(sword);
+        expect(share, `level ${level}`).toBeGreaterThan(1.15);
+        expect(share, `level ${level}`).toBeLessThan(ofTwo);
+        const paired = rate(rapier, rapier.pairedShare) / rate(sword);
+        expect(paired, `level ${level}`).toBeLessThan(0.95);
     }
+});
+
+it('gives a one-handed weapon at most half the spell power of the best two-handed one of its level', () => {
+    const powerOf = ({ stats }: ItemDef) => stats?.spellPower ?? 0;
+    const all = Object.entries(items as Record<string, ItemDef>).filter(([, def]) => def.weapon);
+    const found = new Set<string>();
+    for (const level of levels) {
+        const dropping = all.filter(([, def]) => getDropWeight(def, level) > 0);
+        const isTwoHanded = ({ fills = 1 }: ItemDef) => fills > 1;
+        const best = Math.max(
+            ...dropping.filter(([, def]) => isTwoHanded(def)).map(([, def]) => powerOf(def)),
+        );
+        expect(best, `level ${level}`).toBeGreaterThan(0);
+        for (const [kind, def] of dropping) {
+            found.add(kind);
+            if (!isTwoHanded(def))
+                expect(powerOf(def), `${kind} at level ${level}`).toBeLessThanOrEqual(best / 2);
+        }
+    }
+    // Uniques too, so that nothing goes unchecked.
+    expect(found.size).toBe(all.length);
 });

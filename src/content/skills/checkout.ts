@@ -37,6 +37,7 @@ export const checkout = defineWarnedAttack({
     cooldown: 7,
     moveFactor: 0,
     area: { range: LENGTH, width: 2 },
+    aims: 'shot',
     leastDistance: 3.5,
     // Whoever is only run over gets away with a part of it.
     values: { bump: BUMP, damage: getWarnedDamage(0.8) - BUMP, touch: 0.7 },

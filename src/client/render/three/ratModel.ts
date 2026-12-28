@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { addSharedShine } from './sharedShine.ts';
 import { attribute, color } from 'three/tsl';
 import type { ActorView, RatModel } from '../renderer.ts';
+import { QUILL_SHOTS } from '../renderer.ts';
 import type { CreateShape } from './actorModels.ts';
 import { mergeShapes } from './loftShapes.ts';
 import { RAT_FRAME, getRatShapes } from './ratShapes.ts';
@@ -33,12 +34,16 @@ function getRear(pose: Pose | undefined): { up: number; strike: number } {
     return { up: 1 - down, strike: down * (1 - back) };
 }
 
+/** When the last of several spines leaves its back, as a part of `quillShot`'s recovery, which a test checks. */
+export const LAST_SPINE = 0.8;
+
 /**
  * How far it has turned its back, from 0 to 1, how far its spines stand up, and how hard they shake
  * as they come loose. It turns back once they have flown.
  */
 function getBristle(pose: Pose | undefined): { turned: number; raised: number; shake: number } {
-    if (pose?.name !== 'bristle') return { turned: 0, raised: 0, shake: 0 };
+    if (pose?.name !== 'bristle' && pose?.name !== 'bristleOn')
+        return { turned: 0, raised: 0, shake: 0 };
     const { progress } = pose;
     if (progress < 0) {
         const part = 1 + progress;
@@ -46,6 +51,15 @@ function getBristle(pose: Pose | undefined): { turned: number; raised: number; s
             turned: smooth(clamp(part / 0.45)),
             raised: smooth(clamp((part - 0.3) / 0.6)),
             shake: 0,
+        };
+    }
+    if (pose.name === 'bristleOn') {
+        const isShaking = progress < LAST_SPINE + 1 / QUILL_SHOTS;
+        const since = (progress / LAST_SPINE) * (QUILL_SHOTS - 1);
+        return {
+            turned: 1 - smooth(clamp((progress - LAST_SPINE) / (1 - LAST_SPINE))),
+            raised: 1 - smooth(clamp((progress - LAST_SPINE + 0.1) / 0.2)),
+            shake: isShaking ? 1 - (since % 1) : 0,
         };
     }
     return {

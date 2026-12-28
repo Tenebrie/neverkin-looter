@@ -156,7 +156,7 @@ it.each([0, 100, 250])('goes through a rift and back with %i ms of lag', async (
     game.world.actors = game.world.actors.filter(
         ({ asleep, position, id }) => asleep || position.x < 900 || id === a.session.playerId,
     );
-    await run(1);
+    await run(2);
     await press(a, { skill: 'recall' });
     await run(3);
     expect(onServer(a).position).toEqual(content.rift.arrival);

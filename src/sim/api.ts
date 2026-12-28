@@ -1,5 +1,6 @@
 /** The part of the engine that content may use. Keep it small: everything here is a promise. */
 export type { ItemTagDef } from './itemTags.ts';
+export type { TrackingDef } from './aiming.ts';
 export type { AuctionDef } from './auction.ts';
 export {
     chase,

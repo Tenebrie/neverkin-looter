@@ -299,7 +299,7 @@ export function createAuction(content: Content, world: World) {
         },
 
         /** What someone without input does this tick. They only attack a player if it is their turn. */
-        decide(actor: Actor, ground: Ground): ActorInput | undefined {
+        decide(actor: Actor, ground: Ground): Wish | undefined {
             if (!isOn() || !isEnemy(actor)) return decide(world, content, actor, ground);
             const bidder = getBidder(actor);
             if (world.tick < bidder.setsOffAt) return undefined;

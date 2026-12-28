@@ -11,6 +11,7 @@ export const bite = defineBasicAttack({
     // It stays at the heels of whoever walks on.
     moveFactor: 0.5,
     area: { range: 1.4, arc: toRadians(70) },
+    aims: 'strike',
     values: { damage: 6 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

@@ -113,7 +113,7 @@ export function createRiftPlayer(
     const watchWindUps = () => {
         const now = new Set<number>();
         for (const user of world.actors) {
-            const { id, action, facing } = user;
+            const { id, action } = user;
             if (!action || action.executed || isPlayer(content, user)) continue;
             const { vfx, windup, area, carries } = getSkillDef(content, action.skill);
             if (vfx?.windup !== 'area') continue;
@@ -127,7 +127,8 @@ export function createRiftPlayer(
             const range = area.range + (area.width === undefined ? 0 : getRadius(content, user));
             add({
                 ...{ key: `${id} ${action.skill}`, by: id, isSudden: false },
-                getArea: () => ({ ...area, position, facing, range }),
+                // It turns along with its user, and they see it do that.
+                getArea: () => ({ ...area, position, facing: user.facing, range }),
                 until: lands + seconds * TICK_RATE,
             });
         }

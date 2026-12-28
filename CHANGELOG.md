@@ -53,6 +53,8 @@ What is a surprise isn't in here.
 #### Levels
 
 - Level 10 takes about 7 rifts, down from 14 and a half. Level 2 comes after about ten monsters.
+- Every level gives more health, in step with how hard monsters hit: 100 at level 1 becomes 187 at level 10, before items. The banner and the character sheet say how much.
+  - Try: Take everything off and stand in front of a Brute. You live. It is not dignified.
 - You can open rifts up to 3 levels above the highest whose boss you have beaten
   - Try: Skip a rift or two as soon as you feel strong, and see who was right
 - A rift above your level gives more experience, from 5% for one level to double for seven. One below it gives less by the same shares.
@@ -65,6 +67,9 @@ What is a surprise isn't in here.
 - Attacks with a warning now hurt, and more the longer they warn: mostly a third to half of your health, and up to 70% from a boss. The first three rifts go easier on you.
   - Try: Stand in one on purpose. Once.
 - Attacks without a warning hurt as little as before
+- Monsters aim now. They turn after you while they wind up, and so do their warnings, until just before they land. One step to the side no longer beats everything, but walking on does.
+  - Try: Take one step out of a Brute’s warning and wait. Then try the same with your feet moving.
+- Quill Rats shoot five spines one after another and turn after you in between, for as much damage as before. The last ones are for those who stop too early.
 - Nobody is safe from monsters behind a pillar or a boat any more
 
 #### World

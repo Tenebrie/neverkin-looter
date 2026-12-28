@@ -9,6 +9,7 @@ export const bagSwing = defineBasicAttack({
     recovery: 1,
     moveFactor: 0.45,
     area: { range: 1.9, arc: toRadians(100) },
+    aims: 'strike',
     values: { damage: 6 },
     execute(ctx) {
         for (const target of ctx.targets()) ctx.damage(target, ctx.values.damage);

@@ -79,6 +79,13 @@ because they count once for each friend. Proposed instead:
 **Armor, Resistance and Barrier each fail in a different way:** armor against big hits, resistance
 in long fights, and barrier against hits without a pause. Each is strong where another is weak.
 
+### Health by level
+
+Without any items, a player has the health of their body, which is 100 for humans and birds and 140 for a Cervitaur, times `getPowerFactor` of their level: 100, 187
+at level 10 and 373 at level 20. That is what monsters of a rift gain in damage, so a hit takes the same share at every level. Health on items comes on
+top as it is. What goes by maximum health grows along: what each point of resistance holds and refills, the most that Vampirism restores, how fast a status builds up, and
+everything that heals a share. What restores a fixed amount doesn't, such as Natural Health Recovery.
+
 ### Resistances wear down
 
 A resistance takes a share off each hit of its type, and each point of it holds a set amount of damage before it is gone. It comes back some seconds after

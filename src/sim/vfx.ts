@@ -84,6 +84,8 @@ export type Pose =
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */
     | 'bristle'
+    /** The same, but it keeps its back turned, and shakes for each of several. */
+    | 'bristleOn'
     /** Whatever hangs from one arm, or the other, swung at someone. */
     | 'bagSwing'
     /** Both arms up, and then once around, letting go of everything. */

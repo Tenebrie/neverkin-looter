@@ -546,6 +546,63 @@ describe('what flies into a wall', () => {
         expect(quills?.flights?.[0]?.ended).toBeUndefined();
     });
 
+    it('goes where its user faces as it sets off, if one comes after another', () => {
+        const row = skill({ cast: 'quillShot' });
+        const builder = createViewBuilder({ ...content, skills: { row } }, (from, to) =>
+            to.y <= 3 ? to : { x: from.x + ((to.x - from.x) * 3) / to.y, y: 3 },
+        );
+        const hero = spawnActor(createWorld(), content, 'hero', origin);
+        const { id: actor, kind, position } = hero;
+        const { starts, takes } = EFFECT_FLIGHTS.quillShot;
+        const at = (part: number) => part * EFFECT_SECONDS.quillShot * 60;
+        const action = { skill: 'row', elapsed: 1, executed: true, aim: origin };
+        const look = (part: number, facing: number) =>
+            builder.view([{ ...hero, facing, action }], origin, at(part)).effects;
+        look(0, 0);
+        builder.record([{ type: 'skill', actor, kind, skill: 'row', position, facing: 0 }], 0);
+        const [, second = 0, third = 0] = starts;
+        const listHeadings = (effects: readonly EffectView[]) =>
+            effects.find(({ style }) => style === 'quillShot')?.flights?.map((one) => one.heading);
+        expect(listHeadings(look(second - 0.01, 0.4))).toEqual([0]);
+        expect(listHeadings(look(second + 0.001, 0.5))).toEqual([0, 0.5]);
+        // Those that are on their way stay on it.
+        expect(listHeadings(look(third + 0.001, Math.PI / 2))).toEqual([0, 0.5, Math.PI / 2]);
+        // Only the third goes at the wall, which is 3 of 10 away.
+        const [first, , last] =
+            look(third + takes * 0.32, 0).find(({ style }) => style === 'quillShot')?.flights ?? [];
+        expect(first?.ended).toBeUndefined();
+        expect(last).toMatchObject({
+            ended: { how: 'landed', part: expect.closeTo(0.3) as number },
+        });
+        expect(look(third + takes * 0.33, 0)).toContainEqual(
+            expect.objectContaining({
+                style: 'impact',
+                facing: expect.closeTo(1.5 * Math.PI) as number,
+            }),
+        );
+    });
+
+    it('comes no more once its user is stopped, or dead', () => {
+        const [, second = 0, third = 0] = EFFECT_FLIGHTS.quillShot.starts;
+        for (const isDead of [false, true]) {
+            const row = skill({ cast: 'quillShot' });
+            const builder = createViewBuilder({ ...content, skills: { row } });
+            const hero = spawnActor(createWorld(), content, 'hero', origin);
+            const { id: actor, kind, position } = hero;
+            const action = { skill: 'row', elapsed: 1, executed: true, aim: origin };
+            const count = (part: number, there: readonly Actor[]) =>
+                builder
+                    .view(there, origin, part * EFFECT_SECONDS.quillShot * 60)
+                    .effects.find(({ style }) => style === 'quillShot')?.flights?.length;
+            count(0, [{ ...hero, action }]);
+            builder.record([{ type: 'skill', actor, kind, skill: 'row', position, facing: 0 }], 0);
+            expect(count(second + 0.01, [{ ...hero, action }])).toBe(2);
+            const after = isDead ? [] : [{ ...hero, action: null }];
+            expect(count(third + 0.01, after)).toBe(2);
+            expect(count(third + 0.05, [{ ...hero, action }])).toBe(2);
+        }
+    });
+
     it('is hit by what ends at it, and not reached by what is spent before', () => {
         const getFlight = (facing: number, part: number) =>
             shoot('volley', 'thorn', facing)(part).find(({ style }) => style === 'thorn')
@@ -586,6 +643,8 @@ describe('the end of what flies', () => {
         const look = (time: number) => builder.view([hero], origin, time).effects;
         look(0);
         const { id: actor, kind, position } = hero;
+        // What comes one after another only goes on while they are at it.
+        hero.action = { skill: 'used', elapsed: 1, executed: true, aim: origin };
         builder.record(
             isThrown
                 ? [

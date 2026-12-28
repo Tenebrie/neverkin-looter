@@ -14,6 +14,7 @@ import type { Item, ItemDef } from './items.ts';
 import { getItemDef } from './items.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
+import { getLevel } from './levels.ts';
 import { getPressedAs, getVariations } from './skillVariations.ts';
 import type { Points, PointStat } from './statPoints.ts';
 import { getPointShare } from './statPoints.ts';
@@ -260,7 +261,7 @@ export const resistanceOf = (type: HarmfulType): ResistanceStat => `${type}Resis
 
 type Wearer = ActorIdentity &
     Pick<Actor, 'buffs'> &
-    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup' | 'fromMount'>>;
+    Partial<Pick<Actor, 'inventory' | 'health' | 'pace' | 'inGroup' | 'fromMount' | 'experience'>>;
 
 /** Each item it wears once, also those that fill several slots. */
 const getWorn = (actor: Partial<Pick<Actor, 'inventory'>>): Item[] =>
@@ -367,12 +368,19 @@ function getSteadyStats(content: Content, actor: Wearer): Stats {
     return stats;
 }
 
+/** The health of its body alone, without items and buffs, which grows with its level, see `LevelTable.health`. */
+export function getBodyHealth(content: Content, actor: Wearer, level?: number): number {
+    const { maxHealth } = getActorDef(content, actor);
+    const grow = content.levels?.health;
+    return grow ? maxHealth * grow(level ?? getLevel(content, actor)) : maxHealth;
+}
+
 /**
  * Its maximum health, from the health stat in these stats. `getMaxHealth` gives it from all of
  * them; conditions go by it before they add their own, which they could otherwise depend on.
  */
 export function getMaxHealthFrom(content: Content, actor: Wearer, stats: Stats): number {
-    let maxHealth = getActorDef(content, actor).maxHealth + stats.health;
+    let maxHealth = getBodyHealth(content, actor) + stats.health;
     let factor = 1;
     for (const name in actor.buffs) {
         const def = getBuffDef(content, name);

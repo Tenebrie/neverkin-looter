@@ -4,6 +4,7 @@ import type { StatLine, StatName } from '../../sim/stats.ts';
 import type { ItemDef } from '../../sim/items.ts';
 import { getLowerBase, growBase } from '../../content/defineHigherBase.ts';
 import { getRiftsForLevel } from '../../content/levelPace.ts';
+import { EXPERIENCE_PER_RIFT } from '../../content/levelTable.ts';
 
 // The game with what would make measuring it hard to follow taken out of it. All other rules stay.
 
@@ -102,7 +103,7 @@ const STILL = { radius: 0.5, moveSpeed: 0, acceleration: 1, maxHealth: ENDLESS, 
 export function createPlainContent(content: Content, highest: number): Content {
     const thresholds: number[] = [];
     for (let level = 1; level < highest; level++)
-        thresholds.push((thresholds.at(-1) ?? 0) + getRiftsForLevel(level));
+        thresholds.push((thresholds.at(-1) ?? 0) + getRiftsForLevel(level) * EXPERIENCE_PER_RIFT);
     const affixes = Object.fromEntries(
         Object.entries(content.affixes ?? {}).map(([id, affix]) => [id, flattenAffix(affix)]),
     );

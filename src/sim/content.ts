@@ -1,6 +1,7 @@
 import type { ItemTagDef } from './itemTags.ts';
 import type { BuffName, SkillName, TieName } from './names.ts';
 import type { SkillContext } from './abilities.ts';
+import type { TrackingDef } from './aiming.ts';
 import type { AreaShape, Fan } from './area.ts';
 import type { AffixDef, ImplicitDef, RareNames } from './affixes.ts';
 import type { Ambience } from './ambiences.ts';
@@ -464,11 +465,16 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     damageType?: DamageType;
     /**
      * Seconds before it takes effect. The user can't turn during this, so it can be dodged, unless
-     * it follows their aim.
+     * it `followsAim` or `tracks`.
      */
     windup: number;
     /** Goes by where the user aims when it takes effect, rather than when it began. */
     followsAim?: boolean;
+    /**
+     * The user goes on turning towards the one whom they chose for it, slowly, until it lands. Its area and whatever it
+     * lets go turn along, but the spot aimed at stays. For attacks of monsters, see `aiming.ts`.
+     */
+    tracks?: TrackingDef;
     /** Where a player finds it among the skills of their class. */
     category?: SkillCategory;
     /** Seconds after it takes effect before the user can act again. */

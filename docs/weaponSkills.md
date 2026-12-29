@@ -224,6 +224,6 @@ Agreed with the user on 2026-12-28. Every class has a builder, a spender and one
 - **Ribbons go out twice as fast.** If that feels rushed, one of the light attacks could tie none, or the heavy one only one.
 - **What the new heavy attacks did to skills,** for later:
   - **Aerial Slam** no longer slams but with a maul. A sword and a spear reach less far, and a spear pushes those in the air 2 m away instead of 0.4. With a rapier, whoever is thrown up ends up behind her.
-  - **Natural Nuisance** bursts out where the attack ends: 3.3 m ahead with a sword and 4.1 with a spear instead of 2.5, and 5.5 with a rapier. Nothing shows that something hit the ground there.
+  - **Natural Nuisance** bursts out where the attack ends: 3.3 m ahead with a sword and 4.1 with a spear instead of 2.5, and 5.5 with a rapier. A small slam shows where, unless the attack is one itself.
   - **Fabulous Draw, Ribbon Lash and Judgement** dash with a rapier too. The card then goes off behind her, and Judgement has become a way to get about.
 - **Fabulous Draw** was to get more reach and more damage than Pick a Card (TASK-182). As a weapon skill it has the reach of the weapon, so only the damage is left to decide.

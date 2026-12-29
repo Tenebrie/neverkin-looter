@@ -7,6 +7,15 @@ What is a surprise isn't in here.
 
 ### 2026-12-29
 
+#### Warden
+
+- **Natural Nuisance:** Now shows where it hits the ground
+
+#### Hexdealer
+
+- **The Fool:** The copy now has your body
+- **Leap:** Now scatters leaves in the colours of your class
+
 #### World
 
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
@@ -31,6 +40,13 @@ What is a surprise isn't in here.
 - **Nature:** Attacks sound like one plant, from the swing to the hit
 - **Fire:** Hits have a new sound
   - Try: a heavy attack with cold damage, beside a light one
+- **House of Cards, Stack the Deck, The Devil and The Spread:** Now sound like cards
+
+#### Fixes
+
+- **Airborne enemies:** No longer fly off when the game stalls
+- **Shotguns:** Skills now say how many pellets they fire
+- **52 Pickup, Hind Kick and Pas de Deux:** Now say what they really do
 
 ### 2026-12-28
 

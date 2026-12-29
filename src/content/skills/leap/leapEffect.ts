@@ -1,6 +1,8 @@
 import { rgb } from '../../../client/render/three/instances.ts';
 import { between } from '../../../client/render/three/stage.ts';
 import type { SkillEffect } from '../../../client/render/three/skillEffects.ts';
+import type { Shade } from '../../shadeTheme.ts';
+import { shadeTheme } from '../../shadeTheme.ts';
 
 const DUST = 0x9c8a70;
 /** Between two handfuls of leaves, in world units. */
@@ -8,8 +10,14 @@ const SPACING = 0.45;
 /** The part of the leap after which she is back on the ground. */
 const LANDED = 0.7;
 
-/** Fresh ones and some that have been lying for a while. */
-const LEAVES = [0x6cc24a, 0x8fd14f, 0x4f9e3c, 0xd9b23c, 0xc97b2e] as const;
+/** Fresh ones, by how they differ from the colour of whoever leaps. */
+const FRESH: readonly Shade[] = [
+    { hue: -4, light: -0.06 },
+    { hue: -14, light: -0.05 },
+    { light: -0.2 },
+];
+/** Some that have been lying for a while are the gold of autumn, whatever they were. */
+const OLD = [0xd9b23c, 0xc97b2e] as const;
 /** Leaves that were lying there: they lift a little, float, and come down again. More of a wobble would make them race. */
 const FLOAT = { life: [0.8, 1.5], drag: 2.6, gravity: 1.5, swirl: 0.25 } as const;
 
@@ -23,8 +31,9 @@ export const leapEffect: SkillEffect = {
         (effect, { seed }) => {
             const { theme } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
+            const leaves = [...FRESH.map((shade) => shadeTheme(theme, shade).main), ...OLD];
             const leaf = () =>
-                rgb(LEAVES[Math.floor(Math.random() * LEAVES.length)]!, between(0.6, 1.1));
+                rgb(leaves[Math.floor(Math.random() * leaves.length)]!, between(0.6, 1.1));
             const pushOff = { position: { ...effect.position }, facing: effect.facing + Math.PI };
             stage.burst('smoke', 12, pushOff, {
                 speed: [1, 5],

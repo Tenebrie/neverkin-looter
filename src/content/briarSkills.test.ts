@@ -188,6 +188,25 @@ it('holds everyone in the roots and makes them bleed, the closest first, and hit
     expect(countHits()).toBe(3);
 });
 
+it.each([
+    ['ashSpear', 1],
+    ['harbourCutlass', 1],
+    // It slams the ground by itself.
+    ['theFence', 0],
+])(
+    'shows once where a blow with %s wakes the roots, unless the blow does',
+    async (weapon, times) => {
+        const { events, run, slotOf } = setUp([], weapon);
+        await run(1 / 60, slotOf('naturalNuisance'));
+        await run(1.5);
+        const shown = events.flatMap((event) => (event.type === 'explosion' ? [event] : []));
+        const marks = shown.filter(({ variant }) => variant === 'lands');
+        expect(marks).toHaveLength(times);
+        const roots = shown.find(({ variant }) => variant === 'roots');
+        for (const { position } of marks) expect(position).toEqual(roots?.position);
+    },
+);
+
 it('lends her thorns against enemies in the Nature Reserve, also when they hit someone else', async () => {
     const hurt = async (isThere: boolean) => {
         const { world, briar, run, slotOf } = setUp([]);

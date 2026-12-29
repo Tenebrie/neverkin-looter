@@ -316,8 +316,8 @@ function getCoats(content: Content, { buffs }: Actor): ActorView['coats'] {
 /** How high everyone is. Buffs of others come without their time, so it is measured here. */
 function createLifts(content: Content) {
     interface Lift {
-        /** When it was thrown into the air. Undefined unless it still is. */
-        startedAt: number | undefined;
+        /** Ticks that it has been in the air since it was thrown there. Undefined unless it still is. */
+        flown: number | undefined;
         height: number;
         updatedAt: number;
         /** How far it still goes up from a jolt. */
@@ -337,15 +337,17 @@ function createLifts(content: Content) {
         update(actor: Actor, time: number): number {
             const { id, buffs } = actor;
             const lift = lifts.get(id) ?? {
-                ...{ startedAt: undefined, height: 0, updatedAt: time, toRise: 0, jolted: 0 },
+                ...{ flown: undefined, height: 0, updatedAt: time, toRise: 0, jolted: 0 },
             };
+            // Time goes back where the clock is put right by the server's, and nobody falls up for that.
+            const passed = Math.max(0, time - lift.updatedAt);
             const jolted = getJolted(buffs);
             if (jolted > lift.jolted) lift.toRise = LIFT.jolt;
             lift.jolted = jolted;
             const buff = Object.keys(buffs).find((name) => getBuffDef(content, name).vfx?.lifts);
             if (buff === undefined) {
                 // Back down, if it isn't there yet.
-                const fallen = ((time - lift.updatedAt) / TICK_RATE) * LIFT.fallPerSecond;
+                const fallen = (passed / TICK_RATE) * LIFT.fallPerSecond;
                 // Up as fast as it comes down, and then down.
                 const rise = Math.min(lift.toRise, fallen);
                 lift.toRise -= rise;
@@ -353,7 +355,7 @@ function createLifts(content: Content) {
                 if (height > 0 || jolted > 0)
                     lifts.set(id, {
                         ...lift,
-                        startedAt: undefined,
+                        flown: undefined,
                         height: Math.max(0, height),
                         updatedAt: time,
                     });
@@ -364,10 +366,9 @@ function createLifts(content: Content) {
             const ticks = toTicks(getBuffDef(content, buff).seconds ?? 1);
             // Whoever is still coming down starts from where they are on the way up.
             const already = Math.asin(Math.min(1, lift.height / LIFT.height)) / Math.PI;
-            const startedAt = lift.startedAt ?? time - already * ticks;
-            const progress = Math.min(1, (time - startedAt) / ticks);
-            const height = Math.sin(Math.PI * progress) * LIFT.height;
-            lifts.set(id, { ...lift, startedAt, height, updatedAt: time });
+            const flown = lift.flown === undefined ? already * ticks : lift.flown + passed;
+            const height = Math.sin(Math.PI * Math.min(1, flown / ticks)) * LIFT.height;
+            lifts.set(id, { ...lift, flown, height, updatedAt: time });
             return Math.max(0, height);
         },
 

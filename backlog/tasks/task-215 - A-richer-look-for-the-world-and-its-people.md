@@ -30,4 +30,8 @@ On the branch `verySerious`: from the look of a clean toy to something richer an
 - [ ] All other decks, the curio stall and small props
 - [ ] Homes, Innsmouth, the conduit, the rift gate and the city around
 - [ ] What all of it costs with WebGPU, before it goes into `dev`
+- [ ] Once the whole area is done, a pass for readability, which is the user's largest concern: floors are too detailed. It may be as simple as darkening textures or taking colour out of them
+- [ ] The electronics stall is a bit too grimy, the user says
+- [ ] Try the user's idea of fewer triangles without a visible difference, such as undersides and bevels that nobody sees. The market's deck has 16,300
+- [ ] The older wear of `wornSurface.ts` is set to 0, but its noise is still read for every pixel. Take it out, or find out that it costs nothing
 <!-- SECTION:DESCRIPTION:END -->

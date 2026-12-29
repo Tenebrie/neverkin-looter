@@ -51,7 +51,6 @@ export const sapflow = definePlayerSkill({
 
     windup: 0.14,
     recovery: 0.28,
-    cooldown: 1,
     moveFactor: CAST_PACE,
     area: { range: 1, arc: toRadians(60) },
     /** `later` is the part of the healing that comes over time. */

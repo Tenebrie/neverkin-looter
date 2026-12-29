@@ -2,6 +2,7 @@ import type { AttackKind } from '../../sim/content.ts';
 import type { DamageType } from '../../sim/stats.ts';
 import { tunable } from '../tuning.ts';
 import type { CueName } from './cues.ts';
+import type { StrikeMaterial } from '../../sim/strikes.ts';
 
 /** One sound for both kinds of attack, which is deeper for heavy ones, see `HEAVY_TONE`, or one for each. */
 type ByAttack = CueName | Readonly<Record<AttackKind, CueName>>;
@@ -18,12 +19,19 @@ interface ElementSound {
     strike?: CueName;
     /** As it goes off. */
     burst: CueName;
+    /** Weapons that sound like it by themselves, so that it isn't heard along with their shots and hits. */
+    soundsLike?: StrikeMaterial;
 }
 
 /** The sounds of each element. What has none of its own is heard by the weapon alone. */
 export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
     physical: { burst: 'poof' },
-    kinetic: { burst: 'blast' },
+    kinetic: {
+        cast: { light: 'kineticCast', heavy: 'kineticCastHeavy' },
+        hit: { light: 'kineticHit', heavy: 'kineticHitHeavy' },
+        burst: 'blast',
+        soundsLike: 'shot',
+    },
     fire: { cast: { light: 'fireCast', heavy: 'fireCastHeavy' }, hit: 'fireHit', burst: 'blast' },
     cold: {
         cast: { light: 'coldCast', heavy: 'coldCastHeavy' },
@@ -74,11 +82,13 @@ export function getElementSound(
     type: DamageType,
     moment: 'cast' | 'shot' | 'hit' | 'strike',
     attack: AttackKind = 'light',
+    material?: StrikeMaterial,
 ): { cue: CueName; tone: { note?: number; softer?: number; highs: number } } | undefined {
-    const { cast, shot = cast, hit, strike = hit } = ELEMENT_SOUNDS[type];
+    const { cast, shot = cast, hit, strike = hit, soundsLike } = ELEMENT_SOUNDS[type];
     const sound = { cast, shot, hit, strike }[moment];
     const highs = elementHighs.value;
     if (sound === undefined) return undefined;
+    if (soundsLike !== undefined && soundsLike === material) return undefined;
     if (typeof sound !== 'string') return { cue: sound[attack], tone: { highs } };
     return { cue: sound, tone: { highs, ...(attack === 'heavy' && HEAVY_TONE) } };
 }

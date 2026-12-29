@@ -143,5 +143,20 @@
         "prompt": "A leather whip cracks once, sharp and short, close, dry, no echo",
         "seconds": 1.0,
         "seeds": [1, 11]
+    },
+    "hurl": {
+        "prompt": "A heavy stone is hurled past once, low rushing whoosh, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 16, 17]
+    },
+    "mace": {
+        "prompt": "A mace hits leather armour once, short heavy thump with leather creak, close, dry",
+        "seconds": 1.0,
+        "seeds": [6, 24]
+    },
+    "slab": {
+        "prompt": "A stone slab falls flat on stone once, heavy crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [19]
     }
 }

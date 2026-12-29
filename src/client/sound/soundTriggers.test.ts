@@ -413,6 +413,26 @@ describe('an element', () => {
         expect(hearEvents(hit(gunner, wolf, { cause: 'strike' }))).toEqual(['staticStrike friend']);
     });
 
+    it('is left to a weapon that sounds like it by itself', () => {
+        shownElement.show('kinetic');
+        softest = 0;
+        expect(hearEvents(use(gunner, 'snipe'))).toEqual(['shotSwing friend']);
+        expect(softest).toBe(0);
+        gunner.action = {
+            skill: 'snipe',
+            aim: { x: 1, y: 0 },
+            elapsed: 0,
+            executed: false,
+        };
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['shotHit friend']);
+        gunner.action = null;
+        hold('rod');
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual(['kineticCast friend']);
+        hold('axe');
+        expect(hearEvents(use(gunner, 'cleave'))[0]).toBe('kineticCast friend');
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['kineticHit friend', 'hit friend']);
+    });
+
     it('of a monster is only heard as it hits', () => {
         shownElement.show('fire');
         expect(hearEvents(use(wolf, 'cut'))).toEqual(['swing rest']);

@@ -132,19 +132,51 @@
         "file": "ESM_FG2_FX_combat_one_shot_Blunt_Metal_Club_Smack_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/b706281468b4c7693ecca243e540fc540069b8a7e6abbf6de4aeea02d29c919a/esm-fg2-fx-combat-one-shot-blunt-metal-club-smack-01-wav",
-        "id": "ffc372ac-01d1-4b1c-bc3f-8432540bef52"
+        "id": "ffc372ac-01d1-4b1c-bc3f-8432540bef52",
+        "pile": {
+            "cue": "bluntHit",
+            "why": "Was in use, until one that we made"
+        }
     },
     "bluntHit-club2": {
         "file": "ESM_FG2_FX_combat_one_shot_Blunt_Metal_Club_Smack_02.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/f972ec56b04021d52c54b229d49ec0f396f928ae4fe32fbacc117897007a8d62/esm-fg2-fx-combat-one-shot-blunt-metal-club-smack-02-wav",
-        "id": "9c8871b7-2664-40a3-8667-56467e73e850"
+        "id": "9c8871b7-2664-40a3-8667-56467e73e850",
+        "pile": {
+            "cue": "bluntHit",
+            "why": "Was in use, until one that we made"
+        }
     },
     "bluntHit-club4": {
         "file": "ESM_FG2_FX_combat_one_shot_Blunt_Metal_Club_Smack_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/18864b67a706729ee67b21d2b08928a6adcf8c0e813ed5da7932967d714a9868/esm-fg2-fx-combat-one-shot-blunt-metal-club-smack-04-wav",
-        "id": "c4367932-e391-4323-813a-a508ef64b1c8"
+        "id": "c4367932-e391-4323-813a-a508ef64b1c8",
+        "pile": {
+            "cue": "bluntHit",
+            "why": "Was in use, until one that we made"
+        }
+    },
+    "bluntSwing-weaponDark2": {
+        "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/efe9fd5ce2867226212c742f122ec3b0d3764bedd62e40d83c7332c037ae7562/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-02-wav",
+        "id": "fdacaf6e-7796-4410-8d74-38c6c8e7047a",
+        "pile": {
+            "cue": "bluntSwing",
+            "why": "Was in use, until one that we made"
+        }
+    },
+    "bluntSwing-weaponDark3": {
+        "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/9ff8758f74fc09451246a225207e84f5394de27c3b98ce8f3c5ed792b53b7290/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-03-wav",
+        "id": "e58557fa-4780-4f5e-b10e-fad2f42b2f57",
+        "pile": {
+            "cue": "bluntSwing",
+            "why": "Was in use, until one that we made"
+        }
     },
     "chest-glistenOpen": {
         "file": "ESM_PG_cinematic_fx_magic_chest_open_unlock_treasure_success_chime_glisten_02.wav",
@@ -996,13 +1028,21 @@
         "file": "PunchBodyHard_SFXB.2396.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/66b94cb9866ee962b609f5ee625d2e40ee1de58d4a044ebd8fea76023a7ee522/punchbodyhard-sfxb-2396-wav",
-        "id": "d2078841-0cc3-4d70-947b-0f5e8cedea59"
+        "id": "d2078841-0cc3-4d70-947b-0f5e8cedea59",
+        "pile": {
+            "cue": "hoofHit",
+            "why": "Was in use, but is distorted"
+        }
     },
     "punch-bodyHard2397": {
         "file": "PunchBodyHard_SFXB.2397.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/e595acf310cfedc0da4ee6bae3dec2289c825b20807f3ea91446d9f06cfe2213/punchbodyhard-sfxb-2397-wav",
-        "id": "1590abb7-42fe-4437-950d-9e8d4d832293"
+        "id": "1590abb7-42fe-4437-950d-9e8d4d832293",
+        "pile": {
+            "cue": "hoofHit",
+            "why": "Was in use, but is heard late"
+        }
     },
     "punch-boxingGlove": {
         "file": "BoxingGloveHit_SFXB.2158.wav",
@@ -1348,19 +1388,31 @@
         "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_basic_short_medium_swing.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/7899103be0df673ee55c3468823a1d3b352e8c78fd4a0c2b1c447e2a4b4e5a54/esm-mvg-fx-weapon-one-shot-medium-quick-swing-basic-short-medium-swing-wav",
-        "id": "4f3498b8-aa06-4328-8907-01512f9fe84f"
+        "id": "4f3498b8-aa06-4328-8907-01512f9fe84f",
+        "pile": {
+            "cue": "swing",
+            "why": "Was in use, until one that we made"
+        }
     },
     "swing-mediumQuick1": {
         "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_1_basic_short_medium_swing.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/d2c23dc2a3ed8db35478a9a6f55c46bc03f418035ca4417a1778065ab5834293/esm-mvg-fx-weapon-one-shot-medium-quick-swing-1-basic-short-medium-swing-wav",
-        "id": "ce1af6b9-dab1-45ab-9f3c-1ed6d21c3480"
+        "id": "ce1af6b9-dab1-45ab-9f3c-1ed6d21c3480",
+        "pile": {
+            "cue": "swing",
+            "why": "Was in use, until one that we made"
+        }
     },
     "swing-mediumQuick2": {
         "file": "ESM_MVG_fx_weapon_one_shot_medium_quick_swing_2_basic_short_medium_swing.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/482e1588622a73df7ad5c6992394b75bf4e83f4b86d7c5e3d5dd60bc0de4aed0/esm-mvg-fx-weapon-one-shot-medium-quick-swing-2-basic-short-medium-swing-wav",
-        "id": "5db2e0b0-3f69-4313-a6f2-f944e3730580"
+        "id": "5db2e0b0-3f69-4313-a6f2-f944e3730580",
+        "pile": {
+            "cue": "swing",
+            "why": "Was in use, until one that we made"
+        }
     },
     "swing-poleSwish2": {
         "file": "ESM_SPG_fx_pole_whoosh_rope_swing_weapon_swish_02.wav",
@@ -1497,18 +1549,6 @@
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/0c1c983cab8fb78d54f403cc046f82105a79ad0d3f9c78070101e28156694c35/pe-whoosh-bw-43093-wav",
         "id": "41e63402-a704-49c2-b7ed-344bf0ab9000"
-    },
-    "weaponDark2": {
-        "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_02.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/efe9fd5ce2867226212c742f122ec3b0d3764bedd62e40d83c7332c037ae7562/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-02-wav",
-        "id": "fdacaf6e-7796-4410-8d74-38c6c8e7047a"
-    },
-    "weaponDark3": {
-        "file": "ESM_AG_Cinematic_FX_combat_one_shot_weapon_whoosh_swing_dark_03.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/9ff8758f74fc09451246a225207e84f5394de27c3b98ce8f3c5ed792b53b7290/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-03-wav",
-        "id": "e58557fa-4780-4f5e-b10e-fad2f42b2f57"
     },
     "woodThunk2": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_02.wav",

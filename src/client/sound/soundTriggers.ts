@@ -205,10 +205,6 @@ export function createSoundTriggers(
         const hitter = find(source);
         const isPlayers = hitter !== undefined && !isMonster(hitter.kind);
         const element = isPlayers ? shownElement.apply(damageType) : damageType;
-        const hit = getElementSound(element, cause === 'strike' ? 'strike' : 'hit', attack);
-        if (hit) onCue(hit.cue, importance, position, hit.tone);
-        // Lightning that strikes by itself is all there is to hear.
-        if (cause === 'strike') return;
         const used = hitter?.action?.skill;
         const skill = hitter && used && getSkillOfHand(content, hitter, used, hand);
         const { strike } =
@@ -217,6 +213,11 @@ export function createSoundTriggers(
             lands: strike?.lands ?? 'hit',
             material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
+        const moment = cause === 'strike' ? 'strike' : 'hit';
+        const hit = getElementSound(element, moment, attack, landing.material);
+        if (hit) onCue(hit.cue, importance, position, hit.tone);
+        // Lightning that strikes by itself is all there is to hear.
+        if (cause === 'strike') return;
         for (const heard of listLandingCues(cues, landing, critical === true)) {
             const { cue, tone } = weighStrike(heard, attack);
             const softer = tone.softer + (hit ? hitUnderElement.value : 0);
@@ -277,6 +278,8 @@ export function createSoundTriggers(
                           type,
                           isFired(skill, user.kind) ? 'shot' : 'cast',
                           getSkillDef(content, skill).attack,
+                          // A gun that is swung makes no bang.
+                          isFired(skill, user.kind) ? getMaterial(skill, user, hand) : undefined,
                       ) ?? [],
               )
             : [];

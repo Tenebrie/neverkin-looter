@@ -37,9 +37,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'hoofWood-thunk3': [{ raw: 'woodThunk3', cut: { from: 0, seconds: 0.165 } }],
     'hoofWood-thunk4': [{ raw: 'woodThunk4', cut: { from: 0, seconds: 0.12 } }],
     'hoofWood-thunk5': [{ raw: 'woodThunk5', cut: { from: 0, seconds: 0.075 } }],
-    // Slow swings, from shortly before they are loudest, or else they would be heard after they land.
-    'bluntSwing-dark2': [{ raw: 'weaponDark2', cut: { from: 0.06, seconds: 0.45 } }],
-    'bluntSwing-dark3': [{ raw: 'weaponDark3', cut: { from: 0.09, seconds: 0.42 } }],
     // Nobody seems to have recorded hooves on metal: a hoof, and a plate that rings under it.
     'hoofMetal-plate1': [
         { raw: 'horseHoof1', cut: { from: 0, seconds: 0.06 } },

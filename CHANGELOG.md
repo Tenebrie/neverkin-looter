@@ -57,6 +57,7 @@ What is a surprise isn't in here.
 - **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
 - **Cold and force:** Have new sounds, and heavy attacks have their own. Cold is one sheet of ice, and force a wave of air
 - **Spirit and life:** Have new sounds, now also for hits and heavy attacks
+- **Fire:** Flames lick up again after a hit, and heavy attacks have a hit of their own
 - **Kinetic:** Has sounds for swings, spells and hits
 - **Critical hits:** Have a new sound
 - **Mauls, hooves and bare hands:** Have new sounds

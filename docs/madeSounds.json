@@ -205,14 +205,58 @@
             "why": "A heavy stamp of muted metal, short and without ringing"
         }
     },
+    "fireCast-flameA": {
+        "design": "fire",
+        "id": "fire_cast_a",
+        "pile": {
+            "cue": "fireCast",
+            "why": "A torch that is swung: the flame flares up, flutters and is gone, with an ember or two"
+        }
+    },
+    "fireCast-flameB": {
+        "design": "fire",
+        "id": "fire_cast_b",
+        "pile": {
+            "cue": "fireCast",
+            "why": "A handful of fire that is thrown: a quicker flare, with the roar behind it"
+        }
+    },
+    "fireCastHeavy-flameA": {
+        "design": "fire",
+        "id": "fire_cast_heavy_a",
+        "pile": {
+            "cue": "fireCastHeavy",
+            "why": "A great flame that is swung with both arms, roars past and throws embers"
+        }
+    },
+    "fireHit-flameA": {
+        "design": "fire",
+        "id": "fire_hit_a"
+    },
+    "fireHit-flameB": {
+        "design": "fire",
+        "id": "fire_hit_b",
+        "pile": {
+            "cue": "fireHit",
+            "why": "A quicker burst, more flame than blow, that is gone sooner"
+        }
+    },
     "fireHit-ownA": {
         "design": "hits",
-        "id": "fire_hit_a"
+        "id": "fire_hit_a",
+        "pile": {
+            "cue": "fireHit",
+            "why": "The hit before the flame that licks up again. Good, only shorter"
+        }
     },
     "fireHit-ownB": {
         "design": "hits",
         "id": "fire_hit_b",
         "rejected": "A wooden hit rather than fire"
+    },
+    "fireHitHeavy-flameA": {
+        "design": "fire",
+        "id": "fire_hit_heavy_a"
     },
     "forceCast-waveA": {
         "design": "force",

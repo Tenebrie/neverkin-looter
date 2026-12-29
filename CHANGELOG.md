@@ -74,6 +74,8 @@ What is a surprise isn't in here.
 - **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
 - **Shots:** No longer break the floor below when they burst in the air
 - **Hits on you:** The flash is now as strong as the share of your health that a hit takes (previously as strong for every hit)
+- **Low health:** The edges of the screen now glow red while you are on low health. It never flashes, and “Low health glow” in the settings makes it stronger, weaker or turns it off.
+  - Try: Let a Brute hit you a few times
 
 #### Balance
 

@@ -1,10 +1,10 @@
 ---
 id: TASK-211
 title: Effects at the edge of the screen
-status: To Do
+status: Acceptance
 assignee: []
 created_date: '2026-12-29T00:52:00Z'
-updated_date: '2026-12-29T00:55:00Z'
+updated_date: '2026-12-29T05:39:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -16,6 +16,8 @@ workflow_history:
     status: Ideas
   - at: '2026-12-29T00:55:00Z'
     status: To Do
+  - at: '2026-12-29T05:39:00Z'
+    status: Acceptance
 ---
 
 ## Description
@@ -23,7 +25,7 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user, 2026-12-29: "The edge-of-screen effects. Like, these can be super useful, but we should be real careful about them."
 
-**Settled:** low health gets one, "definitely at least".
+**Settled:** low health gets one, "definitely at least". Built on 2026-12-29, for the user to try: a red glow that comes and goes within half a second, stronger the lower one's health is, with a slider in the settings that starts at 60.
 
 **Proposed, not settled:**
 

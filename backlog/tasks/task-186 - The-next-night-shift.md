@@ -26,7 +26,7 @@ as the user sleeps in that room: everything runs on the Mac, one heavy thing at 
 
 - [x] 1. Small fixes from the design audit (TASK-212): the branch `designAudit` merged, and the six others built. Done: each has a test or a picture before and after, and `dev` passes its checks
 - [ ] 2. The `breaker` on everything about attacks that changed since 2026-12-28, also with lag and two players. Done: clear bugs are fixed, each with a test, and questions of design are written down
-- [ ] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
+- [x] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
 - [ ] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
 - [ ] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
 - [ ] 6. The two outfits at 6, for Ferocity and Tempo. Done: they can be worn, on every body, in one contact sheet
@@ -57,7 +57,7 @@ In the night, in this order:
 - [ ] `npm run numbers`, also with `--gear`, as the shotgun and the rapier changed
 - [ ] The `proofreader` on all texts that are new since 2026-12-28
 - [x] Small fixes from the design audit (TASK-212). The first two change the client, so they go in before the game tests
-- [ ] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
+- [x] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
 - [ ] A first look at the ocean liner (TASK-139), on a branch of its own, for the user to judge in the morning. `docs/longWaltz.md` is brought up to date first, as places and drawn rooms exist by now. Then the first pieces of
   the kit, one or two of its rooms made of them, and the bodies of its four creatures, standing and walking. Its boss stays out of it, and so do its details in the report. Names and taste wait for the user
 - [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others

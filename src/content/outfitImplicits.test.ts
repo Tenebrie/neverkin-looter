@@ -30,15 +30,23 @@ describe('the implicits', () => {
     });
 });
 
-it('is on the one piece that its outfit names', () => {
-    const piece = (name: string, wornOn: 'hands' | 'torso') => ({ name, wornOn, alt: '' });
+it('is on the pieces that have one, each with its own number of them', () => {
     const { items, implicits } = defineOutfit({
         ...{ name: 'Tailor’s', look: '', stats: { armor: 10 } },
-        implicit: defineImplicit({
-            ...{ on: 'thimbles', value: 7 },
-            stats: (value) => ({ armor: value }),
-        }),
-        pieces: { thimbles: piece('Thimbles', 'hands'), coat: piece('Coat', 'torso') },
+        pieces: {
+            thimbles: {
+                ...{ name: 'Thimbles', wornOn: 'hands', alt: '' },
+                implicit: defineImplicit({
+                    ...{ pieces: 4, value: 7 },
+                    stats: (value) => ({ armor: value }),
+                }),
+            },
+            hat: {
+                ...{ name: 'Hat', wornOn: 'head', alt: '' },
+                implicit: defineImplicit({ pieces: 1, value: 0, describe: () => 'Look good' }),
+            },
+            coat: { name: 'Coat', wornOn: 'torso', alt: '' },
+        },
     });
     expect(items.thimbles).toMatchObject({
         outfit: 'Tailor’s',
@@ -46,7 +54,10 @@ it('is on the one piece that its outfit names', () => {
     });
     expect(items.coat).toMatchObject({ outfit: 'Tailor’s' });
     expect(items.coat.implicit).toBeUndefined();
-    expect(implicits['thimbles']).toMatchObject({ name: 'Tailor’s Thimbles' });
+    expect(implicits).toMatchObject({
+        thimbles: { name: 'Tailor’s Thimbles', pieces: 4 },
+        hat: { name: 'Tailor’s Hat', pieces: 1 },
+    });
 });
 
 /** Dressed in these, which need no level here, with whatever is in the main hand. */
@@ -65,21 +76,35 @@ const items = {
     } as const satisfies ItemDef,
 };
 
-describe('Welder’s Gauntlets', () => {
-    const set = { hands: 'weldersGauntlets', head: 'weldersMask', torso: 'weldersApron' };
+describe('Welder’s', () => {
+    const { content, spawn } = createSmallFight({ items });
+    const damageIn = (kind: string, kinds: Record<string, string>) => {
+        const fighter = spawn(kind, [0, 0]);
+        fighter.inventory = dress(kinds);
+        return getStats(content, fighter).attackDamage;
+    };
+    const { value: gauntlets } = items.weldersGauntlets.implicit!;
+    const twoOthers = { head: 'weldersMask', torso: 'weldersApron' };
 
     it('add attack damage for bare hands, beside two others', () => {
-        const { content, spawn } = createSmallFight({ items });
-        const dancer = spawn('dancer', [0, 0]);
-        const damageIn = (kinds: Record<string, string>) => {
-            dancer.inventory = dress(kinds);
-            return getStats(content, dancer).attackDamage;
-        };
-        const { value } = items.weldersGauntlets.implicit!;
-        const bare = damageIn({});
-        expect(damageIn(set)).toBe(bare + value);
-        expect(damageIn({ ...set, ...KNIFE })).toBe(bare);
-        expect(damageIn({ hands: set.hands, head: set.head })).toBe(bare);
+        const bare = damageIn('dancer', {});
+        const set = { ...twoOthers, hands: 'weldersGauntlets' };
+        expect(damageIn('dancer', set)).toBe(bare + gauntlets);
+        expect(damageIn('dancer', { ...set, ...KNIFE })).toBe(bare);
+        expect(damageIn('dancer', { hands: set.hands, head: set.head })).toBe(bare);
+    });
+
+    it('give as much on boots, and half on each pair of hooves, so everyone gets the same', () => {
+        const all = { ...twoOthers, hands: 'weldersGauntlets' };
+        const caps = 'weldersHoofCaps';
+        const [ofDancer, ofWarden] = [damageIn('dancer', {}), damageIn('warden', {})];
+        expect(damageIn('dancer', { ...all, feet: 'weldersBoots' })).toBe(ofDancer + 2 * gauntlets);
+        expect(damageIn('warden', { ...twoOthers, frontHooves: caps })).toBe(
+            ofWarden + gauntlets / 2,
+        );
+        expect(damageIn('warden', { ...all, frontHooves: caps, hindHooves: caps })).toBe(
+            ofWarden + 2 * gauntlets,
+        );
     });
 });
 

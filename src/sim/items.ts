@@ -150,7 +150,7 @@ export interface ItemDef {
     /** The outfit that it is a piece of, by name, such as `Welder’s`. Every base of that outfit has the same. */
     outfit?: string;
     /**
-     * What it does while its wearer has others of its outfit on, as a key into `Content.implicits`, and how
+     * What it does while its wearer has enough of its outfit on, as a key into `Content.implicits`, and how
      * much, which is the same at every item level.
      */
     implicit?: RolledAffix;

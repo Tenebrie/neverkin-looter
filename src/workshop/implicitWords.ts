@@ -1,57 +1,67 @@
 import { describeAffix } from '../client/statText.ts';
 import type { Outfit } from '../content/defineOutfit.ts';
 import type { ImplicitWords } from '../net/workshopChanges.ts';
+import type { ImplicitDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 
-// The implicit of an outfit as the workshop has it: the piece that has it and what players read, without what it does.
+// The implicits of an outfit as the workshop has them: what players read and how many pieces that takes, without what it does.
 
 /** By the names that the code gives them. */
 export type Outfits = Readonly<Record<string, Outfit<string>>>;
 
 type Implicits = NonNullable<Content['implicits']>;
 
-/** What an outfit without one has. */
-export const NO_IMPLICIT: ImplicitWords = { on: null, text: '' };
-
-/** Whether two of them read the same, on the same piece. */
-export const isSameImplicit = (one: ImplicitWords, other: ImplicitWords): boolean =>
-    one.on === other.on && one.text.trim() === other.text.trim();
-
-/** The implicit that an outfit has in some content, with its marks, such as `[[unarmed]]`. */
-export function readImplicit(
-    content: Content,
-    { kinds }: Pick<Outfit<string>, 'kinds'>,
-): ImplicitWords {
-    for (const kind of kinds) {
-        const implicit = content.items?.[kind]?.implicit;
-        if (!implicit) continue;
-        const lines = describeAffix(content, { id: 0, kind }, implicit);
-        return { on: kind, text: lines.map(({ text }) => text).join('\n') };
-    }
-    return NO_IMPLICIT;
+/** An implicit and the piece that has it. */
+export interface PlacedImplicit extends ImplicitWords {
+    on: string;
 }
 
+/** How many pieces a new one needs until someone says otherwise. */
+export const USUAL_PIECES = 3;
+
+/** Whether two of them read the same and need as much. */
+export const isSameImplicit = (one: ImplicitWords | null, other: ImplicitWords | null): boolean =>
+    one === other ||
+    (one !== null &&
+        other !== null &&
+        one.pieces === other.pieces &&
+        one.text.trim() === other.text.trim());
+
+/** The implicit that a piece has in some content, with its marks, such as `[[unarmed]]`, or null for none. */
+export function readImplicit(content: Content, kind: string): ImplicitWords | null {
+    const implicit = content.items?.[kind]?.implicit;
+    const def = implicit && content.implicits?.[implicit.id];
+    if (!def) return null;
+    const lines = describeAffix(content, { id: 0, kind }, implicit);
+    return { pieces: def.pieces, text: lines.map(({ text }) => text).join('\n') };
+}
+
+/** Every implicit of an outfit in some content, in the order of its pieces. */
+export const listImplicits = (
+    content: Content,
+    { kinds }: Pick<Outfit<string>, 'kinds'>,
+): PlacedImplicit[] =>
+    kinds.flatMap((on) => {
+        const implicit = readImplicit(content, on);
+        return implicit ? [{ on, ...implicit }] : [];
+    });
+
 /**
- * The pieces of an outfit and all implicits, once that outfit has this one instead of its own. It only says what it should do.
- * One that lacks its piece or its words is on none yet.
+ * A piece and what its implicit does, once it has this one instead of its own. That only says what it should do, and one without
+ * words is none yet.
  */
 export function withImplicit(
-    { items, implicits }: { items: Readonly<Record<string, ItemDef>>; implicits: Implicits },
-    { kinds }: Pick<Outfit<string>, 'kinds'>,
-    { on, text }: ImplicitWords,
-): { items: Record<string, ItemDef>; implicits: Implicits } {
-    const pieces = Object.fromEntries(
-        kinds.flatMap((kind) => {
-            const def = items[kind];
-            if (!def) return [];
-            const { implicit, ...plain } = def;
-            if (kind !== on || text.trim() === '') return [[kind, plain]];
-            return [[kind, { ...plain, implicit: { id: kind, value: implicit?.value ?? 0 } }]];
-        }),
-    ) as Record<string, ItemDef>;
-    const name = on === null ? undefined : pieces[on]?.name;
-    if (on === null || name === undefined || text.trim() === '')
-        return { items: pieces, implicits };
-    return { items: pieces, implicits: { ...implicits, [on]: { name, describe: () => text } } };
+    { implicit: own, ...plain }: ItemDef,
+    implicits: Implicits,
+    kind: string,
+    words: ImplicitWords | null,
+): { item: ItemDef; implicits: Implicits } {
+    const text = words?.text.trim() ?? '';
+    if (!words || text === '') return { item: plain, implicits };
+    const def: ImplicitDef = { name: plain.name, pieces: words.pieces, describe: () => text };
+    return {
+        item: { ...plain, implicit: { id: kind, value: own?.value ?? 0 } },
+        implicits: { ...implicits, [kind]: def },
+    };
 }

@@ -9,19 +9,6 @@ export const beekeepersOutfit = defineOutfit({
     name: 'Beekeeper’s',
     look: 'Cream-coloured quilted canvas, honey-gold patches with a honeycomb pattern, straw, brass and brown leather.',
     follows: gardenersOutfit,
-    implicit: defineImplicit({
-        on: 'beekeepersVeil',
-        // In plain hits, so that it keeps up with whoever wears it, as poison goes by how hard they hit.
-        value: 4,
-        describe: (hits) => `Leave the [[Toxin]] of ${hits} of your hits on whoever hits you`,
-        react: {
-            hitTaken(ctx, { by }) {
-                if (!by) return;
-                ctx.afflict(by, { nature: ctx.value * ctx.plainHit('nature') });
-                ctx.show(by.position, STING_RADIUS, 'nature', 'pop');
-            },
-        },
-    }),
     pieces: {
         beekeepersVeil: {
             name: 'Veil',
@@ -32,6 +19,20 @@ export const beekeepersOutfit = defineOutfit({
             // Honey, for its bees.
             theme: { hot: 0xfff0b0, main: 0xffb81f, deep: 0x5a3608 },
             picture: { style: 'facetedFantasy', seed: { pc: 9 }, size: 512 },
+            implicit: defineImplicit({
+                pieces: 3,
+                // In plain hits, so that it keeps up with whoever wears it, as poison goes by how hard they hit.
+                value: 4,
+                describe: (hits) =>
+                    `Leave the [[Toxin]] of ${hits} of your hits on whoever hits you`,
+                react: {
+                    hitTaken(ctx, { by }) {
+                        if (!by) return;
+                        ctx.afflict(by, { nature: ctx.value * ctx.plainHit('nature') });
+                        ctx.show(by.position, STING_RADIUS, 'nature', 'pop');
+                    },
+                },
+            }),
         },
         beekeepersCoat: {
             name: 'Coat',

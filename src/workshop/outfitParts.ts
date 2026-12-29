@@ -24,8 +24,12 @@ export function getPieceName(content: Content, outfit: string, kind: string): st
     return name.startsWith(whole) ? name.slice(whole.length) : name;
 }
 
+/** How much of the outfit an implicit needs, where there is little room. */
+export const formatNeeds = ({ pieces }: Pick<ImplicitWords, 'pieces'>): string =>
+    pieces === 1 ? 'by itself' : `${pieces} pieces`;
+
 /** An implicit on one line, without its marks. */
-export const readImplicitPlain = ({ text }: ImplicitWords): string =>
+export const readImplicitPlain = ({ text }: Pick<ImplicitWords, 'text'>): string =>
     readPlain(text.trim()).replaceAll('\n', ' · ');
 
 /** A stat as its icon, in the colour that it has in tooltips. */

@@ -634,13 +634,13 @@ test('an implicit says how much of its outfit is there, also while it is pinned'
     await page.mouse.move(box.x + 10, box.y + 10);
     await expect(effect).toHaveText(/^Gain \+\d+ Attack Damage while Unarmed$/);
     await expect(effect).toHaveAttribute('data-holds', 'false');
-    await expect(need).toHaveText('With 2 other Welder’s pieces (1 of 2)');
+    await expect(need).toHaveText('With 3 Welder’s pieces (2 on)');
     await page.keyboard.down('Alt');
     await expect(tooltip).toHaveAttribute('data-pinned', '');
 
     const worn = { head, torso: make('weldersApron') };
     Object.assign(own() ?? {}, { inventory: { bag, worn } });
-    await expect(need).toHaveText('With 2 other Welder’s pieces');
+    await expect(need).toHaveText('With 3 Welder’s pieces (3 on)');
     await expect(effect).toHaveAttribute('data-holds', 'true');
     const armed = { ...worn, mainHand: make('fencingFoil') };
     Object.assign(own() ?? {}, { inventory: { bag, worn: armed } });

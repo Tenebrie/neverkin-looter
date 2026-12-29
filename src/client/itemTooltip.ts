@@ -19,7 +19,7 @@ import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory, getWornItems, isHighEnough } from '../sim/inventory.ts';
 import type { PelletsDef, WeaponDef } from '../sim/weapons.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
+import { countPieces, getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
@@ -145,14 +145,16 @@ const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =
     def.needs?.(getWornState(content, imagined)) ?? true;
 
 /** What it and its affixes come to for whoever would wear it, and how much of its outfit they wear, as text, which says when they change. */
-const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
-    [
-        countOtherPieces(content, imagined, item),
+const getValuesKey = (content: Content, imagined: Actor, item: Item): string => {
+    const { implicit } = getItemDef(content, item.kind);
+    return [
+        countPieces(content, imagined, item),
         findWeaponInHand(content, imagined, item)?.damage.max,
-        ...(item.affixes ?? []).map(
+        ...[...(implicit ? [implicit] : []), ...(item.affixes ?? [])].map(
             (rolled) => getAffixValue(content, imagined, item, rolled).value,
         ),
     ].join();
+};
 
 /**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
@@ -240,8 +242,8 @@ export const describePellets = ({ count, less }: PelletsDef): string =>
     `Shoots ${count} pellets, each deals ${Math.round(less * 100)}% less damage`;
 
 /**
- * What a piece of an outfit does beside others of it, and how many of those `imagined` has, who would wear it.
- * Nothing for an item without an implicit.
+ * What a piece of an outfit does, how many of them it needs and how many `imagined` has on, who would wear it.
+ * One that needs only itself doesn't say so. Nothing for an item without an implicit.
  */
 function appendImplicit(
     host: HTMLElement,
@@ -251,18 +253,23 @@ function appendImplicit(
     imagined: Actor | undefined,
 ): void {
     if (!implicit || outfit === undefined) return;
+    const def = content.implicits?.[implicit.id];
+    if (!def) return;
     const element = create('implicit', host);
-    for (const { text } of describeAffix(content, item, implicit)) {
+    const now = { ...implicit };
+    if (imagined) now.value = getAffixValue(content, imagined, item, implicit).value;
+    for (const { text } of describeAffix(content, item, now)) {
         const line = create('affix', element);
         appendKeywordText(line, text, getKeywords(content), { asNamed: true });
         line.dataset.affix = implicit.id;
         line.dataset.holds = `${!imagined || isHolding(content, imagined, item, implicit.id)}`;
     }
-    const others = imagined ? countOtherPieces(content, imagined, item) : OTHER_PIECES;
-    const isMet = others >= OTHER_PIECES;
-    const count = isMet ? '' : ` (${others} of ${OTHER_PIECES})`;
-    const need = create('need', element, `With ${OTHER_PIECES} other ${outfit} pieces${count}`);
-    need.dataset.met = `${isMet}`;
+    const { pieces } = def;
+    if (pieces <= 1) return;
+    const worn = imagined && countPieces(content, imagined, item);
+    const count = worn === undefined ? '' : ` (${worn} on)`;
+    const need = create('need', element, `With ${pieces} ${outfit} pieces${count}`);
+    need.dataset.met = `${worn === undefined || worn >= pieces}`;
 }
 
 /**

@@ -11,6 +11,14 @@ What is a surprise isn't in here.
 
 - **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
 
+#### Items
+
+- **Outfits:** Their effects now each say how many pieces of the outfit you need, and how many you have on
+- **Welder's Gauntlets:** Now give +12 Attack Damage while Unarmed (previously 20)
+- **Welder's Boots:** Now also give +12 Attack Damage while Unarmed, with 3 pieces of the outfit
+- **Welder's Hoof Caps:** Now also give +6 Attack Damage while Unarmed on each pair of hooves, with 3 pieces of the outfit
+  - Try: Wear the whole outfit, leave your hands empty and hit something
+
 #### Warden
 
 - **Natural Nuisance:** Now shows where it hits the ground

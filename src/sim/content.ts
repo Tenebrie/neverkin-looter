@@ -91,7 +91,7 @@ export interface Content {
     words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
-    /** What pieces of outfits do beside others of theirs, see `ItemDef.implicit`. No affix has the same id. */
+    /** What pieces of outfits do with enough of theirs on, see `ItemDef.implicit`. No affix has the same id. */
     implicits?: Readonly<Record<string, ImplicitDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;

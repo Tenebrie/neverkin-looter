@@ -226,10 +226,26 @@ test('an implicit for an outfit goes from its page to its tooltip and to what is
     const piece = page.getByRole('group', { name: 'Piece' });
     await piece.getByRole('button', { name: 'Helmet' }).click();
     await expect(tooltip).toContainText('Diver’s Helmet');
-    const text = page.getByLabel('Implicit', { exact: true });
+    const text = page.locator('[data-on=diversHelmet]').getByLabel('Implicit', { exact: true });
     await text.fill('Breathe under water');
     await page.getByLabel('Note').fill('It is about the helmet');
     await expect(tooltip).toContainText('Breathe under water');
+    await expect(tooltip).toContainText('With 3 Diver’s pieces');
+    const needs = page.locator('[data-on=diversHelmet]').getByRole('group', { name: 'Needs' });
+    await needs.getByRole('button', { name: '4' }).click();
+    await expect(tooltip).toContainText('With 4 Diver’s pieces');
+
+    // Another one for the same outfit, on another piece and by itself.
+    await page.getByRole('button', { name: 'Another implicit' }).click();
+    const other = page.locator('.implicit-card').last();
+    await other.getByLabel('Implicit', { exact: true }).fill('Sink');
+    await other.getByRole('button', { name: 'only itself' }).click();
+    await other.getByRole('button', { name: 'Boots' }).click();
+    await expect(page.locator('[data-on=diversLeadBoots]')).toContainText('Works by itself');
+    await expect(tooltip).toContainText('Diver’s Lead Boots');
+    await expect(tooltip).toContainText('Sink');
+    await expect(tooltip).not.toContainText('pieces');
+    await page.locator('[data-body=cervitaur] .doll [data-piece=diversHelmet]').hover();
 
     await page.reload();
     await expect(text).toHaveValue('Breathe under water');
@@ -242,7 +258,7 @@ test('an implicit for an outfit goes from its page to its tooltip and to what is
     await expect(page.locator('h1')).toHaveText('Diver’s');
 
     await page.locator('.tabs a', { hasText: 'Changes' }).click();
-    await page.getByRole('button', { name: 'Send 2' }).click();
+    await page.getByRole('button', { name: 'Send 3' }).click();
     await expect(page.getByRole('status')).toContainText('Sent: logs/workshop/');
     const folder = test.info().outputPath('workshop');
     const [name = ''] = readdirSync(folder);
@@ -251,8 +267,15 @@ test('an implicit for an outfit goes from its page to its tooltip and to what is
     };
     const about = { type: 'outfit', id: 'diversOutfit' };
     expect(changes).toMatchObject([
-        { type: 'implicit', about, to: { on: 'diversHelmet', text: 'Breathe under water' } },
+        {
+            ...{ type: 'implicit', about, on: 'diversHelmet', from: null },
+            to: { pieces: 4, text: 'Breathe under water' },
+        },
         { type: 'note', about, note: 'It is about the helmet' },
+        {
+            ...{ type: 'implicit', about, on: 'diversLeadBoots', from: null },
+            to: { pieces: 1, text: 'Sink' },
+        },
     ]);
 });
 

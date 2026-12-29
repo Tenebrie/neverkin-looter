@@ -1,20 +1,29 @@
 import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
 import { lineworkersOutfit } from './lineworkersOutfit.ts';
 
-/** Those who hold the Dykewall together, one glowing seam after another. */
-export const weldersOutfit = defineOutfit({
-    name: 'Welder’s',
-    look: 'Dark, heavy leather in charcoal and brown, scorched by heat, with blued steel, big buckles and an amber glow.',
-    follows: lineworkersOutfit,
-    implicit: defineImplicit({
-        on: 'weldersGauntlets',
-        value: 20,
+/**
+ * What gloves and boots give, and each pair of hooves half of. With all of the outfit on, that is 24, with which bare hands deal about
+ * as much as a good weapon of level 8 does, and never as much as the best, see `npm run numbers -- --unarmed`.
+ */
+const FISTS = 12;
+
+/** Attack damage for whoever fights without a weapon, which adds up over the pieces. */
+const giveFists = (attackDamage: number) =>
+    defineImplicit({
+        pieces: 3,
+        value: attackDamage,
         when: {
             text: '{stat} while [[unarmed]]',
             holds: ({ isUnarmed }) => isUnarmed,
             stats: (value) => ({ attackDamage: value }),
         },
-    }),
+    });
+
+/** Those who hold the Dykewall together, one glowing seam after another. */
+export const weldersOutfit = defineOutfit({
+    name: 'Welder’s',
+    look: 'Dark, heavy leather in charcoal and brown, scorched by heat, with blued steel, big buckles and an amber glow.',
+    follows: lineworkersOutfit,
     pieces: {
         weldersMask: {
             name: 'Mask',
@@ -43,6 +52,7 @@ export const weldersOutfit = defineOutfit({
             wornModel: { name: 'weldingGauntlets', color: 0x6a4228, trim: 0x241d1a },
             alt: 'A pair of long, thick brown leather welding gloves with five fingers each and wide stiff cuffs, the fingertips blackened by soot and a few orange sparks on them.',
             picture: { style: 'facetedFantasy', seed: { pc: 1 }, size: 512 },
+            implicit: giveFists(FISTS),
         },
         weldersChaps: {
             name: 'Chaps',
@@ -64,6 +74,7 @@ export const weldersOutfit = defineOutfit({
             wornModel: { name: 'leadBoots', color: 0x3a2820, trim: 0x5a5078 },
             alt: 'A pair of heavy, tall dark brown leather boots with large toe caps of steel that heat has turned blue and purple, and thick black soles.',
             picture: { style: 'facetedFantasy', seed: { pc: 2 }, size: 512 },
+            implicit: giveFists(FISTS),
         },
         weldersHoofCaps: {
             name: 'Hoof Caps',
@@ -71,6 +82,7 @@ export const weldersOutfit = defineOutfit({
             wornModel: { name: 'hoofGuards', color: 0x3a2820, trim: 0x5a5078 },
             alt: 'Two short dark leather boots made for a deer’s cloven hooves, standing upright side by side, each with a riveted steel cap over its two toes that heat has turned blue and purple, and a buckle around the top.',
             picture: { style: 'facetedFantasy', seed: { pc: 2 }, size: 512 },
+            implicit: giveFists(FISTS / 2),
         },
     },
 });

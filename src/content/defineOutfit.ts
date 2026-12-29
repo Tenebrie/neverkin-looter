@@ -21,7 +21,7 @@ import { softBoots } from './items/softBoots.ts';
 import { workGloves } from './items/workGloves.ts';
 
 // Base items come in outfits, see `docs/outfits.md`: pieces with one name, one look and one leaning
-// of stats. Wearing several gives nothing extra, but for the implicit that one of them may have.
+// of stats. Wearing several gives nothing extra, but for the implicits that some of them have.
 
 type PieceSlot = 'torso' | 'hands' | 'legs' | 'back' | 'feet' | 'hooves' | 'head' | 'waist';
 
@@ -42,26 +42,20 @@ interface PieceDef {
     theme?: ItemDef['theme'];
     /** Its kept picture, as `npm run images -- --keep` prints it. */
     picture?: Pick<NonNullable<ItemDef['image']>, 'style' | 'seed' | 'size'>;
+    /** What it does with enough of the outfit on, if it has something that makes one want to wear that. */
+    implicit?: OutfitImplicit;
 }
 
-/**
- * What one piece does while its wearer has two others of its outfit on, see `docs/outfits.md`. Everything about it
- * is here.
- */
-export interface OutfitImplicit<
-    Kind extends string,
-    State extends AffixState = AffixState,
-> extends AffixEffects<State> {
-    /** The piece that has it. */
-    on: Kind;
+/** What one piece does with enough of its outfit on, see `docs/outfits.md`. Everything about it is here. */
+export interface OutfitImplicit<State extends AffixState = AffixState>
+    extends AffixEffects<State>, Pick<ImplicitDef, 'pieces'> {
     /** What its texts, stats and reactions get as their value. The same at every item level. */
     value: number;
 }
 
 /** Defines an implicit, with a type of its own for what it remembers. */
-export const defineImplicit = <const Kind extends string, State extends AffixState = AffixState>(
-    def: OutfitImplicit<Kind, State>,
-) => def as unknown as OutfitImplicit<Kind>;
+export const defineImplicit = <State extends AffixState = AffixState>(def: OutfitImplicit<State>) =>
+    def as unknown as OutfitImplicit;
 
 interface OutfitLook<Kind extends string> {
     /** Before the name of every piece, such as `Bartender’s`. */
@@ -69,8 +63,6 @@ interface OutfitLook<Kind extends string> {
     /** What the whole outfit looks like, so that its pictures match. */
     look: string;
     pieces: Readonly<Record<Kind, PieceDef>>;
-    /** At most one, on the piece that makes one want to wear the outfit. */
-    implicit?: OutfitImplicit<NoInfer<Kind>>;
 }
 
 /** Clothes give no power, which comes from the class and its weapon, or nobody would wear any others. */
@@ -101,7 +93,7 @@ export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats
     items: Readonly<Record<Kind, ItemDef & { wornOn: Wearable }>>;
     /** Its pieces, in the order they are defined. */
     kinds: readonly Kind[];
-    /** What `implicit` does, by the kind of its piece. Empty without one. */
+    /** What the implicits of its pieces do, by the kind of the piece that has each. */
     implicits: Readonly<Record<string, ImplicitDef>>;
 }
 
@@ -187,7 +179,6 @@ const listLine = (outfit: Outfit<string> | undefined): Outfit<string>[] =>
 
 /** Defines an outfit, and so its pieces as items. */
 export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<Kind> {
-    const { implicit } = def;
     const kinds = Object.keys(def.pieces) as Kind[];
     const slots = kinds.map((kind) => def.pieces[kind].wornOn);
     const twice = slots.find((slot, index) => slots.indexOf(slot) !== index);
@@ -218,6 +209,7 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 picture,
                 wornModel,
                 theme,
+                implicit,
                 look = def.look,
             } = def.pieces[kind];
             const item: ItemDef & { wornOn: Wearable } = {
@@ -232,9 +224,7 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 outfit: def.name,
                 ...(wornModel && { wornModel }),
                 ...(theme && { theme }),
-                ...(implicit?.on === kind && {
-                    implicit: { id: kind, value: implicit.value },
-                }),
+                ...(implicit && { implicit: { id: kind, value: implicit.value } }),
             };
             if (follows) {
                 const lower = Object.values(follows.items).find((one) => one.wornOn === wornOn);
@@ -244,9 +234,12 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
         }),
     ) as Record<Kind, ItemDef & { wornOn: Wearable }>;
     const { name, look, pieces } = def;
-    const implicits = implicit
-        ? { [implicit.on]: { ...implicit, name: items[implicit.on].name } }
-        : {};
+    const implicits = Object.fromEntries(
+        kinds.flatMap((kind) => {
+            const { implicit } = pieces[kind];
+            return implicit ? [[kind, { ...implicit, name: items[kind].name }]] : [];
+        }),
+    );
     return { name, look, pieces, stats, firstStats: first, follows, items, kinds, implicits };
 }
 

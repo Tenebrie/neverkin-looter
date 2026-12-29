@@ -4,7 +4,7 @@ title: 'A rift in a sunken ocean liner'
 status: In Progress
 assignee: []
 created_date: '2026-12-26T18:52:00Z'
-updated_date: '2026-12-29T15:18:00Z'
+updated_date: '2026-12-29T15:44:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -29,7 +29,9 @@ portholes, water on the side that the ship leans to, and four creatures: the Wai
 
 **The user, 2026-12-29:** "The ship is super cute!" It passes. Two things change: the Waiter looks "like a crab slapped on top of a waiter, rather than a crab-waiter", and it should be clearer that nobody can go up the grand staircase.
 
-Still to do there:
+Both are done, and it is in `dev`: the Waiter is one creature from shell to shoes and walks sideways, and a velvet rope and a slide of luggage close the staircase. The user hasn't seen them move yet.
+
+Still to do:
 
 - Attacks and sounds of their own for all four, as theirs are borrowed. The Waiter throws a green blob rather than a cup
 - Red warnings get lost on the carpet. The design has them in sea-glass green

@@ -94,6 +94,7 @@ What is a surprise isn't in here.
 - **Talons:** Have a picture
 - **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
+- **Talking to people and using the riftstone:** The menu now closes as soon as you walk, as the locker and shops do
 - **Alignment:** Items list it above the status buildup that comes with it
 
 #### Sound
@@ -113,6 +114,9 @@ What is a surprise isn't in here.
 #### Fixes
 
 - **Slow connections:** Skills and buffs that change how fast you move no longer pull your character back
+- **Talking to people:** The menu no longer closes right away if you open it while you walk past. You walk back to them if you have to
+- **Interacting:** Two quick presses of F now always count as two, such as to pick up two items or to open a rift
+- **Explanations:** Escape now closes them for good, also while the cursor rests on what they explain
 - **Airborne enemies:** No longer fly off when the game stalls
 - **Shotguns:** Skills now say how many pellets they fire
 - **52 Pickup, Hind Kick and Pas de Deux:** Now say what they really do

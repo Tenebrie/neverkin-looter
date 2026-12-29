@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Game } from '../../src/server/game.ts';
 import { INTERACT } from '../../src/client/bindings.ts';
 import { content } from '../../src/content/gameContent.ts';
+import { getEntityDef } from '../../src/sim/entities.ts';
 import { expect, layOut, test } from './fixtures.ts';
 
 test.use({ spawns: false });
@@ -51,6 +52,83 @@ test('the key to talk ends the walk to an item', async ({ page, game }) => {
     await page.waitForTimeout(1500);
     await expect(box(page)).toBeVisible({ timeout: 100 });
 });
+
+test('the key to talk at the edge of their reach, on the way out of it, has them talk as well', async ({
+    page,
+    game,
+}) => {
+    await startToItem(page, game);
+    const { position } = getPerson(game, 'tailor');
+    const { reach = 0 } = getEntityDef(content, 'tailor');
+    // Nobody stops at once, and from here they would only stand once they are out of reach.
+    const at = { ...position, away: reach - 0.3, code: INTERACT.code };
+    await page.evaluate(async ({ x, y, away, code }) => {
+        const getAway = () => {
+            const { world, playerId } = window.game!;
+            const me = world.actors.find(({ id }) => id === playerId)!.position;
+            return Math.hypot(me.x - x, me.y - y);
+        };
+        while (getAway() < away) await new Promise((resolve) => requestAnimationFrame(resolve));
+        for (const type of ['keydown', 'keyup'])
+            document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    }, at);
+    await expect(box(page)).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(box(page)).toBeVisible({ timeout: 100 });
+});
+
+for (const [kind, asks] of [
+    ['tailor', 'someone'],
+    ['riftstone', 'the riftstone'],
+] as const)
+    test(`what ${asks} asks closes as soon as one sets off, but not for a key held since before`, async ({
+        page,
+        game,
+    }) => {
+        await page.goto('/?renderer=flat');
+        const { x, y } = getPerson(game, kind).position;
+        const player = getPlayer(game);
+        const start = { x, y: y - 3 };
+        player.position = { ...start };
+        await expect(page.locator('#prompt:visible')).toBeVisible();
+        await page.keyboard.press(INTERACT.code);
+        await expect(box(page)).toBeVisible();
+        await page.keyboard.down('KeyW');
+        await expect(box(page)).toBeHidden();
+        const { position } = player;
+        await page.keyboard.up('KeyW');
+        // Long before they are out of reach.
+        expect(Math.hypot(position.x - start.x, position.y - start.y)).toBeLessThan(1);
+
+        await page.waitForTimeout(300);
+        player.position = { x: start.x - 1.5, y: start.y };
+        await expect(page.locator('#prompt:visible')).toBeVisible();
+        // Only the page knows in which frames it is open.
+        const openFor = await page.evaluate(async (code) => {
+            const until = async (isDone: () => boolean) => {
+                for (let left = 600; left > 0 && !isDone(); left--)
+                    await new Promise((resolve) => requestAnimationFrame(resolve));
+            };
+            const tell = (type: string, key: string) =>
+                document.body.dispatchEvent(new KeyboardEvent(type, { code: key, bubbles: true }));
+            const menu = document.getElementById('choice')!;
+            const { world, playerId } = window.game!;
+            const getX = () => world.actors.find(({ id }) => id === playerId)!.position.x;
+            const from = getX();
+            tell('keydown', 'KeyD');
+            await until(() => getX() > from + 0.3);
+            tell('keydown', code);
+            tell('keyup', code);
+            await until(() => !menu.hidden);
+            const opened = getX();
+            await until(() => !!menu.hidden || getX() > opened + 1);
+            tell('keyup', 'KeyD');
+            return getX() - opened;
+        }, INTERACT.code);
+        expect(openFor).toBeGreaterThan(0.9);
+        await page.waitForTimeout(500);
+        await expect(box(page)).toBeVisible({ timeout: 100 });
+    });
 
 test('goodbye on the way to someone is not answered by their menu again', async ({
     page,

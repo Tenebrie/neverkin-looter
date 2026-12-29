@@ -203,6 +203,14 @@ export const runCommand = (page: Page, line: string): Promise<string> =>
         return window.game.run(text);
     }, line);
 
+/**
+ * Takes our player far away at once, as portals do, so that what was about to hit them misses. Setting their position leaves it
+ * pending, and then the page and the server answer from two places.
+ */
+export async function sendTo(page: Page, { x, y }: { x: number; y: number }): Promise<void> {
+    expect(await runCommand(page, `tp ${x} ${y}`)).toContain('You are at');
+}
+
 /** Where our player is, as the screen shows it. */
 export const readPosition = (page: Page) =>
     page.evaluate(() => {

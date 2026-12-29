@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { Input } from './input.ts';
 
 let page: EventTarget;
-let input: { move(): { x: number; y: number }; isHeld(codes: readonly string[]): boolean };
+let input: Pick<Input, 'move' | 'isHeld' | 'interact' | 'forget'>;
 
 const nothing = {
     code: '',
@@ -38,6 +39,24 @@ async function load(userAgent: string) {
 }
 beforeEach(() => load('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'));
 afterEach(() => vi.unstubAllGlobals());
+
+it('tells of two quick presses of the key to use things one after the other, and forgets both at once', () => {
+    const tap = () => {
+        tell('keydown', { code: 'KeyF', key: 'f' });
+        tell('keyup', { code: 'KeyF', key: 'f' });
+    };
+    tap();
+    tap();
+    expect([input.interact(), input.interact(), input.interact()]).toEqual([true, true, false]);
+    // Held, it is one press.
+    tell('keydown', { code: 'KeyF', key: 'f' });
+    tell('keydown', { code: 'KeyF', key: 'f', repeat: true });
+    expect([input.interact(), input.interact()]).toEqual([true, false]);
+    tap();
+    tap();
+    input.forget();
+    expect(input.interact()).toBe(false);
+});
 
 it('goes on running while W stays down, after Cmd was tapped', () => {
     tell('keydown', { code: 'KeyW', key: 'w' });

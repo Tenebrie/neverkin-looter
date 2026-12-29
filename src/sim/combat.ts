@@ -28,7 +28,7 @@ import { defend, passDefences } from './defences.ts';
 import type { DamageAmounts, DamageMix, DamageType } from './stats.ts';
 import { getHarm, getMainType } from './stats.ts';
 import { interrupt, findOpponents, isDodging } from './skills.ts';
-import { createSight } from './playerSight.ts';
+import { createSight, isTakenAlong } from './playerSight.ts';
 import { createTrust } from './trust.ts';
 import type { WeaponTurn } from './weaponTurns.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -584,9 +584,13 @@ export function createCombat(
                 decide(asked, position);
                 return;
             }
-            // Whoever is taken along is a moment behind on their own screen, and claims nothing by that.
-            const isTaken = actor.carriedBy !== undefined || actor.ridesOn !== undefined;
-            if (!isTaken) onDisagreement?.({ tick: world.tick, actor: actor.id, distance });
+            // Whoever is taken along is a moment behind on their own screen, and claims nothing by that, also right after.
+            if (sight.wasTakenTo(actor.id, position)) {
+                decide(asked, position);
+                return;
+            }
+            if (!isTakenAlong(actor))
+                onDisagreement?.({ tick: world.tick, actor: actor.id, distance });
             decide(asked, trust.spend(actor.id, distance) ? position : actor.position);
         },
 

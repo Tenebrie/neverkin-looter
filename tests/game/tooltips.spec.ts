@@ -128,7 +128,17 @@ test('base stats explain themselves under the pointer, and edit mode finds their
     await resistance.click();
     await expect(explanation).toHaveAttribute('data-explains', 'Static Resistance');
     await expect(explanation).not.toHaveAttribute('data-peeking');
+    // As slowly as people do: only then has the browser noticed that the pointer is on the screen behind the explanation, and tells
+    // of the label again once that is gone. It stays closed under the pointer that rests there, until that comes back.
+    await page.waitForTimeout(200);
     await page.keyboard.press('Escape');
+    await expect(explanation).toHaveCount(0);
+    await page.waitForTimeout(500);
+    await expect(explanation).toHaveCount(0);
+    await tooltip.locator('.name').hover();
+    await resistance.hover();
+    await expect(explanation).toHaveAttribute('data-explains', 'Static Resistance');
+    await tooltip.locator('.name').hover();
     await expect(explanation).toHaveCount(0);
 
     // The sheet's bar says that what bare hands deal is weak.

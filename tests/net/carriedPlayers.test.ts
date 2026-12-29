@@ -14,13 +14,36 @@ const content: Content = {
     room: { width: 60, height: 60 },
     actors: {
         hero: { ...body, team: 'players', skills: ['dodge'], respawnTime: 1 },
-        cart: { ...body, team: 'monsters', skills: ['roll'] },
+        cart: { ...body, team: 'monsters', skills: ['roll', 'tipOut'] },
+        drummer: { ...body, team: 'monsters', skills: ['drum'] },
     },
     skills: {
         dodge: {
             ...{ windup: 0, recovery: 0.3, moveFactor: 1, area: { range: 1, arc: 1 } },
             carries: { by: 'dash', speed: () => 12, steering: 'none' },
             execute() {},
+        },
+        /** The same, but it tips them out ahead of it before it has ended. */
+        tipOut: {
+            ...{ windup: 0.5, recovery: 1, moveFactor: 0, area: { range: 12, width: 2 } },
+            carries: { by: 'dash', speed: () => 12, steering: 'none' },
+            async execute(ctx) {
+                for (let left = 14; left > 0; left--) {
+                    ctx.runOver(2, 5, { picksUp: true });
+                    await ctx.wait(0.05);
+                }
+                for (const one of ctx.passengers()) ctx.putDown(one, { x: 1.4, y: 0 });
+            },
+        },
+        /** Hits everyone wherever they are, over and over, which asks each client all the time where its player is. */
+        drum: {
+            ...{ windup: 0, recovery: 30, moveFactor: 0, area: { range: 50, arc: Math.PI * 2 } },
+            async execute(ctx) {
+                while (ctx.isInUse()) {
+                    for (const target of ctx.targets()) void ctx.damage(target, 1);
+                    await ctx.wait(1 / 60);
+                }
+            },
         },
         roll: {
             ...{ windup: 0.5, recovery: 1, moveFactor: 0, area: { range: 12, width: 2 } },
@@ -55,11 +78,22 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+interface RollWish {
+    /** After so many ticks of being carried. */
+    dodgesAfter?: number;
+    skill?: 'roll' | 'tipOut';
+    /** Whether something else hits the player all the while. */
+    isDrummed?: boolean;
+}
+
 /**
  * Rolls at a player with this lag. Returns where the server has them in the end, how often they were hit, and how far
  * they jumped on their own screen from one frame to the next, at most.
  */
-async function rollAt(lag: number, dodgesAfter?: number) {
+async function rollAt(
+    lag: number,
+    { dodgesAfter, skill = 'roll', isDrummed = false }: RollWish = {},
+) {
     const game = createGame(content, 'hero', () => 1, strictHost);
     const [near, far] = createPair();
     const session = createSession(addLag(near, lag), content);
@@ -96,9 +130,14 @@ async function rollAt(lag: number, dodgesAfter?: number) {
     for (let count = 0; count < 40; count++) await tick();
     furthest = 0;
     cart.action = {
-        ...{ skill: 'roll', elapsed: 0, executed: false },
+        ...{ skill, elapsed: 0, executed: false },
         aim: { x: start.x + 9, y: start.y },
     };
+    if (isDrummed)
+        spawnActor(game.world, content, 'drummer', { x: start.x, y: start.y + 9 }).action = {
+            ...{ skill: 'drum', elapsed: 0, executed: false },
+            aim: { ...start },
+        };
     let hasDodged = false;
     for (let count = 0; count < 180; count++) {
         const dodges: boolean = carriedFor === dodgesAfter && !hasDodged;
@@ -124,10 +163,23 @@ it.each([0, 100, 200])('takes a player along to the end, with %i ms of lag', asy
 });
 
 it.each([0, 100, 200])('loses a player who dodges, with %i ms of lag', async (lag) => {
-    const { moved, shownAt, hits, isCarried } = await rollAt(lag, 6);
+    const { moved, shownAt, hits, isCarried } = await rollAt(lag, { dodgesAfter: 6 });
     expect(moved.y).toBeGreaterThan(2.5);
     expect(moved.x).toBeLessThan(6);
     expect(Math.hypot(shownAt.x, shownAt.y)).toBeLessThan(0.1);
     expect(hits).toBe(1);
     expect(isCarried).toBe(false);
 });
+
+// Any disagreement fails these, see `strictHost`.
+it.each([0, 50, 100, 200])(
+    'believes a player about where they were carried, also once they were tipped out, with %i ms of lag',
+    async (lag) => {
+        const wish = { skill: 'tipOut', isDrummed: true } as const;
+        const { moved, shownAt, hits, isCarried } = await rollAt(lag, wish);
+        expect(moved.x).toBeGreaterThan(6);
+        expect(isCarried).toBe(false);
+        expect(hits).toBeGreaterThan(20);
+        expect(Math.hypot(shownAt.x, shownAt.y)).toBeLessThan(0.1);
+    },
+);

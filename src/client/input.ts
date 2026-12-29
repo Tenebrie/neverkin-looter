@@ -54,7 +54,10 @@ export interface Input {
     used(slot: SkillSlot): void;
     /** The skill slots whose keys went down since the last call, whether they can be used or not. */
     presses(): SkillSlot[];
-    /** Whether the key for using objects was just pressed. Call once per tick. */
+    /**
+     * Whether the key for using objects was just pressed. Call once per tick. Of two presses since the last call, such as while a
+     * picture took long, it tells of the second one in the next.
+     */
     interact(): boolean;
     /** Whether the key for the inventory was just pressed. Call once per frame. */
     inventory(): boolean;
@@ -86,6 +89,8 @@ export function createInput({
     const held = new Set<string>();
     watchReleases(held);
     const pressed = new Set<string>();
+    /** How often the key for using objects was pressed and nobody heard of it yet, as pressing it twice means something else. */
+    let uses = 0;
     const skillPresses = createSkillPresses();
     let newPresses: SkillSlot[] = [];
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
@@ -105,6 +110,7 @@ export function createInput({
     const press = (code: string) => {
         held.add(code);
         pressed.add(code);
+        if (code === INTERACT.code) uses++;
         const binding = SKILL_KEYS.find((other) => codesOf(other).includes(code));
         if (!binding || isOverUi()) return;
         newPresses.push(binding.slot);
@@ -170,7 +176,11 @@ export function createInput({
             newPresses = [];
             return presses;
         },
-        interact: () => pressed.delete(INTERACT.code),
+        interact() {
+            if (uses === 0) return false;
+            uses--;
+            return true;
+        },
         // Both are forgotten, so pressing both at once toggles only once.
         inventory: () => INVENTORY.filter(({ code }) => pressed.delete(code)).length > 0,
         skills: () => pressed.delete(SKILLS.code),
@@ -180,6 +190,7 @@ export function createInput({
             for (const code of held) if (!(code in MOVE_KEYS)) held.delete(code);
             skillPresses.forget();
             newPresses = [];
+            uses = 0;
             pressed.clear();
         },
     };

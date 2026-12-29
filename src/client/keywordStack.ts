@@ -129,6 +129,22 @@ export function createKeywordStack(host: HTMLElement, getContent: () => Content)
         return level;
     };
 
+    let pointer = { x: 0, y: 0 };
+    window.addEventListener(
+        'pointermove',
+        ({ clientX, clientY }) => (pointer = { x: clientX, y: clientY }),
+        { capture: true },
+    );
+    const findPeekable = (target: EventTarget | null) =>
+        target instanceof Element
+            ? (target.closest<HTMLElement>('[data-peek]') ?? undefined)
+            : undefined;
+    /**
+     * What the pointer rested on as Escape closed an explanation. It would explain itself at once, as browsers tell of whatever
+     * comes to lie under a pointer, and Escape would seem to do nothing. So it waits until the pointer has left it.
+     */
+    let dismissed: HTMLElement | undefined;
+
     /** What the pointer is on, if that explains itself without a click. */
     let peeked: { word: HTMLElement; level: HTMLElement } | undefined;
     const endPeek = () => {
@@ -143,9 +159,9 @@ export function createKeywordStack(host: HTMLElement, getContent: () => Content)
         else endPeek();
     };
     window.addEventListener('pointerover', ({ target }) => {
-        const word =
-            target instanceof Element ? target.closest<HTMLElement>('[data-peek]') : undefined;
-        if (!word || word === peeked?.word || levels.length > 0) return;
+        const word = findPeekable(target);
+        if (word !== dismissed) dismissed = undefined;
+        if (!word || word === dismissed || word === peeked?.word || levels.length > 0) return;
         const keyword = getKeyword(getKeywords(getContent()), word.dataset.keyword ?? '');
         if (!keyword) return;
         endPeek();
@@ -229,6 +245,7 @@ export function createKeywordStack(host: HTMLElement, getContent: () => Content)
             // Escape while typing, such as in the report box, is for that box.
             if (event.code !== 'Escape' || levels.length === 0 || isTyping(event)) return;
             closeFrom(levels.length - 1);
+            dismissed = findPeekable(document.elementFromPoint(pointer.x, pointer.y));
             event.stopImmediatePropagation();
             event.preventDefault();
         },

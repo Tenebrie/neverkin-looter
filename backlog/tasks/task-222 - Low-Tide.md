@@ -30,6 +30,8 @@ A game mode beside rifts, one answer to TASK-221. The lead developer suggested g
   the loot, and cleansing it costs something, such as scrap. Or one takes it along into the next run, and has less room for new things.
 - **What is tainted can't be used** until it is cleansed, "unless stated otherwise", so some items may work while tainted, or with it.
 
+**The map is a painted sea chart** on patched sailcloth, `map-chart-1` (the user: "the map-map, is good!"): each place has a small picture beside a lamp, such as the wreck, the wind turbines, the kelp and the ferry under the moon.
+
 **Concept art** of 2026-12-29 is in `logs/concepts/2026-12-29_21-10-20-scenes`. The user's favourite is `flats-ride-1`, "the most vibe-vibe": a lone rider on a stag with a lantern and full bags, wet flats that mirror
 an evening sky, wrecks, leaning wind turbines, domes of the Bloom, the lamps of the Dykewall, and the glowing sea far behind.
 

@@ -4,7 +4,7 @@ title: Hits that connect
 status: Acceptance
 assignee: []
 created_date: '2026-12-28T20:18:00Z'
-updated_date: '2026-12-29T00:12:00Z'
+updated_date: '2026-12-29T19:54:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -46,4 +46,7 @@ becomes smaller, so that both together look like one push. `npm run danger` says
 In `dev` since 2026-12-28: the stagger, three times as strong as first settled, as nobody would have noticed 0.04 s, hits on the body, the sliders, bodies that are thrown by the hit that kills them, and a cursor that shows opponents and hits.
 
 All five parts are in `dev` since 2026-12-29: hits really push, hard ones have enemies reel and break off attacks and charges, and hits come as the blade gets there. The sliders are in `hits`. The `breaker` should try it before it goes into `main`.
+**Heavier hits** in `dev` since 2026-12-29: both sides are held for a moment, bodies fold, and the blade eases out of its drag. The user: "The combat feel is definitely better. Can't even say
+why, but it is." Next, if they want it: hips, chest and hand that follow each other in a strike, which peak in the same frame in 83 of 101 moves, the dead who land instead of flying off in one pose,
+and heavy attacks that recover heavily. F2 goes once the weapons are done.
 <!-- SECTION:DESCRIPTION:END -->

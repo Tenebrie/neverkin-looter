@@ -25,6 +25,8 @@ What is a surprise isn't in here.
 
 #### World
 
+- **Hits:** Feel heavier. You and whoever you hit are held for a moment, bodies fold around the blow, and only then does the push let go
+  - Try: Kill something with a maul in the `gym`, and press F2 to compare it with how it was
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
   - Try: `rift --mood candy`, then `rift --mood stormy`
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer

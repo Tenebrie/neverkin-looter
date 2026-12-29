@@ -55,8 +55,9 @@ moved, the other is dragged along._
 ## Damage
 
 Her ribbons take the alignment of her weapon. She was meant to be weakly lightning, but skills take the
-colours of their type, so every ribbon would be yellow, and pearl is who she is. So the Silver Needle she
-starts with is plain. With another weapon, her ribbons do change colour. As long as she deals physical damage her silk
+colours of their type, so every ribbon would be yellow, and pearl is who she is. The Silver Needle she
+starts with was plain for that reason, and is weakly astral since 2026-12-29, whose moonlight is close to pearl.
+With another weapon, her ribbons do change colour. As long as she deals physical or Astral damage her silk
 keeps its pearl, see `SkillVfx.isCloth`, and only the sparks where she cuts are of steel.
 
 ## Kit

@@ -39,6 +39,7 @@ export const HARMFUL_TYPES = [
     'nature',
     'force',
     'spirit',
+    'astral',
 ] as const;
 
 /** What does nothing to enemies and heals allies instead, see `DamageTypeDef.heals`. */

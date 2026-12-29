@@ -430,6 +430,77 @@ export function poison(ctx: AilmentContext, amount: number): void {
     if (harm !== undefined) ctx.give('poisoned', Math.max(1, Math.round(harm * POISON)));
 }
 
+// Astral: a buildup that leaves them starstruck, and everyone who is takes what hits any of them. It deals nothing on its
+// own, so it is worth as much as there are enemies to share, and friends to hit them. Players never get it, as their enemies would
+// hit all of them at once.
+
+/** The numbers of astral, so that tests can choose their own. */
+export interface StarstruckNumbers {
+    /** What an astral hit with a strength of 1 adds, in percent. */
+    fills: number;
+    /** How much faster it fills for those with a title, such as bosses. */
+    titledRate: number;
+    seconds: number;
+    /** How far a hit gets from whoever it is on, in metres. */
+    within: number;
+}
+
+/** First guesses, to be tuned in play. */
+export const STARSTRUCK_NUMBERS: StarstruckNumbers = {
+    ...{ fills: 15, titledRate: 0.5, seconds: 5, within: 15 },
+};
+
+const ASTRAL = { hot: 0xfff4e0, main: 0xb6b4ff, deep: 0x1b1f6a };
+/** Three stars that are joined. */
+const STARSTRUCK_ICON =
+    'M12 0.9 A3.6 3.6 0 1 0 12.01 0.9 Z M4.5 14.2 A2.8 2.8 0 1 0 4.51 14.2 Z M19.5 15.3 A3.2 3.2 0 1 0 19.51 15.3 Z M9.1 7.7 L5.5 13.6 L7.0 14.5 L10.6 8.5 Z M7.8 18.2 L15.6 19.0 L15.8 17.3 L8.0 16.5 Z M18.5 14.7 L14.7 7.8 L13.2 8.6 L17.0 15.6 Z';
+
+/** Astral's effect and the buffs it gives, with these numbers. */
+export function defineStarstruck({ fills, titledRate, seconds, within }: StarstruckNumbers) {
+    const starstruckBuildUp: BuffDef = {
+        name: 'Starstruck Buildup',
+        icon: STARSTRUCK_ICON,
+        description:
+            `Everyone’s astral hits fill it, harder ones more. When full, they are [[Starstruck]]. ` +
+            `Rares and bosses build it up ${describeRate(titledRate)}. It drains after ${HARM_BUILD_UP_SECONDS} s without such a hit.`,
+        theme: ASTRAL,
+        vfx: { meter: true },
+        tile: 'meter',
+        seconds: HARM_BUILD_UP_SECONDS,
+        drains: DRAINS,
+        maxStacks: 100,
+    };
+
+    const starstruck: BuffDef = {
+        condition: true,
+        name: 'Starstruck',
+        icon: STARSTRUCK_ICON,
+        description:
+            `A hit on one Starstruck enemy also hits all others within ${within} m for its full damage. ` +
+            `An attack that hits several of them hits nobody twice, and the others take its hardest hit. Damage over time isn’t shared.`,
+        theme: ASTRAL,
+        vfx: { net: 'stars' },
+        seconds,
+        sharesHits: { within },
+        breaksOutOf: 'starstruckBuildUp',
+    };
+
+    const starstrike = (ctx: AilmentContext): void => {
+        if (ctx.isPlayer) return;
+        const rate = ctx.isTitled ? titledRate : 1;
+        const full = ctx.fill('starstruckBuildUp', fills * ctx.strength * ctx.buildUp * rate, {
+            lasts: ctx.statusPower,
+        });
+        if (full) ctx.give('starstruck', 1, full.lasts);
+    };
+
+    return { starstrike, buffs: { starstruckBuildUp, starstruck } };
+}
+
+const starstruckEffect = defineStarstruck(STARSTRUCK_NUMBERS);
+export const { starstrike } = starstruckEffect;
+export const { starstruckBuildUp, starstruck } = starstruckEffect.buffs;
+
 // Life: what it heals goes on for a while, and settles where it is fed, as wounds do.
 
 /** Guesses, to be tuned in play. */
@@ -480,5 +551,7 @@ export const ailmentBuffs = {
     weakened,
     toxin,
     poisoned,
+    starstruckBuildUp,
+    starstruck,
     regeneration,
 };

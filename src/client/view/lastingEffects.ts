@@ -12,6 +12,7 @@ import { LEAVE_SECONDS } from '../render/renderer.ts';
 import { nameStyle } from './customEffects.ts';
 import type { ActorsById } from './actorsById.ts';
 import { getHop } from './hops.ts';
+import { findSharingNets, getNetHeight } from './sharingNets.ts';
 import { createPlainTheme, FULL_CIRCLE, getMarkStrength, getSkillVfx } from './skillVfx.ts';
 
 /** An effect on an actor, and what it is there for. */
@@ -68,6 +69,12 @@ export function createLastingEffects(content: Content, createEffectId: () => num
                         nowStaying.set(key, { actor: actor.id, effect: { ...effect, id } });
                 }
             }
+            for (const { name, actor, effect } of findNets(content, actors)) {
+                const id = effectIds.get(name) ?? createEffectId();
+                nextIds.set(name, id);
+                effects.push({ ...effect, id });
+                nowStaying.set(name, { actor, effect: { ...effect, id } });
+            }
             effects.push(...viewLeaving(actors, time, nowStaying));
             for (const { name, effect } of findTied(content, actors, time, ties)) {
                 const id = effectIds.get(name) ?? createEffectId();
@@ -118,6 +125,41 @@ function findBuffs(content: Content, actor: Actor, time: number): Cause[] {
         return [{ name: `buff ${buff}`, effect: { style, theme, ...shape, progress } }];
     });
 }
+
+/** The stars and lines of all who share hits. Each goes softly, on the actor it is on. */
+const findNets = (content: Content, actors: ActorsById): (Cause & { actor: number })[] =>
+    findSharingNets(content, actors.values()).flatMap(({ buff, theme, members, lines }) => {
+        if (getBuffDef(content, buff).vfx?.net === undefined) return [];
+        const shape = { theme, facing: 0, arc: 0, progress: 1 };
+        const place = (actor: Actor) => ({
+            position: actor.position,
+            radius: getRadius(content, actor),
+            height: getNetHeight(content, actor),
+        });
+        return [
+            ...members.map((actor) => ({
+                name: `${actor.id} net ${buff}`,
+                actor: actor.id,
+                effect: { style: 'netStar' as const, ...shape, ...place(actor) },
+            })),
+            ...lines.flatMap((line) => {
+                // The same one, whichever end was found first.
+                const [from, to] = line.map((index) => members[index]!).sort((a, b) => a.id - b.id);
+                if (!from || !to) return [];
+                const ends = {
+                    ...{ origin: from.position, originHeight: getNetHeight(content, from) },
+                    ...place(to),
+                };
+                return [
+                    {
+                        name: `${from.id} ${to.id} net ${buff}`,
+                        actor: to.id,
+                        effect: { style: 'netLine' as const, ...shape, ...ends },
+                    },
+                ];
+            }),
+        ];
+    });
 
 /** Where a ribbon hangs from whoever wears it, and where it holds on to someone or lies. */
 const TIE_HEIGHTS = { owner: 0.95, held: 1, ground: 0.06, partner: 1.25 };

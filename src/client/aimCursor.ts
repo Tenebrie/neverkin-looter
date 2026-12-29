@@ -1,3 +1,4 @@
+import { mixColors } from './mixColors.ts';
 import type { SimEvent } from '../sim/events.ts';
 import { css } from './elements.ts';
 import { tunable, tunableColor } from './tuning.ts';
@@ -17,13 +18,6 @@ const STEPS = 12;
 
 /** The colour that fills a cursor, in the picture that the page's style has of it. */
 const FILL = /fill='%23([0-9a-f]{6})'/;
-
-/** A colour this far on the way to another, from 0 to 1. */
-const mixColors = (from: number, to: number, share: number): number =>
-    [16, 8, 0].reduce((mixed, shift) => {
-        const [a, b] = [(from >> shift) & 255, (to >> shift) & 255];
-        return mixed | (Math.round(a + (b - a) * share) << shift);
-    }, 0);
 
 /** The same cursor, lit up by so much. Its usual one is shown for as long as the browser hasn't read this one yet. */
 const lightUp = (cursor: string, share: number): string => {

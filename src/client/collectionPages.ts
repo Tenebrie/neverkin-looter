@@ -1,3 +1,4 @@
+import { toColor, toParts } from './mixColors.ts';
 import { isUnique } from '../sim/affixes.ts';
 import type { Collection, Progress, Reward } from '../sim/collection.ts';
 import { countCollected, findTiers, getOutfitGoals, listCollected } from '../sim/collection.ts';
@@ -75,16 +76,6 @@ export function getPageOf(content: Content, kind: string): PageId {
     const { outfits = {} } = content.collection ?? {};
     if (Object.values(outfits).some(({ kinds }) => kinds.includes(kind))) return 'outfits';
     return def.weapon ? 'weapons' : 'singles';
-}
-
-const toParts = (color: number) => [color >> 16, (color >> 8) & 255, color & 255];
-const toColor = (parts: readonly number[]) =>
-    parts.reduce((all, part) => all * 256 + Math.min(255, Math.round(part)), 0);
-
-/** A colour between two, `share` of the way from one to the other. */
-export function mixColors(from: number, to: number, share: number): number {
-    const other = toParts(to);
-    return toColor(toParts(from).map((part, at) => part + ((other[at] ?? 0) - part) * share));
 }
 
 /** The brightest part of a colour to paint with. */

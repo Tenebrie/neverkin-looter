@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { collectionContent as content } from '../../tests/support/collectionContent.ts';
 import type { PageId } from './collectionPages.ts';
-import { describePages, getPageOf, lighten, mixColors } from './collectionPages.ts';
+import { describePages, getPageOf, lighten } from './collectionPages.ts';
+import { mixColors } from './mixColors.ts';
 
 const describePage = (id: PageId, ...kinds: string[]) => {
     const page = describePages(content, { kinds, rewarded: [] }).find((one) => one.id === id);

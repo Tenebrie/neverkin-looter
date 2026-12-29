@@ -1,5 +1,15 @@
 import type { DamageTypeDef, HarmfulType, HealingType, HealingTypeDef } from '../sim/api.ts';
-import { burn, charge, chill, LIFE, openWounds, poison, regrow, stagger } from './ailments.ts';
+import {
+    burn,
+    charge,
+    chill,
+    LIFE,
+    openWounds,
+    poison,
+    regrow,
+    stagger,
+    starstrike,
+} from './ailments.ts';
 
 /** The share of the damage that Life would have dealt which it heals. A guess, to be tuned in play. */
 const LIFE_HEALS = 0.1;
@@ -82,6 +92,16 @@ export const damageTypes: Record<HarmfulType, DamageTypeDef & { icon: string }> 
         icon: 'M12 1.5 C17 1.5 20 5.2 20 10 L20 22 L16.8 19.4 L14.4 22.4 L12 19.4 L9.6 22.4 L7.2 19.4 L4 22 L4 10 C4 5.2 7 1.5 12 1.5 Z M9 8 A1.7 2.2 0 1 0 9.01 8 Z M15 8 A1.7 2.2 0 1 0 15.01 8 Z',
         theme: { hot: 0xf0fff8, main: 0x6affd0, deep: 0x0e6a5a },
         vfx: { look: 'spirit' },
+    },
+    astral: {
+        name: 'Astral',
+        // A bright star and two small ones, one of them joined to it.
+        icon: 'M9.5 0.5 L11.5 7.5 L18.5 9.5 L11.5 11.5 L9.5 18.5 L7.5 11.5 L0.5 9.5 L7.5 7.5 Z M20 2.1 A2.4 2.4 0 1 0 20.01 2.1 Z M18 16.7 A2.8 2.8 0 1 0 18.01 16.7 Z M12.2 14.0 L15.0 17.3 L16.3 16.2 L13.5 12.9 Z',
+        theme: { hot: 0xfff4e0, main: 0xb6b4ff, deep: 0x1b1f6a },
+        onHit: starstrike,
+        ailment: 'starstruck',
+        buildsUp: 'Starstruck',
+        vfx: { look: 'astral' },
     },
     life: {
         name: 'Life',

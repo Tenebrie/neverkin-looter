@@ -64,6 +64,7 @@ import {
 import { restockShops, rollShelves } from './shopStock.ts';
 import { updateSpawner } from './spawner.ts';
 import { createThorns } from './thorns.ts';
+import { createSharedHits } from './sharedHits.ts';
 import { createTies } from './ties.ts';
 import { passName } from './units.ts';
 import type { Actor, ActorInput, Inputs, World } from './world.ts';
@@ -149,12 +150,13 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             thorns.struck(actor, hit);
         },
         onTypes: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
-        onLanded(attack, amount) {
+        onLanded(attack, amount, landing) {
             const { source, target, types = { physical: 1 }, critical = false, cause } = attack;
             const attacker = world.actors.find(({ id }) => id === source);
             const hit = { target, amount, types, critical };
             if (attacker) moments.tell(attacker, 'anyHit', { ...hit, ...(cause && { cause }) });
-            if (cause === 'tie') return;
+            if (cause === 'shared') return;
+            sharedHits.note(attack, landing);
             ties.share(attack, amount);
             if (cause === 'item' || !attacker) return;
             vampirism.hit(attacker, amount);
@@ -163,6 +165,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
             attack.swing.hasHit = true;
             moments.tell(attacker, 'swing');
         },
+        settle: (attack, amount) => sharedHits.settle(attack, amount),
         onMended: (actor, source, parts, buildUp) => ailments.hit(actor, source, parts, buildUp),
         onAbsorbed: (actor, type, amount) => moments.tell(actor, 'absorbed', { type, amount }),
         onShielded: (actor, { amount, source }) => moments.shielded(actor, amount, source),
@@ -194,6 +197,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         (user, skill, had, options) => abilities.cast(user, skill, had, options),
         (actor) => moments.tell(actor, 'pulse', WEAR_SECONDS),
     );
+    const sharedHits = createSharedHits(content, world, () => combat, groundFor);
     const thorns = createThorns(content, world, () => combat);
     const ailments = createAilments(content, world, () => combat, emit, attempt);
     const ties = createTies(
@@ -355,6 +359,7 @@ export function createSimulation(content: Content, world: World, host: Host): Si
         attempt(() => auction.close());
         attempt(() => combat.expire());
         await abilities.resume().catch(host.onError);
+        attempt(() => sharedHits.update());
         // After everyone has acted, so that a knock begins in the tick that it is told of, whoever acts first.
         attempt(() => {
             for (const actor of world.actors) passKnocks(content, actor, groundFor(world));

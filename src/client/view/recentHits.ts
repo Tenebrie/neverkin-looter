@@ -12,6 +12,8 @@ const FLASH_TICKS = toTicks(0.12);
 
 /** The part of a player's health that a hit takes to show in full, and how much is left of the smallest. */
 const FELT = { full: 0.1, least: 0.12 };
+/** How much shows of a hit that was on someone else, as a whole crowd takes those at once. */
+const SHARED = 0.2;
 
 /**
  * How much of a hit shows on whoever took it, up to 1. On players it goes by how much of their health it took, as many
@@ -41,7 +43,9 @@ export function createRecentHits(content: Content) {
                     : undefined;
             hits.set(event.target, {
                 ...{ startedAt: time, direction, kind: event.attack ?? 'light' },
-                weight: struck ? weighHit(content, struck, event.amount) : 1,
+                weight:
+                    (struck ? weighHit(content, struck, event.amount) : 1) *
+                    (event.from === undefined ? 1 : SHARED),
             });
         },
 

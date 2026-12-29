@@ -16,6 +16,7 @@ import type { SkillVfx } from '../../sim/vfx.ts';
 import type { Vec2 } from '../../sim/world.ts';
 import { nameStyle } from './customEffects.ts';
 import type { ActorsById } from './actorsById.ts';
+import { findSharedWay, findSharingNets, getNetHeight } from './sharingNets.ts';
 import { getRarityTheme, UNIQUE_THEME } from './dropViews.ts';
 import type { RecentHits } from './recentHits.ts';
 import type { Dressed } from './skillVfx.ts';
@@ -78,8 +79,9 @@ export interface NewEffect extends Pick<
     height?: number;
     /** Whose it is, if it flies ahead and ends early in the first one they hit. */
     landsFor?: number;
-    /** Where it comes from, if it flies. */
+    /** Where it comes from, if it flies, and from how high up. */
     origin?: EffectView['position'];
+    originHeight?: number;
 }
 
 /** What flew into someone. */
@@ -307,13 +309,15 @@ const isMeleeSkill = ({ cast, explosion }: SkillVfx): boolean =>
 
 function describeHit(
     content: Content,
-    { source, target, critical, cause, hand, shots = 1 }: EventOf<'hit'>,
+    event: EventOf<'hit'>,
     actors: ActorsById,
     hits: RecentHits,
     landed?: Landed,
 ): NewEffect[] {
+    const { source, target, critical, cause, hand, shots = 1 } = event;
     const position = actors.get(target)?.position;
     if (!position) return [];
+    if (event.from !== undefined) return describeSharedHit(content, event.from, target, actors);
     const radius = critical ? 0.9 : 0.5;
     const facing = hits.directionOf(target) ?? 0;
     const at = {
@@ -348,6 +352,32 @@ function describeHit(
         {
             ...{ ...at, ...pellets, style, theme: vfx?.impact ? theme : HIT_THEME },
             ...(madeOf && { madeOf }),
+        },
+    ];
+}
+
+/** A hit that runs to someone from whoever it was on, along the last line on its way. */
+function describeSharedHit(
+    content: Content,
+    from: number,
+    target: number,
+    actors: ActorsById,
+): NewEffect[] {
+    const struck = actors.get(target);
+    const nets = findSharingNets(content, actors.values());
+    const { theme = HIT_THEME, last } = findSharedWay(nets, actors.get(from), target) ?? {};
+    if (!struck) return [];
+    return [
+        {
+            style: 'netPulse',
+            theme,
+            position: struck.position,
+            radius: getRadius(content, struck),
+            height: getNetHeight(content, struck),
+            ...(last && {
+                origin: last.position,
+                originHeight: getNetHeight(content, last),
+            }),
         },
     ];
 }

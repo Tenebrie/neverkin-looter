@@ -1,3 +1,4 @@
+import { getClothTint, tintCloth } from './clothTint.ts';
 import type { Content } from '../../sim/content.ts';
 import { findActorDefOfKind } from '../../sim/content.ts';
 import type { Theme } from '../../sim/theme.ts';
@@ -161,9 +162,9 @@ export function getSkillVfx(
     const dress = getMixDress(content, mix, kind);
     if (changed?.theme) return { ...own, ...colorOver(dress, changed.theme) };
     const taken = { ...own, ...dress };
-    // Cloth is as colourful as it was, unless it is made of something else as well.
-    const isPlain = getMainType(mix) === 'physical' && !getMainPair(mix);
-    return own.isCloth && isPlain ? { ...taken, theme } : taken;
+    // Cloth keeps its own colours more or less, unless it is made of something else as well.
+    const tint = own.isCloth && !getMainPair(mix) ? getClothTint(getMainType(mix)) : undefined;
+    return tint === undefined ? taken : { ...taken, theme: tintCloth(theme, taken.theme, tint) };
 }
 
 /**

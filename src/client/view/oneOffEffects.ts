@@ -279,7 +279,14 @@ export function createOneOffEffects(
             return playing.flatMap((effect) => {
                 follow(effect, actors, time);
                 const { id, style, theme, position, radius, startedAt, ticks } = effect;
-                const { facing = 0, arc = FULL_CIRCLE, origin, height, user } = effect;
+                const {
+                    facing = 0,
+                    arc = FULL_CIRCLE,
+                    origin,
+                    originHeight,
+                    height,
+                    user,
+                } = effect;
                 const { edge, look, isLeft, madeOf, isHeavy, aim, struck, width } = effect;
                 const { pellets, felt } = effect;
                 const { strength, isMelee } = effect;
@@ -293,6 +300,7 @@ export function createOneOffEffects(
                     ...(strength !== undefined && { strength }),
                     ...(origin && { origin }),
                     ...(height && { height }),
+                    ...(originHeight && { originHeight }),
                     ...(flights && { flights }),
                     ...(edge !== undefined && { edge }),
                     ...(user !== undefined && { user }),

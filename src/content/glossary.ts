@@ -323,6 +323,10 @@ export const glossary = {
         name: 'Freeze Duration',
         description: 'Enemies that you freeze stay [[Frozen]] that much longer',
     },
+    astralStatus: {
+        name: 'Starstruck Duration',
+        description: 'Enemies that you leave [[Starstruck]] stay so that much longer',
+    },
     kineticStatus: {
         name: 'Daze Duration',
         description: 'Enemies that you daze stay [[Dazed]] that much longer',
@@ -385,7 +389,7 @@ export const glossary = {
     buildUp: {
         name: 'Status Buildup',
         description:
-            'How fast your hits build up the status of their type. When a buildup is full, it becomes its status: [[Cuts]] become Bleeding, [[Heat]] Burning, Chilled Frozen, Static Buildup Shocked and [[Toxin]] Poisoned, and kinetic hits leave Dazed. Everyone’s hits fill the same buildup.',
+            'How fast your hits build up the status of their type. When a buildup is full, it becomes its status: [[Cuts]] become Bleeding, [[Heat]] Burning, Chilled Frozen, Static Buildup Shocked [[Toxin]] Poisoned and Starstruck Buildup Starstruck, and kinetic hits leave Dazed. Everyone’s hits fill the same buildup.',
         // Static buildup is a status of its own, and the word is everywhere in its text.
         onlyWhereMarked: true,
     },

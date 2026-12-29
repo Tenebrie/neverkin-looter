@@ -1,3 +1,4 @@
+import { getClothTint } from '../../../view/clothTint.ts';
 import type { EffectView } from '../../renderer.ts';
 import type { Draw, Effect } from '../effects.ts';
 import { rgb } from '../instances.ts';
@@ -25,11 +26,14 @@ export const HIP = 0.95;
 
 type Dyed = Pick<EffectView, 'theme' | 'look'>;
 
-/** The element that a ribbon has the colours of. Without one, it shimmers like silk. */
+/** The element whose sparks fly off a ribbon. */
 const getDye = ({ look }: Dyed) => (look === 'physical' ? undefined : look);
 
+/** Without a look, nothing has dyed it either. */
+const isDyed = ({ look }: Dyed) => look !== undefined && getClothTint(look) === undefined;
+
 export const paintRibbon = (effect: Dyed) =>
-    [rgb(effect.theme.hot), rgb(effect.theme.main, 1, getDye(effect) ? 1 : 0)] as const;
+    [rgb(effect.theme.hot), rgb(effect.theme.main, 1, isDyed(effect) ? 1 : 0)] as const;
 
 type Shed = (
     from: Dyed & Pick<EffectView, 'position'>,

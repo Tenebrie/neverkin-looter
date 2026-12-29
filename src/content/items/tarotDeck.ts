@@ -24,7 +24,7 @@ export const tarotDeck = defineItem({
         damage: { min: 3, max: 6 },
         speed: 1.1,
     },
-    // There is still something left in the glass.
-    weakType: 'static',
+    // The glass still shows the night that it was cut in.
+    weakType: 'astral',
     stats: { spellPower: 10 },
 });

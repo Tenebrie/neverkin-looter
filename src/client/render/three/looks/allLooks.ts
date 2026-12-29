@@ -2,6 +2,7 @@ import type { Mix, MixName } from '../../mixes.ts';
 import { nameMix } from '../../mixes.ts';
 import type { ElementLook } from '../../renderer.ts';
 import type { Stage } from '../stage.ts';
+import { createAstralLook } from './astralLook.ts';
 import { createColdLook } from './coldLook.ts';
 import { createDents } from './dents.ts';
 import type { Look, LookPath } from './elementLook.ts';
@@ -38,9 +39,13 @@ const CREATORS: Record<
     nature: createNatureLook,
     force: createForceLook,
     spirit: createSpiritLook,
+    astral: createAstralLook,
     kinetic: createKineticLook,
     life: createLifeLook,
 };
+
+/** Those of a single element. */
+export const LOOK_NAMES = Object.keys(CREATORS) as (keyof typeof CREATORS)[];
 
 /** Every look by its name, with these mixes. `plain` is for whatever only has its colours. */
 export const createLooks = (stage: Stage, mixes: readonly Mix[]): Looks => {

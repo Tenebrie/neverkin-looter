@@ -69,6 +69,9 @@ they may sort and warn, never decide.
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
 
+**One recording for each moment,** tried with nature (the user, 2026-12-29): one for the swing, one for the hit, and one more of each for heavy attacks. "The ear expects the same
+audio pattern", so different recordings for the same thing trip it. The pitch still varies, or it would sound like a machine.
+
 **Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
 hears those that are left. The first try, with one
 leaf swing and five purchases: the model's favourite was "near identical" to the user, and the one that is nearly all high "completely

@@ -177,19 +177,17 @@ const OTHER_CUES = defineCues({
         candidates: ['coldCast-wind1', 'coldCast-wind2', 'coldCast-wind3'],
     },
     coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
-    natureCast: {
-        ...CAST,
-        candidates: ['natureCast-leaves1', 'natureCast-leaves2', 'natureCast-leaves3'],
-    },
+    // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
+    natureCast: { ...CAST, candidates: ['natureCast-leaves3'] },
     natureCastHeavy: {
         ...{ ...CAST, loudness: -1 },
-        candidates: [
-            ...['natureCastHeavy-leaves1', 'natureCastHeavy-leaves2'],
-            'natureCastHeavy-leaves3',
-        ],
+        candidates: ['natureCastHeavy-leaves3'],
     },
-    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-smack2'] },
-    natureHitHeavy: { ...ELEMENT_HIT, loudness: -3, candidates: ['natureHitHeavy-smack2'] },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureCast-leaves2'] },
+    natureHitHeavy: {
+        ...{ ...ELEMENT_HIT, loudness: -3 },
+        candidates: ['natureCastHeavy-leaves1'],
+    },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
     forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },

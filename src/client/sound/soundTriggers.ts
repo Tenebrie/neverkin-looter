@@ -27,7 +27,7 @@ import {
     getElementSound,
     HEAVY_TONE,
     SECOND_ELEMENT,
-    UNDER_ELEMENT,
+    underElement,
 } from './elementSounds.ts';
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
 import { getFrogNote } from './frogNote.ts';
@@ -305,7 +305,7 @@ export function createSoundTriggers(
         const hasElement = listCasts(skill, user, hand).length > 0;
         const { note, softer: louder } =
             getSkillDef(content, skill).attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
-        const tone = { note, softer: louder + (hasElement ? UNDER_ELEMENT : 0) };
+        const tone = { note, softer: louder + (hasElement ? underElement.value : 0) };
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);
             return (

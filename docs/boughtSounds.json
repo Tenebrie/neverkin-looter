@@ -225,18 +225,6 @@
         "page": "https://splice.com/sounds/sample/46b56fd09d15bb7ad4d2060926783215107fa1193ab9bcfd3a1f4f7fe6b0aca3/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-8-wav",
         "id": "6eeed607-1a1a-4216-9e29-ace34fc088b9"
     },
-    "cropSmack2": {
-        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/fd544ded9098583305ccb823fc9ee4eca524cc3a60ed215e7c6fbb7c9d46777b/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-wav",
-        "id": "ec142b78-a49b-45ad-882e-f05db461756b"
-    },
-    "cropSmackLayered2": {
-        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2_layered.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/54946f3b818e90cb1f299f43860fd858bf906a9209644543037b3e4f1044bf05/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-layered-wav",
-        "id": "b407a875-b281-4bfd-938d-fe56aff7d503"
-    },
     "dice-hardRoll": {
         "file": "FF_IG_foley_dice_roll_hard.wav",
         "maker": "Field & Foley",
@@ -661,6 +649,26 @@
         "pile": {
             "cue": "natureHit",
             "why": "Warm, and not bad to the user, who then found better ones"
+        }
+    },
+    "natureHit-cropSmack2": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/fd544ded9098583305ccb823fc9ee4eca524cc3a60ed215e7c6fbb7c9d46777b/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-wav",
+        "id": "ec142b78-a49b-45ad-882e-f05db461756b",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Found by the user, who then tried a single sound for each moment"
+        }
+    },
+    "natureHitHeavy-cropSmackLayered2": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2_layered.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/54946f3b818e90cb1f299f43860fd858bf906a9209644543037b3e4f1044bf05/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-layered-wav",
+        "id": "b407a875-b281-4bfd-938d-fe56aff7d503",
+        "pile": {
+            "cue": "natureHitHeavy",
+            "why": "Found by the user, who then tried a single sound for each moment"
         }
     },
     "pickUp-clothGrab4": {

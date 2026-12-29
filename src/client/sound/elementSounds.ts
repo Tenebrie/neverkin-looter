@@ -1,5 +1,6 @@
 import type { AttackKind } from '../../sim/content.ts';
 import type { DamageType } from '../../sim/stats.ts';
+import { tunable } from '../tuning.ts';
 import type { CueName } from './cues.ts';
 
 /** One sound for both kinds of attack, which is deeper for heavy ones, see `HEAVY_TONE`, or one for each. */
@@ -47,7 +48,11 @@ export function getElementSound(
     return { cue: sound, tone: attack === 'heavy' ? HEAVY_TONE : {} };
 }
 
-/** How much quieter a weapon is under an element that is heard, in dB. */
-export const UNDER_ELEMENT = 6;
+/** How much quieter the swing or shot of a weapon is under an element that is heard, in dB. */
+export const underElement = tunable('sound.underElement', 10, {
+    least: 0,
+    most: 40,
+    help: 'How much quieter a weapon swings or fires when an element is heard with it, in dB',
+});
 /** How much quieter the second element is than the first, in dB. */
 export const SECOND_ELEMENT = 3;

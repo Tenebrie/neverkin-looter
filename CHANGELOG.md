@@ -209,6 +209,7 @@ What is a surprise isn't in here.
 
 - **Cold and nature:** Attacks now sound of cold wind and of crisp leaves (previously cracking ice and acid)
 - **Heavy attacks:** Now sound deeper and louder than light ones, and have sounds of their own with nature
+- **Weapons:** Swings and shots are now quieter when their damage type has a sound of its own
 - **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows

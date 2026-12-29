@@ -46,6 +46,7 @@ const MARKS = new Set<EffectView['style']>([
         'lostAir',
         'lantern',
         'starSteps',
+        'orbitingStar',
     ] as const),
 ]);
 

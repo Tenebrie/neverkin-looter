@@ -221,15 +221,16 @@ Agreed with the user on 2026-12-28.
 
 **Built:**
 
-| Outfit           | Piece        | Needs | Implicit                                                                                                     |
-| ---------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------ |
-| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                                                                    |
-| Welder's (8)     | Boots        | 3     | The same                                                                                                     |
-| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                                                            |
-| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits                                        |
-| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user)                                       |
-| Diver's (8)      | Helmet       | 4     | You are Underwater. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second (the user) |
-| Stargazer's (8)  | Hoof Rings   | 4     | Hooves that wear them leave a trail of stars. Only to look at (the user)                                     |
+| Outfit           | Piece        | Needs | Implicit                                                                                                         |
+| ---------------- | ------------ | ----- | ---------------------------------------------------------------------------------------------------------------- |
+| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                                                                        |
+| Welder's (8)     | Boots        | 3     | The same                                                                                                         |
+| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                                                                |
+| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits                                            |
+| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user)                                           |
+| Diver's (8)      | Helmet       | 4     | You are Underwater. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second (the user)     |
+| Stargazer's (8)  | Hoof Rings   | 4     | Hooves that wear them leave a trail of stars. Only to look at (the user)                                         |
+| Stargazer's (8)  | Orrery       | 4     | Five stars orbit around you. Each explodes at whoever it touches for 14 Astral damage, and grows back (the user) |
 
 **Ideas from before,** each for three pieces:
 
@@ -248,7 +249,6 @@ Agreed with the user on 2026-12-28.
 | Falconer's Cadge            | 1     | Your falcon rests on your back between combats                                                                                             |
 | Stormchaser's Flight Jacket | 4     | Infuse your wings with lightning: a movement ability leaves Static on all enemies near where you land. If you are no Sirin, gain Wing Flap |
 | Stormchaser's wing piece    | 4     | Your Wing Flap gains an additional charge                                                                                                  |
-| Stargazer's Orrery          | 4     | Stars orbit around you, and explode when they hit an enemy, for Astral damage                                                              |
 
 - **The falcon** flies around in some way and needn't always be on the screen. It goes to the marked target, strikes once, and comes back. Two of them, if the glove counts twice, as by a talent of humans.
 - **On the cadge** it lands a while after a fight. Without the rest of the outfit, it just sits there always.
@@ -261,7 +261,8 @@ Agreed with the user on 2026-12-28.
 - **Underwater** has the look `deep` on the screen of whoever wears it, `WornVfx.look`, but weaker (`underwater`), as warnings and enemies at the edges have to stay readable.
   A look that the player chose goes before it.
 - **Wing Flap** is the movement ability of the Sirin, which doesn't exist yet. Others get it with wings of light instead of real ones.
-- **Astral** is no type of damage yet, "please don't kill me".
+- **The Orrery's stars** follow from the time and from whom they circle, in one function that the server and the picture both ask (`orbitingStars.ts`, `WornVfx.orbit`), so
+  nothing is sent about them. One that burst is a hidden buff on the wearer, which lasts between 3 and 5.4 s, differently for each star, so that they come back one after another.
 - **The trail of stars** is only to look at, and comes from each pair of hooves that has them. The stars stay where a hoof came down: `starSteps` as
   `WornVfx.mark`, which works for whatever is worn on feet.
 - **Welder's** on more than the gloves, as "it's not just gloves one fights with :P". Its numbers have to come down: "it's quite OP right now."

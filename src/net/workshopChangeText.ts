@@ -8,6 +8,7 @@ import type {
     AltersValue,
     Change,
     FieldValue,
+    ImplicitWords,
     LevelsValue,
     RollsOnValue,
     TierValue,
@@ -40,8 +41,11 @@ const LABELS: Readonly<Record<string, string>> = {
     isPlainWord: 'Plain word',
 };
 
-/** Where the names of stats and tags come from. */
-export type Names = Pick<Content, 'glossary' | 'damageTypes' | 'itemTags' | 'weaponKinds'>;
+/** Where the names of stats, tags and items come from. */
+export type Names = Pick<
+    Content,
+    'glossary' | 'damageTypes' | 'itemTags' | 'weaponKinds' | 'items'
+>;
 
 const findStat = (field: string): StatName | undefined =>
     field.startsWith(STATS_FIELD) ? (field.slice(STATS_FIELD.length) as StatName) : undefined;
@@ -156,6 +160,14 @@ function describeTemplate(template: string, value: number): string {
     return `“${readTemplate(template, value)}”${said.length > 0 ? ` (${said.join('; ')})` : ''}`;
 }
 
+/** An implicit and the piece that has it, such as `on Welder’s Gauntlets: “Gain +20 attack damage”`. */
+function describeImplicit({ on, text }: ImplicitWords, { items }: Names): string {
+    const words = text.trim();
+    if (on === null) return words === '' ? 'none' : `on a piece still to be chosen: “${words}”`;
+    const name = items?.[on]?.name ?? on;
+    return words === '' ? `on ${name}, still without words` : `on ${name}: “${words}”`;
+}
+
 /** The most that something new rolls in its first tier, which its lines are read for. */
 function getFirstTop(fields: Readonly<Record<string, FieldValue>>): {
     value: number;
@@ -211,6 +223,12 @@ export function describeChange(change: Change, names: Names): ChangeText {
         }
         case 'remove':
             return { title: `Remove this ${change.about.type}` };
+        case 'implicit':
+            return {
+                title: 'Implicit',
+                before: describeImplicit(change.from, names),
+                after: describeImplicit(change.to, names),
+            };
         case 'note':
             return { title: 'Note', after: change.note };
         case 'picture':

@@ -15,7 +15,7 @@ import type { AskServer } from '../workshopKit/pageConnection.ts';
 import type { DraftedContent } from './applyDraft.ts';
 import { applyDraft, listTemplatesOf } from './applyDraft.ts';
 import { findFamily, isOwnFamily } from './affixFamilies.ts';
-import { fitLevel, listAffixes, listItems } from './catalogue.ts';
+import { findOutfitById, fitLevel, listAffixes, listItems, toTitle } from './catalogue.ts';
 import type { Definition } from './definitionFields.ts';
 import { findDef, readField } from './definitionFields.ts';
 import type { Draft } from './draft.ts';
@@ -85,6 +85,13 @@ export function getName(workshop: Workshop, about: Subject): string {
     const def = findShown(workshop, about);
     if (!def) return about.id;
     return about.type === 'affix' ? getAffixName(def as AffixDef) : def.name || about.id;
+}
+
+/** The same for anything that a note can be about. */
+export function getTitle(workshop: Workshop, about: NoteSubject): string {
+    if (about.type === 'place') return toTitle(about.id);
+    if (about.type === 'outfit') return findOutfitById(about.id)?.name ?? about.id;
+    return getName(workshop, about);
 }
 
 /** The most that an affix comes to at a level, which its lines are shown for. */

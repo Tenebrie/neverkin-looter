@@ -21,7 +21,7 @@ import { findAdded, findBefore, findShown, getNames, setField } from './workshop
 // Rows that edit something: what it is called, the field, and what was there before an edit.
 
 /** A row whose value and earlier value the caller keeps up to date. */
-function createRow(label: string, control: HTMLElement, onRevert: () => void) {
+export function createRow(label: string, control: HTMLElement, onRevert: () => void) {
     const was = make('div', { className: 'was' });
     const element = make(
         'div',
@@ -58,7 +58,7 @@ function createRow(label: string, control: HTMLElement, onRevert: () => void) {
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
 /** Leaves what is being typed alone, also where it can't be read as a number yet. */
-function show(field: Field, text: string): void {
+export function show(field: Field, text: string): void {
     if (document.activeElement !== field && field.value !== text) field.value = text;
 }
 

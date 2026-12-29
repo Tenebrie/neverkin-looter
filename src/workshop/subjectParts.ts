@@ -2,7 +2,7 @@ import { createWornPicture } from '../client/itemIcon.ts';
 import type { NoteSubject, Subject } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { getChangeKey } from './draft.ts';
-import type { Part } from '../workshopKit/pageParts.ts';
+import type { Child, Part } from '../workshopKit/pageParts.ts';
 import { fill, make } from '../workshopKit/pageParts.ts';
 import type { Workshop } from './workshopState.ts';
 import { findAdded, getName, isRemoved, listAbout } from './workshopState.ts';
@@ -16,8 +16,8 @@ const VIEWS_OF = { item: 'items', affix: 'affixes', tag: 'tags', keyword: 'keywo
 export const viewOf = ({ type }: Subject) => VIEWS_OF[type];
 
 export const linkTo = (workshop: Workshop, about: NoteSubject): string =>
-    about.type === 'place'
-        ? workshop.link({ view: 'balance', id: about.id })
+    about.type === 'place' || about.type === 'outfit'
+        ? workshop.link({ view: about.type === 'place' ? 'balance' : 'outfits', id: about.id })
         : workshop.link({ view: viewOf(about), id: about.id });
 
 export function makeThumbnail(content: Content, kind: string): HTMLElement {
@@ -40,7 +40,7 @@ export function getMark(
 export function createHeading(
     workshop: Workshop,
     about: Subject,
-    describe: () => readonly string[],
+    describe: () => readonly Child[],
     {
         onRemove,
         onDuplicate,

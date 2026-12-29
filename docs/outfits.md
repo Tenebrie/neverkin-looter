@@ -210,6 +210,7 @@ Agreed with the user on 2026-12-28.
   `growBase` gives its stats. That comes with the first such base. Affix Power doesn't raise it, and it doesn't count towards rarity.
 - **Each pair of hooves is a piece,** as Briar wears two.
 - **Unarmed** is without a weapon in any hand. What isn't a weapon may be there.
+- **To see what is missing:** `itemworkshop` has all outfits by their stats and implicits, under `Outfits`.
 - **How it is written:** `implicit` in the outfit's file, with what affixes can do (`AffixEffects`), the piece that has it and its value. The
   rule about the two others is in `wornAffixes.ts`, and nothing else has to know about a new one.
 

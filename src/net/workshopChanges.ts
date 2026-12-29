@@ -26,8 +26,23 @@ export interface Subject {
     id: string;
 }
 
+/** An outfit as a whole, by its name in `src/content/allOutfits.ts`. */
+export interface OutfitSubject {
+    type: 'outfit';
+    id: string;
+}
+
 /** Anything that a note can be pinned to. A place is what items are worn on, as in `ItemDef.wornOn`. */
-export type NoteSubject = Subject | { type: 'place'; id: string };
+export type NoteSubject = Subject | { type: 'place'; id: string } | OutfitSubject;
+
+/**
+ * The implicit of an outfit: the piece that has it, as a key into `Content.items`, or null while that is open, and its
+ * lines as players read them. Without either, the outfit has none.
+ */
+export interface ImplicitWords {
+    on: string | null;
+    text: string;
+}
 
 /** As `AffixDef.tiers`. */
 export interface TierValue {
@@ -80,6 +95,8 @@ export type Change =
      */
     | { type: 'add'; about: Subject; like?: string; fields: Fields; text?: string; does: string }
     | { type: 'remove'; about: Subject }
+    /** Another implicit for an outfit, or other words for the one it has. Code makes both, so this only says what is wanted. */
+    | { type: 'implicit'; about: OutfitSubject; from: ImplicitWords; to: ImplicitWords }
     | { type: 'note'; about: NoteSubject; note: string }
     /** Asks for a picture, or for another one. */
     | { type: 'picture'; about: Subject; note: string }
@@ -244,6 +261,19 @@ function toSubject(value: unknown): Subject | undefined {
     return type && { type, id: value.id };
 }
 
+/** What only notes and implicits are about. */
+function toOtherSubject(value: unknown): Exclude<NoteSubject, Subject> | undefined {
+    if (!isRecord(value) || !isName(value.id)) return undefined;
+    const { type, id } = value;
+    return type === 'place' || type === 'outfit' ? { type, id } : undefined;
+}
+
+function toImplicitWords(value: unknown): ImplicitWords | undefined {
+    if (!isRecord(value)) return undefined;
+    const { on, text } = value;
+    return (on === null || isName(on)) && isText(text) ? { on, text } : undefined;
+}
+
 /** A copy with nothing but what belongs in it, or undefined for anything malformed. */
 export function toChange(value: unknown): Change | undefined {
     if (!isRecord(value)) return undefined;
@@ -251,8 +281,14 @@ export function toChange(value: unknown): Change | undefined {
     const about = toSubject(value.about);
     if (type === 'note' && isText(note)) {
         if (about) return { type, about, note };
-        const place = isRecord(value.about) && value.about.type === 'place' && value.about.id;
-        return isName(place) ? { type, about: { type: 'place', id: place }, note } : undefined;
+        const other = toOtherSubject(value.about);
+        return other && { type, about: other, note };
+    }
+    if (type === 'implicit') {
+        const outfit = toOtherSubject(value.about);
+        const [from, to] = [toImplicitWords(value.from), toImplicitWords(value.to)];
+        if (outfit?.type !== 'outfit' || !from || !to) return undefined;
+        return { type, about: outfit, from, to };
     }
     if (!about) return undefined;
     if (type === 'field') {

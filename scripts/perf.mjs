@@ -2,6 +2,7 @@
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
 //          --only town for the game as it starts: the middle of town, without any monsters
 //          --class hexdealer for another class than Warden
+//          --weapon lightningStaff,kindlingPouch for what is in the hands, or only one. Without it they are bare
 //          --anyway to measure while someone is playing, which it refuses otherwise, as both would
 //          slow down
 //          --hz 120 --width 1728 --height 909 --ratio 2 --webgpu
@@ -39,6 +40,7 @@ const { values } = parseArgs({
         only: { type: 'string' },
         // One that people play. `player` is only for tests.
         class: { type: 'string', default: 'warden' },
+        weapon: { type: 'string' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },
@@ -53,6 +55,9 @@ if (!values.anyway && isSomeonePlaying()) {
     );
     process.exit(2);
 }
+
+const held = values.weapon?.split(',') ?? [];
+for (const kind of held) if (!content.items[kind]) throw new Error(`There is no item ${kind}`);
 
 const budget = 1000 / (Number(values.hz) * 0.8);
 
@@ -122,6 +127,13 @@ try {
     if (isTown) await page.waitForTimeout(3000);
     else while (game.world.actors.length < MONSTERS * 0.9) await page.waitForTimeout(100);
 
+    if (held.length > 0) {
+        const player = game.world.actors.find(({ kind }) => kind === values.class);
+        const [mainHand, offHand] = held.map((kind) => ({ id: game.world.nextId++, kind }));
+        const worn = { ...player.inventory.worn, mainHand, ...(offHand && { offHand }) };
+        player.inventory = { ...player.inventory, worn };
+    }
+
     const measure = () =>
         page.evaluate(
             (ms) =>
@@ -146,7 +158,9 @@ try {
     );
     const scenes = SLOTS.flatMap(({ slot, code }) => {
         const name = getSkillIn(content, { kind: values.class }, slot);
-        return name === undefined || slot === 'dodge' ? [] : [{ name, code }];
+        if (name === undefined || slot === 'dodge') return [];
+        // Its name with bare hands says nothing about what is used now.
+        return [{ name: held.length > 0 ? name.replace(/BareHands$/, '') : name, code }];
     });
     const hold = (code, down) => {
         const buttons = { Mouse0: 'left', Mouse2: 'right' };

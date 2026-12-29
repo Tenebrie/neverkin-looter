@@ -4,7 +4,10 @@ import { bartendersOutfit } from './bartendersOutfit.ts';
 /** The flame of a storm lantern. */
 const LANTERN = { hot: 0xffe2a6, main: 0xffa94d, deep: 0x5a2c08 };
 /** Everyone shines 9 m far by nature, see `ClassBodyDef`, and this is twice as far. */
-const LANTERN_LIGHT = { color: 0xffc179, intensity: 125, range: 18 };
+const LANTERN_LIGHT = { color: 0xffc179, intensity: 55, range: 18 };
+
+/** How far it blinds, in metres, which is as far as its glow is seen. */
+const BLINDS = 5;
 
 /** The guards of the Dykewall and the harbours, who walk it at night and are the first to see what comes over it. */
 export const tidewardensOutfit = defineOutfit({
@@ -34,12 +37,12 @@ export const tidewardensOutfit = defineOutfit({
             picture: { style: 'facetedFantasy', seed: 8, size: 512 },
             implicit: defineImplicit({
                 pieces: 4,
-                // How far it blinds, in metres.
-                value: 5,
+                value: BLINDS,
                 describe: (radius) =>
                     `Double your light radius\nLeave enemies within ${radius} m [[Blinded]]`,
                 vfx: {
                     light: LANTERN_LIGHT,
+                    aura: { color: LANTERN.main, radius: BLINDS },
                     mark: { style: 'lantern', theme: LANTERN },
                 },
                 react: {

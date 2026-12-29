@@ -2,7 +2,9 @@ import { getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { getRiftMood } from '../sim/mood.ts';
+import type { WornLook } from '../sim/vfx.ts';
 import type { Actor } from '../sim/world.ts';
+import { listWornAffixes } from '../sim/wornAffixes.ts';
 import { getResourceMeter } from './buffMeters.ts';
 import type { CameraFocus } from './cameraFocus.ts';
 import type { createCollisionOverlay } from './debug/collisionOverlay.ts';
@@ -13,7 +15,7 @@ import type { PlayedWorld } from './playedWorld.ts';
 import type { PointedNow, PointerTargets } from './pointerTargets.ts';
 import { profiler } from './profiler/profiler.ts';
 import type { createAimCursor } from './aimCursor.ts';
-import type { ActorView, DropView, Renderer } from './render/renderer.ts';
+import type { ActorView, AuraView, DropView, Renderer } from './render/renderer.ts';
 import type { Frame } from './session.ts';
 import { shownPose } from './shownPose.ts';
 import type { GameSound } from './sound/gameSound.ts';
@@ -24,6 +26,22 @@ import { createToppling } from './view/toppling.ts';
 
 /** Around an ally to ride on, as around people to talk to. */
 const MOUNT_OUTLINE = 0xffe2a8;
+
+/** The look that something our player wears brings, if anything does and they live. */
+const getWornLook = (content: Content, player: Actor): WornLook | undefined =>
+    player.health <= 0
+        ? undefined
+        : listWornAffixes(content, player).find(({ def }) => def.vfx?.look)?.def.vfx?.look;
+
+/** Everyone around whom the picture takes on a colour, through something that they wear. */
+const listAuras = (content: Content, actors: readonly Actor[]): AuraView[] =>
+    actors.flatMap((actor) => {
+        if (actor.health <= 0) return [];
+        const { id, position } = actor;
+        const aura = listWornAffixes(content, actor).find(({ def }) => def.vfx?.aura)?.def.vfx
+            ?.aura;
+        return aura ? [{ id, position, ...aura }] : [];
+    });
 
 /** What is in the picture, for what is shown over it. */
 interface DrawnNow {
@@ -138,6 +156,8 @@ export function createWorldPicture({
             isInRift,
             mood: isInRift && rift ? getRiftMood(content, rift) : content.room.mood,
             dimmed: isInRift ? getLightLeft(content, actors) : 1,
+            wornLook: getWornLook(content, player),
+            auras: listAuras(content, actors),
             toppled,
             ...(mark && { lockOn: mark }),
         });

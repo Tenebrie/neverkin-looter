@@ -13,7 +13,7 @@ import {
 } from 'three/tsl';
 import { ramp } from '../colorRamp.ts';
 import { tint } from '../instances.ts';
-import type { PictureLook, Spot, Value } from './lookTools.ts';
+import type { Color, PictureLook, Spot, Value } from './lookTools.ts';
 import { contrast, findBright, getPurity, near, ROWS, saturate, speckle } from './lookTools.ts';
 
 /** Burnt, oversharp and far too much, as in a game about rhythm and bullets. */
@@ -74,8 +74,29 @@ function findCaustics(at: Spot, time: Value): Value {
         .add(layer(2.3, 0.3, 2.7).mul(0.3));
 }
 
+/** How far below the surface it seems, each from 0 to 1. */
+interface Depth {
+    /** How much of the red is gone. */
+    red: number;
+    /** How much of what is far from the middle the water takes. */
+    murk: number;
+    /** How much of the light the waves above gather in lines. */
+    caustics: number;
+    /** How much what shines in a strong colour of its own keeps it. */
+    keeps: number;
+    /** How much red stays, as warnings are, also where it only lies thinly on the ground. */
+    warnings: number;
+}
+
+/**
+ * Where it is red, from 0 to 1. In warnings on the ground the other colours are at most half as strong, and on floors in orange or
+ * pink light at least two thirds, which must not count, or the light would get an edge.
+ */
+const findRed = (color: Color): Value =>
+    ramp(0.65, 0.5, max(color.g, color.b).div(max(color.r, 0.001))).mul(ramp(0.3, 0.5, color.r));
+
 /** At the bottom of the sea, with the sun far above. */
-export const deep: PictureLook = {
+const createDeep = ({ red, murk, caustics, keeps, warnings }: Depth): PictureLook => ({
     draw({ read, toGround, time, aspect }) {
         const color = read(screenUV);
         const light = luminance(color);
@@ -83,15 +104,24 @@ export const deep: PictureLook = {
         // Red is gone first, and with distance everything else.
         const far = ramp(0.12, 0.72, away);
         const drowned = color
-            .mul(vec3(0.5, 0.95, 1.02))
+            .mul(vec3(1 - red, 0.95, 1.02))
             .add(vec3(0, light.mul(0.12), light.mul(0.16)));
-        const sun = findCaustics(toGround(screenUV), time).mul(light.mul(0.9).add(0.05));
+        const lines = findCaustics(toGround(screenUV), time).mul(light.mul(0.9).add(0.05));
+        const sun = lines.mul(caustics);
         const lit = drowned.mul(1.15).add(vec3(0.45, 0.85, 0.8).mul(sun).mul(0.55));
         const water = mix(tint(0x0a4a58), tint(0x052330), ramp(0.3, 0.9, away));
-        const all = mix(lit, water.add(lit.mul(0.25)), far.mul(0.75));
-        return mix(all, color, findBright(color).mul(0.55));
+        const all = mix(lit, water.add(lit.mul(0.25)), far.mul(murk));
+        const kept = max(findBright(color).mul(keeps), findRed(color).mul(warnings));
+        return mix(all, color, kept);
     },
-};
+});
+
+export const deep = createDeep({ red: 0.5, murk: 0.75, caustics: 1, keeps: 0.55, warnings: 0 });
+/** The same for playing in it: enemies at the edge of the screen, warnings and loot show as well as without it. */
+export const underwater = createDeep({
+    ...{ red: 0.32, murk: 0.4, caustics: 0.55 },
+    ...{ keeps: 0.9, warnings: 0.95 },
+});
 
 /** A thermal camera: what burns or glows is hot, and the sea is cold. */
 export const heat: PictureLook = {

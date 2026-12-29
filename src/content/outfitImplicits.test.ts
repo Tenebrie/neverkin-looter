@@ -192,3 +192,126 @@ describe('Tidewarden’s Lantern Belt', () => {
         expect(isBlind(near)).toBe(false);
     });
 });
+
+describe('Diver’s Helmet', () => {
+    const three = { torso: 'diversSuit', hands: 'diversGauntlets', waist: 'diversWeightBelt' };
+    const set = { ...three, head: 'diversHelmet' };
+    const { value: perSecond } = items.diversHelmet.implicit!;
+    const idler: ActorDef = {
+        ...{ team: 'monsters', radius: 0.5, moveSpeed: 0, acceleration: 50, maxHealth: 1000 },
+        skills: [],
+    };
+    const actors = {
+        idler,
+        chief: { ...idler, title: 'Chief' },
+        weakling: { ...idler, maxHealth: 12 },
+    };
+    /** What tells of every kill of whoever wears it. */
+    const kills: number[] = [];
+    const trophy = defineOutfit({
+        ...{ name: 'Hunter’s', look: '', stats: { armor: 1 } },
+        pieces: {
+            trophy: {
+                ...{ name: 'Trophy', wornOn: 'back', alt: '' },
+                implicit: defineImplicit({
+                    ...{ pieces: 1, value: 0, describe: () => 'Tell' },
+                    react: { kill: (_ctx, { target }) => void kills.push(target.id) },
+                }),
+            },
+        },
+    });
+    const start = (kinds: Record<string, string>) => {
+        const fight = createSmallFight({
+            items: { ...items, ...trophy.items },
+            implicits: { ...content.implicits, ...trophy.implicits },
+            actors,
+        });
+        const wearer = fight.spawn('dancer', [0, 0]);
+        fight.control(wearer, () => ({}));
+        wearer.inventory = dress(kinds);
+        return { ...fight, wearer };
+    };
+    const isOut = ({ buffs }: { buffs: object }) => 'suffocating' in buffs;
+
+    it('takes the air from enemies nearby in 4 s, and then a little health every second', async () => {
+        const { spawn, run, wearer } = start(set);
+        const [near, far] = [spawn('idler', [5, 0]), spawn('idler', [12, 0])];
+        const friend = spawn('bystander', [0, 1]);
+        await run(3.5);
+        expect([isOut(near), near.health]).toEqual([false, 1000]);
+        await run(1);
+        expect([near, far, friend, wearer].map(isOut)).toEqual([true, false, false, false]);
+        const before = near.health;
+        await run(4);
+        // The same for each of them, and never more for having been there longer.
+        expect(before - near.health).toBeCloseTo(4 * perSecond, 0);
+        expect(far.health).toBe(1000);
+    });
+
+    it('takes twice as long for those with a title', async () => {
+        const { spawn, run } = start(set);
+        const chief = spawn('chief', [3, 0]);
+        await run(7);
+        expect(isOut(chief)).toBe(false);
+        await run(1.6);
+        expect(isOut(chief)).toBe(true);
+    });
+
+    it('lets them breathe again once they are away', async () => {
+        const { spawn, run } = start(set);
+        const [half, out] = [spawn('idler', [3, 0]), spawn('idler', [-3, 0])];
+        await run(2);
+        half.position.x = 20;
+        await run(0.4);
+        const kept = half.buffs['suffocation']?.stacks ?? 0;
+        expect(kept).toBeGreaterThan(30);
+        await run(1.5);
+        expect(half.buffs['suffocation']?.stacks ?? 0).toBeLessThan(kept);
+        await run(3);
+        expect('suffocation' in half.buffs).toBe(false);
+        expect(isOut(out)).toBe(true);
+        out.position.x = -20;
+        await run(1);
+        expect(isOut(out)).toBe(true);
+        await run(1);
+        expect(isOut(out)).toBe(false);
+        const { health } = out;
+        await run(2);
+        expect(out.health).toBe(health);
+    });
+
+    it('ends with a piece that comes off in the middle, and needs all four', async () => {
+        const { spawn, run, wearer, content } = start(set);
+        const look = () => listWornAffixes(content, wearer).map(({ def }) => def.vfx?.look);
+        const foe = spawn('idler', [3, 0]);
+        await run(5);
+        expect([isOut(foe), look()]).toEqual([true, ['underwater']]);
+        wearer.inventory = dress(three);
+        expect(look()).toEqual([]);
+        await run(2);
+        expect(isOut(foe)).toBe(false);
+        await run(6);
+        expect('suffocation' in foe.buffs).toBe(false);
+    });
+
+    it('kills in the name of its wearer', async () => {
+        const { spawn, run } = start({ ...set, back: 'trophy' });
+        const foe = spawn('weakling', [3, 0]);
+        await run(9);
+        expect(foe.health).toBeLessThanOrEqual(0);
+        expect(kills).toEqual([foe.id]);
+    });
+
+    it('of two wearers takes the air twice as fast, but no more health', async () => {
+        const { spawn, run, control } = start(set);
+        const other = spawn('dancer', [0, 2]);
+        other.inventory = dress(set);
+        control(other, () => ({}));
+        const foe = spawn('idler', [3, 0]);
+        await run(2.6);
+        expect(isOut(foe)).toBe(true);
+        const before = foe.health;
+        await run(4);
+        expect(before - foe.health).toBeCloseTo(4 * perSecond, 0);
+    });
+});

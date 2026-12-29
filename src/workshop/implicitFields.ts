@@ -239,12 +239,12 @@ export function createImplicitFields(
     const edits = createImplicitEdits(workshop, about);
     const options = { about, measure, onMove: onChoose };
     const cards = make('div', { className: 'implicit-cards' });
-    /** Whether someone asked for another one, which the draft only has once it says something. */
-    let isAdding = false;
+    /** How many there were when someone asked for another one, which the draft only has once it says something. */
+    let askedAt: number | undefined;
     const add = makeButton(
         'Another implicit',
         () => {
-            isAdding = true;
+            askedAt = edits.list().length;
             refresh();
             cards.querySelector<HTMLElement>('[data-on=""] button')?.focus();
         },
@@ -253,8 +253,9 @@ export function createImplicitFields(
     let shown = new Map<string | null, Part>();
     const refresh = () => {
         const listed = edits.list();
-        if (listed.includes(null)) isAdding = false;
-        const isOpen = !listed.includes(null) && (isAdding || listed.length === 0);
+        // It is there, with words or with a piece.
+        if (listed.includes(null) || listed.length > (askedAt ?? 0)) askedAt = undefined;
+        const isOpen = !listed.includes(null) && (askedAt !== undefined || listed.length === 0);
         const all = isOpen ? [...listed, null] : listed;
         // The same ones stay as they are, so that one can go on typing.
         if (all.length !== shown.size || all.some((on) => !shown.has(on))) {

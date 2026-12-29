@@ -290,7 +290,8 @@ export interface BuffVfx {
         | 'partyHat'
         | 'cardRing'
         | 'stuckCards'
-        | 'glare';
+        | 'glare'
+        | 'lostAir';
     /** Stars above all who have it, joined by lines along which the hits run that they share, see `BuffDef.sharesHits`. */
     net?: 'stars';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
@@ -326,10 +327,17 @@ export interface BuffVfx {
     dims?: number;
 }
 
+/** Looks of the whole picture that something worn can bring, see `WornVfx.look`. */
+export type WornLook = 'underwater';
+
 /** What something worn shows for as long as it does anything, on whoever wears it. Everyone sees it, unless it says otherwise. */
 export interface WornVfx {
     /** They shine with this instead of what their body has, from beside the right hip, where it hangs. It comes and goes softly. */
     light?: ModelLight;
+    /** Around them, as far as this, the picture itself takes on this colour and is brighter. It comes and goes softly. */
+    aura?: { color: number; radius: number };
+    /** What the whole picture looks like for its wearer, and nobody else. It comes and goes softly, and a look they chose goes before it. */
+    look?: WornLook;
     /** Shown on them, as the marks of buffs are. */
     mark?: { style: 'lantern'; theme: Theme };
 }

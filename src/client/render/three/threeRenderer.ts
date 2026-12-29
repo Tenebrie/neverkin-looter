@@ -255,6 +255,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             toppled = [],
             dimmed,
             camera: askedCamera,
+            wornLook,
+            auras = [],
         }) {
             const step = Math.min(Math.max(time - lastTime, 0), MAX_STEP);
             clock += step;
@@ -457,7 +459,9 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.position.z += sway(53) * shake * 0.35;
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
-            passTimer.time(() => post.render(waves, shake, air, mood));
+            passTimer.time(() =>
+                post.render(waves, shake, air, mood, { look: wornLook, auras, focus, step }),
+            );
             frames.take();
             placeCamera(followed, askedCamera);
         },

@@ -31,5 +31,11 @@ The basic loop of the Dancer and the Hexdealer, settled with the user on 2026-12
 - [ ] Pirouette in a spiral, and Flounce, a lash of cloth that pushes with ranged weapons and pulls with others
 - [ ] Ribbons that she spends fall as small balls of silk, which she picks up by walking over them. The user: "So her resource becomes quick to spend and quick to regain, and it rewards movement. The pattern of how they fall can become a thing to build around. 'Your Silk/Ribbons fall towards your cursor', for example."
 - [ ] The server moves a player at the speed that their client had heard of, so that both agree. Agreed with the user on 2026-12-29, on the branch `heardPace`
+- [ ] Glissade: "good feel. We keep it", but its ribbon is only to look at and takes nothing off the dress
+- [ ] Stitch binds an enemy to the ground, on a leash. The ribbon comes back when they die, when time is up, or when she is a screen away: "less of a spend and more of an investment"
+- [ ] Curtain Call also tosses all worn ribbons into a pattern, one for each number of them. "What if the enemies are bound, and the ribbon deployment is an area HEAL? While the ribbon return is an area DAMAGE?"
+- [ ] Flounce has two charges, the second mirrored, "just to do slap-slap!", and is her utility skill
+- [ ] Costume Change restores all ribbons at once, changes the dress, removes all conditions from her, and heals her and allies
+- [ ] Pas de Deux: a needle on a ribbon, tossed at the ground or a friend. Again, and she flies to it. While a friend is linked, whatever she pulls with pulls them as well. The user's, out of the lead developer's "Take My Hand"
 - [ ] Which skills leave her kit
 <!-- SECTION:PLAN:END -->

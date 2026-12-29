@@ -90,11 +90,11 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     await expect(list).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.game?.paused)).toBe(false);
 
-    // All candidates play before any comes again.
+    // All candidates play before any comes again. This has three of them, and nothing else plays it here.
     const play = async () => {
         // Two at once would be one.
         await page.waitForTimeout(50);
-        const heard = await page.evaluate(() => window.game?.sound.play('swing'));
+        const heard = await page.evaluate(() => window.game?.sound.play('hoofStone'));
         return heard?.join(' with ') ?? '';
     };
     const all = [await play(), await play(), await play()];
@@ -105,7 +105,7 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     await page.keyboard.press('F7');
     const rows = list.locator('.sound');
     await expect(rows).toHaveCount(3);
-    await expect(rows.first()).toContainText('swing');
+    await expect(rows.first()).toContainText('hoofStone');
     // The one that was played twice comes first.
     await expect(rows.locator('.count')).toHaveText(['2×', '1×', '1×']);
     await page.screenshot({ path: testInfo.outputPath('list.png') });
@@ -121,7 +121,7 @@ test('sounds are voted out with F7 and a number, for good', async ({ page, game 
     await rows.nth(1).getByRole('button', { name: 'Not that one' }).click();
     await expect(why).toHaveValue('Too wet 14');
     // Playing one says nothing about it.
-    await rows.nth(1).getByRole('button', { name: 'Play swing' }).click();
+    await rows.nth(1).getByRole('button', { name: 'Play hoofStone' }).click();
     await page.keyboard.press('ArrowUp');
     await page.keyboard.press('Digit3');
     await why.press('Escape');

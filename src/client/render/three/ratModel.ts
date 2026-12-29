@@ -196,6 +196,7 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
     return {
         body,
         materials: [painted],
+        folds: { chest: torso, head: neck, share: 0.55 },
         sway(clock, step, flash, pose) {
             const { turned, raised, shake } = getBristle(pose);
             const { phase, gait, still, ahead, aside } = planted.walk(step, turned * Math.PI);

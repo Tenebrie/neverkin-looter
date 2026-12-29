@@ -115,6 +115,7 @@ export const createStray: CreateShape<PlainActorModel> = (model, _radius, create
     return {
         body,
         materials: [material],
+        folds: { chest: bones.basket, share: 0.6 },
         sway(clock, step, flash, pose, _health, _dress, state) {
             const { phase, gait, still } = stepOn(step, figure.scale.x);
             const { back, thrust } = getShove(pose);

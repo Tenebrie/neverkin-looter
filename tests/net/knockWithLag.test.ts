@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createSession } from '../../src/client/session.ts';
+import { FEEL_PARTS, getFeelKey } from '../../src/client/hitFeel.ts';
+import { tuning } from '../../src/client/tuning.ts';
 import { createViewBuilder } from '../../src/client/view/viewBuilder.ts';
 import type { Connection, Message } from '../../src/net/connection.ts';
 import { addLag } from '../../src/net/connection.ts';
@@ -44,6 +46,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    tuning.reset();
 });
 
 /** Hits a rat once or twice. Returns how far from its place it is drawn in every frame from the first hit that is seen on. */
@@ -82,6 +85,8 @@ async function hit(lag: number, hits: readonly number[]) {
 
 const lags = [0, 100, 200];
 it.each(lags)('is one smooth push for whoever hits, at once, with %i ms of lag', async (lag) => {
+    // Without the hold that is on trial, which would come first.
+    tuning.set('hits.weight', 0);
     const drawn = await hit(lag, [160]);
     expect(drawn.length).toBeGreaterThan(60);
     // As soon as the hit is seen, and through in the time that it takes.
@@ -100,3 +105,34 @@ it.each(lags)('adds up with the next one, with %i ms of lag', async (lag) => {
     expect(drawn.at(-1)).toBeCloseTo(2 * FAR, 1);
     expect(Math.max(...drawn)).toBeLessThan(2 * FAR * 1.1);
 });
+
+it.each(lags)('is held first, and then the same push, with %i ms of lag', async (lag) => {
+    const drawn = await hit(lag, [160]);
+    // The hold of a heavy hit, in ticks.
+    for (const away of drawn.slice(0, 6)) expect(Math.abs(away)).toBeLessThan(0.01);
+    expect(drawn[9]).toBeGreaterThan(FAR * 0.3);
+    expect(drawn[20]).toBeCloseTo(FAR, 1);
+    expect(drawn.at(-1)).toBeCloseTo(FAR, 2);
+    const steps = drawn.slice(1).map((now, index) => now - (drawn[index] ?? 0));
+    expect(Math.min(...steps)).toBeGreaterThan(-0.04);
+    expect(Math.max(...steps)).toBeLessThan(FAR * 0.4);
+    expect(Math.max(...drawn)).toBeLessThan(FAR * 1.1);
+});
+
+it.each(lags)(
+    'is as today with the switch off, or all sliders at that end, with %i ms of lag',
+    async (lag) => {
+        const hits = [150, 160, 175];
+        const heavier = await hit(lag, hits);
+        for (const name of [
+            ...(['holds', 'kills', 'crowd', 'trembles', 'folds', 'together', 'eases'] as const),
+        ])
+            tuning.set(getFeelKey('heavy', name), FEEL_PARTS[name].before);
+        const atThatEnd = await hit(lag, hits);
+        tuning.reset();
+        tuning.set('hits.weight', 0);
+        const today = await hit(lag, hits);
+        expect(atThatEnd).toEqual(today);
+        expect(heavier).not.toEqual(today);
+    },
+);

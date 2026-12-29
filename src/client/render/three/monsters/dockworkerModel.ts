@@ -61,6 +61,7 @@ export const createDockworker: CreateShape<PlainActorModel> = (model, _radius, c
     return {
         body,
         materials: [material],
+        folds: { chest: bones.hips, head: bones.head, arms: [bones.hookArm, bones.arm] },
         sway(clock, step, flash, pose) {
             const { phase, gait, still } = walk(step);
             const { up, struck } = getSwipe(pose);

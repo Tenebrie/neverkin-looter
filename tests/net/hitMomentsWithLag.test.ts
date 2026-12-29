@@ -75,6 +75,8 @@ async function sweep(lag: number, slot: 0 | 1 | 2, isWatching: boolean) {
         hits: number[];
         deaths: number[];
         rats: ({ health: number; moved: number } | undefined)[];
+        /** How far from its place each is drawn, also once it has died. */
+        drawn: (number | undefined)[];
     }[] = [];
     let hasBegun = false;
     for (let tick = 0; tick < 240; tick++) {
@@ -104,6 +106,10 @@ async function sweep(lag: number, slot: 0 | 1 | 2, isWatching: boolean) {
             frames.push({
                 hits: frame.events.flatMap((one) => (one.type === 'hit' ? [one.target] : [])),
                 deaths: frame.events.flatMap((one) => (one.type === 'death' ? [one.actor] : [])),
+                drawn: rats.map(({ id, x, y }) => {
+                    const position = actors.find((one) => one.id === id)?.position;
+                    return position && Math.hypot(position.x - x, position.y - y);
+                }),
                 rats: rats.map(({ id, x, y }) => {
                     const actor = frame.actors.find((one) => one.id === id);
                     const view = actors.find((one) => one.id === id);
@@ -157,4 +163,23 @@ it.each(cases)('whoever dies of it stands until then: %o', async ({ lag, isWatch
         expect(frames.flatMap(({ deaths }) => deaths)).toContain(ids[rat]);
     }
     expect(frames.at(-1)?.rats).toEqual([undefined, undefined]);
+});
+
+it.each(cases)('whoever dies of it is held, and then thrown once: %o', async (one) => {
+    const { frames, hitAt } = await sweep(one.lag, 2, one.isWatching);
+    for (const [rat, at] of hitAt.entries()) {
+        const drawn = frames.slice(at).map((frame) => frame.drawn[rat]);
+        const end = drawn.indexOf(undefined);
+        // It is there until it is gone for good, within a second.
+        expect(end).toBeGreaterThan(20);
+        expect(end).toBeLessThan(60);
+        expect(drawn.slice(end).every((away) => away === undefined)).toBe(true);
+        const ways = drawn.slice(0, end).map((away) => away ?? 0);
+        // The first that the blade meets for as long as a killing blow holds, and the second for a moment.
+        const isFirst = at === Math.min(...hitAt);
+        for (const away of ways.slice(0, isFirst ? 8 : 3)) expect(away).toBeLessThan(0.02);
+        const steps = ways.slice(1).map((now, index) => now - (ways[index] ?? 0));
+        expect(Math.min(...steps)).toBeGreaterThan(-0.02);
+        expect(ways.at(-1)).toBeGreaterThan(0.8);
+    }
 });

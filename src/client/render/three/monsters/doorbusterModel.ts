@@ -69,6 +69,7 @@ export const createDoorbuster: CreateShape<PlainActorModel> = (model, _radius, c
     return {
         body,
         materials: [material],
+        folds: { chest: bones.chest, head: bones.head, arms: [bones.rightArm, bones.leftArm] },
         sway(_clock, step, flash, pose) {
             const { phase, gait } = stepOn(step, figure.scale.x);
             const { back, struck } = getSwing(pose);

@@ -1,3 +1,4 @@
+import type { Folds } from './foldedBodies.ts';
 import type { Foot } from './kickingFeet.ts';
 import * as THREE from 'three/webgpu';
 import { allowCoats, allowLeaving } from './bodyCoats.ts';
@@ -60,6 +61,8 @@ export interface BuiltActor {
     anchors?: Partial<Record<Anchor, THREE.Object3D>>;
     /** The ends of their legs, on those who can kick. */
     feet?: readonly Foot[];
+    /** What gives way to a blow, on those who can be knocked about. */
+    folds?: Folds;
     /** What hats can hide, on those whose heads don't fit into every hat. */
     headParts?: HeadParts;
     /** Puts on garments, on those whose clothes can change. */
@@ -107,6 +110,7 @@ type Shape = Pick<
     | 'getFeetDown'
     | 'anchors'
     | 'feet'
+    | 'folds'
     | 'headParts'
 >;
 type CreateMaterial = (color: number) => THREE.MeshStandardNodeMaterial;
@@ -204,6 +208,8 @@ function createDummy(
     return {
         body,
         materials: [wood, straw, rope, red, white],
+        // Its post stands in the ground.
+        folds: { chest: figure, share: 0.5 },
         sway(clock, step, flash) {
             strength = Math.max(flash, strength * Math.exp(-step * 3.5));
             figure.rotation.z = Math.sin(clock * 17) * strength * 0.13;

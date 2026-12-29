@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { Content, SkillDef } from '../../sim/content.ts';
 import type { SimEvent } from '../../sim/events.ts';
 import type { SkillVfx } from '../../sim/vfx.ts';
@@ -14,7 +14,10 @@ import {
     isFlyingStyle,
     QUILL_SPINES,
 } from '../render/renderer.ts';
+import { tuning } from '../tuning.ts';
 import { createViewBuilder } from './viewBuilder.ts';
+
+afterEach(() => tuning.reset());
 
 const body = { radius: 0.5, moveSpeed: 1, acceleration: 1, maxHealth: 10, skills: [] };
 const content: Content = {
@@ -896,6 +899,8 @@ describe('whom an attack is meant for', () => {
     });
 
     it('has the blade drag as it meets a body, and only then, and tells heavy attacks from light ones', () => {
+        // Without what is on trial, which has tests of its own.
+        tuning.set('hits.weight', 0);
         const strike = (range: number, attack: 'light' | 'heavy') => {
             const world = createWorld();
             const used: SkillDef = {

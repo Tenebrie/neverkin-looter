@@ -84,6 +84,7 @@ export const createSpitter: CreateShape<SpitterModel> = (model, _radius, createM
     return {
         body,
         materials: [material],
+        folds: { chest: hull, share: 0.6 },
         sway(clock, step, flash, pose) {
             const { phase, gait } = walk(step);
             const time = clock + seed;

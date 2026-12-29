@@ -5,6 +5,7 @@ import type { Vec2 } from '../../sim/world.ts';
 import { hitFeel } from '../hitFeel.ts';
 import type { ActorView } from '../render/renderer.ts';
 import type { ActorsById } from './actorsById.ts';
+import type { Holds } from './holds.ts';
 import type { RecentHits } from './recentHits.ts';
 import { HEAVY_SHARE, isSteadfast } from './recoils.ts';
 
@@ -27,7 +28,15 @@ interface Leftover {
     since: number;
     isHard: boolean;
     blow: Blow | undefined;
+    /** How far the blow has bent it, which it never gets up from. */
+    fold?: Vec2 | undefined;
 }
+
+const NOBODY_HELD: Pick<Holds, 'release' | 'lastOf' | 'viewOf'> = {
+    release: (_, time) => time,
+    lastOf: () => undefined,
+    viewOf: () => undefined,
+};
 
 /**
  * The bodies of whoever isn't there any more: thrown by what struck them last, and soon gone. The rules take the dead away
@@ -38,22 +47,30 @@ export function createLeftovers(
     content: Content,
     hits: Pick<RecentHits, 'directionOf' | 'kindOf' | 'flashOf'>,
     findStop: Ground['findStop'] = (_, to) => to,
+    /** What killed them may hold them for a moment before it throws them. */
+    holds: Pick<Holds, 'release' | 'lastOf' | 'viewOf'> = NOBODY_HELD,
 ) {
     let before: { present: readonly ActorView[]; actors: ActorsById } | undefined;
     let last = 0;
     const leftovers = new Map<number, Leftover>();
 
     const findBlow = ({ view, since, isHard }: Leftover, time: number): Blow | undefined => {
-        const heading = hits.directionOf(view.id);
+        // With lag, the news of a death come when its hit has faded already.
+        const last = holds.lastOf(view.id);
+        const heading = hits.directionOf(view.id) ?? last?.heading;
         const { position } = view;
         const still = { at: time, kind: 'light', to: position, flinch: { x: 0, y: 0 } } as const;
         if (heading === undefined) return time - since >= WAITS ? still : undefined;
-        const kind = hits.kindOf(view.id);
+        const kind =
+            hits.directionOf(view.id) === undefined
+                ? (last?.kind ?? 'light')
+                : hits.kindOf(view.id);
         const [x, y] = [Math.cos(heading), Math.sin(heading)];
         const far = hitFeel[kind].thrown.value * (isHard ? HEAVY_SHARE.giveWay : 1);
         const flinch = FLINCH * (isHard ? HEAVY_SHARE.flinch : 1);
         return {
-            ...{ at: time, kind, flinch: { x: x * flinch, y: y * flinch } },
+            ...{ at: holds.release(view.id, time), kind },
+            ...{ flinch: { x: x * flinch, y: y * flinch } },
             to: findStop(position, { x: position.x + x * far, y: position.y + y * far }),
         };
     };
@@ -89,6 +106,13 @@ export function createLeftovers(
                 const to = blow?.to ?? view.position;
                 // Fast at first, and slower as it lands.
                 const flown = 1 - (1 - part) ** 3;
+                const held = holds.viewOf(view.id, time);
+                const [folded, folds] = [one.fold ?? view.recoil?.fold, held?.fold];
+                one.fold =
+                    folds &&
+                    Math.hypot(folds.x, folds.y) > Math.hypot(folded?.x ?? 0, folded?.y ?? 0)
+                        ? folds
+                        : folded;
                 const body = { ...view };
                 delete body.ridesOn;
                 delete body.outline;
@@ -103,6 +127,8 @@ export function createLeftovers(
                                 x: blow.flinch.x * Math.min(1, flown * 2),
                                 y: blow.flinch.y * Math.min(1, flown * 2),
                             },
+                            ...(one.fold && { fold: one.fold }),
+                            ...(held?.tremble && { tremble: held.tremble }),
                         },
                     }),
                     flash: hits.flashOf(view.id, time),

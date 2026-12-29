@@ -17,7 +17,7 @@ const attack = (cast: 'slash' | 'thrust' | 'slam', area: SkillDef['area']) => ({
 });
 const content = {
     room: { width: 80, height: 80 },
-    buffs: { cut: {} },
+    buffs: { cut: {}, linked: { theme: {}, sharesHits: { within: 15 } } },
     actors: {
         hero: { ...body, team: 'players', skills: ['swing', 'thrust', 'slam', 'pass'] },
         rat: { ...body, team: 'monsters', skills: ['smash'] },
@@ -126,6 +126,21 @@ describe('a hit is shown as the blade gets there', () => {
             expect(near, skill).toBeLessThan(far);
             expect(far, skill).toBeLessThanOrEqual(9);
         }
+    });
+
+    it('and after that by whoever shares it, one after another along the lines between them', () => {
+        const { rats, use, hit, timeHits } = meet([at(0), at(0, 7), at(0, 12), at(0.1, 14)]);
+        for (const rat of rats) rat.buffs = { linked: { stacks: 1, ticksLeft: 99, source: 0 } };
+        const [first] = rats;
+        const [struck = NaN, near = NaN, , far = NaN] = timeHits([
+            use('swing'),
+            hit(first!),
+            ...rats.slice(1).map((rat) => hit(rat, { cause: 'shared', from: first!.id })),
+        ]);
+        expect(struck).toBeGreaterThan(0);
+        expect(near).toBeGreaterThanOrEqual(struck);
+        expect(far).toBeGreaterThan(near);
+        expect(far - struck).toBeLessThanOrEqual(10);
     });
 
     it('by whichever of two weapons is there first', () => {

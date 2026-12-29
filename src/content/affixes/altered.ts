@@ -71,12 +71,16 @@ const turn = (name: string, weakType: DamageType) =>
         tiers: [{ level: 1, min: 1, max: 1 }],
     });
 
-export const kindled = turn('Kindled', 'fire');
-export const rimebound = turn('Rimebound', 'cold');
-export const electrified = turn('Electrified', 'static');
-export const weighted = turn('Weighted', 'kinetic');
-export const overgrown = turn('Overgrown', 'nature');
-/** Deals nothing any more, and heals allies instead. */
-export const healing = turn('Healing', 'life');
-/** Not `honed`, as items from before 2026-12-22 have an affix of that id that did something else. */
-export const honedPhysical = turn('Honed', 'physical');
+/** One for each type that has one, by the id that items keep. */
+export const turned = {
+    kindled: turn('Kindled', 'fire'),
+    rimebound: turn('Rimebound', 'cold'),
+    electrified: turn('Electrified', 'static'),
+    weighted: turn('Weighted', 'kinetic'),
+    overgrown: turn('Overgrown', 'nature'),
+    starlit: turn('Starlit', 'astral'),
+    /** Deals nothing any more, and heals allies instead. */
+    healing: turn('Healing', 'life'),
+    /** Not `honed`, as items from before 2026-12-22 have an affix of that id that did something else. */
+    honedPhysical: turn('Honed', 'physical'),
+};

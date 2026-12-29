@@ -7,9 +7,21 @@ What is a surprise isn't in here.
 
 ### 2026-12-29
 
+#### Features
+
+- **Astral:** A new damage type, made of moonlight and stars. Tarot Decks and Silver Needles now deal it (previously Static and Physical), and so do Gilded Arcanas and Sailmaker’s Needles
+  - Try: `class dancer`, then fight something in the `gym`
+- **Starstruck:** The status that Astral hits leave on enemies. A hit on one Starstruck enemy, yours or a friend’s, also hits all others nearby for its full damage
+  - Try: `gym`, then hit a whole pack with Astral until stars stand above them, and hit just one of them
+
 #### Skills
 
 - **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
+
+#### New Affixes
+
+- **Moonlit, Starlit, Dazzling and Spellbinding:** For Astral, as other types have theirs
+- **Against Starstruck enemies:** Weapons, gloves and armor can now have stats that only count against them
 
 #### Items
 

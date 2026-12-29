@@ -5,6 +5,7 @@ import {
     ailmentBuffs,
     burn,
     chill,
+    defineStarstruck,
     defineStatic,
     openWounds,
     poison,
@@ -352,5 +353,58 @@ describe('buildup of whoever deals the hit', () => {
                 Math.abs(built.stacksOf(buff) - plain.stacksOf(buff) * 1.5),
                 buff,
             ).toBeLessThanOrEqual(1);
+    });
+});
+
+describe('starstruck', () => {
+    const numbers = { fills: 40, titledRate: 0.5, seconds: 5, within: 15 };
+    const { starstrike, buffs } = defineStarstruck(numbers);
+
+    it('comes once enough astral hits have filled the buildup, and again while it lasts', () => {
+        const { ailment, stacksOf } = createTarget();
+        starstrike(ailment);
+        starstrike(ailment);
+        expect(stacksOf('starstruckBuildUp')).toBe(80);
+        expect(stacksOf('starstruck')).toBe(0);
+        starstrike(ailment);
+        expect(stacksOf('starstruck')).toBe(1);
+        for (let i = 0; i < 3; i++) starstrike(ailment);
+        expect(stacksOf('starstruck')).toBe(2);
+    });
+
+    it('fills by how hard a hit is and by buildup, and half as fast on bosses', () => {
+        const fill = (hitter: object, isTitled = false) => {
+            const target = createTarget({ isTitled });
+            Object.assign(target.hitter, hitter);
+            starstrike(target.ailment);
+            return target.stacksOf('starstruckBuildUp');
+        };
+        expect(fill({})).toBe(40);
+        expect(fill({ strength: 0.5 })).toBe(20);
+        expect(fill({ buildUp: 1.5 })).toBe(60);
+        expect(fill({}, true)).toBe(20);
+    });
+
+    it('never comes to players', () => {
+        const { ailment, stacksOf } = createTarget({ isPlayer: true });
+        for (let i = 0; i < 5; i++) starstrike(ailment);
+        expect(stacksOf('starstruckBuildUp') + stacksOf('starstruck')).toBe(0);
+    });
+
+    it('lasts longer by the duration of those who filled it, and shares hits as far as it says', () => {
+        const { ailment, hitter } = createTarget();
+        const lasted: (number | undefined)[] = [];
+        const give = ailment.give.bind(ailment);
+        ailment.give = (buff, stacks, lasts) => {
+            lasted.push(lasts);
+            give(buff, stacks);
+        };
+        Object.assign(hitter, { statusPower: 1.5, strength: 1.25 });
+        starstrike(ailment);
+        Object.assign(hitter, { statusPower: 1 });
+        starstrike(ailment);
+        expect(lasted).toEqual([1.25]);
+        expect(buffs.starstruck).toMatchObject({ seconds: 5, sharesHits: { within: 15 } });
+        expect(buffs.starstruck.stuns).toBeFalsy();
     });
 });

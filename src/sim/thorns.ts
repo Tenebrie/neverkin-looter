@@ -19,7 +19,7 @@ export function createThorns(content: Content, world: World, combat: () => Comba
         /** Someone was hit, whether or not it went through. */
         struck(actor: Actor, { source, cause }: Pick<Attack, 'source' | 'cause'>): void {
             // Neither do items answer items, so that thorns never go back and forth.
-            if (cause === 'item' || cause === 'tie') return;
+            if (cause === 'item' || cause === 'shared') return;
             const by = world.actors.find(({ id }) => id === source);
             if (!by || by.health <= 0) return;
             if (getActorDef(content, by).team === getActorDef(content, actor).team) return;

@@ -69,7 +69,7 @@ by the same pattern. Where there is little room, they are Health Recovery and Re
 
 Three words for what is on someone, never one for another:
 
-- **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned and Regeneration.
+- **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned, Starstruck and Regeneration.
 - **Buildup:** the bar that fills up first and then becomes a status. Static Buildup is one, and Shocked its status. As a stat, it is one word: Bleed Buildup, Poison
   Buildup, like Bleed Intensity. Some have names of their own on whoever has them: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Chilled is
   a buildup and a status at once, as it slows until it freezes. A buildup **fills**, is **full**, and **drains**.

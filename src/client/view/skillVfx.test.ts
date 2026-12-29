@@ -19,6 +19,7 @@ const types: Partial<Record<string, DamageTypeDef>> = {
     physical: { name: 'Physical', theme: words, vfx: { look: 'physical', theme: wine } },
     fire: { name: 'Fire', theme: fire, vfx: { look: 'fire' } },
     nature: { name: 'Nature', theme: nature },
+    astral: { name: 'Astral', theme: words, vfx: { look: 'astral' } },
 };
 const skill = (vfx: SkillVfx, rest: Partial<SkillDef> = {}): SkillDef => ({
     ...{ theme: own, vfx, windup: 0, recovery: 0.5, moveFactor: 1, area: { range: 10, arc: 1 } },
@@ -51,6 +52,7 @@ const content: Content = {
     },
     skills: {
         volley: skill({ cast: 'thorn', castLands: true }),
+        lash: skill({ cast: 'thorn', isCloth: true }),
         cards: skill({ cast: 'thrownCard', castFan: [card, card] }),
         typed: skill({ cast: 'shot' }, { damageType: 'fire' }),
         burst: skill({ cast: 'shot', castLands: true, explosion: 'burst' }),
@@ -64,6 +66,7 @@ const content: Content = {
     items: {
         fireGloves: gloves({ fire: 1 }),
         leafGloves: gloves({ nature: 1 }),
+        moonGloves: gloves({ astral: 1 }),
         mixedGloves: gloves({ fire: 1 / 3 }),
     },
     buffs: { marked: { seconds: 5 } },
@@ -85,6 +88,12 @@ describe('what a skill is made of', () => {
     it('is the main type of its user, with its look and its colours for effects', () => {
         expect(lookOf('volley', 'hero', 'fireGloves')).toEqual({ theme: fire, look: 'fire' });
         expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
+    });
+
+    it('leaves cloth in its own colours with physical damage and with Astral', () => {
+        expect(lookOf('lash', 'hero')).toEqual({ theme: own, look: 'physical' });
+        expect(lookOf('lash', 'hero', 'moonGloves')).toEqual({ theme: own, look: 'astral' });
+        expect(lookOf('lash', 'hero', 'fireGloves')).toEqual({ theme: fire, look: 'fire' });
     });
 
     it('is only seen in the colours of a type without a look', () => {
@@ -301,8 +310,8 @@ describe('an element that is shown instead', () => {
     it('is every type in turn for the shots of a fan, and changes nothing else', () => {
         shownElement.show('all');
         expect(lookOf('volley', 'hero')).toEqual({ theme: wine, look: 'physical' });
-        const shown = Array.from({ length: 10 }, (_, shot) => shownElement.apply('fire', shot));
-        expect(new Set(shown).size).toBe(9);
-        expect(shown[9]).toBe(shown[0]);
+        const shown = Array.from({ length: 11 }, (_, shot) => shownElement.apply('fire', shot));
+        expect(new Set(shown).size).toBe(10);
+        expect(shown[10]).toBe(shown[0]);
     });
 });

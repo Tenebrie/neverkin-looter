@@ -128,6 +128,7 @@ export type ElementLook =
     | 'nature'
     | 'force'
     | 'spirit'
+    | 'astral'
     | 'kinetic'
     | 'life'
     | 'dark';
@@ -165,7 +166,7 @@ export interface SkillVfx {
         | 'needle'
         | 'glissade'
         | 'thrownCard';
-    /** Made of cloth: it keeps its own colours as long as it deals physical damage. */
+    /** Made of cloth: it keeps its own colours as long as it deals physical or Astral damage. */
     isCloth?: boolean;
     /** Its cast flies this many times at once, across its arc from left to right, each in its own colours. */
     castFan?: readonly Theme[];
@@ -290,6 +291,8 @@ export interface BuffVfx {
         | 'cardRing'
         | 'stuckCards'
         | 'glare';
+    /** Stars above all who have it, joined by lines along which the hits run that they share, see `BuffDef.sharesHits`. */
+    net?: 'stars';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */

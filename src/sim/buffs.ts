@@ -187,6 +187,8 @@ export interface BuffDef {
      * goes on filling while someone has this.
      */
     breaksOutOf?: BuffName;
+    /** Whoever has it takes what hits any other of their side who has it, this far away in metres, see `sharedHits.ts`. */
+    sharesHits?: { within: number };
     /** Players never get it, however much has built up. */
     sparesPlayers?: boolean;
     /** Holds whoever has it in place, so that something can knock them loose, see `releaseActor`. */

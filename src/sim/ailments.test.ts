@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPlainTypes } from '../../tests/support/plainTypes.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { AilmentContext, StrikeAmount } from './ailments.ts';
 import { createAilments } from './ailments.ts';
@@ -86,10 +87,7 @@ const content: Content = {
             react: { pulse: (_, step) => void seen.push(['physical', step]) },
         },
     },
-    damageTypes: {
-        physical: { name: 'Physical', theme: { hot: 0, main: 0, deep: 0 } },
-        kinetic: { name: 'Kinetic', theme: { hot: 0, main: 0, deep: 0 } },
-        fire: { name: 'Fire', theme: { hot: 0, main: 0, deep: 0 } },
+    damageTypes: createPlainTypes({
         cold: {
             name: 'Cold',
             theme: { hot: 0, main: 0, deep: 0 },
@@ -114,11 +112,7 @@ const content: Content = {
                 ctx.strike(2, { target: 7, nearby: 7, jumps: 0.5 });
             },
         },
-        nature: { name: 'Nature', theme: { hot: 0, main: 0, deep: 0 } },
-        force: { name: 'Force', theme: { hot: 0, main: 0, deep: 0 } },
-        spirit: { name: 'Spirit', theme: { hot: 0, main: 0, deep: 0 } },
-        life: { name: 'Life', theme: { hot: 0, main: 0, deep: 0 }, heals: 0 },
-    },
+    }),
 };
 
 const still: Vec2 = { x: 0, y: 0 };

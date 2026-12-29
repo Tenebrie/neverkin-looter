@@ -198,7 +198,7 @@ export function createSoundTriggers(
     };
 
     const hearHit = (
-        { source, target, critical, damageType, cause, hand, attack }: EventOf<'hit'>,
+        { source, target, critical, damageType, cause, hand, attack, from }: EventOf<'hit'>,
         self: number,
         find: (id: number) => Actor | undefined,
     ) => {
@@ -220,8 +220,8 @@ export function createSoundTriggers(
         const moment = cause === 'strike' ? 'strike' : 'hit';
         const hit = getElementSound(element, moment, attack, landing.material);
         if (hit) onCue(hit.cue, importance, position, hit.tone);
-        // Lightning that strikes by itself is all there is to hear.
-        if (cause === 'strike') return;
+        // Lightning that strikes by itself is all there is to hear, and nothing lands on whoever only shares a hit.
+        if (cause === 'strike' || from !== undefined) return;
         for (const heard of listLandingCues(cues, landing, critical === true)) {
             const { cue, tone } = weighStrike(heard, attack);
             const softer = tone.softer + (hit ? hitUnderElement.value : 0);

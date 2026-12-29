@@ -83,7 +83,9 @@ export type SimEvent =
           /** Set if the target was asked first. */
           hitId?: number;
           /** What it came from, if not a skill. Only the server knows of these. */
-          cause?: 'strike' | 'item' | 'tie';
+          cause?: 'strike' | 'item' | 'shared';
+          /** Whom the hit was on that this is a share of, for what shows how it gets from one to the other. */
+          from?: number;
           /** From a skill that a buff cast, which its user's client doesn't foresee. */
           unforeseen?: true;
       })

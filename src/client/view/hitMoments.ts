@@ -17,6 +17,8 @@ import {
 } from '../render/three/sweeps.ts';
 import type { Frame } from '../session.ts';
 import { getRealKnockPart } from './knockLeads.ts';
+import type { SharingNet } from './sharingNets.ts';
+import { findSharedWay, findSharingNets } from './sharingNets.ts';
 import { getSkillVfx } from './skillVfx.ts';
 
 /** No hit waits for longer than this, in seconds. */
@@ -345,6 +347,17 @@ export function createHitMoments(content: Content) {
                 one.waiting = one.waiting.filter((each) => each.due > time);
             }
             swings = swings.filter(({ at }) => Math.abs(time - at) <= TOGETHER);
+            let nets: SharingNet[] | undefined;
+            /** A shared hit runs to them once the blade has got to whoever it is on. */
+            const getSharedTicks = (event: EventOf<'hit'>, from: number): number => {
+                nets ??= findSharingNets(content, actors);
+                const struck = present.get(from) ?? last.get(from)?.shown;
+                const { seconds = 0 } = findSharedWay(nets, struck, event.target) ?? {};
+                const dues = (held.get(from)?.waiting ?? []).flatMap((one) =>
+                    one.event.type === 'hit' && one.event.source === event.source ? one.due : [],
+                );
+                return Math.max(0, ...dues.map((due) => due - time)) + seconds * TICK_RATE;
+            };
             for (const event of events) {
                 if (event.type === 'skill') {
                     const user = present.get(event.actor);
@@ -360,10 +373,13 @@ export function createHitMoments(content: Content) {
                 }
                 const isOwnHit = (event.type === 'hit' && !event.cause) || event.type === 'evade';
                 const by = isOwnHit ? findReaching(event, target, time) : [];
-                const wait = getTicks(
-                    event,
-                    by.map(({ seconds }) => seconds),
-                );
+                const wait =
+                    event.type === 'hit' && event.from !== undefined
+                        ? getSharedTicks(event, event.from)
+                        : getTicks(
+                              event,
+                              by.map(({ seconds }) => seconds),
+                          );
                 const before = held.get(id);
                 if (event.type === 'hit') meet(event, before, self, time);
                 // Whatever else happens to them comes after what they wait for.

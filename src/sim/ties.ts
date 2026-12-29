@@ -6,6 +6,7 @@ import { TICK_RATE, toTicks } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef } from './content.ts';
 import type { SimEvent } from './events.ts';
+import { passOn } from './sharedHits.ts';
 import type { Theme } from './theme.ts';
 import type { TieVfx } from './vfx.ts';
 import type { Actor, Vec2, World } from './world.ts';
@@ -233,21 +234,14 @@ export function createTies(
          * A hit landed. What is shared was already through someone's defences, and sets off nothing. Two
          * who are tied more than once share no more for it.
          */
-        share({ source, target, types }: Attack, amount: number): void {
+        share(attack: Attack, amount: number): void {
             if (amount <= 0) return;
             const partners = new Map<Actor, number>();
-            for (const { partner, def } of findPartners(target))
+            for (const { partner, def } of findPartners(attack.target))
                 partners.set(partner, Math.max(partners.get(partner) ?? 0, def.shares ?? 0));
             for (const [partner, share] of partners) {
                 if (share <= 0) continue;
-                combat().attack(
-                    {
-                        ...{ source, target: partner, amount: amount * share },
-                        ...(types && { types }),
-                        ...{ cause: 'tie', quiet: true, defended: true },
-                    },
-                    () => {},
-                );
+                passOn(combat(), attack, partner, amount * share, { defended: true });
             }
         },
 

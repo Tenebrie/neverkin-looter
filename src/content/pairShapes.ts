@@ -13,26 +13,37 @@ const FIRE_BOLT = { hot: 0xfffaea, main: 0xff9a2e, deep: 0xc02a04 };
 export const pairShapes: PairShapes = {
     physical: {
         ...{ kinetic: 'physical', fire: 'physical', cold: 'physical', static: 'physical' },
-        ...{ nature: 'physical', force: 'physical', spirit: 'physical', life: 'physical' },
+        ...{ nature: 'physical', force: 'physical', spirit: 'physical', astral: 'physical' },
+        life: 'physical',
     },
     kinetic: {
         ...{ fire: 'kinetic', cold: 'kinetic', static: 'kinetic', nature: 'kinetic' },
-        ...{ force: 'kinetic', spirit: 'kinetic', life: 'kinetic' },
+        ...{ force: 'kinetic', spirit: 'kinetic', astral: 'kinetic' },
+        life: 'kinetic',
     },
     // A blue flame, a green one, and so on. But lightning sets the air on fire.
     fire: {
         static: { shape: 'static', theme: FIRE_BOLT, leaves: 'fire' },
-        ...{ cold: 'fire', nature: 'fire', force: 'fire', spirit: 'fire', life: 'fire' },
+        ...{ cold: 'fire', nature: 'fire', force: 'fire', spirit: 'fire' },
+        ...{ astral: 'fire', life: 'fire' },
     },
     cold: {
         static: { shape: 'static', theme: ICE_BOLT },
         nature: 'nature',
         force: 'cold',
         spirit: 'spirit',
+        astral: 'astral',
         life: 'cold',
     },
-    static: { nature: 'static', force: 'static', spirit: 'static', life: 'static' },
-    nature: { force: 'nature', spirit: 'spirit', life: 'life' },
-    force: { spirit: 'force', life: 'life' },
-    spirit: { life: 'spirit' },
+    static: {
+        ...{ nature: 'static', force: 'static', spirit: 'static', astral: 'static' },
+        life: 'static',
+    },
+    // Among them, silver leaves in the moonlight.
+    nature: { force: 'nature', spirit: 'spirit', astral: 'nature', life: 'life' },
+    // A nebula.
+    force: { spirit: 'force', astral: 'astral', life: 'life' },
+    // Northern lights.
+    spirit: { astral: 'astral', life: 'spirit' },
+    astral: { life: 'life' },
 };

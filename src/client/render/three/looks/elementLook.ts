@@ -123,7 +123,7 @@ export interface Look {
     edge: (start: PartStart) => (swing: Swing) => void;
     /** What a weapon does all over the ground that it hits: `air` between it and the edge, and a `trace` on the floor. */
     swept: { air: LaySwept; trace: LaySwept };
-    /** Something solid that strikes along with a weapon, and stays behind for a moment. Without it, there is only light. */
+    /** What strikes along with a weapon or stays where it went, such as a vine or stars. Called as that begins. Without it, there is only light. */
     lash?: (lash: Lash) => void;
     /** What becomes of a spark that a weapon throws, which is `usual` for plain light. */
     spark: (theme: Theme, usual: Particle) => void;

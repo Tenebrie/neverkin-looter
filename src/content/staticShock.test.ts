@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createPlainTypes } from '../../tests/support/plainTypes.ts';
 import { strictHost } from '../../tests/support/host.ts';
 import type { ActorDef, Content, DamageTypeDef } from '../sim/api.ts';
 import { TICK_RATE } from '../sim/config.ts';
@@ -66,17 +67,9 @@ const content: Content = {
         },
     },
     buffs,
-    damageTypes: {
-        physical: plain('Physical'),
-        kinetic: plain('Kinetic'),
-        fire: plain('Fire'),
-        cold: plain('Cold'),
+    damageTypes: createPlainTypes({
         static: { ...plain('Static'), onHit: charge, ailment: 'staticBuildUp' },
-        nature: plain('Nature'),
-        force: plain('Force'),
-        spirit: plain('Spirit'),
-        life: { ...plain('Life'), heals: 0 },
-    },
+    }),
 };
 
 const still = { x: 0, y: 0 };

@@ -52,19 +52,24 @@ export function splitLoss(
     const add = (source: DamageSource, amount: number) => {
         if (amount > 1e-6) split[source] = (split[source] ?? 0) + amount;
     };
-    let [hit, struck, typed] = [0, 0, 0];
+    let [hit, struck, starstruck] = [0, 0, 0];
     for (const event of events) {
         if (event.type !== 'hit' || event.target !== target.id) continue;
         hit += event.amount;
         if (event.cause === 'strike') struck += event.amount;
+        // Ribbons share hits too, but don't say from whom.
+        if (event.from !== undefined) starstruck += event.amount;
     }
-    for (const [type, amount] of heard.get(target) ?? []) {
-        typed += amount;
-        add(type as DamageSource, amount);
-    }
+    const types = [...(heard.get(target) ?? [])];
     heard.delete(target);
+    const typed = types.reduce((sum, [, amount]) => sum + amount, 0);
+    // An attack takes less by hitting someone who had a part in it before, but its types leave as much as ever.
+    const direct = Math.min(typed, hit - struck - starstruck);
+    for (const [type, amount] of types)
+        add(type as DamageSource, typed > 0 ? (amount * direct) / typed : 0);
     add('lightning', struck);
-    add('other', hit - struck - typed);
+    add('starstruck', starstruck);
+    add('other', hit - struck - starstruck - direct);
     const worn = lost - hit;
     const pace = wearing.reduce((sum, { perSecond }) => sum + perSecond, 0);
     if (pace === 0) add('other', worn);

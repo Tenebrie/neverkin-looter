@@ -5,6 +5,8 @@ import { ramp } from '../loftShapes.ts';
 import { createSpring } from '../spring.ts';
 import type { Three } from './boneSkin.ts';
 import { aimBone, createBoneSkin, createPaintedMaterial, curveArm } from './boneSkin.ts';
+import { slantBone } from './plantedLegs.ts';
+import { createStepping } from './steppingFeet.ts';
 import { UNHUGGED_FRAME as FRAME, createUnhuggedShapes } from './unhuggedShapes.ts';
 
 /** Where an arm is, for the one at +z. The other mirrors it. */
@@ -133,6 +135,10 @@ interface Mood {
 const CALM: Mood = { lean: 0, chin: 0, hope: 0, wail: 0, squash: 0, shake: 0 };
 const MOODS = Object.keys(CALM) as (keyof Mood)[];
 
+/** How far its hem reaches below its hips. */
+const HEM = 0.022;
+/** It trudges. */
+const PACE = { stride: 1.6, carries: 0.62, lift: 0.2 };
 /** How often the ground bursts after its sobs, see `eruption.ts`: it beats the ground each time. */
 const SOBS = 3;
 
@@ -242,6 +248,9 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
         now: copyPose(HOLD),
     }));
     const drops = Array.from({ length: 12 }, () => joint());
+    // For whoever looks for its feet, see `measureMoves.ts`.
+    hips.name = 'hem';
+    for (const drop of drops) drop.name = 'tear';
 
     const sleeves = arms.flatMap(({ bones, hand, side }) => [
         bend(shapes.limb.clone(), ({ x }) => {
@@ -282,6 +291,14 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
         6,
     );
 
+    const { feet: steps, update: stepOn } = createStepping(
+        body,
+        [1, -1].map((side) => ({
+            ...{ x: FRAME.foot[0], z: FRAME.foot[2] * side, offset: side > 0 ? 0 : 0.5 },
+        })),
+        PACE,
+    );
+    const hipsY = hips.position.y;
     const jelly = createSpring(1.9, 0.22, 0.35);
     const flop = createSpring(1.5, 0.25, 0.8);
     const seed = Math.random() * 20;
@@ -297,7 +314,6 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
     const mood = { ...CALM };
     const wantedMood = { ...CALM };
     let last: { x: number; z: number } | undefined;
-    let stride = 0;
     let walking = 0;
     let heart = 0;
     return {
@@ -311,7 +327,7 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
             // Further than anyone can run means that it was put somewhere else.
             const moving = speed > 0.3 && speed < 40 ? speed : 0;
             walking += (Math.min(1, moving / 2) - walking) * (1 - Math.exp(-step * 6));
-            stride += moving * step * 2.1;
+            const { phase: stride } = stepOn(step, figure.scale.x);
             const time = clock + seed;
             const breath = Math.sin(time * 1.5);
 
@@ -340,21 +356,24 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
                 Math.sin(clock * 47) * 0.02 * shake + Math.sin(clock * 40) * flash * 0.05;
 
             // It waddles from foot to foot, and all of it wobbles after every step and every hit.
-            const steps = Math.sin(stride);
+            const waddle = Math.sin(stride);
             const soft = jelly.update(
                 squash * 0.09,
-                flash * 14 + Math.abs(steps) * walking * 5 - walking * 2.5,
+                flash * 14 + Math.abs(waddle) * walking * 5 - walking * 2.5,
                 step,
             );
             const tall = 1 - soft + breath * 0.012;
             hips.scale.set(1 + soft * 0.6, tall, 1 + soft * 0.6);
-            hips.rotation.set(steps * 0.07 * walking, shiver, 0);
-            hips.position.z = steps * 0.06 * walking;
+            hips.rotation.set(waddle * 0.07 * walking, shiver, 0);
+            hips.position.y = hipsY + HEM * tall;
+            hips.position.z = waddle * 0.06 * walking;
+            // Its hem lies on the floor all around, whichever way it rocks.
+            slantBone(hips);
             // Standing, it rocks itself.
             const rock = Math.sin(time * 0.9) * (1 - walking);
             chest.rotation.set(
-                steps * 0.06 * walking + rock * 0.06,
-                shiver * 2 - steps * 0.08 * walking,
+                waddle * 0.06 * walking + rock * 0.06,
+                shiver * 2 - waddle * 0.08 * walking,
                 lean * 0.24 - 0.1 * walking,
             );
             head.rotation.set(
@@ -363,11 +382,9 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
                 0.16 + chin * 0.3 + walking * 0.12 - lean * 0.08 + shiver,
             );
             feet.forEach((foot, index) => {
-                const phase = stride + (index === 0 ? 0 : Math.PI);
-                foot.position.x = FRAME.foot[0] + Math.sin(phase) * 0.32 * walking;
-                const lift = Math.max(0, Math.cos(phase)) * walking;
-                foot.position.y = FRAME.foot[1] + lift * 0.22;
-                foot.rotation.z = lift * 0.25;
+                const { x: ahead, z: aside, lift, yaw } = steps[index]!;
+                foot.position.set(ahead, FRAME.foot[1] + lift, aside);
+                foot.rotation.set(0, yaw, lift);
             });
 
             // Its face.
@@ -378,7 +395,7 @@ export const createUnhugged: CreateShape<PlainActorModel> = (model, _radius, cre
                 brow.position.y = FRAME.brow[1] + hope * 0.09 - wail * 0.05;
                 brow.rotation.x = side * (0.22 + wail * 0.25 - hope * 0.1);
             });
-            const flopped = flop.update(hope * 0.75 - wail * 0.3, steps * walking * 9, step);
+            const flopped = flop.update(hope * 0.75 - wail * 0.3, waddle * walking * 9, step);
             ears.forEach((ear, index) => {
                 const side = index === 0 ? 1 : -1;
                 ear.rotation.x = side * (0.75 - flopped * 1.2);

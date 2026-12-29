@@ -115,6 +115,9 @@ const measureEffect = (style: EffectStyle): Measured => {
         findWeaponEnd: () => undefined,
         findSweep: () => undefined,
         findKick: () => [],
+        // Everyone runs, and puts a foot down eight times a second.
+        findLandings: (_actor: number, _slot: string | undefined, before: boolean[]) =>
+            before.push(true) % 30 === 0 ? [new THREE.Vector3()] : [],
     };
     const contacts = createContacts(() => undefined);
     // What lasts as long as its cause is there all the time, and everything else begins again and again.

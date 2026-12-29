@@ -36,6 +36,6 @@ The basic loop of the Dancer and the Hexdealer, settled with the user on 2026-12
 - [ ] Curtain Call also tosses all worn ribbons into a pattern, one for each number of them. "What if the enemies are bound, and the ribbon deployment is an area HEAL? While the ribbon return is an area DAMAGE?"
 - [ ] Flounce has two charges, the second mirrored, "just to do slap-slap!", and is her utility skill
 - [ ] Costume Change restores all ribbons at once, changes the dress, removes all conditions from her, and heals her and allies
-- [ ] Pas de Deux: "I conceptually like the idea of tossing a link to an ally. I do not like that ghost floating about." Needs a new concept
+- [ ] Pas de Deux: a needle on a ribbon, tossed at the ground or a friend. Again, and she flies to it. While a friend is linked, whatever she pulls with pulls them as well. The user's, out of the lead developer's "Take My Hand"
 - [ ] Which skills leave her kit
 <!-- SECTION:PLAN:END -->

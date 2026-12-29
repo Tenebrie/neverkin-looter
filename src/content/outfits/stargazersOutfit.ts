@@ -1,5 +1,8 @@
-import { defineOutfit } from '../defineOutfit.ts';
+import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
 import { galaOutfit } from './galaOutfit.ts';
+
+/** The light of old stars, some warm and some as blue as the little planets of their rings. */
+const STARLIGHT = { hot: 0xffe9bd, main: 0x9fd4f5, deep: 0x1a2348 };
 
 /** From a planetarium that kept its shows going long after anyone remembered who paid for the power. */
 export const stargazersOutfit = defineOutfit({
@@ -62,6 +65,12 @@ export const stargazersOutfit = defineOutfit({
             alt: 'Two round brass bangles standing upright side by side, open and empty in the middle, each made of three thin rings tilted against one another, with one small blue glass planet on the outermost ring.',
             wornModel: { name: 'hoofRibbons', color: 0x8f713c, trim: 0x6fb7d6 },
             picture: { style: 'facetedFantasy', seed: 7, size: 512 },
+            // Only to look at. Each pair of hooves leaves its own.
+            implicit: defineImplicit({
+                ...{ pieces: 4, value: 0, isFlat: false },
+                describe: () => 'Your hooves leave a trail of stars behind you',
+                vfx: { mark: { style: 'starSteps', theme: STARLIGHT } },
+            }),
         },
     },
 });

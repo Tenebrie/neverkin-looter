@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import { readModelFile } from './modelFiles.ts';
 import { buildStillModel } from './stillModels.ts';
+import { SURFACES } from './surfaces.ts';
 
 /** A triangle as GLTFLoader gives it: indexed, with colours in four channels, and its glow. */
 function createLoadedTriangle(withColors: boolean): THREE.BufferGeometry {
@@ -58,6 +59,45 @@ it('takes only one mesh from a file', () => {
     );
 
     expect(() => readModelFile(scene)).toThrow('exactly one mesh');
+});
+
+it('keeps what is made of a shared surface apart, with its own normals and how it is weathered', () => {
+    const plank = createLoadedTriangle(true);
+    plank.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 1, 0, 0], 3));
+    plank.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1.5, 0, 0, 1], 2));
+    plank.setAttribute('_strength', new THREE.Float32BufferAttribute([1, 0.5, 0], 1));
+    plank.setAttribute('_damp', new THREE.Float32BufferAttribute([0, 0.25, 1], 1));
+    const edges = [0, 0.25, -0.5, 0.25, 0, -0.5, 0.125, 0.125, 0];
+    plank.setAttribute('_edges', new THREE.Float32BufferAttribute(edges, 3));
+    const named = (name: string) => Object.assign(new THREE.MeshStandardMaterial(), { name });
+    const scene = new THREE.Group();
+    scene.add(
+        new THREE.Mesh(createLoadedTriangle(true), named('painted')),
+        new THREE.Mesh(plank, named('metal')),
+        new THREE.Mesh(createLoadedTriangle(true), named('canvas')),
+    );
+
+    const { shape, covered } = readModelFile(scene);
+
+    expect(shape.getAttribute('position').count).toBe(3);
+    expect(covered?.getAttribute('position').count).toBe(6);
+    const read = (name: string) => [...(covered?.getAttribute(name).array ?? [])];
+    expect(read('normal').slice(0, 9)).toEqual([0, 1, 0, 0, 1, 0, 1, 0, 0]);
+    expect(read('uv').slice(0, 6)).toEqual([0, 0, 1.5, 0, 0, 1]);
+    const [metal, canvas] = [SURFACES.indexOf('metal'), SURFACES.indexOf('canvas')];
+    // Without anything else said, it shows in full, is dry, and is far from any edge.
+    expect(read('weathering')).toEqual(
+        [metal, 1, 0, -0.5, metal, 0.5, 0.25, -0.5, metal, 0, 1, 0].concat(
+            ...Array.from({ length: 3 }, () => [canvas, 1, 0, 1]),
+        ),
+    );
+    expect(read('surface')).toEqual(
+        [0, 0, 0, 0.25, 0, 0, 0.25, 0, 0, 0, 0.125, 0.125].concat(
+            ...Array.from({ length: 3 }, () => [0, 0, 1, 1]),
+        ),
+    );
+    // WebGPU takes no more at once.
+    expect(Object.keys(covered?.attributes ?? {}).length).toBeLessThanOrEqual(8);
 });
 
 it('reads how bits sway, how wet they get and what is metal, and nothing of it without them', () => {

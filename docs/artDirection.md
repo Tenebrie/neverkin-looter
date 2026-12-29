@@ -31,7 +31,7 @@ to be reviewed after MVP-2 in case it needs a pivot.
 6. **Wear and story.** Things are salvaged, patched and lashed together: rust streaks as darker faces,
    mismatched planks, tarps, rope. Slightly wrong, never grim. One small imperfection can carry a
    feeling: the user loved the single broken bulb on a string of lights (2026-12-22).
-7. **Low-ish poly.** A prop is a few hundred triangles; a building-sized piece a few thousand.
+7. **Low-ish poly.** A prop is some hundred triangles, up to 2000; a building-sized piece several thousand.
    Silhouettes are clean from the game's camera.
 
 - **Heavier is more, not larger.** What is only scaled up has coarser details, and "stops reading like a cool effect and becomes more of a PNG"

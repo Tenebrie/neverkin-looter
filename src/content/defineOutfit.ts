@@ -49,8 +49,13 @@ interface PieceDef {
 /** What one piece does with enough of its outfit on, see `docs/outfits.md`. Everything about it is here. */
 export interface OutfitImplicit<State extends AffixState = AffixState>
     extends AffixEffects<State>, Pick<ImplicitDef, 'pieces'> {
-    /** What its texts, stats and reactions get as their value. The same at every item level. */
+    /** What its texts, stats and reactions get as their value, at the level from which its outfit drops. */
     value: number;
+    /**
+     * Whether that is a flat amount, such as of damage or health, which grows with the level of the item as power does. Percentages,
+     * durations, distances and counts don't, see `docs/progression.md`.
+     */
+    isFlat: boolean;
 }
 
 /** Defines an implicit, with a type of its own for what it remembers. */
@@ -224,7 +229,9 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 outfit: def.name,
                 ...(wornModel && { wornModel }),
                 ...(theme && { theme }),
-                ...(implicit && { implicit: { id: kind, value: implicit.value } }),
+                ...(implicit && {
+                    implicit: { id: kind, value: implicit.value, isFlat: implicit.isFlat },
+                }),
             };
             if (follows) {
                 const lower = Object.values(follows.items).find((one) => one.wornOn === wornOn);

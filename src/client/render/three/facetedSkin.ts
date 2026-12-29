@@ -21,14 +21,18 @@ interface Facet {
     normal: THREE.Vector3;
 }
 
-export interface Skin {
-    /** Open at the bottom, and `top` metres higher in its middle than its last ring. */
-    createShape: (top?: number) => THREE.BufferGeometry;
+/** A surface of flat faces on which something can lie. */
+export interface Surface {
     /** Where a spot is, `above` metres over the surface, and which way its face looks. */
     find: (spot: Spot, above?: number) => { at: THREE.Vector3; out: THREE.Vector3 };
-    /** All of it between two sides, which are counted from straight ahead, also to the left. */
-    list: (from: number, to: number) => Facet[];
+    /** All of it between two sides, which are counted from straight ahead, also to the left. It may have more. */
+    list: (from: number, to: number) => readonly Facet[];
     sides: number;
+}
+
+export interface Skin extends Surface {
+    /** Open at the bottom, and `top` metres higher in its middle than its last ring. */
+    createShape: (top?: number) => THREE.BufferGeometry;
 }
 
 /** What looks down is lit as if it looked ahead, or else a throat would be nearly black. */
@@ -94,7 +98,7 @@ export function createSkin(rings: readonly SkinRing[], sides: number): Skin {
         };
         return [make([0, 0], [1, 1], [0, 1]), make([0, 0], [1, 0], [1, 1])];
     };
-    const list: Skin['list'] = (from, to) =>
+    const list = (from: number, to: number): Facet[] =>
         Array.from({ length: to - from }, (_, index) =>
             rings.slice(1).flatMap((_ring, row) => listFace(row, from + index)),
         ).flat();
@@ -133,6 +137,49 @@ export function createSkin(rings: readonly SkinRing[], sides: number): Skin {
     };
 }
 
+/**
+ * The front of a shape that something else made, such as a head, as a skin. It is as it is there, so what lies on it neither
+ * floats nor sinks in.
+ */
+export function createSurfaceOf(shape: THREE.BufferGeometry): Surface {
+    const position = shape.getAttribute('position');
+    const key = ({ x, y, z }: THREE.Vector3) => [x, y, z].map((one) => one.toFixed(4)).join();
+    const faces = Array.from({ length: position.count / 3 }, (_, face) => {
+        const at = [0, 1, 2].map((corner) =>
+            new THREE.Vector3().fromBufferAttribute(position, face * 3 + corner),
+        ) as [Corner, Corner, Corner];
+        const [a, b, c] = at;
+        const normal = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+        return { at, normal };
+        // Behind the middle, going around has no end.
+    }).filter(({ at }) => at.every(({ x }) => x > 0.01));
+    const outs = new Map<string, THREE.Vector3>();
+    for (const { at, normal } of faces)
+        for (const one of at)
+            outs.set(key(one), (outs.get(key(one)) ?? new THREE.Vector3()).add(normal));
+    for (const out of outs.values()) out.normalize();
+    const facets = faces.map(({ at, normal }): Facet => {
+        const read = <Value>(one: (corner: Corner) => Value) =>
+            at.map(one) as [Value, Value, Value];
+        return {
+            at,
+            normal,
+            spots: read((one): Spot => [Math.atan2(one.z, one.x), one.y]),
+            outs: read((one) => outs.get(key(one)) ?? normal),
+        };
+    });
+    return {
+        sides: 1,
+        list: () => facets,
+        find(spot, above = 0) {
+            const facet = facets.find((one) => weigh(one, spot).every((part) => part > -1e-6));
+            if (!facet) throw new Error('No such spot');
+            const at = blend(facet.at, weigh(facet, spot)).addScaledVector(facet.normal, above);
+            return { at, out: facet.normal.clone() };
+        },
+    };
+}
+
 /** What of an outline is inside of a facet, both as seen on the skin. */
 function clip(outline: readonly Spot[], { spots: [a, b, c] }: Facet): Spot[] {
     const edges = [
@@ -162,7 +209,7 @@ function clip(outline: readonly Spot[], { spots: [a, b, c] }: Facet): Spot[] {
 
 /** Something flat that lies on a skin within an outline, such as a marking. It is cut to the faces under it. */
 export function layOnSkin(
-    skin: Skin,
+    skin: Surface,
     outline: readonly Spot[],
     above: number,
     color: THREE.Color,

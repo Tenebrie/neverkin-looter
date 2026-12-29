@@ -137,6 +137,11 @@ const moodLight = tunableColor(
     0,
     'What the bright leans towards. As the place says if black',
 );
+const moodSky = tunableColor(
+    'mood.sky',
+    0,
+    'What light the deepest shade has. As the place says if black',
+);
 const moodPurity = tunable('mood.purity', 0, {
     least: 0,
     most: 3,
@@ -178,6 +183,18 @@ function setMood(
     return mix(tinted, color, isOwn);
 }
 
+/** Where shade ends, as the strongest channel of a colour. What is brighter doesn't show the sky. */
+const SHADED = 0.3;
+
+/**
+ * Lets the sky shine into the shade. The tone mapping squares what is darker than about 0.08, and so turns dark paint black
+ * however much light falls on it. This is added rather than multiplied, as only that lifts it out of there.
+ */
+function lightShade(color: THREE.Node<'vec3'>, sky: THREE.Node<'vec3'>): THREE.Node<'vec3'> {
+    const most = max(color.r, max(color.g, color.b));
+    return color.add(sky.mul(most.div(SHADED).oneMinus().max(0)));
+}
+
 /** Draws the scene with glow, and shockwaves that bend the picture. */
 export function createPost(
     renderer: THREE.WebGPURenderer,
@@ -209,6 +226,7 @@ export function createPost(
         light: uniform(new THREE.Vector3(1, 1, 1)),
         purity: uniform(1),
         contrast: uniform(1),
+        sky: uniform(new THREE.Vector3()),
     };
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
@@ -245,7 +263,9 @@ export function createPost(
     );
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
-        const scenery = auras.paint(setMood(grade(bent.max(0), graded), mood));
+        const leaning = setMood(grade(bent.max(0), graded), mood);
+        // A lantern shines into the shade as well, so its glow comes last.
+        const scenery = auras.paint(lightShade(leaning, mood.sky));
         const usual = vec4(scenery.add(glow.rgb), float(1));
         const create = (look: LookName | WornLook | undefined) => {
             const pipeline = new THREE.RenderPipeline(renderer);
@@ -324,6 +344,8 @@ export function createPost(
             setTint(mood.light.value, moodLight.value || (place?.light ?? 0xffffff), by);
             mood.purity.value = 1 + ((moodPurity.value || (place?.purity ?? 1)) - 1) * by;
             mood.contrast.value = 1 + ((moodContrast.value || (place?.contrast ?? 1)) - 1) * by;
+            const { r, g, b } = pickedColor.set(moodSky.value || (place?.sky ?? 0));
+            mood.sky.value.set(r, g, b).multiplyScalar(by);
             time.value = performance.now() / 1000;
             ground.follow();
             auras.update(byWearing.auras, byWearing.focus, byWearing.step);

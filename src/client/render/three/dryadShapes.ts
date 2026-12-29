@@ -2,11 +2,14 @@ import * as THREE from 'three/webgpu';
 import { DEER_RINGS, WAIST_RINGS } from './deerSurface.ts';
 import { reshapePart } from './dryadClothes.ts';
 import type { Coat, DryadLook, Hide } from './dryadLooks.ts';
+import { createBrows, createEyes, KIND_BROW } from './eyes.ts';
+import { createSurfaceOf } from './facetedSkin.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
     createLoft,
     createUpright,
+    dropFaces,
     mergeShapes,
     mute,
     paintShape,
@@ -315,20 +318,22 @@ function createDryadShapes<Leg extends Spot>(
             [side * 1.3, 0, 0.2],
         ),
     );
+    const skull = createUpright(
+        [
+            [-0.165, 0.06, 0.035, 0.03, 0.035],
+            [-0.14, 0.05, 0.06, 0.05, 0.06],
+            [-0.09, 0.01, 0.12, 0.1, 0.1],
+            [-0.02, 0, 0.15, 0.13, 0.135],
+            [0.05, 0, 0.158, 0.145, 0.145],
+            [0.12, -0.01, 0.12, 0.14, 0.13],
+            [0.17, -0.02, 0.06, 0.08, 0.07],
+        ],
+        10,
+        { start: 0.01, end: 0.02 },
+    );
     const face = mergeShapes([
-        createUpright(
-            [
-                [-0.165, 0.06, 0.035, 0.03, 0.035],
-                [-0.14, 0.05, 0.06, 0.05, 0.06],
-                [-0.09, 0.01, 0.12, 0.1, 0.1],
-                [-0.02, 0, 0.15, 0.13, 0.135],
-                [0.05, 0, 0.158, 0.145, 0.145],
-                [0.12, -0.01, 0.12, 0.14, 0.13],
-                [0.17, -0.02, 0.06, 0.08, 0.07],
-            ],
-            10,
-            { start: 0.01, end: 0.02 },
-        ),
+        // Everyone has hair, down over the back of the head.
+        dropFaces(skull, ({ x, y }) => y > 0.1 || (x < 0.01 && y > -0.1)),
         createLoft(
             [
                 { at: [0.12, -0.045, 0], size: [0.03, 0.022] },
@@ -337,20 +342,15 @@ function createDryadShapes<Leg extends Spot>(
             { up: [0, 1, 0], sides: 3, end: 0.025 },
         ),
     ]);
-    const paintFace: Paint = (corner, normal) => {
-        paint.copy(skin);
-        const isEye =
-            normal.x > 0.4 &&
-            Math.abs(corner.y - 0.025) < 0.035 &&
-            Math.abs(Math.abs(corner.z) - 0.065) < 0.04;
-        let shade = 1 - 0.4 * ramp(normal.y, -0.2, -0.8);
-        if (isEye) shade -= 0.2;
-        return paint.multiplyScalar(shade);
-    };
+    const paintFace: Paint = (_corner, normal) =>
+        paint.copy(skin).multiplyScalar(1 - 0.28 * ramp(normal.y, -0.2, -0.8));
+    const ground = createSurfaceOf(skull);
     const head = look.beast
         ? look.beast.head()
         : mergeShapes([
               paintShape(face, paintFace),
+              ...createEyes(ground, look.eyes.cut, look.eyes.colors),
+              ...createBrows(ground, look.eyes.cut, KIND_BROW, look.eyes.brow),
               ...ears.map((ear) =>
                   paintShape(ear, (_corner, normal) =>
                       paint.copy(coat.fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),

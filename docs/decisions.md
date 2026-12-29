@@ -193,6 +193,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Each rift is in a mood,** which the world rolls as it opens, so that everyone sees the same: `Rift.mood`, one of `TilesetDef.moods`. It grades
   the whole picture in `postProcessing.ts`, apart from what shines in a strong colour of its own, such as warnings and elements. Every place has
   three or more, by its type and a test, and the user likes them loud. Its name goes before that of the place. The gym is in the first.
+  The town has one too, whose `sky` lights the deepest shade: the tone mapping turns dark paint black however much light falls on it.
 - **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
   that were seen. It isn't saved, so after a restart the first rifts show every place again. Only
   places that open `byChance` take part. Others come up when someone asks for them, with `rift --in <place>`.
@@ -818,6 +819,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   reflection. It is merged with the walls and only made close to water, so it costs one mesh for each area.
   Black rock right below the floor keeps it out of sight wherever there is no water.
 - **Glass is merged by area too,** in `glass.ts`: panes only add light, so they need no order among themselves. A kit marks them with `glass`.
+- **What kits are made of is a small library of surfaces,** such as worn wood, see `surfaces.ts`: a tint, a roughness and a relief for each, as
+  pictures of our own that `npm run models:surfaces` paints from numbers. Baked rather than worked out by the shader, as mipmaps then
+  blur what is smaller than a pixel, and grain with knots would take far more than two reads. All are layers of one texture, so any number of them
+  shares a material and is merged by area, apart from what is plain. Kits name them in Blender, and the name goes through the file as its material.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

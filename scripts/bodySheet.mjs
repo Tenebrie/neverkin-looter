@@ -1,13 +1,16 @@
-// Draws bodies close up, without the game: whole from all sides and from the game's camera, running, their head and their feet.
+// Draws bodies close up, without the game: whole from all sides and from the game's camera, running, striking,
+// riding, their head and their feet, and as black outlines.
 //   npm run bodies:sheet -- birdDancer,dancer --out logs/bodies.png [--weapon sword]
 //   npm run bodies:sheet -- birdWarden --wears longCoat+starSkirt,gown --only side,running
-// Bodies are names of models, such as witchMan, and weapons those in WEAPON_NAMES of src/sim/models.ts. `--wears` takes
+//   npm run bodies:sheet -- witch --only riding --commit main     as it was there
+// Bodies are names of models, such as witchMan, or birdDancer:lifelike for a bird with the other kind of eyes, and weapons those in WEAPON_NAMES of src/sim/models.ts. `--wears` takes
 // names of garments, hats and outfits, such as weldersOutfit, here one body in a coat and a skirt and another in a gown, and `--only` some of the pictures.
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from '@playwright/test';
 import { serveMovePage } from './movePageServer.mjs';
+import { unpackGame } from './unpackGame.ts';
 
 const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -16,6 +19,7 @@ const { values, positionals } = parseArgs({
         weapon: { type: 'string' },
         wears: { type: 'string' },
         only: { type: 'string' },
+        commit: { type: 'string' },
     },
 });
 const bodies = positionals.flatMap((names) => names.split(','));
@@ -24,7 +28,9 @@ if (bodies.length === 0) {
     process.exit(2);
 }
 
-const server = await serveMovePage('bodySheetPage.mjs');
+/** Where the game's files are, if not here. */
+const old = values.commit ? unpackGame(values.commit) : undefined;
+const server = await serveMovePage('bodySheetPage.mjs', old ? { gameFolder: old.folder } : {});
 const browser = await chromium.launch({ channel: 'chrome' });
 const errors = [];
 try {
@@ -38,10 +44,9 @@ try {
     for (const body of bodies)
         for (const outfit of outfits) {
             const wears = outfit.split('+').filter((name) => name !== '');
-            const wanted = { body, wears, ...(values.weapon && { weapon: values.weapon }) };
-            const all = await page.evaluate((one) => window.movePage.drawBody(one), wanted);
-            const only = values.only?.split(',');
-            const pictures = all.filter(({ name }) => !only || only.includes(name));
+            const { weapon, only } = values;
+            const wanted = { body, weapon, wears, only: only?.split(',') };
+            const pictures = await page.evaluate((one) => window.movePage.drawBody(one), wanted);
             drawn.push({ body: [body, ...wears].join(', '), pictures });
         }
     const sheet = drawn.map(
@@ -57,6 +62,7 @@ try {
 } finally {
     await browser.close();
     server.close();
+    old?.remove();
 }
 if (errors.length > 0) {
     console.error(errors.join('\n'));

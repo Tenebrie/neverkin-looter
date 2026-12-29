@@ -184,19 +184,32 @@ function hang(
     );
 }
 
-/** Pulls in cloth that is worn under the petals, so that it doesn't show through them at rest. */
-export function tuckUnderPetals(spec: ClothSpec): ClothSpec {
+/** How much firmer cloth is under the petals, and from where to where these end, in metres up from their tips. */
+const UNDER = { firmer: 2.4, from: 0.1, to: -0.1 };
+
+/** Pulls in cloth that is worn under the petals and keeps it there, so that it doesn't show through them. */
+export function tuckUnderPetals(spec: ClothSpec, cut: DressCut = USUAL_CUT): ClothSpec {
+    // Everyone's coat has the same room at the waist, as thighs need that, however slim she is.
+    const [ahead, aside] = USUAL_CUT.waist;
     const rows = spec.rows.map(({ y, front, back, side }) => {
         const down = Math.max(0, (TOP - y) / LENGTH);
         const wide = Math.min(1, down / 0.22) * 0.055 + 0.46 * down ** 1.25 - 0.02 - 0.06 * down;
         return {
             y,
-            front: Math.min(front, 0.125 + wide),
-            back: Math.min(back, 0.125 + wide),
-            side: Math.min(side, 0.155 + wide),
+            front: Math.min(front, ahead + wide),
+            back: Math.min(back, ahead + wide),
+            side: Math.min(side, aside + wide),
         };
     });
-    return { ...spec, rows, legRoom: Math.min(0.075, spec.legRoom ?? 0.1) };
+    const tips = TOP - LENGTH * cut.length;
+    return {
+        ...spec,
+        rows,
+        legRoom: Math.min(0.075, spec.legRoom ?? 0.1),
+        // It trails less than the silk over it.
+        stiffness: (spec.stiffness ?? 1) * UNDER.firmer,
+        covered: (y) => ramp(y, tips + UNDER.to, tips + UNDER.from),
+    };
 }
 
 function createIndex(): number[] {

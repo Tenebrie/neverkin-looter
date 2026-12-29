@@ -5,7 +5,7 @@ import { getActorDef } from './content.ts';
 import type { Inventory } from './inventory.ts';
 import { getWornItems } from './inventory.ts';
 import type { Item, RolledAffix } from './items.ts';
-import { getItemDef } from './items.ts';
+import { getImplicit, getItemDef } from './items.ts';
 import type { Actor, ActorIdentity } from './world.ts';
 
 // What the affixes of worn items come to, which is what they rolled and the Affix Power that others give
@@ -92,7 +92,7 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
         }),
     );
     const implicits = items.flatMap((item): WornAffix[] => {
-        const { id, value } = getItemDef(content, item.kind).implicit ?? {};
+        const { id, value } = getImplicit(content, item) ?? {};
         const def = id === undefined ? undefined : content.implicits?.[id];
         if (id === undefined || value === undefined || !def) return [];
         // What makes more of an implicit, such as a talent that has it count twice, would raise its value here, which its stats, its

@@ -14,6 +14,8 @@ export interface MovingPieces {
     mesh: THREE.Mesh;
     /** Where each place is, as seen from the mesh, turned and moved but never sized. Call `write` after changing them. */
     places: readonly THREE.Matrix4[];
+    /** Gives one of the pieces another form, with as many corners. */
+    reshape(which: number, piece: Piece): void;
     write(): void;
 }
 
@@ -47,6 +49,18 @@ export function createMovingPieces(
     return {
         mesh: new THREE.Mesh(geometry, material),
         places,
+        reshape(which, { shape, place }) {
+            const first = pieces
+                .slice(0, which)
+                .reduce((sum, one) => sum + one.shape.getAttribute('position').count, 0);
+            const count = shape.getAttribute('position').count;
+            if (count !== pieces[which]?.shape.getAttribute('position').count)
+                throw new Error('A piece keeps its corners');
+            points.set(shape.getAttribute('position').array, first * 3);
+            ways.set(shape.getAttribute('normal').array, first * 3);
+            for (let corner = 0; corner < count; corner++)
+                owners[first + corner] = typeof place === 'number' ? place : (place[corner] ?? 0);
+        },
         write() {
             // Written out, as this runs for every corner in every frame, and whatever it made would be garbage.
             for (let corner = 0; corner < owners.length; corner++) {

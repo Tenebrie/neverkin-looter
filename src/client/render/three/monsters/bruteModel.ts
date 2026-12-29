@@ -1,16 +1,9 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    mix,
-    smooth,
-} from './dockRig.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, mix, smooth } from './dockRig.ts';
 import { createLoosePlates } from './loosePlates.ts';
+import { createPlantedLegs } from './plantedLegs.ts';
 import { BRUTE_HEIGHT, PLATES, getBruteShapes } from './bruteShapes.ts';
 import { followTurning } from './turningWeight.ts';
 
@@ -20,6 +13,17 @@ const ARM = {
     raised: { shoulder: 2.8, elbow: 0.25 },
     down: { shoulder: 1.35, elbow: 0.05 },
 };
+
+/** He stomps: slow, heavy steps, high for legs as short as his. */
+const PACE = {
+    ...{ stride: 1.65, carries: 0.58, lift: 0.17, tips: 1.2 },
+    // Round on the spot, he puts one foot after the other, late, and further apart to stop himself.
+    turns: { seconds: 0.22, twisted: 0.3, ahead: 0.6, braces: 0.4 },
+};
+/** How high the foot is that goes around with him in a swing, and how much his weight goes over the one that stands. */
+const [SKIMS, LEANS] = [0.09, 0.075];
+/** How far his soles are below the bones of his legs. */
+const SOLE = 0.705;
 
 /** How far both arms are up, and how far they are down on the ground, each from 0 to 1. */
 function getSmash(pose: ActorView['pose']): { up: number; down: number } {
@@ -81,21 +85,43 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
         { arm: bones.rightArm, elbow: bones.rightElbow, side: 1 },
     ];
     const hipsY = hips.position.y;
-    const legs = [leftLeg, rightLeg].map((leg) => ({ leg, aside: leg.position.z }));
     const turnOn = followTurning(body);
     /** Which way he comes round: as he turned last. */
     let way = 1;
     const seed = Math.random() * 100;
-    const walkOn = followWalk(body, 2.6);
+    const pace = { ...PACE, isPlanted: false };
+    const { legs, places, walk, stand } = createPlantedLegs(
+        body,
+        figure,
+        [
+            { bone: leftLeg, long: SOLE, offset: 0 },
+            { bone: rightLeg, long: SOLE, offset: 0.5 },
+        ],
+        pace,
+    );
+    const aside = Math.abs(leftLeg.position.z);
     return {
         body,
         materials: [material],
         folds: { chest: hips, head, arms: arms.map(({ arm }) => arm) },
         sway(clock, step, flash, pose, health = 1) {
-            const { phase, gait, still } = walkOn(step);
             const { up, down } = getSmash(pose);
             const { out, back, spun } = getRound(pose);
-            const { lead, legs: behind, drag } = turnOn(step);
+            const turned = way * (spun * Math.PI * 2 - 0.75 * back);
+            // For the swing he draws one foot in under himself, and goes round on that with the other one.
+            const isRound = spun > 0 && spun < 1;
+            for (const [index, place] of places.entries()) {
+                const side = index === 0 ? -1 : 1;
+                const isPivot = side !== way;
+                place.z = side * aside * (isPivot && out > 0.5 ? 0.1 : 1);
+                place.raised = isRound && !isPivot ? SKIMS : 0;
+            }
+            // Otherwise both feet stay on the ground for a blow, from when it is about to fall.
+            pace.isPlanted = isRound || Math.max(up, down) > 0.5;
+            const { phase, gait, still } = walk(step, turned);
+            /** How much further his left foot is off the ground than his right one, from -1 to 1. */
+            const lifted = ((legs[0]?.foot.lift ?? 0) - (legs[1]?.foot.lift ?? 0)) / PACE.lift;
+            const { lead, drag } = turnOn(step);
             if (out === 0 && Math.abs(drag) > 0.3) way = Math.sign(drag);
             /** A blow is planted, whatever he did before. */
             const loose = (1 - Math.max(up, down)) * (1 - out);
@@ -104,21 +130,14 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
             const swing = Math.sin(phase);
 
             // A stomping waddle, his weight over one leg and then the other.
-            leftLeg.rotation.z = swing * 0.5 * gait + down * 0.2;
-            rightLeg.rotation.z = -swing * 0.5 * gait - down * 0.2;
             hips.position.y =
                 hipsY + (Math.abs(Math.cos(phase)) - 0.6) * 0.07 * gait + up * 0.04 - down * 0.08;
-            // His chest goes round first, and his legs have to catch up with it.
-            for (const { leg, aside } of legs) {
-                leg.position.x = Math.sin(behind) * aside;
-                leg.position.z = Math.cos(behind) * aside;
-                leg.rotation.y = behind;
-            }
-            figure.rotation.y = way * (spun * Math.PI * 2 - 0.75 * back);
+            figure.rotation.y = turned;
             hips.rotation.set(
                 Math.cos(phase) * 0.09 * gait +
                     Math.sin(clock * 45) * flash * 0.04 -
-                    0.05 * drag * loose,
+                    0.05 * drag * loose +
+                    lifted * LEANS * (1 - gait),
                 swing * 0.12 * gait + 0.3 * lead * loose,
                 0.2 * up - 0.85 * down - 0.05 * gait - 0.12 * bare * (1 - up) + flash * 0.1,
             );
@@ -153,6 +172,7 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
             const heat = Math.max(up, down, out);
             needle.rotation.y = 1 - bare * 0.7 - heat * 2.6 + Math.sin(clock * 50) * 0.08 * heat;
 
+            stand();
             movePlates(step, health, clamp(flash + up * 0.5 + down * 0.5 + out * 0.5), clock);
         },
     };

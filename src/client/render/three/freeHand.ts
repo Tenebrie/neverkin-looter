@@ -30,6 +30,25 @@ const AROUND = { far: 0.27, low: 0.13 };
 /** How far outside of the shoulder it passes that, and how near it has to be for it. Closer, an arm would whip around. */
 const SHOULDER = { outside: 0.24, near: 0.22 };
 
+/**
+ * How loosely it lies there. The elbow is `at` about that spot of the chest, in the proportions of a person, and as that
+ * speeds up or slows down in the world, it stays behind: by `lags` metres for each metre a second between how fast it goes
+ * now and how fast it went a moment ago, which are smoothed by `now` and `before` per second. So it is a step, a turn or a
+ * stop that moves the arm, and nothing else.
+ */
+const LOOSE = {
+    ...{ at: new THREE.Vector3(-0.12, 0.3, -0.36), lags: 0.075, most: 0.13, now: 24, before: 7 },
+    /** How much of that the hand does as well, along the back and away from it. */
+    hand: 0.3,
+};
+/** Faster than this in a frame, in metres a second, they were put somewhere else. */
+const ELSEWHERE = 45;
+/**
+ * From which speed on they run, and altogether, in metres a second. The hand then lies a little lower and further from the back,
+ * and the chest is turned less for it, as it has to go ahead.
+ */
+const RUNS = { from: 3, all: 6.5, lower: 0.035, off: 0.03, turned: 0.55 };
+
 /** From its lowest to its highest. */
 const getRange = (values: readonly number[] | undefined) =>
     values ? Math.max(...values) - Math.min(...values) : 0;
@@ -55,17 +74,29 @@ export function createFreeHand() {
         return free;
     };
     const [out, back] = [createSpring(QUICK.out, 1), createSpring(QUICK.back, 1)];
+    const [at, last, now, before] = [0, 1, 2, 3].map(() => new THREE.Vector3()) as [
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+    ];
+    const facing = new THREE.Quaternion();
+    /** How much of a run they are in, from 0 to 1. */
+    let runs = 0;
+    let isPlaced = false;
     let busy = 0;
     let isNew = true;
     const free = {
         /** From 0, wherever else it would be, to 1, behind the back. */
         amount: 0,
+        /** How far its elbow is dragged behind by how the body moves, in metres, as seen from the chest. */
+        dragged: new THREE.Vector3(),
         /** How far the chest and the hips are turned for it. */
         get turn() {
-            return free.amount * OPEN.turn;
+            return free.amount * OPEN.turn * (1 - RUNS.turned * runs);
         },
         get hips() {
-            return free.amount * OPEN.turn * OPEN.hips;
+            return free.turn * OPEN.hips;
         },
         /** Moves on by a frame. `isWanted` is whether it has nothing else to do, apart from the move that goes on. */
         update(step: number, isWanted: boolean, playing: Clip | undefined): void {
@@ -79,6 +110,29 @@ export function createFreeHand() {
             // Whichever has it next goes on from there.
             other.value = spring.value;
             other.velocity = spring.velocity;
+        },
+        /** Has the elbow follow the chest as that is in this frame. `size` as in `place`. */
+        follow(chest: THREE.Object3D, size: number, step: number): void {
+            if (step <= 0) return;
+            chest.updateWorldMatrix(true, false);
+            at.copy(LOOSE.at).multiplyScalar(size).applyMatrix4(chest.matrixWorld);
+            last.subVectors(at, last).divideScalar(step);
+            const isElsewhere = !isPlaced || last.length() > ELSEWHERE;
+            if (!isElsewhere) {
+                now.lerp(last, 1 - Math.exp(-step * LOOSE.now));
+                before.lerp(now, 1 - Math.exp(-step * LOOSE.before));
+            }
+            isPlaced = true;
+            last.copy(at);
+            runs = ramp(Math.hypot(before.x, before.z), RUNS.from, RUNS.all);
+            const { dragged } = free;
+            dragged.subVectors(before, now).multiplyScalar(LOOSE.lags);
+            const far = dragged.length();
+            // It gives easily at first, and less and less.
+            if (far > 0) dragged.multiplyScalar((LOOSE.most * Math.tanh(far / LOOSE.most)) / far);
+            dragged
+                .applyQuaternion(chest.getWorldQuaternion(facing).invert())
+                .multiplyScalar(free.amount * size);
         },
         /**
          * Moves a left hand towards `spot` behind the back, around the body rather than through it, and past its
@@ -112,6 +166,11 @@ export function createFreeHand() {
             // Only for as long as it is on its way.
             const share = ramp(away, SHOULDER.near, 0) * ramp(amount, 0, 0.12);
             hand.z -= Math.max(0, short) * share;
+            // Never into the back.
+            const { x, y, z } = free.dragged;
+            hand.x += Math.min(0, x * LOOSE.hand) - RUNS.off * runs * amount * size;
+            hand.y += y * LOOSE.hand - RUNS.lower * runs * amount * size;
+            hand.z += z * LOOSE.hand;
         },
     };
     return free;

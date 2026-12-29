@@ -14,6 +14,11 @@ export interface Mood {
     purity: number;
     /** How far apart dark and bright are, where 1 is as they are. */
     contrast: number;
+    /**
+     * What light the deepest shade has, such as that of a night sky, so that dark things keep their shape. Black for places whose
+     * dark is dark. Unlike the others, how bright it is makes the difference.
+     */
+    sky?: number;
 }
 
 /** One of the moods that a place has. Each of its rifts is in one. */

@@ -35,6 +35,9 @@ What is a surprise isn't in here.
 - **Tidewarden's Lantern Belt:** Its light now also makes everything within reach warmer and brighter, so you see how far it blinds
 - **Diver's Helmet:** Now puts you Underwater, with 4 pieces of the outfit. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second
   - Try: `gym`, wear the helmet, the suit, the gauntlets and the belt, and stay in the middle of a pack
+- **Stargazer's Hoof Rings:** Now leave a trail of stars where your hooves come down, with 4 pieces of the outfit. Each pair of hooves that wears them leaves its own
+  - Try: Wear them on both pairs, with the orrery and the mantle, and run through town
+- **Outfits:** What their effects give in flat amounts now grows with the item level, such as Attack Damage while Unarmed
 - **Suffocating:** Is a new condition, which takes a little health every second from whoever can't breathe
 - **Blinded:** Is a new condition. Each hit has a 25% chance to miss, and half of that for heavy enemies
 
@@ -57,6 +60,7 @@ What is a surprise isn't in here.
   - Try: Kill something with a maul in the `gym`, and press F2 to compare it with how it was
 - **Brute, Floor Model and Steamer Trunk:** Now turn with their weight. They start slowly, gather speed and can't stop at once, so you have a moment at their back
   - Try: `spawn brute`, then run around it
+- **Brute and Floor Model:** Now step round one foot after the other as they turn, and a Brute spins on one foot when it swings all the way round
 - **Brute and Floor Model:** Hardly turn any more once they raise themselves for a blow, so walking aside in time is enough
 - **Brute:** Now waits for you if you run in circles around it, and swings all the way round if you stay at its back
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
@@ -64,6 +68,15 @@ What is a surprise isn't in here.
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
 - **Sirin:** So the bird people are called now. They have calmer necks, heads and feathers
+- **Walking and running:** Feet now stay where you put them, also backwards, sideways and in turns. When you stop, your weight swings on for a moment, and you take a last small step. You stop as quickly as before
+  - Try: Run, let go, and watch your skirt and your feet
+- **Walking and running:** Feet no longer hang in the air or jump back when you turn around, dodge, or change speed in a run
+  - Try: Run as a Sirin and tap the keys in all directions, with the cursor somewhere else
+- **One weapon:** The hand behind your back now stays there while you walk, run and turn, and its elbow gives with your steps (previously the arm swung by itself in a run)
+  - Try: Take only a rapier or a sword in hand, then run, stop and turn back
+- **Dodge rolls:** You now tuck in your legs
+- **Monsters:** Rats, Dockworkers, Ballast, spitters and all others with feet now walk on them instead of sliding over the floor
+  - Try: `gym`, then have a pack of rats follow you
 - **White flashes:** No longer appear for a moment on edges
 - **Nature:** Melee attacks now also whip a thorny vine at enemies, which coils around whoever it hits and snaps. Heavy attacks twist three together
   - Try: Swing, thrust and dash at a pack of rats with a weapon that deals nature damage

@@ -4,8 +4,10 @@ import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
 import type { PersonBuild } from './personBuild.ts';
 import { getTorso } from './personBuild.ts';
-import type { FootPose, FootShape } from './walkingFeet.ts';
+import type { FootPose, Gait } from './walkingFeet.ts';
 import { fitGarment } from './fitGarment.ts';
+import type { Surface } from './facetedSkin.ts';
+import { createSurfaceOf } from './facetedSkin.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -133,6 +135,8 @@ export interface Growth {
     elbows: readonly [THREE.Vector3, THREE.Vector3];
     /** Points all over their clothes and their legs, from the pelvis, for a tail or wings to stay outside of. */
     clothes: readonly THREE.Vector3[];
+    /** All that is on the chest and on arms that hang down, in the space of the chest. Others once they dress. */
+    torso: readonly THREE.BufferGeometry[];
 }
 
 /** What someone does whose head is about to be held, see `Anatomy.createGaze`. */
@@ -170,8 +174,8 @@ export interface Posture {
     crouch: number;
     /** How much further apart each leg is from the middle than a human's of the same build. */
     apart: number;
-    /** What their feet are like, by which they are kept on the ground. */
-    foot: FootShape;
+    /** How they walk and run, and what their feet are like. */
+    gait: Gait;
     /** How far the hips are behind the feet. */
     back: number;
     /** How far the body leans ahead from the hips, in radians. Their head stays level, and their hands go where they would. */
@@ -180,6 +184,26 @@ export interface Posture {
     swing: number;
     /** How far above the hips a hand rests behind the back, where wings and a tail leave room for it. */
     handBehind: number;
+    atEase: AtEase;
+}
+
+/**
+ * How someone stands who has nothing to do: on one leg, with the other one bent and on its toes. Whatever they do next,
+ * they do from the posture that this adds to.
+ */
+export interface AtEase {
+    /** The leg that carries them: -1 for the left one, and 1 for the right one. */
+    carries: -1 | 1;
+    /** How far the hips are over towards that leg, and how much lower they are than otherwise. */
+    over: number;
+    lower: number;
+    /** How much higher the hip of that leg is than the other one, and the shoulder over it lower, both in radians. */
+    hips: number;
+    shoulders: number;
+    /** How much less the body leans ahead, in radians, which has the chest out. */
+    proud: number;
+    /** Where the foot of the other leg is, ahead of the middle and out from it, and how far its heel is up. */
+    free: { ahead: number; out: number; heel: number };
 }
 
 /** What sets another kind of person apart from a human, with whom they share hands, moves and clothes. */
@@ -199,11 +223,11 @@ export interface Anatomy {
     hat: HatSeat;
     /** Returns what changes how a head is held that was just put where that of a human would be. */
     createGaze: () => (head: THREE.Object3D, held: HeldHead) => void;
-    /** Adds feet to an ankle, and returns what moves their toes and says how far the whole foot hangs, in radians. */
+    /** Adds feet to an ankle, and returns what moves their toes. */
     growFoot: (
         ankle: THREE.Object3D,
         material: THREE.Material,
-    ) => (pose: Readonly<FootPose>) => number;
+    ) => (pose: Readonly<FootPose>) => void;
     /** Adds what else grows on them, and returns what moves it. */
     grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
 }
@@ -213,6 +237,8 @@ export interface PersonLook {
     build: PersonBuild;
     anatomy?: Anatomy;
     skin: THREE.Color;
+    /** Their own eyes and brows, painted, on `getPersonFace`. Others have plain dark ones, unless they have an `anatomy`. */
+    eyes?: readonly THREE.BufferGeometry[];
     /** What is always there, on the head and hanging from it: hair, a beard, glasses. */
     hair: ByPart<readonly THREE.BufferGeometry[]>;
     /** What they wear underneath everything. */
@@ -306,22 +332,46 @@ function createBody(
     };
 }
 
-/** A face with a nose, eyes and ears, and no hair. */
-function createHead(skin: THREE.Color): THREE.BufferGeometry {
-    const face = mergeShapes([
-        createUpright(
-            [
-                [-0.168, 0.05, 0.055, 0.03, 0.04],
-                [-0.14, 0.04, 0.088, 0.06, 0.07],
-                [-0.085, 0.005, 0.138, 0.11, 0.112],
-                [-0.02, 0, 0.15, 0.13, 0.135],
-                [0.05, 0, 0.158, 0.145, 0.145],
-                [0.12, -0.01, 0.12, 0.14, 0.13],
-                [0.17, -0.02, 0.06, 0.08, 0.07],
-            ],
-            10,
-            { start: 0.01, end: 0.02 },
+/** The skull of a person, without a nose and ears. */
+const createSkull = () =>
+    createUpright(
+        [
+            [-0.168, 0.05, 0.055, 0.03, 0.04],
+            [-0.14, 0.04, 0.088, 0.06, 0.07],
+            [-0.085, 0.005, 0.138, 0.11, 0.112],
+            [-0.02, 0, 0.15, 0.13, 0.135],
+            [0.05, 0, 0.158, 0.145, 0.145],
+            [0.12, -0.01, 0.12, 0.14, 0.13],
+            [0.17, -0.02, 0.06, 0.08, 0.07],
+        ],
+        10,
+        { start: 0.01, end: 0.02 },
+    );
+
+let personFace: Surface | undefined;
+/** What eyes and brows of a person lie on. */
+export const getPersonFace = (): Surface => (personFace ??= createSurfaceOf(createSkull()));
+
+/** The eyes of everyone who has none of their own. */
+const createPlainEyes = () =>
+    [-1, 1].map((side) =>
+        paintShape(
+            createLoft(
+                [
+                    { at: [0.12, 0.018, side * 0.058], size: [0.028, 0.022] },
+                    { at: [0.152, 0.018, side * 0.056], size: [0.02, 0.016] },
+                ],
+                { up: [0, 1, 0], sides: 5, start: 0, end: 0.002 },
+            ),
+            () => paint.copy(EYE),
+            0,
         ),
+    );
+
+/** A face with a nose and ears, and no hair. */
+function createHead({ skin, eyes = createPlainEyes() }: PersonLook): THREE.BufferGeometry {
+    const face = mergeShapes([
+        createSkull(),
         createLoft(
             [
                 { at: [0.12, -0.04, 0], size: [0.032, 0.022] },
@@ -339,15 +389,6 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
             ),
         ),
     ]);
-    const eyes = [-1, 1].map((side) =>
-        createLoft(
-            [
-                { at: [0.12, 0.018, side * 0.058], size: [0.028, 0.022] },
-                { at: [0.152, 0.018, side * 0.056], size: [0.02, 0.016] },
-            ],
-            { up: [0, 1, 0], sides: 5, start: 0, end: 0.002 },
-        ),
-    );
     return mergeShapes([
         paintShape(face, (corner, normal) => {
             const jaw = 0.35 * ramp(normal.y, -0.5, -0.9);
@@ -356,7 +397,7 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
                 .copy(skin)
                 .multiplyScalar(1 - jaw - 0.2 * lips * ramp(corner.x, 0.05, 0.1));
         }),
-        ...eyes.map((eye) => paintShape(eye, () => paint.copy(EYE), 0)),
+        ...eyes,
     ]);
 }
 
@@ -471,7 +512,7 @@ export function dressPerson(
         const [limb, full] = [body[part], anatomy?.full[part]];
         const base = limb && full ? fillLimb(limb, full, worn) : limb;
         const shapes = [
-            ...(part === 'head' ? [anatomy?.createHead() ?? createHead(skin)] : []),
+            ...(part === 'head' ? [anatomy?.createHead() ?? createHead(look)] : []),
             ...(base
                 ? [
                       paintShape(base, (corner, normal, middle) => {

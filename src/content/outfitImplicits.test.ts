@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createSmallFight } from '../../tests/support/smallFight.ts';
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
 import { describeAffix } from '../client/statText.ts';
+import { createLastingEffects } from '../client/view/lastingEffects.ts';
 import type { ActorDef } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
+import { getImplicit } from '../sim/items.ts';
 import { getStats } from '../sim/stats.ts';
 import { listWornAffixes } from '../sim/wornAffixes.ts';
 import { defineImplicit, defineOutfit } from './defineOutfit.ts';
@@ -38,13 +40,15 @@ it('is on the pieces that have one, each with its own number of them', () => {
             thimbles: {
                 ...{ name: 'Thimbles', wornOn: 'hands', alt: '' },
                 implicit: defineImplicit({
-                    ...{ pieces: 4, value: 7 },
+                    ...{ pieces: 4, value: 7, isFlat: true },
                     stats: (value) => ({ armor: value }),
                 }),
             },
             hat: {
                 ...{ name: 'Hat', wornOn: 'head', alt: '' },
-                implicit: defineImplicit({ pieces: 1, value: 0, describe: () => 'Look good' }),
+                implicit: defineImplicit({
+                    ...{ pieces: 1, value: 0, isFlat: false, describe: () => 'Look good' },
+                }),
             },
             coat: { name: 'Coat', wornOn: 'torso', alt: '' },
         },
@@ -59,6 +63,31 @@ it('is on the pieces that have one, each with its own number of them', () => {
         thimbles: { name: 'Tailor’s Thimbles', pieces: 4 },
         hat: { name: 'Tailor’s Hat', pieces: 1 },
     });
+});
+
+it('is worth more on a higher item level if it is a flat amount, as power is, and only then', () => {
+    const { items } = defineOutfit({
+        ...{ name: 'Tailor’s', look: '', stats: { armor: 10 } },
+        pieces: {
+            pins: {
+                ...{ name: 'Pins', wornOn: 'hands', alt: '' },
+                implicit: defineImplicit({ pieces: 1, value: 20, isFlat: true }),
+            },
+            tape: {
+                ...{ name: 'Tape', wornOn: 'waist', alt: '' },
+                implicit: defineImplicit({ pieces: 1, value: 20, isFlat: false }),
+            },
+        },
+    });
+    const from = 8;
+    const later = { pins: { ...items.pins, dropLevels: { from } }, tape: items.tape };
+    const read = (kind: string, level?: number) =>
+        getImplicit({ items: later }, { kind, ...(level !== undefined && { level }) })?.value;
+    // As much as it says from where it drops on, twice that 10 levels later, and never less.
+    expect([undefined, 3, from, from + 5, from + 10].map((level) => read('pins', level))).toEqual([
+        20, 20, 20, 28, 40,
+    ]);
+    expect([undefined, 1, 40].map((level) => read('tape', level))).toEqual([20, 20, 20]);
 });
 
 /** Dressed in these, which need no level here, with whatever is in the main hand. */
@@ -214,7 +243,7 @@ describe('Diver’s Helmet', () => {
             trophy: {
                 ...{ name: 'Trophy', wornOn: 'back', alt: '' },
                 implicit: defineImplicit({
-                    ...{ pieces: 1, value: 0, describe: () => 'Tell' },
+                    ...{ pieces: 1, value: 0, isFlat: false, describe: () => 'Tell' },
                     react: { kill: (_ctx, { target }) => void kills.push(target.id) },
                 }),
             },
@@ -313,5 +342,31 @@ describe('Diver’s Helmet', () => {
         const before = foe.health;
         await run(4);
         expect(before - foe.health).toBeCloseTo(4 * perSecond, 0);
+    });
+});
+
+describe('Stargazer’s Hoof Rings', () => {
+    const { content, spawn } = createSmallFight({ items });
+    const rings = 'stargazersHoofRings';
+    const three = { head: 'stargazersOrrery', torso: 'stargazersMantle' };
+    /** The marks that its wearer has, by the slots that they come from. */
+    const listMarks = (kinds: Record<string, string>) => {
+        const warden = spawn('warden', [0, 0]);
+        warden.inventory = dress(kinds);
+        const lasting = createLastingEffects(content, () => 1);
+        return lasting
+            .view(new Map([[warden.id, warden]]), 0)
+            .filter(({ style, user }) => style === 'starSteps' && user === warden.id)
+            .map(({ slot }) => slot);
+    };
+
+    it('leave stars from each pair of hooves that has them, with 4 pieces', () => {
+        const [gloves, belt] = ['stargazersGloves', 'stargazersAstrolabeBelt'];
+        const both = { frontHooves: rings, hindHooves: rings };
+        expect(listMarks({ ...three, hands: gloves, frontHooves: rings })).toEqual(['frontHooves']);
+        expect(listMarks({ ...three, waist: belt, hindHooves: rings })).toEqual(['hindHooves']);
+        // Each pair is a piece.
+        expect(listMarks({ ...three, ...both })).toEqual(['frontHooves', 'hindHooves']);
+        expect(listMarks({ ...three, frontHooves: rings })).toEqual([]);
     });
 });

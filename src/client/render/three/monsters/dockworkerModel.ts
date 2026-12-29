@@ -1,15 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    mix,
-    smooth,
-} from './dockRig.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, mix, smooth } from './dockRig.ts';
+import { createPlantedLegs } from './plantedLegs.ts';
 import { DOCKWORKER_BONES, DOCKWORKER_HEIGHT, getDockworkerShapes } from './dockworkerShapes.ts';
 
 /** How his hook arm is turned at the shoulder and the elbow, and how the hook is rolled. */
@@ -18,6 +11,9 @@ const HOOK = {
     raised: { shoulder: 2.55, elbow: 0.75, roll: 0 },
     struck: { shoulder: 1.5, elbow: 0.1, roll: -0.5 },
 };
+
+/** He limps, and hardly lifts his boots. */
+const PACE = { stride: 1.2, carries: 0.52, lift: 0.11, tips: 1.8 };
 
 /** How far the hook is up, and how far it has struck, each from 0 to 1. */
 function getSwipe(pose: ActorView['pose']): { up: number; struck: number } {
@@ -52,20 +48,27 @@ export const createDockworker: CreateShape<PlainActorModel> = (model, _radius, c
     const hipsY = hips.position.y;
     const hatY = hat.position.y;
     const seed = Math.random() * 100;
-    const walkOn = followWalk(body, 1.5);
+    const { walk, stand } = createPlantedLegs(
+        body,
+        figure,
+        [
+            // The leg on the side of the hook is late, and hurries.
+            { bone: leftLeg, offset: 0 },
+            { bone: rightLeg, offset: 0.44 },
+        ],
+        PACE,
+    );
     return {
         body,
         materials: [material],
         folds: { chest: bones.hips, head: bones.head, arms: [bones.hookArm, bones.arm] },
         sway(clock, step, flash, pose) {
-            const { phase, gait, still } = walkOn(step);
+            const { phase, gait, still } = walk(step);
             const { up, struck } = getSwipe(pose);
             const busy = Math.max(up, struck);
 
             // A limp: he drops onto the side of the hook, and heaves himself off it again.
             const swing = Math.sin(phase);
-            leftLeg.rotation.z = swing * 0.75 * gait + busy * 0.25;
-            rightLeg.rotation.z = -swing * 0.6 * gait - busy * 0.25;
             const breath = Math.sin(clock * 1.9 + seed);
             hips.position.y = hipsY + (Math.abs(Math.cos(phase)) - 0.6) * 0.045 * gait;
             hips.rotation.set(
@@ -95,7 +98,9 @@ export const createDockworker: CreateShape<PlainActorModel> = (model, _radius, c
                 0,
                 pose3('shoulder') - swing * 0.18 * gait + breath * 0.03,
             );
-            hookElbow.rotation.z = pose3('elbow') + Math.cos(phase) * 0.08 * gait;
+            // Bent further as he drops onto that side, as the hook would be in the floor otherwise.
+            const drops = 0.06 + 0.14 * gait * (1 + Math.cos(phase));
+            hookElbow.rotation.z = pose3('elbow') + drops * (1 - busy);
             hook.rotation.y = pose3('roll');
 
             // The tin swings from his hand, and goes to his chest when there is trouble.
@@ -111,6 +116,7 @@ export const createDockworker: CreateShape<PlainActorModel> = (model, _radius, c
                     Math.sin(phase - 0.7) * 0.35 * gait +
                     Math.sin(clock * 2.3 + seed) * 0.05,
             );
+            stand();
         },
     };
 };

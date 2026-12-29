@@ -2,7 +2,7 @@ import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
 import { lineworkersOutfit } from './lineworkersOutfit.ts';
 
 /**
- * What gloves and boots give, and each pair of hooves half of. With all of the outfit on, that is 24, with which bare hands deal about
+ * What gloves and boots give at level 8, and each pair of hooves half of. With all of the outfit on, that is 24, with which bare hands deal about
  * as much as a good weapon of level 8 does, and never as much as the best, see `npm run numbers -- --unarmed`.
  */
 const FISTS = 12;
@@ -11,7 +11,7 @@ const FISTS = 12;
 const giveFists = (attackDamage: number) =>
     defineImplicit({
         pieces: 3,
-        value: attackDamage,
+        ...{ value: attackDamage, isFlat: true },
         when: {
             text: '{stat} while [[unarmed]]',
             holds: ({ isUnarmed }) => isUnarmed,

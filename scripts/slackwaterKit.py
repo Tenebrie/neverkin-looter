@@ -11,6 +11,10 @@ Bits that shine have a `_glow` attribute, read by src/client/render/three/modelF
 sway in the wind have `_sway` (how far, in radians), `_pace` (how fast), `_ripple` (0 if stiff) and `_pivot` (what they hang
 from, in the game's axes). `_wet` says how wet each face corner gets in the rain: 1 in puddles.
 `_glass` is 1 for panes that one sees through.
+A part can be made of a shared surface, by its name, such as `surface="wood"`: worn wood, aged metal or canvas, see
+src/client/render/three/surfaces.ts. Its colour is still the part's own, and the surface adds what is too small to model.
+`_strength` says how much of that shows, from 0 to 1, and `_damp` how damp it is. `_edges` is for flat boards, whose edges the
+game rounds off by how far away they are, see `edges` in `Piece.add` and src/client/render/three/roundedEdges.ts.
 Empties mark where a piece's light shines from (`light`) and where flames burn (`flame`).
 """
 
@@ -29,6 +33,8 @@ TO_BLENDER = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 CHAMFER = 0.02
 # Edges sharper than this get the chamfer. Above 60 degrees, so a six-sided post stays as it is.
 SHARP = math.radians(61)
+# Edges of smooth parts that are gentler than this are rounded off.
+ROUNDED = math.radians(50)
 SEA = -0.6
 # How far occlusion reaches, and how dark it gets at most.
 REACH = 0.6
@@ -133,6 +139,10 @@ def line(points, radius=0.022, sides=4):
     for i, point in enumerate(points):
         along = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
         side = along.cross(Vector((0, 1, 0)) if abs(along.y) < 0.9 else Vector((1, 0, 0))).normalized()
+        # Where it turns steep, that would jump around it, and the length in between be wrung.
+        if i and side.dot(last) < 0.7:
+            side = (last - along * last.dot(along)).normalized()
+        last = side
         up = side.cross(along)
         rings.append(
             [
@@ -173,6 +183,22 @@ def cut(bm, axis, positions, pick):
         point[axis], normal[axis] = position, 1
         bmesh.ops.bisect_plane(bm, geom=faces + edges + verts, dist=1e-5, plane_co=point, plane_no=normal)
     return bm
+
+
+def cover(shape, rng):
+    """Lays a surface over a shape, in metres: its grain runs along the longest side, and starts anywhere, so that no two
+    parts look the same. Before the shape is turned, or the grain won't follow it."""
+    layer = shape.loops.layers.uv.active or shape.loops.layers.uv.new("uv")
+    shape.normal_update()
+    size = [max(v.co[i] for v in shape.verts) - min(v.co[i] for v in shape.verts) for i in range(3)]
+    order = sorted(range(3), key=lambda i: -size[i])
+    start = (rng.uniform(0, 8), rng.uniform(0, 8))
+    for face in shape.faces:
+        out = max(range(3), key=lambda i: abs(face.normal[i]))
+        along, across = (i for i in order if i != out)
+        for loop in face.loops:
+            loop[layer].uv = (start[0] + loop.vert.co[along], start[1] + loop.vert.co[across])
+    return shape
 
 
 def facing_up(face):
@@ -243,6 +269,13 @@ class Piece:
         self.paint = None
         # wet(piece, part, at, normal) -> 0 to 1, for each face corner, in the game's axes.
         self.wet = None
+        # Per part: the shared surface it is made of, or None.
+        self.surfaces = []
+        self.uv = self.bm.loops.layers.uv.new("uv")
+        # Where surfaces start, apart from `random`, so that covering a part changes nothing else.
+        self.starts = random.Random(f"{name} surfaces")
+        # weathering(piece, part, at, normal) -> how strongly the surface shows and how damp it is, both from 0 to 1.
+        self.weathering = lambda *_: (1.0, 0.0)
         # How dark occlusion gets at most.
         self.occlusion = OCCLUSION
         # Tops whose colours flow from face to face, without steps from occlusion.
@@ -253,10 +286,21 @@ class Piece:
     def jitter(self, amount):
         return (self.random.random() * 2 - 1) * amount
 
-    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06, sway=None, info=None):
+    def add(self, shape, color, at=(0, 0, 0), turn=(0, 0, 0), glow=0.0, vary=0.06, sway=None, info=None, surface=None, smooth=False):
         """Puts a shape in place, with its colour a little off, so that no two parts match.
 
-        `sway` is a Sway, for parts that move in the wind. `info` is for the piece's paint()."""
+        `sway` is a Sway, for parts that move in the wind. `info` is for the piece's paint(). `surface` is the name of
+        what it is made of, and `smooth` rounds off its gentle edges, both see above. With `edges` in its `info`, a function of
+        where a corner is and the middle of its face, a flat part looks as thick as a board: how far that is from its side with the
+        smaller v, from the other one, and from its nearer end, which is negative for the one with the smaller u."""
+        if glow and surface:
+            raise ValueError("What shines has no surface")
+        if smooth and not surface:
+            raise ValueError("Only what has a surface keeps its smooth edges")
+        self.surfaces.append(surface)
+        if surface and not shape.loops.layers.uv.active:
+            cover(shape, self.starts)
+        laid = shape.loops.layers.uv.active
         hue, light, saturation = colorsys.rgb_to_hls(*rgb(color))
         if glow == 0:
             light = min(1, light * (1 + self.jitter(vary)))
@@ -276,6 +320,10 @@ class Piece:
         for face in shape.faces:
             new = self.bm.faces.new([made[vertex] for vertex in face.verts])
             new[self.layer] = len(self.colors) - 1
+            new.smooth = smooth
+            if surface:
+                for loop, old in zip(new.loops, face.loops):
+                    loop[self.uv].uv = old[laid].uv
         shape.free()
 
     def mark(self, name, at):
@@ -286,7 +334,11 @@ def occlude(piece):
     """How much light reaches each face corner, from 0 to 1, in the order of faces and their corners."""
     bm = piece.bm
     bm.normal_update()
-    tree = BVHTree.FromBMesh(bm)
+    # What lies flat on something, such as a patch on cloth, would darken whole faces of it around its edge.
+    lying = {part for part, info in enumerate(piece.infos) if info.get("lies")}
+    bm.verts.index_update()
+    solid = [[vert.index for vert in face.verts] for face in bm.faces if face[piece.layer] not in lying]
+    tree = BVHTree.FromPolygons([vert.co for vert in bm.verts], solid) if lying else BVHTree.FromBMesh(bm)
     count = 20
     golden = math.pi * (3 - math.sqrt(5))
     # Cosine-weighted directions around +z, the same for every corner.
@@ -324,6 +376,14 @@ def occlude(piece):
 def export(piece, folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shades = occlude(piece)
+    covered = [name for name in dict.fromkeys(piece.surfaces) if name]
+    if all(piece.surfaces):
+        # Or the game would draw something plain in its place, with no more than a warning.
+        raise ValueError(f"{piece.name} needs a part without a surface")
+    for edge in piece.bm.edges:
+        edge.smooth = len(edge.link_faces) == 2 and edge.calc_face_angle(0) < ROUNDED
+    if not covered:
+        piece.bm.loops.layers.uv.remove(piece.uv)
     mesh = bpy.data.meshes.new(piece.name)
     piece.bm.to_mesh(mesh)
     paint = mesh.color_attributes.new(name="Color", type="BYTE_COLOR", domain="CORNER")
@@ -343,6 +403,12 @@ def export(piece, folder):
     if any(info.get("glass") for info in piece.infos):
         panes = mesh.attributes.new(name="_glass", type="FLOAT", domain="POINT")
     parts = [face[piece.layer] for face in piece.bm.faces]
+    if covered:
+        strength = mesh.attributes.new(name="_strength", type="FLOAT", domain="CORNER")
+        damp = mesh.attributes.new(name="_damp", type="FLOAT", domain="CORNER")
+    edged = any("edges" in info for info in piece.infos)
+    if edged:
+        edges = mesh.attributes.new(name="_edges", type="FLOAT_VECTOR", domain="CORNER")
     corner = 0
     for polygon, part in zip(mesh.polygons, parts):
         lit = piece.glows[part] > 0
@@ -372,18 +438,29 @@ def export(piece, folder):
                 panes.data[vertex].value = 1 if piece.infos[part].get("glass") else 0
             if wet:
                 wet.data[loop].value = piece.wet(piece, part, at, normal)
+            if piece.surfaces[part]:
+                strength.data[loop].value, damp.data[loop].value = piece.weathering(piece, part, at, normal)
+            if edged:
+                to_edges = piece.infos[part].get("edges")
+                edges.data[loop].vector = to_edges(at, middle) if to_edges else (1, 1, 1)
             moves = piece.sways[part]
             if moves:
                 sway.data[vertex].value = moves.amount
                 pace.data[vertex].value = moves.pace
                 ripple.data[vertex].value = 0 if moves.stiff else 1
                 pivot.data[vertex].vector = moves.pivot_for(at)
-        polygon.use_smooth = False
+        if piece.surfaces[part]:
+            polygon.material_index = 1 + covered.index(piece.surfaces[part])
     mesh.color_attributes.active_color = paint
     # As createPartsMaterial in src/client/render/three/modelParts.ts.
     material = bpy.data.materials.new("painted")
     material.use_backface_culling = True
     mesh.materials.append(material)
+    # The game knows surfaces by the names of their materials.
+    for name in covered:
+        surface = bpy.data.materials.new(name)
+        surface.use_backface_culling = True
+        mesh.materials.append(surface)
     obj = bpy.data.objects.new(piece.name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     for name, at in piece.markers.items():
@@ -393,7 +470,7 @@ def export(piece, folder):
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(folder, f"{piece.name}.glb"),
         export_format="GLB",
-        export_texcoords=False,
+        export_texcoords=bool(covered),
         export_normals=True,
         export_materials="EXPORT",
         export_vertex_color="ACTIVE",
@@ -834,37 +911,6 @@ def build_bollard():
     return piece
 
 
-def build_coiled_rope():
-    piece = Piece("coiledRope")
-    for i, (radius, y) in enumerate(((0.34, 0.045), (0.3, 0.12), (0.26, 0.19))):
-        piece.add(ring(radius, 0.045, 12, 4), ROPE, at=(0.01 * i, y, -0.01 * i), turn=(i * 0.4, 0, 0), vary=0.05)
-    piece.add(line([(0.26, 0.2, 0.02), (0.42, 0.05, 0.25), (0.7, 0.04, 0.32), (0.85, 0.04, 0.2)], 0.04), ROPE)
-    return piece
-
-
-def build_lamp_post():
-    """A pipe with an arm, and a lantern hanging from it to the east."""
-    piece = Piece("lampPost")
-    piece.add(box(0.36, 0.05, 0.36), IRON, at=(0, 0.025, 0))
-    add_bolts(piece, [(x, 0.055, z) for x in (-0.13, 0.13) for z in (-0.13, 0.13)], color=0x4A3A30)
-    piece.add(cylinder(0.06, 0.05, 3.0, 6), 0x34343A, at=(0, 1.5, 0))
-    piece.add(box(0.62, 0.05, 0.05), 0x34343A, at=(0.28, 2.95, 0))
-    piece.add(line([(0, 2.6, 0), (0.42, 2.93, 0)], 0.02), 0x34343A)
-    # The lantern swings from its hook.
-    swing = Sway((0.52, 2.95, 0), LAMP_SWAY, 1)
-    piece.add(line([(0.52, 2.95, 0), (0.52, 2.78, 0)], 0.012), IRON, sway=swing)
-    piece.add(cylinder(0.2, 0.05, 0.14, 6), 0x2C2C30, at=(0.52, 2.72, 0), sway=swing)
-    piece.add(box(0.22, 0.3, 0.22, chamfer=0), 0xFFC070, at=(0.52, 2.5, 0), glow=2.2, sway=swing)
-    for dx in (-0.11, 0.11):
-        for dz in (-0.11, 0.11):
-            piece.add(box(0.025, 0.32, 0.025, chamfer=0), 0x2C2C30, at=(0.52 + dx, 2.5, dz), sway=swing)
-    piece.add(box(0.26, 0.04, 0.26), 0x2C2C30, at=(0.52, 2.33, 0), sway=swing)
-    # A cable taped down the post.
-    piece.add(line([(0.07, 2.9, 0.02), (0.08, 1.5, 0.05), (0.06, 0.3, 0.05), (0.3, 0.02, 0.3)], 0.014), 0x1E1E20)
-    piece.mark("light", (0.52, 2.5, 0))
-    return piece
-
-
 def build_string_lights():
     """Two old masts in buckets of concrete, 5 m apart along x, with bulbs on a sagging wire."""
     piece = Piece("stringLights")
@@ -934,33 +980,6 @@ def build_barrel():
     return piece
 
 
-def build_fire_barrel():
-    """A drum with holes punched in, on two bricks, embers in its mouth, tins beside it."""
-    piece = Piece("fireBarrel")
-    for x in (-0.15, 0.15):
-        piece.add(box(0.22, 0.1, 0.42), 0x6E4A3E, at=(x, 0.05, 0), turn=(x, 0, 0))
-    add_drum(piece, (0, 0.1, 0), 0x3E3A38, height=0.85)
-    for i in range(7):
-        angle = i / 7 * math.tau + 0.2
-        y = 0.35 if i % 2 else 0.6
-        piece.add(
-            box(0.08, 0.06, 0.02, chamfer=0),
-            0xFF7A30,
-            at=(math.sin(angle) * 0.303, y, math.cos(angle) * 0.303),
-            turn=(angle, 0, 0),
-            glow=1.6,
-        )
-    piece.add(cylinder(0.28, 0.28, 0.04, 10, chamfer=0), 0xFF6A20, at=(0, 0.965, 0), glow=1.2)
-    for i in range(5):
-        angle = i / 5 * math.tau
-        piece.add(ball(0.06), 0xFF9A40, at=(math.cos(angle) * 0.13, 0.99, math.sin(angle) * 0.13), glow=2.5)
-    for x, z, color in ((0.5, 0.25, 0x8A8A86), (0.58, 0.05, 0x7A4A3A), (0.42, -0.2, 0x8A8A86)):
-        piece.add(cylinder(0.05, 0.05, 0.11, 6, chamfer=0.006), color, at=(x, 0.055, z), vary=0.15)
-    piece.mark("light", (0, 1.4, 0))
-    piece.mark("flame", (0, 0.9, 0))
-    return piece
-
-
 # Clothes: panels of cloth, each a grid between four corners (or any shape), bent into folds.
 
 CLOTH = 0.006
@@ -1020,23 +1039,6 @@ def add_peg(piece, x, y, sway):
     for z in (-0.016, 0.034):
         piece.add(box(0.016, 0.085, 0.012, chamfer=0.003), 0xA8946A, at=(x, y - 0.015, z), vary=0.12, sway=sway)
     piece.add(box(0.02, 0.012, 0.06, chamfer=0), 0x5A5A5C, at=(x, y - 0.01, 0.009), sway=sway)
-
-
-def add_garment(piece, x, line_y, roll, panels, sway, pegs):
-    """Panels of one garment, hanging from the line at x, tilted to follow it."""
-    for shape, columns, rows, fold, color, extra in panels:
-        bands = extra.get("bands") or [(0, rows, color)]
-        for start, end, band_color in bands:
-            piece.add(
-                cloth(shape, columns, rows, fold, start, end, extra.get("lift", 0.0)),
-                band_color,
-                at=(x, line_y, 0.014),
-                turn=(0, 0, roll),
-                vary=0.04,
-                sway=sway,
-            )
-    for peg in pegs:
-        add_peg(piece, x + peg * math.cos(roll), line_y + peg * math.sin(roll), sway)
 
 
 def build_shirt(seed):
@@ -1116,7 +1118,7 @@ def build_towel(seed):
         top = 0.03 * math.sin(math.pi * u) * math.cos(math.tau * 2 * u) * (1 - v)
         return hang(u, v, x, y) + top
 
-    color, stripe = 0x9A6E68, 0xB8AC92
+    color, stripe = (0.80, 0.50, 0.50), (0.86, 0.80, 0.68)
     bands = [(0, 6, color), (6, 7, stripe), (7, 8, color)]
     return [(shape, 7, 8, swag, color, {"bands": bands})], (-0.31, 0.31), swag
 
@@ -1135,45 +1137,6 @@ def build_sock(seed, color, cuff):
         ),
     ]
     return panels, (0.0,), leg
-
-
-def build_washing_line():
-    """Two posts 5 m apart along x, with clothes on a line that sags under them: a shirt, trousers,
-    a towel and a pair of odd socks, all moving slowly in the wind."""
-    piece = Piece("washingLine")
-    post = 2.12
-    for x in (-2.4, 2.4):
-        piece.add(box(0.3, 0.05, 0.3), IRON, at=(x, 0.025, 0))
-        piece.add(cylinder(0.045, 0.04, 2.2, 6), 0x5A5A5C, at=(x, 1.1, 0))
-        piece.add(box(0.06, 0.05, 0.5), 0x5A5A5C, at=(x, 2.15, 0))
-    clothes = [
-        (-1.55, *build_shirt(1), 1.0),
-        (-0.62, *build_trousers(2), 1.3),
-        (0.42, *build_towel(3), 1.1),
-        (1.28, *build_sock(4, 0x8A5A4E, 0xB0A890), 0.2),
-        (1.52, *build_sock(5, 0x667264, 0x8A5A4E), 0.2),
-    ]
-
-    def height(x):
-        """The line sags a little by itself, and more under each piece of clothing."""
-        t = (x + 2.4) / 4.8
-        y = post - 0.14 * 4 * t * (1 - t)
-        # Each peg pulls the line down into a kink, with straight line between.
-        for at, _panels, pegs, _fold, weight in clothes:
-            for peg in pegs:
-                middle = (at + peg + 2.4) / 4.8
-                tent = t / middle if t < middle else (1 - t) / (1 - middle)
-                y -= 0.05 * weight / len(pegs) * tent
-        return y
-
-    swing = Sway((0, post, 0), CLOTH_SWAY, 0.55, along_x=True)
-    stops = sorted({-2.4, 2.4, *steps(-2.4, 2.4, 0.3), *(at + peg for at, _, pegs, _, _ in clothes for peg in pegs)})
-    piece.add(line([(x, height(x), 0) for x in stops], 0.008), 0xB0A890, sway=swing)
-    for at, panels, pegs, _fold, _weight in clothes:
-        left, right = at + pegs[0], at + pegs[-1]
-        roll = math.atan2(height(right) - height(left), right - left) if right > left else 0
-        add_garment(piece, at, (height(left) + height(right)) / 2 - 0.005, roll, panels, swing, pegs)
-    return piece
 
 
 def build_clutter():
@@ -1198,12 +1161,8 @@ PIECES = [
     build_gangplank,
     build_hull_edge,
     build_bollard,
-    build_coiled_rope,
-    build_lamp_post,
     build_string_lights,
     build_crates,
     build_barrel,
-    build_fire_barrel,
-    build_washing_line,
     build_clutter,
 ]

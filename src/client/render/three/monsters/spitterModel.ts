@@ -3,7 +3,8 @@ import type { SpitterModel } from '../../../../sim/models.ts';
 import type { ActorView } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
 import { ramp } from '../loftShapes.ts';
-import { addShine, createBoneFigure, createPace } from './boneFigure.ts';
+import { addShine, createBoneFigure } from './boneFigure.ts';
+import { createPlantedLegs } from './plantedLegs.ts';
 import type { PufferBone } from './pufferShapes.ts';
 import { PUFFER_BONES, getPufferShapes } from './pufferShapes.ts';
 
@@ -13,8 +14,8 @@ const MADE_FOR = 1.5;
 const SWELL = new THREE.Vector3(0.28, 0.68, 0.62);
 /** How far its spines reach, as a share of its belly: hidden in it, and all the way out. */
 const SPINES = { flat: 0.86, out: 1.02 };
-/** How much ground two steps cover. */
-const STRIDE = 0.95;
+/** It patters. */
+const PACE = { stride: 0.95, carries: 0.5, lift: 0.13, tips: 1.3 };
 /** How brightly its spots glow, at rest and just before it spits. */
 const GLOW = { fresh: [0.06, 0.4], baked: [0.45, 1.1] } as const;
 
@@ -70,15 +71,22 @@ export const createSpitter: CreateShape<SpitterModel> = (model, _radius, createM
     }));
     const smokeAt = bones.puffOne.position.clone();
     const [atRest, atMost] = model.stove ? GLOW.baked : GLOW.fresh;
-    const getPace = createPace(STRIDE * size);
+    const { legs, walk, stand } = createPlantedLegs(
+        body,
+        figure,
+        [
+            { bone: bones.legLeft, offset: 0 },
+            { bone: bones.legRight, offset: 0.5 },
+        ],
+        PACE,
+    );
     const seed = Math.random() * 100;
     return {
         body,
         materials: [material],
         folds: { chest: hull, share: 0.6 },
         sway(clock, step, flash, pose) {
-            const { speed, phase } = getPace(body.position, step);
-            const gait = Math.min(1, speed / 1.5);
+            const { phase, gait } = walk(step);
             const time = clock + seed;
             const { swell, spat } = getSwell(pose);
             const full = Math.max(0, swell);
@@ -110,18 +118,11 @@ export const createSpitter: CreateShape<SpitterModel> = (model, _radius, createM
             );
             figure.position.set(-kick * 0.16, kick * 0.14, 0);
 
-            for (const [bone, side] of [
-                [bones.legLeft, 1],
-                [bones.legRight, -1],
-            ] as const) {
-                const swing = Math.sin(phase) * side;
-                bone.rotation.set(side * 0.22 * full, 0, swing * 0.75 * gait + kick * 0.7);
-                bone.position.y =
-                    PUFFER_BONES.legLeft.at[1] +
-                    Math.max(0, Math.cos(phase) * side) * 0.08 * gait +
-                    // Splayed legs would reach into the ground less far, so keep the feet on it.
-                    -0.01 * full;
-            }
+            // They dangle while the shot has it off its feet.
+            bones.legLeft.rotation.z = kick * 0.7;
+            bones.legRight.rotation.z = kick * 0.7;
+            for (const leg of legs) leg.free = kick;
+            stand();
 
             // Its fins paddle, as if it still swam, and faster the rounder it is.
             const paddle = Math.sin(time * 5 + full * clock * 30) * (0.3 + 0.35 * full);

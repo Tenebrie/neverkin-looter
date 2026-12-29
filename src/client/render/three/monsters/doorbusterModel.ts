@@ -1,15 +1,10 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    mix,
-    smooth,
-} from './dockRig.ts';
+import type { LegBend } from '../legs.ts';
+import { reachWithLeg } from '../legs.ts';
+import { createStepping } from './steppingFeet.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, mix, smooth } from './dockRig.ts';
 import { DOORBUSTER_BONES, DOORBUSTER_HEIGHT, getDoorbusterShape } from './doorbusterShapes.ts';
 
 /** How it holds itself as soon as it stands still: how each arm and leg is turned, and its head. */
@@ -21,6 +16,19 @@ const DISPLAYS = [
 ] as const;
 /** How fast it snaps into another pose, per second. Never smooth, as it is made to stand still. */
 const SNAP = 22;
+
+/** It runs on its toes. */
+const PACE = { stride: 1.35, carries: 0.36, lift: 0.2 };
+/** Its leg: how long it is above the knee, and from there to the tip of its toes, which is so far ahead of the shin. */
+const LEG = { upper: 0.38, lower: 0.419, toes: Math.atan2(0.125, 0.4) };
+
+/** How its knee is turned in a pose, by how its leg is. */
+const getShinTurn = (leg: number) => Math.min(0, leg) * 0.4;
+/** How high its hips are over the tip of its toes, by how its leg and its shin are turned. */
+const getHipHeight = (leg: number, shin: number) =>
+    LEG.upper * Math.cos(leg) +
+    LEG.lower * Math.cos(leg + shin + LEG.toes) -
+    DOORBUSTER_BONES.rightLeg.at[1];
 
 /** How far its bag is drawn back, and how far it has hit, each from 0 to 1. */
 function getSwing(pose: ActorView['pose']): { back: number; struck: number } {
@@ -46,7 +54,16 @@ export const createDoorbuster: CreateShape<PlainActorModel> = (model, _radius, c
     addSkins(figure, bones, material, [{ shape: getDoorbusterShape(), castsShadow: true }]);
     const { hips, chest, head, rightArm, leftArm, bag } = bones;
     const display = DISPLAYS[Math.floor(Math.random() * DISPLAYS.length)]!;
-    const walkOn = followWalk(body, 1.5);
+    const { feet, update: stepOn } = createStepping(
+        body,
+        [
+            { x: 0.05, z: DOORBUSTER_BONES.rightLeg.at[2], offset: 0 },
+            { x: 0.05, z: DOORBUSTER_BONES.leftLeg.at[2], offset: 0.5 },
+        ],
+        PACE,
+    );
+    const [toHips, foot] = [new THREE.Matrix4(), new THREE.Vector3()];
+    const bend: LegBend = { aside: 0, ahead: 0, knee: 0 };
     let running = 0;
     let swing = 0;
     return {
@@ -54,11 +71,11 @@ export const createDoorbuster: CreateShape<PlainActorModel> = (model, _radius, c
         materials: [material],
         folds: { chest: bones.chest, head: bones.head, arms: [bones.rightArm, bones.leftArm] },
         sway(_clock, step, flash, pose) {
-            const { phase, gait } = walkOn(step);
+            const { phase, gait } = stepOn(step, figure.scale.x);
             const { back, struck } = getSwing(pose);
             running += (Number(gait > 0.35) - running) * (1 - Math.exp(-step * SNAP));
             const stride = Math.sin(phase);
-            hips.position.y = 0.8 + Math.abs(Math.cos(phase)) * 0.05 * running;
+            hips.position.y = 0.74 + Math.abs(Math.cos(phase)) * 0.04;
             hips.rotation.set(0, stride * 0.2 * running, -0.12 * running);
             chest.rotation.set(
                 0,
@@ -66,16 +83,23 @@ export const createDoorbuster: CreateShape<PlainActorModel> = (model, _radius, c
                 -0.22 * running + 0.12 * back - 0.15 * struck + flash * 0.25,
             );
             head.rotation.set(0, display.head * (1 - running), 0.2 * running + flash * 0.4);
-            for (const [side, leg, shin, at] of [
-                [1, bones.rightLeg, bones.rightShin, display.legs[0]],
-                [-1, bones.leftLeg, bones.leftShin, display.legs[1]],
+            toHips.compose(hips.position, hips.quaternion, hips.scale).invert();
+            for (const [index, leg, shin, at] of [
+                [0, bones.rightLeg, bones.rightShin, display.legs[0]],
+                [1, bones.leftLeg, bones.leftShin, display.legs[1]],
             ] as const) {
-                const swung = side * stride;
-                leg.rotation.z = mix(at, 0.12 + swung * 0.85, running);
-                // Its knee bends as the leg comes forward.
-                const lifted = Math.max(0, side * Math.cos(phase));
-                shin.rotation.z = mix(Math.min(0, at) * 0.4, -0.12 - lifted * 1.25, running);
+                const { x, z, lift } = feet[index]!;
+                foot.set(x, lift, z).applyMatrix4(toHips).sub(leg.position);
+                reachWithLeg(LEG, foot.x, foot.y, foot.z, bend);
+                leg.rotation.set(bend.aside * running, 0, mix(at, bend.ahead, running));
+                shin.rotation.z = mix(getShinTurn(at), -bend.knee - LEG.toes, running);
             }
+            // Once it stands, as high as the longer leg holds it.
+            const held = Math.max(
+                getHipHeight(bones.rightLeg.rotation.z, bones.rightShin.rotation.z),
+                getHipHeight(bones.leftLeg.rotation.z, bones.leftShin.rotation.z),
+            );
+            hips.position.y = mix(held, hips.position.y, running);
             // The bag is what it came for, so it goes first.
             const [out, ahead] = display.right;
             rightArm.rotation.set(

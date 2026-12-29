@@ -10,19 +10,26 @@ const MOST = 0.8;
 /** Metres that the picture covers on the floor. Nothing on it is large enough for one to see that it repeats. */
 const METRES = 5.2;
 
-/** Random slopes at the corners of a grid, and smooth hills between them. It goes on at the other side where it ends. */
-export function createHills(bumps: number, random: () => number): (x: number, y: number) => number {
-    const slopes = Array.from({ length: bumps * bumps }, () => {
+/**
+ * Random slopes at the corners of a grid, and smooth hills between them, as many down as across unless told. It goes on at
+ * the other side where it ends.
+ */
+export function createHills(
+    bumps: number,
+    random: () => number,
+    down = bumps,
+): (x: number, y: number) => number {
+    const slopes = Array.from({ length: bumps * down }, () => {
         const angle = random() * Math.PI * 2;
         return [Math.cos(angle), Math.sin(angle)] as const;
     });
     const smooth = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
     return (x, y) => {
-        const [column, row] = [Math.floor(x * bumps), Math.floor(y * bumps)];
-        const [dx, dy] = [x * bumps - column, y * bumps - row];
-        const at = (right: number, down: number) => {
-            const slope = slopes[((row + down) % bumps) * bumps + ((column + right) % bumps)];
-            return slope ? slope[0] * (dx - right) + slope[1] * (dy - down) : 0;
+        const [column, row] = [Math.floor(x * bumps), Math.floor(y * down)];
+        const [dx, dy] = [x * bumps - column, y * down - row];
+        const at = (right: number, below: number) => {
+            const slope = slopes[((row + below) % down) * bumps + ((column + right) % bumps)];
+            return slope ? slope[0] * (dx - right) + slope[1] * (dy - below) : 0;
         };
         const [u, v] = [smooth(dx), smooth(dy)];
         const top = at(0, 0) + (at(1, 0) - at(0, 0)) * u;

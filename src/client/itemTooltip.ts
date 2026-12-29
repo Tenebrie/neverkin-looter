@@ -19,10 +19,10 @@ import type { Inventory } from '../sim/inventory.ts';
 import { changeInventory, getWornItems, isHighEnough } from '../sim/inventory.ts';
 import type { PelletsDef, WeaponDef } from '../sim/weapons.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
-import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
+import { countPieces, getAffixValue, getWornState } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
-import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
+import { create, createDigitIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { GearChangeText } from './gearChangeText.ts';
 import { describeGearChanges } from './gearChangeText.ts';
 import type { GearComparison } from './gearComparison.ts';
@@ -145,14 +145,16 @@ const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =
     def.needs?.(getWornState(content, imagined)) ?? true;
 
 /** What it and its affixes come to for whoever would wear it, and how much of its outfit they wear, as text, which says when they change. */
-const getValuesKey = (content: Content, imagined: Actor, item: Item): string =>
-    [
-        countOtherPieces(content, imagined, item),
+const getValuesKey = (content: Content, imagined: Actor, item: Item): string => {
+    const { implicit } = getItemDef(content, item.kind);
+    return [
+        countPieces(content, imagined, item),
         findWeaponInHand(content, imagined, item)?.damage.max,
-        ...(item.affixes ?? []).map(
+        ...[...(implicit ? [implicit] : []), ...(item.affixes ?? [])].map(
             (rolled) => getAffixValue(content, imagined, item, rolled).value,
         ),
     ].join();
+};
 
 /**
  * What can change about a tooltip while it shows: which of its conditions hold for whoever would
@@ -193,7 +195,7 @@ function createStat(
     if (keyword) {
         const color = keyword.iconColor ?? keyword.color;
         if (color !== undefined) element.style.setProperty('--icon', css(color));
-        if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+        if (keyword.icon !== undefined) element.append(createDigitIcon(keyword.icon));
         explainOnHover(element, keyword);
     }
     create('amount', element, value);
@@ -240,8 +242,8 @@ export const describePellets = ({ count, less }: PelletsDef): string =>
     `Shoots ${count} pellets, each deals ${Math.round(less * 100)}% less damage`;
 
 /**
- * What a piece of an outfit does beside others of it, and how many of those `imagined` has, who would wear it.
- * Nothing for an item without an implicit.
+ * What a piece of an outfit does, how many of them it needs and how many `imagined` has on, who would wear it.
+ * One that needs only itself doesn't say so. Nothing for an item without an implicit.
  */
 function appendImplicit(
     host: HTMLElement,
@@ -251,18 +253,23 @@ function appendImplicit(
     imagined: Actor | undefined,
 ): void {
     if (!implicit || outfit === undefined) return;
+    const def = content.implicits?.[implicit.id];
+    if (!def) return;
     const element = create('implicit', host);
-    for (const { text } of describeAffix(content, item, implicit)) {
+    const now = { ...implicit };
+    if (imagined) now.value = getAffixValue(content, imagined, item, implicit).value;
+    for (const { text } of describeAffix(content, item, now)) {
         const line = create('affix', element);
         appendKeywordText(line, text, getKeywords(content), { asNamed: true });
         line.dataset.affix = implicit.id;
         line.dataset.holds = `${!imagined || isHolding(content, imagined, item, implicit.id)}`;
     }
-    const others = imagined ? countOtherPieces(content, imagined, item) : OTHER_PIECES;
-    const isMet = others >= OTHER_PIECES;
-    const count = isMet ? '' : ` (${others} of ${OTHER_PIECES})`;
-    const need = create('need', element, `With ${OTHER_PIECES} other ${outfit} pieces${count}`);
-    need.dataset.met = `${isMet}`;
+    const { pieces } = def;
+    if (pieces <= 1) return;
+    const worn = imagined && countPieces(content, imagined, item);
+    const count = worn === undefined ? '' : ` (${worn} on)`;
+    const need = create('need', element, `With ${pieces} ${outfit} pieces${count}`);
+    need.dataset.met = `${worn === undefined || worn >= pieces}`;
 }
 
 /**
@@ -422,6 +429,25 @@ function nameWornPlace(
     const own = places.filter(({ name }) => worn[name]?.id === item.id);
     // One that fills all of them is in no other place than usual.
     return own.length < places.length ? own.map(({ label }) => label).join(' and ') : undefined;
+}
+
+/**
+ * Makes the numbers of a weapon smaller if the three wouldn't fit beside each other, as in a font with wide letters. Call it once
+ * they are on the page.
+ */
+function fitNumbers(tooltip: HTMLElement): void {
+    const row = tooltip.querySelector<HTMLElement>('.main-stats');
+    // Those of other items may be below each other.
+    if (!row || row.children.length < 3) return;
+    row.style.removeProperty('--squeeze');
+    const gaps = parseFloat(getComputedStyle(row).columnGap) * (row.children.length - 1);
+    const needed = [...row.children].reduce(
+        (sum, one) => sum + one.getBoundingClientRect().width,
+        gaps,
+    );
+    const room = row.getBoundingClientRect().width;
+    // A hair less, as letters don't shrink by exactly as much.
+    if (needed > room) row.style.setProperty('--squeeze', `${(room / needed) * 0.99}`);
 }
 
 /** What the glossary calls the list of changes. */
@@ -590,6 +616,34 @@ export function placeCompared(
 }
 
 /**
+ * Where several tooltips go that are compared with one at `main`, by their top left corners: beside its top in a row to its left, the
+ * first next to it, or below each other if that is too narrow, the first on top. Undefined if there is no room for either, which
+ * only moving `main` or covering what is right of it can help.
+ */
+export function placeComparedLeft(
+    main: Pick<Box, 'left' | 'top'>,
+    sizes: readonly Size[],
+    room: Size,
+): Vec2[] | undefined {
+    const placeTop = (height: number) =>
+        Math.max(MARGIN, Math.min(main.top, room.height - MARGIN - height));
+    let { left } = main;
+    const inRow = sizes.map(({ width, height }) => {
+        left -= GAP + width;
+        return { x: left, y: placeTop(height) };
+    });
+    if (left >= MARGIN) return inRow;
+    const height = sizes.reduce((sum, one) => sum + one.height + GAP, -GAP);
+    const x = main.left - GAP - Math.max(...sizes.map(({ width }) => width));
+    if (x < MARGIN || height > room.height - 2 * MARGIN) return undefined;
+    let y = placeTop(height) - GAP;
+    return sizes.map((_, index) => {
+        y += GAP + (sizes[index - 1]?.height ?? 0);
+        return { x, y };
+    });
+}
+
+/**
  * The left edge of a tooltip at `main` once those compared with it have room, by their `widths`: where it
  * is, or as much further right as they need, if the window is wide enough.
  */
@@ -731,6 +785,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 for (const [index, old] of element.querySelectorAll(part).entries())
                     if (lines[index]) old.replaceWith(lines[index]);
             }
+            fitNumbers(element);
         }
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
             const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '', slot)}`;
@@ -778,27 +833,32 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         );
     };
 
-    /** What the list on it goes by, and says. Undefined once the tooltip was drawn again, without it. */
-    let listed: { by: readonly unknown[]; says: string } | undefined;
-    /** Lists what would change, between what the item does and its story, and says how to compare it with another slot. */
-    const listChanges = (under: ItemUnder) => {
+    /** What the end of it goes by, and says. Undefined once the tooltip was drawn again, without it. */
+    let ending: { by: readonly unknown[]; says: string } | undefined;
+    /**
+     * Ends it with what would change while someone compares, and before that with how to. Nothing above that moves as the key goes
+     * down, so it comes after everything else.
+     */
+    const drawEnding = (under: ItemUnder, isComparing: boolean) => {
         const comparison = getComparison(under);
-        const isComparing = compareKey.isHeld;
-        const by = [comparison, isComparing];
-        if (listed?.by.every((one, index) => one === by[index])) return;
-        const lines = comparison && describeGearChanges(content, comparison.changes);
-        const says = JSON.stringify([lines, isComparing]);
-        const isSame = listed?.says === says;
-        listed = { by, says };
+        const canCompare = comparison !== undefined || findOthers(under).length > 0;
+        const by = [comparison, canCompare, isComparing];
+        if (ending?.by.every((one, index) => one === by[index])) return;
+        const lines =
+            isComparing && comparison
+                ? describeGearChanges(content, comparison.changes)
+                : undefined;
+        const says = JSON.stringify([lines, canCompare, isComparing]);
+        const isSame = ending?.says === says;
+        ending = { by, says };
         // What is worn is another object with every message about it, and what is pinned stays as it is under the pointer.
         if (isSame) return;
-        for (const old of element.querySelectorAll('.changes, .hint.choose')) old.remove();
+        for (const old of element.querySelectorAll('.changes, .hint.choose, .hint.how'))
+            old.remove();
+        if (!isComparing && canCompare)
+            create('hint how', element, `Hold ${COMPARE.label} to compare`);
         if (!lines) return;
-        const changes = describeChanges(content, lines);
-        const story = element.querySelector('.flavor');
-        if (story) story.before(changes);
-        else element.firstElementChild?.append(changes);
-        if (!isComparing) return;
+        element.append(describeChanges(content, lines));
         const { slot, body, item, corner } = under;
         const def = getItemDef(content, item.kind);
         const places = body.slots.filter((one) => fitsSlot(def, one));
@@ -810,15 +870,24 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             );
     };
 
-    /** Lists them in two columns if the window is too low for one, also once the names of affixes make it taller. */
+    /** Lists the changes in two columns if the window is too low for one, also once the names of affixes make it taller. */
     const fitChanges = () => {
         const changes = element.querySelector<HTMLElement>('.changes:not([data-tight])');
         if (changes && element.offsetHeight > window.innerHeight - 2 * MARGIN)
             changes.dataset.tight = '';
     };
 
+    /** Where its top is while nobody compares, and how tall it is then. */
+    const resting = { top: 0, height: 0 };
+    /** It grows downwards from there, and is only as much higher as it takes to fit into the window. */
+    const placeTop = () => {
+        const lowest = window.innerHeight - element.offsetHeight - MARGIN;
+        const top = `${Math.max(MARGIN, Math.min(resting.top, lowest))}px`;
+        if (element.style.top !== top) element.style.top = top;
+    };
+
     /** Shows what is worn instead beside it, while the key for that is held. */
-    const compare = (under: ItemUnder | undefined, pointer: Vec2) => {
+    const compare = (under: ItemUnder | undefined) => {
         const others = under && compareKey.isHeld ? findOthers(under) : [];
         const wearer = getWearer(under);
         const comesOff = under && getComparison(under)?.comesOff;
@@ -832,7 +901,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         if (under && !isSame) drawCompared(others, under);
         else if (!under) for (const other of compared) other.hidden = true;
         if (under && others.length > 0 && !(isSame && pinnedFor !== undefined))
-            placeComparedBeside(pointer, under.corner !== undefined);
+            placeComparedBeside();
     };
 
     /** Whether the key that keeps tooltips in place is what pins it. */
@@ -892,32 +961,40 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             ].join(' · ');
             other.toggleAttribute('data-stays', stays === true);
             other.replaceChildren(mark, describeItem(content, body, item, wearer));
+            fitNumbers(other);
         }
     };
 
-    /** Level with the tooltip at the end that is close to the pointer. */
-    const placeComparedBeside = (pointer: Vec2, isInCorner: boolean) => {
+    /** Beside the top of the tooltip, which only moves if there is no other room for them. */
+    const placeComparedBeside = () => {
         const shown = compared.filter((other) => !other.hidden);
         if (shown.length === 0) return;
         const sizes = shown.map((other) => other.getBoundingClientRect());
+        const room = { width: window.innerWidth, height: window.innerHeight };
+        const place = (other: HTMLElement, at: Vec2 | undefined) => {
+            other.style.visibility = at ? '' : 'hidden';
+            other.style.left = `${at?.x ?? 0}px`;
+            other.style.top = `${at?.y ?? 0}px`;
+        };
+        const places = placeComparedLeft(element.getBoundingClientRect(), sizes, room);
+        if (places) {
+            for (const [index, other] of shown.entries()) place(other, places[index]);
+            return;
+        }
         const widths = sizes.map(({ width }) => width);
         // Pinned, it stays where it is.
         if (pinnedFor === undefined) {
             const { left, right } = element.getBoundingClientRect();
-            const at = makeRoomForCompared({ left, right }, widths, window.innerWidth);
+            const at = makeRoomForCompared({ left, right }, widths, room.width);
             if (at !== left) element.style.left = `${at}px`;
         }
         const main = element.getBoundingClientRect();
-        const lefts = placeCompared(main, widths, window.innerWidth);
-        const isAbove = isInCorner || main.top + main.height / 2 < pointer.y;
+        const lefts = placeCompared(main, widths, room.width);
         for (const [index, other] of shown.entries()) {
-            const left = lefts[index];
-            const height = sizes[index]?.height ?? 0;
-            const top = isAbove ? main.bottom - height : main.top;
-            const lowest = window.innerHeight - height - MARGIN;
-            other.style.visibility = left === undefined ? 'hidden' : '';
-            other.style.left = `${left ?? 0}px`;
-            other.style.top = `${Math.max(MARGIN, Math.min(top, lowest))}px`;
+            const x = lefts[index];
+            const lowest = room.height - (sizes[index]?.height ?? 0) - MARGIN;
+            const y = Math.max(MARGIN, Math.min(main.top, lowest));
+            place(other, x === undefined ? undefined : { x, y });
         }
     };
 
@@ -943,21 +1020,21 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     (mayStray && distance <= closest + PINNED_SLACK);
                 if (isOnIt || element.dataset.held !== undefined) {
                     refreshConditions();
-                    if (shown) listChanges(shown);
+                    if (shown) drawEnding(shown, compareKey.isHeld);
                     fitChanges();
-                    compare(shown, pointer);
+                    placeTop();
+                    compare(shown);
                     return;
                 }
                 unpin();
             }
             lastKey = key;
             if (isOther) isPinAsked = false;
-            const canCompare = !!under && !compareKey.isHeld && findOthers(under).length > 0;
             const live = !under
                 ? ''
                 : under.unidentified
                   ? `unidentified:${under.isMissing ?? false}`
-                  : `${getLiveKey(content, under.item, under.wearer, under.slot)}:${canPutOn(content, under.wearer, under.item)}:${canCompare}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
+                  : `${getLiveKey(content, under.item, under.wearer, under.slot)}:${canPutOn(content, under.wearer, under.item)}:${window.innerWidth}:${under.price ? getPriceKey(under.price) : ''}:${under.isLoved ?? false}:${under.isMissing ?? false}`;
             if (key !== shownFor || under?.body !== shownBody || live !== shownLive) {
                 const changed =
                     under && !element.hidden && shown?.item.id === under.item.id
@@ -968,7 +1045,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (under) {
                     element.dataset.rarity = getShownRarity(content, under.item);
                     const { body, item, wearer, unidentified, price, bet, slot } = under;
-                    listed = undefined;
+                    ending = undefined;
                     const { isMissing = false, isLoved = false } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -992,7 +1069,9 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     if (isLoved) create('wish', element).append(...createLovedText());
                     if (!price && !under.corner && getItemDef(content, item.kind).memento)
                         create('hint', element, 'Right click to use it on an item');
-                    if (canCompare) create('hint', element, `Hold ${COMPARE.label} to compare`);
+                    fitNumbers(element);
+                    drawEnding(under, false);
+                    resting.height = element.offsetHeight;
                 }
             }
             if (isPinAsked && key !== undefined) {
@@ -1002,23 +1081,24 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 return;
             }
             if (!under) {
-                compare(undefined, pointer);
+                compare(undefined);
                 return;
             }
-            listChanges(under);
+            drawEnding(under, compareKey.isHeld);
             fitChanges();
             const { width, height } = element.getBoundingClientRect();
-            const screen = { width: window.innerWidth, height: window.innerHeight };
+            if (!compareKey.isHeld) resting.height = height;
             const at = placeItemTooltip(
                 pointer,
-                { width, height },
-                screen,
+                { width, height: resting.height },
+                { width: window.innerWidth, height: window.innerHeight },
                 under.corner,
                 under.isAbove,
             );
             element.style.left = `${at.x}px`;
-            element.style.top = `${at.y}px`;
-            compare(under, pointer);
+            resting.top = at.y;
+            placeTop();
+            compare(under);
         },
         unpin,
         hide() {

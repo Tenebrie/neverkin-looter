@@ -6,14 +6,19 @@ import { parseWorkshopRequest } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
 import { applyDraft } from './applyDraft.ts';
 import { createDraft, getChangeKey } from './draft.ts';
-import { NO_IMPLICIT, readImplicit } from './implicitWords.ts';
+import { listImplicits, readImplicit } from './implicitWords.ts';
 
-const IN_GAME: ImplicitWords = { on: 'tailorsThimbles', text: 'Prick for 7 while [[unarmed]]' };
-const change = (id: string, from: ImplicitWords, to: ImplicitWords): Change => ({
-    ...{ type: 'implicit', about: { type: 'outfit', id }, from, to },
-});
-const propose = (to: ImplicitWords) => change('bakers', NO_IMPLICIT, to);
-const reword = (to: Partial<ImplicitWords>) => change('tailors', IN_GAME, { ...IN_GAME, ...to });
+const IN_GAME: ImplicitWords = { pieces: 3, text: 'Prick for 7 while [[unarmed]]' };
+const change = (
+    id: string,
+    on: string | null,
+    from: ImplicitWords | null,
+    to: ImplicitWords | null,
+): Change => ({ ...{ type: 'implicit', about: { type: 'outfit', id }, on, from, to } });
+const propose = (on: string | null, text: string, pieces = 4) =>
+    change('bakers', on, null, { pieces, text });
+const reword = (to: Partial<ImplicitWords>) =>
+    change('tailors', 'tailorsThimbles', IN_GAME, { ...IN_GAME, ...to });
 
 /** How one change does by itself. */
 function apply(one: Change) {
@@ -29,41 +34,50 @@ const readLines = (content: Content, kind: string) => {
 };
 
 describe('an implicit in the draft', () => {
-    it('shows on its piece as it was written', () => {
-        const { content, state } = apply(
-            propose({ on: 'bakersApron', text: 'Bake bread\nGain +2 armor' }),
-        );
+    it('shows on its piece as it was written, with the pieces it needs', () => {
+        const { content, state } = apply(propose('bakersApron', 'Bake bread\nGain +2 armor'));
         expect(state).toBe('open');
         expect(readLines(content, 'bakersApron')).toEqual(['Bake bread', 'Gain +2 armor']);
+        expect(content.implicits?.['bakersApron']?.pieces).toBe(4);
         // The game itself stays as it is, and so do other outfits.
         expect(base.items?.bakersApron?.implicit).toBeUndefined();
         expect(readLines(content, 'tailorsThimbles')).toEqual([IN_GAME.text]);
     });
 
-    it('moves to another piece, and leaves the first', () => {
-        const { content } = apply(reword({ on: 'tailorsCoat' }));
-        expect(readLines(content, 'tailorsThimbles')).toBeUndefined();
-        expect(readLines(content, 'tailorsCoat')).toEqual([IN_GAME.text]);
+    it('leaves the others of its outfit alone', () => {
+        const more = change('tailors', 'tailorsCoat', null, { pieces: 1, text: 'Sew' });
+        const { content } = applyDraft(base, [more, reword({ pieces: 5 })], workshopOutfits);
+        expect(listImplicits(content, workshopOutfits.tailors!)).toEqual([
+            { on: 'tailorsThimbles', pieces: 5, text: IN_GAME.text },
+            { on: 'tailorsCoat', pieces: 1, text: 'Sew' },
+            { on: 'tailorsSlippers', pieces: 1, text: 'Walk softly' },
+        ]);
     });
 
-    it('goes when nothing is left of its words', () => {
-        const { content, state } = apply(reword({ text: ' ' }));
-        expect(state).toBe('open');
-        expect(readImplicit(content, workshopOutfits.tailors!)).toEqual(NO_IMPLICIT);
+    it('goes when it is taken away, or when nothing is left of its words', () => {
+        const gone = change('tailors', 'tailorsThimbles', IN_GAME, null);
+        for (const one of [gone, reword({ text: ' ' })]) {
+            const { content, state } = apply(one);
+            expect(state).toBe('open');
+            expect(readImplicit(content, 'tailorsThimbles')).toBeNull();
+            expect(readImplicit(content, 'tailorsSlippers')).not.toBeNull();
+        }
     });
 
     it('waits for its piece', () => {
-        const { content, state } = apply(propose({ on: null, text: 'Bake bread' }));
+        const { content, state } = apply(propose(null, 'Bake bread'));
         expect(state).toBe('open');
-        expect(readImplicit(content, workshopOutfits.bakers!)).toEqual(NO_IMPLICIT);
+        expect(listImplicits(content, workshopOutfits.bakers!)).toEqual([]);
     });
 
     it('knows what the game has done since', () => {
-        const old = { on: 'tailorsCoat', text: 'Sew' };
-        expect(apply(change('tailors', old, IN_GAME)).state).toBe('done');
-        expect(apply(change('tailors', old, { ...old, text: 'Sew more' })).state).toBe('moved');
-        expect(apply(propose({ on: 'tailorsCoat', text: 'Bake' })).state).toBe('gone');
-        expect(apply(change('smiths', NO_IMPLICIT, IN_GAME)).state).toBe('gone');
+        const old = { pieces: 2, text: 'Sew' };
+        const since = (to: ImplicitWords) => apply(change('tailors', 'tailorsThimbles', old, to));
+        expect(since(IN_GAME).state).toBe('done');
+        expect(since({ ...IN_GAME, pieces: 4 }).state).toBe('moved');
+        expect(since({ ...old, text: 'Sew more' }).state).toBe('moved');
+        expect(apply(propose('tailorsCoat', 'Bake')).state).toBe('gone');
+        expect(apply(change('smiths', 'coat', null, IN_GAME)).state).toBe('gone');
     });
 
     it('leaves a note on an outfit open for as long as there is one', () => {
@@ -88,7 +102,7 @@ describe('what is written about an outfit', () => {
     });
     const list = (draft: ReturnType<typeof createDraft>) =>
         draft.list().map(({ change: one }) => one);
-    const proposal = propose({ on: 'bakersApron', text: 'Bake bread' });
+    const proposal = propose('bakersApron', 'Bake bread');
     const note: Change = {
         ...{ type: 'note', about: { type: 'outfit', id: 'bakers' }, note: 'More flour' },
     };
@@ -103,18 +117,22 @@ describe('what is written about an outfit', () => {
         expect(parseWorkshopRequest(JSON.stringify(request))).toEqual(request);
     });
 
-    it('is one change, which goes once it is as in the game', () => {
+    it('is one change for each piece, which goes once it is as in the game', () => {
         const draft = createDraft(storage);
-        draft.set(propose({ on: 'bakersApron', text: '' }));
+        draft.set(propose('bakersApron', ''));
         draft.set(proposal);
-        expect(list(draft)).toEqual([proposal]);
-        draft.set(propose(NO_IMPLICIT));
-        expect(list(draft)).toEqual([]);
+        const other = propose('bakersMitts', 'Hold hot things', 1);
+        draft.set(other);
+        expect(list(draft)).toEqual([proposal, other]);
+        draft.set(change('bakers', 'bakersApron', null, null));
+        expect(list(draft)).toEqual([other]);
     });
 
     it.each([
-        { ...proposal, to: { on: 3, text: '' } },
-        { ...proposal, to: { on: 'bakersApron' } },
+        { ...proposal, on: 3 },
+        { ...proposal, on: undefined },
+        { ...proposal, to: { pieces: 0, text: '' } },
+        { ...proposal, to: { pieces: 3 } },
         { ...proposal, from: undefined },
         { ...proposal, about: { type: 'item', id: 'bakersApron' } },
         { ...proposal, about: { type: 'place', id: 'torso' } },

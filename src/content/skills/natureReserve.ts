@@ -28,6 +28,7 @@ export const natureReserve = definePlayerSkill({
         `Fence off a circle of ${radius} m for ${seconds} s. Enemies in it take ${thorns} damage from your [[Thorns]] whenever they hit an ally, from any distance.\nCosts ${COST} [[Tree Sap]].`,
     icon: ICON,
     ...forBriar('support'),
+    isUnfinished: true,
     vfx: { pose: 'raise', flight: 'brambles', sound: 'bark' },
 
     adds: { radius: { spell: 0.015 }, thorns: { thorns: 1 } },

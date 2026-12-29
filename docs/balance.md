@@ -95,15 +95,40 @@ The user, 2026-12-28: monsters turn after their target while they attack, so tha
 | What                        | Degrees a second | Which                                                     |
 | --------------------------- | ---------------- | --------------------------------------------------------- |
 | Shots, and what goes far    | 20               | Flurry Rat, a Stray's roll, a rat's charge as it winds up |
-| Strikes right in front      | 60               | Brute, Floor Model, claws, bites, bags and shoves         |
+| Strikes right in front      | 60               | Claws, bites, bags and shoves                             |
+| Heavy strikes               | 17               | Brute, Floor Model, and not at all in the last third      |
 | A Quill Rat's volley        | 45               | Five spines, 0.2 s apart, turning in between              |
 | What falls on a spot        | none             | Spitters, a Vendling's can                                |
 | What is all around its user | none             | A Browser's outburst, elite modifiers and the like        |
 
-- **What is warned of holds still for its last 0.2 s.** So a warning of a second turns by 47 degrees up close.
+- **What is warned of holds still for its last 0.2 s,** and a heavy strike for the last third of its warning. So a Brute's turns by 11 degrees, and by what is left
+  of the turn that it is in.
 - **What gives no warning turns until it lets go,** which is over so soon that only the Quill Rat's volley makes much of it.
 - **`node --no-warnings scripts/measureSidesteps.ts`** has someone walk to the side and counts the hits. `--step 0.5` has them stop after half a second.
-  2 m from a Brute, half a second used to be enough and no longer is. Six metres from a Quill Rat, three of its five spines hit whoever stops then, and none whoever walks on.
+  2 m from a Brute, whoever sets off up to half a second before it lands gets away, as long as they walk on. Six metres from a Quill Rat, three of its five spines hit whoever stops then, and none whoever walks on.
+
+### Whoever is heavy turns with their weight
+
+The user, 2026-12-29: "the fact the brute rotates easy before attacks undermines heaviness a lot more than steps." So the Brute, the Floor Model and the Steamer Trunk
+gather way as they turn, and have to slow down again, see `heavyTurns.ts`. Half a turn takes them about 1.5 s, 1.8 s and 1.4 s, where it was 0.8 s, 1 s and 0.9 s.
+
+- **Going around a Brute is worth it, and running in circles isn't.** `node --no-warnings scripts/measureCircling.ts` has someone do either for a minute. At 2 to 3 m, someone who
+  keeps to its back and attacks is there for 75% to 85% of the time, where it was up to 37%. Its backfist hits them 7 to 9 times a minute if they take no notice of the warning. Someone who runs
+  in circles was never hit, and now is 7 to 12 times a minute, as it waits for them to come round.
+- **A Floor Model has no answer** to someone at its back, as before, and is hit from there for longer.
+
+Measured by `npm run danger` with 36 rifts each, before and after on the same day. How many of 100 uses hit someone, and deaths per player and rift:
+
+| Rift    | A Brute's smash | A Floor Model's bed | Deaths      |
+| ------- | --------------- | ------------------- | ----------- |
+| 5       | 18 → 13         | 17 → 14             | 0.17 → 0.06 |
+| 8       | 12 → 11         | 12 → 10             | 0.06 → 0.07 |
+| 10      | 12 → 11         | 15 → 12             | 0.09 → 0.07 |
+| Hard 5  | 17 → 17         | 20 → 14             | 0.46 → 0.43 |
+| Hard 10 | 16 → 14         | 17 → 12             | 0.48 → 0.41 |
+
+A backfist is rare there, with 11 uses in rift 10 and 22 on Hard, of which about a quarter hit. The simulated players don't try to get to anyone's back, so this says little about those
+who do.
 
 ### Surviving one mistake
 
@@ -162,7 +187,7 @@ reached level 10 with their first kill, as levels were counted in the wrong unit
 | Hard 10 | 49% → 29%                  | 127% → 64%  | 3.7 → 2.0              | 2.4 → 0.7 | 78% → 73%      |
 
 - **Health outweighs aiming by far.** Rifts are a lot safer than before, also on Hard, before any item for defence is designed.
-- **A Brute's smash lands more often:** on 15 of 100 uses instead of 10 in rift 10, and 18 instead of 12 on Hard. The players step out of a warning again whenever it has caught up
+- **A Brute's smash landed more often,** until it turned with its weight, see above: on 15 of 100 uses instead of 10 in rift 10, and 18 instead of 12 on Hard. The players step out of a warning again whenever it has caught up
   with them, as people do, so they still get away from most.
 - **A Quill Rat's volley loses more to armor,** which takes most of small hits. At level 10 it deals about 30% less to the same player than its two spines did, though
   both come to 10 before armor.

@@ -16,6 +16,7 @@ export function getChangeKey(change: Change): string {
     if (change.type === 'field') return `${subject} ${change.field}`;
     if (change.type === 'text') return `${subject} ${getLineShape(change.from)}`;
     if (change.type === 'drawing') return `${subject} ${change.run} ${change.file}`;
+    if (change.type === 'implicit') return `${subject} ${change.on ?? ''}`;
     return subject;
 }
 

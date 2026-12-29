@@ -9,6 +9,7 @@ import type { AilmentContext } from './ailments.ts';
 import type { AuctionRole } from './ai.ts';
 import type { AuctionDef, Wish } from './auction.ts';
 import type { BuffDef, SelfContext } from './buffs.ts';
+import type { HeavyTurn } from './heavyTurns.ts';
 import type { ActorContext, MomentContext, Reactions, Replayed } from './moments.ts';
 import type {
     AnyEntityDef,
@@ -90,7 +91,7 @@ export interface Content {
     words?: WordLimits;
     /** What items can roll, see `rollItem`. */
     affixes?: Readonly<Record<string, AffixDef>>;
-    /** What pieces of outfits do beside others of theirs, see `ItemDef.implicit`. No affix has the same id. */
+    /** What pieces of outfits do with enough of theirs on, see `ItemDef.implicit`. No affix has the same id. */
     implicits?: Readonly<Record<string, ImplicitDef>>;
     /** The words that rares are named with. */
     rareNames?: RareNames;
@@ -234,9 +235,9 @@ export interface ActorDef<Memory extends object = object> extends AnyEntityDef {
     /**
      * How quickly it turns to face where it aims, in radians per second. It only starts a skill once
      * it faces where the skill goes, unless the skill `hitsAllAround`. Without this, it faces there
-     * at once.
+     * at once. Someone heavy gathers way first, see `HeavyTurn`.
      */
-    turnSpeed?: number;
+    turnSpeed?: number | HeavyTurn;
     maxHealth: number;
     /** What it has before it wears anything, such as a chance of critical hits. */
     stats?: StatLine;
@@ -494,6 +495,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     tracks?: TrackingDef;
     /** Where a player finds it among the skills of their class. */
     category?: SkillCategory;
+    /**
+     * Whether it is still undecided if it stays, and as what. It works like any other, and only lies in a pile of its own at
+     * the end of that list, so that the categories show what a class really has.
+     */
+    isUnfinished?: true;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /**

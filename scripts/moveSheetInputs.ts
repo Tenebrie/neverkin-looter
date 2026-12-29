@@ -2,6 +2,7 @@
 // weapons and bodies they make. Kept apart from the script, which starts a browser, so that they can
 // be tested.
 import { parseArgs } from 'node:util';
+import { content } from '../src/content/gameContent.ts';
 import { WEAPON_NAMES } from '../src/sim/models.ts';
 import { ALL_MOVES } from '../src/sim/vfx.ts';
 
@@ -22,7 +23,8 @@ const EVENLY = 12;
 
 /**
  * What is drawn like a move, and is none: someone who stands there, walks, runs, goes as fast as most skills let them, also
- * backwards and to the right, sets off and stops, or spins around quickly by half a circle, back and forth.
+ * backwards and to the right, sets off and stops, or spins around quickly by half a circle, back and forth, also in a run, or once at the
+ * pace at which that monster turns in the game.
  */
 const WITHOUT_MOVE = {
     stand: { seconds: 1 },
@@ -33,7 +35,13 @@ const WITHOUT_MOVE = {
     aside: { seconds: 1, speed: 3.5, way: Math.PI / 2 },
     startAndStop: { seconds: 1.5, isRunning: true, stopsAt: 0.8 },
     turn: { seconds: 1, isTurning: true },
+    turnBack: { seconds: 1, isRunning: true, isTurning: true, isAhead: true },
+    turnAround: { seconds: 2.4, isTurning: 'once' },
 } as const;
+/** What only some monsters do, such as `smash`: whatever the skills in the game say. */
+const POSES = Object.values(content.skills).flatMap(({ vfx }) =>
+    typeof vfx?.pose === 'string' ? [vfx.pose] : [],
+);
 const isWithoutMove = (name: string): name is keyof typeof WITHOUT_MOVE =>
     Object.hasOwn(WITHOUT_MOVE, name);
 
@@ -47,7 +55,9 @@ export type MovePart =
           /** Where they go, in radians from where they look to their right. */
           way?: number;
           stopsAt?: number;
-          isTurning?: boolean;
+          isTurning?: boolean | 'once';
+          /** Whether they go wherever they face. */
+          isAhead?: boolean;
       };
 
 export interface MoveRow {
@@ -118,7 +128,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
         for (const move of [...moves.filter((one) => !isWithoutMove(one)), ...before].flatMap(
             (one) => one.split('+'),
         ))
-            checkName('move', move, ALL_MOVES);
+            checkName('move', move, [...new Set([...ALL_MOVES, ...POSES])]);
         for (const held of split(values.weapons))
             for (const one of held.split('+'))
                 if (one !== '') checkName('weapon', one, ['none', ...WEAPON_NAMES]);

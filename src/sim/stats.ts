@@ -471,7 +471,7 @@ export function listSources(
 export function isHolding(content: Content, actor: Wearer, item: Item, id: string): boolean {
     const def = findWornEffect(content, id);
     const worn = getWornState(content, actor);
-    if (def && !isWorking(content, actor, item, id, def)) return false;
+    if (def && !isWorking(content, actor, item, def)) return false;
     if (!def?.when) return true;
     const steady = getSteadyStats(content, actor);
     const maxHealth = getMaxHealthFrom(content, actor, steady);

@@ -1,3 +1,4 @@
+import { createCarriedLight } from './carriedLight.ts';
 import { createCameraLag } from './cameraLag.ts';
 import * as THREE from 'three/webgpu';
 import type { ActorModel, CreateRenderer, ViewCamera } from '../renderer.ts';
@@ -138,6 +139,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             wearing: string;
             /** How much of each coat it has by now, see `coatBody`. */
             coats: CoatAmounts;
+            /** What it lights the ground around it with. */
+            shine: ReturnType<typeof createCarriedLight>;
             /** Its own materials and those of what it wears, which all light up when it is hit. */
             lit: readonly THREE.MeshStandardNodeMaterial[];
             /** Around the body and what it wears, in the body's own space, see `measureBody`. */
@@ -310,6 +313,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 state,
                 outline: outlineColor,
                 ridesOn,
+                light: carried,
                 gone = 0,
             } of inOrder) {
                 unused.delete(id);
@@ -330,6 +334,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                         wearing: '',
                         lit: [],
                         coats: createCoatAmounts(),
+                        shine: createCarriedLight(),
                         extent: new THREE.Box3(),
                     };
                     models.set(id, model);
@@ -388,14 +393,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     takeApart(model.body, { ...stands, gone });
                     continue;
                 }
-                const { light } = model;
-                if (light)
-                    lights.push({
-                        ...light,
-                        x: position.x,
-                        height: model.height * size + 1.5,
-                        z: position.y,
-                    });
+                const bearer = {
+                    x: position.x,
+                    z: position.y,
+                    facing,
+                    height: model.height * size,
+                };
+                const light = model.shine(model.light, carried, bearer, step);
+                if (light) lights.push(light);
 
                 bars.add({
                     x: position.x,

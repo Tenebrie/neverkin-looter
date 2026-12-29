@@ -112,12 +112,14 @@ export function applyDraft(
                 : undefined;
             if (!outfit) return 'gone';
             if (change.type !== 'implicit') return 'open';
-            const { from, to } = change;
-            if (to.on !== null && !outfit.kinds.includes(to.on)) return 'gone';
-            const now = readImplicit(base, outfit);
+            const { on, from, to } = change;
+            if (on === null) return 'open';
+            const piece = items[on];
+            if (!piece || !outfit.kinds.includes(on)) return 'gone';
+            const now = readImplicit(base, on);
             if (isSameImplicit(now, to)) return 'done';
-            const told = withImplicit({ items, implicits }, outfit, to);
-            Object.assign(items, told.items);
+            const told = withImplicit(piece, implicits, on, to);
+            items[on] = told.item;
             ({ implicits } = told);
             return isSameImplicit(now, from) ? 'open' : 'moved';
         }

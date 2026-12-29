@@ -11,6 +11,7 @@ import { getNextFloat } from './rng.ts';
 import type { DamageMix, DamageType, StatLine, Stats } from './stats.ts';
 import { DAMAGE_TYPES } from './stats.ts';
 import { getItemTags, hasTag } from './itemTags.ts';
+import type { WornVfx } from './vfx.ts';
 import type { Actor, World } from './world.ts';
 
 // Rarity, affixes and what they remember. The affixes themselves live in content.
@@ -167,6 +168,8 @@ export interface AffixEffects<State extends AffixState = AffixState> {
     transient?: boolean;
     /** What it does when something happens to its wearer, see `Reactions`. */
     react?: Reactions<AffixContext<State>>;
+    /** What is seen of it for as long as it does anything. Clients know that by themselves, from what everyone wears. */
+    vfx?: WornVfx;
 }
 
 /**
@@ -218,12 +221,14 @@ export interface AffixDef<
 }
 
 /**
- * What one piece of an outfit does while its wearer has enough others of that outfit on, see `OTHER_PIECES`.
- * It belongs to the base, so it doesn't roll, count towards rarity or get Affix Power.
+ * What one piece of an outfit does while its wearer has enough of that outfit on. It belongs to the base, so it
+ * doesn't roll, count towards rarity or get Affix Power.
  */
 export interface ImplicitDef<State extends AffixState = AffixState> extends AffixEffects<State> {
     /** Whose it is, where something lists what gives a stat. */
     name: string;
+    /** How many pieces of the outfit it needs, its own included, so 1 for one that works by itself. */
+    pieces: number;
     // What only affixes have.
     power?: never;
     alters?: never;

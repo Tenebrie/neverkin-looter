@@ -11,6 +11,7 @@ export const stackTheDeck = definePlayerSkill({
     theme: shadeTheme(CARD_THEME, { hue: -13, light: 0.02 }),
     vfx: { cast: 'custom', pose: 'flourish', sound: 'cardThrow' },
     category: 'utility',
+    isUnfinished: true,
 
     windup: 0.12,
     recovery: 0.24,

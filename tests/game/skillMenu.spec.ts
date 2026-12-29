@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { content } from '../../src/content/gameContent.ts';
+import type { SkillCategory } from '../../src/sim/content.ts';
+import { getSkillDef, SKILL_CATEGORIES } from '../../src/sim/content.ts';
+import { listChoosableSkills } from '../../src/sim/skillChoice.ts';
 import { spawnActor } from '../../src/sim/world.ts';
 import type { Game } from '../../src/server/game.ts';
 import { expect, runCommand, test, untilFree } from './fixtures.ts';
@@ -8,16 +11,18 @@ import { SKILLED_LEVEL } from '../support/skilledLevel.ts';
 // With every skill open.
 test.use({ spawns: false, changes: { levels: { ...content.levels, start: SKILLED_LEVEL } } });
 
-const start = async (page: Page, game: Game) => {
+const start = async (page: Page, game: Game, wanted = 'warden') => {
     await page.goto('/?renderer=flat');
-    await runCommand(page, 'class warden');
-    const find = () => game.world.actors.find(({ kind }) => kind === 'warden');
+    await runCommand(page, `class ${wanted}`);
+    const find = () => game.world.actors.find(({ kind }) => kind === wanted);
     await expect.poll(() => find() !== undefined).toBe(true);
-    const briar = find();
-    if (!briar) throw new Error('No Briar');
-    return briar;
+    const player = find();
+    if (!player) throw new Error(`No ${wanted}`);
+    return player;
 };
 const middleOf = async (element: Locator) => {
+    // As the list may have to scroll there first.
+    await element.scrollIntoViewIfNeeded();
     const box = await element.boundingBox();
     if (!box) throw new Error('Not on the page');
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -95,6 +100,35 @@ test('skills are dragged into slots, between them and off the panel', async ({ p
     expect(briar.action).toBeNull();
     await page.keyboard.press('Space');
     await expect.poll(() => briar.cooldowns.hoofboop ?? 0).toBeGreaterThan(0);
+});
+
+test('unfinished skills stand at the end with their category, and leave its group', async ({
+    page,
+    game,
+}) => {
+    // The page has the skills of the real game, whichever of them are unfinished now.
+    const dancer = await start(page, game, 'dancer');
+    const defs = listChoosableSkills(content, dancer).map((skill) => ({
+        skill,
+        ...getSkillDef(content, skill),
+    }));
+    const unfinished = defs.filter(({ isUnfinished }) => isUnfinished);
+    const isEmpty = (category: SkillCategory) =>
+        !defs.some((def) => !def.isUnfinished && def.category === category);
+
+    await page.keyboard.press('KeyK');
+    const list = page.locator('#skill-menu .list');
+    await expect(list.locator('.entry')).toHaveCount(defs.length);
+    await expect(list.locator('.section')).toHaveCount(
+        SKILL_CATEGORIES.length + (unfinished.length > 0 ? 1 : 0),
+    );
+    await expect(list.getByText('None yet')).toHaveCount(SKILL_CATEGORIES.filter(isEmpty).length);
+    const pile = list.locator('.entries[data-unfinished]');
+    await expect(pile.locator('.entry')).toHaveCount(unfinished.length);
+    for (const { skill, category = '' } of unfinished)
+        await expect(pile.locator(`.entry[data-skill="${skill}"] .category`)).toHaveText(
+            new RegExp(`^${category}$`, 'i'),
+        );
 });
 
 test('a tap hits whom it was meant for, wherever the pointer goes next', async ({ page, game }) => {

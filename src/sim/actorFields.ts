@@ -164,6 +164,14 @@ export const ACTOR_FIELDS = {
         restoring: fresh,
         owner: serverOnly,
     },
+    turnRate: {
+        death: fresh,
+        classChange: fresh,
+        leaving: fresh,
+        restart: fresh,
+        restoring: kept,
+        owner: notPlayers,
+    },
     reel: {
         death: fresh,
         classChange: fresh,

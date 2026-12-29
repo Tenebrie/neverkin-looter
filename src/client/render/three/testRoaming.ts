@@ -227,6 +227,8 @@ export interface RoamingWorst {
     backwards: number;
     /** The furthest that one was from its hip, where 1 is as far as the leg reaches. */
     stretched: number;
+    /** How far one leapt within a frame, in metres, over what the fastest step does. */
+    leapt: number;
 }
 
 /**
@@ -236,6 +238,8 @@ export interface RoamingWorst {
 const STANDS = { low: 0.025, slow: 3.5 };
 /** Slower than this, in metres a second, nobody goes any way, and slower against it a foot doesn't go back. */
 const GOES = { body: 1, foot: 0.3 };
+/** No foot goes faster than this in a step, compared to its owner, in metres a second. */
+const FASTEST = 25;
 /** In a roll, and until it is over, feet are in the air anyway. The first frames are for settling. */
 const SETTLES = 60;
 
@@ -243,7 +247,7 @@ export function findWorst(
     frames: readonly RoamingFrame[],
     seen: readonly RoamingFoot[][],
 ): RoamingWorst {
-    const worst: RoamingWorst = { inAir: 0, backwards: 0, stretched: 0 };
+    const worst: RoamingWorst = { inAir: 0, backwards: 0, stretched: 0, leapt: 0 };
     for (const side of [0, 1]) {
         let [inAir, backwards] = [0, 0];
         for (let index = SETTLES; index < frames.length; index++) {
@@ -253,6 +257,13 @@ export function findWorst(
             worst.stretched = Math.max(worst.stretched, now.stretched);
             const { step, pose } = frame;
             const [dx, dz] = [now.at.x - was.at.x, now.at.z - was.at.z];
+            const [wayX, wayZ] = [frame.x - before.x, frame.y - before.y];
+            const far = Math.hypot(wayX, wayZ);
+            if (pose?.name !== 'roll' && before.pose?.name !== 'roll')
+                worst.leapt = Math.max(
+                    worst.leapt,
+                    Math.hypot(dx - wayX, dz - wayZ) - FASTEST * step,
+                );
             const isStanding = now.low < STANDS.low && Math.hypot(dx, dz) < STANDS.slow * step;
             if (isStanding || pose?.name === 'roll') {
                 inAir = backwards = 0;
@@ -260,8 +271,6 @@ export function findWorst(
             }
             inAir += step;
             worst.inAir = Math.max(worst.inAir, inAir);
-            const [wayX, wayZ] = [frame.x - before.x, frame.y - before.y];
-            const far = Math.hypot(wayX, wayZ);
             const along = (dx * wayX + dz * wayZ) / Math.max(1e-9, far);
             const isBack = far > GOES.body * step && along < -GOES.foot * step;
             backwards = isBack ? backwards + step : 0;

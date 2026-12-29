@@ -1,6 +1,7 @@
 // What skills, buffs and entities cause on screen, by name. The colours come from their theme. Only
 // the renderer knows what it looks like. The simulation ignores it. It is here so that one definition can describe everything.
 
+import type { ModelLight } from './models.ts';
 import type { BuffName } from './names.ts';
 import type { SkillStrike } from './strikes.ts';
 import type { Theme } from './theme.ts';
@@ -81,6 +82,8 @@ export type Pose =
     | 'erupt'
     | 'spit'
     | 'smash'
+    /** Both arms out, and once around with all of its weight. */
+    | 'swingRound'
     /** Up on its hind legs, and down with its teeth. */
     | 'rear'
     /** Its back turned and its spines raised, and then shaken loose. */
@@ -285,7 +288,8 @@ export interface BuffVfx {
         | 'flames'
         | 'partyHat'
         | 'cardRing'
-        | 'stuckCards';
+        | 'stuckCards'
+        | 'glare';
     /** Colours the health bar of whoever has it, and makes them glow a little. */
     tints?: boolean;
     /** Lights the body up in the buff's colour, the more the more stacks it has, see `full`. */
@@ -317,6 +321,14 @@ export interface BuffVfx {
     hops?: boolean;
     /** Takes the light of the whole rift away, but for this share of it. */
     dims?: number;
+}
+
+/** What something worn shows for as long as it does anything, on whoever wears it. Everyone sees it, unless it says otherwise. */
+export interface WornVfx {
+    /** They shine with this instead of what their body has, from beside the right hip, where it hangs. It comes and goes softly. */
+    light?: ModelLight;
+    /** Shown on them, as the marks of buffs are. */
+    mark?: { style: 'lantern'; theme: Theme };
 }
 
 /** What a tie looks like, from one end to the other. */

@@ -32,7 +32,11 @@ export const ELEMENT_SOUNDS: Readonly<Record<DamageType, ElementSound>> = {
         burst: 'blast',
         soundsLike: 'shot',
     },
-    fire: { cast: { light: 'fireCast', heavy: 'fireCastHeavy' }, hit: 'fireHit', burst: 'blast' },
+    fire: {
+        cast: { light: 'fireCast', heavy: 'fireCastHeavy' },
+        hit: { light: 'fireHit', heavy: 'fireHitHeavy' },
+        burst: 'blast',
+    },
     cold: {
         cast: { light: 'coldCast', heavy: 'coldCastHeavy' },
         hit: { light: 'coldHit', heavy: 'coldHitHeavy' },

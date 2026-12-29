@@ -359,11 +359,15 @@ test('an item in the bag shows above the pointer, with what is worn instead besi
     await page.mouse.move(at.x, at.y);
     await expect(tooltip).toContainText('Shift to compare');
     await expect(compared).toHaveCount(0);
+    const alone = await tooltip.boundingBox();
+    expect((alone?.y ?? 0) + (alone?.height ?? 0)).toBeLessThan(at.y);
     await page.keyboard.down('Shift');
     await expect(compared).toHaveCount(1);
     await expect(compared).toContainText('Worn');
     const [main, other] = [await tooltip.boundingBox(), await compared.boundingBox()];
-    expect((main?.y ?? 0) + (main?.height ?? 0)).toBeLessThan(at.y);
+    // It stays where it is, with what is worn beside its top.
+    expect([main?.x, main?.y]).toEqual([alone?.x, alone?.y]);
+    expect(other?.y).toBeCloseTo(main?.y ?? 0, 0);
     expect((other?.x ?? 0) + (other?.width ?? 0)).toBeLessThan(main?.x ?? 0);
     await page.screenshot({ path: testInfo.outputPath('compared.png') });
     // What is worn has nothing to compare with, and shows below the pointer.
@@ -587,16 +591,26 @@ test('one weapon compares with both that are worn, wherever it lies in the bag',
             await items.nth(index).hover({ force: true });
             await page.keyboard.down('Shift');
             await expect(page.locator('.item-tooltip.compared:visible')).toHaveCount(2);
-            const boxes = await page.locator('.item-tooltip:visible').all();
-            const edges = await Promise.all(boxes.map((one) => one.boundingBox()));
-            const sorted = edges
-                .map((box) => ({ left: box?.x ?? 0, right: (box?.x ?? 0) + (box?.width ?? 0) }))
-                .sort((a, b) => a.left - b.left);
-            expect(sorted).toHaveLength(3);
-            expect(sorted[0]?.left).toBeGreaterThanOrEqual(0);
-            expect(sorted[2]?.right).toBeLessThanOrEqual(width);
-            for (const at of [1, 2])
-                expect(sorted[at]?.left).toBeGreaterThan(sorted[at - 1]?.right ?? 0);
+            const found = await page.locator('.item-tooltip:visible').all();
+            const boxes = (await Promise.all(found.map((one) => one.boundingBox()))).map(
+                (box) => box ?? { x: 0, y: 0, width: 0, height: 0 },
+            );
+            expect(boxes).toHaveLength(3);
+            for (const [at, one] of boxes.entries()) {
+                expect(one.x).toBeGreaterThanOrEqual(0);
+                expect(one.y).toBeGreaterThanOrEqual(0);
+                expect(one.x + one.width).toBeLessThanOrEqual(width);
+                expect(one.y + one.height).toBeLessThanOrEqual(800);
+                // Beside each other, or below.
+                for (const other of boxes.slice(at + 1)) {
+                    const isApart =
+                        one.x + one.width <= other.x ||
+                        other.x + other.width <= one.x ||
+                        one.y + one.height <= other.y ||
+                        other.y + other.height <= one.y;
+                    expect(isApart).toBe(true);
+                }
+            }
             await page.screenshot({ path: testInfo.outputPath(`both-${width}-${index}.png`) });
         }
 });
@@ -620,13 +634,13 @@ test('an implicit says how much of its outfit is there, also while it is pinned'
     await page.mouse.move(box.x + 10, box.y + 10);
     await expect(effect).toHaveText(/^Gain \+\d+ Attack Damage while Unarmed$/);
     await expect(effect).toHaveAttribute('data-holds', 'false');
-    await expect(need).toHaveText('With 2 other Welder’s pieces (1 of 2)');
+    await expect(need).toHaveText('With 3 Welder’s pieces (2 on)');
     await page.keyboard.down('Alt');
     await expect(tooltip).toHaveAttribute('data-pinned', '');
 
     const worn = { head, torso: make('weldersApron') };
     Object.assign(own() ?? {}, { inventory: { bag, worn } });
-    await expect(need).toHaveText('With 2 other Welder’s pieces');
+    await expect(need).toHaveText('With 3 Welder’s pieces (3 on)');
     await expect(effect).toHaveAttribute('data-holds', 'true');
     const armed = { ...worn, mainHand: make('fencingFoil') };
     Object.assign(own() ?? {}, { inventory: { bag, worn: armed } });
@@ -635,7 +649,7 @@ test('an implicit says how much of its outfit is there, also while it is pinned'
     await page.keyboard.up('Alt');
 });
 
-test('a tooltip lists what would change, for the hand that a right click takes or the one it is held over', async ({
+test('while comparing, a tooltip lists what would change, for the hand that a right click takes or the one it is held over', async ({
     page,
     game,
 }, testInfo) => {
@@ -658,12 +672,19 @@ test('a tooltip lists what would change, for the hand that a right click takes o
     await expect(inBag).toHaveCount(1);
     await inBag.hover({ force: true });
     await expect(tooltip.locator('.main-stats .stat')).toHaveCount(3);
-    // Without holding anything, and no sign is anywhere else.
+    // Alone, it is only about the item.
+    await expect(tooltip.locator('.hint')).toHaveText('Hold Shift to compare');
+    await expect(title).toHaveCount(0);
+    const name = tooltip.locator('.name');
+    const before = await name.boundingBox();
+
+    await page.keyboard.down('Shift');
     await expect(title).toHaveText('If you wear it');
     await expect(changes).toHaveText(['+2Might']);
     await expect(changes).toHaveAttribute('data-is', 'gain');
-
-    await page.keyboard.down('Shift');
+    await expect(tooltip.locator('.hint.how')).toHaveCount(0);
+    // Nothing moves under whoever reads it.
+    expect(await name.boundingBox()).toEqual(before);
     await expect(mark).toHaveText(['Worn · Main Hand · Comes off', 'Worn · Off Hand · Stays on']);
     await expect(mark.locator('xpath=..').locator('.changes')).toHaveCount(0);
     // Pinned, the list explains itself.
@@ -685,4 +706,61 @@ test('a tooltip lists what would change, for the hand that a right click takes o
     await page.screenshot({ path: testInfo.outputPath('held.png') });
     await page.keyboard.up('Shift');
     await expect(tooltip).toBeHidden();
+});
+
+test('the numbers of a weapon are three groups on one line, however long they are', async ({
+    page,
+    game,
+}, testInfo) => {
+    await page.goto('/?renderer=flat');
+    const own = await putKnives(page, game);
+    const [usual, longest] = ['ballastGun', 'fencingFoil'];
+    // Longer than those of any weapon yet.
+    await page.evaluate((kind) => {
+        const def = window.game?.content.items?.[kind];
+        if (def?.weapon)
+            Object.assign(def, {
+                weapon: { ...def.weapon, damage: { min: 102, max: 148.5 }, speed: 1.25 },
+            });
+    }, longest);
+    const bag = [usual, longest].map((kind, index) => ({
+        ...{ item: { id: game.world.nextId++, kind }, x: index * 6, y: 0 },
+        turns: 0 as const,
+    }));
+    Object.assign(own() ?? {}, { inventory: { bag, worn: {} } });
+    for (const kind of [usual, longest]) {
+        const item = page.locator(`#inventory .bag .item[data-item="${kind}"]`);
+        await expect(item).toHaveCount(1);
+        await item.hover({ force: true });
+        const tooltip = page.locator(`#item-tooltip[data-item="${kind}"]`);
+        await expect(tooltip.locator('.main-stats .stat')).toHaveCount(3);
+        await page.screenshot({ path: testInfo.outputPath(`numbers-${kind}.png`) });
+        const { room, groups } = await tooltip.locator('.main-stats').evaluate((row) => ({
+            room: row.getBoundingClientRect().right,
+            groups: [...row.children].map((group) => {
+                const amount = group.querySelector('.amount');
+                // What is drawn, wherever its box is.
+                const icon = group.querySelector('svg path')?.getBoundingClientRect();
+                if (!amount || !icon) throw new Error('Something is missing');
+                const { left, right } = amount.getBoundingClientRect();
+                // As high as a digit, on the baseline.
+                const probe = document.createElement('span');
+                probe.style.cssText = 'display: inline-block; height: 1cap';
+                amount.append(probe);
+                const { top, bottom } = probe.getBoundingClientRect();
+                probe.remove();
+                const over = { top: icon.top - top, bottom: icon.bottom - bottom };
+                return { left: icon.left, right, bottom, over, gap: left - icon.right };
+            }),
+        }));
+        for (const [index, { left, right, bottom, over, gap }] of groups.entries()) {
+            expect(bottom).toBeCloseTo(groups[0]?.bottom ?? 0, 0);
+            // Each icon stands on that line too, and is as tall as the digits beside it.
+            expect(Math.abs(over.top)).toBeLessThan(1);
+            expect(Math.abs(over.bottom)).toBeLessThan(1);
+            expect(right).toBeLessThanOrEqual(room);
+            const before = groups[index - 1];
+            if (before) expect(left - before.right).toBeGreaterThan(gap * 2);
+        }
+    }
 });

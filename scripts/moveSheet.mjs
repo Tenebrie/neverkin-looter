@@ -9,6 +9,7 @@
 //   npm run moves:sheet -- lash --commit main --out logs/moves/before.png     as it was there
 //   npm run moves:sheet -- stand,run,turn --weapons spear             carried, without any move
 //   npm run moves:sheet -- walk,startAndStop --every 0.05 --after 1   evenly, seconds apart, from so many seconds on
+//   npm run moves:sheet -- turnAround --bodies brute --every .15      once around, as fast as it turns in the game
 //   npm run moves:sheet -- run --bodies birdWarden --close            only from the hips down, to see feet on the floor
 //   npm run moves:sheet -- run --bodies runt,brute --every 0.05       monsters by their kind, each as fast as it goes
 //   npm run moves:sheet -- overhead --wears falconersOutfit             in an outfit, or in garments such as gown,strawHat

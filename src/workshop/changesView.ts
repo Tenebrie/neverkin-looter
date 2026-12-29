@@ -2,7 +2,6 @@ import { describeChange } from '../net/workshopChangeText.ts';
 import type { Change, DraftEntry } from '../net/workshopChanges.ts';
 import { isOwnFamily } from './affixFamilies.ts';
 import type { ChangeState } from './applyDraft.ts';
-import { findOutfitById } from './catalogue.ts';
 import { findDef, readField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
 import { readImplicit } from './implicitWords.ts';
@@ -41,7 +40,7 @@ function toFinished({ drafted }: Workshop, change: Change): Change {
     }
     if (change.type === 'text') return { ...change, text: change.text.trimEnd() };
     if (change.type === 'implicit')
-        return { ...change, to: { ...change.to, text: change.to.text.trim() } };
+        return { ...change, to: change.to && { ...change.to, text: change.to.text.trim() } };
     if (change.type !== 'add' || change.about.type !== 'affix') return change;
     return {
         ...change,
@@ -53,10 +52,8 @@ function toFinished({ drafted }: Workshop, change: Change): Change {
 /** The same as it is sent: from what the game has now, which may have moved on since it was made. */
 function toLatest(workshop: Workshop, change: Change): Change {
     const finished = toFinished(workshop, change);
-    if (finished.type === 'implicit') {
-        const outfit = findOutfitById(finished.about.id);
-        return outfit ? { ...finished, from: readImplicit(workshop.base, outfit) } : finished;
-    }
+    if (finished.type === 'implicit' && finished.on !== null)
+        return { ...finished, from: readImplicit(workshop.base, finished.on) };
     const def = finished.type === 'field' ? findDef(workshop.base, finished.about) : undefined;
     return finished.type === 'field' && def
         ? { ...finished, from: readField(def, finished.field) }

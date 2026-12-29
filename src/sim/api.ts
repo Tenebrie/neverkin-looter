@@ -2,7 +2,9 @@
 export type { ItemTagDef } from './itemTags.ts';
 export type { TrackingDef } from './aiming.ts';
 export type { AuctionDef } from './auction.ts';
+export type { HeavyTurn } from './heavyTurns.ts';
 export {
+    brawl,
     chase,
     flank,
     hideBehindFriends,

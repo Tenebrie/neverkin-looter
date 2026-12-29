@@ -16,26 +16,30 @@ const WALKERS = [
     { name: 'humanWardenMan', inAir: 0.42 },
 ] as const;
 const MOMENT = 0.1;
-const SEEDS = [1, 2, 3];
+/** Someone who turns half around in a tick takes a foot along by so much in a frame, in metres. One that is pushed goes further. */
+const LEAP = 0.5;
 const SECONDS = 10;
 
 beforeEach(() => void vi.spyOn(Math, 'random').mockReturnValue(0.3));
 afterEach(() => void vi.restoreAllMocks());
 
-const CASES: readonly (readonly [string, readonly Trouble[]])[] = [
-    ['nothing', []],
-    ...TROUBLES.map((trouble) => [trouble, [trouble]] as const),
-    ['everything at once', TROUBLES],
+/** Each trouble alone for one walk, as those are quickly told apart, and three walks with all of them at once. */
+const CASES: readonly { what: string; troubles: readonly Trouble[]; seeds: readonly number[] }[] = [
+    { what: 'nothing', troubles: [], seeds: [1] },
+    ...TROUBLES.map((trouble) => ({ what: trouble, troubles: [trouble], seeds: [1] })),
+    { what: 'everything at once', troubles: TROUBLES, seeds: [1, 2, 3] },
 ];
 
-it.each(
-    WALKERS.flatMap((walker) => CASES.map(([what, troubles]) => ({ ...walker, what, troubles }))),
-)('has the feet of a $name land in time, whatever happens: $what', ({ name, inAir, troubles }) => {
-    for (const seed of SEEDS) {
-        const frames = roam(seed, SECONDS, troubles);
-        const worst = findWorst(frames, follow(name, frames));
-        expect(worst.inAir, `in the air, ${seed}`).toBeLessThan(inAir);
-        expect(worst.backwards, `backwards, ${seed}`).toBeLessThan(MOMENT);
-        expect(worst.stretched, `from its hip, ${seed}`).toBeLessThanOrEqual(1);
-    }
-});
+it.each(WALKERS.flatMap((walker) => CASES.map((one) => ({ ...walker, ...one }))))(
+    'has the feet of a $name land in time, whatever happens: $what',
+    ({ name, inAir, troubles, seeds }) => {
+        for (const seed of seeds) {
+            const frames = roam(seed, SECONDS, troubles);
+            const worst = findWorst(frames, follow(name, frames));
+            expect(worst.inAir, `in the air, ${seed}`).toBeLessThan(inAir);
+            expect(worst.backwards, `backwards, ${seed}`).toBeLessThan(MOMENT);
+            expect(worst.stretched, `from its hip, ${seed}`).toBeLessThanOrEqual(1);
+            expect(worst.leapt, `leapt, ${seed}`).toBeLessThan(LEAP);
+        }
+    },
+);

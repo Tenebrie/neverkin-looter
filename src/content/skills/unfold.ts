@@ -14,7 +14,7 @@ export const unfold = defineWarnedAttack({
     recovery: IN_THE_WAY_SECONDS,
     moveFactor: 0,
     area: { range: 4.5, arc: toRadians(75) },
-    aims: 'strike',
+    aims: 'heavyStrike',
     values: { damage: getWarnedDamage(1) },
     execute(ctx) {
         ctx.give(ctx.user, 'inTheWay');

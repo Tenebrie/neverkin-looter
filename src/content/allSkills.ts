@@ -3,6 +3,7 @@ import { lastDance } from './skills/lastDance.ts';
 import { callAndAnswer } from './skills/callAndAnswer.ts';
 import { fountainShow } from './skills/fountainShow.ts';
 import { bagBump } from './skills/bagBump.ts';
+import { backfist } from './skills/backfist.ts';
 import { bagSwing } from './skills/bagSwing.ts';
 import { bite } from './skills/bite.ts';
 import { charge } from './skills/charge.ts';
@@ -125,6 +126,7 @@ export const skills = {
     eruption,
     spit,
     smash,
+    backfist,
     shieldFriends,
     silence,
     volatileBurst,

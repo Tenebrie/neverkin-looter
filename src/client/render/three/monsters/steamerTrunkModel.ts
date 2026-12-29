@@ -12,6 +12,7 @@ import {
     STEAMER_TRUNK_HEIGHT,
 } from './steamerTrunkShapes.ts';
 import { createStepping } from './steppingFeet.ts';
+import { followTurning } from './turningWeight.ts';
 
 const PACE = { stride: 0.95, carries: 0.6, lift: 0.14 };
 /** Left alone for this many seconds, it is luggage again. */
@@ -70,6 +71,7 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
         isFront: name.startsWith('front'),
     }));
     const [reach, back] = [new THREE.Vector3(), new THREE.Quaternion()];
+    const turnOn = followTurning(body);
     const seed = Math.random() * 100;
     const opening = createSpring(1.7, 0.33, 1.25);
     const clap = createSpring(3.2, 0.2, 0.5);
@@ -82,6 +84,7 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
         sway(clock, step, flash, pose) {
             const { phase, gait, still } = stepOn(step, figure.scale.x);
             const { up, down } = getBite(pose);
+            const { lead, legs, drag } = turnOn(step);
             if (pose !== undefined || flash > 0.05 || gait > 0.05) isAwake = true;
             else if (still > TIME_TO_SHUT) isAwake = false;
             const time = clock + seed;
@@ -102,8 +105,8 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
                 0,
             );
             trunk.rotation.set(
-                0.1 * waddle * gait,
-                0.1 * Math.cos(phase) * gait,
+                0.1 * waddle * gait + 0.03 * drag,
+                0.1 * Math.cos(phase) * gait + 0.6 * legs,
                 0.03 * awake * Math.sin(phase * 2) * gait + 0.26 * up - 0.2 * down + 0.1 * flash,
             );
 
@@ -124,7 +127,8 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
                 0.14 * peeks +
                 0.012 * breath;
             walrus.scale.setScalar(mix(HIDES.size, 1, awake) + 0.2 * peeks);
-            walrus.rotation.set(-0.06 * waddle * gait, 0, -0.05 * down);
+            // It turns in its trunk, which has to come along.
+            walrus.rotation.set(-0.06 * waddle * gait, 0.4 * lead - 0.6 * legs, -0.05 * down);
             head.position.x =
                 STEAMER_TRUNK_BONES.head.at[0] + 0.02 * breath - 0.06 * up + 0.2 * down;
             // It looks up, as everyone is taller, and somewhere else now and then.
@@ -133,7 +137,7 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
             const look = mix(Math.sin((glance - 1) * 12.9898), Math.sin(glance * 12.9898), settled);
             head.rotation.set(
                 0.1 * look * (1 - gait) - 0.08 * waddle * gait,
-                0.45 * look * (1 - Math.max(gait, up, down)),
+                0.45 * look * (1 - Math.max(gait, up, down)) + 0.6 * lead,
                 0.3 + 0.03 * breath + 0.4 * up - 0.75 * down + 0.2 * flash,
             );
 

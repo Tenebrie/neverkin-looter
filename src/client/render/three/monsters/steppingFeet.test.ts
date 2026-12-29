@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
+import type { Pace } from './steppingFeet.ts';
 import { createStepping } from './steppingFeet.ts';
 
 const SPOTS = [
@@ -75,5 +76,61 @@ describe('feet that step', () => {
             expect(Math.hypot(x - body.position.x, z - SPOTS[index]!.z)).toBeLessThan(0.13);
             expect(lift).toBeLessThan(0.01);
         }
+    });
+});
+
+const HEAVY = { ...PACE, turns: { seconds: 0.2, twisted: 0.3, ahead: 0.6, braces: 0.4 } };
+const WIDE = [
+    { x: 0, z: 0.3, offset: 0 },
+    { x: 0, z: -0.3, offset: 0.5 },
+];
+
+/** Turns somebody heavy on the spot, by half a circle in a second and then not at all. */
+function turnHalf(pace: Readonly<Pace>, seconds = 2) {
+    const body = new THREE.Group();
+    const { feet, update } = createStepping(body, WIDE, pace);
+    return Array.from({ length: seconds / STEP }, (_, frame) => {
+        const time = frame * STEP;
+        // It gathers way and brakes, as in the game.
+        if (time < 1) body.rotation.y -= Math.PI * Math.PI * 0.5 * Math.sin(time * Math.PI) * STEP;
+        update(STEP, 1);
+        const [cos, sin] = [Math.cos(body.rotation.y), Math.sin(body.rotation.y)];
+        return feet.map(({ x, z, lift, yaw }) => ({
+            ...{ x: x * cos + z * sin, z: z * cos - x * sin, lift, yaw },
+        }));
+    });
+}
+
+describe('someone heavy who turns on the spot', () => {
+    it('steps round one foot after the other, and never slides', () => {
+        const frames = turnHalf(HEAVY);
+        const steps: number[] = [];
+        for (const [index, feet] of frames.entries()) {
+            expect(feet.filter(({ lift }) => lift > 0.005).length).toBeLessThan(2);
+            for (const [foot, { x, z, lift }] of feet.entries()) {
+                const before = frames[index - 1]?.[foot];
+                if (!before) continue;
+                if (lift > 0.005 && before.lift <= 0.005) steps.push(foot);
+                if (lift < 0.001 && before.lift < 0.001)
+                    expect(Math.hypot(x - before.x, z - before.z)).toBeLessThan(0.01);
+            }
+        }
+        expect(steps.length).toBeGreaterThan(3);
+        for (const [index, foot] of steps.slice(1).entries()) expect(foot).not.toBe(steps[index]);
+    });
+
+    it('begins late, and has both feet under it in the end, further apart than before', () => {
+        const frames = turnHalf(HEAVY);
+        const first = frames.findIndex((feet) => feet.some(({ lift }) => lift > 0.005));
+        expect(first * STEP).toBeGreaterThan(0.15);
+        const [one, other] = frames.at(-1)!;
+        expect(Math.hypot(one!.x + other!.x, one!.z + other!.z) / 2).toBeLessThan(0.12);
+        expect(Math.hypot(one!.x - other!.x, one!.z - other!.z)).toBeGreaterThan(0.62);
+        for (const { yaw } of [one!, other!]) expect(Math.abs(yaw)).toBeLessThan(0.45);
+    });
+
+    it('keeps both feet on the ground during a blow', () => {
+        for (const feet of turnHalf({ ...HEAVY, isPlanted: true }))
+            for (const { lift } of feet) expect(lift).toBe(0);
     });
 });

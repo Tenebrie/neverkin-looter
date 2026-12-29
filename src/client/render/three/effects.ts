@@ -23,6 +23,8 @@ import {
     createWisps,
 } from './effects/buffMarks.ts';
 import { createCard } from './effects/cardEffect.ts';
+import { createGlare } from './effects/blindedMark.ts';
+import { createLantern } from './effects/lanternMark.ts';
 import { createSpiral, createStars } from './effects/headMarks.ts';
 import { createStatic } from './effects/shockedMark.ts';
 import { createPin, createStuckSpears } from './effects/stuckSpearMarks.ts';
@@ -191,6 +193,8 @@ export function createEffects(
         thrownCard: createThrownCard(stage, layStars),
         cardRing: createCardRing(stage),
         stuckCards: createStuckCards(stage),
+        glare: createGlare(stage),
+        lantern: createLantern(stage),
         lyingCard: createLyingCard(stage),
         cardHome: createCardHome(stage),
         wisps: createWisps(stage),

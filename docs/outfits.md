@@ -2,7 +2,7 @@
 
 Base items come in outfits: pieces with one name prefix, one look and one leaning of stats, so that
 gear a player makes or finds early on matches instead of looking like a clown. They are not sets:
-wearing several pieces gives nothing extra, but for the implicit that one of them may have, see Implicits. Uniques and curios are where single items get a story.
+wearing several pieces gives nothing extra, but for the implicits that some of them have, see Implicits. Uniques and curios are where single items get a story.
 
 **Regular items have no flavour text** (the user, 2026-12-25). Only uniques, curios, weapons from level 8 and a few odd
 pieces do, such as the Emitter Belt: a line has to tell a story of its own, never what the item is made for.
@@ -201,28 +201,64 @@ move along with them, so that a raised arm lifts the mantle rather than coming t
 
 Agreed with the user on 2026-12-28.
 
-- **An implicit belongs to one piece of an outfit, and needs two others of the same outfit** (the user). So nobody wears the Falconer's Glove for the falcon alone, and the falcon has a glove to land on. Which two others
-  is up to the player. With six slots for clothes, two outfits can be combined.
+- **An implicit belongs to one piece of an outfit, and says how many pieces of that outfit it needs, its own included** (the user, 2026-12-29). So nobody wears the Falconer's Glove for the falcon alone, and the falcon
+  has a glove to land on. Which others is up to the player. With six slots for clothes, two outfits can be combined.
+- **An outfit can have several,** each on another piece and with a number of its own. One that needs 1 works by itself.
+- **The same on several pieces adds up,** as with the Welder's.
 - **Two that would be broken together go on the same slot** (the user), so that they can't be worn at once. Nothing else has to forbid it.
-- **One good idea per outfit,** and none before there is one. It makes one want to try something, rather than adding to what one does anyway.
+- **Good ideas only,** and none before there is one. It makes one want to try something, rather than adding to what one does anyway.
 - Pieces of every level count, so the same outfit at level 21 goes on with it.
 - **It belongs to the base, as its stats do:** the same at every item level, and more on a higher base of the outfit, by the growth that
   `growBase` gives its stats. That comes with the first such base. Affix Power doesn't raise it, and it doesn't count towards rarity.
 - **Each pair of hooves is a piece,** as Briar wears two.
 - **Unarmed** is without a weapon in any hand. What isn't a weapon may be there.
 - **To see what is missing:** `itemworkshop` has all outfits by their stats and implicits, under `Outfits`.
-- **How it is written:** `implicit` in the outfit's file, with what affixes can do (`AffixEffects`), the piece that has it and its value. The
-  rule about the two others is in `wornAffixes.ts`, and nothing else has to know about a new one.
+- **What is seen of it** is `vfx` beside its other parts (`WornVfx`), which any affix can have. Every client knows it from what someone wears, so others see it as well.
+- **How it is written:** `implicit` on its piece in the outfit's file, with what affixes can do (`AffixEffects`), how many `pieces` it needs and its value. The
+  rule about the pieces is in `wornAffixes.ts`, and nothing else has to know about a new one. What makes more of an implicit, such as a talent that has it count
+  twice, raises its value there, in `workOut`, which tooltips, stats and reactions all go by.
 
-| Outfit            | Piece     | Implicit                                                                         |
-| ----------------- | --------- | -------------------------------------------------------------------------------- |
-| Welder's (8)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
-| Beekeeper's (8)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
-| Skater's (12)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
-| Watchmaker's (12) | Eyepiece  | Every 12th hit is critical                                                       |
-| Falconer's (12)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
-| Conductor's (12)  | Gloves    | Combos need one light attack less before the heavy one                           |
-| Strongman's (16)  | Belt      | The last strike of a combo comes twice (the user, who didn't say on which piece) |
+**Built:**
+
+| Outfit           | Piece        | Needs | Implicit                                                               |
+| ---------------- | ------------ | ----- | ---------------------------------------------------------------------- |
+| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                              |
+| Welder's (8)     | Boots        | 3     | The same                                                               |
+| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                      |
+| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits  |
+| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user) |
+
+**Ideas from before,** each for three pieces:
+
+| Outfit            | Piece    | Implicit                                                                         |
+| ----------------- | -------- | -------------------------------------------------------------------------------- |
+| Skater's (12)     | Skates   | Your first attack after a dodge doesn't slow you down                            |
+| Watchmaker's (12) | Eyepiece | Every 12th hit is critical                                                       |
+| Conductor's (12)  | Gloves   | Combos need one light attack less before the heavy one                           |
+| Strongman's (16)  | Belt     | The last strike of a combo comes twice (the user, who didn't say on which piece) |
+
+**The user's own, from 2026-12-29.** They say how many pieces each needs, with the one that has it. In brackets is what they said about how it is meant.
+
+| Piece                       | Needs | Effect                                                                                                                                     |
+| --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Falconer's Glove            | 4     | A falcon accompanies you. Once every 10 s, your next skill marks a target for it to strike                                                 |
+| Falconer's Cadge            | 1     | Your falcon rests on your back between combats                                                                                             |
+| Diver's Helmet              | 4     | You are Underwater. Enemies near you lose oxygen, and take damage once they run out                                                        |
+| Stormchaser's Flight Jacket | 4     | Infuse your wings with lightning: a movement ability leaves Static on all enemies near where you land. If you are no Sirin, gain Wing Flap |
+| Stormchaser's wing piece    | 4     | Your Wing Flap gains an additional charge                                                                                                  |
+| Stargazer's Orrery          | 4     | Stars orbit around you, and explode when they hit an enemy, for Astral damage                                                              |
+| Stargazer's Hoof Rings      | 4     | Your hooves leave a trail of stars behind you                                                                                              |
+
+- **The falcon** flies around in some way and needn't always be on the screen. It goes to the marked target, strikes once, and comes back. Two of them, if the glove counts twice, as by a talent of humans.
+- **On the cadge** it lands a while after a fight. Without the rest of the outfit, it just sits there always.
+- **Blinded** is a chance to miss an attack: 25% for each hit, and half of that for those who are heavy, bosses among them, as their attacks are few and meant to be dodged. It ends 1 s after
+  they get away from the light.
+- **Losing oxygen** is a buildup, Suffocation, and deals damage over time once it is full: "It's not much, but against a giant pack it could be real good."
+- **Underwater** has the look `deep` on the screen of whoever wears it.
+- **Wing Flap** is the movement ability of the Sirin, which doesn't exist yet. Others get it with wings of light instead of real ones.
+- **Astral** is no type of damage yet, "please don't kill me".
+- **The trail of stars** is only to look at, and comes from each pair of hooves that has them.
+- **Welder's** on more than the gloves, as "it's not just gloves one fights with :P". Its numbers have to come down: "it's quite OP right now."
 
 More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.
 That is worked out, not measured.

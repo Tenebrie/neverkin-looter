@@ -13,6 +13,8 @@ import type { Actor, ActorInput, World } from './world.ts';
 export interface TrackingDef {
     /** In radians per second. */
     speed: number;
+    /** For how many seconds it holds still before it lands, if longer than `HOLD_SECONDS`. */
+    holds?: number;
     /** When it lets go again after it took effect, in seconds since then, for a volley. The first comes first. */
     again?: readonly number[];
 }
@@ -35,14 +37,14 @@ export function getTrackingSpeed(content: Content, actor: Actor): number | undef
     if (!action) return undefined;
     const { windup, tracks, isWarned = false } = getSkillDef(content, action.skill);
     if (!tracks) return undefined;
-    const { speed, again = [] } = tracks;
+    const { speed, holds = 0, again = [] } = tracks;
     /** Ticks since it took effect, or until then if negative. They are as long as for everyone, however fast its user is. */
     const since =
         (action.elapsed - windup * TICK_RATE) / getSkillSpeed(content, actor, action.skill);
     const shots = again.map((seconds) => seconds * TICK_RATE);
     const next = action.executed ? shots.findIndex((at) => at > since + TINY) : -1;
     if (action.executed && next < 0) return undefined;
-    const hold = isWarned ? HOLD_SECONDS * TICK_RATE : 0;
+    const hold = Math.max(holds, isWarned ? HOLD_SECONDS : 0) * TICK_RATE;
     const lands = shots[next] ?? 0;
     // Shots that come faster than this leave no time to hold still in between, so it turns all the way.
     const hasTime = !action.executed || lands - (shots[next - 1] ?? 0) >= 2 * hold - TINY;

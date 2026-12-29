@@ -1,4 +1,52 @@
 {
+    "astralCast-moonA": {
+        "design": "astral",
+        "id": "astral_cast_a",
+        "pile": {
+            "cue": "magicSwing",
+            "why": "For astral casts: two glasses that are rubbed and don't quite fit, a glow that rises, and silver dust"
+        }
+    },
+    "astralCast-moonB": {
+        "design": "astral",
+        "id": "astral_cast_b",
+        "pile": {
+            "cue": "magicSwing",
+            "why": "For astral casts: the same glow under a celesta far away, blurred"
+        }
+    },
+    "astralCastHeavy-moonA": {
+        "design": "astral",
+        "id": "astral_cast_heavy_a",
+        "pile": {
+            "cue": "magicSwing",
+            "why": "For heavy astral casts: larger glasses, a lower glow, and dust that goes on falling"
+        }
+    },
+    "astralHit-moonA": {
+        "design": "astral",
+        "id": "astral_hit_a",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For astral hits: a soft, deep bloom that rises, glass that lights up on it, and silver dust"
+        }
+    },
+    "astralHit-moonB": {
+        "design": "astral",
+        "id": "astral_hit_b",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For astral hits: the same bloom under a celesta that is only touched, and gone sooner"
+        }
+    },
+    "astralHitHeavy-moonA": {
+        "design": "astral",
+        "id": "astral_hit_heavy_a",
+        "pile": {
+            "cue": "magicHit",
+            "why": "For heavy astral hits: a full moon, wider and deeper, and a long, quiet fall of dust"
+        }
+    },
     "bluntHit-maceA": {
         "design": "physical",
         "id": "blunt_hit_a",
@@ -157,14 +205,58 @@
             "why": "A heavy stamp of muted metal, short and without ringing"
         }
     },
+    "fireCast-flameA": {
+        "design": "fire",
+        "id": "fire_cast_a",
+        "pile": {
+            "cue": "fireCast",
+            "why": "A torch that is swung: the flame flares up, flutters and is gone, with an ember or two"
+        }
+    },
+    "fireCast-flameB": {
+        "design": "fire",
+        "id": "fire_cast_b",
+        "pile": {
+            "cue": "fireCast",
+            "why": "A handful of fire that is thrown: a quicker flare, with the roar behind it"
+        }
+    },
+    "fireCastHeavy-flameA": {
+        "design": "fire",
+        "id": "fire_cast_heavy_a",
+        "pile": {
+            "cue": "fireCastHeavy",
+            "why": "A great flame that is swung with both arms, roars past and throws embers"
+        }
+    },
+    "fireHit-flameA": {
+        "design": "fire",
+        "id": "fire_hit_a"
+    },
+    "fireHit-flameB": {
+        "design": "fire",
+        "id": "fire_hit_b",
+        "pile": {
+            "cue": "fireHit",
+            "why": "A quicker burst, more flame than blow, that is gone sooner"
+        }
+    },
     "fireHit-ownA": {
         "design": "hits",
-        "id": "fire_hit_a"
+        "id": "fire_hit_a",
+        "pile": {
+            "cue": "fireHit",
+            "why": "The hit before the flame that licks up again. Good, only shorter"
+        }
     },
     "fireHit-ownB": {
         "design": "hits",
         "id": "fire_hit_b",
         "rejected": "A wooden hit rather than fire"
+    },
+    "fireHitHeavy-flameA": {
+        "design": "fire",
+        "id": "fire_hit_heavy_a"
     },
     "forceCast-waveA": {
         "design": "force",

@@ -78,7 +78,8 @@ export function createRecentDamage(content: Content, getLift: (id: number) => nu
                 if (!evader || event.target !== self) return;
                 const { amount } = event;
                 const color = getEvasionTheme(content).main;
-                add(evader, time, { amount, text: 'Evaded', color, kind: 'evaded' });
+                const text = event.missed ? 'Missed' : 'Evaded';
+                add(evader, time, { amount, text, color, kind: 'evaded' });
                 return;
             }
             if (event.type !== 'hit') return;

@@ -16,11 +16,10 @@ import { listAbout } from './workshopState.ts';
 function createOutfitList(workshop: Workshop, measure: () => MeasuredOutfit[]): Part {
     const back = make('a', { className: 'back' }, 'Compare all outfits');
     const rows = make('div', { className: 'rows' });
-    const makeRow = ({ id, name, kinds, levels, depth, implicit }: MeasuredOutfit) => {
+    const makeRow = ({ id, name, kinds, levels, depth, implicits }: MeasuredOutfit) => {
         const about = { type: 'outfit', id } as const;
         const isEdited = listAbout(workshop, about).length > 0;
-        const shown = implicit.on ?? kinds[0];
-        const hasNone = implicit.on === null || implicit.text.trim() === '';
+        const shown = implicits[0]?.on ?? kinds[0];
         return make(
             'a',
             {
@@ -33,7 +32,7 @@ function createOutfitList(workshop: Workshop, measure: () => MeasuredOutfit[]): 
             make(
                 'span',
                 { className: 'about' },
-                `${hasNone ? 'no implicit · ' : ''}${formatLevels(levels)}`,
+                `${implicits.length === 0 ? 'no implicit · ' : ''}${formatLevels(levels)}`,
             ),
         );
     };

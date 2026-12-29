@@ -266,7 +266,13 @@ export function createSession(
     };
 
     /** What a hit will do to us, after all that stands in its way, as far as we know. The server goes by its own. */
-    const foreseeHit = (actor: Actor, { hitId, source, target, amount, damageType }: Incoming) => {
+    const foreseeHit = (actor: Actor, hit: Incoming): { isEvaded: boolean } => {
+        const { hitId, source, target, amount, damageType } = hit;
+        if (hit.missed) {
+            shownHits.set(hitId, { as: 'evade', seq: seq + 1, used: 0 });
+            ownEvents.push({ type: 'evade', source, target, hitId, amount, missed: true });
+            return { isEvaded: true };
+        }
         const { spent = 0, recovered = 0 } = actor.evasion ?? {};
         let expected = spent;
         for (const hit of shownHits.values()) if (hit.seq > acknowledged) expected += hit.used;

@@ -149,12 +149,15 @@ The user's, 2026-12-28. Everything about each is in `difficulties.ts`, where ano
   rift gives about 1,000 experience.
 - **Everyone starts with the plain weapon of their class,** so that the first drop has something to beat.
 - **A level gives** a full heal, some a skill, and no stats. Two levels in a row share one banner, which names the skills of both.
-- **Skills: every class has the same kit** (the user, 2026-12-27), which a test holds: two each of basic, secondary, offense and
+- **Skills: every class has the same kit once it is finished** (the user, 2026-12-27), which a test holds: two each of basic, secondary, offense and
   support, one of movement and one of utility, on top of the body's dodge. Level 1 has both basics, a secondary, a
   utility and one of offense or support. Level 2 brings the other of those, level 3 the movement skill, level 4 the one for R, level 6 the
   second secondary, and level 8 the last one (the user, 2026-12-28). You Fool! is in the code and hidden from the game.
   The Warden has Stampede on R, though it is her movement skill, as it feels like an ultimate (the user, 2026-12-27). So level 3
   brings her Nature Reserve instead, and level 8 Natural Nuisance.
+- **Skills that the user isn't sure about** have `isUnfinished: true` (the user, 2026-12-29). They work like all others, and stand
+  in a group at the end of the skill menu, so that the categories show what a class really has. Until something takes their place,
+  they count towards the kit, and they are on the bar from the start only where the class has no finished one of their category.
 - **Skills have two colours by class,** rather than one by category: leaves for the Warden and amber for what costs sap, violet
   for the Hexdealer's hand and gold for her Major Arcana, silver and rose for the Dancer. A body's dodge takes those of the class.
   Each skill has a slight shade of its own, see `shadeTheme.ts`, and a test holds that no two are the same.

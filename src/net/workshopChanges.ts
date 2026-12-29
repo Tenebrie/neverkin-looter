@@ -35,12 +35,9 @@ export interface OutfitSubject {
 /** Anything that a note can be pinned to. A place is what items are worn on, as in `ItemDef.wornOn`. */
 export type NoteSubject = Subject | { type: 'place'; id: string } | OutfitSubject;
 
-/**
- * The implicit of an outfit: the piece that has it, as a key into `Content.items`, or null while that is open, and its
- * lines as players read them. Without either, the outfit has none.
- */
+/** The implicit of a piece of an outfit: how many pieces it needs, its own included, and its lines as players read them. */
 export interface ImplicitWords {
-    on: string | null;
+    pieces: number;
     text: string;
 }
 
@@ -95,8 +92,17 @@ export type Change =
      */
     | { type: 'add'; about: Subject; like?: string; fields: Fields; text?: string; does: string }
     | { type: 'remove'; about: Subject }
-    /** Another implicit for an outfit, or other words for the one it has. Code makes both, so this only says what is wanted. */
-    | { type: 'implicit'; about: OutfitSubject; from: ImplicitWords; to: ImplicitWords }
+    /**
+     * The implicit of one piece of an outfit, or null where it has none. Code makes it, so this only says what is wanted. `on` is
+     * the piece as a key into `Content.items`, or null while that is open.
+     */
+    | {
+          type: 'implicit';
+          about: OutfitSubject;
+          on: string | null;
+          from: ImplicitWords | null;
+          to: ImplicitWords | null;
+      }
     | { type: 'note'; about: NoteSubject; note: string }
     /** Asks for a picture, or for another one. */
     | { type: 'picture'; about: Subject; note: string }
@@ -268,10 +274,11 @@ function toOtherSubject(value: unknown): Exclude<NoteSubject, Subject> | undefin
     return type === 'place' || type === 'outfit' ? { type, id } : undefined;
 }
 
-function toImplicitWords(value: unknown): ImplicitWords | undefined {
+function toImplicitWords(value: unknown): ImplicitWords | null | undefined {
+    if (value === null) return null;
     if (!isRecord(value)) return undefined;
-    const { on, text } = value;
-    return (on === null || isName(on)) && isText(text) ? { on, text } : undefined;
+    const { pieces, text } = value;
+    return isCount(pieces) && pieces >= 1 && isText(text) ? { pieces, text } : undefined;
 }
 
 /** A copy with nothing but what belongs in it, or undefined for anything malformed. */
@@ -286,9 +293,10 @@ export function toChange(value: unknown): Change | undefined {
     }
     if (type === 'implicit') {
         const outfit = toOtherSubject(value.about);
+        const { on } = value;
         const [from, to] = [toImplicitWords(value.from), toImplicitWords(value.to)];
-        if (outfit?.type !== 'outfit' || !from || !to) return undefined;
-        return { type, about: outfit, from, to };
+        if (outfit?.type !== 'outfit' || from === undefined || to === undefined) return undefined;
+        return on === null || isName(on) ? { type, about: outfit, on, from, to } : undefined;
     }
     if (!about) return undefined;
     if (type === 'field') {

@@ -7,6 +7,8 @@ import { SAP_THEME } from './treeSap.ts';
 
 const HELD_THEME = { hot: 0xf0ffc0, main: 0x7ed957, deep: 0x1f5a24 };
 const STUN_THEME = { hot: 0xfff6d0, main: 0xffc23a, deep: 0x7a4a08 };
+/** Pale and warm, as too much light is. */
+const GLARE_THEME = { hot: 0xfffdf2, main: 0xffe3a0, deep: 0x6a5220 };
 const AIR_THEME = { hot: 0xfff4dc, main: 0xd9a566, deep: 0x5a3818 };
 
 /** Its explanation ends with how long it lasts, so texts that give it don't say that. */
@@ -27,6 +29,9 @@ const WITHERING = { share: 0.18, healing: 2 };
 /** What some leave of their speed. */
 const SPEED = { slowed: 0.45, pinned: 0.15 };
 const slower = (factor: number) => `${Math.round((1 - factor) * 100)}% slower`;
+
+/** How often those who are blinded miss. */
+const BLIND = 0.25;
 
 /** How many spears fit into someone, and what each leaves of their speed. */
 const MOST_SPEARS = 5;
@@ -143,6 +148,15 @@ export const conditions = {
         icon: 'M2 6.5 A4 4 0 1 0 10 6.5 A4 4 0 1 0 2 6.5 Z M14 17.5 A4 4 0 1 0 22 17.5 A4 4 0 1 0 14 17.5 Z M9.5 9.5 L11 8 L12.8 9.8 L11.3 11.3 Z M12 12.4 L13.5 10.9 L15.2 12.7 L13.7 14.2 Z M13 3 L21 3 L21 5 L13 5 Z M3 19 L11 19 L11 21 L3 21 Z',
         description: `Tied to another enemy. ${STITCH_SHARE * 100}% of every hit on one also hurts the other, and when one is thrown or pulled, so is the other. Heavy enemies stay where they are.`,
         theme: { hot: 0xffffff, main: 0xc4ccff, deep: 0x3a3f86 },
+    }),
+    blinded: defineCondition({
+        name: 'Blinded',
+        icon: 'M12 5.5 C6.5 5.5 3 9.3 1.5 12 C3 14.7 6.5 18.5 12 18.5 C17.5 18.5 21 14.7 22.5 12 C21 9.3 17.5 5.5 12 5.5 Z M12 8 A4 4 0 1 0 12.01 8 Z M3.5 2 L5 1 L20.5 22 L19 23 Z',
+        description: `Each hit of their attacks has a ${Math.round(BLIND * 100)}% chance to miss, and half of that if they are heavy.`,
+        theme: GLARE_THEME,
+        vfx: { mark: 'glare' },
+        seconds: 1,
+        misses: BLIND,
     }),
     immobilized: defineCondition({
         name: 'Immobilized',

@@ -84,6 +84,26 @@ describe('Ballast', () => {
         expect(struck.min.y).toBeGreaterThan(-0.1);
     });
 
+    it('comes round once with both arms out, and stands as before in the end', () => {
+        const { body, live } = follow();
+        live(0.2, 1);
+        const before = new THREE.Box3().setFromObject(body, true);
+        live(0.2, 1, { name: 'swingRound', progress: -0.4 });
+        const out = new THREE.Box3().setFromObject(body, true);
+        expect(out.max.z - out.min.z).toBeGreaterThan((before.max.z - before.min.z) * 1.25);
+        const figure = body.children[0]!;
+        const turns = [-0.1, 0, 0.1, 0.2, 0.3, 1].map((progress) => {
+            live(1 / 60, 1, { name: 'swingRound', progress });
+            return figure.rotation.y;
+        });
+        for (const [index, turned] of turns.slice(1).entries())
+            expect(turned).toBeGreaterThanOrEqual(turns[index] ?? NaN);
+        expect(turns.at(-1)).toBeCloseTo(Math.PI * 2);
+        live(1, 1);
+        const after = new THREE.Box3().setFromObject(body, true);
+        expect(after.max.z - after.min.z).toBeCloseTo(before.max.z - before.min.z, 1);
+    });
+
     it('drops plates as he loses health, which lie on the ground before they sink', () => {
         const { live, count } = follow();
         live(0.5, 1);

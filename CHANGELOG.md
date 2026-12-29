@@ -11,6 +11,17 @@ What is a surprise isn't in here.
 
 - **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
 
+#### Items
+
+- **Outfits:** Their effects now each say how many pieces of the outfit you need, and how many you have on
+- **Welder's Gauntlets:** Now give +12 Attack Damage while Unarmed (previously 20)
+- **Welder's Boots:** Now also give +12 Attack Damage while Unarmed, with 3 pieces of the outfit
+- **Welder's Hoof Caps:** Now also give +6 Attack Damage while Unarmed on each pair of hooves, with 3 pieces of the outfit
+  - Try: Wear the whole outfit, leave your hands empty and hit something
+- **Tidewarden's Lantern Belt:** Now doubles your light radius and leaves enemies within 5 m Blinded, with 4 pieces of the outfit
+  - Try: `gym`, wear the coat, the cap, the gloves and the belt, and stand among them
+- **Blinded:** Is a new condition. Each hit has a 25% chance to miss, and half of that for heavy enemies
+
 #### Warden
 
 - **Natural Nuisance:** Now shows where it hits the ground
@@ -28,6 +39,11 @@ What is a surprise isn't in here.
 
 - **Hits:** Feel heavier. You and whoever you hit are held for a moment, bodies fold around the blow, and only then does the push let go
   - Try: Kill something with a maul in the `gym`, and press F2 to compare it with how it was
+- **Brute, Floor Model and Steamer Trunk:** Now turn with their weight. They start slowly, gather speed and can't stop at once, so you have a moment at their back
+  - Try: `spawn brute`, then run around it
+- **Brute and Floor Model:** Now step round one foot after the other as they turn, and a Brute spins on one foot when it swings all the way round
+- **Brute and Floor Model:** Hardly turn any more once they raise themselves for a blow, so walking aside in time is enough
+- **Brute:** Now waits for you if you run in circles around it, and swings all the way round if you stay at its back
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
   - Try: `rift --mood candy`, then `rift --mood stormy`
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
@@ -46,9 +62,12 @@ What is a surprise isn't in here.
 
 #### Interface
 
-- **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
-  - Try: Point at a two-handed weapon while you hold two others
+- **Unfinished skills:** Now have a group of their own at the end of the list of skills. They still work as before
+  - Try: Press K, and see which skills your class still lacks
+- **Comparing items:** With Shift held, tooltips now list everything that would change if you wear the item, added up, with DPS first
+  - Try: Hold Shift over a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips
+- **Tooltips of items:** Numbers and their icons now stand on one line, and sections are further apart
 - **Talons:** Have a picture
 - **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
@@ -59,6 +78,7 @@ What is a surprise isn't in here.
 - **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
 - **Cold and force:** Have new sounds, and heavy attacks have their own. Cold is one sheet of ice, and force a wave of air
 - **Spirit and life:** Have new sounds, now also for hits and heavy attacks
+- **Fire:** Flames lick up again after a hit, and heavy attacks have a hit of their own
 - **Kinetic:** Has sounds for swings, spells and hits
 - **Critical hits:** Have a new sound
 - **Mauls, hooves and bare hands:** Have new sounds

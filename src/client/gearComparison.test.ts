@@ -82,8 +82,8 @@ const content: Content = {
         beesHat: thing('head', { outfit: 'Smith’s', implicit: { id: 'bees', value: 3 } }),
     },
     implicits: {
-        smiths: { name: 'Smith’s Hat', stats: (value) => ({ armor: value }) },
-        bees: { name: 'Bees’ Hat', describe: (value) => `Sting ${value} times` },
+        smiths: { name: 'Smith’s Hat', pieces: 3, stats: (value) => ({ armor: value }) },
+        bees: { name: 'Bees’ Hat', pieces: 3, describe: (value) => `Sting ${value} times` },
     },
     affixes: {
         tough: affix('tough', { stats: (value) => ({ armor: value }) }),

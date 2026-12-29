@@ -3,7 +3,7 @@ import { findAffixDef } from '../sim/affixes.ts';
 import type { Item, ItemDef, RolledAffix } from '../sim/items.ts';
 import type { Alignment, DamageMix, DamageType } from '../sim/stats.ts';
 import { getWeakShares, sumMixes } from '../sim/stats.ts';
-import { create, createIcon, css } from './elements.ts';
+import { create, createDigitIcon, css } from './elements.ts';
 import { explainOnHover, getKeyword, getKeywords } from './keywords.ts';
 import { getTypeName } from './statText.ts';
 
@@ -92,7 +92,7 @@ export function createAlignmentBar(
         const piece = create('piece', pieces);
         const part = create('part', legend);
         const icon = content.damageTypes?.[type].icon;
-        if (icon !== undefined) part.append(createIcon(icon));
+        if (icon !== undefined) part.append(createDigitIcon(icon));
         create('text', part, isAlone ? name : percent);
         const keyword = getKeyword(keywords, name);
         for (const one of [piece, part]) {

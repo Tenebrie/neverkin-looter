@@ -11,6 +11,7 @@ export const stitch = definePlayerSkill({
     theme: ROSE_THEME,
     vfx: { isCloth: true, cast: 'needle', pose: 'stitch', explosion: 'snip' },
     category: 'utility',
+    isUnfinished: true,
 
     scales: { damage: 'attack' },
     adds: { damage: { spell: 0.1 } },

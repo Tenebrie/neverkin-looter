@@ -9,6 +9,7 @@ import {
     FLOOR_MODEL_LEGS,
     getFloorModelShapes,
 } from './floorModelShapes.ts';
+import { followTurning } from './turningWeight.ts';
 
 /** How far back it leans when it has reared up, in radians. */
 const REARS = 0.95;
@@ -20,11 +21,15 @@ const FOLDS = { from: 0.52, to: 0.95 };
 const SEAT = { closed: Math.PI, gaping: 0.95 };
 
 /** Short legs, so many steps. */
-const PACE = { stride: 0.9, carries: 0.54, lift: 0.09, tips: 2 };
+const PACE = {
+    ...{ stride: 0.9, carries: 0.54, lift: 0.09, tips: 2 },
+    // Round on the spot, it shuffles, one side after the other.
+    turns: { seconds: 0.16, twisted: 0.12, ahead: 0.35, braces: 0.08 },
+};
 /** How far the ends of its legs are below their bones. */
 const SOLE = 0.268;
 /** How far to a side its torn wrapping reaches, which is never lower than its middle however it waddles. */
-const WIDE = 1.3;
+const WIDE = 1.5;
 
 /** How far it has reared up, how far its bed is out, and how hard it has just landed, each from 0 to 1. */
 function getUnfolding(pose: ActorView['pose']): { up: number; out: number; jolt: number } {
@@ -60,6 +65,7 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
     const { heels, frame, back, near, middle, far, tag } = bones;
     const height = FLOOR_MODEL_BONES.frame.at[1];
     const seed = Math.random() * 100;
+    const pace = { ...PACE, isPlanted: false };
     const { legs, walk, stand } = createPlantedLegs(
         body,
         figure,
@@ -68,29 +74,36 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
             long: SOLE,
             offset: (name.endsWith('Left') ? 0.5 : 0) + (name.startsWith('front') ? 0.06 : 0),
         })),
-        PACE,
+        pace,
     );
+    const turnOn = followTurning(body);
     let swing = 0;
     let swingSpeed = 0;
     return {
         body,
         materials: [material],
         sway(clock, step, flash, pose) {
-            const { phase, gait } = walk(step);
             const { up, out, jolt } = getUnfolding(pose);
+            const { legs: behind, drag } = turnOn(step);
+            // All of it comes round late, on legs that shuffle after it, and tips outwards.
+            const loose = (1 - up) * (1 - out);
+            const late = 0.45 * behind * loose;
+            pace.isPlanted = Math.max(up, out) > 0.2;
+            const { phase, gait } = walk(step, late);
             const breath = Math.sin(clock * 1.3 + seed);
             // Every now and then it lets out its air, as one does who has stood all day.
             const sigh = clamp(Math.sin(clock * 0.45 + seed) * 6 - 5) * (1 - gait) * (1 - up);
 
             const tremble = Math.sin(clock * 47) * 0.014 * up;
             const waddle = Math.sin(phase) * 0.05 * gait;
+            const roll = waddle + 0.03 * drag * loose;
             heels.rotation.z = up * REARS + tremble + flash * 0.09;
             heels.position.y = 0.12 * up;
             heels.position.x = FLOOR_MODEL_BONES.heels.at[0] + 0.15 * up;
-            frame.position.y = height + Math.abs(waddle) * WIDE - 0.035 * sigh - 0.07 * jolt;
+            frame.position.y = height + Math.abs(roll) * WIDE - 0.035 * sigh - 0.07 * jolt;
             frame.rotation.set(
-                waddle,
-                Math.cos(phase) * 0.09 * gait,
+                roll,
+                Math.cos(phase) * 0.09 * gait + late,
                 Math.sin(phase * 2) * 0.03 * gait,
             );
             back.rotation.z =
@@ -99,6 +112,7 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
                 0.22 * jolt +
                 0.05 * sigh +
                 0.05 * gait * Math.sin(phase * 2);
+            back.rotation.x = 0.05 * drag * loose;
             back.scale.set(1 + 0.03 * breath, 1 - 0.05 * sigh, 1);
 
             // It gapes as it rears up, and all of it comes out on the way down.
@@ -124,7 +138,12 @@ export const createFloorModel: CreateShape<PlainActorModel> = (model, _radius, c
             }
 
             // The tag swings after it.
-            const wanted = Math.cos(phase) * 0.4 * gait + up * 0.6 - jolt * 0.9 + flash * 0.7;
+            const wanted =
+                Math.cos(phase) * 0.4 * gait +
+                up * 0.6 -
+                jolt * 0.9 +
+                flash * 0.7 -
+                0.3 * drag * loose;
             swingSpeed += ((wanted - swing) * 90 - swingSpeed * 5) * Math.min(step, 0.03);
             swing += swingSpeed * Math.min(step, 0.03);
             tag.rotation.set(-0.1 - waddle, 0, swing - heels.rotation.z);

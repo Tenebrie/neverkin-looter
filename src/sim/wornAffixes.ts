@@ -44,29 +44,31 @@ function isSingleWielding(content: Content, body: ActorDef['body'], inventory: I
     return hands.filter(({ name }) => inventory.worn[name]).length === 1;
 }
 
-/** How many other pieces of its outfit an implicit needs on its wearer. */
-export const OTHER_PIECES = 2;
-
-/** How many other items someone wears that are of the same outfit as this one, whichever of its bases they are. */
-export function countOtherPieces(content: Content, { inventory }: Wielder, item: Item): number {
+/**
+ * How many pieces of its outfit someone has on with this one, whichever of its bases they are. It counts itself, also
+ * while it isn't worn, and nothing else for an item of no outfit.
+ */
+export function countPieces(content: Content, { inventory }: Wielder, item: Item): number {
     const { outfit } = getItemDef(content, item.kind);
-    if (outfit === undefined || !inventory) return 0;
-    return getWornItems(inventory).filter(
+    if (outfit === undefined || !inventory) return 1;
+    const others = getWornItems(inventory).filter(
         ({ id, kind }) => id !== item.id && getItemDef(content, kind).outfit === outfit,
-    ).length;
+    );
+    return 1 + others.length;
 }
+
+/** Whether someone has as much of its outfit on as something worn needs. Only implicits need any of it. */
+const hasPieces = (content: Content, actor: Wielder, item: Item, def: WornEffectDef): boolean =>
+    !('pieces' in def) || countPieces(content, actor, item) >= def.pieces;
 
 /** Whether an affix or the implicit of an item does anything for its wearer, with what they have on. */
 export const isWorking = (
     content: Content,
     actor: Wielder,
     item: Item,
-    id: string,
     def: WornEffectDef,
 ): boolean =>
-    isActive(def, actor.kind, getWornState(content, actor)) &&
-    (getItemDef(content, item.kind).implicit?.id !== id ||
-        countOtherPieces(content, actor, item) >= OTHER_PIECES);
+    isActive(def, actor.kind, getWornState(content, actor)) && hasPieces(content, actor, item, def);
 
 /** An affix of something worn, or its implicit. */
 export interface WornAffix {
@@ -86,16 +88,16 @@ function workOut(content: Content, actor: Wielder & { inventory: Inventory }): W
     const active = items.flatMap((item) =>
         (item.affixes ?? []).flatMap(({ id, value }) => {
             const def = findAffixDef(content, id);
-            return def && isWorking(content, actor, item, id, def)
-                ? [{ item, id, def, value }]
-                : [];
+            return def && isWorking(content, actor, item, def) ? [{ item, id, def, value }] : [];
         }),
     );
     const implicits = items.flatMap((item): WornAffix[] => {
         const { id, value } = getItemDef(content, item.kind).implicit ?? {};
         const def = id === undefined ? undefined : content.implicits?.[id];
         if (id === undefined || value === undefined || !def) return [];
-        return isWorking(content, actor, item, id, def) ? [{ item, id, def, value, power: 0 }] : [];
+        // What makes more of an implicit, such as a talent that has it count twice, would raise its value here, which its stats, its
+        // reactions and its tooltip all go by.
+        return isWorking(content, actor, item, def) ? [{ item, id, def, value, power: 0 }] : [];
     });
     const { slots = [] } = getActorDef(content, actor).body ?? {};
     const reaches = ({ to }: AffixPower, from: Item, item: Item) =>
@@ -135,7 +137,7 @@ export function listWornAffixes(content: Content, actor: Wielder): readonly Worn
     return known;
 }
 
-/** What an affix on an item comes to in someone's hands now: only what it rolled, if they don't wear it. */
+/** What an affix or the implicit of an item comes to in someone's hands now: only its own value, if it does nothing there. */
 export function getAffixValue(
     content: Content,
     actor: Wielder,

@@ -18,10 +18,10 @@ import { SAP_PER_SECOND } from './treeSap.ts';
 
 /** A sword, point up and to the right, for what grows with the weapon. */
 export const ATTACK_ICON =
-    'M21.5 2.5 L20.2 8 L11 17.2 L6.8 13 L16 3.8 Z ' +
-    'M4.6 13.4 L6.4 11.6 L12.4 17.6 L10.6 19.4 Z ' +
-    'M6.6 16.2 L7.8 17.4 L4.4 20.8 L3.2 19.6 Z ' +
-    'M1.6 21.4 A1.4 1.4 0 1 0 4.4 21.4 A1.4 1.4 0 1 0 1.6 21.4 Z';
+    'M21.5 1.85 L20.2 7.35 L11 16.55 L6.8 12.35 L16 3.15 Z ' +
+    'M4.6 12.75 L6.4 10.95 L12.4 16.95 L10.6 18.75 Z ' +
+    'M6.6 15.55 L7.8 16.75 L4.4 20.15 L3.2 18.95 Z ' +
+    'M1.6 20.75 A1.4 1.4 0 1 0 4.4 20.75 A1.4 1.4 0 1 0 1.6 20.75 Z';
 
 /** A four-pointed spark with a small one beside it, for what grows with spell power. */
 export const SPELL_ICON =
@@ -93,9 +93,9 @@ const HEALTH_RECOVERY_ICON = `${HEART} M10.8 7.8 L13.2 7.8 L13.2 10.3 L15.7 10.3
 
 /** Three gusts of wind that go around something. */
 const EVASION_ICON =
-    'M1.5 5 L13.5 5 A3 3 0 1 0 10.8 1.8 L12.6 2.7 A1.1 1.1 0 1 1 13.5 3 L1.5 3 Z ' +
-    'M1.5 10.2 L18.5 10.2 A3.4 3.4 0 1 0 15.3 5.8 L17.3 6.5 A1.3 1.3 0 1 1 18.5 8 L1.5 8 Z ' +
-    'M4 15.4 L15.5 15.4 A1.4 1.4 0 1 1 14.2 17.4 L12.2 18.2 A3.6 3.6 0 1 0 15.5 13.2 L4 13.2 Z';
+    'M1.5 7.3 L13.5 7.3 A3 3 0 1 0 10.8 4.1 L12.6 5 A1.1 1.1 0 1 1 13.5 5.3 L1.5 5.3 Z ' +
+    'M1.5 12.5 L18.5 12.5 A3.4 3.4 0 1 0 15.3 8.1 L17.3 8.8 A1.3 1.3 0 1 1 18.5 10.3 L1.5 10.3 Z ' +
+    'M4 17.7 L15.5 17.7 A1.4 1.4 0 1 1 14.2 19.7 L12.2 20.5 A3.6 3.6 0 1 0 15.5 15.5 L4 15.5 Z';
 
 /** A small heart in a shell with six sides. */
 const BARRIER_ICON =

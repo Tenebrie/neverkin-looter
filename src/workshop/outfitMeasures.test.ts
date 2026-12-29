@@ -19,7 +19,7 @@ import {
 } from './outfitMeasures.ts';
 
 const all = measureOutfits(content, workshopOutfits);
-const [tailors, drapers, bakers] = all;
+const [tailors, , bakers] = all;
 const ids = (some: readonly { id: string }[]) => some.map(({ id }) => id);
 
 describe('what is measured of outfits', () => {
@@ -35,10 +35,12 @@ describe('what is measured of outfits', () => {
         expect(tailors?.stats).toEqual({ armor: 100, might: 40 });
     });
 
-    it('has the implicit as players read it', () => {
-        const text = 'Prick for 7 while [[unarmed]]';
-        expect(tailors?.implicit).toEqual({ on: 'tailorsThimbles', text });
-        expect(bakers?.implicit).toEqual({ on: null, text: '' });
+    it('has every implicit as players read it, with how many pieces it needs', () => {
+        expect(tailors?.implicits).toEqual([
+            { on: 'tailorsThimbles', pieces: 3, text: 'Prick for 7 while [[unarmed]]' },
+            { on: 'tailorsSlippers', pieces: 1, text: 'Walk softly' },
+        ]);
+        expect(bakers?.implicits).toEqual([]);
     });
 
     it('covers every outfit of the game', () => {
@@ -155,10 +157,10 @@ describe('the pairs of stats', () => {
 });
 
 it('names the implicits on the same place, which are never worn at once', () => {
-    const wanted = (on: string | null) =>
-        ids(listRivals(content, all, { id: 'bakers', implicit: { on, text: '' } }));
-    expect(wanted('bakersMitts')).toEqual(['tailors']);
-    expect(wanted('bakersApron')).toEqual([]);
-    expect(wanted(null)).toEqual([]);
-    expect(ids(listRivals(content, all, { ...tailors!, implicit: drapers!.implicit }))).toEqual([]);
+    const wanted = (id: string, on: string | null) =>
+        listRivals(content, all, { id, on }).map(({ implicit }) => implicit.on);
+    expect(wanted('bakers', 'bakersMitts')).toEqual(['tailorsThimbles']);
+    expect(wanted('bakers', 'bakersApron')).toEqual([]);
+    expect(wanted('bakers', null)).toEqual([]);
+    expect(wanted('tailors', 'tailorsThimbles')).toEqual([]);
 });

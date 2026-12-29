@@ -12,6 +12,8 @@ import {
     VIEWS,
 } from './moveScene.mjs';
 
+/** Other commits may not have them yet. */
+const heavyTurns = await import('/src/sim/heavyTurns.ts').catch(() => undefined);
 /** Pixels of one moment. */
 const TILE = { width: 230, height: 210 };
 const STEP = 1 / 120;
@@ -25,6 +27,16 @@ const SIZES = {
     deer: { tall: 4.1, middle: 1.55 },
     close: { tall: 1.7, middle: 0.62 },
 };
+/** Where a monster faces in every frame that turns around once, or anyone else, who does it at once. */
+function listTurn(monster) {
+    const heavy = heavyTurns && monster && heavyTurns.getHeavyTurn(monster);
+    const actor = { position: { x: 0, y: 0 }, facing: 0 };
+    return Array.from({ length: 4 / STEP }, (_, index) => {
+        // The game goes by ticks, of which each is two frames here.
+        if (heavy && index % 2 === 0) heavyTurns.turnHeavily(actor, { x: -5, y: 0.01 }, heavy);
+        return heavy ? actor.facing : Math.PI;
+    });
+}
 /** Someone who spins around faces the other way again after this long, in seconds. */
 const SPIN = 0.35;
 
@@ -56,24 +68,29 @@ export async function drawMove({
     const monster = findMonster(body);
     const tall = (monster?.model.height ?? 0) * 1.6 + 0.4;
     const size = monster
-        ? { tall, middle: tall * 0.36 }
+        ? isClose
+            ? { tall: tall * 0.45, middle: tall * 0.14 }
+            : { tall, middle: tall * 0.36 }
         : SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
     // Monsters run as fast as they do in the game.
     const run = monster?.moveSpeed ?? RUN;
     const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon, wears);
 
+    const turns = listTurn(monster);
+    const getFacing = ({ isTurning }, index) => {
+        if (isTurning === 'once') return turns[index];
+        return isTurning ? Math.PI * ((Math.floor((index * STEP) / SPIN) + 1) % 2) : 0;
+    };
     const frames = [{ seconds: SETTLE }, ...parts].flatMap((part, index) => {
         const isLast = index === parts.length;
         if (!part.move)
             return Array.from({ length: Math.round(part.seconds / STEP) }, (_, index) => ({
-                facing: part.isTurning
-                    ? Math.PI * ((Math.floor((index * STEP) / SPIN) + 1) % 2)
-                    : 0,
+                facing: getFacing(part, index),
                 speed:
                     index * STEP < (part.stopsAt ?? Infinity)
                         ? (part.speed ?? (part.isRunning ? run : 0))
                         : 0,
-                way: part.way,
+                way: part.isAhead ? getFacing(part, index) : part.way,
                 isLast,
             }));
         const made = [];

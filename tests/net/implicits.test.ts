@@ -33,6 +33,7 @@ const content: Content = {
     implicits: {
         fists: {
             name: 'Fists',
+            pieces: 3,
             when: {
                 text: '{stat}',
                 holds: ({ isUnarmed }) => isUnarmed,

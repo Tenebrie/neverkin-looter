@@ -21,6 +21,7 @@ import { discardObject, setAside } from './discardObject.ts';
 import { createDropModels } from './dropModels.ts';
 import { createEffects } from './effects.ts';
 import type { PlacedLight } from './lightPool.ts';
+import { readInsideTriangles } from './insideTriangles.ts';
 import { createLightPool } from './lightPool.ts';
 import { useOnlyLitLights } from './lighting.ts';
 import { loadModelFiles } from './modelFiles.ts';
@@ -66,6 +67,7 @@ const MAX_STEP = 0.1;
 
 /** Lit 3D view. Simulation (x, y) maps to three.js (x, z). */
 export const createThreeRenderer: CreateRenderer = async (host, { content, isWet = false }) => {
+    readInsideTriangles();
     const renderer = new THREE.WebGPURenderer({
         antialias: true,
         // Only the finished picture goes to the screen. The scene has a depth of its own.

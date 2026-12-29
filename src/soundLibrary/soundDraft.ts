@@ -1,4 +1,5 @@
 import type { CueDef } from '../client/sound/cues.ts';
+import { SOUND_DRAFT } from '../client/sound/triedCues.ts';
 import { findCell, findStrikeCue } from '../client/sound/strikeCells.ts';
 import type { SoundChange, SoundSetting } from '../net/soundChanges.ts';
 import { toSoundChange } from '../net/soundChanges.ts';
@@ -8,9 +9,6 @@ import type { SoundPile, SpareSound } from './soundPile.ts';
 
 /** The cues of the game, or those with the draft applied, where cells may be new. */
 export type LibraryCues = Readonly<Record<string, CueDef>> & Readonly<Record<StrikeMoment, CueDef>>;
-
-/** Where the browser keeps the draft. */
-export const STORED_AS = 'entailorment-sounds';
 
 /** The same for changes that replace each other: two of the same slider, or about the same sound. */
 export const getChangeKey = (change: SoundChange): string =>
@@ -33,7 +31,7 @@ export const createSoundDraft = (
     onChange?: () => void,
 ) =>
     createChangeDraft(
-        { storedAs: STORED_AS, toChange: toSoundChange, getKey: getChangeKey, isIdle },
+        { storedAs: SOUND_DRAFT, toChange: toSoundChange, getKey: getChangeKey, isIdle },
         storage,
         onChange,
     );

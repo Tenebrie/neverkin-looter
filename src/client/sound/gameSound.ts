@@ -14,6 +14,7 @@ import type { HeardFrame } from './soundTriggers.ts';
 import { createSoundTriggers } from './soundTriggers.ts';
 import { createSoundVotes, isAboutVotes } from './soundVotes.ts';
 import type { CueCall } from './voices.ts';
+import { createTriedCues, SOUND_DRAFT } from './triedCues.ts';
 import { createVoices, fadeByDistance } from './voices.ts';
 
 /** Where a candidate stands: whether its file is there, and what the player thinks of it. */
@@ -61,12 +62,14 @@ export function createGameSound(
     const page = createPageMixer();
     const { mixer } = page;
     const votes = createSoundVotes(localStorage, onVote);
-    const voices = createVoices(CUES, mixer, votes.isOut);
+    const { cues, update: tryDraft } = createTriedCues(CUES, localStorage);
+    const voices = createVoices(cues, mixer, votes.isOut);
     const lastHeard = createLastHeard();
     const counts: Partial<Record<CueName, number>> = {};
 
-    // Votes given on the page of the sound library count here at once.
+    // Votes given on the page of the sound library count here at once, and so do its sliders.
     window.addEventListener('storage', ({ key }) => {
+        if (key === null || key === SOUND_DRAFT) tryDraft();
         if (isAboutVotes(key)) votes.reload();
     });
 

@@ -73,5 +73,11 @@ export const underElement = tunable('sound.underElement', 10, {
     most: 40,
     help: 'How much quieter a weapon swings or fires when an element is heard with it, in dB',
 });
+/** The same for its hit, in dB. */
+export const hitUnderElement = tunable('sound.hitUnderElement', 5, {
+    least: 0,
+    most: 40,
+    help: 'How much quieter a weapon hits when an element is heard with it, in dB',
+});
 /** How much quieter the second element is than the first, in dB. */
 export const SECOND_ELEMENT = 3;

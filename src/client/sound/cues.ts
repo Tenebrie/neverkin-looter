@@ -68,7 +68,7 @@ const CAST = {
 } as const;
 /** The same as it lands, along with the hit itself. */
 const ELEMENT_HIT = {
-    ...{ loudness: -6, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
+    ...{ loudness: -1, pitch: 3.5, variation: 2, voices: 3, isSudden: true, spacing: 0.04 },
 } as const;
 
 /**
@@ -180,11 +180,11 @@ const OTHER_CUES = defineCues({
     },
     natureHit: { ...ELEMENT_HIT, candidates: ['natureCast-leaves2'] },
     natureHitHeavy: {
-        ...{ ...ELEMENT_HIT, loudness: -3 },
+        ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureCastHeavy-leaves1'],
     },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
-    forceHit: { ...ELEMENT_HIT, loudness: -3, candidates: ['forceHit-sub58'] },
+    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-sub58'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
     lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
     /** Something grows to protect someone. */

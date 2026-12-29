@@ -26,6 +26,7 @@ import {
     ELEMENT_SOUNDS,
     getElementSound,
     HEAVY_TONE,
+    hitUnderElement,
     SECOND_ELEMENT,
     underElement,
 } from './elementSounds.ts';
@@ -215,8 +216,12 @@ export function createSoundTriggers(
             lands: strike?.lands ?? 'hit',
             material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
+        const { note, softer } = attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
         for (const cue of listLandingCues(cues, landing, critical === true))
-            onCue(cue, importance, position, attack === 'heavy' ? HEAVY_TONE : {});
+            onCue(cue, importance, position, {
+                note,
+                softer: softer + (hit ? hitUnderElement.value : 0),
+            });
     };
 
     /** Wind, instead of the hit or along with it. */

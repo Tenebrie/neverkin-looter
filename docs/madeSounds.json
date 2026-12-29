@@ -121,6 +121,26 @@
         "design": "cold",
         "id": "cold_hit_heavy_b"
     },
+    "critical-breakA": {
+        "design": "critical",
+        "id": "critical_a"
+    },
+    "critical-crackA": {
+        "design": "critical",
+        "id": "critical_b",
+        "pile": {
+            "cue": "critical",
+            "why": "A deep, tight punch with one crisp crack on top, and then nothing"
+        }
+    },
+    "critical-stampA": {
+        "design": "critical",
+        "id": "critical_c",
+        "pile": {
+            "cue": "critical",
+            "why": "A heavy stamp of muted metal, short and without ringing"
+        }
+    },
     "fireHit-ownA": {
         "design": "hits",
         "id": "fire_hit_a"

@@ -144,7 +144,7 @@ const OTHER_CUES = defineCues({
     pointSwingHeavy: { ...SWING, loudness: -5, candidates: ['pointSwing-ownD'] },
     pointHitHeavy: { ...HIT, loudness: -2, candidates: ['pointHit-ownC'] },
     critical: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['critical-breakA'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -2 }],
         ducks: { by: -3, seconds: 0.12 },

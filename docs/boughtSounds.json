@@ -280,19 +280,31 @@
         "file": "ESM_TDG_FX_hit_one_shot_crunch_break_crack_bone_snap_crackle_creak_02.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/bbba0cf36b44707b7e0411eac9b77d0ebb320ef1e61bafd5bfa093e4d50e5008/esm-tdg-fx-hit-one-shot-crunch-break-crack-bone-snap-crackle-creak-02-wav",
-        "id": "302cf6cd-a1fe-4285-920f-89eb59119271"
+        "id": "302cf6cd-a1fe-4285-920f-89eb59119271",
+        "pile": {
+            "cue": "critical",
+            "why": "Was in use, until one that we made"
+        }
     },
     "critical-crackBlood1": {
         "file": "ESM_SG_fx_gore_melee_hit_impact_crack_blood_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/8060730ce960b51edc443af266dda95c5d3ef72b2397ee00fb451d85a1b1ac30/esm-sg-fx-gore-melee-hit-impact-crack-blood-01-wav",
-        "id": "a656c1b2-bdb9-4658-b3b6-7fb4703607c8"
+        "id": "a656c1b2-bdb9-4658-b3b6-7fb4703607c8",
+        "pile": {
+            "cue": "critical",
+            "why": "Was in use, until one that we made"
+        }
     },
     "critical-hammerCrunch3": {
         "file": "ESM_FG2_FX_combat_one_shot_blunt_gore_war_hammar_bone_crunch_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/ee5d008d780e88b0c115876db963b825aafed751e1de3048bb88f620513f3d00/esm-fg2-fx-combat-one-shot-blunt-gore-war-hammar-bone-crunch-03-wav",
-        "id": "9c9406bf-167a-473d-81fb-c3b7627143f2"
+        "id": "9c9406bf-167a-473d-81fb-c3b7627143f2",
+        "pile": {
+            "cue": "critical",
+            "why": "Was in use, until one that we made"
+        }
     },
     "critical-neckHit": {
         "file": "ESM_Fighting_Game_One_Shot_Designed_Attack_Neck_Hit_Big_Crunchy_Bone_Break_Smack.wav",

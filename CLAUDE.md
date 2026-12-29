@@ -96,6 +96,7 @@ What each is for. Its options are in the comment at the top of its script, which
 
 - `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
   Run it on every variation before the user hears it, and put what doesn't belong on the pile at the bottom of the sound workshop. `docs/soundPlan.md` says what such models may hear, and how well they do.
+- `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
 - `npm run sounds:credits`: how much of the allowance for buying sounds is left. Mark what you buy from it with `"allowance": true` in
   `docs/boughtSounds.json` right away, if Splice's answer says `Credit Spent: yes`.
 

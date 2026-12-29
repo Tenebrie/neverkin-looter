@@ -66,6 +66,20 @@ they may sort and warn, never decide.
   like the liked ones than those are like each other. It missed one that goes on with a second sound, and a fencing swing.
   `npm run sounds:alike` does this.
 
+**Naming what a sound is, tried again (2026-12-29)** with a second model, PE-AV (`facebook/pe-av-base`, open licence), for `npm run sounds:alike -- --kinds`. Everything was chosen on 400 free recordings from ESC-50, cut to half
+a second, and tried once on 153 bought sounds of 15 kinds, whose makers say in the file name what they are:
+
+| Who listens                  | Free, 50 kinds | Ours, 15 kinds | Ours, among the first three |
+| ---------------------------- | -------------- | -------------- | --------------------------- |
+| CLAP alone, as before        | 56%            | 51%            | 82%                         |
+| CLAP and PE-AV, with silence | 75%            | 65%            | 82%                         |
+
+- **Silence around a short sound helps,** a quarter of a second before it, as the models otherwise miss how it begins. On free recordings that alone took CLAP from 56% to 64%.
+- **It knows when it knows.** It says that it is sure of about half of ours, and is right in 84% of those. Of the others it is right in 47%, so then nobody should believe it.
+- **Real things work and magic doesn't.** With a third model listening too, all 9 shots were named right, 19 of 21 footsteps and 13 of 14 punches, but none of 9 acids and 1 of 6 ices.
+- **What didn't help:** the large PE-AV, Microsoft's CLAP as a third (67% on ours, and awkward to run), and naming a sound after the ones most like it, which only works among files of one series.
+- **How alike two sounds are** is still up to CLAP alone, as `TWINS` and `STRANGERS` go by what the user said about its numbers.
+
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
 

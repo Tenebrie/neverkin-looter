@@ -34,6 +34,9 @@ to be reviewed after MVP-2 in case it needs a pivot.
 7. **Low-ish poly.** A prop is a few hundred triangles; a building-sized piece a few thousand.
    Silhouettes are clean from the game's camera.
 
+- **Heavier is more, not larger.** What is only scaled up has coarser details, and "stops reading like a cool effect and becomes more of a PNG"
+  (the user, 2026-12-29). A heavy shot is several fine strands that wind around each other, each as detailed as a light one.
+
 ## Light
 
 - **Warm against cold:** lamps, string lights and fire barrels in orange, against the green glow of the

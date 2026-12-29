@@ -68,7 +68,7 @@ What is a surprise isn't in here.
   - Try: Let a Brute smash the ground in the gym, and look at what is left once the dust has settled
 - **Slams:** The stronger the attack, the more of the floor breaks, from hairlines with a plain weapon to rubble
   - Try: The same slam at level 1 with nothing else on, and with everything that you have
-- **Shots:** Heavy shots are now larger, with a wider trail
+- **Shots:** Heavy shots are now three strands that wind around each other
   - Try: Aerial Volley with a fire pistol
 - **Shots:** Now fly straight from the weapon (previously curved towards the middle of whoever fired them)
 - **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd

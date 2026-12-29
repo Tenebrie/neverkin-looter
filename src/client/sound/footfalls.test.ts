@@ -32,6 +32,6 @@ it('is as loud as usual for whoever runs, soon after they set off', () => {
 it('is far quieter in the short step into a blow, however fast that is', () => {
     const step = walk([0, 30], [3, 3], [7, 3], [3, 3], [0, 30]);
     const onTheSpot = walk([0, 60]);
-    expect(Math.min(...step)).toBeGreaterThan(8);
+    expect(Math.min(...step)).toBeGreaterThan(5);
     expect(Math.min(...onTheSpot)).toBeGreaterThan(Math.min(...step));
 });

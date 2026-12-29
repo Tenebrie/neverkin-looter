@@ -20,7 +20,7 @@ export const getFootfallCue = (feet: Feet, surface: Surface) => CUES_BY_SURFACE[
  * How much quieter a foot comes down when someone steps on the spot, in dB, and from which speed on it isn't. That is their speed
  * over about so many seconds, as the short step into a blow is fast but goes nowhere.
  */
-const SOFTER = { most: 16, until: 4, over: 0.3 };
+const SOFTER = { most: 8, until: 4, over: 0.3 };
 /** Slower than this isn't walking, such as when a prediction is corrected. In units per second. */
 const SLOWEST = 1;
 /** Further than this at once is a teleport, and a longer time a break. */

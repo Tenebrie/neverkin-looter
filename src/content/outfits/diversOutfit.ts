@@ -1,5 +1,9 @@
-import { defineOutfit } from '../defineOutfit.ts';
+import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
+import { takeAir } from '../suffocation.ts';
 import { dredgersOutfit } from './dredgersOutfit.ts';
+
+/** How far around its wearer the sea reaches, in metres. */
+const SEA_RADIUS = 6;
 
 /** Those who go down on the sea side of the Dykewall, to patch what holds the city. */
 export const diversOutfit = defineOutfit({
@@ -13,6 +17,17 @@ export const diversOutfit = defineOutfit({
             alt: 'A round copper diving helmet with a big round window at the front behind a brass grille and a smaller one at each side, brass bolts around its collar.',
             wornModel: { name: 'divingHelmet', color: 0xa8643a, trim: 0x4f7f74 },
             picture: { style: 'facetedFantasy', seed: 5, size: 512 },
+            implicit: defineImplicit({
+                pieces: 4,
+                // Health that each of them loses every second. So little that it only counts in a crowd.
+                value: 5,
+                describe: (health) =>
+                    `You are [[Underwater]]\nFill the [[Suffocation Buildup]] of enemies within ${SEA_RADIUS} m, which then lose ${health} health every second`,
+                vfx: { look: 'underwater' },
+                react: {
+                    pulse: (ctx, step) => takeAir(ctx, SEA_RADIUS, step, ctx.value),
+                },
+            }),
         },
         diversSuit: {
             name: 'Suit',

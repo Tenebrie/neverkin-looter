@@ -220,13 +220,14 @@ Agreed with the user on 2026-12-28.
 
 **Built:**
 
-| Outfit           | Piece        | Needs | Implicit                                                               |
-| ---------------- | ------------ | ----- | ---------------------------------------------------------------------- |
-| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                              |
-| Welder's (8)     | Boots        | 3     | The same                                                               |
-| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                      |
-| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits  |
-| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user) |
+| Outfit           | Piece        | Needs | Implicit                                                                                                     |
+| ---------------- | ------------ | ----- | ------------------------------------------------------------------------------------------------------------ |
+| Welder's (8)     | Gauntlets    | 3     | Unarmed: gain 12 Attack Damage (the user)                                                                    |
+| Welder's (8)     | Boots        | 3     | The same                                                                                                     |
+| Welder's (8)     | Hoof Caps    | 3     | Half of it on each pair of hooves                                                                            |
+| Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits                                        |
+| Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user)                                       |
+| Diver's (8)      | Helmet       | 4     | You are Underwater. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second (the user) |
 
 **Ideas from before,** each for three pieces:
 
@@ -243,7 +244,6 @@ Agreed with the user on 2026-12-28.
 | --------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Falconer's Glove            | 4     | A falcon accompanies you. Once every 10 s, your next skill marks a target for it to strike                                                 |
 | Falconer's Cadge            | 1     | Your falcon rests on your back between combats                                                                                             |
-| Diver's Helmet              | 4     | You are Underwater. Enemies near you lose oxygen, and take damage once they run out                                                        |
 | Stormchaser's Flight Jacket | 4     | Infuse your wings with lightning: a movement ability leaves Static on all enemies near where you land. If you are no Sirin, gain Wing Flap |
 | Stormchaser's wing piece    | 4     | Your Wing Flap gains an additional charge                                                                                                  |
 | Stargazer's Orrery          | 4     | Stars orbit around you, and explode when they hit an enemy, for Astral damage                                                              |
@@ -253,8 +253,12 @@ Agreed with the user on 2026-12-28.
 - **On the cadge** it lands a while after a fight. Without the rest of the outfit, it just sits there always.
 - **Blinded** is a chance to miss an attack: 25% for each hit, and half of that for those who are heavy, bosses among them, as their attacks are few and meant to be dodged. It ends 1 s after
   they get away from the light.
-- **Losing oxygen** is a buildup, Suffocation, and deals damage over time once it is full: "It's not much, but against a giant pack it could be real good."
-- **Underwater** has the look `deep` on the screen of whoever wears it.
+- **The lantern's light is an area in which the picture itself is warmer and brighter** (the user), `WornVfx.aura`, as a lamp hardly shows in bright rooms. It reaches as
+  far as the lantern blinds. Of two that overlap, the stronger counts. The terminal's `tune aura.strength`, `aura.warmth` and `aura.reach` change it.
+- **Losing oxygen** is a buildup, Suffocation, and deals damage over time once it is full: "It's not much, but against a giant pack it could be real good." It has no
+  damage type, and nothing makes it stronger or resists it. Those with a title hold their breath twice as long. Two wearers take the air twice as fast, but no more health.
+- **Underwater** has the look `deep` on the screen of whoever wears it, `WornVfx.look`, but weaker (`underwater`), as warnings and enemies at the edges have to stay readable.
+  A look that the player chose goes before it.
 - **Wing Flap** is the movement ability of the Sirin, which doesn't exist yet. Others get it with wings of light instead of real ones.
 - **Astral** is no type of damage yet, "please don't kill me".
 - **The trail of stars** is only to look at, and comes from each pair of hooves that has them.

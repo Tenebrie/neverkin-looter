@@ -71,9 +71,10 @@ Three words for what is on someone, never one for another:
 
 - **Status:** what a damage type leaves: Bleeding, Dazed, Burning, Chilled, Frozen, Shocked, Poisoned, Starstruck and Regeneration.
 - **Buildup:** the bar that fills up first and then becomes a status. Static Buildup is one, and Shocked its status. As a stat, it is one word: Bleed Buildup, Poison
-  Buildup, like Bleed Intensity. Some have names of their own on whoever has them: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Chilled is
+  Buildup, like Bleed Intensity. Some have names of their own on whoever has them: Cuts for Bleeding, Heat for Burning, Toxin for Poisoned. Suffocation Buildup leads to
+  Suffocating, which is no status, as no damage type leaves it. Chilled is
   a buildup and a status at once, as it slows until it freezes. A buildup **fills**, is **full**, and **drains**.
-- **Condition:** everything that hampers or harms someone: every harmful status, and also Slowed, Blinded, Withered, Pinned, Immobilized, Impaled, Stitched, Stunned and Airborne.
+- **Condition:** everything that hampers or harms someone: every harmful status, and also Slowed, Blinded, Suffocating, Withered, Pinned, Immobilized, Impaled, Stitched, Stunned and Airborne.
 
 ### Slots
 

@@ -444,6 +444,11 @@ export const glossary = {
         description:
             'Fighting with a weapon in each hand. [[Light Attack|Light attacks]] take turns with them, and a [[Heavy Attack]] uses both at once.',
     },
+    underwater: {
+        name: 'Underwater',
+        description:
+            'You see the world as it looks at the bottom of the sea. Enemies near you can’t breathe there.',
+    },
     unarmed: {
         name: 'Unarmed',
         description: 'With no weapon in either hand',

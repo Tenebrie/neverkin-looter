@@ -7,6 +7,10 @@ What is a surprise isn't in here.
 
 ### 2026-12-29
 
+#### Skills
+
+- **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
+
 #### Warden
 
 - **Natural Nuisance:** Now shows where it hits the ground
@@ -15,10 +19,6 @@ What is a surprise isn't in here.
 
 - **The Fool:** The copy now has your body
 - **Leap:** Now scatters leaves in the colours of your class
-
-#### Weapons
-
-- **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
 
 #### World
 

@@ -1,0 +1,33 @@
+---
+id: TASK-218
+title: 'A flurry, a twirl and ropes for the Dancer'
+status: In Progress
+assignee: []
+created_date: '2026-12-29T20:28:00Z'
+updated_date: '2026-12-29T20:28:00Z'
+labels: []
+dependencies: []
+priority: medium
+type: feature
+ordinal: 60218
+workflow_history:
+  - at: '2026-12-29T20:28:00Z'
+    status: In Progress
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The basic loop of the Dancer and the Hexdealer, settled with the user on 2026-12-29, on the branch `classLoops`, with `newClicks` as the copy that they try. The ribbons on her dress are mana, and those on enemies are ropes.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+- [x] Dancer's left click, Allegro: light, light, a flurry of three, which winds ribbons home. The user: "Looking good!"
+- [ ] Dancer's right click, Fouetté: a twirl that spends a ribbon each turn. It turned several ways at once
+- [ ] Hexdealer's left click: a heavy strike infused with her next card. Three cards at once felt "off-putting"
+- [ ] Curtain Call binds everyone around her, and Encore yanks all who are bound over to her
+- [ ] Pirouette in a spiral, and Flounce, a lash of cloth that pushes with ranged weapons and pulls with others
+- [ ] Which skills leave her kit
+<!-- SECTION:PLAN:END -->

@@ -170,10 +170,10 @@ const OTHER_CUES = defineCues({
     fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-ownA'] },
     /** Someone catches fire. */
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
-    coldCast: { ...CAST, candidates: ['coldCast-ownA'] },
-    coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCast-ownD'] },
-    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ownB'] },
-    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHit-ownA'] },
+    coldCast: { ...CAST, candidates: ['coldCast-sheetA'] },
+    coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCastHeavy-sheetA'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-sheetA'] },
+    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-sheetA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
     natureCast: { ...CAST, candidates: ['natureCast-grownA'] },
     natureCastHeavy: {
@@ -185,8 +185,10 @@ const OTHER_CUES = defineCues({
         ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureHitHeavy-grownA'],
     },
-    forceCast: { ...CAST, candidates: ['forceCast-poof'] },
-    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-sub58'] },
+    forceCast: { ...CAST, candidates: ['forceCast-waveA'] },
+    forceCastHeavy: { ...CAST, loudness: -1, candidates: ['forceCastHeavy-waveA'] },
+    forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-waveA'] },
+    forceHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['forceHitHeavy-waveA'] },
     spiritCast: { ...CAST, candidates: ['spiritCast-shadow', 'spiritCast-darkWhoosh2'] },
     lifeCast: { ...CAST, candidates: ['lifeCast-flutter'] },
     /** Something grows to protect someone. */

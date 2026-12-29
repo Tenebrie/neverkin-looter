@@ -89,7 +89,6 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
-    'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],
     // Bark that closes, and stone that grows around it.
     'bark-fence': [
         { raw: 'barkEarth5' },

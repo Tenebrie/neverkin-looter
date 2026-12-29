@@ -1,0 +1,655 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "cold_cast_a",
+            "category": "magic",
+            "notes": "Frozen air, and the sheet of ice strains in it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.09, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 150, "exp"],
+                            [0.09, 520, "exp"],
+                            [0.36, 150]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "brown"
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1, "db"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 260,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.12,
+                        "cents": -900
+                    },
+                    "start": 0.02,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.29,
+                        "cents": -1500
+                    },
+                    "start": 0.05,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cold_cast_b",
+            "category": "magic",
+            "notes": "The sheet bends once and gives a single dull crack.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.11199999999999999, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 170, "exp"],
+                            [0.11199999999999999, 600, "exp"],
+                            [0.32, 170]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "brown"
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1, "db"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 260,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.55,
+                        "cents": -1300
+                    },
+                    "start": 0.09,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.36,
+                        "cents": -900
+                    },
+                    "start": 0.03,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.6
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cold_cast_heavy_a",
+            "category": "magic",
+            "notes": "A larger sheet: more air, and it creaks and cracks as it bends.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.14, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 110, "exp"],
+                            [0.14, 430, "exp"],
+                            [0.5, 110]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "brown"
+                    },
+                    "start": 0.0,
+                    "length": 0.45,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1, "db"],
+                        [0.45, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 260,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.12,
+                        "cents": -1200
+                    },
+                    "start": 0.03,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.16799999999999998, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.29,
+                        "cents": -1700
+                    },
+                    "start": 0.08,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.55,
+                        "cents": -1600
+                    },
+                    "start": 0.17,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_a",
+            "category": "magic",
+            "notes": "The sheet breaks: one blow through it, and pieces that settle.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "406071",
+                        "offset": 0.001,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.565,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "crunch-3",
+                        "offset": 0.052,
+                        "cents": -700
+                    },
+                    "start": 0.004,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 480,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 140, "exp"],
+                        [0.08, 62]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_b",
+            "category": "magic",
+            "notes": "A boot through thin ice into frozen snow, short and dull.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "187381",
+                        "offset": 0.262,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 2
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "crunch-3",
+                        "offset": 0.052,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.072, 1, "cos"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.36,
+                        "cents": -600
+                    },
+                    "start": 0.012,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 130, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_heavy_a",
+            "category": "magic",
+            "notes": "The large sheet comes apart: a deep blow, several cracks, and frozen air.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "406071",
+                        "offset": 0.001,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.128, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.48,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.15200000000000002, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.55,
+                        "cents": -1100
+                    },
+                    "start": 0.045,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "crunch-3",
+                        "offset": 0.052,
+                        "cents": -1100
+                    },
+                    "start": 0.012,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.128, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.043199999999999995, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 160, "exp"],
+                            [0.043199999999999995, 520, "exp"],
+                            [0.36, 160]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -6,
+                    "pitch": [
+                        [0, 112, "exp"],
+                        [0.08, 46]
+                    ]
+                }
+            ]
+        }
+    ],
+    "variants": 1
+}

@@ -18,5 +18,35 @@
         "prompt": "Thin ice forms and crackles quickly, close, dry, quiet",
         "seconds": 1.0,
         "seeds": [1, 10, 17]
+    },
+    "crunch": {
+        "prompt": "A boot breaks through thin ice into frozen snow once, dull crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [3, 22]
+    },
+    "sheet": {
+        "prompt": "A thin sheet of ice is bent slowly until it cracks once, close, dry, low creak",
+        "seconds": 1.0,
+        "seeds": [13, 14, 17]
+    },
+    "strain": {
+        "prompt": "Lake ice strains and creaks quietly, dull low creaks, close, dry",
+        "seconds": 1.0,
+        "seeds": [16, 20]
+    },
+    "push": {
+        "prompt": "A strong puff of air from an air cannon, soft low thud of air, close, dry, no echo",
+        "seconds": 1.0,
+        "seeds": [6, 14]
+    },
+    "sail": {
+        "prompt": "A heavy canvas sail snaps full of wind once, deep and dull, close, dry",
+        "seconds": 1.0,
+        "seeds": [5, 17]
+    },
+    "suck": {
+        "prompt": "Air is sucked into a large hollow pipe and stops abruptly, low, close, dry",
+        "seconds": 1.0,
+        "seeds": [1, 7, 12]
     }
 }

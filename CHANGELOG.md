@@ -23,7 +23,7 @@ What is a surprise isn't in here.
 #### Sound
 
 - **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
-- **Cold:** Has new sounds, and heavy attacks have their own
+- **Cold and force:** Have new sounds, and heavy attacks have their own. Cold is one sheet of ice, and force a wave of air
 - **Nature:** Attacks sound like one plant, from the swing to the hit
 - **Fire:** Hits have a new sound
   - Try: a heavy attack with cold damage, beside a light one

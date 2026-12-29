@@ -396,7 +396,11 @@
         "file": "058_ESB_-_Zenhiser.wav",
         "maker": "Zenhiser",
         "page": "https://splice.com/sounds/sample/a6c8f3587aad6a506b98430207c2e6f4d55b0f331aaeb068c3f6736cf7014f4f/058-esb-zenhiser-wav",
-        "id": "3fa0dfeb-5881-4ea0-aa66-acfb4f21c4ba"
+        "id": "3fa0dfeb-5881-4ea0-aa66-acfb4f21c4ba",
+        "pile": {
+            "cue": "forceHit",
+            "why": "Was in use, until one that we made"
+        }
     },
     "frogRibbit1": {
         "file": "ESM_GT_cinematic_fx_animals_frog_ribbit_01_foley.wav",

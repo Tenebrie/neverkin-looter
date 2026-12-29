@@ -1,7 +1,11 @@
 {
     "coldCast-ownA": {
         "design": "thrustsAndCold",
-        "id": "cold_a"
+        "id": "cold_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldCast-ownB": {
         "design": "thrustsAndCold",
@@ -18,20 +22,64 @@
     },
     "coldCast-ownD": {
         "design": "thrustsAndCold",
-        "id": "cold_d"
+        "id": "cold_d",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Kept. Was in use until the family of ice"
+        }
+    },
+    "coldCast-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_a"
+    },
+    "coldCast-sheetB": {
+        "design": "cold",
+        "id": "cold_cast_b",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The sheet bends once, with a single dull crack"
+        }
+    },
+    "coldCastHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_a"
     },
     "coldHit-ownA": {
         "design": "hits",
-        "id": "cold_hit_a"
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownB": {
         "design": "hits",
-        "id": "cold_hit_b"
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Kept. Was in use until the family of ice"
+        }
     },
     "coldHit-ownC": {
         "design": "hits",
         "id": "cold_hit_c",
         "rejected": "Far too high"
+    },
+    "coldHit-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_a"
+    },
+    "coldHit-sheetB": {
+        "design": "cold",
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A boot through thin ice into frozen snow, short and dull"
+        }
+    },
+    "coldHitHeavy-sheetA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_a"
     },
     "fireHit-ownA": {
         "design": "hits",
@@ -41,6 +89,38 @@
         "design": "hits",
         "id": "fire_hit_b",
         "rejected": "A wooden hit rather than fire"
+    },
+    "forceCast-waveA": {
+        "design": "force",
+        "id": "force_cast_a"
+    },
+    "forceCast-waveB": {
+        "design": "force",
+        "id": "force_cast_b",
+        "pile": {
+            "cue": "forceCast",
+            "why": "A wave that swells and is shut off at its fullest"
+        }
+    },
+    "forceCastHeavy-waveA": {
+        "design": "force",
+        "id": "force_cast_heavy_a"
+    },
+    "forceHit-waveA": {
+        "design": "force",
+        "id": "force_hit_a"
+    },
+    "forceHit-waveB": {
+        "design": "force",
+        "id": "force_hit_b",
+        "pile": {
+            "cue": "forceHit",
+            "why": "A push that is sucked back and shut"
+        }
+    },
+    "forceHitHeavy-waveA": {
+        "design": "force",
+        "id": "force_hit_heavy_a"
     },
     "natureCast-grownA": {
         "design": "nature",

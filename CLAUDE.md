@@ -80,6 +80,7 @@ What each is for. Its options are in the comment at the top of its script, which
   Its sliders try other timings, and F8 reports what is seen there, as in the game.
 - `npm run moves:sheet -- <moves>`: a picture of moves in eight moments each, by weapon and body, also from
   one move into another. Use it to check a move without the game.
+- `npm run bodies:sheet -- <bodies>`: the same for bodies and what they wear, close up and from all sides.
 - `npm run icons`: icons as they look on skill and buff tiles.
 - `npm run images -- [item kinds]`: item images from a local model, or with `--pc` on the user's PC, which is faster. The `illustrator` agent runs it.
 - `npm run concepts -- <file with prompts>`: concept art of places, monsters and bosses, whole pictures
@@ -90,15 +91,15 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run models:flicker -- [glb files]`: where our own models flicker, as two of their surfaces lie in
   the same plane. Run it on every piece that you build.
 - `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
-- `npm run models:slackwater`, `models:harbour` and `models:wetfield`: build a kit of props in Blender.
+- `npm run models:slackwater`, `models:harbour`, `models:wetfield` and `models:liner`: build a kit of props in Blender.
 
 ### Sounds
 
 - `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
   Run it on every variation before the user hears it, and put what doesn't belong on the pile at the bottom of the sound workshop. `docs/soundPlan.md` says what such models may hear, and how well they do.
 - `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
-- `npm run sounds:design -- <name>`: builds the sounds of `docs/soundDesigns/<name>.sfx.json` from layers and free recordings, in a second, and puts them on the pile
-  of the sound workshop. The `sound-effects` skill says how to design them. Such sounds are ours, and may be passed on.
+- `npm run sounds:design -- <name>`: builds the sounds of `docs/soundDesigns/<name>.sfx.json` from layers and free recordings, in a second, and puts each
+  where `docs/madeSounds.json` says, such as on the pile of the sound workshop. The `sound-effects` skill says how to design them. Such sounds are ours, and may be passed on.
 - `npm run sounds:make -- <file>`: the same from descriptions, with a model on this Mac. Not good enough yet, see `docs/soundPlan.md`.
 - `npm run sounds:credits`: how much of the allowance for buying sounds is left. Mark what you buy from it with `"allowance": true` in
   `docs/boughtSounds.json` right away, if Splice's answer says `Credit Spent: yes`.

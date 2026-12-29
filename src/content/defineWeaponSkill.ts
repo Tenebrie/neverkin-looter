@@ -4,6 +4,7 @@ import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAtta
 import { bareHands, HEAVY, turnAround, weaponAttacks } from './attacks/weaponAttacks.ts';
 import { CAST_PACE, definePlayerSkill } from './defineSkill.ts';
 import type { WeaponKind } from './weaponKinds.ts';
+import { weaponKinds } from './weaponKinds.ts';
 
 /** What a weapon skill hears of when its attack hits. It comes once for each enemy, however many shots hit them. */
 export interface AttackHit {
@@ -197,6 +198,8 @@ export function defineWeaponSkill<Own extends Values>(
     ) => {
         const { area, carries, fan } = attack;
         const isShot = style === 'shot';
+        /** Only a gun pushes back whoever fires it. One leans into what is thrown or cast. */
+        const kicks = needs !== 'melee' && weaponKinds[needs].strikes === 'shot';
         const isSlam = attack.vfx.explosion === 'slam';
         return {
             ...rest,
@@ -209,7 +212,7 @@ export function defineWeaponSkill<Own extends Values>(
             ...(cooldown !== undefined && { cooldown }),
             moveFactor: CAST_PACE,
             attack: isHeavy ? ('heavy' as const) : ('light' as const),
-            steps: isShot ? ('back' as const) : ('in' as const),
+            steps: kicks ? ('back' as const) : ('in' as const),
             area,
             ...(carries && { carries }),
             ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),

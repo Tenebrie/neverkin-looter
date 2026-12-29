@@ -16,6 +16,10 @@ What is a surprise isn't in here.
 - **The Fool:** The copy now has your body
 - **Leap:** Now scatters leaves in the colours of your class
 
+#### Weapons
+
+- **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
+
 #### World
 
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.

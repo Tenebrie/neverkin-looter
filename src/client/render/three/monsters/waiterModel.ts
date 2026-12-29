@@ -159,7 +159,7 @@ export const createWaiter: CreateShape<PlainActorModel> = (model, _radius, creat
                 hip.y = WAITER_HIP + shell.position.y - WAITER_BONES.shell.at[1];
                 foot.position.set(at.x, at.lift + WAITER_LEG.ankle, at.z);
                 // On the tips of his toes while it is in the air.
-                foot.rotation.set(0, yaw, -clamp(at.lift * 6) * 0.7);
+                foot.rotation.set(0, yaw + at.yaw, -clamp(at.lift * 6) * 0.7);
                 hand.copy(foot.position);
                 hand.y += 0.04;
                 aimLimb(limb, leg, hip, hand, knee);

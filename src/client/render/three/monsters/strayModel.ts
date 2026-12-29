@@ -1,15 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    mix,
-    smooth,
-} from './dockRig.ts';
+import { createStepping } from './steppingFeet.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, mix, smooth } from './dockRig.ts';
 import { STRAY_BONES, STRAY_HEIGHT, STRAY_LEG, STRAY_LEGS, getStrayShapes } from './strayShapes.ts';
 
 /** How high its basket is while it stands, lies down, and rolls. */
@@ -30,6 +23,11 @@ function getShove(pose: ActorView['pose']): { back: number; thrust: number } {
     return { back: 1 - out, thrust: out * (1 - smooth(clamp((progress - 0.15) / 0.45))) };
 }
 
+/** It trots. */
+const PACE = { stride: 1.05, carries: 0.44, lift: 0.14 };
+/** How far its wheels are ahead of its hips in front, and behind them at the back. */
+const SPREAD = 0.04;
+
 /** How far its legs are folded, how much it shakes, and how far it tips forwards, each from 0 to 1. */
 function getRoll(pose: ActorView['pose']): { folded: number; shake: number; tipped: number } {
     if (pose?.name !== 'freewheel') return { folded: 0, shake: 0, tipped: 0 };
@@ -47,21 +45,26 @@ function getRoll(pose: ActorView['pose']): { folded: number; shake: number; tipp
     };
 }
 
-/** Bends a leg so that its wheel is this far ahead of its hip and below it. `bend` is which way its knee points. */
+/**
+ * Bends a leg so that its wheel is at `spot`, as seen from its hip in a basket that is turned like `held`. `bend` is which
+ * way its knee points.
+ */
 function bendLeg(
     { hip, knee, wheel }: Readonly<Record<'hip' | 'knee' | 'wheel', THREE.Bone>>,
-    [ahead, below]: readonly [number, number],
+    { x, y, z }: Readonly<THREE.Vector3>,
     bend: 1 | -1,
-    lean: number,
+    held: THREE.Quaternion,
 ): void {
     const { thigh, shin } = STRAY_LEG;
-    const reach = Math.min(thigh + shin - 0.002, Math.max(0.08, Math.hypot(ahead, below)));
+    const below = Math.hypot(y, z);
+    const reach = Math.min(thigh + shin - 0.002, Math.max(0.08, Math.hypot(x, below)));
     const atHip = Math.acos((thigh ** 2 + reach ** 2 - shin ** 2) / (2 * thigh * reach));
     const atKnee = Math.acos((thigh ** 2 + shin ** 2 - reach ** 2) / (2 * thigh * shin));
-    hip.rotation.z = Math.atan2(ahead, below) + bend * atHip;
+    hip.rotation.x = Math.atan2(-z, -y);
+    hip.rotation.z = Math.atan2(x, below) + bend * atHip;
     knee.rotation.z = -bend * (Math.PI - atKnee);
-    // The fork stays upright, whatever the leg does.
-    wheel.rotation.z = -hip.rotation.z - knee.rotation.z - lean;
+    // The fork stays upright, whatever the leg and the basket do.
+    wheel.quaternion.copy(held).multiply(hip.quaternion).multiply(knee.quaternion).invert();
 }
 
 /**
@@ -92,12 +95,19 @@ export const createStray: CreateShape<PlainActorModel> = (model, _radius, create
             joints: { hip: bones[name], knee: bones[`${name}Knee`], wheel: bones[`${name}Wheel`] },
             isFront,
             // Diagonal pairs go together.
-            offset: isFront === isLeft ? 0 : Math.PI,
+            offset: isFront === isLeft ? 0 : 0.5,
             at: STRAY_BONES[name].at,
         };
     });
+    const [spot, upright] = [new THREE.Vector3(), new THREE.Quaternion()];
     const seed = Math.random() * 100;
-    const walkOn = followWalk(body, 1.25);
+    const { feet, update: stepOn } = createStepping(
+        body,
+        legs.map(({ at, offset, isFront }) => ({
+            ...{ x: at[0] + (isFront ? SPREAD : -SPREAD), z: at[2], offset },
+        })),
+        PACE,
+    );
     let lying = 0;
     /** How far it has fallen over, from 0 to 1. */
     let fallen = 0;
@@ -106,7 +116,7 @@ export const createStray: CreateShape<PlainActorModel> = (model, _radius, create
         body,
         materials: [material],
         sway(clock, step, flash, pose, _health, _dress, state) {
-            const { phase, gait, still } = walkOn(step);
+            const { phase, gait, still } = stepOn(step, figure.scale.x);
             const { back, thrust } = getShove(pose);
             const { folded, shake, tipped } = getRoll(pose);
             const isFallen = state === 'toppled';
@@ -159,28 +169,32 @@ export const createStray: CreateShape<PlainActorModel> = (model, _radius, create
 
             const kick = fallen * (0.5 + 0.5 * Math.sin(clock * 2.3 + seed));
             const [cos, sin] = [Math.cos(lean), Math.sin(lean)];
-            for (const { joints, isFront, offset, at } of legs) {
-                const turn = phase + offset;
-                const swing = Math.cos(turn) * 0.21 * gait * (1 - folded);
-                const lift = Math.max(0, Math.sin(turn)) * 0.15 * gait * (1 - folded);
-                const spread = (isFront ? 1 : -1) * (0.04 + 0.08 * folded + 0.12 * lying);
+            upright.copy(basket.quaternion).invert();
+            for (const [index, { joints, isFront, offset, at }] of legs.entries()) {
+                const foot = feet[index]!;
+                // It stands on them as long as it doesn't roll on them.
+                const stands = (1 - folded) * (1 - fallen);
+                const spread = (isFront ? 1 : -1) * (SPREAD + 0.08 * folded + 0.12 * lying);
+                const rest = (isFront ? 1 : -1) * SPREAD;
+                const swing = (foot.x - at[0] - rest) * stands;
+                const lift = foot.lift * stands;
                 // Where its wheel should be, and where that is from its hip as the basket leans now.
                 const hipX = at[0] * cos - at[1] * sin;
                 const hipY = at[0] * sin + at[1] * cos;
                 let ahead = at[0] + spread + swing - (basket.position.x + hipX);
                 let below = basket.position.y + hipY - STRAY_LEG.wheel - lift;
                 // In the air it has nothing to stand on, so its legs paddle.
-                const paddle = clock * 9 + offset + seed;
+                const paddle = clock * 9 + offset * Math.PI * 2 + seed;
                 ahead = mix(ahead, Math.cos(paddle) * 0.2 * kick + spread, fallen);
                 below = mix(below, 0.5 + Math.sin(paddle) * 0.1 * kick, fallen);
                 // Tipped over, the hind ones leave the ground with the basket.
                 if (!isFront) below = mix(below, 0.4, tipped);
-                bendLeg(
-                    joints,
-                    [ahead * cos - below * sin, below * cos + ahead * sin],
-                    isFront ? 1 : -1,
-                    lean,
-                );
+                spot.set(hipX + ahead, hipY - below, at[2] + (foot.z - at[2]) * stands);
+                spot.applyQuaternion(upright);
+                spot.x -= at[0];
+                spot.y -= at[1];
+                spot.z -= at[2];
+                bendLeg(joints, spot, isFront ? 1 : -1, basket.quaternion);
             }
 
             const over = smooth(fallen);

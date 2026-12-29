@@ -51,15 +51,19 @@ export async function loadGame(folder: string) {
     const load = async (path: string): Promise<unknown> =>
         import(pathToFileURL(join(folder, 'src', path)).href);
     const three = 'client/render/three';
-    const [models, worn, game] = await Promise.all([
+    const [models, worn, game, moves, weapons] = await Promise.all([
         load(`${three}/actorModels.ts`),
         load(`${three}/wornModels.ts`),
         load('content/gameContent.ts'),
+        load(`${three}/moves/allMoves.ts`),
+        load(`${three}/weaponShapes.ts`),
     ]);
     return {
         ...(models as typeof import('../src/client/render/three/actorModels.ts')),
         ...(worn as typeof import('../src/client/render/three/wornModels.ts')),
         ...(game as typeof import('../src/content/gameContent.ts')),
+        ...(moves as typeof import('../src/client/render/three/moves/allMoves.ts')),
+        ...(weapons as typeof import('../src/client/render/three/weaponShapes.ts')),
     };
 }
 export type Game = Awaited<ReturnType<typeof loadGame>>;

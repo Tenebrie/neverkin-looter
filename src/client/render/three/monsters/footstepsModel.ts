@@ -13,6 +13,8 @@ import {
 import { createStepping } from './steppingFeet.ts';
 
 const PACE = { stride: 1.15, carries: 0.5, lift: 0.16 };
+/** How far its toe is ahead of the ball of the foot, on which it turns. */
+const TOE = 0.22;
 /** What a pair does while it waits, one after the other, for so many seconds each. */
 const PASTIMES = ['stand', 'tap', 'tiptoe', 'twist'] as const;
 const PASTIME_SECONDS = 1.7;
@@ -96,22 +98,23 @@ export const createFootsteps: CreateShape<PlainActorModel> = (model, _radius, cr
                 } else heel += 0.55 * Math.max(back, kicked);
                 heel += 0.35 * flash;
 
-                shoe.rotation.set(
-                    side * 0.35 * flash,
-                    -side * (0.14 + 0.5 * flash) + twist,
-                    toe - heel,
-                    'YXZ',
-                );
+                const yaw = at.yaw - side * (0.14 + 0.5 * flash) + twist;
+                shoe.rotation.set(side * 0.35 * flash, yaw, toe - heel, 'YXZ');
+                /** How much it turns around its toe or its heel on the floor, rather than in the air as it kicks. */
+                const rolls = kicks ? 1 - Math.max(back, kicked) : 1;
+                /** How far its toe or its heel would be in the floor. */
+                const tilt = Math.sin(toe - heel);
+                const deep = Math.max(TOE * -tilt, HEEL * tilt * clamp(at.lift * 6));
+                // On its heel, the ball goes back and up around that, and on its toe, forward over that.
+                const over = (TOE * (1 - Math.cos(heel)) - HEEL * (1 - Math.cos(toe))) * rolls;
                 shoe.position.set(
-                    // On its heel, the ball goes back and up around that.
-                    at.x -
-                        HEEL * (1 - Math.cos(toe)) * 0.6 +
-                        (kicks ? 0.42 * kicked - 0.24 * back : 0),
+                    at.x + over * Math.cos(yaw) + (kicks ? 0.42 * kicked - 0.24 * back : 0),
                     at.lift +
+                        deep * rolls +
                         HEEL * Math.sin(toe) * (1 - clamp(at.lift * 6)) +
                         (kicks ? 0.3 * kicked + 0.1 * back : 0.05 * kicked) +
                         0.12 * flash,
-                    at.z + side * 0.06 * flash,
+                    at.z - over * Math.sin(yaw) + side * 0.06 * flash,
                 );
             }
         },

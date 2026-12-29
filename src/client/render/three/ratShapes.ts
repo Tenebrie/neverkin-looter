@@ -27,6 +27,8 @@ export const RAT_FRAME = {
         { at: [-0.35, 0.17, -0.115] as Three, isHind: true },
         { at: [-0.35, 0.17, 0.115] as Three, isHind: true },
     ],
+    /** How far the soles are below the hips. */
+    soles: { front: 0.152, hind: 0.171 },
     /** Where the growth on its back starts, at its shoulders. */
     shoulders: 0.05,
     /** Where it sits when it rears up, at the back of its haunches. */

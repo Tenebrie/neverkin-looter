@@ -161,7 +161,7 @@ export const createSteamerTrunk: CreateShape<PlainActorModel> = (
                 );
                 const scale = Math.max(0.001, 1 - inside);
                 hand.scale.setScalar(scale);
-                hand.rotation.z = -at.lift * 2.4 + reared * 1.5;
+                hand.rotation.set(0, at.yaw, -at.lift * 2.4 + reared * 1.5);
                 reach.copy(hand.position).setY(hand.position.y + 0.07);
                 reach.sub(trunk.position).applyQuaternion(back).sub(from);
                 arm.scale.set(Math.max(0.001, reach.length()) * scale, scale, scale);

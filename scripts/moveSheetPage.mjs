@@ -3,7 +3,14 @@
 // movePageServer.mjs, so this shows what the renderer does right now.
 import * as THREE from 'three/webgpu';
 import { placeBody } from '/src/client/render/three/actorModels.ts';
-import { createMoveScene, createMovingBody, isDeer, RUN, VIEWS } from './moveScene.mjs';
+import {
+    createMoveScene,
+    createMovingBody,
+    findMonster,
+    isDeer,
+    RUN,
+    VIEWS,
+} from './moveScene.mjs';
 
 /** Pixels of one moment. */
 const TILE = { width: 230, height: 210 };
@@ -46,7 +53,13 @@ export async function drawMove({
     isClose,
 }) {
     await renderer.init();
-    const size = SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
+    const monster = findMonster(body);
+    const tall = (monster?.model.height ?? 0) * 1.6 + 0.4;
+    const size = monster
+        ? { tall, middle: tall * 0.36 }
+        : SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
+    // Monsters run as fast as they do in the game.
+    const run = monster?.moveSpeed ?? RUN;
     const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon, wears);
 
     const frames = [{ seconds: SETTLE }, ...parts].flatMap((part, index) => {
@@ -58,7 +71,7 @@ export async function drawMove({
                     : 0,
                 speed:
                     index * STEP < (part.stopsAt ?? Infinity)
-                        ? (part.speed ?? (part.isRunning ? RUN : 0))
+                        ? (part.speed ?? (part.isRunning ? run : 0))
                         : 0,
                 way: part.way,
                 isLast,
@@ -68,7 +81,7 @@ export async function drawMove({
         while (progress < (part.to ?? 1)) {
             made.push({
                 pose: { name: part.move, left: part.left, progress },
-                speed: part.isRunning ? RUN : 0,
+                speed: part.isRunning ? run : 0,
                 isLast,
             });
             progress += STEP / (progress < 0 ? lasts.windup : lasts.recovery);
@@ -116,6 +129,8 @@ export async function drawMove({
         const given = pose && { ...pose, lasts };
         placeBody(model, position, facing, 0.5, given);
         model.sway?.(clock, STEP, 0, given, 1, 1);
+        // Bodies on bones are only drawn as they are now once for each frame of the browser.
+        if (wanted.includes(index)) await new Promise(requestAnimationFrame);
         for (const [at, frame] of wanted.entries()) {
             if (frame !== index) continue;
             captions[at] = pose ? pose.progress.toFixed(2) : speed > 0 ? 'running' : 'rest';

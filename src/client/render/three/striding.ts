@@ -18,6 +18,8 @@ const HURRY = 16;
 const DOWN = 30;
 /** How much higher a foot is lifted that starts away from where the gait has it, so that it doesn't shuffle. */
 const HIGHER = { perMetre: 0.3, most: 0.12 };
+/** For a foot that isn't in the air. A number like all others, as this runs for every foot in every frame. */
+const ON_GROUND = -1;
 
 /** Lets each of so many feet start its strides from where it is. */
 export function createStriding(count: number) {
@@ -27,7 +29,7 @@ export function createStriding(count: number) {
         ...{ x: 0, z: 0, lift: 0 },
         /** How far that is from where the gait has it, while it is in the air. */
         ...{ awayX: 0, awayZ: 0, awayLift: 0 },
-        swing: undefined as number | undefined,
+        swing: ON_GROUND,
         /** Where in its swing it left the ground, and how much higher it goes because it has far to go. */
         ...{ leftAt: 0, higher: 0 },
     }));
@@ -49,18 +51,23 @@ export function createStriding(count: number) {
             const state = states[index];
             if (!state) return gait;
             const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-            const toX = (at: Foot) => x + (at.x * cos + at.z * sin) * size;
-            const toZ = (at: Foot) => z + (at.z * cos - at.x * sin) * size;
-            if (!state.isGoing)
-                Object.assign(state, {
-                    ...{ isGoing: true, swing: undefined },
-                    ...{ x: toX(from), z: toZ(from), lift: from.lift },
-                });
-            const [gaitX, gaitZ] = [toX(gait), toZ(gait)];
-            if (Math.hypot(gaitX - state.x, gaitZ - state.z) / size > ELSEWHERE)
-                Object.assign(state, { x: gaitX, z: gaitZ, lift: gait.lift, swing: undefined });
-            const { swing } = gait;
-            if (swing === undefined) {
+            if (!state.isGoing) {
+                state.isGoing = true;
+                state.swing = ON_GROUND;
+                state.x = x + (from.x * cos + from.z * sin) * size;
+                state.z = z + (from.z * cos - from.x * sin) * size;
+                state.lift = from.lift;
+            }
+            const gaitX = x + (gait.x * cos + gait.z * sin) * size;
+            const gaitZ = z + (gait.z * cos - gait.x * sin) * size;
+            if (Math.hypot(gaitX - state.x, gaitZ - state.z) / size > ELSEWHERE) {
+                state.x = gaitX;
+                state.z = gaitZ;
+                state.lift = gait.lift;
+                state.swing = ON_GROUND;
+            }
+            const swing = gait.swing ?? ON_GROUND;
+            if (swing === ON_GROUND) {
                 // Where it landed is where it stays, unless she is somewhere else by now.
                 const away = Math.hypot(gaitX - state.x, gaitZ - state.z) / size;
                 if (away > TOO_FAR) {
@@ -70,7 +77,7 @@ export function createStriding(count: number) {
                 }
                 state.lift *= Math.exp(-step * DOWN);
             } else {
-                if (state.swing === undefined || swing < state.swing) {
+                if (state.swing === ON_GROUND || swing < state.swing) {
                     state.awayX = state.x - gaitX;
                     state.awayZ = state.z - gaitZ;
                     state.awayLift = state.lift - gait.lift;

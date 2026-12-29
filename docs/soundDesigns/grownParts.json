@@ -93,5 +93,20 @@
         "prompt": "A dove takes off, quick light wing flaps fading away, close, dry",
         "seconds": 1.0,
         "seeds": [24]
+    },
+    "crypt": {
+        "prompt": "Wind moans through a stone crypt, low hollow resonant howl",
+        "seconds": 1.0,
+        "seeds": [6]
+    },
+    "glass": {
+        "prompt": "A low wine glass is rubbed with a wet finger, soft hollow tone, dry",
+        "seconds": 1.0,
+        "seeds": [11]
+    },
+    "wail": {
+        "prompt": "A distant ghostly low moan that falls in pitch, hollow, no words",
+        "seconds": 1.0,
+        "seeds": [12, 16]
     }
 }

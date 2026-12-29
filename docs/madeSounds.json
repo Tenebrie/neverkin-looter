@@ -329,7 +329,11 @@
     },
     "spiritCast-breathA": {
         "design": "spirit",
-        "id": "spirit_cast_a"
+        "id": "spirit_cast_a",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Was in use, but more breath than spirit"
+        }
     },
     "spiritCast-breathB": {
         "design": "spirit",
@@ -339,13 +343,37 @@
             "why": "Cloth pulled away, with a low breath close behind it"
         }
     },
+    "spiritCast-ghostA": {
+        "design": "spirit",
+        "id": "spirit_cast_c"
+    },
+    "spiritCast-ghostB": {
+        "design": "spirit",
+        "id": "spirit_cast_d",
+        "pile": {
+            "cue": "spiritCast",
+            "why": "Glass that is rubbed backwards, low, with wind from a crypt"
+        }
+    },
     "spiritCastHeavy-breathA": {
         "design": "spirit",
-        "id": "spirit_cast_heavy_a"
+        "id": "spirit_cast_heavy_a",
+        "pile": {
+            "cue": "spiritCastHeavy",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritCastHeavy-ghostA": {
+        "design": "spirit",
+        "id": "spirit_cast_heavy_b"
     },
     "spiritHit-breathA": {
         "design": "spirit",
-        "id": "spirit_hit_a"
+        "id": "spirit_hit_a",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "Was in use, but more breath than spirit"
+        }
     },
     "spiritHit-breathB": {
         "design": "spirit",
@@ -355,8 +383,28 @@
             "why": "For spirit hits: a muffled blow, and the breath is taken away right after it"
         }
     },
+    "spiritHit-ghostA": {
+        "design": "spirit",
+        "id": "spirit_hit_c"
+    },
+    "spiritHit-ghostB": {
+        "design": "spirit",
+        "id": "spirit_hit_d",
+        "pile": {
+            "cue": "spiritHit",
+            "why": "A dull, dry blow, and something that is pulled through to the other side"
+        }
+    },
     "spiritHitHeavy-breathA": {
         "design": "spirit",
-        "id": "spirit_hit_heavy_a"
+        "id": "spirit_hit_heavy_a",
+        "pile": {
+            "cue": "spiritHitHeavy",
+            "why": "Was in use, but more breath than spirit"
+        }
+    },
+    "spiritHitHeavy-ghostA": {
+        "design": "spirit",
+        "id": "spirit_hit_heavy_b"
     }
 }

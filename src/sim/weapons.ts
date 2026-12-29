@@ -51,6 +51,20 @@ export function getDamagePerSecond({ damage, pellets, speed = 1 }: WeaponDef): n
 }
 
 /**
+ * The same for all weapons that someone holds, which take turns as in light attacks, each as fast as it is itself: a slow one
+ * has a say in it for longer. Nothing for bare hands. Give it weapons as they are in those hands, see `getWeapons`.
+ */
+export function getDamagePerSecondInTurn(weapons: readonly WeaponDef[]): number {
+    if (weapons.length === 0) return 0;
+    const rounds = weapons.map((weapon) => ({
+        seconds: 1 / (weapon.speed ?? 1),
+        perSecond: getDamagePerSecond(weapon),
+    }));
+    const dealt = rounds.reduce((sum, { seconds, perSecond }) => sum + perSecond * seconds, 0);
+    return dealt / rounds.reduce((sum, { seconds }) => sum + seconds, 0);
+}
+
+/**
  * The weapons that a skill uses, of those its user holds, the main hand first. Two of them take
  * turns. Undefined if none fits, and empty for bare hands, which count as melee.
  */

@@ -84,6 +84,7 @@ const content: Content = {
         blastShot: skill({ cast: 'shot', explosion: 'burst' }, { scales: { damage: 'attack' } }),
         smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
+        nurse: skill({ explosion: 'sapStrike' }),
         deal: skill({ cast: 'throw', flight: 'card' }),
         shuffle: skill({ cast: 'nova', sound: 'cardThrow' }),
         pound: skill({ pose: 'overhead', explosion: 'slam' }, { windup: 0.5 }),
@@ -209,6 +210,19 @@ it('hears skills swing, dodge, or be conjured', () => {
     expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
     expect(hearEvents(use(self, 'shine'))).toEqual(['conjure own']);
     expect(hearEvents(use(wolf, 'shine'))).toEqual([]);
+});
+
+it('hears sap that strikes someone land, warm and heavy', () => {
+    const { id: source, kind, position } = self;
+    const strike = {
+        type: 'explosion',
+        source,
+        kind,
+        skill: 'nurse',
+        position,
+        radius: 1,
+    } as const;
+    expect(hearEvents(strike)).toEqual(['lifeHitHeavy own']);
 });
 
 it('hears cards rather than the arm that throws them, and a sound of its own rather than magic', () => {

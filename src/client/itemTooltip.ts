@@ -20,11 +20,12 @@ import { changeInventory, getWornItems, isHighEnough } from '../sim/inventory.ts
 import type { PelletsDef, WeaponDef } from '../sim/weapons.ts';
 import type { Actor, Vec2 } from '../sim/world.ts';
 import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
-import { createSignedLine, markForSign, showSigns } from './comparisonSigns.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
 import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
-import type { GearComparison, LineSign } from './gearComparison.ts';
+import type { GearChangeText } from './gearChangeText.ts';
+import { describeGearChanges } from './gearChangeText.ts';
+import type { GearComparison } from './gearComparison.ts';
 import { compareGear } from './gearComparison.ts';
 import { createLovedText } from './lovedMark.ts';
 import { createMissingText } from './missingMark.ts';
@@ -183,7 +184,7 @@ function getLiveKey(
 function createStat(
     host: HTMLElement,
     content: Content,
-    { stat, name, value }: BaseStatText,
+    { name, value }: BaseStatText,
     className: string,
     label?: string,
 ): void {
@@ -195,7 +196,7 @@ function createStat(
         if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
         explainOnHover(element, keyword);
     }
-    markForSign(create('amount', element, value), { stat });
+    create('amount', element, value);
     if (label !== undefined) create('label', element, label);
 }
 
@@ -251,9 +252,8 @@ function appendImplicit(
 ): void {
     if (!implicit || outfit === undefined) return;
     const element = create('implicit', host);
-    for (const [index, { text }] of describeAffix(content, item, implicit).entries()) {
+    for (const { text } of describeAffix(content, item, implicit)) {
         const line = create('affix', element);
-        if (index === 0) markForSign(line, { line: `implicit:${implicit.id}` });
         appendKeywordText(line, text, getKeywords(content), { asNamed: true });
         line.dataset.affix = implicit.id;
         line.dataset.holds = `${!imagined || isHolding(content, imagined, item, implicit.id)}`;
@@ -335,13 +335,9 @@ export function describeItem(
         imagined && findWeaponInHand(content, imagined, item),
     );
     const { pairedShare, pellets } = def.weapon ?? {};
-    if (pellets) {
-        const element = line('effect', describePellets(pellets), line('details', '', tooltip));
-        markForSign(element, { line: 'pellets' });
-    }
+    if (pellets) line('effect', describePellets(pellets), line('details', '', tooltip));
     if (pairedShare !== undefined) {
         const element = line('effect', '', line('details', '', tooltip));
-        markForSign(element, { line: 'paired' });
         const less = Math.round((1 - pairedShare) * 100);
         element.textContent = `${less}% less base damage while your off-hand isn’t empty`;
         const { isSingleWielding } = imagined ? getWornState(content, imagined) : {};
@@ -353,10 +349,12 @@ export function describeItem(
         details.className = 'details';
         tooltip.append(details);
         const element = line('effect', '', details);
-        markForSign(element, { line: 'effect' });
         appendKeywordText(element, def.effect, keywords, { asNamed: true });
         const works = !imagined || hasItsNeeds(content, imagined, def);
-        if (def.needs) element.dataset.holds = `${works}`;
+        if (def.needs) {
+            element.dataset.holds = `${works}`;
+            element.dataset.needs = '';
+        }
     }
     appendImplicit(tooltip, content, item, def, imagined);
     if (item.affixes) {
@@ -370,7 +368,6 @@ export function describeItem(
             const group = line(`affix-lines ${affix.kind}`, '', affixes);
             const { value, power } = valueOf(rolled);
             const found = findTier(affix, item.level ?? 1, rolled.value);
-            markForSign(group, { line: `affix:${rolled.id}` });
             group.dataset.rolled = rolled.id;
             group.dataset.name = [
                 // With only one, there is nothing better to look for.
@@ -427,40 +424,39 @@ function nameWornPlace(
     return own.length < places.length ? own.map(({ label }) => label).join(' and ') : undefined;
 }
 
+/** What the glossary calls the list of changes. */
+const COMPARING = 'Comparing';
+
 /**
- * What would change about what somebody wears and has no tooltip open for, such as the implicit of another piece of an
- * outfit: under the name of each item, its lines with their signs. Nothing without any.
+ * What would change for whoever put the item on, in one list: everything added up, over all that they wear, see
+ * `gearComparison.ts`.
  */
-function describeElsewhere(content: Content, signs: readonly LineSign[]): HTMLElement | undefined {
-    if (signs.length === 0) return undefined;
+function describeChanges(content: Content, lines: readonly GearChangeText[]): HTMLElement {
     const element = document.createElement('div');
-    element.className = 'elsewhere';
-    for (const item of new Set(signs.map((sign) => sign.item))) {
-        create('on', element, `On your ${getItemName(content, item).name}`);
-        for (const { line, sign, value, power } of signs.filter((one) => one.item === item)) {
-            const id = line.slice(line.indexOf(':') + 1);
-            const { effect } = getItemDef(content, item.kind);
-            const texts =
-                line === 'paired'
-                    ? [describeShareInHand(value)]
-                    : line === 'effect'
-                      ? [effect ?? '']
-                      : describeAffix(content, item, { id, value }, power).map(({ text }) => text);
-            const lines = createSignedLine(element, content, { sign, line });
-            for (const text of texts)
-                appendKeywordText(create('line', lines), text, getKeywords(content), {
-                    asNamed: true,
-                });
-        }
+    element.className = 'changes';
+    const keywords = getKeywords(content);
+    const title = create(
+        'title',
+        element,
+        lines.length > 0 ? 'If you wear it' : 'If you wear it, your stats stay the same',
+    );
+    const keyword = getKeyword(keywords, COMPARING);
+    if (keyword) explainOnHover(title, keyword);
+    const list = create('list', element);
+    for (const { is, amount, name, condition } of lines) {
+        const line = create('change', list);
+        line.dataset.is = is;
+        create('by', line, amount);
+        const what = create('what', line);
+        appendKeywordText(what, name, keywords, { asNamed: true });
+        if (condition === undefined) continue;
+        const when = document.createElement('span');
+        when.className = 'when';
+        appendKeywordText(when, condition, keywords, { asNamed: true });
+        what.append(' ', when);
     }
     return element;
 }
-
-/** What a weapon that wants the other hand empty would deal, as this share of its base damage. */
-const describeShareInHand = (share: number): string =>
-    share < 1
-        ? `${Math.round((1 - share) * 100)}% less base damage, as your off-hand would no longer be empty`
-        : 'Full base damage, as your off-hand would be empty';
 
 /** The tooltip of something to bet on: a kind of weapon, or a place where clothes go. */
 function describeBet(content: Content, body: BodyDef, item: Item, bet: string): HTMLElement {
@@ -735,16 +731,13 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 for (const [index, old] of element.querySelectorAll(part).entries())
                     if (lines[index]) old.replaceWith(lines[index]);
             }
-            signedFor = undefined;
         }
         for (const line of element.querySelectorAll<HTMLElement>('.affix[data-affix]')) {
             const holds = `${wouldHold(content, wearer, item, line.dataset.affix ?? '', slot)}`;
             if (line.dataset.holds !== holds) line.dataset.holds = holds;
         }
         // Not that of a weapon that wants the other hand empty, which goes by what it comes to there.
-        const effect = element.querySelector<HTMLElement>(
-            '.effect[data-line="effect"][data-holds]',
-        );
+        const effect = element.querySelector<HTMLElement>('.effect[data-needs]');
         const imagined = imagineWearing(content, wearer, item, slot);
         const works = `${hasItsNeeds(content, imagined, getItemDef(content, item.kind))}`;
         if (effect && effect.dataset.holds !== works) effect.dataset.holds = works;
@@ -785,33 +778,26 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
         );
     };
 
-    /** The signs that show, as text. Undefined once their tooltip was drawn again. */
-    let signedFor: string | undefined;
-    const getSignKey = (comparison: GearComparison | undefined) =>
-        [...(comparison?.lines ?? []), ...(comparison?.stats ?? [])]
-            .map((one) =>
-                'line' in one
-                    ? `${one.item.id}:${one.line}:${one.sign}:${one.value}`
-                    : `${one.item.id}:${one.stat}:${one.sign}`,
-            )
-            .join();
-    /** Puts its signs on it, and below it what would change on what isn't beside it. */
-    const sign = (under: ItemUnder) => {
+    /** What the list on it goes by, and says. Undefined once the tooltip was drawn again, without it. */
+    let listed: { by: readonly unknown[]; says: string } | undefined;
+    /** Lists what would change, between what the item does and its story, and says how to compare it with another slot. */
+    const listChanges = (under: ItemUnder) => {
         const comparison = getComparison(under);
         const isComparing = compareKey.isHeld;
-        const key = `${isComparing}:${getSignKey(comparison)}`;
-        if (key === signedFor) return;
-        signedFor = key;
-        showSigns(element, content, comparison, under.item.id, isComparing);
-        for (const old of element.querySelectorAll('.elsewhere, .hint.choose')) old.remove();
-        if (!comparison) return;
-        const beside = isComparing ? [under.item, ...findOthers(under)].map(({ id }) => id) : [];
-        const rest = comparison.lines.filter(({ item, line }) =>
-            // That a weapon in the other hand would deal less is about its base damage, whose arrows always show.
-            isComparing ? !beside.includes(item.id) : line === 'paired',
-        );
-        const elsewhere = describeElsewhere(content, rest);
-        if (elsewhere) element.firstElementChild?.after(elsewhere);
+        const by = [comparison, isComparing];
+        if (listed?.by.every((one, index) => one === by[index])) return;
+        const lines = comparison && describeGearChanges(content, comparison.changes);
+        const says = JSON.stringify([lines, isComparing]);
+        const isSame = listed?.says === says;
+        listed = { by, says };
+        // What is worn is another object with every message about it, and what is pinned stays as it is under the pointer.
+        if (isSame) return;
+        for (const old of element.querySelectorAll('.changes, .hint.choose')) old.remove();
+        if (!lines) return;
+        const changes = describeChanges(content, lines);
+        const story = element.querySelector('.flavor');
+        if (story) story.before(changes);
+        else element.firstElementChild?.append(changes);
         if (!isComparing) return;
         const { slot, body, item, corner } = under;
         const def = getItemDef(content, item.kind);
@@ -824,14 +810,22 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             );
     };
 
+    /** Lists them in two columns if the window is too low for one, also once the names of affixes make it taller. */
+    const fitChanges = () => {
+        const changes = element.querySelector<HTMLElement>('.changes:not([data-tight])');
+        if (changes && element.offsetHeight > window.innerHeight - 2 * MARGIN)
+            changes.dataset.tight = '';
+    };
+
     /** Shows what is worn instead beside it, while the key for that is held. */
     const compare = (under: ItemUnder | undefined, pointer: Vec2) => {
         const others = under && compareKey.isHeld ? findOthers(under) : [];
         const wearer = getWearer(under);
-        const signs = under && others.length > 0 ? getSignKey(getComparison(under)) : '';
+        const comesOff = under && getComparison(under)?.comesOff;
         const key = [
             ...others.map((item) => `${item.id}:${getLiveKey(content, item, wearer)}`),
-            signs,
+            // Whether they say that they come off, and which of them.
+            comesOff ? `off ${comesOff.join(' ')}` : '',
         ].join();
         const isSame = key === comparedFor;
         comparedFor = key;
@@ -898,7 +892,6 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             ].join(' · ');
             other.toggleAttribute('data-stays', stays === true);
             other.replaceChildren(mark, describeItem(content, body, item, wearer));
-            showSigns(other, content, comparison, item.id, true);
         }
     };
 
@@ -950,7 +943,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                     (mayStray && distance <= closest + PINNED_SLACK);
                 if (isOnIt || element.dataset.held !== undefined) {
                     refreshConditions();
-                    if (shown) sign(shown);
+                    if (shown) listChanges(shown);
+                    fitChanges();
                     compare(shown, pointer);
                     return;
                 }
@@ -958,10 +952,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
             }
             lastKey = key;
             if (isOther) isPinAsked = false;
-            const canCompare =
-                !!under &&
-                !compareKey.isHeld &&
-                (findOthers(under).length > 0 || (getComparison(under)?.lines.length ?? 0) > 0);
+            const canCompare = !!under && !compareKey.isHeld && findOthers(under).length > 0;
             const live = !under
                 ? ''
                 : under.unidentified
@@ -977,7 +968,7 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 if (under) {
                     element.dataset.rarity = getShownRarity(content, under.item);
                     const { body, item, wearer, unidentified, price, bet, slot } = under;
-                    signedFor = undefined;
+                    listed = undefined;
                     const { isMissing = false, isLoved = false } = under;
                     shownValues = getShownValues(content, under, wearer);
                     element.toggleAttribute('data-unidentified', unidentified !== undefined);
@@ -1014,7 +1005,8 @@ export function createItemTooltip(host: HTMLElement, content: Content, id: strin
                 compare(undefined, pointer);
                 return;
             }
-            sign(under);
+            listChanges(under);
+            fitChanges();
             const { width, height } = element.getBoundingClientRect();
             const screen = { width: window.innerWidth, height: window.innerHeight };
             const at = placeItemTooltip(

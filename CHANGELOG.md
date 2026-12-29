@@ -14,6 +14,9 @@ What is a surprise isn't in here.
 #### Warden
 
 - **Natural Nuisance:** Now shows where it hits the ground
+- **Sapflow:** Now strikes you and the ally closest to the cursor at once, hurt ones first, and never misses (previously thrown at the ground)
+  - Try: `friend`, then use Sapflow while you aim anywhere
+- **Sapflow:** Now restores 20% of maximum health at once and 10% over 6 s (previously 9% and 21%)
 
 #### Hexdealer
 
@@ -33,6 +36,9 @@ What is a surprise isn't in here.
 
 #### Interface
 
+- **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
+  - Try: Point at a two-handed weapon while you hold two others
+- **Comparing items:** Arrows and other signs no longer appear in tooltips
 - **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
 - **Alignment:** Items list it above the status buildup that comes with it

@@ -60,6 +60,8 @@ const EXPLOSION_SOUNDS: Readonly<
     curse: { cue: 'blast', tone: { note: 4, softer: 5 } },
     moonburst: { cue: 'blast', tone: { note: 6, softer: 5 } },
     bloom: { cue: 'blast', tone: { note: 8, softer: 8 } },
+    // Warm, and with weight. What heals two at once is heard once, see `CueDef.spacing`.
+    sapStrike: { cue: 'lifeHitHeavy' },
     // Heard by their hits alone.
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
 };

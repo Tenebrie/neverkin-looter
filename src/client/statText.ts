@@ -14,7 +14,6 @@ import {
 } from './keywords.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
 import { getDamagePerSecond } from '../sim/weapons.ts';
-import type { BaseStatKey } from './gearComparison.ts';
 import { listStats } from './statOrder.ts';
 
 // How stats read, wherever players see them.
@@ -41,8 +40,8 @@ const NAMES: Partial<Record<StatName, string>> = {
     strikeNearby: 'Lightning on Others Nearby',
     recentlyLonger: 'Recently',
     stationaryLonger: 'Stationary',
-    fullHealthMargin: 'Full Health',
-    lowHealthMargin: 'Low Health',
+    fullHealthMargin: 'Full Health Margin',
+    lowHealthMargin: 'Low Health Threshold',
     health: 'Health',
     armor: 'Armor',
     evasion: 'Evasion',
@@ -83,16 +82,50 @@ export function getStatName(content: Content, stat: StatName): string {
 
 const round = (value: number) => Number(value.toFixed(1));
 
-/** Stats that are an amount for every second. */
-const PER_SECOND: ReadonlySet<StatName> = new Set(['naturalHealthRecovery', 'resourceRecovery']);
+/** What stands after the numbers of stats that are neither plain amounts nor shares. */
+const UNITS: Partial<Record<StatName, string>> = {
+    naturalHealthRecovery: '/s',
+    resourceRecovery: '/s',
+    recentlyLonger: ' s',
+    stationaryLonger: ' s',
+};
+
+/** A stat's value in the unit that it shows in, and that. */
+function toShown(stat: StatName, value: number): { amount: number; unit: string } {
+    if (stat.endsWith('Resistance')) return { amount: round(value), unit: '%' };
+    if (FLAT_STATS.has(stat)) return { amount: round(value), unit: UNITS[stat] ?? '' };
+    return { amount: round(value * 100), unit: '%' };
+}
 
 /** A stat's value as it reads after its name, such as `+12%` or `20`. */
 export function formatStat(stat: StatName, value: number): string {
-    if (stat.endsWith('Resistance')) return `${round(value)}%`;
-    if (PER_SECOND.has(stat)) return `${round(value)}/s`;
-    if (FLAT_STATS.has(stat)) return `${value < 0 ? '' : '+'}${round(value)}`;
-    return `${value < 0 ? '' : '+'}${round(value * 100)}%`;
+    const { amount, unit } = toShown(stat, value);
+    const isBare = value < 0 || stat.endsWith('Resistance') || unit === '/s';
+    return `${isBare ? '' : '+'}${amount}${unit}`;
 }
+
+/**
+ * How much more or less there is of a stat, or damage per second, always with a sign, such as `+6.8` or `−30%`. It is the
+ * difference between the numbers as they show, so that players who work it out get the same. Undefined if they show the same.
+ */
+export function formatChange(
+    stat: StatName | 'damagePerSecond',
+    before: number,
+    after: number,
+): string | undefined {
+    const [had, has] = [before, after].map((value) =>
+        stat === 'damagePerSecond' ? { amount: round(value), unit: '' } : toShown(stat, value),
+    ) as [ReturnType<typeof toShown>, ReturnType<typeof toShown>];
+    const more = round(has.amount - had.amount);
+    if (more === 0) return undefined;
+    return `${more > 0 ? GAINED : LOST}${Math.abs(more)}${has.unit}`;
+}
+
+/** The signs of what is gained and lost. The second is as wide as the first, unlike a hyphen. */
+export const [GAINED, LOST] = ['+', '−'] as const;
+
+/** A number that an item has before its affixes. Those of a weapon aren't stats of whoever holds it. */
+export type BaseStatKey = StatName | 'weaponDamage' | 'attackSpeed' | 'damagePerSecond';
 
 /** One stat of a base item, as its tooltip shows it. */
 export interface BaseStatText {
@@ -156,7 +189,7 @@ export function listBaseStats(
                 stat,
                 name,
                 label: SHORT_NAMES[stat] ?? name,
-                // What the item has. Only what affixes add to that has a sign.
+                // What the item has. Only what affixes add to that has a plus.
                 value: amount.replace('+', ''),
             };
         });

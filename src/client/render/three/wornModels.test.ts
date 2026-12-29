@@ -1,7 +1,7 @@
 import { vec3 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
-import type { HatName } from '../renderer.ts';
+import type { GarmentName, HatName } from '../renderer.ts';
 import { createActorModel } from './actorModels.ts';
 import { GARMENT_NAMES } from './garments/allGarments.ts';
 import { hatModels } from './hatModels.ts';
@@ -105,7 +105,15 @@ const BODIES = [
     ...(['birdDancer', 'birdHexdealer', 'birdWarden'] as const),
 ];
 const CLOSED = [
-    ...(['flatCap', 'souwester', 'hardHat', 'cyclingCap', 'strawHat', 'veiledHat'] as const),
+    ...([
+        'flatCap',
+        'souwester',
+        'hardHat',
+        'cyclingCap',
+        'strawHat',
+        'veiledHat',
+        'plumedHat',
+    ] as const),
 ];
 
 it.each(BODIES.flatMap((name) => CLOSED.map((hat) => [name, hat] as const)))(
@@ -160,3 +168,42 @@ it('ties a tail lower under a cap, where it has no room', () => {
     dressActor(model, [], createMaterial);
     expect([loose?.visible, tucked?.visible]).toEqual([true, false]);
 });
+
+/** How many corners there are around either hand, the left one first. */
+const countAtHands = ({ body, anchors }: ReturnType<typeof createDressed>): [number, number] => {
+    body.updateMatrixWorld(true);
+    const count = (hand: THREE.Object3D | undefined) => {
+        const at = hand?.getWorldPosition(new THREE.Vector3());
+        if (!at) throw new Error('No hand');
+        const corner = new THREE.Vector3();
+        let near = 0;
+        body.traverse((child) => {
+            if (!(child instanceof THREE.Mesh) || child.name === 'cloth') return;
+            const position = (child.geometry as THREE.BufferGeometry).getAttribute('position');
+            for (let index = 0; index < (position?.count ?? 0); index++) {
+                corner.fromBufferAttribute(position, index);
+                if (child.localToWorld(corner).distanceTo(at) < 0.35) near++;
+            }
+        });
+        return near;
+    };
+    return [count(anchors?.offHand), count(anchors?.mainHand)];
+};
+
+it.each(['witch', 'dryad'] as const)(
+    'puts a large glove on the left hand of a %s alone, and takes it off again',
+    (name) => {
+        const model = createDressed(name);
+        model.sway?.(0, 1 / 60, 0, undefined, 1, { worn: 1, isChanged: false });
+        const wear = (glove: GarmentName | undefined) => {
+            const worn = glove ? [{ name: glove, color: 0x5c3520, slot: 'hands' }] : [];
+            dressActor(model, worn, createMaterial);
+            return countAtHands(model);
+        };
+        const bare = wear(undefined);
+        const [left, right] = wear('falconryGlove').map((count, side) => count - (bare[side] ?? 0));
+        expect(right).toBeGreaterThan(0);
+        expect(left).toBeGreaterThan((right ?? 0) * 2);
+        expect(wear(undefined)).toEqual(bare);
+    },
+);

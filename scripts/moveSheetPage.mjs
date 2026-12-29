@@ -36,6 +36,7 @@ export async function drawMove({
     body,
     weapon,
     offWeapon,
+    wears,
     parts,
     moments,
     lasts,
@@ -44,7 +45,7 @@ export async function drawMove({
 }) {
     await renderer.init();
     const size = SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
-    const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon);
+    const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon, wears);
 
     const frames = [{ seconds: SETTLE }, ...parts].flatMap((part, index) => {
         const isLast = index === parts.length;

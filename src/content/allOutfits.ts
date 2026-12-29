@@ -10,6 +10,7 @@ import { diversOutfit } from './outfits/diversOutfit.ts';
 import { stormchasersOutfit } from './outfits/stormchasersOutfit.ts';
 import { weldersOutfit } from './outfits/weldersOutfit.ts';
 import { beekeepersOutfit } from './outfits/beekeepersOutfit.ts';
+import { falconersOutfit } from './outfits/falconersOutfit.ts';
 
 /** Every outfit, whose pieces are items. See `docs/outfits.md`. */
 export const outfits = {
@@ -25,4 +26,5 @@ export const outfits = {
     stormchasersOutfit,
     weldersOutfit,
     beekeepersOutfit,
+    falconersOutfit,
 };

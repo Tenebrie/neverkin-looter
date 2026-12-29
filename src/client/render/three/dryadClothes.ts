@@ -31,8 +31,28 @@ const scaleSides =
     (point) =>
         point.set(point.x * ahead, point.y + lift, point.z * aside);
 
+type FitBothWays = readonly [there: Fit, back: Fit];
+const UPPER_ARM: FitBothWays = [
+    (point) => point.set(point.x * 1.1, point.y * ALONG_ARM, point.z * 1.1),
+    (point) => point.set(point.x / 1.1, point.y / ALONG_ARM, point.z / 1.1),
+];
+const LOWER_ARM: FitBothWays = [
+    ({ y, ...rest }) =>
+        new THREE.Vector3(
+            rest.x * 1.04,
+            y < WRIST ? y * ALONG_ARM : HER_WRIST + (y - WRIST) * ALONG_HAND,
+            rest.z * 1.04,
+        ),
+    ({ y, ...rest }) =>
+        new THREE.Vector3(
+            rest.x / 1.04,
+            y < HER_WRIST ? y / ALONG_ARM : WRIST + (y - HER_WRIST) / ALONG_HAND,
+            rest.z / 1.04,
+        ),
+];
+
 /** For each part of a person that she has as well: from there to her, and back. */
-const FITS: Partial<Record<PersonPart, readonly [there: Fit, back: Fit]>> = {
+const FITS: Partial<Record<PersonPart, FitBothWays>> = {
     chest: [
         scaleSides(1.07, 1.1, LIFT),
         (point) => point.set(point.x / 1.07, point.y - LIFT, point.z / 1.1),
@@ -41,24 +61,12 @@ const FITS: Partial<Record<PersonPart, readonly [there: Fit, back: Fit]>> = {
         scaleSides(1.17, 1.17, LIFT),
         (point) => point.set(point.x / 1.17, point.y - LIFT, point.z / 1.17),
     ],
-    upperArm: [
-        (point) => point.set(point.x * 1.1, point.y * ALONG_ARM, point.z * 1.1),
-        (point) => point.set(point.x / 1.1, point.y / ALONG_ARM, point.z / 1.1),
-    ],
-    lowerArm: [
-        ({ y, ...rest }) =>
-            new THREE.Vector3(
-                rest.x * 1.04,
-                y < WRIST ? y * ALONG_ARM : HER_WRIST + (y - WRIST) * ALONG_HAND,
-                rest.z * 1.04,
-            ),
-        ({ y, ...rest }) =>
-            new THREE.Vector3(
-                rest.x / 1.04,
-                y < HER_WRIST ? y / ALONG_ARM : WRIST + (y - HER_WRIST) / ALONG_HAND,
-                rest.z / 1.04,
-            ),
-    ],
+    upperArm: UPPER_ARM,
+    leftUpperArm: UPPER_ARM,
+    rightUpperArm: UPPER_ARM,
+    lowerArm: LOWER_ARM,
+    leftLowerArm: LOWER_ARM,
+    rightLowerArm: LOWER_ARM,
 };
 
 /**

@@ -12,13 +12,17 @@ import { items } from './allItems.ts';
 import { outfits } from './allOutfits.ts';
 import { dropTable } from './dropTable.ts';
 import { content } from './gameContent.ts';
+import { riftLevels } from './riftLevels.ts';
 
 it('drops every kind of item but what grows on a body, outfit pieces among them, and the curios as uniques', () => {
     for (const { kinds } of Object.values(outfits))
-        for (const kind of kinds) expect(items[kind].drop, kind).toBeGreaterThan(0);
-    for (const [kind, { drop, memento }] of Object.entries<ItemDef>(items))
-        if (isGrown(content, kind)) expect(drop, kind).toBeUndefined();
+        for (const kind of kinds) expect(isGrown(content, kind), kind).toBe(false);
+    for (const [kind, { drop, dropLevels, memento }] of Object.entries<ItemDef>(items)) {
+        // What belongs to levels that rifts don't reach yet is only for trying it on.
+        const isOutOfReach = (dropLevels?.from ?? 1) > riftLevels.highest;
+        if (isGrown(content, kind) || isOutOfReach) expect(drop, kind).toBeUndefined();
         else expect(memento?.drop ?? drop, kind).toBeGreaterThan(0);
+    }
     expect(isUnique(items.thermos)).toBe(true);
 });
 

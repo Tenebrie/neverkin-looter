@@ -4,6 +4,7 @@ import { isCollected, listCollected } from '../sim/collection.ts';
 import { HIGHEST_ITEM_LEVEL } from '../sim/monsterDrops.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getSellingPrice } from '../sim/trading.ts';
+import { outfits } from './allOutfits.ts';
 import { collectionTable } from './collectionTable.ts';
 import { content } from './gameContent.ts';
 
@@ -21,6 +22,13 @@ it('has a reward and a hint for every unique, which doesn’t give its name away
     // Nothing else has a use for one.
     const others = Object.keys(items).filter((kind) => !uniques.includes(kind));
     expect(others.filter((kind) => items[kind]?.hint !== undefined)).toEqual([]);
+});
+
+it('has every outfit that drops, and none that doesn’t yet', () => {
+    const dropping = Object.entries(outfits).filter(([, { kinds }]) =>
+        kinds.some((kind) => (items[kind]?.drop ?? 0) > 0),
+    );
+    expect(Object.keys(collectionTable.outfits)).toEqual(dropping.map(([name]) => name));
 });
 
 it('has a place for every piece of every outfit, and tiers for every level', () => {

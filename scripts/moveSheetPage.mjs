@@ -10,6 +10,7 @@ import {
     isDeer,
     RUN,
     VIEWS,
+    VIEWS_BEHIND,
 } from './moveScene.mjs';
 
 /** Other commits may not have them yet. */
@@ -25,7 +26,14 @@ const SETTLE = 1.2;
 const SIZES = {
     person: { tall: 2.8, middle: 1.12 },
     deer: { tall: 4.1, middle: 1.55 },
-    close: { tall: 1.7, middle: 0.62 },
+    legs: { tall: 1.7, middle: 0.62 },
+    arms: { tall: 1.25, middle: 1.4 },
+    armsOfDeer: { tall: 1.6, middle: 2.05 },
+};
+const findSize = (shows, isTall) => {
+    if (shows === 'legs') return 'legs';
+    if (shows === 'arms') return isTall ? 'armsOfDeer' : 'arms';
+    return isTall ? 'deer' : 'person';
 };
 /** Where a monster faces in every frame that turns around once, or anyone else, who does it at once. */
 function listTurn(monster) {
@@ -62,16 +70,18 @@ export async function drawMove({
     moments,
     lasts,
     isTransition,
-    isClose,
+    shows,
+    isBehind,
 }) {
+    const views = isBehind ? VIEWS_BEHIND : VIEWS;
     await renderer.init();
     const monster = findMonster(body);
     const tall = (monster?.model.height ?? 0) * 1.6 + 0.4;
     const size = monster
-        ? isClose
+        ? shows === 'legs'
             ? { tall: tall * 0.45, middle: tall * 0.14 }
             : { tall, middle: tall * 0.36 }
-        : SIZES[isClose ? 'close' : isDeer(body) ? 'deer' : 'person'];
+        : SIZES[findSize(shows, isDeer(body))];
     // Monsters run as fast as they do in the game.
     const run = monster?.moveSpeed ?? RUN;
     const { model, dispose } = createMovingBody(scene, body, weapon, offWeapon, wears);
@@ -124,7 +134,7 @@ export async function drawMove({
     });
 
     const strips = Object.fromEntries(
-        Object.keys(VIEWS).map((name) => {
+        Object.keys(views).map((name) => {
             const canvas = document.createElement('canvas');
             canvas.width = TILE.width * moments.length;
             canvas.height = TILE.height;
@@ -151,7 +161,7 @@ export async function drawMove({
         for (const [at, frame] of wanted.entries()) {
             if (frame !== index) continue;
             captions[at] = pose ? pose.progress.toFixed(2) : speed > 0 ? 'running' : 'rest';
-            for (const [name, view] of Object.entries(VIEWS)) {
+            for (const [name, view] of Object.entries(views)) {
                 look(camera, view, { x: position.x, z: position.y }, size);
                 renderer.render(scene, camera);
                 strips[name].getContext('2d').drawImage(renderer.domElement, at * TILE.width, 0);

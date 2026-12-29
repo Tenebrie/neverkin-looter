@@ -69,8 +69,8 @@ const HAT: HatSeat = { at: [-0.02, 0.115, 0], turn: 0.08, size: 0.6, isDeep: fal
  * much of it is in the waist. The rest is in the middle of the back.
  */
 const LEANING = { running: 0.4, seated: 0.5, withMove: 0.5, waist: 0.62 };
-/** How far above the hips a hand rests behind the back, and up to which `pace` it does, as both arms swing in a run. */
-const BEHIND_BACK = { up: 0.2, pace: 0.55 };
+/** How far above the hips a hand rests behind the back. */
+const BEHIND_BACK = 0.2;
 /**
  * How long after a move someone stands at ease again, in seconds, and how often a second they would swing on their way
  * there and back. A move is in a hurry. Who has to turn further than `turn`, in radians, needs both legs for that.
@@ -254,11 +254,7 @@ export function createPerson(
         }
         for (const cloth of cloths) cloth.remove();
         cloths = cloth.map((spec) => createCloth(spec, material));
-        handRest = findRest(
-            posture?.handBehind ?? BEHIND_BACK.up,
-            [parts.chest, parts.hips],
-            cloth,
-        );
+        handRest = findRest(posture?.handBehind ?? BEHIND_BACK, [parts.chest, parts.hips], cloth);
         for (const { mesh } of cloths) pelvis.add(mesh);
         if (!anatomy) return;
         worn = [
@@ -353,7 +349,7 @@ export function createPerson(
                 handSpace.updateMatrix();
                 out.applyMatrix4(toHands.copy(handSpace.matrix).invert());
             }
-            return !seat && pace < BEHIND_BACK.pace;
+            return !seat;
         },
         isLeftBusy,
         ...(own && { own }),
@@ -875,11 +871,11 @@ export function createPerson(
         );
         if (posture) leanInto(posture, bent, step);
         weapons.stick(step);
-        weapons.rest();
+        weapons.rest(step);
         for (const arm of arms) {
             arm.hand.copy(arm.side < 0 ? weapons.left : weapons.right);
             arm.hand.y += air * 0.004;
-            moveArm(arm, arm.hand);
+            moveArm(arm, arm.hand, arm.side < 0 ? weapons.dragged : undefined);
         }
         // An upper arm is drawn around its middle.
         for (const { side, shoulder, upper } of arms)

@@ -161,9 +161,8 @@ export interface FootStrides {
     velocity: { x: number; z: number };
     /** For each foot how long it still is on its way, in seconds, or nothing if it is its turn to stand. */
     until: readonly (number | undefined)[];
-    /** For each foot how long it is until it lands the next time, in seconds, and where that is, as seen from the body. */
+    /** For each foot how long it is until it lands the next time, in seconds. */
     lands: readonly number[];
-    goals: readonly { x: number; z: number }[];
     /** How long a foot is on its way, and how long it stands, in seconds. */
     swings: number;
     stands: number;
@@ -473,10 +472,9 @@ export function createFooting(
             early = landed = undefined;
             if (strides)
                 for (const [index, foot] of placed.entries()) {
-                    const [target, goal] = [targets[index], strides.goals[index]];
-                    const until = strides.until[index];
+                    const [target, until] = [targets[index], strides.until[index]];
                     if (until === undefined) foot.isEarly = false;
-                    if (!target || !goal || target.isLoose || foot.step < 1) continue;
+                    if (!target || target.isLoose || foot.step < 1) continue;
                     const lands = strides.lands[index] ?? 0;
                     // One step in every turn, if there is enough left of it. Whoever is out of reach takes one besides.
                     const isItsTurn =
@@ -501,7 +499,7 @@ export function createFooting(
                     );
                     Object.assign(foot, {
                         ...{ fromX: foot.x - x, fromZ: foot.z - z, fromYaw: foot.yaw, step: 0 },
-                        ...{ goalX: toWorldX(goal) - x, goalZ: toWorldZ(goal) - z },
+                        ...{ goalX: toWorldX(target) - x, goalZ: toWorldZ(target) - z },
                         ...{ isStride: true, lasts, left: lasts, high: 0 },
                     });
                 }
@@ -548,8 +546,7 @@ export function createFooting(
                         foot.isEarly = strides?.until[index] !== undefined;
                         if (foot.isEarly) landed = index;
                     }
-                    const goal = strides?.goals[index] ?? target;
-                    const lands = { x: toWorldX(goal), z: toWorldZ(goal) };
+                    const lands = { x: toWorldX(target), z: toWorldZ(target) };
                     // Not across the one that stands, which hips that have turned would have it do.
                     if (strides && (placed[beside[index] ?? -1]?.step ?? 0) >= 1) {
                         const past = -getRoom(index, lands).apart + BESIDE * size;

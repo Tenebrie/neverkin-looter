@@ -2,7 +2,7 @@
 //   npm run bodies:sheet -- birdDancer,dancer --out logs/bodies.png [--weapon sword]
 //   npm run bodies:sheet -- birdWarden --wears longCoat+starSkirt,gown --only side,running
 // Bodies are names of models, such as witchMan, and weapons those in WEAPON_NAMES of src/sim/models.ts. `--wears` takes
-// names of garments and hats, here one body in a coat and a skirt and another in a gown, and `--only` some of the pictures.
+// names of garments, hats and outfits, such as weldersOutfit, here one body in a coat and a skirt and another in a gown, and `--only` some of the pictures.
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';

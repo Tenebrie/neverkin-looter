@@ -4,6 +4,7 @@ import {
     createBaskets,
     createCableSaddle,
     createCaparison,
+    createFalconPerch,
     createHiveSaddle,
     createStarCaparison,
     createPanniers,
@@ -16,6 +17,7 @@ import {
 import {
     createHoofCovers,
     createHoofGuards,
+    createHoofJesses,
     createHoofRibbons,
     createHoofSocks,
     createHoofSpikes,
@@ -29,6 +31,7 @@ import {
     createLanternBelt,
     createPouchBelt,
     createRopeBelt,
+    createSashBelt,
     createWeightBelt,
 } from './beltGarments.ts';
 import {
@@ -36,6 +39,7 @@ import {
     createClogs,
     createHeels,
     createLacedBoots,
+    createLacedKneeBoots,
     createLeadBoots,
     createRubberBoots,
     createRunners,
@@ -47,6 +51,7 @@ import type { Dyes } from './garmentShapes.ts';
 import { color, darken } from './garmentShapes.ts';
 import {
     createDivingGloves,
+    createFalconryGlove,
     createFingerlessGloves,
     createGauntlets,
     createLongGloves,
@@ -71,6 +76,7 @@ import {
 import {
     createDivingSuit,
     createApronCoat,
+    createFeatheredCoat,
     createFlightJacket,
     createQuiltedCoat,
     createStarMantle,
@@ -159,6 +165,12 @@ const GARMENTS: Readonly<Record<GarmentName, (dyes: Dyes) => Garment>> = {
     quiltedCoat: createQuiltedCoat,
     weldingGauntlets: createWeldingGauntlets,
     hiveSaddle: createHiveSaddle,
+    featheredCoat: createFeatheredCoat,
+    sashBelt: createSashBelt,
+    falconryGlove: createFalconryGlove,
+    lacedKneeBoots: createLacedKneeBoots,
+    hoofJesses: createHoofJesses,
+    falconPerch: createFalconPerch,
 };
 
 export const GARMENT_NAMES = Object.keys(GARMENTS) as GarmentName[];

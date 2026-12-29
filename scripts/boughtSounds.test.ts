@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest';
 import { CUES } from '../src/client/sound/cues.ts';
 import { findCue } from '../src/soundLibrary/soundDraft.ts';
-import { listInUse, listPile, readBoughtSounds, toBoughtSounds } from './boughtSounds.ts';
+import {
+    ALLOWANCE,
+    countCreditsLeft,
+    listInUse,
+    listPile,
+    readBoughtSounds,
+    toBoughtSounds,
+} from './boughtSounds.ts';
 
 const about = { file: 'a.wav', maker: 'Someone', page: 'https://example.com', id: '1' };
 
@@ -13,6 +20,17 @@ it('has each sound in use, on the pile or rejected', () => {
     });
     expect(listInUse(bought)).toEqual(['hit-used']);
     expect(listPile(bought)).toEqual([{ sound: 'hit-spare', cue: 'hit', why: 'Too bright' }]);
+});
+
+it('counts what was bought from the allowance, also if it was rejected, and nothing else', () => {
+    const bought = toBoughtSounds({
+        'hit-asked': about,
+        'hit-own': { ...about, allowance: true },
+        'hit-wrong': { ...about, allowance: true, rejected: 'Not liked' },
+    });
+    expect(countCreditsLeft(bought)).toBe(ALLOWANCE - 2);
+    expect(countCreditsLeft(readBoughtSounds())).toBeGreaterThanOrEqual(0);
+    expect(() => toBoughtSounds({ 'hit-a': { ...about, allowance: false } })).toThrow('allowance');
 });
 
 it('refuses a sound in two places, or on the pile without its cue or the reason', () => {

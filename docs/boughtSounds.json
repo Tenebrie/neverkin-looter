@@ -17,6 +17,14 @@
         "page": "https://splice.com/sounds/sample/ebd1adb846249455613cc195a1ac319b33a2956b9fa1ccf1549f251f7f4737c7/esm-mmo-game-magic-designed-acid-impact-05-wav",
         "id": "4bbd3d82-8401-4939-a820-6758d9513832"
     },
+    "airyPassBy5": {
+        "file": "ESM_Land_5_Airy_Whoosh_Pass_By.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0be04610bfde8d74d63bbfdc0fb9519f16da6ef7f3a72cbae9600a5d70c75b96/esm-land-5-airy-whoosh-pass-by-wav",
+        "id": "d3d5a949-881f-4d81-858d-d675c34405ca",
+        "allowance": true,
+        "rejected": "Clipped"
+    },
     "ambience-boilingSoup": {
         "file": "ESM_Cooking_Game_Loop_Ambience_Boiling.wav",
         "maker": "Epic Stock Media",
@@ -163,6 +171,50 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/1fdf5f23e155102bc3093d45ba222ecb0ee98e722be3e6944de114f098b1f1d5/esm-pg-cinematic-fx-magic-chest-open-unlock-treasure-success-chime-glisten-02-wav",
         "id": "3f310a3b-dc11-4fd6-a0a0-fb32a0df7dff"
+    },
+    "coldCast-freezeGlassy1": {
+        "file": "ESM_TDG_FX_skill_one_shot_freeze_blast_warble_glassy_particles_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/59fabb2c137b590e3af4286eaefe88891ad6215dbb76de3fc48266d828211d69/esm-tdg-fx-skill-one-shot-freeze-blast-warble-glassy-particles-01-wav",
+        "id": "47bd1791-8d48-4f6e-852a-41bf83856112",
+        "allowance": true,
+        "pile": {
+            "cue": "coldCast",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
+    },
+    "coldCast-iceJingle3": {
+        "file": "ESM_TDG_FX_hit_one_shot_ice_break_glassy_drop_crack_jingle_03.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/11ccaffaf0cf616333fe1ae899b771a40bd47471314644d12a3b13fb0722138c/esm-tdg-fx-hit-one-shot-ice-break-glassy-drop-crack-jingle-03-wav",
+        "id": "6d536ae3-2b54-4d9d-bc1a-9df367814aad",
+        "allowance": true,
+        "pile": {
+            "cue": "coldCast",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
+    },
+    "coldCast-iceSpin6": {
+        "file": "ESM_FG2_FX_magic_one_shot_water_ESM_FG2_FX_magic_one_shot_ice_charging_spin_power_6.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/27d550053a1a808c9adf38e1b145a8ff76f515f67574c277286d4d9551bb111a/esm-fg2-fx-magic-one-shot-water-esm-fg2-fx-magic-one-shot-ice-charging-spin-power-6-wav",
+        "id": "90675ff3-5381-4b78-9ace-13842e1ca9ea",
+        "allowance": true,
+        "pile": {
+            "cue": "coldCast",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
+    },
+    "coldCast-iceWisp1": {
+        "file": "ESM_Christmas_Magic_Ice_Break_Light_With_Wisp_Air_1_Dry_Game.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/122f67a7f05c38a67da837c683b2bc3a5cbe02688c76b6c114584ab724cc6bdd/esm-christmas-magic-ice-break-light-with-wisp-air-1-dry-game-wav",
+        "id": "807979ed-9385-4730-8ba4-d6042936af7d",
+        "allowance": true,
+        "pile": {
+            "cue": "coldCast",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
     },
     "coldHit-ice1": {
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_01.wav",
@@ -701,6 +753,28 @@
         "page": "https://splice.com/sounds/sample/bb9c8c63d94805f421be32e0ec22e3791f72eab0b76d7b7d0b815c78485fb7a7/swordwhipfencing-bw-59422-wav",
         "id": "60601163-6573-4b3e-9957-4d342194baee"
     },
+    "pointSwing-hollowRod5": {
+        "file": "ESM_SPG_fx_rod_whoosh_hollow_swing_weapon_05.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/5cc0ea7ca72fa61d715557493273dfcb50625fee8ca6b71a9d1b4f8d43d16a04/esm-spg-fx-rod-whoosh-hollow-swing-weapon-05-wav",
+        "id": "b512d5f8-7b31-44da-92f6-fab983a2d870",
+        "allowance": true,
+        "pile": {
+            "cue": "pointSwing",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
+    },
+    "pointSwing-swingQuick1": {
+        "file": "ESM_FG2_FX_combat_one_shot_whoosh_swing_quick_attack_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/487a0fe3ff562094463cce8df1677d6c35c288fff5b5bcf2eea40077b7c98fc1/esm-fg2-fx-combat-one-shot-whoosh-swing-quick-attack-01-wav",
+        "id": "da2a8640-0a38-42df-bab4-334d706c98c5",
+        "allowance": true,
+        "pile": {
+            "cue": "pointSwing",
+            "why": "On trial as a layer, on the branch soundTrial"
+        }
+    },
     "popReverse1": {
         "file": "TS_CINEMATIC_POP_fx_one_shot_reverse_1.wav",
         "maker": "That Sound",
@@ -1067,6 +1141,14 @@
         "page": "https://splice.com/sounds/sample/379cc2478653cd90246cc0a702cf3dca464e116259a8d7bd0ba9878d4b862eb2/esm-spg-fx-pole-whoosh-rope-swing-weapon-swish-02-wav",
         "id": "a63a5e08-8fb0-49eb-ac1f-c581cecaa41d",
         "rejected": "Casts a fishing rod"
+    },
+    "thrustKarate10": {
+        "file": "ESM_Karate_Whoosh_10_Explainer_Video__Mobile_App_Game_Swish_Swoosh_Movement.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/54f862d54be535662125033f9796cabeed45152ef0e809dced436f345e693b51/esm-karate-whoosh-10-explainer-video-mobile-app-game-swish-swoosh-movement-wav",
+        "id": "daa0e747-6701-41b1-ba3e-c11a03c1e7e7",
+        "allowance": true,
+        "rejected": "So low that most speakers play none of it"
     },
     "thump-bodyHard612": {
         "file": "PunchBodyHard_HV.612.wav",

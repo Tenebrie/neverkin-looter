@@ -66,6 +66,26 @@ they may sort and warn, never decide.
   like the liked ones than those are like each other. It missed one that goes on with a second sound, and a fencing swing.
   `npm run sounds:alike` does this.
 
+**Naming what a sound is, tried again (2026-12-29)** with a second model, PE-AV (`facebook/pe-av-base`, open licence), for `npm run sounds:alike -- --kinds`. Everything was chosen on 400 free recordings from ESC-50, cut to half
+a second, and tried once on 153 bought sounds of 15 kinds, whose makers say in the file name what they are:
+
+| Who listens                  | Free, 50 kinds | Ours, 15 kinds | Ours, among the first three |
+| ---------------------------- | -------------- | -------------- | --------------------------- |
+| CLAP alone, as before        | 56%            | 51%            | 82%                         |
+| CLAP and PE-AV, with silence | 75%            | 65%            | 82%                         |
+
+- **Silence around a short sound helps,** a quarter of a second before it, as the models otherwise miss how it begins. On free recordings that alone took CLAP from 56% to 64%.
+- **It knows when it knows.** It says that it is sure of about half of ours, and is right in 84% of those. Of the others it is right in 47%, so then nobody should believe it.
+- **Real things work and magic doesn't.** With a third model listening too, all 9 shots were named right, 19 of 21 footsteps and 13 of 14 punches, but none of 9 acids and 1 of 6 ices.
+- **What didn't help:** the large PE-AV, Microsoft's CLAP as a third (67% on ours, and awkward to run), and naming a sound after the ones most like it, which only works among files of one series.
+- **How alike two sounds are** is still up to CLAP alone, as `TWINS` and `STRANGERS` go by what the user said about its numbers.
+
+**Whether a sound is good, no model can tell** (2026-12-29). Meta's Audiobox Aesthetics, which was made for rating sound, CLAP and PE-AV each rated 60 bought sounds that the user had voted on. Out of a liked and a rejected one, they pick
+the liked one in 40 to 62% of cases, where a coin gets 50%, and the judge finds the rejected ones better made. Only its "complex" is a little better with 65%, which one of ten tries is by luck. Votes also say whether a sound fits its cue, which no
+model was told.
+
+**These models may also run on the user's PC,** bought sounds included, as it is theirs and in their home (the user, 2026-12-29).
+
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
 
@@ -116,7 +136,7 @@ What we know about Splice:
   bought goes in instead. It also forbids training models on them. The terms of 2026-11-02 say not to
   "use the Sounds as source or training material for generative or other types of artificial intelligence
   models". The user read them and decided (2026-12-29) that a model may listen under these conditions: the
-  sound is bought first, the model runs on this Mac, nothing is trained or tuned on it, and what the model
+  sound is bought first, the model runs on this Mac or the user's PC, nothing is trained or tuned on it, and what the model
   says is only for keeping or rejecting that sound and is thrown away afterwards. No previews, and no
   collection of what models heard. If Splice ever says otherwise, that holds.
 
@@ -197,6 +217,8 @@ whether the method works, before there is any system to regret.
 
 - 2026-12-23: Splice may be used, and `CLAUDE.md` says how its credits may be spent. There are thousands. The user connects it,
   and exploring it comes first in MVP-3, because it is the largest unknown.
+- 2026-12-29: The lead developer has an allowance of 1,000 credits, to be spent as they see fit, without asking. It began that day, and nothing bought before counts. `npm run sounds:credits` says what is left.
+  The user still hears what is in doubt, and what they said yes to doesn't come out of it.
 - 2026-12-23: It sounds heavier than it looks, and closer to real than to toys. The user counts on effects
   and mixing for the rest.
 - 2026-12-23: The raw files stay out of git, in `sounds/raw`, and `boughtSounds.json` lists them, so that
@@ -208,8 +230,8 @@ whether the method works, before there is any system to regret.
 - Splice has enough real sound effects, most of them recorded for games and in sets of variants. Searching
   with few plain words and tags works better than long descriptions.
 - Sounds of one cue should be alike in texture and length. Files of the same name with another number often aren't: "they're not siblings! They're
-  often so darn different, and I HATE IT!" (the user, 2026-12-28). So each one is heard before it is bought, and a single good one that varies in pitch is better than several.
-- Before buying, the user listens to numbered links and says yes or no to each.
+  often so darn different, and I HATE IT!" (the user, 2026-12-28). So a single good one that varies in pitch is better than several.
+- For a new kind of sound, numbered links that the user can say yes or no to are still the surest way. Since the allowance, a sound may also be bought first and heard later.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.
 - A clipped sound, whose peaks are cut off flat, seems compressed to the user, "like it's from an old

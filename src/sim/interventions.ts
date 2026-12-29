@@ -1,7 +1,8 @@
 import { isMissing, lock, unlock } from './collection.ts';
 import { setAccount } from './accounts.ts';
 import { refresh } from './actorFields.ts';
-import { getMaxHealth, getRadius } from './actorStats.ts';
+import { getMaxHealth, getRadius, getVesselAmount, getVesselSize } from './actorStats.ts';
+import { giveBuff } from './buffs.ts';
 import type { Combat } from './combat.ts';
 import { changeBarrier, getSettledBarrier } from './defences.ts';
 import type { Content } from './content.ts';
@@ -52,6 +53,18 @@ export function createInterventions(
 ) {
     /** Whether someone could stand there: in the town, or on the floor of the open rift. */
     const isGround = (position: Vec2): boolean => groundFor(world).isOpen(position);
+
+    /** Fills up what someone's class spends, with as many of each kind as of the others. What is tied to others comes home by itself. */
+    const fillVessel = (actor: Actor): void => {
+        const { vessel, ties } = getActorDef(content, actor);
+        if (!vessel || ties) return;
+        const count = (buff: string) => actor.buffs[buff]?.stacks ?? 0;
+        const missing = (getVesselSize(content, actor) ?? 0) - getVesselAmount(vessel, actor);
+        for (let given = 0; given < missing; given++) {
+            const rarest = vessel.buffs.toSorted((one, other) => count(one) - count(other))[0];
+            if (rarest !== undefined) giveBuff(content, actor, rarest, actor.id);
+        }
+    };
 
     /** Whether it belongs to the town or the open rift, be it a wall or the sea. */
     const isInBounds = (position: Vec2): boolean => {
@@ -144,11 +157,12 @@ export function createInterventions(
             return actor.health <= 0;
         },
 
-        /** Full health, stamina, resistances and barrier. The dead get up where they are. */
+        /** Full health, stamina, resistances, barrier and whatever their skills cost. The dead get up where they are. */
         restore(actor: Actor): void {
             refresh(actor, 'restoring');
             actor.health = getMaxHealth(content, actor);
             changeBarrier(actor, getSettledBarrier(content, actor));
+            fillVessel(actor);
         },
 
         giveExperience: (actor: Actor, amount: number): void => experience.give(actor, amount),

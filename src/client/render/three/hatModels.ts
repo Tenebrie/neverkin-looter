@@ -1504,6 +1504,132 @@ const veiledHat: BuildWorn = ({ color: hex, trim = 0x33231a }, createMaterial) =
     );
 };
 
+/** A long feather with a notched edge, as those of an ostrich that was in the rain: a shaft, and barbs that point along it. */
+function createPlume(
+    points: readonly Three[],
+    wide: number,
+    one: THREE.Color,
+): THREE.BufferGeometry {
+    const spine = new THREE.CatmullRomCurve3(points.map((at) => new THREE.Vector3(...at)));
+    const barbs = 11;
+    // It shows its flat side to whoever looks from ahead, and from above.
+    const flat = new THREE.Vector3(0.6, 0.8, 0);
+    const shaft = createLoft(
+        Array.from({ length: 7 }, (_, index) => ({
+            at: spine.getPointAt(index / 6).toArray(),
+            size: [0.012 - index * 0.0012, 0.012 - index * 0.0012] as const,
+        })),
+        { sides: 4, start: 0, end: 0.02 },
+    );
+    const leaves = Array.from({ length: barbs }, (_, index) => {
+        const part = 0.16 + (index / barbs) * 0.8;
+        const [root, along] = [spine.getPointAt(part), spine.getTangentAt(part)];
+        const aside = along.clone().cross(flat).normalize();
+        const long = wide * (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, part * 0.95)));
+        return [-1, 1].map((side) => {
+            const tip = root
+                .clone()
+                .addScaledVector(along, long * 1.5)
+                .addScaledVector(aside, side * long * 0.8)
+                .addScaledVector(flat, -0.03 - 0.02 * (index % 2));
+            return createBlade(root.toArray(), tip.toArray(), long * 0.27, [0.6, 0.8, 0]);
+        });
+    }).flat();
+    return mergeShapes([
+        paintShape(shaft, paintPlain(darken(one, 0.6))),
+        paintShape(
+            mergeShapes(leaves),
+            (_corner, normal) => paint.copy(one).multiplyScalar(0.95 + 0.2 * normal.y),
+            0.08,
+        ),
+    ]);
+}
+
+/** Leather with a tall creased crown and a wide brim, drooping behind and turned up on the left, where three plumes are. */
+const plumedHat: BuildWorn = ({ color: hex, trim = 0x7c2620 }, createMaterial) => {
+    const [leather, ribbon, brass] = [color(hex), color(trim), color(0xb08d4c)];
+    const columns = 20;
+    /** 1 at the left, where it is turned up, and 0 from a quarter turn away from there. */
+    const getTurnedUp = (around: number) => ramp(Math.cos(around - UP_AT), 0.35, 0.95);
+    const UP_AT = -1.15;
+    const brim =
+        (part: number, lower = 0): Rim =>
+        (around) => {
+            const up = getTurnedUp(around);
+            const behind = 1 - getFront(around);
+            // It comes to a point ahead of the right shoulder, and to another behind.
+            const point =
+                0.08 * ramp(Math.cos(around - 0.95), 0.6, 1) +
+                0.07 * ramp(Math.cos(around - 2.9), 0.5, 1);
+            const wide = 0.15 + point;
+            return [
+                0.332 + getRoom(around) * (1 - part) + wide * part * (1 - 0.35 * up * part),
+                -0.2 * part ** 1.5 * (0.5 + 0.5 * behind + 1.6 * point) * (1 - up) +
+                    0.24 * up * part ** 1.4 -
+                    lower,
+            ];
+        };
+    /** Leaning back, with a crease from front to back. */
+    const crown = (out: number, y: number, crease = 0): Rim => {
+        return (around) => [out, y + 0.05 * Math.cos(around) - crease * Math.cos(around) ** 2];
+    };
+    const paintLeather: Paint = (corner, normal) => {
+        const isEdge = Math.hypot(corner.x, corner.z) > 0.5;
+        return paint
+            .copy(leather)
+            .multiplyScalar((isEdge ? 1.35 : 1) * (1 - 0.5 * ramp(normal.y, 0, -0.8)));
+    };
+    const root: Three = [0.16, 0.12, -0.33];
+    const plumes = [
+        createPlume(
+            [root, [0.12, 0.38, -0.42], [-0.1, 0.5, -0.62], [-0.3, 0.52, -0.8]],
+            0.13,
+            color(0x74832f),
+        ),
+        createPlume(
+            [root, [0.02, 0.27, -0.55], [-0.24, 0.33, -0.8], [-0.52, 0.24, -0.98]],
+            0.15,
+            color(0xd3c8b0),
+        ),
+        createPlume(
+            [root, [0.1, 0.14, -0.58], [-0.02, 0.1, -0.82], [-0.2, -0.04, -0.98]],
+            0.11,
+            color(0xb23327),
+        ),
+    ];
+    return buildPainted(
+        createMaterial,
+        [
+            paintShape(
+                createShell(
+                    [
+                        crown(0, 0.28),
+                        crown(0.1, 0.32, 0.03),
+                        crown(0.2, 0.31, 0.05),
+                        crown(0.25, 0.25, 0.02),
+                        roomy(0.29, 0.13),
+                        brim(0),
+                        ...[1, 2, 3, 4].map((row) => brim(row / 4)),
+                        brim(0.985, 0.022),
+                        brim(0.5, 0.022),
+                        brim(0, 0.022),
+                    ],
+                    columns,
+                ),
+                paintLeather,
+                0.06,
+            ),
+            paintShape(
+                createShell([roomy(0.3, 0.125), roomy(0.34, 0.012)], columns),
+                paintPlain(ribbon),
+            ),
+            putOn(createDisc(0.06, 0.05, brass, 8), UP_AT, [0.32, 0.1], 0.2),
+            ...plumes,
+        ],
+        [],
+    );
+};
+
 /** The parts of a head that hats can hide. */
 export interface HeadParts {
     /** The face and all the hair, but not antlers. */
@@ -1548,4 +1674,5 @@ export const hatModels: Readonly<Record<HatName, { build: BuildWorn; hides: Hidd
     fascinator: { build: fascinator, hides: 'nothing' },
     weldingMask: { build: weldingMask, hides: 'head' },
     veiledHat: { build: veiledHat, hides: 'crest' },
+    plumedHat: { build: plumedHat, hides: 'crest' },
 };

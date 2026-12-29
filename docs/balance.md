@@ -313,7 +313,7 @@ monsters there, by their stats, next to a new player in rift 1. They only wear w
 
 ## The loot queue of new players
 
-Measured on 2026-12-28 with everything that is on the branch `weapon-skills`. It changes how soon someone is dressed who doesn't sort through their loot. In pieces of gear picked up in the order in which they drop, medians of 600 new
+Measured on 2026-12-28 with everything that was on the branch `weapon-skills` then. It changes how soon someone is dressed who doesn't sort through their loot. In pieces of gear picked up in the order in which they drop, medians of 600 new
 players of each class, who are alone. "As good" is by the stats of each piece, next to the worst roll of the set's.
 
 | Until every slot but the hands' weapons | is filled, before | now | has something as good as the set's, before | now |

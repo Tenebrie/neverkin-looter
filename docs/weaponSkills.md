@@ -88,7 +88,7 @@ so that about as many as usual hit someone a few steps away.
 
 ## Two weapons
 
-Agreed with the user on 2026-12-28, from their questions, and built on the branch `two-weapons`.
+Agreed with the user on 2026-12-28, from their questions, and built.
 
 - **Light attacks take turns, and a heavy one uses both.** A skill says how with `twoWeapons`, one of two:
   - `double`, which goes without saying: two attacks at the same moment, each with its own shape, its full damage and its own element. Two slams land side by side.

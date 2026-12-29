@@ -56,7 +56,7 @@ The user, 2026-12-28: survivability on items was mostly a placeholder and was ne
 
 All of it is in `dev` since 2026-12-28 and waits for the user's playtest. The Dredger's gets 20 armor and 25 health, as armor came out weakest.
 
-What is known, on the branch `weapon-skills`:
+What was known before that:
 
 - In rift 10, monsters hit 1.87 times as hard as in rift 1. Levels give no health, so all of it has to come from items. Simulated players get from 100 to between 131 and 159.
 - Armor is on most clothes and works against small hits: 33 of it turn a hit of 10 into 6, and one of 40 into 34. Since TASK-190, the danger comes from big ones.

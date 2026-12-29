@@ -12,15 +12,30 @@ type Standing =
     /** Why. Its raw file is in `sounds/rejected`. */
     | { rejected: string; pile?: never };
 
-export type BoughtSound = { file: string; maker: string; page: string; id: string } & Standing;
+export type BoughtSound = {
+    file: string;
+    maker: string;
+    page: string;
+    id: string;
+    /** Whether its credit came out of `ALLOWANCE`, rather than from a yes of the user. */
+    allowance?: true;
+} & Standing;
 export type BoughtSounds = Readonly<Record<string, BoughtSound>>;
+
+/** Credits that the lead developer may spend without asking (the user, 2026-12-29). */
+export const ALLOWANCE = 1000;
+
+/** How many of them are left. A new sound costs one. */
+export const countCreditsLeft = (bought: BoughtSounds): number =>
+    ALLOWANCE - Object.values(bought).filter(({ allowance }) => allowance).length;
 
 const isSaid = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
 /** What is wrong with where a sound stands, if anything. */
 function findProblem(sound: unknown): string | undefined {
     if (!isRecord(sound)) return 'is not a sound';
-    const { pile, rejected } = sound;
+    const { pile, rejected, allowance } = sound;
+    if (allowance !== undefined && allowance !== true) return 'has an allowance that is not true';
     if (pile !== undefined && rejected !== undefined) return 'is on the pile and rejected';
     if (rejected !== undefined && !isSaid(rejected)) return 'is rejected without a reason';
     if (pile === undefined) return undefined;

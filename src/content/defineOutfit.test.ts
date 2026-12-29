@@ -9,6 +9,13 @@ import { listBaseStats } from '../client/statText.ts';
 import { content } from './gameContent.ts';
 import type { Outfit } from './defineOutfit.ts';
 import { defineOutfit, OUTFIT_SHARES } from './defineOutfit.ts';
+import {
+    getLowerBase,
+    growBase,
+    hasDrops,
+    HIGHER_LEVELS,
+    THIRD_LEVELS,
+} from './defineHigherBase.ts';
 import { FEET_SPEED } from './feetSpeed.ts';
 
 const piece = (
@@ -121,6 +128,40 @@ describe('an outfit', () => {
             coldResistance: 6,
         });
         expect(others).toEqual(tailors.items);
+    });
+
+    it('grows from the first of its line, however many came between, and drops only where rifts go', () => {
+        const follow = (follows: Outfit<string>, name: string) =>
+            defineOutfit({
+                ...{ name, look: 'Silk.', follows },
+                pieces: { [`${name}Coat`]: piece('Coat', 'torso') },
+            });
+        const second = follow(tailors, 'second');
+        const third = follow(second, 'third');
+        const grow = (from: number) => growBase({ stats: tailors.stats }, from).stats;
+        expect(second.stats).toEqual(grow(HIGHER_LEVELS.from));
+        expect(third.stats).toEqual(grow(THIRD_LEVELS.from));
+        const [coat, later] = [second.items['secondCoat'], third.items['thirdCoat']];
+        expect(later?.dropLevels).toEqual(THIRD_LEVELS);
+        expect(getLowerBase(later ?? {})).toBe(coat);
+        for (const one of [coat, later])
+            expect((one?.drop ?? 0) > 0).toBe(hasDrops(one?.dropLevels ?? { from: 1 }));
+    });
+
+    it('can give something else than those before it, which goes on to those after it', () => {
+        const pieces = (name: string) => ({ [`${name}Coat`]: piece('Coat', 'torso') });
+        const firstStats = { evasion: 12, ferocity: 36 };
+        const second = defineOutfit({
+            ...{ name: 'second', look: 'Silk.', follows: tailors, firstStats },
+            pieces: pieces('second'),
+        });
+        const third = defineOutfit({
+            ...{ name: 'third', look: 'Silk.', follows: second },
+            pieces: pieces('third'),
+        });
+        const grow = (from: number) => growBase({ stats: firstStats }, from).stats;
+        expect(second.stats).toEqual(grow(HIGHER_LEVELS.from));
+        expect(third.stats).toEqual(grow(THIRD_LEVELS.from));
     });
 
     it('has one piece for each slot', () => {

@@ -314,3 +314,51 @@ export function createLeadBoots({ main, trim }: Dyes): Garment {
         },
     };
 }
+
+/** Up to the knee, with a wide cuff in points, and laces crossed all the way up. */
+export function createLacedKneeBoots({ main, trim }: Dyes): Garment {
+    const cuff = darken(main, 1.35);
+    const laces = [-0.16, -0.225, -0.29, -0.355].flatMap((y) =>
+        [-1, 1].map((side) =>
+            createBlock([0.066 - (y + 0.16) * -0.03, y, 0], [0.012, 0.012, 0.085], trim, [
+                side * 0.62,
+                0,
+                0,
+            ]),
+        ),
+    );
+    return {
+        slot: 'feet',
+        add: {
+            shin: [
+                createTube(
+                    [
+                        [-0.09, 0, 0.066, 0.08, 0.067],
+                        [-0.2, 0, 0.061, 0.072, 0.06],
+                        [-0.34, 0.002, 0.052, 0.056, 0.05],
+                        [-0.43, 0.005, 0.057, 0.058, 0.052],
+                        [-0.47, 0.005, 0.056, 0.058, 0.05],
+                    ],
+                    7,
+                    (_corner, normal) => paint.copy(main).multiplyScalar(1 + 0.25 * normal.y),
+                ),
+                createTube(
+                    [
+                        [-0.15, 0, 0.083, 0.095, 0.084],
+                        [-0.045, 0, 0.076, 0.088, 0.077],
+                    ],
+                    7,
+                    (_corner, normal) => paint.copy(cuff).multiplyScalar(1 + 0.25 * normal.y),
+                    { start: 0, end: 0 },
+                ),
+                createBand(-0.38, 0.02, [0.061, 0.063, 0.057], trim, 7),
+                ...laces,
+            ],
+            foot: [
+                createFoot(main, darken(main, 0.8), 0.94),
+                createSole(darken(main, 0.45), 0.05, 0.19, 0.016, 0.052),
+                createSole(darken(main, 0.45), -0.08, -0.01, 0.044, 0.048),
+            ],
+        },
+    };
+}

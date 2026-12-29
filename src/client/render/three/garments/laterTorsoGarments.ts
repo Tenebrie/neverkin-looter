@@ -23,6 +23,7 @@ import {
     LEATHER,
     paintPlain,
 } from './garmentShapes.ts';
+import { createMantle, createMantleChain, createShoulderFeathers } from './featherMantle.ts';
 import { coverArms, coverChest, createSleeves } from './torsoGarments.ts';
 
 // Tops of the later outfits, see `HIGHER_LEVELS`. The first ones are in `torsoGarments.ts`.
@@ -727,5 +728,158 @@ export function createQuiltedCoat({ main, trim }: Dyes): Garment {
                 },
             },
         ],
+    };
+}
+
+/** Fitted wool with wide sleeves, open below the waist in long tails, under a mantle of feathers. */
+export function createFeatheredCoat({ main, trim }: Dyes): Garment {
+    const [dark, silk] = [darken(main, 0.55), color(0xd8cfba)];
+    const mended = trim.clone().lerp(color(0x55504e), 0.35);
+    const wool = paintPlain(main, 0.4);
+    /** Where the front lies over, from the shoulder on her left to the waist on her right. */
+    const edge = [
+        [0.128, 0.505, -0.092],
+        [0.166, 0.43, -0.07],
+        [0.18, 0.36, -0.036],
+        [0.16, 0.27, 0.008],
+        [0.146, 0.15, 0.03],
+    ] as const;
+    const buttons = [0.4, 0.34, 0.28, 0.22];
+    const LONG = 0.68;
+    /** One tail, from close to the front to the middle of the back. */
+    const createTail = (side: 1 | -1) => {
+        const [front, back] = [0.72, Math.PI - 0.05];
+        return {
+            from: side > 0 ? front : Math.PI * 2 - back,
+            to: side > 0 ? back : Math.PI * 2 - front,
+            columns: 9,
+            // Close over the hips, where others wear petals over it, and wide at the hem.
+            rows: createSkirtRows(LONG, 0.1, 0.022).map((row) => {
+                const more = 0.13 * ((0.15 - row.y) / LONG) ** 2.2;
+                return {
+                    ...{ y: row.y, front: row.front + more },
+                    ...{ back: row.back + more, side: row.side + more },
+                };
+            }),
+            // In a point at both of its ends.
+            hem: (around: number) => {
+                const away = Math.abs(Math.atan2(Math.sin(around), Math.cos(around)));
+                const share = (away - front) / (back - front);
+                return 0.19 * Math.abs(share * 2 - 1) ** 1.5 - 0.07;
+            },
+            stiffness: 1.5,
+            // Over breeches, which are wide there.
+            legRoom: 0.17,
+            paint(column: number, row: number, isInside: boolean) {
+                /** From the front to the back, on both sides. */
+                const across = side > 0 ? column : 7 - column;
+                if (isInside) return paint.copy(trim).multiplyScalar(0.55);
+                // The facing along the front, and what was mended at the hem.
+                if (across === 0) return paint.copy(row > 3 ? mended : dark);
+                if (row > 3 && (across === 1 || across === 7)) return paint.copy(mended);
+                return paint.copy(main).multiplyScalar(across % 2 ? 1.12 : 0.6);
+            },
+        };
+    };
+    return {
+        slot: 'torso',
+        cover: {
+            ...coverArms(main),
+            chest: coverChest(main),
+            hips: (_corner, _normal, middle) => (middle.y > 0.12 ? paint.copy(main) : undefined),
+            lowerArm: (_corner, _normal, middle) =>
+                middle.y < 0.08 ? paint.copy(trim) : undefined,
+        },
+        add: {
+            chest: [
+                createTube(
+                    [
+                        [0.13, 0, 0.134, 0.13, 0.162],
+                        [0.26, 0, 0.138, 0.13, 0.164],
+                        [0.37, 0.005, 0.166, 0.14, 0.195],
+                        [0.47, 0, 0.146, 0.138, 0.216],
+                        [0.52, 0, 0.115, 0.115, 0.19],
+                        [0.56, 0, 0.08, 0.085, 0.11],
+                    ],
+                    10,
+                    wool,
+                ),
+                // The cravat, which falls out of the collar.
+                paintShape(
+                    createLoft(
+                        [
+                            { at: [0.086, 0.575, 0], size: [0.024, 0.05] },
+                            { at: [0.12, 0.525, 0.004], size: [0.03, 0.058] },
+                            { at: [0.158, 0.45, 0.012], size: [0.026, 0.056] },
+                            { at: [0.178, 0.375, 0.016], size: [0.016, 0.024] },
+                        ],
+                        { up: [1, 0.2, 0], sides: 6, start: 0, end: 0.02 },
+                    ),
+                    paintPlain(silk),
+                    0.09,
+                ),
+                createStrip(edge, 0.018, [1, 0.2, 0], trim),
+                // The lapel on the other side.
+                createStrip(
+                    [
+                        [0.128, 0.505, 0.092],
+                        [0.17, 0.43, 0.078],
+                        [0.183, 0.35, 0.046],
+                        [0.172, 0.31, 0.02],
+                    ],
+                    0.024,
+                    [1, 0.2, 0],
+                    dark,
+                ),
+                ...buttons.flatMap((y, index) =>
+                    [-0.088, 0.062].map((z) =>
+                        createBlock(
+                            [0.16 - Math.abs(y - 0.36) * 0.16, y, z + index * 0.006],
+                            [0.022, 0.024, 0.024],
+                            BRASS,
+                            [0.785, 0, 0],
+                        ),
+                    ),
+                ),
+            ],
+            upperArm: [
+                // Fullest right above the elbow, where it is gathered.
+                createTube(
+                    [
+                        [-0.17, 0, 0.068, 0.068, 0.066],
+                        [-0.06, 0, 0.078, 0.076, 0.076],
+                        [0.06, 0, 0.1, 0.1, 0.096],
+                        [0.115, 0, 0.096, 0.096, 0.092],
+                        [0.15, 0, 0.056, 0.056, 0.056],
+                    ],
+                    8,
+                    wool,
+                    { start: 0.03, end: 0.02 },
+                ),
+            ],
+            lowerArm: [
+                createElbow(trim),
+                createTube(
+                    [
+                        [-0.15, 0, 0.058, 0.058, 0.058],
+                        [0.0, 0, 0.054, 0.054, 0.052],
+                        [0.1, 0, 0.048, 0.048, 0.046],
+                    ],
+                    7,
+                    paintPlain(trim),
+                    { start: 0.03, end: 0 },
+                ),
+            ],
+            leftUpperArm: createShoulderFeathers(trim, 'left'),
+            rightUpperArm: createShoulderFeathers(trim, 'right'),
+        },
+        cape: {
+            add: [
+                ...createCollar(0.09, main, dark),
+                ...createMantle(trim),
+                ...createMantleChain(BRASS),
+            ],
+        },
+        cloth: [createTail(1), createTail(-1)],
     };
 }

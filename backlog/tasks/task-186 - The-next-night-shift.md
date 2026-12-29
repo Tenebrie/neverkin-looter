@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T06:48:00Z'
+updated_date: '2026-12-29T22:32:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -21,6 +21,23 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
+**The night that begins on 2026-12-29.** Collected with the user in the evening, who found the plan "overall reasonable". Everything runs on the Mac, one heavy thing at a time, as the user sleeps in the room with the PC.
+The order and what done means are settled when the night begins.
+
+- [ ] What the agents still build is finished and reviewed. What the user has played and approved goes into `dev`, and all else into one branch to play in the morning
+- [ ] The `breaker` on the three classes together, with lag and two players: pulling friends, Starstruck, picking up silk, gliding
+- [ ] The big checks on a quiet Mac: all game tests, `npm run perf` with the new town, `npm run numbers`, `npm run danger`, and the `proofreader`
+- [ ] Items on the ground (TASK-22): weapons as they are, clothes folded, in their colours. The user: "that'd be lovely"
+- [ ] A prototype of Low Tide (TASK-222) on a branch: one stretch of sea floor without enemies or a timer, wet ground that mirrors the sky first, after `flats-ride-1`. The user: "I'll cut you a deal - if you make it playable
+      during the grave shift - you also are allowed to play it ^^"
+- [ ] The outfits at 12 (TASK-183): Stevedore's, Watchmaker's, Skater's, Conductor's and Boilermaker's, with models, after the pattern of Falconer's. They drop nowhere until rifts go above 10
+- [ ] Weapon bases at 12, from ideas that the user has seen before the night, or else as proposals to choose from
+- [ ] Old branches, notes and the board are tidied
+
+Stays out: the rest of the rifts, until the user has judged the three examples. Pictures of items, and `dev` into `main`.
+
+---
+
 **This night, from 05:30 on 2026-12-29.** The time is checked after each part. Before 12:00 the next one may begin, after that none does. The user's PC isn't used, even if it answers,
 as the user sleeps in that room: everything runs on the Mac, one heavy thing at a time.
 

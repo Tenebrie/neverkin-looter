@@ -1,5 +1,6 @@
 import type { Content, SkillCategory } from '../sim/content.ts';
 import { getSkillDef, SKILL_CATEGORIES } from '../sim/content.ts';
+import { getFormName } from '../sim/forms.ts';
 import type { SkillName } from '../sim/names.ts';
 import type { OpenSlot, SkillChoice } from '../sim/skillChoice.ts';
 import {
@@ -34,6 +35,9 @@ const CATEGORY_NAMES: Readonly<Record<SkillCategory, string>> = {
     utility: 'Utility',
 };
 
+/** How strongly the paint behind a skill in the list shows, from 0 to 1. */
+const PAINT = { finished: '0.12', unfinished: '0.06' } as const;
+
 /** The pointer has to go this far for a press to be a drag, in pixels. A click keeps the skill in hand. */
 const DRAG_DISTANCE = 6;
 
@@ -56,6 +60,28 @@ export function dropSkill(
 ): SkillChoice {
     if (slot !== undefined) return placeSkill(choice, skill, slot);
     return from === undefined ? choice : clearSlot(choice, from);
+}
+
+interface SkillGroup {
+    group: SkillCategory | 'unfinished';
+    skills: SkillName[];
+}
+
+/**
+ * The skills of each category, also of those without any, as that is worth knowing. The unfinished ones come last and in a
+ * group of their own, if there are any, in the order of their categories.
+ */
+export function groupSkills(content: Content, skills: readonly SkillName[]): SkillGroup[] {
+    const list = (category: SkillCategory, isUnfinished: boolean) =>
+        skills.filter((skill) => {
+            const def = getSkillDef(content, skill);
+            return def.category === category && (def.isUnfinished ?? false) === isUnfinished;
+        });
+    const unfinished = SKILL_CATEGORIES.flatMap((category) => list(category, true));
+    return [
+        ...SKILL_CATEGORIES.map((group) => ({ group, skills: list(group, false) })),
+        ...(unfinished.length > 0 ? [{ group: 'unfinished' as const, skills: unfinished }] : []),
+    ];
 }
 
 const labelOf = (wanted: OpenSlot) => SLOTS.find(({ slot }) => slot === wanted)?.label ?? '';
@@ -158,16 +184,20 @@ export function createSkillMenu(host: HTMLElement, content: Content, onToggle: (
         list.replaceChildren();
         listed = [];
         const skills = listChoosableSkills(content, owner);
-        for (const category of SKILL_CATEGORIES) {
-            const its = skills.filter((skill) => getSkillDef(content, skill).category === category);
-            if (its.length === 0) continue;
-            create('section', list, CATEGORY_NAMES[category]);
+        // What a class lacks is still to come. What someone turned into just has less.
+        const isThemselves = getFormName(content, owner) === undefined;
+        for (const { group, skills: its } of groupSkills(content, skills)) {
+            if (its.length === 0 && !isThemselves) continue;
+            const isUnfinished = group === 'unfinished';
+            create('section', list, isUnfinished ? 'Unfinished' : CATEGORY_NAMES[group]);
             create('line', list).dataset.spot = 'rule';
             const entries = create('entries', list);
+            entries.toggleAttribute('data-unfinished', isUnfinished);
+            if (its.length === 0) create('none', entries, 'None yet');
             for (const skill of its) {
                 const entry = create('entry', entries);
                 entry.dataset.spot = 'swipe';
-                entry.dataset.strength = '0.12';
+                entry.dataset.strength = PAINT[isUnfinished ? 'unfinished' : 'finished'];
                 markAsAbout(entry, 'skill', skill);
                 colour(entry, skill);
                 const { tooltip } = createTile(entry, skill, 'right');
@@ -187,6 +217,9 @@ export function createSkillMenu(host: HTMLElement, content: Content, onToggle: (
             const def = getSkillDef(content, variation);
             row.texts.replaceChildren();
             create('name', row.texts, def.name ?? variation);
+            // The heading above says it for all others.
+            const { category, isUnfinished = false } = getSkillDef(content, skill);
+            if (isUnfinished && category) create('category', row.texts, CATEGORY_NAMES[category]);
             const lock = getLock(content, owner, skill);
             for (const text of lock) create('lock', row.texts, text);
             row.texts.parentElement?.toggleAttribute('data-locked', lock.length > 0);

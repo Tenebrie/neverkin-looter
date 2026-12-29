@@ -39,6 +39,8 @@ What is a surprise isn't in here.
 
 #### Interface
 
+- **Unfinished skills:** Now have a group of their own at the end of the list of skills. They still work as before
+  - Try: Press K, and see which skills your class still lacks
 - **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
   - Try: Point at a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips

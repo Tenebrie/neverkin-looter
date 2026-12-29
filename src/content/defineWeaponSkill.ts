@@ -44,6 +44,7 @@ export interface WeaponSkillDef<Own extends Values, Combo extends WeaponCombo = 
             SkillDef<Own>,
             | 'scales'
             | 'adds'
+            | 'isUnfinished'
             | 'canUse'
             | 'getReadiness'
             | 'shines'

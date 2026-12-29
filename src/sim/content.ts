@@ -494,6 +494,11 @@ export interface SkillDef<Values extends SkillValues = SkillValues> {
     tracks?: TrackingDef;
     /** Where a player finds it among the skills of their class. */
     category?: SkillCategory;
+    /**
+     * Whether it is still undecided if it stays, and as what. It works like any other, and only lies in a pile of its own at
+     * the end of that list, so that the categories show what a class really has.
+     */
+    isUnfinished?: true;
     /** Seconds after it takes effect before the user can act again. */
     recovery: number;
     /**

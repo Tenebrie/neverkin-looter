@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T01:47:00Z'
+updated_date: '2026-12-29T05:21:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -44,4 +44,15 @@ In the night, in this order:
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning
 - [ ] Balance numbers up to level 20
+- [ ] More looks for the whole picture, on the branch `serious` only, as the user wants to discuss them before any goes into `dev`. The user, 2026-12-29: "MOAR styles. Whatever wild ideas you have". It has `pixel`,
+  `fried`, `ink`, `paint`, `print` and `film` so far. A contact sheet of all in the morning. Nothing flashes or sways, as the user gets motion sick. Ideas:
+    - `glass`: a stained glass window, with lead between pieces of one colour each, lit from behind
+    - `blueprint`: white lines on blue paper, as if the harbour was still being planned
+    - `woodcut`: black and cream, with shade carved in lines that follow the light
+    - `deep`: everything under water, with light that ripples over the floor and colours that fade with distance
+    - `handheld`: four greens and large pixels, as on an old handheld console
+    - `stitched`: embroidery, with a thread for every few pixels. It is called entailorment, after all
+    - `heat`: a thermal camera, where only what is alive or burning glows
+    - `noir`: black and white, where only the elements keep their colour
+    - Looks that the game itself puts on for a moment, such as `noir` at low health or `fried` in a frenzy. Only as notes for the discussion
 <!-- SECTION:DESCRIPTION:END -->

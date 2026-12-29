@@ -25,7 +25,7 @@ function openCourt({
     const heroes = spots.map(() => spawnActor(world, content, 'warden', { x: 0, y: 0 }));
     const [first] = heroes;
     if (!first) throw new Error('Nobody plays');
-    simulation.interventions.openRift(first, level, 'wetfield');
+    simulation.interventions.openRift(first, level, { asked: 'wetfield' });
     const { boss } = world.rift ?? {};
     const diva = world.actors.find(({ id }) => id === boss?.id);
     if (!boss || !diva) throw new Error('Nobody there');

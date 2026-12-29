@@ -2,8 +2,13 @@ import * as THREE from 'three/webgpu';
 import {
     float,
     length,
+    luminance,
     max,
+    min,
+    mix,
     pass,
+    renderOutput,
+    convertToTexture,
     screenUV,
     texture,
     uniform,
@@ -14,9 +19,15 @@ import {
 } from 'three/tsl';
 import type BloomNode from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
-import { tunable } from '../../tuning.ts';
+import type { LookName } from '../../pictureLook.ts';
+import { getLook } from '../../pictureLook.ts';
+import { tunable, tunableColor } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
+import { tint } from './instances.ts';
+import type { Mood } from '../../../sim/mood.ts';
+import { createGroundFinder } from './groundFinder.ts';
+import { PICTURE_LOOKS } from './pictureLooks/allPictureLooks.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
@@ -51,6 +62,18 @@ const bloomInOnePass = tunable('bloom.inOnePass', 1, {
     help: 'Whether the glow is worked out in one pass, if WebGPU is there, or with 0 in twelve. Both look the same',
 });
 
+const gradeStrength = tunable('grade.strength', 1, {
+    least: 0,
+    most: 2,
+    help: 'How much the colours are pulled together: calmer where they are pure and dark, and as they are where something shines',
+});
+
+const moodStrength = tunable('grade.mood', 1, {
+    least: 0,
+    most: 3,
+    help: 'How much the picture leans towards the mood of a place, see `Mood`',
+});
+
 /** Bends the picture outwards. Sizes are parts of the screen's height. */
 export interface Wave {
     /** On the screen, from 0 to 1, from the top left. */
@@ -58,6 +81,88 @@ export interface Wave {
     y: number;
     radius: number;
     strength: number;
+}
+
+/**
+ * Colours are calmed from this much saturation on, from 0 to 1, and only as far as they are darker than a lamp. Warm ones
+ * only by this part of it, as lamps against a cold night are what the light of the game is about.
+ */
+const CALMED = { from: 0.35, all: 1, share: 0.48, dark: 1, bright: 0.12, warm: 0.3 };
+/** What shade leans towards: the night over the sea, nearly grey. */
+const SHADE = 0x161a1e;
+
+/**
+ * One light over everything, as a painter glazes a picture. Paint that is as pure in the shade as in a lamp looks like
+ * plastic, so shade loses most of its colour, and what glows keeps it.
+ */
+function grade(color: THREE.Node<'vec3'>, strength: THREE.Node<'float'>): THREE.Node<'vec3'> {
+    const most = max(color.r, max(color.g, color.b)).toVar();
+    const least = min(color.r, min(color.g, color.b));
+    const pure = most.sub(least).div(max(most, 0.0001));
+    const isDark = ramp(CALMED.dark, CALMED.bright, most);
+    const isWarm = ramp(0, 0.35, color.r.sub(color.b).div(max(most, 0.0001)));
+    const calm = ramp(CALMED.from, CALMED.all, pure)
+        .mul(isDark)
+        .mul(mix(1, CALMED.warm, isWarm))
+        .mul(CALMED.share)
+        .mul(strength);
+    // Between how bright it is to the eye and its strongest part, or blue would turn black.
+    const grey = luminance(color).add(most.mul(0.4)).div(1.25);
+    const calmed = mix(color, vec3(grey), calm);
+    const shade = ramp(0.12, 0, most).mul(0.35).mul(strength);
+    return mix(calmed, tint(SHADE).mul(most.mul(9)), shade);
+}
+
+// For trying out a mood in the game, before it is written down for a place.
+const moodShade = tunableColor(
+    'mood.shade',
+    0,
+    'What the dark leans towards. As the place says if black',
+);
+const moodLight = tunableColor(
+    'mood.light',
+    0,
+    'What the bright leans towards. As the place says if black',
+);
+const moodPurity = tunable('mood.purity', 0, {
+    least: 0,
+    most: 3,
+    help: 'How pure colours are, where 1 is as usual. As the place says with 0',
+});
+const moodContrast = tunable('mood.contrast', 0, {
+    least: 0,
+    most: 2,
+    help: 'How far apart dark and bright are, where 1 is as usual. As the place says with 0',
+});
+/** See `Mood.contrast`. */
+const MIDDLE = 0.12;
+
+/** A colour as it tints others: as bright as white to the eye, whatever it is, so that only its hue counts. */
+const TINTED = 0.34;
+function setTint(target: THREE.Vector3, hex: number, strength: number): void {
+    const { r, g, b } = pickedColor.set(hex);
+    const bright = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const by = TINTED * strength;
+    const lean = (part: number) => 1 + (part / Math.max(bright, 0.001) - 1) * by;
+    target.set(lean(r), lean(g), lean(b));
+}
+const pickedColor = new THREE.Color();
+
+/** Leans the picture towards the mood of a place, apart from what shines in a strong colour of its own. */
+function setMood(
+    color: THREE.Node<'vec3'>,
+    mood: Record<'shade' | 'light', THREE.Node<'vec3'>> &
+        Record<'purity' | 'contrast', THREE.Node<'float'>>,
+): THREE.Node<'vec3'> {
+    const most = max(color.r, max(color.g, color.b));
+    const least = min(color.r, min(color.g, color.b));
+    const isOwn = ramp(0.6, 0.9, most.sub(least).div(max(most, 0.0001))).mul(ramp(0.3, 0.8, most));
+    const bright = luminance(color);
+    const leaning = mix(mood.shade, mood.light, ramp(0.01, 0.35, bright));
+    // Around the brightness of a floor under a lamp, which stays.
+    const apart = bright.div(MIDDLE).max(0.001).pow(mood.contrast.sub(1)).min(2);
+    const tinted = mix(vec3(bright), color, mood.purity).max(0).mul(leaning).mul(apart);
+    return mix(tinted, color, isOwn);
 }
 
 /** Draws the scene with glow, and shockwaves that bend the picture. */
@@ -70,7 +175,16 @@ export function createPost(
     renderer.toneMappingExposure = exposure.value;
 
     const aspect = uniform(1);
+    const ground = createGroundFinder(camera);
+    const time = uniform(0);
     const fringe = uniform(0);
+    const graded = uniform(1);
+    const mood = {
+        shade: uniform(new THREE.Vector3(1, 1, 1)),
+        light: uniform(new THREE.Vector3(1, 1, 1)),
+        purity: uniform(1),
+        contrast: uniform(1),
+    };
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
 
@@ -106,9 +220,35 @@ export function createPost(
     );
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
-        const pipeline = new THREE.RenderPipeline(renderer);
-        pipeline.outputNode = vec4(bent.add(glow.rgb), float(1));
-        return { glow, pipeline };
+        const usual = vec4(setMood(grade(bent.max(0), graded), mood).add(glow.rgb), float(1));
+        const create = (look: LookName | undefined) => {
+            const pipeline = new THREE.RenderPipeline(renderer);
+            if (!look) {
+                pipeline.outputNode = usual;
+                return pipeline;
+            }
+            // Looks read the picture as a screen shows it, also around each pixel, so it is finished first.
+            pipeline.outputColorTransform = false;
+            const finished = convertToTexture(
+                renderOutput(usual, renderer.toneMapping, renderer.outputColorSpace),
+            );
+            const read = (at: THREE.Node<'vec2'>) => finished.sample(at).level(float(0)).rgb;
+            pipeline.outputNode = vec4(
+                PICTURE_LOOKS[look].draw({ read, aspect, time, ...ground.nodes }),
+                float(1),
+            );
+            return pipeline;
+        };
+        const known = new Map<LookName | undefined, THREE.RenderPipeline>();
+        return {
+            glow,
+            /** Prepared once it is needed, as each is a shader of its own. */
+            getPipeline(look: LookName | undefined): THREE.RenderPipeline {
+                const pipeline = known.get(look) ?? create(look);
+                known.set(look, pipeline);
+                return pipeline;
+            },
+        };
     };
     /** With each way to work out the glow, once it is needed. */
     let inOnePass: ReturnType<typeof createPipeline> | undefined;
@@ -136,11 +276,25 @@ export function createPost(
 
     return {
         /** `air` is what else bends the picture, if there is anything, see `createBentAir`. */
-        render(shown: readonly Wave[], shake: number, air: THREE.Scene | undefined): void {
+        render(
+            shown: readonly Wave[],
+            shake: number,
+            air: THREE.Scene | undefined,
+            place: Mood | undefined,
+        ): void {
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
+            graded.value = gradeStrength.value;
+            const by = moodStrength.value;
+            setTint(mood.shade.value, moodShade.value || (place?.shade ?? 0xffffff), by);
+            setTint(mood.light.value, moodLight.value || (place?.light ?? 0xffffff), by);
+            mood.purity.value = 1 + ((moodPurity.value || (place?.purity ?? 1)) - 1) * by;
+            mood.contrast.value = 1 + ((moodContrast.value || (place?.contrast ?? 1)) - 1) * by;
+            time.value = performance.now() / 1000;
+            ground.follow();
             renderer.toneMappingExposure = exposure.value;
-            const { glow, pipeline } = getPipeline();
+            const shownWith = getPipeline();
+            const { glow } = shownWith;
             glow.strength.value = bloomStrength.value;
             glow.radius.value = bloomRadius.value;
             glow.threshold.value = bloomThreshold.value;
@@ -151,7 +305,7 @@ export function createPost(
             }
             airShown.value = air ? 1 : 0;
             if (air) drawAir(air);
-            pipeline.render();
+            shownWith.getPipeline(getLook()).render();
         },
     };
 }

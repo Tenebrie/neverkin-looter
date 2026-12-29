@@ -95,6 +95,18 @@ export const linerProps = {
 
 const tileset = {
     ambience: 'sunkenHarbour',
+    name: 'Waltz',
+    moods: {
+        golden: { name: 'Golden', shade: 0x8a5a08, light: 0xffd060, purity: 1.4, contrast: 1.3 },
+        midnight: {
+            name: 'Midnight',
+            shade: 0x1f3cff,
+            light: 0xffb0d0,
+            purity: 1.4,
+            contrast: 1.3,
+        },
+        ghostly: { name: 'Ghostly', shade: 0x0a8a78, light: 0xd8ffe8, purity: 1.3, contrast: 1.3 },
+    },
     air: {
         ambient: { color: 0xc8b6bc, strength: 2.5 },
         lamp: { color: 0xf0e0cc, strength: 1.3 },

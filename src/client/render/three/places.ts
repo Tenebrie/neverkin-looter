@@ -20,6 +20,7 @@ import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import type { Paving } from './pavingJoints.ts';
+import { createMist } from './mist.ts';
 import { createSea } from './sea.ts';
 import { createSight } from './sight.ts';
 import type { FragileProp } from './fragileProps.ts';
@@ -283,6 +284,8 @@ export function createPlaces(
     const town = buildProps(room.props ?? []);
     const sea = createSea(light, room);
     scene.add(sea.object);
+    const mist = createMist(light);
+    scene.add(mist.object);
 
     const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
@@ -547,7 +550,8 @@ export function createPlaces(
             if (isInRift) {
                 // A faint light above the player, so that walls hide what is behind them.
                 aim([focus.x, 8, focus.y + 1], [focus.x, 0, focus.y + 1], RIFT_ANGLE);
-                const { air, ground } = tilesets[next?.tileset ?? ''] ?? {};
+                const tileset = tilesets[next?.tileset ?? ''];
+                const { air, ground } = tileset ?? {};
                 paving = ground?.slabs;
                 main.color.set(air?.lamp.color ?? riftColor.value);
                 main.intensity = riftMain.value * (air?.lamp.strength ?? 1) * lightLeft;
@@ -595,6 +599,8 @@ export function createPlaces(
             sea.setTime(clock);
             windows.setTime(clock);
             wind.show(focus, clock, !isInRift);
+            const isMisty = !isInRift || tilesets[next?.tileset ?? '']?.isMisty === true;
+            mist.show(focus, clock, isMisty, isInRift);
         },
     };
 }

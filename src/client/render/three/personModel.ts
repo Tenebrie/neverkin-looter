@@ -40,7 +40,7 @@ const ASIDE = new THREE.Vector3(0, 0, 1);
 /** How far a leg stretches at most that has to end exactly where a foot is, see `reachWithLeg`. */
 const FIRM = 0.968;
 /** How much lower the hips of someone are whose legs bend backwards when they walk, and when they run besides, and how far those go up and down. */
-const LOW = { walk: 0.018, run: 0.022 };
+const LOW = { walk: 0.018, run: 0.04 };
 const BOUNCE = 0.007;
 /** When those are highest, as a part of a stride. */
 const PEAKS = { walk: 0.56, run: 0.68 };

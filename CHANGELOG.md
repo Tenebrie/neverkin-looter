@@ -5,6 +5,24 @@ What is a surprise isn't in here.
 
 ## Current
 
+### 2026-12-29
+
+#### World
+
+- **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
+  - Try: `rift --mood candy`, then `rift --mood stormy`
+- **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
+- **Mist:** Drifts through the town and the harbour
+- **Bird people:** Have calmer necks, heads and feathers
+
+#### Interface
+
+- **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
+
+#### Sound
+
+- **Rapiers and spears:** Thrusts sound softer and deeper
+
 ### 2026-12-28
 
 #### Features

@@ -96,6 +96,14 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'staticShotHeavy-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
+    // The same soft swing, alone and under a whip. The user chose both out of five.
+    'pointSwing-soft': [
+        { raw: 'pointSwing-swingQuick1', cut: { from: 0.1, seconds: 0.35 }, fade: 0.15 },
+    ],
+    'pointSwing-whip': [
+        { raw: 'pointSwing-fencing59422', loudness: -4 },
+        { raw: 'pointSwing-swingQuick1', cut: { from: 0.11, seconds: 0.3 }, fade: 0.15 },
+    ],
     // A deep breath of cold wind.
     'coldCast-wind1': [{ ...GUST }],
     'coldCast-wind2': [{ ...GUST, note: 2 }],

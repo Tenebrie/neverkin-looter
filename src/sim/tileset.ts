@@ -3,6 +3,7 @@
 
 import type { Ambience } from './ambiences.ts';
 import type { ModelLight } from './models.ts';
+import type { PlaceMood } from './mood.ts';
 import type { Surface } from './surfaces.ts';
 
 /** A kind of wall, made elsewhere like a `FileModel`, with its front at z = 0 facing +z. */
@@ -116,8 +117,14 @@ interface AirLight {
 }
 
 export interface TilesetDef {
+    /** What players call the place. Short, as the name of a mood goes before it. */
+    name?: string;
     /** What it sounds like when nothing happens. Silent if missing. */
     ambience?: Ambience;
+    /** What colours it can lean towards. Each rift there is in one of them. As they are if missing. */
+    moods?: Readonly<Record<string, PlaceMood>>;
+    /** Whether mist drifts through it. */
+    isMisty?: boolean;
     walls: WallsDef;
     ground: GroundDef;
     /** Missing where no room has any. */

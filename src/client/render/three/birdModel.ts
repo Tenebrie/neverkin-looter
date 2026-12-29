@@ -56,13 +56,13 @@ const GYRFALCON: Plumage = {
 };
 const HAWK: Plumage = {
     ...{ pale: color(0xe2dbd0), main: color(0x474a60), dark: color(0x20212e) },
-    ...{ thighs: color(0x2a2b3a), legs: color(0x5a5b6c), hands: color(0x2c2d3a) },
+    ...{ thighs: color(0x2a2b3a), legs: color(0x7d766f), hands: color(0x2c2d3a) },
     beak: { root: color(0x34343f), tip: color(0x14141a) },
     ...{ lids: color(0x2b2c39), iris: color(0x5c4334) },
     face: { kind: 'capped', edge: color(0x1b1c27) },
     ...{ crown: color(0x474a62), nape: color(0x3d4056) },
     shimmer: [color(0x24352f), color(0x3f7f5f), color(0xb4d68a)],
-    crest: createPlumes(color(0x3d4056), color(0xb9bccb)),
+    crest: createPlumes(color(0x3d4056), color(0x74788e)),
 };
 
 /** A head taller than a human, and narrower all over. */
@@ -101,9 +101,9 @@ function createLook(plumage: Plumage, clothes: readonly Garment[]): PersonLook {
             },
             full: { thigh: createThigh(true) },
             posture: {
-                crouch: 0.09,
+                crouch: 0.072,
                 apart: 0.024,
-                back: 0.09,
+                back: 0.05,
                 lean: 0.3,
                 swing: 0.45,
                 handBehind: 0.24,

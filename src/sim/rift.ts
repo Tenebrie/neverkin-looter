@@ -29,6 +29,7 @@ import type { Pen } from './pens.ts';
 import { createPens } from './pens.ts';
 import { refresh } from './actorFields.ts';
 import type { Rng } from './rng.ts';
+import { getRandomInt } from './rng.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
 import { spawnActor } from './world.ts';
 
@@ -43,6 +44,8 @@ export interface Rift extends RiftStatus {
     readonly difficulty?: string;
     /** How it looks, as a key into `Content.tilesets`. The first of them if missing. */
     readonly tileset?: string;
+    /** What colours it leans towards, as a key into `TilesetDef.moods`. The first of them if missing. */
+    readonly mood?: string;
     /** Its boss by id, and where that lives. Filled in for worlds saved before it was kept. */
     readonly boss?: { readonly id: number; readonly home: Readonly<Vec2> };
     /** Where the way home is in one without a boss. */
@@ -63,6 +66,7 @@ export const getRiftBase = ({
     level,
     difficulty,
     tileset,
+    mood,
     boss,
     exit,
     portal,
@@ -73,6 +77,7 @@ export const getRiftBase = ({
     ...(level !== undefined && { level }),
     ...(difficulty !== undefined && { difficulty }),
     ...(tileset !== undefined && { tileset }),
+    ...(mood !== undefined && { mood }),
     ...(boss && { boss }),
     ...(exit && { exit }),
     ...(portal !== undefined && { portal }),
@@ -298,7 +303,9 @@ export function createMonsterPlacer(
 type UseWish = Partial<Pick<EntityContext, 'choice' | 'difficulty'>>;
 
 /** What a rift is to be like besides its level. */
-interface OpeningWish extends Pick<PlaceWish, 'asked'> {
+export interface OpeningWish extends Pick<PlaceWish, 'asked'> {
+    /** One of the moods of its place, see `Rift.mood`. Any if missing, or if that place doesn't have it. */
+    mood?: string | undefined;
     /** One of `RiftDef.difficulties`, which is the first if missing. */
     difficulty?: string | undefined;
 }
@@ -379,6 +386,7 @@ export function createRifts(
         {
             highest = getOpenRiftLevel(content, world),
             asked,
+            mood: wished,
             difficulty,
         }: OpeningWish & { highest?: number | undefined } = {},
     ) => {
@@ -393,6 +401,10 @@ export function createRifts(
         const { tileset } = plan;
         if (tileset !== undefined)
             world.riftPlaces = [...seen.filter((name) => name !== tileset), tileset];
+        const moods = Object.keys(content.tilesets?.[tileset ?? '']?.moods ?? {});
+        const mood =
+            moods.find((one) => one === wished) ??
+            moods[getRandomInt(world.rng, 0, moods.length - 1)];
         const place = createMonsterPlacer(world, content);
         plan.monsters.forEach(place);
         const end = plan.boss
@@ -404,6 +416,7 @@ export function createRifts(
             ...{ dungeon: plan.dungeon, props: plan.props, level, openedAt: world.tick },
             ...{ ...end, portal: spawnEntity(world, portal).id },
             ...(tileset !== undefined && { tileset }),
+            ...(mood !== undefined && { mood }),
             ...nameDifficulty(difficulty),
         };
         listPlayers().forEach(getUsedTo);

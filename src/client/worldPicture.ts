@@ -1,6 +1,7 @@
 import { getRadius } from '../sim/actorStats.ts';
 import type { Content } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
+import { getRiftMood } from '../sim/mood.ts';
 import type { Actor } from '../sim/world.ts';
 import { getResourceMeter } from './buffMeters.ts';
 import type { CameraFocus } from './cameraFocus.ts';
@@ -135,6 +136,7 @@ export function createWorldPicture({
             effects: [...view.effects, ...dropViews.effects],
             rift,
             isInRift,
+            mood: isInRift && rift ? getRiftMood(content, rift) : content.room.mood,
             dimmed: isInRift ? getLightLeft(content, actors) : 1,
             toppled,
             ...(mark && { lockOn: mark }),

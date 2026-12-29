@@ -49,6 +49,14 @@ export const harbourProps = {
 
 const tileset = {
     ambience: 'sunkenHarbour',
+    name: 'Harbour',
+    moods: {
+        // The first two chosen by the user on 2026-12-29.
+        stormy: { name: 'Stormy', shade: 0x0a4cff, light: 0xa8ffe6, purity: 1.4, contrast: 1.35 },
+        abyssal: { name: 'Abyssal', shade: 0x00a0b8, light: 0xffc890, purity: 1.5, contrast: 1.35 },
+        sunset: { name: 'Sunset', shade: 0xb02458, light: 0xffa860, purity: 1.4, contrast: 1.3 },
+    },
+    isMisty: true,
     walls: {
         pieces: [
             { file: 'harbour/wallBrick', weight: 10 },

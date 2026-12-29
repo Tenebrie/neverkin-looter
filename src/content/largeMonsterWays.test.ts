@@ -52,7 +52,7 @@ it.each([
             world.auction = 'off';
             const simulation = createSimulation(content, world, strictHost);
             const hero = spawnActor(world, content, 'warden', still);
-            simulation.interventions.openRift(hero, 6, place);
+            simulation.interventions.openRift(hero, 6, { asked: place });
             world.actors = [hero];
             hero.position = { ...to };
             hero.health = 1e7;

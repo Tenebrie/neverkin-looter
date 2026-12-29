@@ -25,9 +25,9 @@ const LONGEST = [0.98, 0.32] as const;
 function createWing({ main, dark, pale, isSpeckled }: Plumage): THREE.BufferGeometry {
     /** Rows from below to above: how many feathers, how long the first and the last are, and how far out they lie. */
     const rows = [
-        { count: 7, long: LONGEST, width: 0.05, out: 0, one: dark },
-        { count: 6, long: [0.56, 0.26], width: 0.05, out: 0.014, one: main },
-        { count: 5, long: [0.32, 0.17], width: 0.05, out: 0.028, one: main },
+        { count: 7, long: LONGEST, width: 0.068, out: 0, one: dark },
+        { count: 6, long: [0.6, 0.27], width: 0.066, out: 0.014, one: main },
+        { count: 5, long: [0.34, 0.18], width: 0.062, out: 0.028, one: main },
     ] as const;
     const feathers = rows.flatMap(({ count, long: [first, last], width, out, one }, row) =>
         Array.from({ length: count }, (_, index) => {
@@ -48,7 +48,7 @@ function createWing({ main, dark, pale, isSpeckled }: Plumage): THREE.BufferGeom
                     const own = isSpeckled && isMarked(middle) ? dark : one;
                     return paint
                         .copy(own)
-                        .lerp(pale, isTip && row > 0 ? 0.35 : 0)
+                        .lerp(pale, isTip && row > 0 ? 0.16 : 0)
                         .multiplyScalar(1 - 0.25 * ramp(normal.y, 0, -0.9));
                 },
             );

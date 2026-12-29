@@ -19,7 +19,7 @@ import {
 // comes out of her chest.
 
 /** Where the head is, from the hips up on a chest that leans, and how low on it hats sit. */
-export const HEAD_AT = { ahead: -0.023, up: 0.925 };
+export const HEAD_AT = { ahead: 0.03, up: 0.895 };
 export const HAT_SEAT: HatSeat = { at: [-0.012, 0.06, 0], turn: 0.14, size: 0.46, isDeep: true };
 
 const EYE_WHITE = color(0xcfc6c0);
@@ -420,17 +420,16 @@ function isWithin([around, y]: Spot, outline: readonly Spot[]): boolean {
 
 /** Rows from the beak to the nape: how far back they begin, how long and wide their feathers are, and how far those stand off. */
 const ROWS = [
-    { over: 0.6, long: 0.6, wide: 0.0135, off: 0.004 },
-    { over: 0.96, long: 0.66, wide: 0.0165, off: 0.007 },
-    { over: 1.34, long: 0.72, wide: 0.019, off: 0.012 },
-    { over: 1.74, long: 0.8, wide: 0.021, off: 0.02 },
-    { over: 2.14, long: 0.86, wide: 0.022, off: 0.032 },
-    { over: 2.54, long: 0.88, wide: 0.022, off: 0.04 },
+    { over: 0.6, long: 0.66, wide: 0.021, off: 0.003 },
+    { over: 1.02, long: 0.74, wide: 0.027, off: 0.005 },
+    { over: 1.48, long: 0.82, wide: 0.031, off: 0.008 },
+    { over: 1.98, long: 0.9, wide: 0.034, off: 0.009 },
+    { over: 2.46, long: 0.9, wide: 0.034, off: 0.01 },
 ] as const;
 /** From the crown down to below the cheeks, where the neck begins. */
 const LOWEST = 2.35;
 /** How far apart two of a row are, as an angle at the widest of the head. */
-const BESIDE = 0.27;
+const BESIDE = 0.4;
 
 /** All over the head, each row over the next, except where the eyes and the beak are. */
 function createCover({ pale, crown, nape, face }: Plumage): THREE.BufferGeometry[] {
@@ -452,7 +451,7 @@ function createCover({ pale, crown, nape, face }: Plumage): THREE.BufferGeometry
                 if (Math.abs(aside) > LOWEST) return [];
                 const seed = row * 41 + index;
                 // No two are as long, and those on the side of the head hang a little.
-                const own = long * (0.8 + 0.4 * scatter(seed + 0.7));
+                const own = long * (0.93 + 0.14 * scatter(seed + 0.7));
                 const side = Math.abs(Math.sin(aside));
                 const hangs = side * 0.75 * own;
                 const end = Math.min(over + own, Math.PI + 0.5 - side * 0.75);
@@ -483,7 +482,7 @@ function createCover({ pale, crown, nape, face }: Plumage): THREE.BufferGeometry
 
 /** Under the cover, from behind one cheek around to the other: long ones that hang over the neck, wherever it bends. */
 function createMane({ pale, nape, face }: Plumage): THREE.BufferGeometry[] {
-    const count = 15;
+    const count = 11;
     return [0, 1].flatMap((row) =>
         Array.from({ length: count - row }, (_, index) => {
             const seed = 600 + row * 50 + index;
@@ -492,14 +491,14 @@ function createMane({ pale, nape, face }: Plumage): THREE.BufferGeometry[] {
             const behind = ramp(-ahead, -0.3, 0.8);
             const root = findOnHead(new THREE.Vector3(ahead, -0.32 + row * 0.3, aside), -0.003);
             const out = new THREE.Vector3(ahead, 0.25, aside).normalize();
-            const long = (0.095 + 0.055 * behind) * (0.75 + 0.5 * scatter(seed + 0.7));
+            const long = (0.1 + 0.05 * behind) * (0.9 + 0.2 * scatter(seed + 0.7));
             const at = (part: number, off: number) =>
                 root.at
                     .clone()
                     .add(new THREE.Vector3(ahead * off, -long * part, aside * off * 0.8));
             return createFeather({
-                spine: [root.at, at(0.4, 0.014 + row * 0.006), at(1, 0.006 + 0.022 * behind)],
-                widths: [0.009, 0.02, 0],
+                spine: [root.at, at(0.4, 0.004 + row * 0.004), at(1, 0.002 + 0.008 * behind)],
+                widths: [0.014, 0.031, 0],
                 out,
                 look: lookLike(
                     behind > 0.25 || face.kind === 'capped' ? nape : pale,

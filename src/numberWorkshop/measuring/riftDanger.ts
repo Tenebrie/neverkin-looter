@@ -152,7 +152,7 @@ export async function measureRiftDanger(
     );
     const [first, ...others] = actors;
     if (!first) throw new Error('Nobody to play the rift');
-    simulation.interventions.openRift(first, rift, undefined, difficulty);
+    simulation.interventions.openRift(first, rift, { difficulty });
     for (const other of others) simulation.interventions.send(other, first.position);
     const groundFor = createGroundSource(content);
     const rng = createRng(seed + 5);

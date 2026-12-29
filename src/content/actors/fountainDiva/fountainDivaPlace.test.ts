@@ -10,7 +10,7 @@ it('the diva keeps her place in the chorus while someone runs around her, and he
     const world = createWorld(3);
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'warden', { x: 0, y: 0 });
-    simulation.interventions.openRift(hero, 1, 'wetfield');
+    simulation.interventions.openRift(hero, 1, { asked: 'wetfield' });
     const { boss } = world.rift ?? {};
     const diva = world.actors.find(({ id }) => id === boss?.id);
     if (!boss || !diva) throw new Error('Nobody there');

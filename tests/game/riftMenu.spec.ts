@@ -3,6 +3,7 @@ import { content } from '../../src/content/gameContent.ts';
 import { WEEKDAYS } from '../../src/sim/entities.ts';
 import type { Game } from '../../src/server/game.ts';
 import { getExperienceAt } from '../../src/sim/levels.ts';
+import { nameRiftPlace } from '../../src/sim/mood.ts';
 import { getSpotBesideRiftstone } from '../support/besideRiftstone.ts';
 import { expect, openRift, test } from './fixtures.ts';
 
@@ -128,6 +129,7 @@ test('a rift can be opened on Hard, which is still chosen the next time', async 
     await page.keyboard.press('Escape');
     player.position = { ...rift!.dungeon.entrance };
     await expect(page.locator('#rift-level')).toHaveText('Rift level 10, Hard');
+    await expect(page.locator('#arrival')).toHaveText(nameRiftPlace(content, rift!)!);
     player.position = getSpotBesideRiftstone();
     await page.keyboard.press('KeyF');
     await page.keyboard.press('KeyF');

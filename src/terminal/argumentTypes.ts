@@ -195,6 +195,16 @@ export const riftPlace = oneOf('place', ({ content }) =>
     Object.keys(content.tilesets ?? {}).map((value) => ({ value })),
 );
 
+/** What colours the rifts of a place can lean towards, see `TilesetDef.moods`. */
+export const riftMood = oneOf('mood', ({ content }) =>
+    Object.values(content.tilesets ?? {}).flatMap(({ name, moods = {} }) =>
+        Object.entries(moods).map(([value, mood]) => ({
+            value,
+            note: [mood.name, name].filter(Boolean).join(' '),
+        })),
+    ),
+);
+
 /** How hard rifts can be besides their level. */
 export const riftDifficulty = oneOf('difficulty', ({ content }) =>
     Object.entries(content.rift?.difficulties ?? {}).map(([value, { text }]) => ({

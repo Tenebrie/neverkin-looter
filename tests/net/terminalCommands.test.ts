@@ -7,6 +7,7 @@ import type { AffixDef } from '../../src/sim/affixes.ts';
 import type { Content } from '../../src/sim/content.ts';
 import { carveDungeon, isInside } from '../../src/sim/dungeon.ts';
 import type { BodyDef } from '../../src/sim/items.ts';
+import type { PlaceMood } from '../../src/sim/mood.ts';
 import type { TilesetDef } from '../../src/sim/tileset.ts';
 import type { Actor, Vec2 } from '../../src/sim/world.ts';
 import { worldCommands } from '../../src/terminal/allWorldCommands.ts';
@@ -54,6 +55,10 @@ const tileset: TilesetDef = {
         corners: ['reed'],
     },
 };
+
+const mood = (name: string): PlaceMood => ({
+    ...{ name, shade: 0x102030, light: 0xf0e0d0, purity: 1, contrast: 1 },
+});
 
 const content: Content = {
     room: { width: 40, height: 40 },
@@ -144,7 +149,14 @@ const content: Content = {
             rollPack: (_rng, { pack, area }) => [{ kind: pack, position: { ...area.at } }],
         },
     },
-    tilesets: { marsh: tileset, moor: tileset },
+    tilesets: {
+        marsh: {
+            ...tileset,
+            name: 'Marsh',
+            moods: { misty: mood('Misty'), bright: mood('Bright') },
+        },
+        moor: tileset,
+    },
     entities: { gate: { reach: 1 }, exit: { reach: 1 } },
 };
 
@@ -638,13 +650,24 @@ describe('rifts', () => {
         expect(game.world.rift?.tileset).toBe('marsh');
     });
 
+    it('open in a mood that is asked for, in the place that has it, and say where that is', () => {
+        for (const line of ['rift 2 --mood bright', 'rift 2 --in marsh --mood bright']) {
+            expect(client.run(line)).toBe('You are in a new rift of level 2 in Bright Marsh');
+            expect(game.world.rift).toMatchObject({ tileset: 'marsh', mood: 'bright' });
+        }
+        expect(client.fail('rift --in moor --mood bright')).toContain('moor has no mood');
+        expect(client.fail('rift --mood gloomy')).toContain('gloomy');
+        client.run('rift --in moor');
+        expect(game.world.rift).not.toHaveProperty('mood');
+    });
+
     it('open on a difficulty, and say so unless it is the usual one', () => {
-        expect(client.run('rift 2 --difficulty grim')).toBe(
-            'You are in a new rift of level 2 on Grim',
+        expect(client.run('rift 2 --in moor --difficulty grim')).toBe(
+            'You are in a new rift of level 2 on Grim in moor',
         );
         expect(game.world.rift?.difficulty).toBe('grim');
-        for (const line of ['rift 2 --difficulty mild', 'rift 2'])
-            expect(client.run(line)).toBe('You are in a new rift of level 2');
+        for (const line of ['rift 2 --in moor --difficulty mild', 'rift 2 --in moor'])
+            expect(client.run(line)).toBe('You are in a new rift of level 2 in moor');
         expect(game.world.rift).not.toHaveProperty('difficulty');
         expect(client.fail('rift --difficulty worse')).toContain('worse');
     });

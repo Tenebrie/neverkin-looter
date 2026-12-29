@@ -236,6 +236,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             focus,
             rift,
             isInRift,
+            mood,
             entities,
             drops: dropViews,
             actors,
@@ -439,7 +440,7 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             camera.position.z += sway(53) * shake * 0.35;
             camera.rotateZ(sway(41) * shake * 0.012);
             camera.updateMatrixWorld();
-            passTimer.time(() => post.render(waves, shake, air));
+            passTimer.time(() => post.render(waves, shake, air, mood));
             frames.take();
             placeCamera(followed, askedCamera);
         },

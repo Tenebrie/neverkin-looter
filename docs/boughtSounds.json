@@ -761,7 +761,7 @@
         "allowance": true,
         "pile": {
             "cue": "pointSwing",
-            "why": "On trial as a layer, on the branch soundTrial"
+            "why": "Both mixes with it were voted out"
         }
     },
     "pointSwing-swingQuick1": {
@@ -769,11 +769,7 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/487a0fe3ff562094463cce8df1677d6c35c288fff5b5bcf2eea40077b7c98fc1/esm-fg2-fx-combat-one-shot-whoosh-swing-quick-attack-01-wav",
         "id": "da2a8640-0a38-42df-bab4-334d706c98c5",
-        "allowance": true,
-        "pile": {
-            "cue": "pointSwing",
-            "why": "On trial as a layer, on the branch soundTrial"
-        }
+        "allowance": true
     },
     "popReverse1": {
         "file": "TS_CINEMATIC_POP_fx_one_shot_reverse_1.wav",

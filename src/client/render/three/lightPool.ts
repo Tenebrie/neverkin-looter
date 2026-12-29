@@ -11,6 +11,8 @@ export interface PlacedLight extends ModelLight {
     x: number;
     height: number;
     z: number;
+    /** Which way it faces, if it comes from a window. As for `Prop.turn`, and 0 unless told. */
+    turn?: number;
 }
 
 /** Shares a few lights between actors that shine, closest to the camera's focus first. */

@@ -96,7 +96,7 @@ const STRIKE_CUES = {
     },
     pointSwing: {
         ...SWING,
-        candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
+        candidates: ['pointSwing-soft', 'pointSwing-whip'],
     },
     pointHit: {
         candidates: ['pointHit-arrowBody54276', 'pointHit-arrowBody54277'],

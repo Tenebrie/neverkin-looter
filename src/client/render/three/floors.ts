@@ -3,8 +3,10 @@ import { attribute, mix, modelWorldMatrix, normalWorld, vec4 } from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Dungeon } from '../../../sim/dungeon.ts';
 import type { TilesetDef } from '../../../sim/tileset.ts';
+import { layCarpet } from './carpetCells.ts';
 import { ramp } from './colorRamp.ts';
-import { createGroundMaterial } from './groundMaterial.ts';
+import { measureDownhill } from './floodedCells.ts';
+import { createGroundMaterial, markCarpet, markFlood } from './groundMaterial.ts';
 import { tint } from './instances.ts';
 import type { LightMap } from './lightMap.ts';
 import type { ModelFiles } from './modelFiles.ts';
@@ -92,7 +94,11 @@ export function createDungeonBuilder(
                 files.get(piece.file)?.marks.get('light') ?? new THREE.Vector3(0, 1.5, 0.5);
             const at = mark.clone().applyAxisAngle(UP, (quarters * Math.PI) / 2);
             return [
-                { ...piece.light, x: origin.x + x + at.x, height: at.y, z: origin.y + z + at.z },
+                {
+                    ...piece.light,
+                    ...{ x: origin.x + x + at.x, height: at.y, z: origin.y + z + at.z },
+                    turn: (quarters * Math.PI) / 2,
+                },
             ];
         });
 
@@ -122,9 +128,10 @@ export function createDungeonBuilder(
         for (let row = -1; row <= rows.length; row++) {
             for (let column = -1; column <= (rows[0]?.length ?? 0); column++) {
                 if (isFloor(dungeon, column, row)) {
-                    tiles.push(
-                        tile.clone().translate((column + 0.5) * cell, 0, (row + 0.5) * cell),
-                    );
+                    const next = tile.clone();
+                    if (ground.carpet) markCarpet(next, layCarpet(dungeon, column, row));
+                    if (ground.flood) markFlood(next, measureDownhill(dungeon, column, row));
+                    tiles.push(next.translate((column + 0.5) * cell, 0, (row + 0.5) * cell));
                     continue;
                 }
                 if (isClear(dungeon, column, row)) continue;

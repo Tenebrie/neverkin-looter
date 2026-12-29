@@ -1,4 +1,4 @@
-import type { Mood, RoomChoice, RoomPiece, TilesetDef } from '../sim/api.ts';
+import type { RoomChoice, RoomPiece, TilesetDef } from '../sim/api.ts';
 import type { Modifier } from './eliteModifiers.ts';
 import type { Monster, Newcomer } from './riftCasts.ts';
 
@@ -47,8 +47,7 @@ export type PlaceDef = Ending & {
     /** Who first shows up at each rift level, see `riftCasts.ts`. */
     monsters: readonly (readonly Newcomer[])[];
     /** How it looks and sounds. */
-    /** Every place has a mood of its own (the user, 2026-12-29). */
-    tileset: TilesetDef & { mood: Mood };
+    tileset: TilesetDef & Required<Pick<TilesetDef, 'name' | 'moods'>>;
     /**
      * Its rooms, and how likely each is. Some of them have to lead straight on, and to a side room, as rolled ones always
      * do, see `listMissingRooms`.

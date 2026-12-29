@@ -1,4 +1,5 @@
 import type { Content } from '../../sim/content.ts';
+import type { Mood } from '../../sim/mood.ts';
 import type { Rift } from '../../sim/rift.ts';
 import type {
     ActorModel,
@@ -103,6 +104,8 @@ export interface View {
     rift: Pick<Rift, 'dungeon' | 'props' | 'tileset'> | null;
     /** Whether the focus is in the rift rather than in the town. */
     isInRift: boolean;
+    /** What colours the picture leans towards. As they are if missing. */
+    mood?: Mood | undefined;
     /** All but the actors. */
     entities: readonly EntityView[];
     /** Items on the ground. Their names are on the page, not in the scene. */

@@ -18,6 +18,10 @@ import { spitter } from './actors/spitter.ts';
 import { vendling } from './actors/vendling.ts';
 import { floorModel } from './actors/floorModel.ts';
 import { stray } from './actors/stray.ts';
+import { waiter } from './actors/waiter.ts';
+import { couple } from './actors/couple.ts';
+import { steamerTrunk } from './actors/steamerTrunk.ts';
+import { footsteps } from './actors/footsteps.ts';
 import { swarmRat } from './actors/swarmRat.ts';
 import { targetDummy } from './actors/targetDummy.ts';
 import { unhugged } from './actors/unhugged.ts';
@@ -42,6 +46,10 @@ export const actors = {
     stray,
     floorModel,
     vendling,
+    waiter,
+    couple,
+    steamerTrunk,
+    footsteps,
     targetDummy,
     practiceFriend,
     ...fools,

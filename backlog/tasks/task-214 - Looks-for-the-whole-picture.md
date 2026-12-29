@@ -4,7 +4,7 @@ title: 'Looks for the whole picture'
 status: Ideas
 assignee: []
 created_date: '2026-12-29T06:16:00Z'
-updated_date: '2026-12-29T15:18:00Z'
+updated_date: '2026-12-29T15:46:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -29,12 +29,16 @@ The user, 2026-12-29: they stay on the branch until we have discussed them. Some
 **Decided by the user on 2026-12-29:**
 
 - **Every place gets colours of its own,** graded to fit its mood: cooler and bluer for cold places, redder for deserts, and so on. Simple is fine. From now on that belongs to every new place, the town included
+- **These colours may be loud:** "I personally like something more vibrant and popping and stylized", about the first ones, where the mall looked faded
 - **`deep` will be used,** "100%", for something under water: "sorry, that's insane"
 - **`woodcut` looks like something unfinished,** so it could be a fog of war: the map is drawn, or opens up, in front of you. "This one we remember!"
 - **`glass`** makes them think of walking on glass, and of a whole level themed after a church
 
+Every place has such colours on `serious`: `mood` in its tileset or room, and `tune mood.…` to try others in the game. Wetfield is violet and peach now.
+
 Open, with the user:
 
+- Louder colours for the harbour (teal suggested) and the town (blue night and golden lamps suggested)
 - Which moments get one, and how it comes and goes without a flash
 
 Known:

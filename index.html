@@ -352,6 +352,33 @@
                     opacity: 0;
                 }
             }
+            /* Where a rift is, for whoever comes in, see `hud.ts`. */
+            #arrival {
+                top: 17%;
+                color: #f4f0ff;
+                font-size: clamp(24px, 3.4vw, 46px);
+                font-weight: 700;
+                text-shadow:
+                    0 0 26px #000a,
+                    0 2px 8px #000;
+                animation: arrival 4s both;
+            }
+            @keyframes arrival {
+                0% {
+                    opacity: 0;
+                    letter-spacing: 0.14em;
+                }
+                20% {
+                    opacity: 1;
+                }
+                75% {
+                    opacity: 1;
+                }
+                100% {
+                    opacity: 0;
+                    letter-spacing: 0.02em;
+                }
+            }
             /* A kind of unique that the party has found for the first time, see `hud.ts`. */
             #discovery {
                 top: 24%;

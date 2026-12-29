@@ -182,6 +182,8 @@ export function createLightMap(first: LitArea) {
     const ambient = uniform(0);
     const place = (point: THREE.Node<'vec2'>) => point.sub(bounds.xy).mul(bounds.zw);
     return {
+        /** How bright everything that stands still is now, where 1 is as usual. */
+        strength: waver,
         /** The light on a surface, depending on which way it faces. Read where it is, unless told. */
         onSurface(point: THREE.Node<'vec2'> = positionWorld.xz): THREE.Node<'vec3'> {
             const at = place(point);

@@ -19,7 +19,7 @@ function enter(seed = 1) {
     world.auction = 'off';
     const simulation = createSimulation(content, world, strictHost);
     const hero = spawnActor(world, content, 'player', { x: 0, y: 0 });
-    simulation.interventions.openRift(hero, 1, 'wetfield');
+    simulation.interventions.openRift(hero, 1, { asked: 'wetfield' });
     const dungeon = world.rift?.dungeon;
     if (!dungeon) throw new Error('No rift');
     for (const { id, position } of [...world.actors])

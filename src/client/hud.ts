@@ -4,6 +4,7 @@ import type { Content } from '../sim/content.ts';
 import { isInside } from '../sim/dungeon.ts';
 import { findUsable, getPrompt } from '../sim/entities.ts';
 import { findDropInReach } from '../sim/loot.ts';
+import { nameRiftPlace } from '../sim/mood.ts';
 import type { Rift, RiftDef } from '../sim/rift.ts';
 import { getExperienceFactor, getHighestLevel, getLevel } from '../sim/levels.ts';
 import { getOpenRift, getOpenRiftLevel, getSpecialDifficulty } from '../sim/rift.ts';
@@ -98,6 +99,8 @@ export interface Hud {
 
 /** How long `say` shows a message. */
 const MESSAGE_SECONDS = 1.6;
+/** How long everyone who comes into a rift is told where it is. The animation in index.html takes as long. */
+const ARRIVAL_SECONDS = 4;
 /** How long a discovery is announced. The animation in index.html takes as long. */
 const DISCOVERY_SECONDS = 4;
 
@@ -139,6 +142,9 @@ export function createHud(host: HTMLElement, content: Content): Hud {
     const victoryTime = document.createElement('div');
     victoryTime.className = 'time';
     document.getElementById('victory')?.append(victoryTime);
+    const showArrival = createLine('arrival');
+    /** The rift they are in, by when it opened, and since when. Undefined outside. */
+    let arrival: { openedAt: number; at: number } | undefined;
     const showFallen = createLine('fallen');
     const showMessage = createLine('message');
     let forgetMessage: number | undefined;
@@ -182,6 +188,11 @@ export function createHud(host: HTMLElement, content: Content): Hud {
             showRiftLevel(
                 isInRift && content.rift?.levels ? nameRift(content.rift, rift) : undefined,
             );
+            if (!isInRift) arrival = undefined;
+            else if (arrival?.openedAt !== rift.openedAt)
+                arrival = { openedAt: rift.openedAt, at: now };
+            const hasArrived = arrival !== undefined && now - arrival.at < ARRIVAL_SECONDS * 1000;
+            showArrival(rift && hasArrived ? nameRiftPlace(content, rift) : undefined);
             showGain(isInRift && !rift.training ? describeGain(content, rift, player) : undefined);
             showHint(isInRift && isAlive ? 'Town portal' : undefined);
             showFallen(isAlive ? undefined : `You return to the ${isInRift ? 'entrance' : 'town'}`);

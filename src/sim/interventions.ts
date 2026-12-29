@@ -13,7 +13,7 @@ import type { Ground } from './ground.ts';
 import type { Item } from './items.ts';
 import type { Loot, NewItem } from './loot.ts';
 import { slide } from './movement.ts';
-import type { Rifts } from './rift.ts';
+import type { OpeningWish, Rifts } from './rift.ts';
 import { getOpenRiftLevel } from './rift.ts';
 import { restockShops } from './shopStock.ts';
 import type { Actor, Traits, Vec2, World } from './world.ts';
@@ -223,11 +223,11 @@ export function createInterventions(
         },
 
         /**
-         * Opens a rift at a level, in place of any other, and takes someone in. It is in this place, or in any, and has
-         * this difficulty, or the usual one.
+         * Opens a rift at a level, in place of any other, and takes someone in. It is as they wish, or else in any place and
+         * mood, and as difficult as usual.
          */
-        openRift(actor: Actor, level: number, place?: string, difficulty?: string): void {
-            rifts.replace(level, { asked: place, difficulty });
+        openRift(actor: Actor, level: number, wish: OpeningWish = {}): void {
+            rifts.replace(level, wish);
             rifts.enter(actor);
         },
 

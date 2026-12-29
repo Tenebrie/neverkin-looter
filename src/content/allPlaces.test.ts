@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { chooseFrom, drawBox, hub, twoDoors } from '../../tests/support/roomSets.ts';
+import { strictHost } from '../../tests/support/host.ts';
 import { carveDungeon, hasStraightWay, isOpen, LONGEST_PASSAGE } from '../sim/dungeon.ts';
 import { createRng } from '../sim/rng.ts';
 import type { RoomPlan } from '../sim/roomPlan.ts';
 import { getRoom, listTurnings, parseRoom } from '../sim/roomPlan.ts';
 import { listMissingRooms } from '../sim/roomWalk.ts';
+import { createSimulation } from '../sim/simulation.ts';
+import { createWorld, spawnActor } from '../sim/world.ts';
 import { places } from './allPlaces.ts';
 import type { PlaceDef } from './definePlace.ts';
 import { content } from './gameContent.ts';
@@ -20,6 +23,19 @@ describe.each(Object.entries<PlaceDef>(places))('the place %s', (name, place) =>
             for (const { prop } of getRoom(drawing).pieces)
                 expect(Object.keys(content.props)).toContain(prop);
         }
+    });
+
+    it('has three moods or more, and its rifts are in each of them by chance', () => {
+        const moods = Object.keys(place.tileset.moods);
+        expect(moods.length).toBeGreaterThanOrEqual(3);
+        const world = createWorld(5);
+        const { interventions } = createSimulation(content, world, strictHost);
+        const hero = spawnActor(world, content, 'player', { x: 0, y: 0 });
+        const seen = Array.from({ length: 30 }, () => {
+            interventions.openRift(hero, 1, { asked: name });
+            return world.rift?.mood;
+        });
+        expect(new Set(seen)).toEqual(new Set(moods));
     });
 
     it('fills each of its rooms by itself, for the rift workshop', () => {

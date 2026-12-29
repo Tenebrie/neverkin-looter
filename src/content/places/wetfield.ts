@@ -96,8 +96,13 @@ export const wetfieldProps = {
 
 const tileset = {
     ambience: 'drownedMall',
-    // A shopping centre at midnight that never heard it is closed: violet in every corner, peach under the lamps.
-    mood: { shade: 0x7a1fff, light: 0xffb070, purity: 1.5, contrast: 1.35 },
+    name: 'Wetfield',
+    moods: {
+        // The first two chosen by the user on 2026-12-29.
+        vapor: { name: 'Vapor', shade: 0x2a5cff, light: 0xff8fc0, purity: 1.45, contrast: 1.25 },
+        candy: { name: 'Candy', shade: 0xd01f8f, light: 0x7ff0dc, purity: 1.5, contrast: 1.2 },
+        neon: { name: 'Neon', shade: 0x7a1fff, light: 0xffb070, purity: 1.5, contrast: 1.35 },
+    },
     air: {
         ambient: { color: 0xc9c2cc, strength: 2.6 },
         lamp: { color: 0xe6dedf, strength: 1.35 },

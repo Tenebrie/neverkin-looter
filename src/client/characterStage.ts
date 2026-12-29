@@ -74,7 +74,7 @@ export function createCharacterStage(content: Content): CharacterStage {
             const drawn = viewBuilder.view(world.actors, at, 0);
             return {
                 ...{ ...drawn, time, entities, drops: [], rift: null },
-                ...{ isInRift: false, camera },
+                ...{ isInRift: false, mood: content.room.mood, camera },
             };
         },
     };

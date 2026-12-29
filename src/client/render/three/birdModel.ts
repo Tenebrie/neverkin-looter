@@ -15,7 +15,7 @@ import {
 } from './birdLegs.ts';
 import { growNeck } from './birdNeck.ts';
 import type { BirdEyes, Plumage } from './birdPlumage.ts';
-import { TALONS } from './birdToes.ts';
+import { BIRD_GAIT } from './birdToes.ts';
 import { CLAW, color } from './birdPlumage.ts';
 import { growTail } from './birdTail.ts';
 import { growWings } from './birdWings.ts';
@@ -112,7 +112,7 @@ function createLook(plumage: Plumage, clothes: readonly Garment[], eyes: BirdEye
                     ...{ hips: 0.12, shoulders: 0.18, proud: 0.12 },
                     free: { ahead: 0.11, out: 0.11, heel: 0.08 },
                 },
-                foot: TALONS,
+                gait: BIRD_GAIT,
             },
             head: HEAD_AT,
             hat: HAT_SEAT,

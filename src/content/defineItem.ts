@@ -28,13 +28,21 @@ export const BARDING = 'Barding';
  * What items of the game are made of: only what our bodies wear, kinds of weapon and tags that the game
  * knows, and stats that have an icon.
  */
-export type BaseItemDef = Omit<ItemDef, 'wornOn' | 'stats' | 'weapon' | 'tags' | 'turnsInto'> & {
+export type BaseItemDef = Omit<
+    ItemDef,
+    'wornOn' | 'stats' | 'weapon' | 'weakType' | 'tags' | 'turnsInto'
+> & {
     wornOn: Wearable | readonly Wearable[];
     stats?: BaseStatLine;
-    weapon?: NonNullable<ItemDef['weapon']> & { kind: WeaponKind };
     tags?: readonly OwnTag[];
     turnsInto?: FormName;
-};
+} & (WeaponPart | { weapon?: never; weakType?: never });
+
+/** Every weapon says what it deals as long as nothing aligns its wearer. */
+interface WeaponPart {
+    weapon: NonNullable<ItemDef['weapon']> & { kind: WeaponKind };
+    weakType: NonNullable<ItemDef['weakType']>;
+}
 
 /** Defines a kind of item. */
 export const defineItem = (def: BaseItemDef) => def;

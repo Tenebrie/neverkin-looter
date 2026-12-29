@@ -24,16 +24,16 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-In `dev`, with all three classes playable: heads, wings, tail, legs and the Talons as an item in a slot of their own. Players see "Birb" until
-the bird people have a name. A bird is kept in the save file, but not listed, by versions without the body.
+In `dev`, with all three classes playable: heads, wings, tail, legs and the Talons as an item in a slot of their own. They are called
+Sirin (the user, 2026-12-29). A bird is kept in the save file, but not listed, by versions without the body.
 The user (2026-12-27): "looking good as a baseline", with some clipping. A head taller and far slimmer than a human, as they suggested.
 
 **New heads, legs and tail on 2026-12-28,** after the user found the tail clipping and the legs too narrow. The tail lies over any clothes made of our cloth. Not checked: riding, the dodge, choosing a character, and frame times, as a bird has more than twice the triangles of a human. Still short of the pictures: throat feathers hang off in a run, the wings from behind, and the Dancer's ribbons.
 
-Still to do: a dodge of her own, the slot for wings, affixes for the Talons, looks for men and nonbinary birds, clothes of her own for the Warden, trousers that fit,
+Still to do: a dodge of her own, the slot for wings (TASK-216), affixes for the Talons, looks for men and nonbinary birds, clothes of her own for the Warden, trousers that fit,
 sitting on a mount, a picture for the Talons, and talons that can be seen from the game's camera.
 
-The user's design (2026-12-27). The name is open; "birb" until then.
+The user's design (2026-12-27). The name was open then.
 
 **Looks:** sleek, elegant and slender, with wings that are subtle behind her, and talons instead of feet. The inspiration is the Reaper of Suffering
 from Monster Train 2. Ours is a design of its own.

@@ -17,15 +17,18 @@ import {
 
 /** One way to attack with a weapon. How much it deals and how long it takes is up to the skill and the weapon. */
 export interface AttackDef extends AttackShape {
-    /** What it does, as a tooltip begins, such as `Swing at everyone in front of you`. `for 5 damage` follows, see `describeAmount`. */
-    words: string;
+    /**
+     * What it does, as a tooltip begins, such as `Swing at everyone in front of you`. `for 5 damage` follows, see
+     * `describeAttack`. What fires pellets is told what to call them, such as `6 pellets`.
+     */
+    words: string | ((pellets: string) => string);
     vfx: NonNullable<SkillDef['vfx']>;
 }
 
 /** One that also goes in every direction at once, for whoever spins with it. */
 interface LightAttackDef extends AttackDef, TurningShape {
     /** The words for that. */
-    wordsAround: string;
+    wordsAround: AttackDef['words'];
 }
 
 /** How a weapon attacks, for skills that do or look like something else with what is shot, or with what has a point. */
@@ -155,13 +158,13 @@ export const weaponAttacks: Readonly<Record<WeaponKind, WeaponAttacks>> = {
     shotgun: {
         style: 'shot',
         light: {
-            words: 'Shoot a bunch of pellets',
-            wordsAround: 'Shoot pellets in all directions',
+            words: (pellets) => `Shoot ${pellets}`,
+            wordsAround: (pellets) => `Shoot ${pellets} in all directions`,
             ...scatter(7, { wide: 0.55, degrees: 11 }),
             vfx: { cast: 'pellets', castLands: true, pose: 'quickShot', sound: 'barrel' },
         },
         heavy: {
-            words: 'Shoot both barrels at once, a wide bunch of pellets',
+            words: (pellets) => `Shoot ${pellets} from both barrels at once`,
             ...scatterAll(6.5, { wide: 0.95, degrees: 17 }, 2),
             vfx: { cast: 'pellets', castLands: true, pose: 'powerShot', sound: 'barrels' },
         },

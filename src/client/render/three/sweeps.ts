@@ -15,7 +15,7 @@ const PASSED = { atFirst: 0.18, atLast: 1.15 };
 /** Seconds in which what comes off the weapon rolls out to the edge of the attack. */
 export const ROLL_SECONDS = 0.075;
 /** Seconds that the push of a thrust takes to the end of its reach. */
-const THRUST_SECONDS = 0.07;
+export const THRUST_SECONDS = 0.07;
 
 /** How much of its arc a blade has passed after so many seconds, from 0 to a little over 1. It slows down towards the end. */
 export const getPassed = (seconds: number): number => {
@@ -37,6 +37,9 @@ export const getRollSeconds = (away: number, radius: number): number => {
     const out = Math.min(1, Math.max(0, (away - reach) / Math.max(0.1, radius - reach)));
     return (1 - Math.cbrt(1 - out)) * ROLL_SECONDS;
 };
+/** How far a thrust has got after so many seconds, from 0 to 1. */
+export const getThrust = (seconds: number): number =>
+    1 - (1 - Math.min(1, seconds / THRUST_SECONDS)) ** 2;
 /** The same for a thrust that has to get to a part of its way. */
 export const getThrustAt = (part: number): number =>
     (1 - Math.sqrt(1 - Math.min(1, Math.max(0, part)))) * THRUST_SECONDS;

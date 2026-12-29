@@ -182,10 +182,10 @@ export interface SkillVfx {
     strike?: SkillStrike;
     /**
      * What is heard as it takes effect, along with anything else: things that fall everywhere,
-     * something good that is handed out, something that falls over, one wide barrel or two that go off, or bark that grows. Also for a
-     * variant that is shown.
+     * something good that is handed out, something that falls over, one wide barrel or two that go off, bark that grows, or cards
+     * that leave a hand. Also for a variant that is shown. What is neither swung nor fired is heard by this alone.
      */
-    sound?: 'strewn' | 'treat' | 'crash' | 'barrel' | 'barrels' | 'bark';
+    sound?: 'strewn' | 'treat' | 'crash' | 'barrel' | 'barrels' | 'bark' | 'cardThrow';
     /** What is seen on everyone it hits, rather than a few sparks: a flash. For what otherwise hardly shows that it hit. */
     impact?: 'blow';
     /** The user leaves ghosts of their own body behind, in the colour of the theme. */
@@ -201,6 +201,8 @@ export interface SkillVfx {
         | 'curse'
         | 'moonburst'
         | 'bloom'
+        /** Sap that strikes down into someone and heals them. */
+        | 'sapStrike'
         | 'lightning'
         | 'shatter'
         | 'slam'

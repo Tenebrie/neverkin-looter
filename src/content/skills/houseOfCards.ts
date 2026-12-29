@@ -8,7 +8,7 @@ export const houseOfCards = definePlayerSkill({
         `Your cards circle you for ${HOUSE.seconds} s, and each takes ${HOUSE.softens * 100}% off the damage you take. Cards you draw meanwhile join them.\nWhen an enemy hits you, a card jumps out of your hand at them.`,
     icon: tarotBuffs.houseOfCards.icon,
     theme: tarotBuffs.houseOfCards.theme,
-    vfx: { cast: 'nova', pose: 'castOnSelf', variants: CARD_VARIANTS },
+    vfx: { cast: 'nova', pose: 'castOnSelf', sound: 'cardThrow', variants: CARD_VARIANTS },
     category: 'support',
 
     windup: 0.12,

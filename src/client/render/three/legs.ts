@@ -168,8 +168,11 @@ export interface FootStrides {
 
 /** How much of the speed of the ground a foot in a stride has as it leaves and lands, so that it swings out a little. */
 const FOLLOWS = 0.45;
-/** The least that a foot in a stride takes, in seconds. */
+/** The least that a foot in a stride takes, in seconds, and the most that one still does whose owner has stopped. */
 const LEAST = 0.1;
+const LANDS = 0.14;
+/** How far a foot in a stride has come, from 0 to 1, when nothing keeps it from landing any more. */
+const COMES_DOWN = 0.5;
 
 /** What else is known about a frame, besides where the body and its feet should be. */
 export interface FootingOptions {
@@ -216,6 +219,8 @@ export function createFooting(
     /** How fast the body turns, in radians per second, and where it was. */
     let turning = 0;
     const last = { x: 0, z: 0, turn: 0 };
+    /** How fast the ground goes by for feet in a stride. It comes to rest softly for those whose owner stops at once. */
+    const passing = { x: 0, z: 0 };
     /** Which foot is next to each: the one on the other side that is as far ahead. */
     const beside = spots.map(({ x, z }) =>
         spots.findIndex((other) => other.z * z < 0 && Math.abs(other.x - x) < 0.2),
@@ -433,6 +438,8 @@ export function createFooting(
                 next.isStride = false;
             }
             const settling = Math.exp(-step * LOOSE);
+            passing.x = strides?.velocity.x ?? passing.x * settling;
+            passing.z = strides?.velocity.z ?? passing.z * settling;
             for (const [index, foot] of placed.entries()) {
                 const [shown, target] = [feet[index], targets[index]];
                 if (!shown || !target) continue;
@@ -450,8 +457,10 @@ export function createFooting(
                 }
                 if (foot.step < 1 && foot.isStride) {
                     // One that began by a gait lands by itself if someone stops.
-                    const { x: velocityX, z: velocityZ } = strides?.velocity ?? NOWHERE_ELSE;
-                    foot.left = strides?.until[index] ?? foot.left;
+                    // One that comes down does so in time, also for someone who turns back, or it would glide along above the
+                    // ground until it is its turn again.
+                    const most = strides ? (foot.step > COMES_DOWN ? foot.left : Infinity) : LANDS;
+                    foot.left = Math.min(strides?.until[index] ?? foot.left, most);
                     const part = step >= foot.left ? 1 : step / foot.left;
                     // Someone who speeds up is ahead of their feet for a moment, rather than having them jump.
                     foot.step += Math.min((1 - foot.step) * part, step / LEAST);
@@ -463,8 +472,8 @@ export function createFooting(
                     const eased = done * done * (3 - 2 * done);
                     // Along with the body, but it leaves and lands at nearly the speed of the ground.
                     const swung = done * (2 * done - 1) * (done - 1) * foot.lasts * FOLLOWS;
-                    foot.x = x + fromX + (goalX - fromX) * eased - velocityX * swung;
-                    foot.z = z + fromZ + (goalZ - fromZ) * eased - velocityZ * swung;
+                    foot.x = x + fromX + (goalX - fromX) * eased - passing.x * swung;
+                    foot.z = z + fromZ + (goalZ - fromZ) * eased - passing.z * swung;
                     foot.yaw = foot.fromYaw + wrap(landing + yaw - foot.fromYaw) * eased;
                     const far = Math.hypot(goalX - fromX, goalZ - fromZ) / size;
                     foot.high = Math.max(foot.high, strides?.getHeight(far) ?? 0);

@@ -7,7 +7,7 @@ import type { Ground } from './ground.ts';
 import { slide } from './movement.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
-// The short step that players take into each blow of a melee weapon, and back from each shot, on top of how they walk. Clients
+// The short step that players take into each attack of a weapon, and back from each shot of a gun, on top of how they walk. Clients
 // replay it.
 
 export interface StepRules {

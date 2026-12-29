@@ -39,6 +39,7 @@
     "moves:show": "node --no-warnings scripts/moveStage.mjs",
     "bodies:sheet": "node --no-warnings scripts/bodySheet.mjs",
     "moves:sheet": "node --no-warnings scripts/moveSheet.mjs",
+    "moves:measure": "node --no-warnings scripts/measureMoves.ts",
     "models:sheet": "node scripts/modelSheet.mjs",
     "models:flicker": "node scripts/modelFlicker.ts",
     "models:fix": "node scripts/modelFix.mjs",

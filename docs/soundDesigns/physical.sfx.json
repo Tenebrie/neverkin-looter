@@ -1,0 +1,866 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "thump_a",
+            "category": "impact",
+            "notes": "A clean, deep push that sinks and stops.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.19,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.005, 1],
+                        [0.1, 0.85, "db"],
+                        [0.19, 0]
+                    ],
+                    "pitch": [
+                        [0, 96, "exp"],
+                        [0.05, 46]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.152,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1, "db"],
+                        [0.15200000000000002, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 192, "exp"],
+                        [0.05, 92]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "kick-9",
+                        "offset": 0.003,
+                        "cents": -1000
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 220,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "thump_b",
+            "category": "impact",
+            "notes": "The same, a little higher, rounder and shorter.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.005, 1],
+                        [0.07, 0.85, "db"],
+                        [0.16, 0]
+                    ],
+                    "pitch": [
+                        [0, 120, "exp"],
+                        [0.045, 58]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.128,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1, "db"],
+                        [0.128, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 240, "exp"],
+                        [0.045, 116]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "kick-17",
+                        "offset": 0.004,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 240,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "swing_a",
+            "category": "impact",
+            "notes": "One clean, quick swing of an arm and what it holds.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "427823",
+                        "offset": 0.1625,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.034999999999999996, 1],
+                        [0.065, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "60007",
+                        "offset": 0.0108,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.034999999999999996, 1],
+                        [0.065, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.06, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 180, "exp"],
+                            [0.06, 560, "exp"],
+                            [0.24, 180]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.005,
+                    "length": 0.17,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0459, 1, "cos"],
+                        [0.17, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 900, "exp"],
+                            [0.0459, 2600, "exp"],
+                            [0.17, 900]
+                        ],
+                        "q": 0.8
+                    }
+                }
+            ]
+        },
+        {
+            "id": "blunt_swing_a",
+            "category": "impact",
+            "notes": "A real stick, swung as if it were a heavy club: slower to get going, low and round.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "352719",
+                        "offset": 0.0979,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0525, 1],
+                        [0.0975, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "427823",
+                        "offset": 0.1624,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0525, 1],
+                        [0.0975, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "hurl-10",
+                        "offset": 0.52,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.075, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0864, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 110, "exp"],
+                            [0.0864, 340, "exp"],
+                            [0.32, 110]
+                        ],
+                        "q": 1.5
+                    }
+                }
+            ]
+        },
+        {
+            "id": "blunt_hit_a",
+            "category": "impact",
+            "notes": "A mace into leather: one solid, dry thump with the slap of the leather on it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "mace-24",
+                        "offset": 0.0744,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.05249999999999999, 1, "cos"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "mace-6",
+                        "offset": 0.0748,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.0455, 1, "cos"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sandbag-4",
+                        "offset": 0.0224,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.049, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.002, 1, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2600,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cannonball-24",
+                        "offset": 0.161
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.001,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 130, "exp"],
+                        [0.08, 55]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "blunt_hit_b",
+            "category": "impact",
+            "notes": "A club into a padded body, heavier and duller.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sandbag-22",
+                        "offset": 0.0326,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.05249999999999999, 1, "cos"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "mace-24",
+                        "offset": 0.075,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.0455, 1, "cos"],
+                        [0.13, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.06,
+                    "env": [
+                        [0, 0],
+                        [0.002, 1, "db"],
+                        [0.06, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1900,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cannonball-24",
+                        "offset": 0.161
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08399999999999999, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.001,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 115, "exp"],
+                        [0.08, 50]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "hit_a",
+            "category": "impact",
+            "notes": "A clean blow with whatever it is: tight, dry, and over at once.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sandbag-4",
+                        "offset": 0.022
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.041999999999999996, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "mace-6",
+                        "offset": 0.0738,
+                        "cents": 100
+                    },
+                    "start": 0.0,
+                    "length": 0.11,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.03849999999999999, 1, "cos"],
+                        [0.11, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 8000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "71274",
+                        "offset": 0.096,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.1,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04000000000000001, 1, "cos"],
+                        [0.1, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 7000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.04,
+                    "env": [
+                        [0, 0],
+                        [0.002, 1, "db"],
+                        [0.04, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 3000,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.001,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 145, "exp"],
+                        [0.08, 62]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "slam_a",
+            "category": "impact",
+            "notes": "Something large lands with all its weight, and the ground answers.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cannonball-14",
+                        "offset": 0.1614,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08399999999999996, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "346695",
+                        "offset": 0.655,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sandbag-4",
+                        "offset": 0.0232,
+                        "cents": -600
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.055999999999999994, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": 7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sandbag-22",
+                        "offset": 0.0336,
+                        "cents": -900
+                    },
+                    "start": 0.115,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.063, 1, "cos"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.09,
+                    "env": [
+                        [0, 0],
+                        [0.002, 1, "db"],
+                        [0.09, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1700,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "166510",
+                        "offset": 0.039,
+                        "cents": -1300
+                    },
+                    "start": 0.02,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.10000000000000003, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.001,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -10,
+                    "pitch": [
+                        [0, 105, "exp"],
+                        [0.13, 40]
+                    ]
+                }
+            ],
+            "chain": {
+                "room": {
+                    "size": 0.9,
+                    "decay": 0.6,
+                    "mix": 0.16
+                },
+                "fade": {
+                    "out": 0.15
+                }
+            }
+        }
+    ],
+    "variants": 1,
+    "level": {
+        "mode": "match",
+        "ceiling_dbtp": -1,
+        "limit_db": 3
+    }
+}

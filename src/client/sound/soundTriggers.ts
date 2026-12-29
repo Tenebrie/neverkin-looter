@@ -60,6 +60,8 @@ const EXPLOSION_SOUNDS: Readonly<
     curse: { cue: 'blast', tone: { note: 4, softer: 5 } },
     moonburst: { cue: 'blast', tone: { note: 6, softer: 5 } },
     bloom: { cue: 'blast', tone: { note: 8, softer: 8 } },
+    // Warm, and with weight. What heals two at once is heard once, see `CueDef.spacing`.
+    sapStrike: { cue: 'lifeHitHeavy' },
     // Heard by their hits alone.
     ...{ lightning: undefined, shatter: undefined, unravel: undefined, snip: undefined },
 };
@@ -174,8 +176,10 @@ export function createSoundTriggers(
     /** Areas that monsters are about to hit, and when. */
     let coming: { event: EventOf<'telegraph'>; at: number }[] = [];
 
-    /** When falls were last listened for, in ticks. */
-    let heardUpTo = Infinity;
+    /** What has hit the ground already, as time may go back a little and get there twice. */
+    const broken = new WeakSet<ToppledView>();
+    /** What lies there from before we listened isn't heard. */
+    let hasHeardFalls = false;
 
     /** Whether a rift was open when last seen. Unknown at first, so that one that is open already is not heard. */
     let wasOpen: boolean | undefined;
@@ -205,10 +209,6 @@ export function createSoundTriggers(
         const hitter = find(source);
         const isPlayers = hitter !== undefined && !isMonster(hitter.kind);
         const element = isPlayers ? shownElement.apply(damageType) : damageType;
-        const hit = getElementSound(element, cause === 'strike' ? 'strike' : 'hit', attack);
-        if (hit) onCue(hit.cue, importance, position, hit.tone);
-        // Lightning that strikes by itself is all there is to hear.
-        if (cause === 'strike') return;
         const used = hitter?.action?.skill;
         const skill = hitter && used && getSkillOfHand(content, hitter, used, hand);
         const { strike } =
@@ -217,6 +217,11 @@ export function createSoundTriggers(
             lands: strike?.lands ?? 'hit',
             material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
+        const moment = cause === 'strike' ? 'strike' : 'hit';
+        const hit = getElementSound(element, moment, attack, landing.material);
+        if (hit) onCue(hit.cue, importance, position, hit.tone);
+        // Lightning that strikes by itself is all there is to hear.
+        if (cause === 'strike') return;
         for (const heard of listLandingCues(cues, landing, critical === true)) {
             const { cue, tone } = weighStrike(heard, attack);
             const softer = tone.softer + (hit ? hitUnderElement.value : 0);
@@ -277,6 +282,8 @@ export function createSoundTriggers(
                           type,
                           isFired(skill, user.kind) ? 'shot' : 'cast',
                           getSkillDef(content, skill).attack,
+                          // A gun that is swung makes no bang.
+                          isFired(skill, user.kind) ? getMaterial(skill, user, hand) : undefined,
                       ) ?? [],
               )
             : [];
@@ -301,23 +308,25 @@ export function createSoundTriggers(
     const getCastSound = (skill: string, kind: string): CueName | undefined => {
         if (isMonster(kind)) return undefined;
         const { cast, flight, sound } = getSkillVfx(content, skill, kind);
+        if (sound) return undefined;
         if (cast === 'custom')
             return getCustomEffect(content, skill).kind === 'spell' ? 'conjure' : undefined;
-        if (cast) return CAST_SOUNDS[cast];
+        if (cast && cast !== 'throw') return CAST_SOUNDS[cast];
         if (flight === 'card') return 'cardThrow';
-        // Only what someone chose to use, rather than what a buff sets off, and what has no sound of its own.
-        const isChosen = getSkillDef(content, skill).category !== undefined;
-        return isChosen && !sound ? 'conjure' : undefined;
+        // Only what someone chose to use, rather than what a buff sets off.
+        return getSkillDef(content, skill).category !== undefined ? 'conjure' : undefined;
     };
 
     /** What is heard of a skill whether it hits or not, and whether that leads up to it. */
     const getSwing = (skill: string, kind: string, user: Actor | undefined, hand?: WeaponTurn) => {
-        const { cast, pose } = getSkillVfx(content, skill, kind);
+        const { cast, pose, flight } = getSkillVfx(content, skill, kind);
         const isFiring = FIRING.has(cast);
+        // Of a card that is thrown, one hears the card rather than the arm.
+        const isCard = cast === 'throw' && flight === 'card';
         const isSwung =
             cast === 'custom'
                 ? getCustomEffect(content, skill).kind === 'strike'
-                : SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
+                : (SWUNG.has(cast) && !isCard) || (cast === undefined && SWUNG_POSES.has(pose));
         // The element is heard above the weapon, and there is nothing else to a spell.
         const hasElement = listCasts(skill, user, hand).length > 0;
         const { attack } = getSkillDef(content, skill);
@@ -574,11 +583,12 @@ export function createSoundTriggers(
 
     /** What was knocked over breaks as it hits the ground. */
     const hearFalls = (toppled: readonly ToppledView[], time: number) => {
-        for (const { since, lands, position } of toppled) {
-            const at = since + lands * TICK_RATE;
-            if (at > heardUpTo && at <= time) onCue('shattered', 'rest', position);
+        for (const one of toppled) {
+            if (one.since + one.lands * TICK_RATE > time || broken.has(one)) continue;
+            broken.add(one);
+            if (hasHeardFalls) onCue('shattered', 'rest', one.position);
         }
-        heardUpTo = time;
+        hasHeardFalls = true;
     };
 
     return {

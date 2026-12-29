@@ -9,7 +9,7 @@ const RADIUS = 3.4;
 export const hindKick = definePlayerSkill({
     name: 'Hind Kick',
     description: ({ damage, tear, spear }) =>
-        `Kick everyone around your hooves for ${damage} damage, which leaves them Knocked Back and Airborne.\nPinned or Immobilized enemies are freed and take another ${tear}. Every spear they are Impaled by is kicked out, for another ${spear}.`,
+        `Kick everyone in front of you for ${damage} damage, which leaves them Knocked Back and Airborne.\nPinned or Immobilized enemies are freed and take another ${tear}. Every spear they are Impaled by is kicked out, for another ${spear}.`,
     // A cloven hoof from below, striking.
     icon:
         'M9.5 5 Q6.2 9.5 6.6 14.4 Q7.3 18.2 10.2 18.2 Q11.4 18 11.4 16 L11.4 8.6 Q11 6 9.5 5 Z ' +

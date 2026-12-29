@@ -21,8 +21,9 @@
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { serveMovePage, unpackGame } from './movePageServer.mjs';
+import { serveMovePage } from './movePageServer.mjs';
 import { parseMoveSheetArgs } from './moveSheetInputs.ts';
+import { unpackGame } from './unpackGame.ts';
 
 let args;
 try {

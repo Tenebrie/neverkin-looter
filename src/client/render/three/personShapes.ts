@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import type { ClothSpec } from './cloth.ts';
 import type { PersonBuild } from './personBuild.ts';
 import { getTorso } from './personBuild.ts';
-import type { FootPose, FootShape } from './walkingFeet.ts';
+import type { FootPose, Gait } from './walkingFeet.ts';
 import { fitGarment } from './fitGarment.ts';
 import type { Surface } from './facetedSkin.ts';
 import { createSurfaceOf } from './facetedSkin.ts';
@@ -174,8 +174,8 @@ export interface Posture {
     crouch: number;
     /** How much further apart each leg is from the middle than a human's of the same build. */
     apart: number;
-    /** What their feet are like, by which they are kept on the ground. */
-    foot: FootShape;
+    /** How they walk and run, and what their feet are like. */
+    gait: Gait;
     /** How far the hips are behind the feet. */
     back: number;
     /** How far the body leans ahead from the hips, in radians. Their head stays level, and their hands go where they would. */
@@ -223,11 +223,11 @@ export interface Anatomy {
     hat: HatSeat;
     /** Returns what changes how a head is held that was just put where that of a human would be. */
     createGaze: () => (head: THREE.Object3D, held: HeldHead) => void;
-    /** Adds feet to an ankle, and returns what moves their toes and says how far the whole foot hangs, in radians. */
+    /** Adds feet to an ankle, and returns what moves their toes. */
     growFoot: (
         ankle: THREE.Object3D,
         material: THREE.Material,
-    ) => (pose: Readonly<FootPose>) => number;
+    ) => (pose: Readonly<FootPose>) => void;
     /** Adds what else grows on them, and returns what moves it. */
     grow: (places: GrowingPlaces, material: THREE.Material) => (now: Growth) => void;
 }

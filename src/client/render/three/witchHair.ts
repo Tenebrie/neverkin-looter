@@ -56,8 +56,8 @@ export function createHerHair(): Hair {
         lock(
             [
                 [0.09, 0.14, 0.05],
-                [0.158, 0.085, 0.01],
-                [0.15, 0.05, -0.065],
+                [0.152, 0.108, 0.01],
+                [0.14, 0.084, -0.07],
             ],
             0.045,
             [1, 0.3, 0],
@@ -65,8 +65,8 @@ export function createHerHair(): Hair {
         lock(
             [
                 [0.08, 0.14, 0.07],
-                [0.14, 0.08, 0.09],
-                [0.115, 0.02, 0.125],
+                [0.134, 0.1, 0.095],
+                [0.11, 0.05, 0.14],
             ],
             0.04,
             [1, 0.3, 0.4],
@@ -168,7 +168,8 @@ export function createTheirHair(): Hair {
             [0.18, -0.035, 0.1, 0.11, 0.11],
         ],
         11,
-        { start: 0.02, end: 0.02 },
+        // Open below, where it is around the neck.
+        { end: 0.02 },
     );
     /** In rows around the back of the head, from one temple to the other. */
     const createRow = (
@@ -190,11 +191,11 @@ export function createTheirHair(): Hair {
         createCurl([0.115, 0.11, -0.07], 0.047, 2),
     ];
     const moons = [-1, 1].map((side) => {
-        const points = Array.from({ length: 6 }, (_, index) => {
-            const angle = Math.PI * (0.85 + (index / 5) * 1.3);
+        const points = Array.from({ length: 5 }, (_, index) => {
+            const angle = Math.PI * (0.85 + (index / 4) * 1.3);
             return {
                 at: [Math.cos(angle) * 0.035, Math.sin(angle) * 0.035, 0] as const,
-                size: [0.005, 0.003 + 0.013 * Math.sin((index / 5) * Math.PI)] as const,
+                size: [0.005, 0.003 + 0.013 * Math.sin((index / 4) * Math.PI)] as const,
             };
         });
         return paintShape(

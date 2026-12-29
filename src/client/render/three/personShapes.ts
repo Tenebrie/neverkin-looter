@@ -6,6 +6,8 @@ import type { PersonBuild } from './personBuild.ts';
 import { getTorso } from './personBuild.ts';
 import type { FootPose, FootShape } from './walkingFeet.ts';
 import { fitGarment } from './fitGarment.ts';
+import type { Surface } from './facetedSkin.ts';
+import { createSurfaceOf } from './facetedSkin.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createKnob,
@@ -235,6 +237,8 @@ export interface PersonLook {
     build: PersonBuild;
     anatomy?: Anatomy;
     skin: THREE.Color;
+    /** Their own eyes and brows, painted, on `getPersonFace`. Others have plain dark ones, unless they have an `anatomy`. */
+    eyes?: readonly THREE.BufferGeometry[];
     /** What is always there, on the head and hanging from it: hair, a beard, glasses. */
     hair: ByPart<readonly THREE.BufferGeometry[]>;
     /** What they wear underneath everything. */
@@ -328,22 +332,46 @@ function createBody(
     };
 }
 
-/** A face with a nose, eyes and ears, and no hair. */
-function createHead(skin: THREE.Color): THREE.BufferGeometry {
-    const face = mergeShapes([
-        createUpright(
-            [
-                [-0.168, 0.05, 0.055, 0.03, 0.04],
-                [-0.14, 0.04, 0.088, 0.06, 0.07],
-                [-0.085, 0.005, 0.138, 0.11, 0.112],
-                [-0.02, 0, 0.15, 0.13, 0.135],
-                [0.05, 0, 0.158, 0.145, 0.145],
-                [0.12, -0.01, 0.12, 0.14, 0.13],
-                [0.17, -0.02, 0.06, 0.08, 0.07],
-            ],
-            10,
-            { start: 0.01, end: 0.02 },
+/** The skull of a person, without a nose and ears. */
+const createSkull = () =>
+    createUpright(
+        [
+            [-0.168, 0.05, 0.055, 0.03, 0.04],
+            [-0.14, 0.04, 0.088, 0.06, 0.07],
+            [-0.085, 0.005, 0.138, 0.11, 0.112],
+            [-0.02, 0, 0.15, 0.13, 0.135],
+            [0.05, 0, 0.158, 0.145, 0.145],
+            [0.12, -0.01, 0.12, 0.14, 0.13],
+            [0.17, -0.02, 0.06, 0.08, 0.07],
+        ],
+        10,
+        { start: 0.01, end: 0.02 },
+    );
+
+let personFace: Surface | undefined;
+/** What eyes and brows of a person lie on. */
+export const getPersonFace = (): Surface => (personFace ??= createSurfaceOf(createSkull()));
+
+/** The eyes of everyone who has none of their own. */
+const createPlainEyes = () =>
+    [-1, 1].map((side) =>
+        paintShape(
+            createLoft(
+                [
+                    { at: [0.12, 0.018, side * 0.058], size: [0.028, 0.022] },
+                    { at: [0.152, 0.018, side * 0.056], size: [0.02, 0.016] },
+                ],
+                { up: [0, 1, 0], sides: 5, start: 0, end: 0.002 },
+            ),
+            () => paint.copy(EYE),
+            0,
         ),
+    );
+
+/** A face with a nose and ears, and no hair. */
+function createHead({ skin, eyes = createPlainEyes() }: PersonLook): THREE.BufferGeometry {
+    const face = mergeShapes([
+        createSkull(),
         createLoft(
             [
                 { at: [0.12, -0.04, 0], size: [0.032, 0.022] },
@@ -361,15 +389,6 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
             ),
         ),
     ]);
-    const eyes = [-1, 1].map((side) =>
-        createLoft(
-            [
-                { at: [0.12, 0.018, side * 0.058], size: [0.028, 0.022] },
-                { at: [0.152, 0.018, side * 0.056], size: [0.02, 0.016] },
-            ],
-            { up: [0, 1, 0], sides: 5, start: 0, end: 0.002 },
-        ),
-    );
     return mergeShapes([
         paintShape(face, (corner, normal) => {
             const jaw = 0.35 * ramp(normal.y, -0.5, -0.9);
@@ -378,7 +397,7 @@ function createHead(skin: THREE.Color): THREE.BufferGeometry {
                 .copy(skin)
                 .multiplyScalar(1 - jaw - 0.2 * lips * ramp(corner.x, 0.05, 0.1));
         }),
-        ...eyes.map((eye) => paintShape(eye, () => paint.copy(EYE), 0)),
+        ...eyes,
     ]);
 }
 
@@ -493,7 +512,7 @@ export function dressPerson(
         const [limb, full] = [body[part], anatomy?.full[part]];
         const base = limb && full ? fillLimb(limb, full, worn) : limb;
         const shapes = [
-            ...(part === 'head' ? [anatomy?.createHead() ?? createHead(skin)] : []),
+            ...(part === 'head' ? [anatomy?.createHead() ?? createHead(look)] : []),
             ...(base
                 ? [
                       paintShape(base, (corner, normal, middle) => {

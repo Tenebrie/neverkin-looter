@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
-import type { Plumage, Three } from './birdPlumage.ts';
+import type { BirdEyes, Plumage, Three } from './birdPlumage.ts';
 import { CLAW, color, paintIn } from './birdPlumage.ts';
+import type { EyeCut } from './eyes.ts';
+import { createEyes } from './eyes.ts';
 import type { SkinRing, Spot } from './facetedSkin.ts';
 import { createSkin, growFeather, layOnSkin } from './facetedSkin.ts';
 import { createFeather, createSurface, lookLike, scatter } from './birdFeathers.ts';
@@ -74,6 +76,19 @@ const getLid = (along: number) => EYE.top * (1 - Math.abs(along / EYE.half) ** 2
 const getLower = (along: number) => -EYE.bottom * (1 - Math.abs(along / EYE.half) ** 2);
 const between = (from: number, to: number, count: number) =>
     Array.from({ length: count }, (_, index) => from + ((to - from) * index) / (count - 1));
+
+/** Those of a bird of prey, on the same slant and as large, so that every feather around them stays as it is. */
+const RAPTOR: EyeCut = {
+    ...{ around: EYE.around, y: EYE.y, tilt: EYE.tilt },
+    ...{ half: 0.033, top: 0.026, bottom: 0.022, iris: 0.0245, rise: 0.001 },
+    ...{ pupil: 0.0125, glint: 0.006, line: 0.009 },
+    lid: { inner: 0.42, outer: 0.8 },
+};
+/** Markings on her face are below this, in metres above the skin. */
+const OVER_MARKINGS = 0.0035;
+
+const createRaptorEyes = ({ lids, raptorIris }: Plumage) =>
+    createEyes(HEAD, RAPTOR, { dark: CLAW, iris: raptorIris, lid: lids }, OVER_MARKINGS);
 
 /** An almond under a dark lid, with an iris that both lids cut, and a glint. */
 function createEye({ lids, iris, face }: Plumage, side: number): THREE.BufferGeometry[] {
@@ -530,7 +545,7 @@ function createBrow({ crown, face, main }: Plumage, side: number): THREE.BufferG
 }
 
 /** Rows of feathers over a domed skull, with eyes that look ahead as well as aside. */
-export function createHead(plumage: Plumage): THREE.BufferGeometry {
+export function createHead(plumage: Plumage, eyes: BirdEyes): THREE.BufferGeometry {
     const { pale, crown, nape, face } = plumage;
     const isCapped = face.kind === 'capped';
     const paintSkull: Paint = (_corner, normal, middle) => {
@@ -547,7 +562,10 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
         ...createMarkings(plumage),
         ...createCover(plumage),
         ...createMane(plumage),
-        ...SIDES.flatMap((side) => [...createEye(plumage, side), ...createBrow(plumage, side)]),
+        ...(eyes === 'raptor'
+            ? createRaptorEyes(plumage)
+            : SIDES.flatMap((side) => createEye(plumage, side))),
+        ...SIDES.flatMap((side) => createBrow(plumage, side)),
         ...createBeak(plumage),
     ]);
 }

@@ -25,6 +25,7 @@ const SHOTS = [
     { name: 'running away', part: 'whole', steep: 20, around: 150, isRunning: true },
     { name: 'face', part: 'head', steep: 5, around: 8 },
     { name: 'half turned', part: 'head', steep: 8, around: 48 },
+    { name: 'face from the game', part: 'head', steep: 57, around: 20 },
     { name: 'profile', part: 'head', steep: 0, around: 90 },
     { name: 'nape', part: 'head', steep: 15, around: 150 },
     { name: 'shoulders', part: 'chest', steep: 12, around: 25 },

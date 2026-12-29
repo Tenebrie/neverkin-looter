@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { createDryadOf } from './dryadModel.ts';
 import type { AntleredLook, Hide } from './dryadLooks.ts';
 import { HANGING, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
+import type { EyeColors } from './eyes.ts';
 import { getGarment } from './garments/allGarments.ts';
 import type { PersonLook } from './personShapes.ts';
 import { createHerHair, createHisHair, createTheirHair } from './witchHair.ts';
@@ -26,12 +27,20 @@ const HIDE: Hide = {
     tip: color(0xc9a4ff),
 };
 
+/** Plums in the dark. */
+export const DEER_WITCH_COLORS: EyeColors = {
+    dark: color(0x140d16),
+    iris: color(0x5a3466),
+    lid: color(0x8f6455),
+};
+
 /** The build and the antlers of a dryad, and a head of copper hair instead of leaves. */
 const createLook = (
-    { build, antlers }: AntleredLook,
+    { build, antlers, eyes }: AntleredLook,
     createHair: () => PersonLook['hair'],
 ): AntleredLook => ({
     ...{ build, antlers, hide: HIDE },
+    eyes: { cut: eyes.cut, colors: DEER_WITCH_COLORS },
     clothes: [getGarment('capedBodice', PLUM, BRASS), getGarment('deckBelt', 0x33261f, 0x74434f)],
     crown: () => {
         const { head = [], crest = [] } = createHair();

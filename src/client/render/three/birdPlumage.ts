@@ -14,6 +14,9 @@ export type FaceMarkings =
     /** The crown comes down between the eyes and behind them, around a pale face with a dark edge. */
     | { kind: 'capped'; edge: THREE.Color };
 
+/** Eyes with a white around a brown iris and with lashes, or those of a bird of prey. */
+export type BirdEyes = 'lifelike' | 'raptor';
+
 export interface Plumage {
     /** Of the face, the throat and the front. */
     pale: THREE.Color;
@@ -30,6 +33,8 @@ export interface Plumage {
     /** The skin around the eyes, and the eyes themselves. */
     lids: THREE.Color;
     iris: THREE.Color;
+    /** What fills those of a raptor, for whoever has them instead, see `BirdEyes`. */
+    raptorIris: THREE.Color;
     face: FaceMarkings;
     /** Of the crown, and of the feathers at the back of the head. */
     crown: THREE.Color;

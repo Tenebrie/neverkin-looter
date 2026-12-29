@@ -31,6 +31,7 @@ import { riftWorkshopCommand } from './riftWorkshopCommand.ts';
 import { numberWorkshopCommand } from './numberWorkshopCommand.ts';
 import { createTerminalHistory } from './terminalHistory.ts';
 import { createTerminalWindow } from './terminalWindow.ts';
+import { lookCommand } from './lookCommand.ts';
 import { tuneCommand } from './tuneCommand.ts';
 import type { VolumeControl } from '../sound/pageMixer.ts';
 import { createVolumeCommand } from './volumeCommand.ts';
@@ -94,6 +95,7 @@ export function createTerminal(
     });
     const pageCommands: readonly Command<PageContext>[] = [
         tuneCommand,
+        lookCommand,
         poseCommand,
         elementCommand,
         createEditCommand(getEditMode),

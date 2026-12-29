@@ -101,6 +101,8 @@ interface AirLight {
 export interface TilesetDef {
     /** What it sounds like when nothing happens. Silent if missing. */
     ambience?: Ambience;
+    /** Whether mist drifts through it. */
+    isMisty?: boolean;
     walls: WallsDef;
     ground: GroundDef;
     /** Missing where no room has any. */

@@ -92,6 +92,32 @@ const ROWS = [
     { ring: 2, count: 11, long: 0.17, behind: 0, off: 0.045 },
 ] as const;
 
+/** How far one ring is above the next while she stands. */
+const APART = 0.031;
+/** How much further a feather is from the neck with each ring that it reaches down, in metres. */
+const STANDS_OFF = 0.0035;
+
+/**
+ * Lays feathers that begin at a ring along the neck below: each of their corners goes with the ring that it lies on, so they
+ * bend as the neck does. Held by their roots alone, they would stick out wherever it bends.
+ */
+function drape(shape: THREE.BufferGeometry, ring: number): Piece {
+    const points = shape.getAttribute('position');
+    const place = Array.from({ length: points.count }, (_, corner) => {
+        const [x, y, z] = [points.getX(corner), points.getY(corner), points.getZ(corner)];
+        const down = Math.min(ring, Math.max(0, -y / APART));
+        const steps = Math.round(down);
+        const [ahead, back, side] = getWide(ring / (RINGS - 1));
+        const around = Math.atan2(z / side, x / (x > 0 ? ahead : back));
+        const { at, out } = findOnRing(ring - down, around);
+        // The neck is wider down there, and tips stand off a little, or it would look like a bandage.
+        const wider = at.sub(findOnRing(ring, around).at).addScaledVector(out, down * STANDS_OFF);
+        points.setXYZ(corner, x + wider.x, y + steps * APART, z + wider.z);
+        return ring - steps;
+    });
+    return { shape, place };
+}
+
 /** Rows of them from the head down, each over the next, longer and shaggier at the back. */
 function createHackles({ pale, nape, face }: Plumage): Piece[] {
     return ROWS.map(({ ring, count, long, behind: more, off }, row) => {
@@ -123,7 +149,7 @@ function createHackles({ pale, nape, face }: Plumage): Piece[] {
                 ),
             });
         });
-        return { shape: mergeShapes(shapes), place: ring };
+        return drape(mergeShapes(shapes), ring);
     });
 }
 

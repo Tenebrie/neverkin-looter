@@ -10,12 +10,12 @@ import { tint } from './instances.ts';
 // the ground, and wood and metal that aren't the same all over. It sticks to places in the world, so it needs nothing
 // of the models, and is for nobody who moves.
 
-const amount = tunable('surface.wear', 1, {
+const amount = tunable('surface.wear', 0, {
     least: 0,
     most: 2,
     help: 'How stained and weathered decks, walls and props are',
 });
-const strength = uniform(1).onRenderUpdate(() => amount.value);
+const strength = uniform(0).onRenderUpdate(() => amount.value);
 
 /** Metres that one bump of each kind of noise is wide, for how much larger than usual they are read. */
 const LARGER = { stains: 2.4, grain: 0.9 };

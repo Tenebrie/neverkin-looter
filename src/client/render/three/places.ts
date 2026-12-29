@@ -20,6 +20,7 @@ import type { BuiltModel, Part, PartsLook } from './modelParts.ts';
 import { createPartsMaterial, createPlace, mergeParts } from './modelParts.ts';
 import type { ModelFiles } from './modelFiles.ts';
 import type { Paving } from './pavingJoints.ts';
+import { createMist } from './mist.ts';
 import { createSea } from './sea.ts';
 import { createSight } from './sight.ts';
 import type { FragileProp } from './fragileProps.ts';
@@ -280,6 +281,8 @@ export function createPlaces(
     const town = buildProps(room.props ?? []);
     const sea = createSea(light, room);
     scene.add(sea.object);
+    const mist = createMist(light);
+    scene.add(mist.object);
 
     const ambient = new THREE.AmbientLight(ambientColor.value, 0.5);
     scene.add(ambient);
@@ -586,6 +589,8 @@ export function createPlaces(
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);
             wind.show(focus, clock, !isInRift);
+            const isMisty = !isInRift || tilesets[next?.tileset ?? '']?.isMisty === true;
+            mist.show(focus, clock, isMisty, isInRift);
         },
     };
 }

@@ -7,6 +7,8 @@ import {
     min,
     mix,
     pass,
+    renderOutput,
+    convertToTexture,
     screenUV,
     texture,
     uniform,
@@ -17,10 +19,13 @@ import {
 } from 'three/tsl';
 import type BloomNode from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import type { LookName } from '../../pictureLook.ts';
+import { getLook } from '../../pictureLook.ts';
 import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 import { tint } from './instances.ts';
+import { PICTURE_LOOKS } from './pictureLooks.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
@@ -147,9 +152,32 @@ export function createPost(
     );
     const settings = [bloomStrength.value, bloomRadius.value, bloomThreshold.value] as const;
     const createPipeline = (glow: BloomNode | ComputedGlow) => {
-        const pipeline = new THREE.RenderPipeline(renderer);
-        pipeline.outputNode = vec4(grade(bent.max(0), graded).add(glow.rgb), float(1));
-        return { glow, pipeline };
+        const usual = vec4(grade(bent.max(0), graded).add(glow.rgb), float(1));
+        const create = (look: LookName | undefined) => {
+            const pipeline = new THREE.RenderPipeline(renderer);
+            if (!look) {
+                pipeline.outputNode = usual;
+                return pipeline;
+            }
+            // Looks read the picture as a screen shows it, also around each pixel, so it is finished first.
+            pipeline.outputColorTransform = false;
+            const finished = convertToTexture(
+                renderOutput(usual, renderer.toneMapping, renderer.outputColorSpace),
+            );
+            const read = (at: THREE.Node<'vec2'>) => finished.sample(at).level(float(0)).rgb;
+            pipeline.outputNode = vec4(PICTURE_LOOKS[look].draw({ read, aspect }), float(1));
+            return pipeline;
+        };
+        const known = new Map<LookName | undefined, THREE.RenderPipeline>();
+        return {
+            glow,
+            /** Prepared once it is needed, as each is a shader of its own. */
+            getPipeline(look: LookName | undefined): THREE.RenderPipeline {
+                const pipeline = known.get(look) ?? create(look);
+                known.set(look, pipeline);
+                return pipeline;
+            },
+        };
     };
     /** With each way to work out the glow, once it is needed. */
     let inOnePass: ReturnType<typeof createPipeline> | undefined;
@@ -182,7 +210,8 @@ export function createPost(
             fringe.value = shake * 0.012;
             graded.value = gradeStrength.value;
             renderer.toneMappingExposure = exposure.value;
-            const { glow, pipeline } = getPipeline();
+            const shownWith = getPipeline();
+            const { glow } = shownWith;
             glow.strength.value = bloomStrength.value;
             glow.radius.value = bloomRadius.value;
             glow.threshold.value = bloomThreshold.value;
@@ -193,7 +222,7 @@ export function createPost(
             }
             airShown.value = air ? 1 : 0;
             if (air) drawAir(air);
-            pipeline.render();
+            shownWith.getPipeline(getLook()).render();
         },
     };
 }

@@ -49,6 +49,7 @@ export const harbourProps = {
 
 const tileset = {
     ambience: 'sunkenHarbour',
+    isMisty: true,
     walls: {
         pieces: [
             { file: 'harbour/wallBrick', weight: 10 },

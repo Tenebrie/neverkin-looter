@@ -28,7 +28,9 @@ const name = basename(root);
 if (!/^[a-z][\w-]*$/i.test(name)) throw new Error(`Can't copy a folder called ${name}`);
 
 // Only errors, as ssh otherwise says the address when it closes a connection.
-const quiet = ['-o', 'LogLevel=ERROR'];
+// A connection that is lost ends within a minute, rather than being waited for forever.
+const alive = ['-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=4'];
+const quiet = ['-o', 'LogLevel=ERROR', ...alive];
 const ssh = (...args) =>
     spawnSync('ssh', ['-F', CONFIG, ...quiet, ...args], { stdio: 'inherit' }).status;
 const checkout = `${FOLDER}/checkouts/${name}`;

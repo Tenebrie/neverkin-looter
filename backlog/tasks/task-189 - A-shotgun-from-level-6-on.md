@@ -23,5 +23,5 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user (2026-12-28): "And please. We're adding a shotgun as a new base weapon at level 6." A kind of weapon of its own, which every weapon skill can use without a change to any of them, see `docs/weaponSkills.md`.
 
-It says in its tooltip what it trades, as the user worded it: "Shoots N pellets, deals X% less damage with each". It is built on the branch `shotgun`, which goes into `weapon-skills`.
+It says in its tooltip what it trades, as the user worded it: "Shoots N pellets, deals X% less damage with each". It is built, and in `dev`.
 <!-- SECTION:DESCRIPTION:END -->

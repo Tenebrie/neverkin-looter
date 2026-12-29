@@ -204,12 +204,12 @@ Agreed with the user on 2026-12-28.
 
 | Outfit            | Piece     | Implicit                                                                         |
 | ----------------- | --------- | -------------------------------------------------------------------------------- |
-| Welder's (6)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
-| Beekeeper's (6)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
-| Skater's (11)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
-| Watchmaker's (11) | Eyepiece  | Every 12th hit is critical                                                       |
-| Falconer's (11)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
-| Conductor's (11)  | Gloves    | Combos need one light attack less before the heavy one                           |
+| Welder's (8)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
+| Beekeeper's (8)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
+| Skater's (12)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
+| Watchmaker's (12) | Eyepiece  | Every 12th hit is critical                                                       |
+| Falconer's (12)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
+| Conductor's (12)  | Gloves    | Combos need one light attack less before the heavy one                           |
 | Strongman's (16)  | Belt      | The last strike of a combo comes twice (the user, who didn't say on which piece) |
 
 More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.

@@ -39,7 +39,7 @@ those who are close.
 **The design is in `docs/weaponSkills.md`** since 2026-12-28: a weapon says what its light and heavy attack are, and a skill is a combo of those (the user). The ideas for each class there wait for
 the user.
 
-Fabulous Draw is built that way on the branch `weapon-skills`. Two weapons (TASK-86) come next, once the user has tried it.
+Fabulous Draw is built that way, and so are two weapons (TASK-86). Both are in `dev`.
 
 It may also help with TASK-161, as a weapon that changes how one plays needn't win by damage.
 <!-- SECTION:DESCRIPTION:END -->

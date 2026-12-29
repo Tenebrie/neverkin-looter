@@ -29,7 +29,7 @@ as the user sleeps in that room: everything runs on the Mac, one heavy thing at 
 - [x] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
 - [x] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
 - [x] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
-- [x] 6. The first outfit at 11: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 6 were on this
+- [x] 6. The first outfit at 12: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 8 were on this
   list by mistake, as Welder's and Beekeeper's are there since 2026-12-28
 - [x] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments. They are in TASK-214
 - [x] 8. Balance numbers up to level 20. Done: a table to discuss, as the numbers of new levels are a decision
@@ -55,7 +55,7 @@ How a night goes, when it ends and when to stop early is in the skill that start
 Before the night, with the user:
 
 - [x] Names, looks and stats of the 14 new outfits (TASK-183): two at 6, six at 11 and six at 16
-- [ ] The new weapons at 11 and 16
+- [ ] The new weapons at 12 and 16
 - [ ] All pictures, as the PC is off at night: drawn during the day in small runs, so that the user can have it back
 
 The night that begins on 2026-12-29, agreed with the user: check the time after each part. Before 12:00, the next one may begin, if the lead developer wants to. After that, none does.
@@ -74,7 +74,7 @@ In the night, in this order:
 - [x] A first look at the ocean liner (TASK-139), on a branch of its own, for the user to judge in the morning. `docs/longWaltz.md` is brought up to date first, as places and drawn rooms exist by now. Then the first pieces of
   the kit, one or two of its rooms made of them, and the bodies of its four creatures, standing and walking. Its boss stays out of it, and so do its details in the report. Names and taste wait for the user
 - [x] The two outfits at 6 for Ferocity and Tempo, which are Welder's and Beekeeper's, from definition to picture and model, as a pattern for the others
-- [ ] Models of the outfits at 11 and 16, of which Falconer's is there and the other eleven wait for the user's eye on it: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
+- [ ] Models of the outfits at 12 and 16, of which Falconer's is there and the other eleven wait for the user's eye on it: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning
 - [x] Balance numbers up to level 20
 - [x] More looks for the whole picture, on the branch `serious` only, as the user wants to discuss them before any goes into `dev`. The user, 2026-12-29: "MOAR styles. Whatever wild ideas you have". It has `pixel`,

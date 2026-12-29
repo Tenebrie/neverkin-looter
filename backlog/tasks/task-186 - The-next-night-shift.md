@@ -21,7 +21,8 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-**This night, from 05:30 on 2026-12-29.** The time is checked after each part. Before 12:00 the next one may begin, after that none does.
+**This night, from 05:30 on 2026-12-29.** The time is checked after each part. Before 12:00 the next one may begin, after that none does. The user's PC isn't used, even if it answers,
+as the user sleeps in that room: everything runs on the Mac, one heavy thing at a time.
 
 - [ ] 1. Small fixes from the design audit (TASK-212): the branch `designAudit` merged, and the six others built. Done: each has a test or a picture before and after, and `dev` passes its checks
 - [ ] 2. The `breaker` on everything about attacks that changed since 2026-12-28, also with lag and two players. Done: clear bugs are fixed, each with a test, and questions of design are written down

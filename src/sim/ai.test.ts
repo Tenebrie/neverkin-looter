@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
-import { chase, flank, inBursts, surround, takeCareFirst, wakeMonsters } from './ai.ts';
+import { chase, flank, inBursts, surround, takeCareFirst, wakeMonsters, weave } from './ai.ts';
 import { createGround } from './ground.ts';
 import type { ActorDef, Content } from './content.ts';
 import { createSimulation } from './simulation.ts';
@@ -23,6 +23,7 @@ const content: Content = {
         hero: { ...body, team: 'players', radius: 0.5, moveSpeed: 8, skills: [] },
         chaser: { ...body, think: chase },
         flanker: { ...body, think: surround(0.8) },
+        weaver: { ...body, think: weave(chase, 1, 1.5) },
         dasher: { ...body, think: inBursts(chase, [0.5, 0.5], [0.5, 0.5]) },
     },
     skills: {
@@ -66,6 +67,20 @@ async function arriveFrom(kind: string): Promise<number[]> {
     expect(arrived.size).toBe(pack.length);
     return [...arrived.values()];
 }
+
+it('weaves from one side to the other on its way, and arrives', async () => {
+    const { world, hero, run } = setup();
+    const dancer = spawnActor(world, content, 'weaver', { x: 16, y: 0 });
+    const beside: number[] = [];
+    for (let tick = 0; tick < 420; tick++) {
+        await run(1 / 60);
+        beside.push(dancer.velocity.y);
+    }
+    expect(Math.max(...beside)).toBeGreaterThan(2);
+    expect(Math.min(...beside)).toBeLessThan(-2);
+    const { x, y } = dancer.position;
+    expect(Math.hypot(x - hero.position.x, y - hero.position.y)).toBeLessThan(1.3);
+});
 
 it('brings a pack at someone from several sides, rather than in a line', async () => {
     const spread = (angles: number[]) => Math.max(...angles) - Math.min(...angles);

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import { listBaseStats } from './statText.ts';
+import { describeAffix, listBaseStats } from './statText.ts';
 
 const content: Content = { room: { width: 1, height: 1 }, actors: {}, skills: {} };
 
@@ -67,4 +67,20 @@ it('says what a weapon deals in a second, with all of its pellets, and as it is 
     const inHand = { ...weapon, damage: { min: 12, max: 18 } };
     const halved = listBaseStats(content, { weapon }, inHand);
     expect([halved.main?.value, halved.third?.value]).toEqual(['12–18', '16.9']);
+});
+
+it('names what an affix aligns before what comes with that', () => {
+    const aligned = {
+        ...content,
+        damageTypes: { fire: { name: 'Fire' } },
+        affixes: {
+            hot: {
+                ...{ name: 'Hot', kind: 'prefix', tiers: [{ level: 1, min: 30, max: 30 }] },
+                types: (value: number) => ({ fire: value / 100 }),
+                stats: () => ({ fireBuildUp: 0.1 }),
+            },
+        },
+    } as unknown as Content;
+    const lines = describeAffix(aligned, { id: 1, kind: 'coat' }, { id: 'hot', value: 30 });
+    expect(lines.map(({ text }) => text.match(/\d+/)?.[0])).toEqual(['30', '10']);
 });

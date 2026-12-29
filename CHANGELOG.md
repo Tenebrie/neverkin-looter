@@ -32,6 +32,7 @@ What is a surprise isn't in here.
 #### Interface
 
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
+- **Alignment:** Items list it above the status buildup that comes with it
 
 #### Sound
 

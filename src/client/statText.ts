@@ -286,8 +286,8 @@ export function stressRolled(line: string, other: string | undefined): string {
 }
 
 /**
- * The lines a rolled affix has in its item's tooltip: what it always adds and what it moves of what the
- * wearer deals, what it adds while its condition holds, after a dodge or against some enemies, what else
+ * The lines a rolled affix has in its item's tooltip: what it moves of what the wearer deals and what it
+ * always adds, what it adds while its condition holds, after a dodge or against some enemies, what else
  * it does, and last what it makes of the item. The value has the Affix Power that it gets in it already, see `AffixDef.stats`. A line break in any of them starts another. None for an affix that content lacks.
  * The same goes for an implicit, see `ItemDef.implicit`.
  */
@@ -312,8 +312,8 @@ export function describeAffix(
             text: one.text.replace('{power}', `+${round(one.share(value) * 100)}%`),
             conditional: isPicky,
         })),
-        ...always.map((text) => ({ text, conditional: isPicky })),
         ...(alignment ? [{ text: describeAlignment(content, alignment), conditional: false }] : []),
+        ...always.map((text) => ({ text, conditional: isPicky })),
         ...(when ? describeEach(content, when.text, when.stats(value, state), true) : []),
         ...(afterDodge
             ? describeEach(content, afterDodge.text, afterDodge.stats(value), false)

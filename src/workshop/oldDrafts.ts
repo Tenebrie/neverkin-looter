@@ -6,12 +6,14 @@ import type { Content } from '../sim/content.ts';
 import { hasTag } from '../sim/itemTags.ts';
 import { listTemplatesOf } from './applyDraft.ts';
 import { getPlaces, listItems } from './catalogue.ts';
+import { USUAL_PIECES } from './implicitWords.ts';
 import { getLineShape } from './lineWording.ts';
 import { listNumbers, mapNumbers } from '../net/lineTemplate.ts';
 
 // Drafts from when an affix had a list of slots in `rollsOn` and one tag for all weapons in `onWeapons`,
 // and when only weapons had tags, in `weapon.tags`. And from when a rewording was only `to`, what the line
-// says for one value, without what in it goes with that.
+// says for one value, without what in it goes with that. And from when an outfit had one implicit, which named its piece and always
+// needed three.
 
 type OldWeapons = { with: string } | { without: string } | null;
 type OldFields = Record<string, unknown>;
@@ -21,6 +23,12 @@ interface OldEntry {
     sentIn?: string;
 }
 
+/** An implicit as it was, with its piece, or one that lacks both for none. */
+interface OldImplicit {
+    on: string | null;
+    text: string;
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
 const isEntry = (value: unknown): value is OldEntry =>
@@ -28,6 +36,24 @@ const isEntry = (value: unknown): value is OldEntry =>
 
 const isListOfNames = (value: unknown): value is string[] =>
     Array.isArray(value) && value.every((one) => typeof one === 'string');
+
+const isOldImplicit = (value: unknown): value is OldImplicit =>
+    isRecord(value) &&
+    (value.on === null || typeof value.on === 'string') &&
+    typeof value.text === 'string';
+
+/** What was one implicit for the outfit as one change for each piece that it was about. */
+function splitImplicit({ type, about, from, to }: OldEntry['change']): unknown[] {
+    if (!isOldImplicit(from) || !isOldImplicit(to)) return [];
+    const toWords = (one: OldImplicit, on: string | null) =>
+        one.on !== on || (on === null && one.text.trim() === '')
+            ? null
+            : { pieces: USUAL_PIECES, text: one.text };
+    return [...new Set([from.on, to.on])].map((on) => ({
+        ...{ type, about, on },
+        ...{ from: toWords(from, on), to: toWords(to, on) },
+    }));
+}
 
 export function createDraftUpgrade(base: Content): UpgradeEntries {
     const weapons = listItems(base).flatMap(([, def]) =>
@@ -116,6 +142,8 @@ export function createDraftUpgrade(base: Content): UpgradeEntries {
         return entries.flatMap((entry): unknown[] => {
             if (isEntry(entry) && entry.change.type === 'text' && 'to' in entry.change)
                 return [{ ...entry, change: upgradeRewording(entry.change) }];
+            if (isEntry(entry) && entry.change.type === 'implicit' && !('on' in entry.change))
+                return splitImplicit(entry.change).map((change) => ({ ...entry, change }));
             if (isField(entry, 'weapon.tags'))
                 return [{ ...entry, change: { ...entry.change, field: 'tags' } }];
             if (isEntry(entry) && entry.change.type === 'add' && isRecord(entry.change.fields)) {

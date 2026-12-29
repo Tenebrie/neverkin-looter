@@ -18,6 +18,7 @@ export const fanDance = definePlayerSkill({
         explosion: 'snip',
     },
     category: 'secondary',
+    isUnfinished: true,
 
     scales: { damage: 'spell', more: 'spell' },
     adds: { damage: { attack: 0.3 } },

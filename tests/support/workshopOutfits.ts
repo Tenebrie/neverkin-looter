@@ -7,16 +7,21 @@ const piece = <Slot extends string>(name: string, wornOn: Slot) => ({ name, worn
 
 const tailors = defineOutfit({
     ...{ name: 'Tailor’s', look: 'Tweed.', stats: { armor: 100, might: 40 } },
-    implicit: defineImplicit({
-        ...{ on: 'tailorsThimbles', value: 7 },
-        describe: (value) => `Prick for ${value} while [[unarmed]]`,
-    }),
     pieces: {
-        tailorsThimbles: piece('Thimbles', 'hands'),
+        tailorsThimbles: {
+            ...piece('Thimbles', 'hands'),
+            implicit: defineImplicit({
+                ...{ pieces: 3, value: 7 },
+                describe: (value) => `Prick for ${value} while [[unarmed]]`,
+            }),
+        },
         tailorsCoat: piece('Coat', 'torso'),
         tailorsKilt: piece('Kilt', 'legs'),
         tailorsBlanket: piece('Blanket', 'back'),
-        tailorsSlippers: piece('Slippers', 'feet'),
+        tailorsSlippers: {
+            ...piece('Slippers', 'feet'),
+            implicit: defineImplicit({ pieces: 1, value: 2, describe: () => 'Walk softly' }),
+        },
         tailorsSocks: piece('Socks', 'hooves'),
     },
 });
@@ -29,7 +34,7 @@ const bakers = defineOutfit({
     pieces: { bakersApron: piece('Apron', 'torso'), bakersMitts: piece('Oven Mitts', 'hands') },
 });
 
-/** A line of two outfits, of which the first has an implicit, and one by itself that only evades. The second stands last. */
+/** A line of two outfits, of which the first has two implicits, and one by itself that only evades. The second stands last. */
 export const workshopOutfits: Readonly<Record<string, Outfit<string>>> = {
     ...{ tailors, bakers, drapers },
 };

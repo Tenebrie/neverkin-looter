@@ -15,7 +15,8 @@ const SECONDS = 30;
 export interface BuildSetup {
     kind: string;
     level: number;
-    weapon: string;
+    /** In every hand that it fits. Bare hands, if missing. */
+    weapon?: string;
     /** Every piece of what else they wear. Those that their body has no place for are left out. */
     clothes: readonly string[];
 }
@@ -28,7 +29,7 @@ export async function measureBuild(
 ): Promise<Readonly<Record<EnemyCount, number>> | undefined> {
     const actor = spawnActor(createWorld(1), content, kind, { x: 0, y: 0 });
     setLevel(content, actor, level);
-    const armed = wearBase(content, actor, {}, weapon, level);
+    const armed = weapon === undefined ? {} : wearBase(content, actor, {}, weapon, level);
     if (!armed) return undefined;
     const worn = clothes.reduce<Inventory['worn']>(
         (sum, piece) => wearBase(content, actor, sum, piece, level) ?? sum,

@@ -11,6 +11,14 @@ What is a surprise isn't in here.
 
 - **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
 
+#### Items
+
+- **Outfits:** Their effects now each say how many pieces of the outfit you need, and how many you have on
+- **Welder's Gauntlets:** Now give +12 Attack Damage while Unarmed (previously 20)
+- **Welder's Boots:** Now also give +12 Attack Damage while Unarmed, with 3 pieces of the outfit
+- **Welder's Hoof Caps:** Now also give +6 Attack Damage while Unarmed on each pair of hooves, with 3 pieces of the outfit
+  - Try: Wear the whole outfit, leave your hands empty and hit something
+
 #### Warden
 
 - **Natural Nuisance:** Now shows where it hits the ground
@@ -43,6 +51,8 @@ What is a surprise isn't in here.
 
 #### Interface
 
+- **Unfinished skills:** Now have a group of their own at the end of the list of skills. They still work as before
+  - Try: Press K, and see which skills your class still lacks
 - **Comparing items:** With Shift held, tooltips now list everything that would change if you wear the item, added up, with DPS first
   - Try: Hold Shift over a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips
@@ -57,6 +67,7 @@ What is a surprise isn't in here.
 - **Rapiers, spears and needles:** Thrusts and their hits have new sounds, and heavy attacks have their own
 - **Cold and force:** Have new sounds, and heavy attacks have their own. Cold is one sheet of ice, and force a wave of air
 - **Spirit and life:** Have new sounds, now also for hits and heavy attacks
+- **Fire:** Flames lick up again after a hit, and heavy attacks have a hit of their own
 - **Kinetic:** Has sounds for swings, spells and hits
 - **Critical hits:** Have a new sound
 - **Mauls, hooves and bare hands:** Have new sounds

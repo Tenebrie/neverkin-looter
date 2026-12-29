@@ -1,13 +1,12 @@
 import { listBaseStats } from '../client/statText.ts';
-import type { ImplicitWords } from '../net/workshopChanges.ts';
 import type { Content } from '../sim/content.ts';
 import type { BodyDef, SlotDef } from '../sim/items.ts';
 import { fitsSlot } from '../sim/items.ts';
 import type { StatLine, StatName } from '../sim/stats.ts';
 import { BASE_STATS, getPlaces } from './catalogue.ts';
 import type { LevelsValue } from '../net/workshopChanges.ts';
-import type { Outfits } from './implicitWords.ts';
-import { readImplicit } from './implicitWords.ts';
+import type { Outfits, PlacedImplicit } from './implicitWords.ts';
+import { listImplicits } from './implicitWords.ts';
 import { getStatWorth, getWorthOf } from './itemMeasures.ts';
 
 // What outfits come to as a whole, for comparing them.
@@ -48,7 +47,8 @@ export interface MeasuredOutfit {
     depth: number;
     /** What its pieces give one person, without those for feet and hooves. */
     stats: StatLine;
-    implicit: ImplicitWords;
+    /** In the order of its pieces. */
+    implicits: readonly PlacedImplicit[];
 }
 
 /** What some pieces add up to. A kind that is worn twice counts twice. */
@@ -126,7 +126,7 @@ export function measureOutfits(content: Content, outfits: Outfits): MeasuredOutf
             line: before?.line ?? id,
             depth: before ? before.depth + 1 : 0,
             stats: sumStats(content, listForOne(content, kinds)),
-            implicit: readImplicit(content, outfit),
+            implicits: listImplicits(content, outfit),
         };
         const next = all.filter(([, one]) => one.follows === outfit);
         return [measured, ...next.flatMap((one) => measure(one, measured))];
@@ -149,9 +149,6 @@ export interface OutfitFilter extends LevelRange {
     implicit: '' | 'there' | 'missing';
 }
 
-const hasImplicit = ({ implicit }: MeasuredOutfit) =>
-    implicit.on !== null && implicit.text.trim() !== '';
-
 export const filterOutfits = (
     all: readonly MeasuredOutfit[],
     filter: OutfitFilter,
@@ -160,7 +157,8 @@ export const filterOutfits = (
         (outfit) =>
             isInRange(outfit, filter) &&
             filter.having.every((stat) => (outfit.stats[stat as StatName] ?? 0) !== 0) &&
-            (filter.implicit === '' || hasImplicit(outfit) === (filter.implicit === 'there')),
+            (filter.implicit === '' ||
+                outfit.implicits.length > 0 === (filter.implicit === 'there')),
     );
 
 /** What outfits can be sorted by besides their stats. */
@@ -238,18 +236,22 @@ export const groupByPair = (
         return pair ? `${pair.defence} ${pair.company}` : 'none';
     });
 
-/** What else has an implicit on the same place, which nobody can wear at once with this one. */
+/** The implicits of other outfits on the same place as a piece, which nobody can wear at once with it. */
 export const listRivals = (
     content: Content,
     all: readonly MeasuredOutfit[],
-    { id, implicit }: Pick<MeasuredOutfit, 'id' | 'implicit'>,
-): MeasuredOutfit[] => {
+    { id, on }: { id: string; on: string | null },
+): { outfit: MeasuredOutfit; implicit: PlacedImplicit }[] => {
     const placesOf = (kind: string | null) => {
         const def = kind === null ? undefined : content.items?.[kind];
         return def ? getPlaces(def) : [];
     };
-    const places = placesOf(implicit.on);
-    return all.filter(
-        (one) => one.id !== id && placesOf(one.implicit.on).some((place) => places.includes(place)),
-    );
+    const places = placesOf(on);
+    return all
+        .filter((outfit) => outfit.id !== id)
+        .flatMap((outfit) =>
+            outfit.implicits
+                .filter((one) => placesOf(one.on).some((place) => places.includes(place)))
+                .map((implicit) => ({ outfit, implicit })),
+        );
 };

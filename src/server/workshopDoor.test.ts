@@ -93,13 +93,17 @@ it('keeps what is said about an outfit as a whole with the rest', () => {
     const about = { type: 'outfit', id: 'bakersOutfit' } as const;
     const sent: Change[] = [
         {
-            ...{ type: 'implicit', about, from: { on: null, text: '' } },
-            to: { on: 'coat', text: 'Bake bread\nGain +2 armor' },
+            ...{ type: 'implicit', about, on: 'coat', from: null },
+            to: { pieces: 4, text: 'Bake bread\nGain +2 armor' },
         },
         { type: 'note', about, note: 'More flour' },
         {
             ...{ type: 'implicit', about: { type: 'outfit', id: 'tailorsOutfit' } },
-            ...{ from: { on: 'hat', text: 'Sew' }, to: { on: null, text: 'Sew more' } },
+            ...{ on: 'hat', from: { pieces: 3, text: 'Sew' }, to: null },
+        },
+        {
+            ...{ type: 'implicit', about: { type: 'outfit', id: 'tailorsOutfit' } },
+            ...{ on: null, from: null, to: { pieces: 1, text: 'Sew more' } },
         },
     ];
     const name = '2026-12-24_09-05-07-bread';
@@ -108,13 +112,14 @@ it('keeps what is said about an outfit as a whole with the rest', () => {
     expect(JSON.parse(read('changes.json'))).toMatchObject({ changes: sent });
     expect(read('changes.md')).toContain(`## outfit \`bakersOutfit\`
 
-- **Implicit:** none → on Coat: “Bake bread
+- **Implicit of Coat:** none → with 4 pieces: “Bake bread
   Gain +2 armor”
 - **Note:** More flour
 
 ## outfit \`tailorsOutfit\`
 
-- **Implicit:** on Hat: “Sew” → on a piece still to be chosen: “Sew more”
+- **Implicit of Hat:** with 3 pieces: “Sew” → none
+- **Implicit for a piece still to be chosen:** none → by itself: “Sew more”
 `);
 });
 

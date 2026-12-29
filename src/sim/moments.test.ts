@@ -118,7 +118,7 @@ const content: Content = {
     affixes: {
         affix: defineAffix({ ...suffix, name: '', family: 'affix', react: listen('affix') }),
     },
-    implicits: { implicit: { name: '', react: listen('implicit') } },
+    implicits: { implicit: { name: '', pieces: 1, react: listen('implicit') } },
 };
 
 beforeEach(() => {

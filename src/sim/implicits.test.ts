@@ -9,7 +9,7 @@ import { createSimulation } from './simulation.ts';
 import { getStats, isHolding } from './stats.ts';
 import type { WeaponDef } from './weapons.ts';
 import { createWorld, spawnActor } from './world.ts';
-import { countOtherPieces, getWornState, listWornAffixes } from './wornAffixes.ts';
+import { countPieces, getWornState, listWornAffixes } from './wornAffixes.ts';
 
 const slot = (name: string, takes = name) => ({
     ...{ name, label: name, takes, at: { x: 0, y: 0 }, size: { width: 2, height: 2 } },
@@ -29,6 +29,7 @@ let heard: number[] = [];
 const implicits: Record<string, ImplicitDef> = {
     fists: {
         name: 'Fists',
+        pieces: 3,
         when: {
             text: '{stat}',
             holds: ({ isUnarmed }) => isUnarmed,
@@ -37,6 +38,7 @@ const implicits: Record<string, ImplicitDef> = {
     },
     counting: {
         name: 'Counting',
+        pieces: 3,
         state: { count: 0 },
         transient: true,
         react: {
@@ -46,6 +48,8 @@ const implicits: Record<string, ImplicitDef> = {
             },
         },
     },
+    kicks: { name: 'Kicks', pieces: 4, stats: (value) => ({ attackDamage: value }) },
+    pouches: { name: 'Pouches', pieces: 1, stats: (value) => ({ spellPower: value }) },
 };
 const content: Content = {
     room: { width: 20, height: 20 },
@@ -77,8 +81,9 @@ const content: Content = {
         coat: piece('chest', 'Smith’s'),
         // What takes over from it at higher levels.
         laterCoat: { ...piece('chest', 'Smith’s'), dropLevels: { from: 21 } },
-        belt: piece('belt', 'Smith’s'),
+        belt: { ...piece('belt', 'Smith’s'), implicit: { id: 'pouches', value: 3 } },
         hoofCaps: piece('hoof', 'Smith’s'),
+        spurs: { ...piece('hoof', 'Smith’s'), implicit: { id: 'kicks', value: 5 } },
         otherCoat: piece('chest', 'Baker’s'),
         plainBelt: piece('belt'),
         beak: { ...piece('head'), turnsInto: 'bird' },
@@ -115,7 +120,7 @@ const damageIn = (kinds: Record<string, string>, level?: number) =>
 const SET = { hands: 'gloves', chest: 'coat', belt: 'belt' };
 
 describe('an implicit', () => {
-    it('works with two others of its outfit, whichever they are, and not with fewer', () => {
+    it('works with as many pieces as it says, whichever the others are, and not with fewer', () => {
         expect(damageIn(SET)).toBe(20);
         expect(damageIn({ hands: 'gloves', head: 'helmet', belt: 'belt' })).toBe(20);
         expect(damageIn({ ...SET, head: 'helmet' })).toBe(20);
@@ -138,8 +143,28 @@ describe('an implicit', () => {
 
     it('counts each pair of hooves as a piece', () => {
         const { hero, worn } = wear({ hands: 'gloves', front: 'hoofCaps', hind: 'hoofCaps' });
-        expect(countOtherPieces(content, hero, worn['hands']!)).toBe(2);
+        expect(countPieces(content, hero, worn['hands']!)).toBe(3);
         expect(getStats(content, hero).attackDamage).toBe(20);
+    });
+
+    it('counts its own piece also while that is off, for what wearing it would come to', () => {
+        const { hero } = wear({ chest: 'coat' });
+        expect(countPieces(content, hero, { id: 99, kind: 'gloves' })).toBe(2);
+        expect(countPieces(content, hero, { id: 99, kind: 'plainBelt' })).toBe(1);
+    });
+
+    it('needs its own number of pieces, and adds up with the others of its outfit', () => {
+        // The gloves work with three, and each pair of spurs only with four.
+        expect(damageIn({ hands: 'gloves', front: 'spurs', hind: 'spurs' })).toBe(20);
+        expect(damageIn({ ...SET, front: 'spurs' })).toBe(25);
+        expect(damageIn({ ...SET, front: 'spurs', hind: 'spurs' })).toBe(30);
+    });
+
+    it('can need nothing but itself', () => {
+        expect(getStats(content, wear({ belt: 'belt' }).hero).spellPower).toBe(3);
+        expect(getStats(content, wear({ belt: 'belt', chest: 'otherCoat' }).hero).spellPower).toBe(
+            3,
+        );
     });
 
     it('stops as soon as one of them is taken off, and forgets what it remembered', async () => {
@@ -192,7 +217,7 @@ describe('unarmed', () => {
         expect(stateOf({}, { main: sword, off: sword })).toBe(false);
     });
 
-    it('is asked for besides the two others', () => {
+    it('is asked for besides the pieces', () => {
         for (const armed of [{ main: 'knife' }, { main: 'knife', off: 'knife' }]) {
             const { hero, worn } = wear({ ...SET, ...armed });
             expect(getStats(content, hero).attackDamage).toBe(0);

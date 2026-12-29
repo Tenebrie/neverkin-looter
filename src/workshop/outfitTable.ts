@@ -10,6 +10,7 @@ import type { MeasuredOutfit, OutfitFilter } from './outfitMeasures.ts';
 import { filterOutfits, sortOutfits } from './outfitMeasures.ts';
 import {
     formatLevels,
+    formatNeeds,
     getPieceName,
     makeStatBar,
     makeStatIcon,
@@ -33,7 +34,7 @@ export function createOutfitTable(workshop: Workshop, measure: () => MeasuredOut
     const help = make(
         'p',
         { className: 'help' },
-        'Stats are what one person gets from all pieces but those for feet and hooves, which all give move speed. In the bars, each is as wide as what it is worth, by the yardstick that Balance has too. Pieces with a frame have the implicit.',
+        'Stats are what one person gets from all pieces but those for feet and hooves, which all give move speed. In the bars, each is as wide as what it is worth, by the yardstick that Balance has too. Pieces with a frame have an implicit.',
     );
     const gaps = createGapTable(workshop);
     const element = make(
@@ -63,7 +64,7 @@ export function createOutfitTable(workshop: Workshop, measure: () => MeasuredOut
             select.value = `${bound}`;
             return select;
         };
-        const missing = all.filter(({ implicit: { on } }) => on === null).length;
+        const missing = all.filter(({ implicits }) => implicits.length === 0).length;
         fill(
             controls,
             make('span', { className: 'caption' }, 'Levels'),
@@ -146,10 +147,9 @@ export function createOutfitTable(workshop: Workshop, measure: () => MeasuredOut
 
     const makeRow = (outfit: MeasuredOutfit) => {
         const { content } = workshop.drafted;
-        const { id, name, kinds, levels, doesDrop, depth, implicit, stats } = outfit;
+        const { id, name, kinds, levels, doesDrop, depth, implicits, stats } = outfit;
         const about = { type: 'outfit', id } as const;
         const isEdited = listAbout(workshop, about).length > 0;
-        const isTold = implicit.on !== null && implicit.text.trim() !== '';
         return make(
             'tr',
             { dataset: { outfit: id, depth: `${depth}` } },
@@ -185,7 +185,7 @@ export function createOutfitTable(workshop: Workshop, measure: () => MeasuredOut
                             {
                                 href: linkTo(workshop, { type: 'item', id: kind }),
                                 title: content.items?.[kind]?.name ?? kind,
-                                dataset: { implicit: `${kind === implicit.on}` },
+                                dataset: { implicit: `${implicits.some(({ on }) => on === kind)}` },
                             },
                             makeThumbnail(content, kind),
                         ),
@@ -196,10 +196,20 @@ export function createOutfitTable(workshop: Workshop, measure: () => MeasuredOut
             make('td', { className: 'number' }, getStatWorth({ stats }).toFixed(0)),
             make(
                 'td',
-                { className: 'implicit-text', dataset: { told: `${isTold}` } },
-                implicit.on !== null &&
-                    make('span', { className: 'about' }, getPieceName(content, id, implicit.on)),
-                isTold ? readImplicitPlain(implicit) : 'None yet',
+                { className: 'implicit-text', dataset: { told: `${implicits.length > 0}` } },
+                ...implicits.map((one) =>
+                    make(
+                        'p',
+                        {},
+                        make(
+                            'span',
+                            { className: 'about' },
+                            `${getPieceName(content, id, one.on)}, ${formatNeeds(one)}`,
+                        ),
+                        readImplicitPlain(one),
+                    ),
+                ),
+                implicits.length === 0 && 'None yet',
             ),
         );
     };

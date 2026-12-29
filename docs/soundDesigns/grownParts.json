@@ -183,5 +183,30 @@
         "prompt": "A thin silver chain is laid down softly on cloth, delicate, quiet, close, dry",
         "seconds": 1.0,
         "seeds": [16, 23]
+    },
+    "fireball": {
+        "prompt": "A ball of fire flies past once, low roaring flames, close, dry",
+        "seconds": 1.0,
+        "seeds": [17, 21]
+    },
+    "firehit": {
+        "prompt": "A burst of fire hits the ground once and flares up, deep, warm, dry",
+        "seconds": 1.0,
+        "seeds": [1, 19]
+    },
+    "roar": {
+        "prompt": "A large bonfire roars up for a moment, deep, warm, close, dry",
+        "seconds": 1.0,
+        "seeds": [10]
+    },
+    "torch": {
+        "prompt": "A burning torch is swung past once, fluttering roaring flame, close, dry",
+        "seconds": 1.0,
+        "seeds": [5]
+    },
+    "whoomph": {
+        "prompt": "A gas flame ignites once with a soft low whoomph, close, dry, no crackle",
+        "seconds": 1.0,
+        "seeds": [15, 24]
     }
 }

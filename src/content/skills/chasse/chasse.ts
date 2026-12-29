@@ -20,6 +20,7 @@ export const chasse = definePlayerSkill({
         explosion: 'snip',
     },
     category: 'basic',
+    isUnfinished: true,
 
     scales: { damage: 'spell' },
     adds: { damage: { attack: 0.3 } },

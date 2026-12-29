@@ -22,7 +22,7 @@ pieces 2×2; back pieces 3×2.
 | Legendary | orange | up to 3 and 3, 5 or 6 in all |
 
 - **A common item** has its base values (attack damage, spell power, armor, health and so on) and
-  may have an **implicit**, which comes with its base. So far one piece of some outfits does, see `outfits.md`. Implicits
+  may have an **implicit**, which comes with its base. So far some pieces of outfits do, see `outfits.md`. Implicits
   may be small behaviours as well as stats, using the same item reactions as curios. They make
   levelling about more than larger numbers. In the endgame, any base can be found with any implicit
   at the highest item level.

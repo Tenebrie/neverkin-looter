@@ -1,0 +1,1565 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "fire_cast_a",
+            "category": "magic",
+            "notes": "A torch that is swung: the flame flares up, flutters and is gone, with an ember or two.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 0.37
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.17, 0.9, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "whoomph-15",
+                        "offset": 0.115,
+                        "cents": 200
+                    },
+                    "start": 0.02,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.04, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "torch-5",
+                        "offset": 0.09,
+                        "cents": 300
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 2.0158,
+                        "cents": 200
+                    },
+                    "start": 0.01,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.15, 0.9, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.08960000000000001, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 190, "exp"],
+                            [0.08960000000000001, 620, "exp"],
+                            [0.32, 190]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.339,
+                        "cents": -1100
+                    },
+                    "start": 0.085,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -800
+                    },
+                    "start": 0.128,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.725,
+                        "cents": -1300
+                    },
+                    "start": 0.205,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.085,
+                        "cents": -900
+                    },
+                    "start": 0.262,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "low_shelf": {
+                        "hz": 170,
+                        "gain_db": -6
+                    }
+                }
+            }
+        },
+        {
+            "id": "fire_cast_b",
+            "category": "magic",
+            "notes": "A handful of fire that is thrown: a quicker flare, with the roar behind it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 2.0118,
+                        "cents": 400
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.15, 0.9, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 0.3786,
+                        "cents": 300
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.14, 0.9, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "fireball-17",
+                        "offset": 0.42,
+                        "cents": 500
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.075, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 230, "exp"],
+                            [0.075, 760, "exp"],
+                            [0.3, 230]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -800
+                    },
+                    "start": 0.128,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.725,
+                        "cents": -1300
+                    },
+                    "start": 0.205,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.085,
+                        "cents": -900
+                    },
+                    "start": 0.262,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "low_shelf": {
+                        "hz": 170,
+                        "gain_db": -8
+                    }
+                }
+            }
+        },
+        {
+            "id": "fire_cast_heavy_a",
+            "category": "magic",
+            "notes": "A great flame that is swung with both arms: it takes a breath, roars past and throws embers.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 3.5939,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.56,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.28, 0.9, "cos"],
+                        [0.56, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 0.3581,
+                        "cents": -600
+                    },
+                    "start": 0.02,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.22, 0.9, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "fireball-21",
+                        "offset": 0.32,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.2, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "whoomph-15",
+                        "offset": 0.1,
+                        "cents": -300
+                    },
+                    "start": 0.02,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.176, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.54,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.162, 1, "cos"],
+                        [0.54, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 130, "exp"],
+                            [0.162, 460, "exp"],
+                            [0.54, 130]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.788,
+                        "cents": -1500
+                    },
+                    "start": 0.07,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.339,
+                        "cents": -1300
+                    },
+                    "start": 0.13,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.182,
+                        "cents": -900
+                    },
+                    "start": 0.162,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.294,
+                        "cents": -1400
+                    },
+                    "start": 0.25,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.725,
+                        "cents": -1200
+                    },
+                    "start": 0.31,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -1100
+                    },
+                    "start": 0.405,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.085,
+                        "cents": -700
+                    },
+                    "start": 0.43,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.204,
+                        "cents": -1000
+                    },
+                    "start": 0.55,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "low_shelf": {
+                        "hz": 170,
+                        "gain_db": -5
+                    }
+                }
+            }
+        },
+        {
+            "id": "fire_hit_a",
+            "category": "impact",
+            "notes": "A blow that bursts into flame: it rolls off, licks up once more, and embers fall.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -8
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "412558",
+                        "offset": 0.54,
+                        "cents": 500
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.126, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "firehit-19",
+                        "offset": 0.013
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 0.3758,
+                        "cents": 100
+                    },
+                    "start": 0.015,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.19, 0.9, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.048, 1, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 260, "exp"],
+                            [0.048, 900, "exp"],
+                            [0.4, 260]
+                        ],
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 110, "exp"],
+                        [0.08, 52]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.339,
+                        "cents": -1200
+                    },
+                    "start": 0.05,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.294,
+                        "cents": -900
+                    },
+                    "start": 0.093,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.788,
+                        "cents": -1400
+                    },
+                    "start": 0.118,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -1000
+                    },
+                    "start": 0.196,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.204,
+                        "cents": -800
+                    },
+                    "start": 0.28,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.691,
+                        "cents": -1200
+                    },
+                    "start": 0.345,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "fire_hit_b",
+            "category": "impact",
+            "notes": "A quicker burst, more flame than blow, that is gone sooner.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244"
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.05000000000000002, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": -11
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "412558",
+                        "offset": 0.54,
+                        "cents": 700
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.09, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "whoomph-24",
+                        "offset": 0.134,
+                        "cents": 200
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 2.0405,
+                        "cents": 300
+                    },
+                    "start": 0.01,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.14, 0.9, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.036, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 300, "exp"],
+                            [0.036, 1000, "exp"],
+                            [0.3, 300]
+                        ],
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 120, "exp"],
+                        [0.08, 58]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.339,
+                        "cents": -1200
+                    },
+                    "start": 0.05,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.294,
+                        "cents": -900
+                    },
+                    "start": 0.093,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.788,
+                        "cents": -1400
+                    },
+                    "start": 0.118,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -1000
+                    },
+                    "start": 0.196,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "low_shelf": {
+                        "hz": 170,
+                        "gain_db": -3
+                    }
+                }
+            }
+        },
+        {
+            "id": "fire_hit_heavy_a",
+            "category": "impact",
+            "notes": "The great flame lands: a deep burst, a roar that licks upwards, and embers that go on falling.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.11000000000000001, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -4
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "412558",
+                        "offset": 0.54,
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.6,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.18, 1, "cos"],
+                        [0.6, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "firehit-1",
+                        "offset": 0.013,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.2, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "249809",
+                        "offset": 3.6131,
+                        "cents": -200
+                    },
+                    "start": 0.03,
+                    "length": 0.6,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.3, 0.9, "cos"],
+                        [0.6, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "roar-10",
+                        "offset": 0.13,
+                        "cents": -300
+                    },
+                    "start": 0.03,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.2, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.56,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.06720000000000001, 1, "cos"],
+                        [0.56, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 180, "exp"],
+                            [0.06720000000000001, 640, "exp"],
+                            [0.56, 180]
+                        ],
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -8,
+                    "pitch": [
+                        [0, 98, "exp"],
+                        [0.08, 42]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.788,
+                        "cents": -1500
+                    },
+                    "start": 0.07,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.339,
+                        "cents": -1300
+                    },
+                    "start": 0.13,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.182,
+                        "cents": -900
+                    },
+                    "start": 0.162,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.294,
+                        "cents": -1400
+                    },
+                    "start": 0.25,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422851",
+                        "offset": 0.725,
+                        "cents": -1200
+                    },
+                    "start": 0.31,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 0.196,
+                        "cents": -1100
+                    },
+                    "start": 0.405,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.085,
+                        "cents": -700
+                    },
+                    "start": 0.43,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "422742",
+                        "offset": 1.204,
+                        "cents": -1000
+                    },
+                    "start": 0.55,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0],
+                        [0.001, 1],
+                        [0.02, 0.7, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4600,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        }
+    ],
+    "variants": 1,
+    "level": {
+        "mode": "match",
+        "ceiling_dbtp": -1,
+        "limit_db": 3
+    }
+}

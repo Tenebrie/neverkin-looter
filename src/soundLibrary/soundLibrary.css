@@ -196,12 +196,12 @@
     overflow-wrap: anywhere;
 }
 
-.spare[data-decision='reject'] .name {
+.spare[data-decision='never'] .name {
     color: var(--quiet);
     text-decoration: line-through;
 }
 
-.spare button[data-value='reject'][aria-pressed='true'] {
+.spare button[data-value='never'][aria-pressed='true'] {
     border-color: var(--bad);
     background: #4a2226;
 }

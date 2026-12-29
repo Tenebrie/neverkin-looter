@@ -1,5 +1,6 @@
 import { MAX_SOUND_COMMENT } from '../net/protocol.ts';
 import type { PileDecision } from '../net/soundChanges.ts';
+import { PILE_DECISIONS } from '../net/soundChanges.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, make, makeButton, makeChoices } from '../workshopKit/pageParts.ts';
 import type { Library } from './libraryState.ts';
@@ -7,11 +8,9 @@ import { getCueTitle } from './libraryState.ts';
 import { findHeardCue, findPileChange } from './soundDraft.ts';
 import type { SpareSound } from './soundPile.ts';
 
-const DECISION_TEXTS: Readonly<Record<Exclude<PileDecision, 'open'>, string>> = {
-    keep: 'Keep',
-    reject: 'Reject',
+const DECISION_TEXTS: Readonly<Record<PileDecision, string>> = {
+    ...{ great: 'Great', okay: 'Okay', open: 'No vote', meh: 'Meh', never: 'Never' },
 };
-const DECISIONS = ['keep', 'reject'] as const;
 
 /** The spare sounds of one cue, below those that it uses now. */
 function createGroup(library: Library, cue: string, spares: readonly SpareSound[]): Part {
@@ -93,12 +92,11 @@ function createGroup(library: Library, cue: string, spares: readonly SpareSound[
                 choices,
                 makeChoices(
                     `What to do with ${sound}`,
-                    DECISIONS,
+                    PILE_DECISIONS,
                     (decision) => decision === now.decision,
                     (decision) => {
                         library.draft.settle();
-                        // The same again takes it back.
-                        change({ decision: decision === now.decision ? 'open' : decision });
+                        change({ decision });
                         library.draft.settle();
                     },
                     (decision) => DECISION_TEXTS[decision],
@@ -123,7 +121,7 @@ function createGroup(library: Library, cue: string, spares: readonly SpareSound[
     };
 }
 
-/** Sounds that aren't in the game, by the cue that they are meant for, to keep or reject. */
+/** Sounds that aren't in the game, by the cue that they are meant for, to vote on. */
 function createSpareSection(
     library: Library,
     spares: readonly SpareSound[],
@@ -152,7 +150,7 @@ export function createNewSection(library: Library): Part {
     const section = createSpareSection(library, ours, {
         name: 'new',
         title: 'New sounds',
-        about: 'Made for their moment, and probably good enough for the game. Compare them with what is in it.',
+        about: 'Made for their moment, and probably good enough for the game. Compare them with what is in it, and vote.',
     });
     section.element.hidden = ours.length === 0;
     return section;
@@ -164,7 +162,7 @@ export function createPileSection(library: Library): Part {
     const describe = () => {
         if (!spares) return 'The spare sounds aren’t here.';
         if (spares.length === 0) return 'No spare sounds right now.';
-        return 'Bought, but bad where they were tried. Keep those that deserve a place somewhere, and reject the others.';
+        return 'Bought, but bad where they were tried. Vote for those that deserve a place somewhere.';
     };
     return createSpareSection(library, spares ?? [], {
         ...{ name: 'second', title: 'Second chances', about: describe() },

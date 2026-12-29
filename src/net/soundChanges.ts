@@ -22,9 +22,11 @@ export const SOUND_SETTINGS = {
 export type SoundSetting = keyof typeof SOUND_SETTINGS;
 export const SETTING_NAMES = Object.keys(SOUND_SETTINGS) as SoundSetting[];
 
-/** What to do with a sound on the pile: find it a home later, or never use it. `open` is only a comment. */
-const PILE_DECISIONS = ['open', 'keep', 'reject'] as const;
+/** What the user thinks of a spare sound, the best first (their own scale, 2026-12-29). `open` is no vote, but maybe a comment. */
+export const PILE_DECISIONS = ['great', 'okay', 'open', 'meh', 'never'] as const;
 export type PileDecision = (typeof PILE_DECISIONS)[number];
+/** What browsers may still have from when there were only two. */
+const EARLIER: Readonly<Record<string, PileDecision>> = { keep: 'okay', reject: 'never' };
 
 export type SoundChange =
     | { type: 'setting'; cue: string; setting: SoundSetting; from: number; to: number }
@@ -81,7 +83,10 @@ export function toSoundChange(value: unknown): SoundChange | undefined {
     }
     if (value.type === 'pile' && isSoundName(value.sound) && isName(value.cue)) {
         const { sound, cue, comment } = value;
-        const decision = PILE_DECISIONS.find((one) => one === value.decision);
+        const said = value.decision;
+        const decision =
+            PILE_DECISIONS.find((one) => one === said) ??
+            (typeof said === 'string' && Object.hasOwn(EARLIER, said) ? EARLIER[said] : undefined);
         if (!decision || !isText(comment) || comment.length > MAX_SOUND_COMMENT) return undefined;
         return { type: 'pile', sound, cue, decision, comment };
     }
@@ -128,9 +133,11 @@ export const describeSetting = (setting: SoundSetting, value: number): string =>
     SETTING_TEXTS[setting].describe(value);
 
 const DECISION_TEXTS: Readonly<Record<PileDecision, string>> = {
-    open: 'not decided',
-    keep: 'keep, and find it a home',
-    reject: 'reject',
+    great: 'great',
+    okay: 'okay',
+    open: 'no vote',
+    meh: 'meh',
+    never: 'never',
 };
 
 /** What a change is about, and what it changes, in words. */

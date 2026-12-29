@@ -33,6 +33,7 @@ import {
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
 import { getFrogNote } from './frogNote.ts';
 import { findStrikeCue, listLandingCues } from './strikeCells.ts';
+import { weighStrike } from './strikeWeights.ts';
 
 /** The casts of skills that are heard to swing. Others are silent, or heard by what they hit. */
 const SWUNG: ReadonlySet<SkillVfx['cast']> = new Set([
@@ -216,12 +217,11 @@ export function createSoundTriggers(
             lands: strike?.lands ?? 'hit',
             material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
-        const { note, softer } = attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
-        for (const cue of listLandingCues(cues, landing, critical === true))
-            onCue(cue, importance, position, {
-                note,
-                softer: softer + (hit ? hitUnderElement.value : 0),
-            });
+        for (const heard of listLandingCues(cues, landing, critical === true)) {
+            const { cue, tone } = weighStrike(heard, attack);
+            const softer = tone.softer + (hit ? hitUnderElement.value : 0);
+            onCue(cue, importance, position, { ...tone, softer });
+        }
     };
 
     /** Wind, instead of the hit or along with it. */
@@ -320,11 +320,12 @@ export function createSoundTriggers(
                 : SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
         // The element is heard above the weapon, and there is nothing else to a spell.
         const hasElement = listCasts(skill, user, hand).length > 0;
-        const { note, softer: louder } =
-            getSkillDef(content, skill).attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
-        const tone = { note, softer: louder + (hasElement ? underElement.value : 0) };
+        const { attack } = getSkillDef(content, skill);
+        const under = hasElement ? underElement.value : 0;
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);
+            const weight = attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
+            const tone = { ...weight, softer: weight.softer + under };
             return (
                 cue && {
                     cue: hasElement && cue === 'conjure' ? undefined : cue,
@@ -336,7 +337,11 @@ export function createSoundTriggers(
         const strikes = getMaterial(skill, user, hand);
         // A gun that is swung makes no bang.
         const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
-        const cue = findStrikeCue(cues, { moment: 'swing', material });
+        const { cue, tone: weight } = weighStrike(
+            findStrikeCue(cues, { moment: 'swing', material }),
+            attack,
+        );
+        const tone = { ...weight, softer: weight.softer + under };
         const isAllElement = hasElement && material === 'magic';
         return { cue: isAllElement ? undefined : cue, tone, isEarly: !FIRED.has(material) };
     };

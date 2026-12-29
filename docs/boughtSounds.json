@@ -5,12 +5,6 @@
         "page": "https://splice.com/sounds/sample/da9c2bf1fe42644b66709bdfdfe85ac524ce065ed7909adf1bc54c999c631ed2/esm-mmo-game-magic-designed-acid-impact-01-wav",
         "id": "318c7adf-8706-4453-a09b-5e77e425ae0b"
     },
-    "acidImpact2": {
-        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_02.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/f498833425d82e6e882f4282311c31c4bdf0f9c466c1296036ffb10c402e8007/esm-mmo-game-magic-designed-acid-impact-02-wav",
-        "id": "8a5083af-ebc3-4ec3-a76e-637b072a91a8"
-    },
     "acidImpact5": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_05.wav",
         "maker": "Epic Stock Media",
@@ -234,23 +228,45 @@
             "why": "Sharp, as most of it is above 2 kHz. Tried as a quiet layer over wind"
         }
     },
+    "coldCast-windGust": {
+        "file": "ESM_ICAL_Cinematic_FX_ambience_wind_gust_airy_whoosh_swoosh_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c9f63ead0aa9680afefdd977c050d7471c5c63643691a75651a5a326285581ec/esm-ical-cinematic-fx-ambience-wind-gust-airy-whoosh-swoosh-01-wav",
+        "id": "e6370737-3785-4845-a445-9cc5bda39975",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Was in use, until the user chose one that we made"
+        }
+    },
     "coldHit-ice1": {
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_01.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/416e37a922c7d7641e0541a2723826d605b1134c9d88122aa8799b7ac7cf9256/esm-mmo-game-magic-designed-ice-impact-01-wav",
-        "id": "8858d7f5-6262-4c89-a8c4-eb28f915e06a"
+        "id": "8858d7f5-6262-4c89-a8c4-eb28f915e06a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "coldHit-ice2": {
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_02.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/0547e7def8f13851eaf88de63fac95c44196acbc3211ae7964ba54dba57a3a5f/esm-mmo-game-magic-designed-ice-impact-02-wav",
-        "id": "8590eed5-b165-4603-94c3-46eb06ab43b4"
+        "id": "8590eed5-b165-4603-94c3-46eb06ab43b4",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "coldHit-ice3": {
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Impact_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/cbb11d6198105f0acb49842f08511f4f97fefa7fbb0ac289e5c94a5776133d01/esm-mmo-game-magic-designed-ice-impact-03-wav",
-        "id": "ed2b2813-937b-426e-b6c4-db445090e87c"
+        "id": "ed2b2813-937b-426e-b6c4-db445090e87c",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "coldHit-snowGlobe2": {
         "file": "SnowGlobeShake_S08FO.2356.wav",
@@ -311,12 +327,6 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/1b9c10fe4a5016d7f034fdacea9b6477f33db9f1e9e8a63048cdec02d622bed5/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-5-wav",
         "id": "3393d44e-4673-4e3e-98bc-dca4f6103f0c"
-    },
-    "cropGrab8": {
-        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_8.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/46b56fd09d15bb7ad4d2060926783215107fa1193ab9bcfd3a1f4f7fe6b0aca3/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-8-wav",
-        "id": "6eeed607-1a1a-4216-9e29-ace34fc088b9"
     },
     "dice-hardRoll": {
         "file": "FF_IG_foley_dice_roll_hard.wav",
@@ -726,6 +736,16 @@
             "why": "Nearly all of it is high, and completely different to the user"
         }
     },
+    "natureHit-acidImpact2": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_02.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/f498833425d82e6e882f4282311c31c4bdf0f9c466c1296036ffb10c402e8007/esm-mmo-game-magic-designed-acid-impact-02-wav",
+        "id": "8a5083af-ebc3-4ec3-a76e-637b072a91a8",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
+    },
     "natureHit-acidImpact6": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_06.wav",
         "maker": "Epic Stock Media",
@@ -734,6 +754,16 @@
         "pile": {
             "cue": "natureHit",
             "why": "Warm, and not bad to the user, who then found better ones"
+        }
+    },
+    "natureHit-cropGrab8": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_8.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/46b56fd09d15bb7ad4d2060926783215107fa1193ab9bcfd3a1f4f7fe6b0aca3/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-8-wav",
+        "id": "6eeed607-1a1a-4216-9e29-ace34fc088b9",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Was in use, until the user chose one that we made"
         }
     },
     "natureHit-cropSmack2": {
@@ -786,13 +816,21 @@
         "file": "ArrowImpactBody_BW.54276.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/be93e89a7ec31c354ddaeb2ea60e64f96bb56aabb0634d75f970ad51eaa61225/arrowimpactbody-bw-54276-wav",
-        "id": "2c2ac14e-70ff-4a09-8d1e-58079c70997b"
+        "id": "2c2ac14e-70ff-4a09-8d1e-58079c70997b",
+        "pile": {
+            "cue": "pointHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "pointHit-arrowBody54277": {
         "file": "ArrowImpactBody_BW.54277.wav",
         "maker": "Blastwave FX",
         "page": "https://splice.com/sounds/sample/233f17843b904f165fca9a220aa82950e768cb18f82d686b9d1bc54baeaa5e5e/arrowimpactbody-bw-54277-wav",
-        "id": "01b1c98e-721c-4d94-8048-3dea3fc8e21f"
+        "id": "01b1c98e-721c-4d94-8048-3dea3fc8e21f",
+        "pile": {
+            "cue": "pointHit",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "pointHit-knifeImpact1": {
         "file": "ESM_Knife_Stab_Impact_1_Sound_FX_Military_Hit.wav",
@@ -884,7 +922,11 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/487a0fe3ff562094463cce8df1677d6c35c288fff5b5bcf2eea40077b7c98fc1/esm-fg2-fx-combat-one-shot-whoosh-swing-quick-attack-01-wav",
         "id": "da2a8640-0a38-42df-bab4-334d706c98c5",
-        "allowance": true
+        "allowance": true,
+        "pile": {
+            "cue": "pointSwing",
+            "why": "Was in use, until the user chose one that we made"
+        }
     },
     "portal-deepWhip": {
         "file": "ESM_Deep_LFE_Whoosh_Whip_Short_Organic_Foley_Sound_Design_Post_Production_Element_Accent.wav",
@@ -1419,12 +1461,6 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/9ff8758f74fc09451246a225207e84f5394de27c3b98ce8f3c5ed792b53b7290/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-03-wav",
         "id": "e58557fa-4780-4f5e-b10e-fad2f42b2f57"
-    },
-    "windGust": {
-        "file": "ESM_ICAL_Cinematic_FX_ambience_wind_gust_airy_whoosh_swoosh_01.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/c9f63ead0aa9680afefdd977c050d7471c5c63643691a75651a5a326285581ec/esm-ical-cinematic-fx-ambience-wind-gust-airy-whoosh-swoosh-01-wav",
-        "id": "e6370737-3785-4845-a445-9cc5bda39975"
     },
     "woodThunk2": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_02.wav",

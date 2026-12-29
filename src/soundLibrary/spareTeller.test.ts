@@ -37,7 +37,7 @@ it('tells a comment whole once it is typed, and only once', async () => {
 
 it('tells when something is taken back', async () => {
     const { said, say, wait, draft } = open();
-    say('', 'reject');
+    say('', 'never');
     await wait();
     draft.remove('pile hit-a');
     await wait();
@@ -49,12 +49,12 @@ it('tells when something is taken back', async () => {
 it('tells what an earlier visit couldn’t, and nothing that it could', async () => {
     const first = open();
     first.server.isThere = false;
-    first.say('Warm', 'keep');
+    first.say('Warm', 'great');
     await first.wait();
     expect(first.said).toEqual([]);
     const second = open(first.kept);
     await second.wait();
-    expect(second.said).toMatchObject([[{ decision: 'keep', comment: 'Warm' }]]);
+    expect(second.said).toMatchObject([[{ decision: 'great', comment: 'Warm' }]]);
     const third = open(first.kept);
     await third.wait();
     expect(third.said).toEqual([]);

@@ -131,18 +131,18 @@ test('the sound library has new sounds at the top and the pile at the bottom, to
     // Straight from the comment to a button, which stays where it is.
     const comment = page.getByLabel('Comment on slam-spareDoor');
     await comment.pressSequentially('Warm, for a door');
-    await door.getByRole('button', { name: 'Keep' }).click();
+    await door.getByRole('button', { name: 'Great' }).click();
     const coin = page.locator('[data-spare=loot-spareCoin]');
-    await coin.getByRole('button', { name: 'Reject' }).click();
+    await coin.getByRole('button', { name: 'Never' }).click();
     await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
     await expect(coin).toHaveAttribute('data-decision', 'open');
-    await coin.getByRole('button', { name: 'Reject' }).click();
+    await coin.getByRole('button', { name: 'Never' }).click();
     await section.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath('pile.png') });
 
     await page.reload();
     await expect(comment).toHaveValue('Warm, for a door');
-    await expect(door).toHaveAttribute('data-decision', 'keep');
+    await expect(door).toHaveAttribute('data-decision', 'great');
     // All of it is sent by itself, and nothing waits for a button.
     await expect(page.getByRole('button', { name: 'Nothing to send' })).toBeDisabled();
     const verdicts = testInfo.outputPath('spareSounds.jsonl');
@@ -155,8 +155,8 @@ test('the sound library has new sounds at the top and the pile at the bottom, to
         );
     };
     await expect.poll(readLast).toEqual({
-        'slam-spareDoor': ['keep', 'Warm, for a door'],
-        'loot-spareCoin': ['reject', ''],
+        'slam-spareDoor': ['great', 'Warm, for a door'],
+        'loot-spareCoin': ['never', ''],
     });
     await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
     await expect.poll(readLast).toMatchObject({ 'loot-spareCoin': ['open', ''] });

@@ -100,7 +100,7 @@ describe('changes to cues', () => {
 describe('a sound on the pile', () => {
     const spare = { sound: 'hit-spare', cue: 'hit', why: 'Too bright' };
     const keep: SoundChange = {
-        ...{ type: 'pile', sound: 'hit-spare', cue: 'hit', decision: 'keep', comment: 'Warm' },
+        ...{ type: 'pile', sound: 'hit-spare', cue: 'hit', decision: 'great', comment: 'Warm' },
     };
 
     it('is undecided until the draft says more, which can be taken back', () => {

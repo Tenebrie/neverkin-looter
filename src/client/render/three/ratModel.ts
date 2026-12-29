@@ -173,6 +173,7 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
     return {
         body,
         materials: [painted],
+        folds: { chest: torso, head: neck, share: 0.55 },
         sway(clock, step, flash, pose) {
             const { x, z } = body.position;
             const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];

@@ -43,6 +43,7 @@ export const createRimeling: CreateShape<PlainActorModel> = (model, _radius, cre
     return {
         body,
         materials: [material],
+        folds: { chest: column, head: crest, arms: [arm] },
         sway(clock, step, flash, pose) {
             const { speed, phase } = getPace(body.position, step);
             const gait = Math.min(1, speed / 1.5);

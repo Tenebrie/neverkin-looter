@@ -97,6 +97,7 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
     return {
         body,
         materials: [material],
+        folds: { chest: bell, share: 0.7 },
         sway(clock, step, flash, pose) {
             const { x, z } = body.position;
             const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Content } from '../../sim/content.ts';
 import type { Actor } from '../../sim/world.ts';
 import { tuning } from '../tuning.ts';
-import { dragBlade } from './bladeDrag.ts';
+import { dragBlade, dragThrough } from './bladeDrag.ts';
 import { createRecoils, push, settle } from './recoils.ts';
 
 const FAR = 0.3;
@@ -70,6 +70,21 @@ describe('a body that is hit', () => {
         expect(hit('brute')).toBeLessThan(hit('rat') * 0.5);
     });
 
+    it('waits for whatever holds it, and then is pushed as if it had been hit only then', () => {
+        const actor = { id: 1, kind: 'rat', position: { x: 0, y: 0 }, buffs: {} };
+        const actors = new Map([[1, actor as unknown as Actor]]);
+        const [held, later] = [createRecoils(content), createRecoils(content)];
+        held.hit(1, 0, 'heavy', actors, 0, 6);
+        for (let time = 0; time < 60; time++) {
+            if (time === 6) later.hit(1, 0, 'heavy', actors, 6);
+            const [one, other] = [held.update(1, time), later.update(1, time)];
+            const [x = 0, wanted = 0] = [one?.give.x, other?.give.x];
+            if (time <= 6) expect(x).toBe(0);
+            else expect(x).toBeCloseTo(wanted, 6);
+        }
+        expect(held.update(1, 200)).toBeUndefined();
+    });
+
     it('stays as it is if tuned to nothing', () => {
         tuning.set('hits.light.giveWay', 0);
         expect(hit('rat')).toBe(0);
@@ -96,6 +111,75 @@ describe('a blade that meets a body', () => {
     it('is as it was without any of it, or before the hit', () => {
         expect(drag(0.3, 0)).toBe(0.3);
         expect(drag(-0.3)).toBe(-0.3);
+    });
+});
+
+describe('a blade that meets bodies on its way', () => {
+    const RECOVERY = 0.4;
+    const first = { at: 0.05, seconds: 0.06, slows: 1 };
+    const others = [0.09, 0.13, 0.16].map((at) => ({ at, seconds: 0.06, slows: 0.35 }));
+    const COUNT = 800;
+    const followAll = (meetings: Parameters<typeof dragThrough>[1], eases: number) =>
+        Array.from({ length: COUNT + 1 }, (_, at) =>
+            dragThrough(at / COUNT, meetings, RECOVERY, eases),
+        );
+    const getSteps = (all: number[]) =>
+        all.slice(1).map((now, index) => (now - (all[index] ?? 0)) * COUNT);
+
+    it('is as today if it meets one at once and doesn’t ease', () => {
+        for (let at = -20; at <= 100; at++)
+            for (const seconds of [0, 0.045, 0.1, 5])
+                expect(
+                    dragThrough(at / 100, [{ at: 0, seconds, slows: 1 }], RECOVERY, 0),
+                ).toBeCloseTo(dragBlade(at / 100, seconds, RECOVERY), 10);
+    });
+
+    it('drags from the moment that it meets them, and has caught up by the end', () => {
+        for (const eases of [0, 0.5, 1]) {
+            const steps = getSteps(followAll([first], eases));
+            const paceAt = (seconds: number) =>
+                steps[Math.round((seconds / RECOVERY) * COUNT)] ?? NaN;
+            expect(paceAt(0.04)).toBeCloseTo(1);
+            expect(paceAt(0.06)).toBeCloseTo(0.15);
+            expect(followAll([first, ...others], eases).at(-1)).toBe(1);
+        }
+    });
+
+    it('never goes back, however many there are', () => {
+        for (const meetings of [[first], [first, ...others], [...others, first, first]])
+            for (const eases of [0, 0.5, 1])
+                for (const pace of getSteps(followAll(meetings, eases))) {
+                    expect(pace).toBeGreaterThanOrEqual(-1e-9);
+                    expect(pace).toBeLessThan(3.2);
+                }
+    });
+
+    it('speeds up smoothly after it, where it jerks today', () => {
+        const getJerk = (eases: number) => {
+            const steps = getSteps(followAll([first], eases)).slice(COUNT * 0.2);
+            return Math.max(...steps.slice(1).map((now, index) => now - (steps[index] ?? 0)));
+        };
+        expect(getJerk(0)).toBeGreaterThan(0.7);
+        expect(getJerk(1)).toBeLessThan(0.1);
+    });
+
+    it('is slowed only a little by those after the first', () => {
+        const steps = getSteps(followAll([first, ...others], 1));
+        const after = steps.slice(Math.round((0.13 / RECOVERY) * COUNT));
+        expect(Math.min(...after)).toBeGreaterThan(0.6);
+    });
+
+    it('doesn’t jump as it meets another one', () => {
+        for (const eases of [0, 1])
+            for (const { at } of others) {
+                const before = [first, ...others.filter((one) => one.at < at)];
+                const after = [...before, ...others.filter((one) => one.at === at)];
+                const now = at / RECOVERY;
+                expect(dragThrough(now, after, RECOVERY, eases)).toBeCloseTo(
+                    dragThrough(now, before, RECOVERY, eases),
+                    10,
+                );
+            }
     });
 });
 

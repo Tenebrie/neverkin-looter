@@ -278,6 +278,7 @@ const hitsPanel = createHitsPanel(document.body, content, {
     tuning,
     getHandling: () => connection.played?.session.world?.handling,
     run: terminal.run,
+    say: (text) => say(text),
 });
 const hitboxes = createHitboxOverlay(document.body, params.has('hitboxes'));
 const collisionOverlay = createCollisionOverlay(document.body);

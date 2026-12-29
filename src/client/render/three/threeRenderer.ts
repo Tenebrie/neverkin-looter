@@ -30,6 +30,8 @@ import { createPassTimer } from './passTimer.ts';
 import { createPost } from './postProcessing.ts';
 import { listMixes } from '../mixes.ts';
 import { profiler } from '../../profiler/profiler.ts';
+import type { Folding } from './foldedBodies.ts';
+import { createFolding } from './foldedBodies.ts';
 import { knockBody } from './tippedBodies.ts';
 import { tunable } from '../../tuning.ts';
 import type { BuiltWorn } from './builtWorn.ts';
@@ -61,6 +63,8 @@ const CLOSE = { distance: 6, angle: 20, height: 1.15 };
 const ZOOM_LEFT = 0.0005;
 /** Bodies are made for a jolt from 0 to 1, and still look whole with this much. */
 const MOST_JOLT = 1.4;
+/** How much less a body trembles as it is held by a hit, with the camera as close as it gets. */
+const TREMBLES_LESS = 0.6;
 /** The longest step effects take at once, if time jumps or the game was stalled. */
 const MAX_STEP = 0.1;
 
@@ -140,6 +144,8 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
             lit: readonly THREE.MeshStandardNodeMaterial[];
             /** Around the body and what it wears, in the body's own space, see `measureBody`. */
             extent: THREE.Box3;
+            /** Bends it when it is hit, if it can. */
+            folding: Folding | undefined;
             /** What attacks can meet, once anyone asks. */
             shape?: BodyShape | undefined;
         }
@@ -317,9 +323,11 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                     model = undefined;
                 }
                 if (!model) {
+                    const built = createActorModel(source, radius, glow);
                     model = {
-                        ...createActorModel(source, radius, glow),
+                        ...built,
                         source,
+                        folding: built.folds && createFolding(built.folds),
                         worn: [],
                         wearing: '',
                         lit: [],
@@ -366,10 +374,14 @@ export const createThreeRenderer: CreateRenderer = async (host, { content, isWet
                 // Whoever is held still keeps the pose they were caught in.
                 const thrown = recoil ? Math.hypot(recoil.flinch.x, recoil.flinch.y) : 0;
                 const jolt = Math.min(MOST_JOLT, Math.max(Math.min(1, flash), thrown));
+                model.folding?.undo();
                 if (!still) model.sway?.(clock, step, jolt, pose, health, dress, state);
                 // After its feet were placed, or it would seem to walk.
                 const knocked = recoil && findTouchable(id);
-                if (knocked) knockBody(model.body, recoil, knocked.shape);
+                model.folding?.bend(recoil?.fold, step);
+                // Seen from close up, less is as much.
+                const trembles = 1 - TREMBLES_LESS * closeness;
+                if (knocked) knockBody(model.body, recoil, knocked.shape, trembles);
                 if (ghost === undefined) ghosts.forget(id);
                 else ghosts.follow(id, model.body, ghost, clock);
 

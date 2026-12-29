@@ -47,6 +47,8 @@ interface Hang {
     earlyAt: number;
     /** When they stop as the server says. */
     until: number;
+    /** They stay as they are until then, as what hit them still holds them. */
+    heldUntil: number;
 }
 
 /** Something that is knocked away and drawn back without swinging past, worked out exactly for any length of a frame. */
@@ -84,6 +86,16 @@ export function settle({ at, speed, pull }: Push, seconds: number): Push {
     return { at: { x, y }, speed: { x: fastX, y: fastY }, pull };
 }
 
+/** A push that waits until what hit them lets go, for `push`. */
+interface Waiting {
+    at: number;
+    toward: number;
+    give: { far: number; seconds: number };
+    flinch: { far: number; seconds: number };
+}
+/** Before any push. */
+const REST: Push = { at: { x: 0, y: 0 }, speed: { x: 0, y: 0 }, pull: 1 };
+
 const isOver = ({ at, speed }: Push) =>
     Math.hypot(at.x, at.y) < LEAST && Math.hypot(speed.x, speed.y) < LEAST;
 
@@ -92,7 +104,10 @@ const isOver = ({ at, speed }: Push) =>
  * they are, so prediction and everyone else are as before. Players stay put, as they have to see where they stand.
  */
 export function createRecoils(content: Content) {
-    const all = new Map<number, { give: Push; flinch: Push; updatedAt: number }>();
+    const all = new Map<
+        number,
+        { give: Push; flinch: Push; updatedAt: number; waiting?: readonly Waiting[] }
+    >();
     const hangs = new Map<number, Hang>();
     const seenAt = new Map<number, number>();
     const STILL = { x: 0, y: 0 };
@@ -101,7 +116,7 @@ export function createRecoils(content: Content) {
     const getHang = (id: number): Hang => {
         const hang = hangs.get(id) ?? {
             ...{ toward: 0, far: 0, at: STILL, speed: STILL },
-            ...{ ahead: [], early: 0, earlyAt: -Infinity, until: -Infinity },
+            ...{ ahead: [], early: 0, earlyAt: -Infinity, until: -Infinity, heldUntil: -Infinity },
         };
         hangs.set(id, hang);
         return hang;
@@ -115,6 +130,7 @@ export function createRecoils(content: Content) {
             ({ shownAt, until = shownAt }) => time <= until + WAITS && time >= shownAt,
         );
         if (Math.abs(time - hang.earlyAt) > WAITS) hang.early = 0;
+        if (time < hang.heldUntil) return hang.at;
         const isAwaited = hang.ahead.some(({ until }) => until !== undefined);
         const isDown = isAwaited || time < hang.until - RISES * TICK_RATE;
         const { toward, far } = hang;
@@ -138,13 +154,20 @@ export function createRecoils(content: Content) {
         return hang.at;
     };
     return {
-        /** A hit is shown that has them reel for so many seconds, or for none. */
-        reel(target: number, toward: number, seconds: number, time: number): void {
+        /** A hit is shown that has them reel for so many seconds, or for none, once it lets go of them. */
+        reel(
+            target: number,
+            toward: number,
+            seconds: number,
+            time: number,
+            heldUntil = time,
+        ): void {
             const hang = getHang(target);
             const until = seconds > 0 ? { until: time + seconds * TICK_RATE } : {};
             if (hang.early > 0) hang.early--;
             else hang.ahead.push({ shownAt: time, ...until });
             hang.toward = toward;
+            hang.heldUntil = heldUntil;
             hang.far = Math.max(hang.far, getFar(seconds));
         },
 
@@ -161,21 +184,38 @@ export function createRecoils(content: Content) {
             if (seconds > 0) hang.until = Math.max(hang.until, tick + seconds * TICK_RATE);
         },
 
-        hit(target: number, toward: number, kind: AttackKind, actors: ActorsById, time: number) {
+        /** A hit is shown, which pushes them once it lets go of them. */
+        hit(
+            target: number,
+            toward: number,
+            kind: AttackKind,
+            actors: ActorsById,
+            time: number,
+            heldUntil = time,
+        ) {
             const actor = actors.get(target);
             if (!actor || isPlayer(content, actor)) return;
             const feel = hitFeel[kind];
             const isHard = isSteadfast(content, actor);
             const before = all.get(target);
-            const pushBy = (part: 'giveWay' | 'flinch', takes: FeelName, was?: Push) =>
-                push(was, toward, {
-                    far: feel[part].value * (isHard ? HEAVY_SHARE[part] : 1),
-                    seconds: feel[takes].value,
+            const measure = (part: 'giveWay' | 'flinch', takes: FeelName) => ({
+                far: feel[part].value * (isHard ? HEAVY_SHARE[part] : 1),
+                seconds: feel[takes].value,
+            });
+            const [give, flinch] = [measure('giveWay', 'returns'), measure('flinch', 'recovers')];
+            const { waiting = [] } = before ?? {};
+            if (heldUntil > time) {
+                all.set(target, {
+                    ...(before ?? { give: REST, flinch: REST, updatedAt: time }),
+                    waiting: [...waiting, { at: heldUntil, toward, give, flinch }],
                 });
+                return;
+            }
             all.set(target, {
-                give: pushBy('giveWay', 'returns', before?.give),
-                flinch: pushBy('flinch', 'recovers', before?.flinch),
+                give: push(before?.give, toward, give),
+                flinch: push(before?.flinch, toward, flinch),
                 updatedAt: before?.updatedAt ?? time,
+                ...(waiting.length > 0 && { waiting }),
             });
         },
 
@@ -186,13 +226,26 @@ export function createRecoils(content: Content) {
             seenAt.set(id, time);
             const hang = updateHang(id, time, since);
             if (!one) return hang && { give: STILL, flinch: hang };
-            const seconds = Math.max(0, time - one.updatedAt) / TICK_RATE;
-            const [give, flinch] = [settle(one.give, seconds), settle(one.flinch, seconds)];
-            if (isOver(give) && isOver(flinch)) {
+            let { give, flinch, updatedAt } = one;
+            const goOn = (until: number) => {
+                const seconds = Math.max(0, until - updatedAt) / TICK_RATE;
+                [give, flinch] = [settle(give, seconds), settle(flinch, seconds)];
+                updatedAt = until;
+            };
+            const waiting = (one.waiting ?? []).filter((next) => {
+                if (next.at > time) return true;
+                // From the moment on that lets them go, which may be between two frames.
+                goOn(Math.max(updatedAt, next.at));
+                give = push(give, next.toward, next.give);
+                flinch = push(flinch, next.toward, next.flinch);
+                return false;
+            });
+            goOn(time);
+            if (waiting.length === 0 && isOver(give) && isOver(flinch)) {
                 all.delete(id);
                 return hang && { give: STILL, flinch: hang };
             }
-            all.set(id, { give, flinch, updatedAt: time });
+            all.set(id, { give, flinch, updatedAt: time, ...(waiting.length > 0 && { waiting }) });
             // Whichever is further, as a flinch on top would have them lie on the ground.
             const isHanging =
                 hang && Math.hypot(hang.x, hang.y) > Math.hypot(flinch.at.x, flinch.at.y);

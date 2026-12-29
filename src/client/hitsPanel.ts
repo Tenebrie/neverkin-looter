@@ -3,8 +3,11 @@ import { KNOCK } from '../sim/knocks.ts';
 import { SET_BACK } from '../sim/setBacks.ts';
 import { STRIKE_STEP } from '../sim/strikeSteps.ts';
 import type { Handling } from '../sim/world.ts';
+import { HIT_WEIGHT } from './bindings.ts';
 import type { FeelName } from './hitFeel.ts';
-import { FEEL_NAMES, FEEL_PARTS, getFeelKey, hitFeel } from './hitFeel.ts';
+import { FEEL_NAMES, FEEL_PARTS, getFeelKey, hitFeel, WEIGHT, WEIGHT_KEY } from './hitFeel.ts';
+import { isTyping } from './input.ts';
+import { describeWeight } from './terminal/hitsCommand.ts';
 import type { Tuning } from './tuning.ts';
 
 const OPEN_AS = 'entailorment-hits';
@@ -23,6 +26,13 @@ const LABELS: Record<FeelName, string> = {
     follows: 'Follows the blade',
     thrown: 'Thrown by death',
     fades: 'Gone after',
+    holds: 'Holds',
+    kills: 'Kills hold longer',
+    crowd: 'Others hold',
+    trembles: 'Trembles',
+    folds: 'Folds',
+    together: 'Drags on contact',
+    eases: 'Eases out of it',
 };
 
 /** Everything that can be tuned, by the line of the terminal that sets it. Missing are those as usual for the world. */
@@ -64,12 +74,15 @@ export function createHitsPanel(
         tuning,
         getHandling,
         run,
+        say,
     }: {
         tuning: Pick<Tuning, 'set'>;
         /** What the world says about how players move. */
         getHandling: () => Handling | undefined;
         /** Runs a line of the terminal. */
         run: (line: string) => Promise<unknown>;
+        /** Tells the player something in the middle of a fight. */
+        say: (text: string) => void;
     },
 ) {
     const usualPace = (kind: AttackKind) =>
@@ -255,8 +268,23 @@ export function createHitsPanel(
     const mineButton = addButton('New', () => {
         if (isAsBefore()) writeAll(loadMine());
     });
+    const weightButton = addButton(`Heavier (${HIT_WEIGHT.label})`, () => swapWeight());
+    weightButton.title = 'Goes between hits as they are today and the heavier ones on trial';
+    /** Leaves all sliders as they are, so that it goes back to the same. */
+    const swapWeight = () => {
+        const isHeavier = WEIGHT.value === 0;
+        tuning.set(WEIGHT_KEY, isHeavier ? 1 : 0);
+        showButtons();
+        return isHeavier;
+    };
+    window.addEventListener('keydown', (event) => {
+        if (event.code !== HIT_WEIGHT.code || event.repeat || isTyping(event)) return;
+        event.preventDefault();
+        say(describeWeight(swapWeight()));
+    });
     addButton('Put all back', () => {
         localStorage.removeItem(MINE_AS);
+        tuning.set(WEIGHT_KEY, 1);
         writeAll({});
     });
     addButton('Copy', (button) => {
@@ -306,6 +334,7 @@ export function createHitsPanel(
         const isBefore = isAsBefore();
         beforeButton.classList.toggle('chosen', isBefore);
         mineButton.classList.toggle('chosen', !isBefore);
+        weightButton.classList.toggle('chosen', WEIGHT.value > 0);
     };
     const show = () => {
         for (const update of shown) update();
@@ -327,6 +356,7 @@ export function createHitsPanel(
             set(isOn);
             localStorage.setItem(OPEN_AS, `${isOn}`);
         },
+        swapWeight,
         /** Call once per frame. The world says a moment later what it has been told. */
         update(): void {
             const handling = getHandling();

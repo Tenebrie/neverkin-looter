@@ -80,6 +80,8 @@ export const SEND = {
     isHeld: ({ ctrlKey, metaKey }: Pick<MouseEvent, 'ctrlKey' | 'metaKey'>) => ctrlKey || metaKey,
     label: isMac ? 'Cmd' : 'Ctrl',
 } as const;
+/** Goes between hits with and without the weight that is on trial, see `hitFeel.ts`. */
+export const HIT_WEIGHT: Binding = { code: 'F2', label: 'F2' };
 /** Shows what was heard lately, to vote on it. */
 export const SOUND_VOTES: Binding = { code: 'F7', label: 'F7' };
 /** Reports a problem, with a picture of the game. */

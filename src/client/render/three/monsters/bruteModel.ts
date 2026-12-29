@@ -67,6 +67,7 @@ export const createBrute: CreateShape = (model, _radius, createMaterial) => {
     return {
         body,
         materials: [material],
+        folds: { chest: hips, head, arms: arms.map(({ arm }) => arm) },
         sway(clock, step, flash, pose, health = 1) {
             const { phase, gait, still } = walkOn(step);
             const { up, down } = getSmash(pose);

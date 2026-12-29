@@ -70,6 +70,7 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
     return {
         body,
         materials: [material],
+        folds: { chest: bones.body, arms: [bones.rightFlipper, bones.leftFlipper], share: 0.7 },
         sway(clock, step, flash, pose) {
             const { phase, gait } = walkOn(step);
             const { shut, shake, clunk } = getVending(pose);

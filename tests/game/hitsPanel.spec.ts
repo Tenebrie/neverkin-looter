@@ -37,6 +37,14 @@ test('the sliders for hits change what is seen, and the world where it has to be
     await expect.poll(getSetBack).toBeUndefined();
     await expect.poll(getKnock).toBeUndefined();
 
+    // The trial of heavier hits goes on and off by itself, also with the terminal closed.
+    const readWeight = () => runCommand(page, 'tune hits.weight');
+    await page.keyboard.press('F2');
+    expect(await readWeight()).toContain('hits.weight 0');
+    expect(await readGiveWay()).toBe('0.6');
+    expect(await runCommand(page, 'hits swap')).toBe('Hits: heavier');
+    expect(await readWeight()).toContain('hits.weight 1');
+
     await page.reload();
     await expect(panel).toBeVisible();
     await expect.poll(readGiveWay).toBe('0.6');

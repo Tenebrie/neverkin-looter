@@ -112,6 +112,7 @@ export const createBrowser: CreateShape<PlainActorModel> = (model, _radius, crea
     return {
         body,
         materials: [material],
+        folds: { chest, head, arms: arms.map(({ arm }) => arm) },
         sway(clock, step, flash, pose, _health, _dress, state) {
             const { phase, gait, still } = walkOn(step);
             const { back, struck } = getSwing(pose);

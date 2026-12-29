@@ -29,7 +29,8 @@ as the user sleeps in that room: everything runs on the Mac, one heavy thing at 
 - [x] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
 - [ ] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
 - [ ] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
-- [ ] 6. The two outfits at 6, for Ferocity and Tempo. Done: they can be worn, on every body, in one contact sheet
+- [ ] 6. The first outfit at 11: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 6 were on this
+  list by mistake, as Welder's and Beekeeper's are there since 2026-12-27
 - [ ] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments
 - [ ] 8. Balance numbers up to level 20. Done: a table to discuss, as the numbers of new levels are a decision
 
@@ -39,7 +40,7 @@ Questions of design that the breaker found, for the user:
 - With a rapier and a gun, the push of a shot can take the cursor past the 2.5 m from which on a heavy attack dashes instead of thrusting
 - Pellets that land one after another, and two weapons at once, count as hits of their own. So a blast that takes a third of an enemy's health in parts doesn't break off its attack
 
-Stays out: the new weapons, which are designed with the user. Pictures of items, as drawing them takes the PC and the user's yes. The other twelve outfits, until the user has seen the first two. The boss of the liner.
+Stays out: the new weapons, which are designed with the user. Pictures of items, as drawing them takes the PC and the user's yes. The other eleven outfits, until the user has seen Falconer's. The boss of the liner.
 
 The user, 2026-12-28: collect what the lead developer does in one night while nobody plays. Each part is committed by itself.
 
@@ -66,7 +67,7 @@ In the night, in this order:
 - [x] Low health at the edge of the screen (TASK-211), with a slider, for the user to try. Only that one
 - [ ] A first look at the ocean liner (TASK-139), on a branch of its own, for the user to judge in the morning. `docs/longWaltz.md` is brought up to date first, as places and drawn rooms exist by now. Then the first pieces of
   the kit, one or two of its rooms made of them, and the bodies of its four creatures, standing and walking. Its boss stays out of it, and so do its details in the report. Names and taste wait for the user
-- [ ] The two outfits at 6 for Ferocity and Tempo, from definition to picture and model, as a pattern for the others
+- [x] The two outfits at 6 for Ferocity and Tempo, which are Welder's and Beekeeper's, from definition to picture and model, as a pattern for the others
 - [ ] Models of the outfits at 11 and 16: a coat, a hat and a back piece of their own for each, and the rest shared in other colours
 - [ ] Every outfit on all bodies in one contact sheet, for the user to look at in the morning
 - [ ] Balance numbers up to level 20

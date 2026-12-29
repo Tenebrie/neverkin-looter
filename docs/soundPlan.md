@@ -197,6 +197,8 @@ whether the method works, before there is any system to regret.
 
 - 2026-12-23: Splice may be used, and `CLAUDE.md` says how its credits may be spent. There are thousands. The user connects it,
   and exploring it comes first in MVP-3, because it is the largest unknown.
+- 2026-12-29: The lead developer has an allowance of 1,000 credits, to be spent as they see fit, without asking. It began that day, and nothing bought before counts. `npm run sounds:credits` says what is left.
+  The user still hears what is in doubt, and what they said yes to doesn't come out of it.
 - 2026-12-23: It sounds heavier than it looks, and closer to real than to toys. The user counts on effects
   and mixing for the rest.
 - 2026-12-23: The raw files stay out of git, in `sounds/raw`, and `boughtSounds.json` lists them, so that
@@ -208,8 +210,8 @@ whether the method works, before there is any system to regret.
 - Splice has enough real sound effects, most of them recorded for games and in sets of variants. Searching
   with few plain words and tags works better than long descriptions.
 - Sounds of one cue should be alike in texture and length. Files of the same name with another number often aren't: "they're not siblings! They're
-  often so darn different, and I HATE IT!" (the user, 2026-12-28). So each one is heard before it is bought, and a single good one that varies in pitch is better than several.
-- Before buying, the user listens to numbered links and says yes or no to each.
+  often so darn different, and I HATE IT!" (the user, 2026-12-28). So a single good one that varies in pitch is better than several.
+- For a new kind of sound, numbered links that the user can say yes or no to are still the surest way. Since the allowance, a sound may also be bought first and heard later.
 - Bought files aren't ready to play. Many start 30 to 70 ms late, and their loudness differs by 20 dB, so
   each needs trimming and levelling.
 - A clipped sound, whose peaks are cut off flat, seems compressed to the user, "like it's from an old

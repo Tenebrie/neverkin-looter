@@ -136,7 +136,7 @@
     grid-column: 1 / -1;
 }
 
-/* Below everything else, as wide as the page. */
+/* As wide as the page. */
 .pile {
     display: grid;
     grid-column: 1 / -1;
@@ -144,6 +144,17 @@
     margin-top: 0;
     padding-top: 16px;
     border-top: 1px solid var(--line);
+}
+
+.pile[hidden] {
+    display: none;
+}
+
+/* What waits to be heard comes first on the page. */
+.pile.new {
+    padding: 0 0 20px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
 }
 
 .pile > h2 {

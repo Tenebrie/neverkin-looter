@@ -210,7 +210,8 @@ whether the method works, before there is any system to regret.
 - `soundworkshop` in the terminal, or `/sounds`, opens the sound library, which calls itself the sound workshop: the table and every other cue, to be
   heard in several situations and adjusted. `docs/workshops.md` says how to apply what the user sends. Votes there
   count as those with F7 do.
-- **The pile** is what was bought and didn't fit, and what we made and the user hasn't judged, for the user to hear at the bottom of the sound workshop. Its raw file goes into
+- **The sound workshop has two places for sounds that the game doesn't use.** "New sounds", at the top, are those that we made for a cue: probably good enough, and
+  waiting for the user's ears. "Second chances", at the bottom, are the pile: what was bought and was bad where it was tried. Both are the same in the files. Its raw file goes into
   `sounds/pile`, and its entry in `boughtSounds.json` or `madeSounds.json` says `"pile": { "cue": "hit", "why": "Too bright" }`. `dev` and `play` serve it, but
   no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry. Only the user throws a bought sound
   out, and only from the pile: "in case they're bad for the chosen case, but good for something else" (2026-12-29). What they vote out in the game goes on the pile.

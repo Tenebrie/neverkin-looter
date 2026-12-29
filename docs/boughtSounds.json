@@ -178,7 +178,7 @@
         "allowance": true,
         "pile": {
             "cue": "coldCast",
-            "why": "On trial as a layer, on the branch soundTrial"
+            "why": "Sharp, as most of it is above 2 kHz. Tried as a quiet layer over wind"
         }
     },
     "coldCast-ice11": {
@@ -209,7 +209,7 @@
         "allowance": true,
         "pile": {
             "cue": "coldCast",
-            "why": "On trial as a layer, on the branch soundTrial"
+            "why": "Sharp, as most of it is above 2 kHz. Tried as a quiet layer over wind"
         }
     },
     "coldCast-iceSpin6": {
@@ -220,7 +220,7 @@
         "allowance": true,
         "pile": {
             "cue": "coldCast",
-            "why": "On trial as a layer, on the branch soundTrial"
+            "why": "Sharp, as most of it is above 2 kHz. Tried as a quiet layer over wind"
         }
     },
     "coldCast-iceWisp1": {
@@ -231,7 +231,7 @@
         "allowance": true,
         "pile": {
             "cue": "coldCast",
-            "why": "On trial as a layer, on the branch soundTrial"
+            "why": "Sharp, as most of it is above 2 kHz. Tried as a quiet layer over wind"
         }
     },
     "coldHit-ice1": {

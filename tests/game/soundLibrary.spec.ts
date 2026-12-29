@@ -98,15 +98,21 @@ const SPARES = [
     { sound: 'slam-spareDoor', ...about },
     { sound: 'slam-spareCrate', ...about, problem: 'It is clipped: its peaks are cut off' },
     { sound: 'loot-spareCoin', cue: 'loot', why: 'Too long' },
+    { sound: 'loot-ownPurse', cue: 'loot', why: 'A purse that lands', isOurs: true },
 ];
 
-test('the sound library has the pile at the bottom, to keep or reject what is on it', async ({
+test('the sound library has new sounds at the top and the pile at the bottom, to keep or reject them', async ({
     page,
 }, testInfo) => {
     let pile: unknown = SPARES;
     await page.route('**/sounds/pile/pile.json', (route) => route.fulfill({ json: pile }));
     await page.goto('/sounds#loot');
-    const section = page.locator('.pile');
+    // What we made is apart from what gets a second chance, and comes first.
+    const ours = page.locator('.pile.new');
+    await expect(ours).toContainText('loot-ownPurse');
+    await expect(ours).not.toContainText('spare');
+    const section = page.locator('.pile.second');
+    await expect(section).not.toContainText('ownPurse');
     const door = page.locator('[data-spare=slam-spareDoor]');
     await expect(section.locator('h3')).toHaveText(['blunt slam', 'loot']);
     await expect(door).toContainText('Brighter than the others');

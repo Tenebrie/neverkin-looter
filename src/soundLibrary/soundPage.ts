@@ -16,7 +16,7 @@ import { createCueGrid } from './cueGrid.ts';
 import { SOUND_DRAFT } from '../client/sound/triedCues.ts';
 import { createDraftChanges } from './draftChanges.ts';
 import type { Library } from './libraryState.ts';
-import { createPileSection } from './pileSection.ts';
+import { createNewSection, createPileSection } from './pileSection.ts';
 import {
     createStepPlayer,
     FIGHT_SECONDS,
@@ -143,6 +143,7 @@ const changes = createDraftChanges(library, async (note, sent) => {
     if (name === null) throw new Error('The server couldn’t write the files');
     return name;
 });
+const newSection = createNewSection(library);
 const pileSection = createPileSection(library);
 const top = createTopBar({
     workshop: 'sounds',
@@ -159,6 +160,7 @@ document.body.append(
         make(
             'main',
             { className: 'sound-library' },
+            newSection.element,
             grid.element,
             make('div', { className: 'chosen' }, detail.element, heardNow, changes.element),
             pileSection.element,
@@ -168,7 +170,7 @@ document.body.append(
 
 function refresh(): void {
     applyDraft();
-    for (const part of [grid, detail, changes, pileSection]) part.refresh();
+    for (const part of [newSection, grid, detail, changes, pileSection]) part.refresh();
 }
 
 window.addEventListener('hashchange', () => {

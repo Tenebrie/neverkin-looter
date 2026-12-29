@@ -7,6 +7,8 @@ export interface SpareSound {
     cue: string;
     /** Why it is there: what is wrong with it, or how it was made. */
     why: string;
+    /** Whether we made it for that cue and it waits to be heard, rather than for a second chance. */
+    isOurs?: true;
     /** Why it can't be heard, such as that it is clipped. */
     problem?: string;
 }

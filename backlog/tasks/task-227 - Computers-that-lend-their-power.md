@@ -30,5 +30,7 @@ Then it becomes a project of its own for the whole house: "turn this program int
 - [ ] It knows nothing of this game. Each project says in a small file how it gets ready and what is heavy
 - [ ] Several people can use one computer, in turns, without seeing each other's files
 - [ ] A skill, so that any Claude in the house can use it
-- [ ] Perhaps also what keeps running, such as a model that others ask. Open: what the user's partner needs
+- [ ] It leaves enough memory for the models that another program holds on the M1
+
+Only for jobs that begin and end, such as the Godot tests of the user's partner. Models that keep running stay outside of it (the user).
 <!-- SECTION:DESCRIPTION:END -->

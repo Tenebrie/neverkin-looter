@@ -160,12 +160,12 @@ function describeTemplate(template: string, value: number): string {
     return `“${readTemplate(template, value)}”${said.length > 0 ? ` (${said.join('; ')})` : ''}`;
 }
 
-/** An implicit and the piece that has it, such as `on Welder’s Gauntlets: “Gain +20 attack damage”`. */
-function describeImplicit({ on, text }: ImplicitWords, { items }: Names): string {
-    const words = text.trim();
-    if (on === null) return words === '' ? 'none' : `on a piece still to be chosen: “${words}”`;
-    const name = items?.[on]?.name ?? on;
-    return words === '' ? `on ${name}, still without words` : `on ${name}: “${words}”`;
+/** An implicit and what it needs, such as `with 3 pieces: “Gain +20 attack damage”`. */
+function describeImplicit(implicit: ImplicitWords | null): string {
+    if (!implicit) return 'none';
+    const needs = implicit.pieces === 1 ? 'by itself' : `with ${implicit.pieces} pieces`;
+    const words = implicit.text.trim();
+    return words === '' ? `${needs}, still without words` : `${needs}: “${words}”`;
 }
 
 /** The most that something new rolls in its first tier, which its lines are read for. */
@@ -225,9 +225,12 @@ export function describeChange(change: Change, names: Names): ChangeText {
             return { title: `Remove this ${change.about.type}` };
         case 'implicit':
             return {
-                title: 'Implicit',
-                before: describeImplicit(change.from, names),
-                after: describeImplicit(change.to, names),
+                title:
+                    change.on === null
+                        ? 'Implicit for a piece still to be chosen'
+                        : `Implicit of ${names.items?.[change.on]?.name ?? change.on}`,
+                before: describeImplicit(change.from),
+                after: describeImplicit(change.to),
             };
         case 'note':
             return { title: 'Note', after: change.note };

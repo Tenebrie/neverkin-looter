@@ -8,6 +8,7 @@ import { letGo } from './carrying.ts';
 import type { ActorDef, Content, DashDef, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
+import { getHeavyTurn, turnHeavily } from './heavyTurns.ts';
 import { findLanding } from './landing.ts';
 import {
     aimActor,
@@ -162,10 +163,18 @@ function act(
     const isOnTheWay =
         def.turnSpeed !== undefined && current?.hitsAllAround === true && current.moveFactor > 0;
     const canTurn = isOnTheWay || (isWindingUp ? current?.followsAim : !actor.action || !isBound);
+    const heavy = getHeavyTurn(def);
     const turn = (aim: Vec2) =>
-        def.turnSpeed === undefined ? aimActor(actor, aim) : turnActor(actor, aim, def.turnSpeed);
+        typeof def.turnSpeed === 'number'
+            ? turnActor(actor, aim, def.turnSpeed)
+            : aimActor(actor, aim);
     const tracking = getTrackingSpeed(content, actor);
-    if (tracking !== undefined) {
+    if (heavy) {
+        // While it can't turn, only its own weight takes it round any further. What holds it still does so at once.
+        const isTurning = tracking !== undefined || canTurn;
+        if (tracking === 0 || isStunned(content, actor)) delete actor.turnRate;
+        else turnHeavily(actor, isTurning ? input?.aim : undefined, heavy, tracking);
+    } else if (tracking !== undefined) {
         // It only turns. The spot that it was aimed at stays.
         if (input) turnActor(actor, input.aim, tracking);
     } else if (input && canTurn && turn(input.aim) && isWindingUp && actor.action) {

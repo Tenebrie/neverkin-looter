@@ -167,7 +167,8 @@ const OTHER_CUES = defineCues({
     staticStrike: { ...ZAP, loudness: -4, candidates: ['staticStrike-lightningCast7'] },
     fireCast: { ...CAST, candidates: ['fireCast-designed4'] },
     fireCastHeavy: { ...CAST, loudness: -1, candidates: ['fireCastHeavy-designed3'] },
-    fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-ownA'] },
+    fireHit: { ...ELEMENT_HIT, candidates: ['fireHit-flameA'] },
+    fireHitHeavy: { ...ELEMENT_HIT, candidates: ['fireHitHeavy-flameA'] },
     /** Someone catches fire. */
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
     coldCast: { ...CAST, candidates: ['coldCast-frostA'] },

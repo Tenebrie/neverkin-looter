@@ -3914,6 +3914,8 @@
                 z-index: var(--layer-item-tooltip);
                 /* The same as in the tooltips of skills. */
                 --text: 14px;
+                /* On both sides of the lines between its sections. */
+                --apart: calc(var(--text) * 0.75);
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
                 padding: calc(var(--text) * 0.7) calc(var(--text) * 1.1);
@@ -4004,93 +4006,109 @@
                 gap: calc(var(--text) * 0.65);
                 margin-top: calc(var(--text) * 0.55);
             }
+            /*
+             * Numbers with icons: all numbers of a row are on one baseline, and each icon is as high as the middle of its number, by
+             * the height of capitals, which digits have too, in whatever font. An icon stands on the baseline, takes no height of its
+             * own, and is moved down from there.
+             */
             .item-tooltip .main-stats {
+                /* What everything in the row goes by. It is smaller if three numbers wouldn't fit otherwise, see `fitNumbers`. */
+                --size: calc(var(--text) * var(--squeeze, 1));
                 display: flex;
                 flex-wrap: wrap;
-                gap: calc(var(--text) * 0.4) calc(var(--text) * 1.4);
-                align-items: center;
+                gap: calc(var(--text) * 0.5) calc(var(--text) * 1.4);
+                align-items: baseline;
             }
             .item-tooltip .stat {
+                --icon-size: calc(var(--size) * 1.55);
                 display: flex;
-                gap: calc(var(--text) * 0.55);
-                align-items: center;
+                gap: calc(var(--size) * 0.55);
+                align-items: baseline;
+                color: #e8eaf8;
+                font: 650 calc(var(--size) * 1.28) / 1.1 system-ui;
+                white-space: nowrap;
             }
             .item-tooltip .stat svg {
                 flex: none;
-                width: calc(var(--text) * 1.55);
+                width: var(--icon-size);
+                height: var(--icon-size);
+                margin-top: calc(var(--icon-size) * -1);
+                translate: 0 calc(var(--icon-size) / 2 - 0.5cap);
                 fill: var(--icon, #cdd3ee);
             }
-            .item-tooltip .stat .amount {
-                color: #e8eaf8;
-                font: 650 calc(var(--text) * 1.28) / 1.1 system-ui;
-                white-space: nowrap;
-            }
-            .item-tooltip .stat.main svg {
-                width: calc(var(--text) * 1.85);
-            }
-            .item-tooltip .stat.main .amount {
+            .item-tooltip .stat.main {
+                --icon-size: calc(var(--size) * 1.85);
                 color: #fff;
-                font: 700 calc(var(--text) * 1.78) / 1.05 system-ui;
+                font: 700 calc(var(--size) * 1.78) / 1.05 system-ui;
                 letter-spacing: -0.01em;
             }
-            /* The three of a weapon are closer, to fit in one row with their arrows. */
+            /* The three of a weapon: smaller, and about three times as far from each other as each is from its icon. */
             .item-tooltip .main-stats:has(.stat:nth-child(3)) {
-                column-gap: calc(var(--text) * 0.45);
+                column-gap: calc(var(--size) * 1.05);
             }
             .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat {
-                gap: calc(var(--text) * 0.35);
+                gap: calc(var(--size) * 0.3);
             }
-            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) .amount {
-                font-size: calc(var(--text) * 1.12);
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) {
+                --icon-size: calc(var(--size) * 1.25);
+                font-size: calc(var(--size) * 1.12);
             }
-            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) > svg {
-                width: calc(var(--text) * 1.25);
+            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat.main {
+                font-size: calc(var(--size) * 1.64);
             }
-            .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat.main .amount {
-                font-size: calc(var(--text) * 1.64);
-            }
-            .item-tooltip .stat .label {
-                color: #9aa2cc;
-                line-height: 1.2;
-            }
-            /* The name is under the value here too, as for the other stats below. */
-            .item-tooltip .main-stats .stat:has(.label) {
+            /*
+             * With a name under the number, the icon is in the middle of both. Each has a line of the same height, set by an empty
+             * letter as large as the main number, so that names are on one baseline too, however large the numbers above them.
+             */
+            .item-tooltip .stat:has(.label) {
+                --line: calc(var(--text) * 1.25);
+                --line-font: calc(var(--text) * 1.78);
                 display: grid;
                 grid-template-columns: auto 1fr;
                 gap: 0 calc(var(--text) * 0.6);
+                padding-bottom: calc(var(--text) * 0.2);
             }
-            .item-tooltip .main-stats .stat:has(.label) svg {
+            .item-tooltip .stat:has(.label) :is(.amount, .label) {
+                align-self: baseline;
+                line-height: 0;
+            }
+            .item-tooltip .stat:has(.label) :is(.amount, .label)::before {
+                font-size: var(--line-font);
+                line-height: var(--line);
+                content: '\200b';
+            }
+            .item-tooltip .stat:has(.label) svg {
                 grid-row: 1 / 3;
+                align-self: baseline;
+                translate: 0 calc((var(--icon-size) + var(--line)) / 2 - 0.5cap);
             }
-            .item-tooltip .stat.main:has(.label) svg {
-                width: calc(var(--text) * 2.2);
+            .item-tooltip .stat .label {
+                color: #9aa2cc;
+                font-size: var(--text);
+                font-weight: 400;
+                letter-spacing: 0;
             }
-            .item-tooltip .main-stats .label {
-                white-space: nowrap;
+            .item-tooltip .stat.main:has(.label) {
+                --icon-size: calc(var(--text) * 2.2);
             }
             .item-tooltip .stat.main .label {
                 color: #b9c0e4;
             }
             /* Two columns, so that four of them are a square. */
             .item-tooltip .other-stats {
+                --size: var(--text);
                 display: grid;
                 grid-template-columns: repeat(2, max-content);
                 gap: calc(var(--text) * 0.55) calc(var(--text) * 1.3);
             }
-            /* The name is under the value, and the icon beside both. */
             .item-tooltip .other-stats .stat {
-                display: grid;
-                grid-template-columns: auto 1fr;
-                gap: 0 calc(var(--text) * 0.5);
-            }
-            .item-tooltip .other-stats .stat svg {
-                grid-row: 1 / 3;
-            }
-            .item-tooltip .other-stats .amount {
+                --line: calc(var(--text) * 1.05);
+                --line-font: calc(var(--text) * 1.07);
+                column-gap: calc(var(--text) * 0.5);
                 font-size: calc(var(--text) * 1.07);
             }
             .item-tooltip .other-stats .label {
-                font-size: 0.86em;
+                font-size: calc(var(--text) * 0.86);
             }
             /*
              * What damage is made of, in item tooltips and on the character sheet, see alignmentBar.ts.
@@ -4103,6 +4121,7 @@
             }
             .alignment-bar .legend {
                 flex-wrap: wrap;
+                align-items: baseline;
                 margin-top: 0.2em;
             }
             .alignment-bar :is(.piece, .part) {
@@ -4127,7 +4146,7 @@
             .alignment-bar .part {
                 display: flex;
                 gap: 0.3em;
-                align-items: center;
+                align-items: baseline;
                 box-sizing: border-box;
                 min-width: max-content;
                 padding-right: 0.5em;
@@ -4142,9 +4161,13 @@
             .alignment-bar .part.weak {
                 opacity: 0.75;
             }
+            /* In the middle of its number, as the icons of `.stat`. */
             .alignment-bar .part svg {
                 flex: none;
                 width: 1.38em;
+                height: 1.38em;
+                margin-top: -1.38em;
+                translate: 0 calc(0.69em - 0.5cap);
                 fill: var(--main);
             }
             .alignment-bar .part.rest {
@@ -4154,8 +4177,8 @@
                 font-weight: 400;
             }
             .item-tooltip .details {
-                margin-top: 8px;
-                padding-top: 7px;
+                margin-top: var(--apart);
+                padding-top: var(--apart);
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
             /*
@@ -4221,8 +4244,8 @@
             }
             /* What a piece of an outfit does beside others of it, in the gold of effects, and what it needs below. */
             .item-tooltip .implicit {
-                margin-top: 8px;
-                padding-top: 7px;
+                margin-top: var(--apart);
+                padding-top: var(--apart);
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #f4dcb0;
             }
@@ -4238,8 +4261,8 @@
             }
             /* Prefixes are power, suffixes habits, in shades close enough to read as one. */
             .item-tooltip .affixes {
-                margin-top: 8px;
-                padding-top: 7px;
+                margin-top: var(--apart);
+                padding-top: var(--apart);
                 border-top: 1px solid rgb(160 170 220 / 18%);
             }
             /* What a memento just made of it, for as long as it takes to find it. */
@@ -4313,8 +4336,8 @@
             }
             /* What would change if it was worn, see gearComparison.ts: one list, where only the numbers have a colour. */
             .item-tooltip .changes {
-                margin-top: 8px;
-                padding-top: 7px;
+                margin-top: var(--apart);
+                padding-top: var(--apart);
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #e4e8fb;
             }
@@ -4402,8 +4425,8 @@
                 color: #f4dcb0;
             }
             .item-tooltip .flavor {
-                margin-top: 8px;
-                padding-top: 7px;
+                margin-top: var(--apart);
+                padding-top: var(--apart);
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #9a9cad;
                 font-style: italic;
@@ -4431,8 +4454,8 @@
                 text-decoration: none;
             }
             .item-tooltip .price {
-                margin-top: 8px;
-                padding-top: 6px;
+                margin-top: var(--apart);
+                padding-top: calc(var(--apart) * 0.8);
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #ffd9a0;
                 font-weight: 600;
@@ -4453,13 +4476,13 @@
                 height: 1.1em;
             }
             .item-tooltip .missing {
-                margin-top: 8px;
+                margin-top: var(--apart);
                 color: #b9a9d6;
                 font-size: 0.9em;
             }
             .item-tooltip .hint {
-                margin-top: 8px;
-                padding-top: 6px;
+                margin-top: var(--apart);
+                padding-top: calc(var(--apart) * 0.8);
                 border-top: 1px solid rgb(160 170 220 / 18%);
                 color: #8f97bd;
                 font-size: 0.86em;

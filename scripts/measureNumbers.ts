@@ -1,10 +1,12 @@
 // Measures what players deal, wear and survive at each level, for the number workshop to show.
-// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --builds | --gear]
+// Usage: npm run numbers -- [--lives <number, default 24>] [--fighting <number, default 8>] [--start | --builds | --unarmed | --gear]
 //
 // `--start` only prints level 1, in seconds: every pair of a builder and a spender that a class has, with its
 // starting gear. For trying numbers out.
 // `--builds` only prints levels 5 and 10, in seconds: every weapon with every such pair, in a whole outfit for
 // attack damage and in one for spell power, without affixes.
+// `--unarmed` only prints levels 8, 12 and 20, in seconds: bare hands next to every weapon, all in the whole outfit
+// that is for fighting without one. For what its implicits give.
 // `--gear` measures what each affix, base and type of damage is worth at level 10 instead, for `measuredGear.json`.
 //
 // Writes `src/numberWorkshop/measured.json`, which the page at /numbers draws next to the curve that the
@@ -294,6 +296,52 @@ async function printBuilds() {
     );
 }
 
+/** Prints what bare hands come to next to every weapon, each with the pair of basic skills that suits it best. */
+async function printUnarmed() {
+    const { kinds } = outfits.weldersOutfit;
+    const listWeapons = (level: number) =>
+        Object.entries<ItemDef>(gameContent.items).flatMap(([kind, def]) =>
+            def.weapon && getDropWeight(def, level) > 0 ? [kind] : [],
+        );
+    /** What someone wears besides, which leaves out the implicits of the outfit if it has no pieces. */
+    const ways = (level: number) => [
+        { name: 'bare hands', clothes: kinds },
+        { name: 'without the outfit', clothes: [] },
+        ...listWeapons(level).map((weapon) => ({ name: weapon, weapon, clothes: kinds })),
+    ];
+    const jobs = [8, 12, 20].flatMap((level) =>
+        CLASSES.flatMap((kind) =>
+            ways(level).flatMap((way) =>
+                listPairs(kind).map((basics) => ({
+                    ...{ type: 'build' as const, kind, level, basics },
+                    ...way,
+                })),
+            ),
+        ),
+    );
+    const results = (await runAll(jobs, [])) as Awaited<ReturnType<typeof measureBuild>>[];
+    const all = jobs.flatMap((job, index) => {
+        const damage = results[index];
+        return damage ? [{ ...job, damage }] : [];
+    });
+    for (const [title, group] of Map.groupBy(all, ({ level, kind }) => `${kind} at ${level}`)) {
+        console.log(`\n${title}`);
+        const best = [...Map.groupBy(group, ({ name }) => name)].map(([name, own]) => {
+            const [one, five] = ([1, 5] as const).map((enemies) =>
+                Math.max(...own.map(({ damage }) => damage[enemies])),
+            );
+            return { name, one: one ?? 0, five: five ?? 0 };
+        });
+        for (const { name, one, five } of best.toSorted((a, b) => b.one - a.one))
+            console.log(
+                `${name.padEnd(22)}${one.toFixed(0).padStart(6)}${five.toFixed(0).padStart(6)}`,
+            );
+    }
+    console.log(
+        '\nDamage per second to one enemy and to five, with the pair of basic skills that suits each best.',
+    );
+}
+
 /** Prints what each pair of basic skills deals at level 1, next to what it should. */
 async function printStart() {
     const jobs = CLASSES.flatMap((kind) =>
@@ -365,11 +413,13 @@ async function main() {
             fighting: { type: 'string', default: '8' },
             start: { type: 'boolean', default: false },
             builds: { type: 'boolean', default: false },
+            unarmed: { type: 'boolean', default: false },
             gear: { type: 'boolean', default: false },
         },
     });
     if (values.start) return printStart();
     if (values.builds) return printBuilds();
+    if (values.unarmed) return printUnarmed();
     if (values.gear) return writeGear();
     const [geared, fighting] = [Number(values.lives), Number(values.fighting)];
     if (!(geared >= 1 && fighting >= 1 && fighting <= geared))

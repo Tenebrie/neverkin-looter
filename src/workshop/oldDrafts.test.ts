@@ -163,3 +163,40 @@ describe('a draft from before rewordings said which numbers go with what was rol
         expect(content.affixes?.anatine?.family).toBe('guard');
     });
 });
+
+describe('a draft from when an outfit had one implicit, which needed three pieces', () => {
+    const NONE = { on: null, text: '' };
+    const old = (from: unknown, to: unknown) => ({
+        change: { type: 'implicit', about: { type: 'outfit', id: 'tailors' }, from, to },
+        sentIn: 'folder',
+    });
+    const upgrade = (from: unknown, to: unknown) =>
+        load(old(from, to)).map(({ change, sentIn }) => {
+            if (change.type !== 'implicit') throw new Error('No implicit');
+            const { on, from: was, to: now } = change;
+            return { on, was, now, sentIn };
+        });
+    const words = (text: string) => ({ pieces: 3, text });
+
+    it('keeps it on its piece', () => {
+        expect(upgrade(NONE, { on: 'hat', text: 'Sew' })).toEqual([
+            { on: 'hat', was: null, now: words('Sew'), sentIn: 'folder' },
+        ]);
+        expect(upgrade({ on: 'hat', text: 'Sew' }, { on: 'hat', text: 'Sew more' })).toEqual([
+            { on: 'hat', was: words('Sew'), now: words('Sew more'), sentIn: 'folder' },
+        ]);
+    });
+
+    it('takes it from one piece and puts it on the other', () => {
+        expect(upgrade({ on: 'hat', text: 'Sew' }, { on: 'coat', text: 'Sew' })).toEqual([
+            { on: 'hat', was: words('Sew'), now: null, sentIn: 'folder' },
+            { on: 'coat', was: null, now: words('Sew'), sentIn: 'folder' },
+        ]);
+    });
+
+    it('keeps one that waits for its piece', () => {
+        expect(upgrade(NONE, { on: null, text: 'Sew' })).toEqual([
+            { on: null, was: null, now: words('Sew'), sentIn: 'folder' },
+        ]);
+    });
+});

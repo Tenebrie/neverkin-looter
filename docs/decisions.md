@@ -351,6 +351,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   Those of players follow their mouse until they take effect, see `SkillDef.followsAim`. Keep it small until more
   skills exist. Monsters turn at a speed of their own, `ActorDef.turnSpeed`, and start a skill only
   once they face where it goes. Players turn at once.
+- **Whoever is heavy turns with their weight,** in `sim/heavyTurns.ts`: `turnSpeed` is then a `HeavyTurn`, which gathers way and has to be slowed, so
+  `Actor.turnRate` goes on from tick to tick. Only the server has it, as clients see where everyone faces. A heavy one swings at whoever is roughly ahead, without being turned to them,
+  and what is still in its turn goes on into the wind-up. `brawl` in `ai.ts` keeps it dangerous: it waits for whoever comes round to its front, and has a blow all around for whoever stays
+  at its back.
 - **Monsters go on turning after their target while they attack,** slowly, see `aiming.ts` and `SkillDef.tracks`, so a single
   step doesn't beat everything, and moving on does. The user turns, and its area, its warning and its shots go by where it faces, so
   there is nothing else to keep in step. Clients are told nothing new: they see the facing of the same moment as everything else. What is warned of holds

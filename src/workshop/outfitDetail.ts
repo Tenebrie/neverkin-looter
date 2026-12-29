@@ -17,7 +17,7 @@ import type { Workshop } from './workshopState.ts';
 import { listAbout } from './workshopState.ts';
 
 /**
- * One outfit as a whole: its implicit, what may be said about it, and its pieces on each body. `onPoint` hears which piece is pointed
+ * One outfit as a whole: its implicits, what may be said about it, and its pieces on each body. `onPoint` hears which piece is pointed
  * at, for its tooltip.
  */
 function createOutfitPage(
@@ -29,7 +29,7 @@ function createOutfitPage(
     const about = { type: 'outfit', id } as const;
     const { kinds = [], look = '' } = findOutfitById(id) ?? {};
     const heading = make('header', { className: 'detail-heading' });
-    const implicit = createImplicitFields(workshop, about, measure, (kind) => point(kind));
+    const implicits = createImplicitFields(workshop, about, measure, (kind) => point(kind));
     const note = createNoteField({ workshop, about });
     const bodies = make('div', { className: 'worn-bodies' });
     const element = make(
@@ -37,7 +37,7 @@ function createOutfitPage(
         { className: 'detail outfit' },
         heading,
         make('p', { className: 'look' }, look),
-        implicit.element,
+        implicits.element,
         note.element,
         makeSection('As it is worn', bodies),
     );
@@ -93,7 +93,11 @@ function createOutfitPage(
     };
 
     /** The places of a body as the inventory shows them, with what goes there. */
-    const makeDoll = ({ size }: ClassBodyDef, worn: readonly WornPiece[], on: string | null) => {
+    const makeDoll = (
+        { size }: ClassBodyDef,
+        worn: readonly WornPiece[],
+        having: readonly string[],
+    ) => {
         const { content } = workshop.drafted;
         const doll = make(
             'div',
@@ -108,7 +112,7 @@ function createOutfitPage(
                               ...{ className: 'worn', ...pointAt(kind) },
                               dataset: {
                                   piece: kind,
-                                  implicit: `${kind === on}`,
+                                  implicit: `${having.includes(kind)}`,
                                   ...(isEdited && { mark: 'edited' }),
                               },
                           },
@@ -203,7 +207,8 @@ function createOutfitPage(
 
     const showBodies = () => {
         const { content } = workshop.drafted;
-        const on = measure().find((one) => one.id === id)?.implicit.on ?? null;
+        const { implicits: all = [] } = measure().find((one) => one.id === id) ?? {};
+        const having = all.map(({ on }) => on);
         fill(
             bodies,
             ...Object.entries(content.bodies ?? {}).map(([name, body]) => {
@@ -219,7 +224,7 @@ function createOutfitPage(
                     make(
                         'div',
                         { className: 'worn-parts' },
-                        makeDoll(body, worn, on),
+                        makeDoll(body, worn, having),
                         make('div', {}, makeStatBar(content, whole), makeSums(worn, whole)),
                     ),
                 );
@@ -232,7 +237,7 @@ function createOutfitPage(
         element,
         refresh() {
             showHeading();
-            implicit.refresh();
+            implicits.refresh();
             note.refresh();
             showBodies();
         },
@@ -255,8 +260,8 @@ export function createOutfitDetail(
     });
     const element = make('div', { className: 'open' }, page.element, tooltip);
     // Something to see from the start: what one would wear it for.
-    const { implicit, kinds = [] } = measure().find((one) => one.id === id) ?? {};
-    const first = implicit?.on ?? kinds[0];
+    const { implicits = [], kinds = [] } = measure().find((one) => one.id === id) ?? {};
+    const first = implicits[0]?.on ?? kinds[0];
     if (first !== undefined) page.point(first);
     return {
         element,

@@ -14,9 +14,10 @@ Pages for development, which the game's terminal opens, and how to apply what th
 - What the user writes there comes with everything else in `changes.json`, about `{ "type": "outfit", "id": "weldersOutfit" }`, which is the
   file in `src/content/outfits`:
   - `note`: a comment on the outfit as a whole.
-  - `implicit`: another implicit, or other words for the one it has. `from` is what the game had and `to` what is wanted: `on` is the key of
-    the piece, or `null` if the user left that open, and `text` its lines as players read them, with `[[marks]]` for keywords. An empty
-    `text` means that the outfit has none. Build it as `implicit` in the outfit's file, see "Implicits" in `docs/outfits.md`. The words say
+  - `implicit`: the implicit of one piece, so an outfit can have several of these. `on` is the key of the piece, or `null` if the user left that
+    open. `from` is what the game had and `to` what is wanted, or `null` for none: `pieces` is how many of the outfit it needs, its own included,
+    and `text` its lines as players read them, with `[[marks]]` for keywords. One that moves to another piece is a change for each of the two.
+    Build it as `implicit` on the piece in the outfit's file, see "Implicits" in `docs/outfits.md`. The words say
     what it should do, so ask where they leave that open. Then add it to the table there. Once the game says the same on the same piece, the workshop
     shows the change as done.
 - What the user says about new and spare sounds in the sound workshop comes by itself, without _Send_, into `logs/spareSounds.jsonl`. The last line about a sound counts.

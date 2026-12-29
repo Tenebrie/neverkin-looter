@@ -417,11 +417,17 @@ describe('an element', () => {
 
     it('is deeper in a heavy attack, or another sound if it has one', () => {
         const strike = (attack: 'light' | 'heavy') => hearEvents(hit(gunner, wolf, { attack }));
+        const builtUp = (attack: 'light' | 'heavy') =>
+            hearEvents(hit(gunner, wolf, { attack, cause: 'strike' }));
+        shownElement.show('static');
+        expect(builtUp('light')).toEqual(['staticStrike friend']);
+        expect(notes).toEqual([0]);
+        expect(builtUp('heavy')).toEqual(['staticStrike friend']);
+        for (const note of notes) expect(note).toBeLessThan(0);
         shownElement.show('fire');
         expect(strike('light')).toEqual(['fireHit friend', 'hit friend']);
-        expect(notes).toEqual([0, 0]);
-        expect(strike('heavy')).toEqual(['fireHit friend', 'hit friend']);
-        for (const note of notes) expect(note).toBeLessThan(0);
+        expect(strike('heavy')).toEqual(['fireHitHeavy friend', 'hit friend']);
+        expect(notes[0]).toBe(0);
         shownElement.show('nature');
         expect(strike('light')).toEqual(['natureHit friend', 'hit friend']);
         expect(strike('heavy')).toEqual(['natureHitHeavy friend', 'hit friend']);

@@ -1,6 +1,6 @@
 ---
 id: TASK-217
-title: 'The users implicits for outfits'
+title: 'Implicits for outfits, by the user'
 status: In Progress
 assignee: []
 created_date: '2026-12-29T20:28:00Z'
@@ -24,8 +24,8 @@ The user's ideas of 2026-12-29 for what outfits do, in their words in `docs/outf
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-- [ ] An implicit says how many pieces it needs, and an outfit can have several
-- [ ] Welder's on boots and hooves, with numbers that aren't OP
+- [x] An implicit says how many pieces it needs, and an outfit can have several
+- [x] Welder's on boots and hooves, with numbers that aren't OP
 - [ ] Tidewarden's: Blinded, and twice the light
 - [ ] Diver's: Suffocation, and the look `deep` for whoever wears it
 - [ ] Stargazer's Hoof Rings: a trail of stars

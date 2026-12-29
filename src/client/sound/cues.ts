@@ -183,7 +183,7 @@ const OTHER_CUES = defineCues({
     natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-grownD'] },
     natureHitHeavy: {
         ...{ ...ELEMENT_HIT, loudness: 1 },
-        candidates: ['natureCastHeavy-leaves1'],
+        candidates: ['natureHitHeavy-grownA'],
     },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },
     forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-sub58'] },

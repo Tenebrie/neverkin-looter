@@ -1,10 +1,4 @@
 {
-    "acidImpact1": {
-        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_01.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/da9c2bf1fe42644b66709bdfdfe85ac524ce065ed7909adf1bc54c999c631ed2/esm-mmo-game-magic-designed-acid-impact-01-wav",
-        "id": "318c7adf-8706-4453-a09b-5e77e425ae0b"
-    },
     "ambience-boilingSoup": {
         "file": "ESM_Cooking_Game_Loop_Ambience_Boiling.wav",
         "maker": "Epic Stock Media",
@@ -309,12 +303,6 @@
             "cue": "critical",
             "why": "Clipped, so it sounds like an old arcade game"
         }
-    },
-    "cropGrab5": {
-        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_5.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/1b9c10fe4a5016d7f034fdacea9b6477f33db9f1e9e8a63048cdec02d622bed5/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-5-wav",
-        "id": "3393d44e-4673-4e3e-98bc-dca4f6103f0c"
     },
     "dice-hardRoll": {
         "file": "FF_IG_foley_dice_roll_hard.wav",
@@ -792,6 +780,26 @@
         "pile": {
             "cue": "natureHit",
             "why": "Bones that rattle, once lowered"
+        }
+    },
+    "natureHitHeavy-acidImpact1": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/da9c2bf1fe42644b66709bdfdfe85ac524ce065ed7909adf1bc54c999c631ed2/esm-mmo-game-magic-designed-acid-impact-01-wav",
+        "id": "318c7adf-8706-4453-a09b-5e77e425ae0b",
+        "pile": {
+            "cue": "natureHitHeavy",
+            "why": "Was in use, until the user chose one that we made"
+        }
+    },
+    "natureHitHeavy-cropGrab5": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_5.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1b9c10fe4a5016d7f034fdacea9b6477f33db9f1e9e8a63048cdec02d622bed5/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-5-wav",
+        "id": "3393d44e-4673-4e3e-98bc-dca4f6103f0c",
+        "pile": {
+            "cue": "natureHitHeavy",
+            "why": "Was in use, until the user chose one that we made"
         }
     },
     "natureHitHeavy-cropSmackLayered2": {

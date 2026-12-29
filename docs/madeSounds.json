@@ -88,11 +88,7 @@
     },
     "natureHitHeavy-grownA": {
         "design": "nature",
-        "id": "nature_hit_heavy_a",
-        "pile": {
-            "cue": "natureHitHeavy",
-            "why": "The large branch comes down and breaks."
-        }
+        "id": "nature_hit_heavy_a"
     },
     "pointHit-ownA": {
         "design": "hits",

@@ -133,6 +133,8 @@ const measureEffect = (style: EffectStyle): Measured => {
                 arc: 1.5,
                 facing,
                 flights,
+                // As most hits are, for what a look only does then.
+                isMelee: true,
                 ...(LOOK && { look: LOOK }),
             };
             const origin = { x: index * 2, y: 4 };

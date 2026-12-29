@@ -108,5 +108,55 @@
         "prompt": "A distant ghostly low moan that falls in pitch, hollow, no words",
         "seconds": 1.0,
         "seeds": [12, 16]
+    },
+    "bone": {
+        "prompt": "A thick bone breaks once with a sharp dry crack, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 17]
+    },
+    "cannonball": {
+        "prompt": "A cannonball slams into packed earth once, deep heavy thud with a little dirt, close, dry",
+        "seconds": 1.0,
+        "seeds": [13, 14, 24]
+    },
+    "kick": {
+        "prompt": "A deep soft bass drum is hit once, short, dry, round",
+        "seconds": 1.0,
+        "seeds": [9, 17]
+    },
+    "plate": {
+        "prompt": "A sword strikes a leather backed steel plate once, short and damped, close, dry",
+        "seconds": 1.0,
+        "seeds": [2]
+    },
+    "sandbag": {
+        "prompt": "A sledgehammer hits a heavy sandbag once, deep dull thud, close, dry",
+        "seconds": 1.0,
+        "seeds": [4, 22]
+    },
+    "stamp": {
+        "prompt": "A heavy steel stamp presses down once, short muted metal clunk, no ringing, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 14]
+    },
+    "whip": {
+        "prompt": "A leather whip cracks once, sharp and short, close, dry, no echo",
+        "seconds": 1.0,
+        "seeds": [1, 11]
+    },
+    "hurl": {
+        "prompt": "A heavy stone is hurled past once, low rushing whoosh, close, dry",
+        "seconds": 1.0,
+        "seeds": [10, 16, 17]
+    },
+    "mace": {
+        "prompt": "A mace hits leather armour once, short heavy thump with leather creak, close, dry",
+        "seconds": 1.0,
+        "seeds": [6, 24]
+    },
+    "slab": {
+        "prompt": "A stone slab falls flat on stone once, heavy crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [19]
     }
 }

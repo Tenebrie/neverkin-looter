@@ -85,6 +85,9 @@ export function describeNeeds(content: Content, skill: string): string {
     return `Needs ${[...new Set(names)].join(' or ')}`;
 }
 
+/** From here on, decimals say nothing any more. */
+const LARGE = 20;
+
 /**
  * What a skill would deal with what its user has now, with every increase counted, in whole numbers
  * where they grow. Critical hits are left out, because they are a chance.
@@ -108,8 +111,8 @@ function getShownValues(
                 return [name, dealt < 1 ? Number(dealt.toFixed(1)) : Math.round(dealt)];
             }
             if (name === 'radius') return [name, Number((value * getWidening(stats)).toFixed(1))];
-            // Not an amount of damage, such as a duration.
-            return [name, growth[name] ? Number(value.toFixed(1)) : value];
+            // Not an amount of damage, such as a duration, or what bleeding takes.
+            return [name, growth[name] ? Number(value.toFixed(value < LARGE ? 1 : 0)) : value];
         }),
     );
 }

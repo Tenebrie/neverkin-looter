@@ -84,6 +84,9 @@ const content: Content = {
         blastShot: skill({ cast: 'shot', explosion: 'burst' }, { scales: { damage: 'attack' } }),
         smite: skill({ cast: 'throw' }, { scales: { damage: 'spell' } }),
         shine: skill({ cast: 'nova' }),
+        nurse: skill({ explosion: 'sapStrike' }),
+        deal: skill({ cast: 'throw', flight: 'card' }),
+        shuffle: skill({ cast: 'nova', sound: 'cardThrow' }),
         pound: skill({ pose: 'overhead', explosion: 'slam' }, { windup: 0.5 }),
         storm: skill({ explosion: 'lightning' }),
         roll: skill({ trail: 'afterimage' }, { dodges: 0.2 }),
@@ -207,6 +210,28 @@ it('hears skills swing, dodge, or be conjured', () => {
     expect(hearEvents(use(friend, 'roll'))).toEqual(['dodge friend']);
     expect(hearEvents(use(self, 'shine'))).toEqual(['conjure own']);
     expect(hearEvents(use(wolf, 'shine'))).toEqual([]);
+});
+
+it('hears sap that strikes someone land, warm and heavy', () => {
+    const { id: source, kind, position } = self;
+    const strike = {
+        type: 'explosion',
+        source,
+        kind,
+        skill: 'nurse',
+        position,
+        radius: 1,
+    } as const;
+    expect(hearEvents(strike)).toEqual(['lifeHitHeavy own']);
+});
+
+it('hears cards rather than the arm that throws them, and a sound of its own rather than magic', () => {
+    expect(hearEvents(use(self, 'deal'))).toEqual(['cardThrow own']);
+    expect(hearEvents(use(self, 'shuffle'))).toEqual(['cardThrow own']);
+    // Nor as it winds up.
+    self.action = { skill: 'deal', elapsed: 1, executed: false, aim: { x: 1, y: 0 } };
+    expect(hear({})).toEqual([]);
+    self.action = null;
 });
 
 it('hears a slam on the ground swing and land, whether it hits anyone or not', () => {
@@ -411,6 +436,26 @@ describe('an element', () => {
         expect(hearEvents(use(gunner, 'cleave'))[0]).toBe('staticCast friend');
         expect(hearEvents(hit(gunner, wolf))).toEqual(['zap friend', 'hit friend']);
         expect(hearEvents(hit(gunner, wolf, { cause: 'strike' }))).toEqual(['staticStrike friend']);
+    });
+
+    it('is left to a weapon that sounds like it by itself', () => {
+        shownElement.show('kinetic');
+        softest = 0;
+        expect(hearEvents(use(gunner, 'snipe'))).toEqual(['shotSwing friend']);
+        expect(softest).toBe(0);
+        gunner.action = {
+            skill: 'snipe',
+            aim: { x: 1, y: 0 },
+            elapsed: 0,
+            executed: false,
+        };
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['shotHit friend']);
+        gunner.action = null;
+        hold('rod');
+        expect(hearEvents(use(gunner, 'blastShot'))).toEqual(['kineticCast friend']);
+        hold('axe');
+        expect(hearEvents(use(gunner, 'cleave'))[0]).toBe('kineticCast friend');
+        expect(hearEvents(hit(gunner, wolf))).toEqual(['kineticHit friend', 'hit friend']);
     });
 
     it('of a monster is only heard as it hits', () => {
@@ -693,4 +738,21 @@ it('hears someone catch fire, and not that they burn on or came into sight burni
     expect(hear({ actors: [wolf] })).toEqual([]);
     expect(hear({ actors: [burning] })).toEqual(['ignite friend']);
     expect(hear({ actors: [more] })).toEqual([]);
+});
+
+it('hears what falls over break once, also if time goes back', () => {
+    const fallen = {
+        prop: 0,
+        position: { x: 1, y: 0 },
+        heading: 0,
+        speed: 3,
+        since: 100,
+        lands: 0.5,
+    };
+    const toppled = [fallen];
+    hear({ time: 100 });
+    expect(hear({ time: 129, toppled })).toEqual([]);
+    expect(hear({ time: 131, toppled })).toEqual(['shattered rest']);
+    expect(hear({ time: 128, toppled })).toEqual([]);
+    expect(hear({ time: 132, toppled })).toEqual([]);
 });

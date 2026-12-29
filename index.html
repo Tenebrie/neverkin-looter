@@ -3906,9 +3906,7 @@
                 --text: 14px;
                 min-width: calc(var(--text) * 12);
                 max-width: calc(var(--text) * 18.5);
-                /* The margin on the left has room for signs, see comparisonSigns.ts. */
-                padding: calc(var(--text) * 0.7) calc(var(--text) * 0.93) calc(var(--text) * 0.7)
-                    calc(var(--text) * 1.27);
+                padding: calc(var(--text) * 0.7) calc(var(--text) * 1.1);
                 border: 1px solid rgb(242 240 234 / 40%);
                 border-radius: 10px;
                 background: rgb(12 10 26 / 96%);
@@ -4299,58 +4297,46 @@
                 color: #fff6e0;
                 font-weight: inherit;
             }
-            /*
-             * What would change if it was worn, see comparisonSigns.ts. Beside lines, signs are in the margin, one below the
-             * other, so that the text stays where it is. Beside a base stat, they follow its value.
-             */
-            .item-tooltip .sign {
-                display: inline-block;
-                width: calc(var(--text) * 0.74);
-                height: calc(var(--text) * 0.74);
-                --sign: #f0cf6a;
-            }
-            .item-tooltip .sign[data-is='good'] {
-                --sign: #74d68a;
-            }
-            .item-tooltip .sign[data-is='bad'] {
-                --sign: #ff7d70;
-            }
-            .item-tooltip .sign svg,
-            .item-tooltip .stat .amount > .sign > svg {
-                display: block;
-                width: 100%;
-                fill: var(--sign);
-            }
-            .item-tooltip .stat .sign {
-                margin-left: calc(var(--text) * 0.2);
-                vertical-align: 0.08em;
-            }
-            .item-tooltip [data-line] {
-                position: relative;
-            }
-            .item-tooltip [data-line] > .sign {
-                position: absolute;
-                top: calc(var(--text) * 0.36);
-                left: calc(var(--text) * -1);
-            }
-            /* What stays on beside what would come off steps back, apart from what would change about it. */
-            .item-tooltip.compared[data-stays]
-                :is(.header, .flavor, .need, [data-line]:not(:has(> .sign))) {
+            /* What stays on beside what would come off steps back. */
+            .item-tooltip.compared[data-stays] > :not(.worn-mark) {
                 opacity: 0.6;
             }
-            .item-tooltip .effect[data-holds]:has(> .sign) {
-                opacity: 1;
-            }
-            /* What would change about other things that are worn. */
-            .item-tooltip .elsewhere {
+            /* What would change if it was worn, see gearComparison.ts: one list, where only the numbers have a colour. */
+            .item-tooltip .changes {
                 margin-top: 8px;
                 padding-top: 7px;
                 border-top: 1px solid rgb(160 170 220 / 18%);
-                color: #f4dcb0;
+                color: #e4e8fb;
             }
-            .item-tooltip .elsewhere .on {
+            .item-tooltip .changes .title,
+            .item-tooltip .changes .when {
                 color: #9aa2cc;
+            }
+            .item-tooltip .changes .title {
                 font-size: 0.93em;
+            }
+            .item-tooltip .changes[data-tight] .list {
+                columns: 2;
+                column-gap: 1em;
+            }
+            .item-tooltip .change {
+                break-inside: avoid;
+                display: flex;
+                gap: 0.35em;
+            }
+            .item-tooltip .change .by {
+                flex: none;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+            }
+            .item-tooltip .change[data-is='gain'] .by {
+                color: #74d68a;
+            }
+            .item-tooltip .change[data-is='loss'] .by {
+                color: #ff7d70;
+            }
+            .item-tooltip .changes .keyword {
+                color: inherit;
             }
             /* Raised by Affix Power: brighter, with an arrow. */
             .item-tooltip .affix-lines[data-raised] .affix {
@@ -4430,7 +4416,7 @@
             }
             /* Keywords keep their colours, and are only underlined once they can be clicked. */
             .item-tooltip:not([data-pinned], [data-held])
-                :is(.affixes, .details, .implicit, .elsewhere)
+                :is(.affixes, .details, .implicit, .changes)
                 .keyword {
                 text-decoration: none;
             }

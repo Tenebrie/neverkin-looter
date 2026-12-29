@@ -62,6 +62,7 @@ export type {
     Think,
     WordLimits,
 } from './content.ts';
+export type { Gender } from './world.ts';
 export { HARMFUL_TYPES } from './stats.ts';
 export type {
     DamageMix,

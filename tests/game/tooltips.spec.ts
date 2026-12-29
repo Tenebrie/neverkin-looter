@@ -635,7 +635,7 @@ test('an implicit says how much of its outfit is there, also while it is pinned'
     await page.keyboard.up('Alt');
 });
 
-test('signs say what would change, for the hand that a right click takes or the one it is held over', async ({
+test('a tooltip lists what would change, for the hand that a right click takes or the one it is held over', async ({
     page,
     game,
 }, testInfo) => {
@@ -649,21 +649,27 @@ test('signs say what would change, for the hand that a right click takes or the 
     const worn = { mainHand: make({ mighty: 3 }), offHand: make({ vampiric: 2 }) };
     Object.assign(own() ?? {}, { inventory: { bag: [{ item, x: 0, y: 0, turns: 0 }], worn } });
     const tooltip = page.locator('#item-tooltip');
-    const sign = tooltip.locator('[data-line="affix:mighty"] > .sign');
+    const [title, changes] = [
+        tooltip.locator('.changes .title'),
+        tooltip.locator('.changes .change'),
+    ];
     const mark = page.locator('.item-tooltip.compared:visible .worn-mark');
     const inBag = page.locator('#inventory .bag .item[data-item="harbourCutlass"]');
     await expect(inBag).toHaveCount(1);
     await inBag.hover({ force: true });
     await expect(tooltip.locator('.main-stats .stat')).toHaveCount(3);
-    await expect(sign).toHaveCount(0);
+    // Without holding anything, and no sign is anywhere else.
+    await expect(title).toHaveText('If you wear it');
+    await expect(changes).toHaveText(['+2Might']);
+    await expect(changes).toHaveAttribute('data-is', 'gain');
 
     await page.keyboard.down('Shift');
-    await expect(sign).toHaveAttribute('data-sign', 'better');
     await expect(mark).toHaveText(['Worn · Main Hand · Comes off', 'Worn · Off Hand · Stays on']);
-    // Pinned, a sign explains itself.
+    await expect(mark.locator('xpath=..').locator('.changes')).toHaveCount(0);
+    // Pinned, the list explains itself.
     await page.keyboard.down('Alt');
     await expect(tooltip).toHaveAttribute('data-pinned', '');
-    await sign.hover();
+    await title.hover();
     const explanation = page.locator('#keyword-stack .explanation');
     await expect(explanation).toHaveAttribute('data-explains', 'Comparing');
     await page.keyboard.up('Alt');
@@ -674,7 +680,7 @@ test('signs say what would change, for the hand that a right click takes or the 
     await page.locator('#inventory .slot[data-slot="offHand"]').hover({ force: true });
     await expect(tooltip).toBeHidden();
     await page.keyboard.down('Shift');
-    await expect(sign).toHaveAttribute('data-sign', 'swapped');
+    await expect(changes).toHaveText(['+5Might', '−2%Vampirism']);
     await expect(mark).toHaveText(['Worn · Off Hand · Comes off', 'Worn · Main Hand · Stays on']);
     await page.screenshot({ path: testInfo.outputPath('held.png') });
     await page.keyboard.up('Shift');

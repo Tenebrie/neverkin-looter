@@ -4,6 +4,7 @@ import type { AttackDef, AttackStyle, WeaponAttacks } from './attacks/weaponAtta
 import { bareHands, HEAVY, turnAround, weaponAttacks } from './attacks/weaponAttacks.ts';
 import { CAST_PACE, definePlayerSkill } from './defineSkill.ts';
 import type { WeaponKind } from './weaponKinds.ts';
+import { weaponKinds } from './weaponKinds.ts';
 
 /** What a weapon skill hears of when its attack hits. It comes once for each enemy, however many shots hit them. */
 export interface AttackHit {
@@ -73,8 +74,11 @@ export interface WeaponSkillDef<Own extends Values, Combo extends WeaponCombo = 
     margin?: number;
     /** As it takes effect, before anyone is hit. Once in each use, however many weapons attack. */
     onStart?: (ctx: SkillContext<Own>) => void;
-    /** Where the attack comes down first, whether or not it hits anyone. Once in each use, for that of the main hand. */
-    onLand?: (ctx: SkillContext<Own>, at: Vec2) => void | Promise<void>;
+    /**
+     * Where the attack comes down first, whether or not it hits anyone. Once in each use, for that of the main hand. `isSlam`
+     * is whether the attack shows by itself that it hit the ground there.
+     */
+    onLand?: (ctx: SkillContext<Own>, at: Vec2, isSlam: boolean) => void | Promise<void>;
     /** What it returns doesn't matter, but if that is a promise, `onEnd` waits for it. */
     onHit?: (ctx: SkillContext<Own>, hit: AttackHit) => unknown;
     /** Once all that a weapon's attack fired has landed and `onHit` is done, with everyone whom it hit, dead or alive. */
@@ -88,15 +92,31 @@ export type WeaponSkillName<Name extends string, Combo extends WeaponCombo = Wea
 
 const ORDINALS: Readonly<Record<number, string>> = { 2: 'second', 3: 'third', 4: 'fourth' };
 const toPercent = (share: number) => `${Math.round(share * 100)}%`;
-/** How an attack's words go on: ` for 5 damage`, or what each pellet deals of that. */
-const describeAmount = (
-    { getPelletShare }: Pick<AttackDef, 'getPelletShare'>,
-    amount: string,
+/** An attack's words with a weapon, and the share of its damage that each pellet deals, if it fires any. */
+function describeShots(
+    { words, fan, getPelletShare }: Pick<AttackDef, 'words' | 'fan' | 'getPelletShare'>,
     weapon: WeaponDef | undefined,
-): string =>
-    getPelletShare && weapon?.pellets
-        ? `, each for ${toPercent(getPelletShare(weapon))} of ${amount}`
-        : ` for ${amount}`;
+): { words: string; each?: number } {
+    const tell = (pellets: string) => (typeof words === 'string' ? words : words(pellets));
+    if (!fan || !getPelletShare || !weapon?.pellets) return { words: tell('pellets') };
+    return { words: tell(`${fan(weapon).shots} pellets`), each: getPelletShare(weapon) };
+}
+/** How the text of an attack begins: what it does `for 5 damage`, or `for 180% of 5 damage` if it deals so many times as much. */
+function describeAttack(attack: AttackDef, amount: string, weapon?: WeaponDef, times = 1): string {
+    const { words, each } = describeShots(attack, weapon);
+    if (each !== undefined) return `${words}, each for ${toPercent(each * times)} of ${amount}`;
+    return `${words} for ${times === 1 ? '' : `${toPercent(times)} of `}${amount}`;
+}
+/** The same for the heavy attack of a combo, after its light one. Pellets are compared with those. */
+function describeLast({ light, heavy }: WeaponAttacks, weapon?: WeaponDef): string {
+    const [{ each: before }, { words, each }] = [
+        describeShots(light, weapon),
+        describeShots(heavy, weapon),
+    ];
+    return before === undefined || each === undefined
+        ? describeAttack(heavy, 'that', weapon, HEAVY.damage)
+        : `${words}, each for ${toPercent((each * HEAVY.damage) / before)} as much`;
+}
 const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** Tells of everyone only once in each use, so that more shots or weapons are never worth more than what they deal. */
@@ -178,6 +198,9 @@ export function defineWeaponSkill<Own extends Values>(
     ) => {
         const { area, carries, fan } = attack;
         const isShot = style === 'shot';
+        /** Only a gun pushes back whoever fires it. One leans into what is thrown or cast. */
+        const kicks = needs !== 'melee' && weaponKinds[needs].strikes === 'shot';
+        const isSlam = attack.vfx.explosion === 'slam';
         return {
             ...rest,
             ...styles[style],
@@ -189,7 +212,7 @@ export function defineWeaponSkill<Own extends Values>(
             ...(cooldown !== undefined && { cooldown }),
             moveFactor: CAST_PACE,
             attack: isHeavy ? ('heavy' as const) : ('light' as const),
-            steps: isShot ? ('back' as const) : ('in' as const),
+            steps: kicks ? ('back' as const) : ('in' as const),
             area,
             ...(carries && { carries }),
             ...((area.arc ?? 0) >= Math.PI * 2 && { hitsAllAround: true }),
@@ -222,7 +245,7 @@ export function defineWeaponSkill<Own extends Values>(
                 });
                 const listener = {
                     onStruck,
-                    onLand: leads ? (at: Vec2) => told.push(onLand?.(ctx, at)) : undefined,
+                    onLand: leads ? (at: Vec2) => told.push(onLand?.(ctx, at, isSlam)) : undefined,
                 };
                 await attack.strike(ctx, ctx.values.damage * times.damage, listener, margin);
                 await Promise.all(told);
@@ -242,11 +265,12 @@ export function defineWeaponSkill<Own extends Values>(
         if (typeof combo === 'string') {
             const isHeavy = combo === 'heavy';
             const attack = { light, heavy, allAround: turnAround(attacks) }[combo];
-            const words = isHeavy ? `[[Heavy Attack]]: ${lowerFirst(attack.words)}` : attack.words;
             const only = definePlayerSkill<Own>({
                 ...build(attack, needs, { style, isHeavy }),
-                description: (shown, weapon) =>
-                    `${words}${describeAmount(attack, `${shown.damage} damage`, weapon)}.\n${description(shown, style)}`,
+                description: (shown, weapon) => {
+                    const words = describeAttack(attack, `${shown.damage} damage`, weapon);
+                    return `${isHeavy ? `[[Heavy Attack]]: ${lowerFirst(words)}` : words}.\n${description(shown, style)}`;
+                },
                 ...listed,
             });
             return [[own, only]];
@@ -256,8 +280,10 @@ export function defineWeaponSkill<Own extends Values>(
         const count = (self: SelfContext) => self.give(buff);
         const lightDef = definePlayerSkill<Own>({
             ...build(light, needs, { style, isHeavy: false, count }),
-            description: (shown, weapon) =>
-                `${light.words}${describeAmount(light, `${shown.damage} damage`, weapon)}. Every ${every} attack is a [[Heavy Attack]]: ${lowerFirst(heavy.words)} for ${toPercent(HEAVY.damage)} of that.\n${description(shown, style)}`,
+            description: (shown, weapon) => {
+                const words = describeAttack(light, `${shown.damage} damage`, weapon);
+                return `${words}. Every ${every} attack is a [[Heavy Attack]]: ${lowerFirst(describeLast(attacks, weapon))}.\n${description(shown, style)}`;
+            },
             followUp: { skill: `${own}Heavy`, buff, stacks: lights },
             ...listed,
         });
@@ -270,8 +296,8 @@ export function defineWeaponSkill<Own extends Values>(
                 count: startOver,
                 ownVfx: heavyVfx,
             }),
-            description: (shown) =>
-                `${heavy.words} for ${toPercent(HEAVY.damage)} of ${shown.damage} damage.\n${description(shown, style)}`,
+            description: (shown, weapon) =>
+                `${describeAttack(heavy, `${shown.damage} damage`, weapon, HEAVY.damage)}.\n${description(shown, style)}`,
         });
         return [
             [own, lightDef],

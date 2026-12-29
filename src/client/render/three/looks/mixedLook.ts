@@ -68,6 +68,10 @@ export function mixLooks(strike: Look, left: Look, theme: Theme): Look {
             };
         },
         swept: { air: sweep('air'), trace: sweep('trace') },
+        lash(lash) {
+            strike.lash?.(lash);
+            left.lash?.({ ...lash, theme });
+        },
         spark(from, usual) {
             if (Math.random() < 0.5) strike.spark(from, usual);
             else left.spark(theme, usual);

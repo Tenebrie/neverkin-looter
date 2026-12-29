@@ -55,6 +55,9 @@ const content: Content = {
         typed: skill({ cast: 'shot' }, { damageType: 'fire' }),
         burst: skill({ cast: 'shot', castLands: true, explosion: 'burst' }),
         popping: skill({ cast: 'shot', castLands: true, explosion: 'pop' }),
+        slash: skill({ cast: 'slash' }),
+        poke: skill({ cast: 'thrust' }),
+        slam: skill({ explosion: 'slam' }),
         carded: skill({ cast: 'shot', withBuff: { marked: { theme: card } } }),
         parted: skill({ cast: 'shot', variants: { late: { theme: card } } }),
     },
@@ -128,6 +131,28 @@ describe('what an effect tells the ground', () => {
         expect(see('burst')).toMatchObject({ isHeavy: true });
         expect(see('popping')).not.toHaveProperty('isHeavy');
         expect(see('volley')).not.toHaveProperty('isHeavy');
+    });
+});
+
+describe('a hit', () => {
+    const hitWith = (name: string, cause?: 'strike') => {
+        const { world, actor } = spawn('hero', 'fireGloves');
+        const dummy = spawnActor(world, content, 'beast', { x: 2, y: 0 });
+        const builder = createViewBuilder(content);
+        builder.view(world.actors, { x: 0, y: 0 }, 0);
+        actor.action = { skill: name, elapsed: 0, executed: true, aim: { x: 1, y: 0 } };
+        const hit = { source: actor.id, target: dummy.id, amount: 1, damageType: 'fire' } as const;
+        builder.record([{ type: 'hit', ...hit, ...(cause && { cause }) }], 0);
+        const { effects } = builder.view(world.actors, { x: 0, y: 0 }, 1);
+        return effects.find(({ style }) => style === 'impact');
+    };
+
+    it('is told apart if the weapon itself met them, rather than what flew from it or strikes by itself', () => {
+        for (const name of ['slash', 'poke', 'slam'])
+            expect(hitWith(name)).toMatchObject({ look: 'fire', isMelee: true });
+        expect(hitWith('volley')).toMatchObject({ look: 'fire' });
+        expect(hitWith('volley')).not.toHaveProperty('isMelee');
+        expect(hitWith('slash', 'strike')).not.toHaveProperty('isMelee');
     });
 });
 

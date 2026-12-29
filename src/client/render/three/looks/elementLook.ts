@@ -5,7 +5,7 @@ import { rgb } from '../instances.ts';
 import type { Particle } from '../particles.ts';
 import type { Stage } from '../stage.ts';
 import { between } from '../stage.ts';
-import type { LaySwept } from '../sweptAreas.ts';
+import type { LaySwept, WeaponArea } from '../sweptAreas.ts';
 import type { SwungWeapon } from '../sweeps.ts';
 import type { TrailSpot } from '../trailRibbons.ts';
 import type { GroundLook } from './groundLook.ts';
@@ -82,7 +82,16 @@ interface HitStart extends Omit<PartStart, 'theme'> {
     isBlow: boolean;
     /** How large it is, compared with one on somebody as tall as a person. */
     size: number;
+    /** How heavy the attack was, if the weapon itself met them rather than something that flew there. */
+    melee?: 'light' | 'heavy';
 }
+
+/** An attack with a weapon in the hand, as it begins. */
+export type Lash = WeaponArea & {
+    isHeavy: boolean;
+    /** Whose weapon it is, by id, for what stays with that. */
+    follows?: number;
+};
 
 /** The way that something takes, in shaders. */
 export interface LookPath {
@@ -114,6 +123,8 @@ export interface Look {
     edge: (start: PartStart) => (swing: Swing) => void;
     /** What a weapon does all over the ground that it hits: `air` between it and the edge, and a `trace` on the floor. */
     swept: { air: LaySwept; trace: LaySwept };
+    /** Something solid that strikes along with a weapon, and stays behind for a moment. Without it, there is only light. */
+    lash?: (lash: Lash) => void;
     /** What becomes of a spark that a weapon throws, which is `usual` for plain light. */
     spark: (theme: Theme, usual: Particle) => void;
     /** What flies about where its power goes off, larger than a spark. `usual` is how something of that size would fly. */

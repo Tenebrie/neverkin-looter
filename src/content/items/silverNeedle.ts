@@ -21,5 +21,6 @@ export const silverNeedle = defineItem({
         damage: { min: 3, max: 5 },
         speed: 1.15,
     },
+    weakType: 'physical',
     stats: { spellPower: 2 },
 });

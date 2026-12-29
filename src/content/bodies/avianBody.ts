@@ -1,11 +1,11 @@
 import { defineBody, WEAPON_NAMES } from '../defineItem.ts';
 
 /**
- * The bird people: a human's arms and clothes, with wings, a tail and talons. Their name is not decided, so players see
- * what it was called while it was thought up.
+ * The bird people: a human's arms and clothes, with wings, a tail and talons. Named after a bird with a woman's voice from
+ * Slavic tales, whose song makes people forget.
  */
 export const avianBody = defineBody({
-    name: 'Birb',
+    name: 'Sirin',
     radius: 0.5,
     moveSpeed: 7,
     acceleration: 45,

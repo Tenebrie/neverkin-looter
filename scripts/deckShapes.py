@@ -131,7 +131,7 @@ LETTERS = {
     "C": ((0, 1, 0, 5), (1, 6, 4, 6), (1, 0, 4, 0)),
     "E": ((0, 0, 0, 6), (1, 6, 4, 6), (1, 3, 3, 3), (1, 0, 4, 0)),
     "I": ((2, 0, 2, 6),),
-    "K": ((0, 0, 0, 6), (1.2, 3, 4, 6), (1.2, 3, 4, 0)),
+    "K": ((0, 0, 0, 6), (1.2, 3, 4, 6), (2.2, 2.0, 4, 0)),
     "L": ((0, 0, 0, 6), (1, 0, 4, 0)),
     "N": ((0, 0, 0, 6), (4, 0, 4, 6), (0.8, 5.4, 3.2, 0.6)),
     "P": ((0, 0, 0, 6), (1, 6, 3, 6), (4, 4, 4, 5), (1, 3, 3, 3)),
@@ -336,7 +336,7 @@ def lay_board(piece, x, z, width, length, color, along_x=False, y=0.0, skews=(0,
         # Exported pictures are upside down, so `v` runs the other way than `across`.
         return (half - across, half + across, to_end)
 
-    info = {"plank": board, **(info or {}), "edges": to_edges}
+    info = {"plank": board, "metal": surface == "metal", **(info or {}), "edges": to_edges}
 
     def look(along):
         return [value for side in (-half, half) for value in look_at(piece, info, rgb(color), spot(along, side))]
@@ -551,17 +551,27 @@ class Age:
             runs = ramp(0.05, 0.5, value_noise(Vector((at.x + at.z, 0, at.y * 0.12)), 2.4, 3))
             return mix(color, RUSTED if piece.age.rust > 0.3 else GREY_GREEN, 0.4 * runs * ramp(SEA, -0.1, at.y))
         trodden = self.trodden(at)
+        if is_metal(info):
+            return self.paint_metal(piece, at, color, info, trodden)
         value = (1 + 0.13 * value_noise(at, 0.5, 41) + 0.05 * value_noise(at, 1.8, 29)) * (0.96 + 0.1 * trodden)
-        # Marks are painted again from time to time.
-        color = mix(color, self.bare, self.rub * trodden * (0.4 if "mark" in info else 1))
+        color = mix(color, self.bare, self.rub * trodden)
         dirt = ramp(1.0, 0.15, piece.to_edge(at) + 0.45 * value_noise(at, 1.2, 66)) * (1 - trodden)
         color = mix(color, tuple(c * 0.72 for c in mix(color, DIRT, 0.35)), 0.5 * dirt)
         color = self.stain(color, at)
-        if "plate" in info:
-            # Paint has gone from around rust, or that would take on its colour.
-            color = mix(color, (0.60, 0.53, 0.47), 0.6 * self.eaten(piece, at, info["plate"]))
         damp = self.damp(piece, at)
         color = mix(color, tuple(c * 0.8 for c in mix(color, GREY_GREEN, 0.25)), 0.5 * damp)
+        return tuple(c * value for c in color)
+
+    def paint_metal(self, piece, at, color, info, trodden):
+        """One quiet colour that shifts over the length of a plate, as so large and smooth a floor would turn any more into camouflage."""
+        value = 1 + 0.07 * value_noise(at, 0.22, 41)
+        # Marks are painted again from time to time.
+        color = mix(color, self.bare, self.rub * trodden * (0.3 if "mark" in info else 0.7))
+        dirt = ramp(1.0, 0.0, piece.to_edge(at)) * (1 - trodden)
+        color = mix(color, tuple(c * 0.75 for c in mix(color, DIRT, 0.3)), 0.4 * dirt)
+        color = self.stain(color, at)
+        # Paint has gone from around rust, or that would take on its colour.
+        color = mix(color, (0.60, 0.51, 0.44), 0.7 * self.eaten(at, info))
         return tuple(c * value for c in color)
 
     def weather(self, piece, part, at, _normal):
@@ -572,19 +582,29 @@ class Age:
         damp = self.damp(piece, at)
         if "side" in info:
             return 0.75, ramp(-0.2, SEA + 0.1, at.y)
-        if "plate" not in info:
-            # Boards are calm, as people, loot and effects have to stand out from them.
-            return 0.5 if "plank" in info else 0.85, damp
-        eaten = self.eaten(piece, at, info["plate"]) * (0.7 if "mark" in info else 1)
-        return min(1, 0.16 + self.rust * 1.3 * eaten), damp
+        if is_metal(info):
+            return min(1, 0.04 + 1.2 * self.rust * self.eaten(at, info)), 0.4 * damp
+        # Boards are calm, as people, loot and effects have to stand out from them.
+        return 0.5 if "plank" in info else 0.85, damp
 
-    def eaten(self, piece, at, plate):
-        """How much rust there is. It starts in the seams and where water stands, in some places and not in others."""
-        x, z, width, depth = plate
-        to_seam = min(width / 2 - abs(at.x - x), depth / 2 - abs(at.z - z))
-        starts = ramp(-0.25, 0.35, value_noise(at, 0.6, 77))
-        seams = ramp(0.75, 0.0, to_seam + 0.25 * value_noise(at, 1.7, 6)) * starts
-        return max(seams, 0.7 * puddle(piece.puddles, at) * starts, 0.8 * ramp(0.35, 0.65, value_noise(at, 0.4, 91)))
+    def eaten(self, at, info):
+        """How much rust there is: in the seams, in some places and not in others, and never far from them."""
+        if "plate" in info:
+            x, z, width, depth = info["plate"]
+            across, along = at.x - x, at.z - z
+        else:
+            width, depth = info["plank"]["width"], info["plank"]["length"]
+            across, along = to_plank(info["plank"], at)
+        to_seam = min(width / 2 - abs(across), depth / 2 - abs(along))
+        return ramp(min(RUST_REACH, 0.3 * width), 0.0, to_seam) * ramp(-0.05, 0.45, value_noise(at, 0.45, 77))
+
+
+# How far rust gets from the seams of a plate, which has corners there.
+RUST_REACH = 0.22
+
+
+def is_metal(info):
+    return "plate" in info or info.get("metal", False)
 
 
 GREY_GREEN = (0.34, 0.40, 0.36)
@@ -617,14 +637,14 @@ def lay_surface(shape, start):
             loop[layer].uv = (start[0] + loop.vert.co.x, start[1] - loop.vert.co.z)
 
 
-def lay_plate(piece, area, color, gap=0.02, y=0.0, bent=None, info=None):
+def lay_plate(piece, area, color, gap=0.02, y=0.0, bent=None, tall=0.0, info=None):
     """A steel plate of an old deck, flat as boards are. It rusts from its seams, so it has corners close to those. `bent` lifts one of its
-    corners, as (x, z, how far that reaches, how high): then it has a thickness, and casts a shadow."""
+    corners, as (x, z, how far that reaches, how high): then it has a thickness, and casts a shadow, as one that is `tall` does."""
     left, right, top, bottom = (at + side * gap / 2 for at, side in zip(area, (1, -1, 1, -1)))
     x, z, half_x, half_z = (left + right) / 2, (top + bottom) / 2, (right - left) / 2, (bottom - top) / 2
 
     def cuts(start, end, near):
-        inner = [start + 0.45, *steps(start + 0.45, end - 0.45, 1.1), end - 0.45] if end - start > 1.4 else steps(start, end, 0.5)
+        inner = [start + RUST_REACH, *steps(start + RUST_REACH, end - RUST_REACH, 1.2), end - RUST_REACH]
         fine = [near + way * far for way in (-1, 1) for far in (0.15, 0.35, 0.6, 0.9)] if near is not None else []
         # One in the middle, as each half knows only its own end, and none right beside another.
         found = [start, (start + end) / 2, end]
@@ -654,10 +674,10 @@ def lay_plate(piece, area, color, gap=0.02, y=0.0, bent=None, info=None):
     here = {**(info or {}), "plate": (x, z, 2 * half_x, 2 * half_z)}
     piece.plates.append((area, start, here))
     piece.add(shape, color, vary=0.02, info={**here, "edges": to_edges}, surface="metal", smooth=bool(bent))
-    if bent:
+    if bent or tall:
         for row, out in (([(px, top) for px in columns], (0, 0, -1)), ([(px, bottom) for px in columns], (0, 0, 1)), ([(left, pz) for pz in rows], (-1, 0, 0)), ([(right, pz) for pz in rows], (1, 0, 0))):
             high = [(px, lift(px, pz) - 0.001, pz) for px, pz in row]
-            add_wall(piece, [(px, py - 0.03, pz) for px, py, pz in high], high, tuple(c * 0.8 for c in color), out, surface="metal")
+            add_wall(piece, [(px, py - (tall or 0.03), pz) for px, py, pz in high], high, tuple(c * 0.8 for c in color), out, surface="metal")
 
 
 def mark_plates(piece, polygons, color, y=PAINT, vary=0.0):
@@ -685,6 +705,11 @@ def mark_plates(piece, polygons, color, y=PAINT, vary=0.0):
 
 def add_thick(piece, x, z, width, length, color, y, along_x=False, turn=0.0, surface="wood", tall=0.05):
     """What lies on a deck, and is thick enough for its sides to be seen: its top at `y`."""
+    if surface == "metal" and width > 4 * RUST_REACH:
+        # Rust stays along its edges only if there are corners where that ends.
+        half_x, half_z = (length / 2, width / 2) if along_x else (width / 2, length / 2)
+        lay_plate(piece, (x - half_x, x + half_x, z - half_z, z + half_z), color, gap=0, y=y, tall=tall)
+        return
     skews = [piece.random.uniform(-0.1, 0.1) for _ in range(2)]
     lay_board(piece, x, z, width, length, color, along_x, y=y, skews=skews, turn=turn, tall=tall, info={"aged": True}, surface=surface)
 

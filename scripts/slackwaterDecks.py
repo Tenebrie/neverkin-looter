@@ -99,7 +99,8 @@ SQUARE_AGE = Age(
     rub=0.6,
     reach=1.1,
     shores={"north": 0.9, "south": 0.6},
-    stains=((1.9, -3.2, 0.6, (0.24, 0.30, 0.30), 0.5), (-3.2, -1.2, 0.45, (0.33, 0.32, 0.30), 0.45), (3.6, 5.2, 0.7, (0.36, 0.36, 0.34), 0.4)),
+    # Two, large and soft: where something leaked beside the conduit's desk, and where nobody ever scrubs.
+    stains=((2.6, -2.6, 1.7, (0.36, 0.44, 0.48), 0.3), (-4.2, 6.2, 1.8, (0.46, 0.44, 0.42), 0.3)),
     rust=0.6,
 )
 
@@ -272,12 +273,7 @@ FERRY_AGE = Age(
     rub=0.6,
     reach=0.95,
     shores={"west": 0.9, "south": 0.35},
-    stains=(
-        (-4.0, 4.7, 0.42, (0.36, 0.28, 0.22), 0.55),
-        (-5.5, 3.4, 0.3, (0.40, 0.31, 0.24), 0.5),
-        (1.2, 4.7, 0.36, (0.38, 0.28, 0.24), 0.5),
-        (0.2, 1.7, 0.5, (0.33, 0.34, 0.36), 0.4),
-    ),
+    stains=((-4.6, 4.2, 1.7, (0.46, 0.42, 0.40), 0.35),),
     rust=0.72,
 )
 
@@ -453,9 +449,8 @@ def build_yard_deck():
     for i in range(3):
         add_thick(piece, -2.5 + piece.jitter(0.03), 4.23 + i * 0.27, 0.255, 1.0, ((0.66, 0.58, 0.47), (0.62, 0.54, 0.44), (0.69, 0.61, 0.50))[i], 0.026, along_x=True, tall=0.035)
         lay_bolts(piece, [(x, 4.23 + i * 0.27) for x in (-2.9, -2.1)], (0.30, 0.28, 0.27), size=0.028, y=0.029)
-    # One that came up, in the corner where nobody walks, and one that lies ready for it.
+    # One that came up, in the corner where nobody walks.
     add_sprung_board(piece, -4.75, 5.35, 0.4, 1.7, (0.44, 0.45, 0.51), 0.2, along_x=True, turn=0.03)
-    add_thick(piece, -4.5, 3.75, 0.24, 1.9, (0.68, 0.60, 0.48), 0.05, along_x=True, turn=0.35)
     add_hatch(piece, -5.0, 2.2, 0.8, 1.0, (0.52, 0.52, 0.54))
     trim = (0.52, 0.51, 0.51)
     lay_rim(piece, edge, 0.03, trim, {"aged": True}, broken={"east": ((-1.9, -1.25),)})

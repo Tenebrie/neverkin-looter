@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { int, texture, uv, vec3 } from 'three/tsl';
+import { float, int, mix, texture, uv, vec3 } from 'three/tsl';
 import { roundEdges } from './roundedEdges.ts';
 import type { SurfaceName } from './surfaces.ts';
 import { getSurfaceFiles, MOST_TINT, SURFACE_METRES, SURFACE_SIZE, SURFACES } from './surfaces.ts';
@@ -10,6 +10,8 @@ export interface SurfacePictures {
     look: THREE.DataArrayTexture;
     /** Which way the surface leans, along the grain and across it. */
     lean: THREE.DataArrayTexture;
+    /** How rough each surface is where nothing is wrong with it, from 0 to 1, in the order of `SURFACES`. */
+    plain: readonly number[];
 }
 
 /** What a surface without its pictures shows: the plain colours of its parts, flat and matte. */
@@ -44,6 +46,12 @@ function createLayers(
     return layers;
 }
 
+/** The roughness that half of a layer lies below, which is that of what isn't rusty or torn. */
+export function findPlainRoughness(look: Uint8Array): number {
+    const values = Uint8Array.from({ length: look.length / 4 }, (_, i) => look[i * 4 + 3] ?? 0);
+    return (values.sort()[values.length >> 1] ?? 0) / 255;
+}
+
 /** Loads the pictures of every surface. One whose pictures are missing or broken stays plain, with a warning. */
 export async function loadSurfacePictures(): Promise<SurfacePictures> {
     const pixels = SURFACE_SIZE * SURFACE_SIZE;
@@ -73,7 +81,13 @@ export async function loadSurfacePictures(): Promise<SurfacePictures> {
             }
         }),
     );
-    return { look: createLayers(look, THREE.RGBAFormat), lean: createLayers(lean, THREE.RGFormat) };
+    return {
+        look: createLayers(look, THREE.RGBAFormat),
+        lean: createLayers(lean, THREE.RGFormat),
+        plain: SURFACES.map((_, layer) =>
+            findPlainRoughness(look.subarray(layer * pixels * 4, (layer + 1) * pixels * 4)),
+        ),
+    };
 }
 
 /**
@@ -81,7 +95,7 @@ export async function loadSurfacePictures(): Promise<SurfacePictures> {
  * for a plain colour to 1, and how damp it is, as water levels out what is small. `edges` is for flat boards, see `roundEdges`.
  */
 export function readSurface(
-    { look, lean }: SurfacePictures,
+    { look, lean, plain }: SurfacePictures,
     weathering: THREE.Node<'vec3'>,
     edges: THREE.Node<'vec3'>,
 ) {
@@ -90,6 +104,9 @@ export function readSurface(
     const strength = weathering.y;
     const seen = texture(look, at).depth(which);
     const rounded = roundEdges(edges);
+    const calm = plain
+        .map((rough, layer) => which.equal(layer).select(float(rough), float(0)))
+        .reduce((sum, one) => sum.add(one), float(0));
     const slope = texture(lean, at)
         .depth(which)
         .xy.mul(2)
@@ -100,7 +117,8 @@ export function readSurface(
     const up = slope.dot(slope).oneMinus().max(0.2).sqrt();
     return {
         tint: seen.rgb.mul(MOST_TINT).sub(1).mul(strength).add(1).mul(rounded.shade),
-        roughness: seen.a,
+        // Or rust would show as dull spots in the light of lamps, however little of it there is.
+        roughness: mix(calm, seen.a, strength),
         /** As `normalMap` takes it. */
         relief: vec3(slope, up).mul(0.5).add(0.5),
     };

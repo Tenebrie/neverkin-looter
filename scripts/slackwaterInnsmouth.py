@@ -14,11 +14,10 @@ import math
 import bmesh
 from mathutils import Matrix, Vector
 
+from slackwaterFoodStall import add_gull
 from slackwaterKit import (
     IRON,
     LAMP_SWAY,
-    ROPE,
-    Piece,
     Sway,
     ball,
     bevel,
@@ -32,12 +31,10 @@ from slackwaterKit import (
     mix,
     ramp,
     ring,
-    sag,
     steps,
     streak,
     value_noise,
 )
-from slackwaterFoodStall import add_gull
 from wornBuildings import GRIME, OAK, add_flat_boards, block, drop_unseen, pin, quad, start_building, warped
 from wornFerry import (
     add_beam_with_mugs,
@@ -62,8 +59,6 @@ from wornFerry import (
 DARK_WINE = 0x6A3A42
 BRASS = 0xB48C46
 RUST_RUN = (0.46, 0.25, 0.15)
-WOOD = 0x86633F
-PALE_WOOD = 0x9C8058
 CABLE = 0x1E1E20
 # What the ferry herself is made of.
 PAINTED_WHITE = (0.82, 0.79, 0.71)
@@ -693,161 +688,6 @@ def build_innsmouth():
 # The terrace.
 
 
-def build_drum_table():
-    """A cable drum on its side, with two glasses, a bottle and a candle in a tin."""
-    piece = Piece("drumTable")
-    piece.add(cylinder(0.5, 0.5, 0.07, 12), 0x86704C, at=(0, 0.035, 0))
-    piece.add(cylinder(0.24, 0.24, 0.6, 8), 0x7A6448, at=(0, 0.37, 0))
-    for y in (0.25, 0.36, 0.47):
-        piece.add(ring(0.25, 0.04, 8, 4), 0xA85048, at=(0, y, 0), turn=(y * 9, 0, 0.05))
-    piece.add(cylinder(0.62, 0.62, 0.07, 12), 0xA08660, at=(0, 0.7, 0))
-    for x in (-0.36, -0.12, 0.12, 0.36):
-        piece.add(box(0.014, 0.004, 2 * math.sqrt(0.6**2 - x * x), chamfer=0), 0x5C4A36, at=(x, 0.737, 0), vary=0)
-    piece.add(cylinder(0.08, 0.08, 0.012, 6, chamfer=0), IRON, at=(0, 0.74, 0))
-    add_glass(piece.add, (-0.33, 0.735, 0.2))
-    add_glass(piece.add, (0.36, 0.735, 0.12), False)
-    add_bottle(piece.add, (0.18, 0.735, -0.3), 0x5E9A58, 0.38, glow=0.15)
-    piece.add(cylinder(0.07, 0.07, 0.09, 6, chamfer=0), 0xA8A498, at=(-0.05, 0.78, -0.02))
-    piece.add(ball(0.05), WARM, at=(-0.05, 0.86, -0.02), glow=2.5)
-    piece.mark("person", (0.1, 0, -1.2))
-    return piece
-
-
-def build_hatch_table():
-    """A ship's hatch cover on two beer crates, in the middle of a card game that nobody won."""
-    piece = Piece("hatchTable")
-    for x, turn, color in ((-0.48, 0.12, 0xA85048), (0.48, -0.08, 0x6E8E8A)):
-        piece.add(box(0.44, 0.5, 0.56), color, at=(x, 0.25, 0), turn=(turn, 0, 0))
-        piece.add(box(0.3, 0.12, 0.02, chamfer=0), 0x3A3436, at=(x, 0.36, 0.285), turn=(turn, 0, 0))
-        piece.add(box(0.46, 0.05, 0.58, chamfer=0.01), color, at=(x, 0.2, 0), turn=(turn, 0, 0), vary=0.15)
-    piece.add(box(1.7, 0.09, 0.95), 0x8E9A94, at=(0, 0.55, 0))
-    piece.add(box(1.5, 0.03, 0.75), 0xA4ACA2, at=(0, 0.6, 0))
-    piece.add(line([(-0.66, 0.61, -0.1), (-0.66, 0.68, -0.1), (-0.66, 0.68, 0.1), (-0.66, 0.61, 0.1)], 0.018), BRASS)
-    for i, (x, z, turn, color) in enumerate(((0.0, 0.02, 0.2, 0xE8E0CC), (0.1, 0.07, 0.7, 0xE8E0CC), (-0.12, -0.05, -0.4, 0xB8463C), (0.42, 0.26, 0.1, 0xB8463C), (0.5, 0.25, -0.2, 0xB8463C), (-0.3, 0.24, 0.3, 0xE8E0CC))):
-        piece.add(box(0.09, 0.006, 0.13, chamfer=0), color, at=(x, 0.62 + i * 0.002, z), turn=(turn, 0, 0))
-    add_glass(piece.add, (0.62, 0.615, -0.05))
-    add_glass(piece.add, (-0.45, 0.615, -0.25))
-    add_bottle(piece.add, (0.3, 0.615, -0.25), 0xD08A38, 0.36, glow=0.2)
-    # Dinner: a fish, down to the bones.
-    piece.add(cylinder(0.14, 0.17, 0.025, 8, chamfer=0), 0xD8D0C0, at=(-0.42, 0.63, 0.12))
-    piece.add(box(0.18, 0.015, 0.015, chamfer=0), 0x8A8478, at=(-0.42, 0.65, 0.12))
-    for dx in (-0.05, 0, 0.05):
-        piece.add(box(0.012, 0.012, 0.09, chamfer=0), 0x8A8478, at=(-0.42 + dx, 0.65, 0.12))
-    return piece
-
-
-def build_bucket_stool():
-    """A bucket upside down with a cushion tied on."""
-    piece = Piece("bucketStool")
-    piece.add(cylinder(0.22, 0.17, 0.4, 10), 0x9CB4AE, at=(0, 0.2, 0))
-    piece.add(ring(0.225, 0.02, 10, 4), 0x9AA8A2, at=(0, 0.03, 0))
-    piece.add(cylinder(0.2, 0.18, 0.09, 8, chamfer=0.02), 0xA85A5C, at=(0, 0.45, 0))
-    return piece
-
-
-def build_wood_stool():
-    piece = Piece("woodStool")
-    add_stool(piece.add, 0, 0, 0.47, "square", 0xA08660, 0x7A6448)
-    return piece
-
-
-def build_car_bench():
-    """The back seat of a car that missed the last ferry, on two sleepers."""
-    piece = Piece("carBench")
-    for x in (-0.55, 0.55):
-        piece.add(box(0.2, 0.16, 0.7), 0x7A6448, at=(x, 0.08, 0), turn=(x * 0.1, 0, 0))
-    leather, worn = 0x8E5A50, 0xA8746A
-    piece.add(box(1.7, 0.12, 0.72), 0x5A5254, at=(0, 0.22, 0))
-    for x in (-0.55, 0, 0.55):
-        piece.add(box(0.52, 0.16, 0.6), leather if x else worn, at=(x, 0.35, 0.06), vary=0.08)
-        piece.add(box(0.52, 0.6, 0.16), leather if x else worn, at=(x, 0.66, -0.3), turn=(0, -0.22, 0), vary=0.08)
-    for x in (-0.55, 0.55):
-        piece.add(box(0.26, 0.17, 0.11), leather, at=(x, 1.06, -0.4), turn=(0, -0.22, 0))
-    # Tape over a tear, and a seat belt that still hangs.
-    piece.add(box(0.2, 0.01, 0.05, chamfer=0), 0xA8A8A0, at=(0.5, 0.436, 0.1), turn=(0.5, 0, 0))
-    piece.add(line([(-0.28, 0.44, -0.1), (-0.27, 0.45, 0.2), (-0.27, 0.36, 0.4), (-0.25, 0.1, 0.42)], 0.025), 0x4A4A50)
-    return piece
-
-
-def build_menu_board():
-    """A standing board: a fish in chalk, and what it costs."""
-    piece = Piece("menuBoard")
-    lean_back = -0.3
-    lay = Matrix.Translation((0, 0.0, 0.2)) @ Matrix.Rotation(lean_back, 4, "X")
-
-    def add(shape, color, at):
-        bmesh.ops.transform(shape, matrix=lay @ Matrix.Translation(at), verts=shape.verts)
-        piece.add(shape, color)
-
-    add(box(0.72, 1.1, 0.05), WOOD, (0, 0.58, 0))
-    add(box(0.6, 0.92, 0.02, chamfer=0), 0x34403E, (0, 0.6, 0.025))
-    piece.add(box(0.66, 1.0, 0.04), WOOD, at=(0, 0.5, -0.32), turn=(0, 0.3, 0))
-    chalk, pink = 0xE8E4D4, 0xE8A090
-    fish = [(-0.22, 0.86), (-0.1, 0.94), (0.06, 0.9), (0.2, 0.78), (0.2, 0.94), (0.06, 0.82), (-0.1, 0.78), (-0.22, 0.86)]
-    for start, end in zip(fish, fish[1:]):
-        bar = stroke(start, end, 0.028, 0.008)
-        add(bar, chalk, (0, 0, 0.038))
-    for i, (width, price, color) in enumerate(((0.26, 0.08, chalk), (0.2, 0.1, pink), (0.3, 0.06, chalk))):
-        y = 0.62 - i * 0.13
-        add(box(width, 0.035, 0.008, chamfer=0), color, (-0.22 + width / 2, y, 0.038))
-        add(box(price, 0.05, 0.008, chamfer=0), color, (0.18, y, 0.038))
-    # The last line is struck through. It was the good one.
-    add(box(0.5, 0.018, 0.008, chamfer=0), pink, (0, 0.36, 0.042))
-    return piece
-
-
-def build_barrel_lantern():
-    """A wooden barrel to stand at, with a storm lantern and somebody's glass."""
-    piece = Piece("barrelLantern")
-    barrel = lathe(((0.27, 0), (0.35, 0.3), (0.35, 0.58), (0.28, 0.88)), 12)
-    piece.add(barrel, 0x94704A)
-    for y, r in ((0.13, 0.315), (0.44, 0.355), (0.74, 0.322)):
-        piece.add(cylinder(r + 0.008, r + 0.008, 0.055, 12, chamfer=0), 0x6A6460, at=(0, y, 0))
-    piece.add(cylinder(0.25, 0.25, 0.02, 10, chamfer=0), 0xB09468, at=(0, 0.885, 0))
-    x, z, y = -0.04, -0.04, 0.895
-    piece.add(cylinder(0.11, 0.1, 0.07, 8), BRASS, at=(x, y + 0.035, z))
-    piece.add(lathe(((0.07, 0), (0.1, 0.08), (0.06, 0.2)), 8), WARM, at=(x, y + 0.07, z), glow=2.2)
-    piece.add(cylinder(0.075, 0.04, 0.07, 8), BRASS, at=(x, y + 0.3, z))
-    for dx in (-0.11, 0.11):
-        piece.add(line([(x + dx, y + 0.05, z), (x + dx, y + 0.3, z), (x, y + 0.4, z)], 0.011), BRASS)
-    add_glass(piece.add, (0.15, y, 0.1))
-    piece.mark("light", (0, 1.5, 0))
-    piece.mark("person", (0.95, 0, -0.1))
-    return piece
-
-
-def build_terrace_lights():
-    """Two masts, 9 m apart along x so that nothing stands before the bar, with big bulbs in Innsmouth's
-    colours on one long wire. One has gone out."""
-    piece = Piece("terraceLights")
-    tops = []
-    for x, height, tilt in ((-4.5, 3.4, 0.05), (4.5, 3.3, -0.04)):
-        piece.add(cylinder(0.24, 0.21, 0.3, 8), 0x8A857C, at=(x, 0.15, 0))
-        piece.add(cylinder(0.065, 0.05, height, 6), 0x86704C, at=(x, height / 2, 0), turn=(0, 0, tilt))
-        tops.append(Vector((x - tilt * height / 2, height - 0.06, 0)))
-        piece.add(ring(0.07, 0.025, 6, 4), ROPE, at=tops[-1])
-    colors = (CREAM, WARM, 0xFF7A60)
-    wire = sag(*tops, 0.75, steps=14)
-    swing = Sway((0, 3.3, 0), LAMP_SWAY * 0.6, 0.9, along_x=True)
-    piece.add(line(wire, 0.012, 3), CABLE, sway=swing)
-    for i, at in enumerate(wire[1:-1]):
-        dead = i == 9
-        bulb = Sway((at.x, 3.3, 0), LAMP_SWAY * 0.6, 0.9)
-        piece.add(cylinder(0.035, 0.03, 0.07, 4, chamfer=0), CABLE, at=at - Vector((0, 0.05, 0)), sway=bulb)
-        color = 0x7A7670 if dead else colors[i * 2 % 3]
-        piece.add(ball(0.085), color, at=at - Vector((0, 0.15, 0)), glow=0 if dead else 2.2, sway=bulb)
-    piece.mark("light", (0, 2.5, 0))
-    return piece
-
-
 PIECES = [
     build_innsmouth,
-    build_drum_table,
-    build_hatch_table,
-    build_bucket_stool,
-    build_wood_stool,
-    build_car_bench,
-    build_menu_board,
-    build_barrel_lantern,
-    build_terrace_lights,
 ]

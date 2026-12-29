@@ -270,12 +270,14 @@ function createGloveBell(around: number, long: number, cord: THREE.Color): THREE
         (_corner, normal, middle) =>
             paint.copy(BRASS).multiplyScalar(middle.y > 0.034 ? 0.4 : 1.35 + 0.3 * normal.y),
         { start: 0.01, end: -0.02 },
-    ).translate(...spot(0.262, -0.13 + long));
+    )
+        .scale(0.72, 0.72, 0.72)
+        .translate(...spot(0.18, long));
     const string = createLoft(
         [
-            { at: spot(0.215, -0.16), size: [0.007, 0.007] },
-            { at: spot(0.25, -0.115), size: [0.007, 0.007] },
-            { at: spot(0.262, -0.15 + long), size: [0.007, 0.007] },
+            { at: spot(0.145, -0.05), size: [0.006, 0.006] },
+            { at: spot(0.172, -0.02), size: [0.006, 0.006] },
+            { at: spot(0.18, long - 0.015), size: [0.006, 0.006] },
         ],
         { up: [0.1, 0, 1], sides: 4, start: 0, end: 0 },
     );
@@ -283,9 +285,9 @@ function createGloveBell(around: number, long: number, cord: THREE.Color): THREE
 }
 
 /** How much wider the falconry glove is than one that only looks large in the hand. */
-const HUGE = 1.3;
+const HUGE = 1.22;
 
-/** One huge, stiff glove on the left hand, wide enough at the elbow for a falcon to land on, and a bracer on the right. */
+/** One huge, stiff glove on the left hand, for a falcon to land on, and a bracer on the right. It ends below the elbow, so that the arm can bend. */
 export function createFalconryGlove({ main, trim }: Dyes): Garment {
     const [strap, cord] = [darken(main, 0.5), color(0x9c2f26)];
     const glove = createUpright(
@@ -313,15 +315,15 @@ export function createFalconryGlove({ main, trim }: Dyes): Garment {
                     .multiplyScalar(0.8 + 0.2 * normal.y - 0.25 * ramp(corner.y, 0.24, 0.3)),
         );
     const cuff = [
-        [-0.21, 0.22],
-        [-0.175, 0.225],
-        [-0.02, 0.158],
-        [WRIST - 0.02, 0.108],
+        [-0.075, 0.155],
+        [-0.055, 0.157],
+        [0.04, 0.124],
+        [WRIST - 0.02, 0.104],
     ] as const;
     const studs = Array.from({ length: 8 }, (_, index) => {
         const around = ((index + 0.5) / 8) * Math.PI * 2;
         const [x, z] = [Math.cos(around), Math.sin(around)];
-        return createBlock([x * 0.2, -0.12, z * 0.193], [0.018, 0.024, 0.024], BRASS, [
+        return createBlock([x * 0.144, -0.012, z * 0.138], [0.014, 0.018, 0.018], BRASS, [
             0,
             -around,
             0,
@@ -353,21 +355,19 @@ export function createFalconryGlove({ main, trim }: Dyes): Garment {
                 ),
                 createTube(
                     cuff.map(([y, out]) => [y, 0, out, out, out * 0.96] as const),
-                    8,
+                    10,
                     (_corner, normal, middle) =>
                         paint
                             // Dark where one looks into it, and light around its edge.
-                            .copy(normal.y < -0.4 ? strap : middle.y < -0.172 ? trim : main)
-                            .multiplyScalar((middle.y < -0.05 ? 1.12 : 1) - 0.25 * normal.y),
-                    { start: -0.07, end: 0 },
+                            .copy(normal.y < -0.4 ? strap : middle.y < -0.054 ? trim : main)
+                            .multiplyScalar((middle.y < 0 ? 1.12 : 1) - 0.25 * normal.y),
+                    { start: -0.05, end: 0 },
                 ),
-                createBand(-0.045, 0.03, [0.176, 0.176, 0.169], strap, 8),
-                createBand(0.085, 0.034, [0.131, 0.131, 0.125], strap, 8),
-                createBlock([0.131, 0.085, 0], [0.022, 0.05, 0.05], BRASS),
+                createBand(0.08, 0.03, [0.119, 0.119, 0.114], strap, 10),
+                createBlock([0.119, 0.08, 0], [0.02, 0.044, 0.044], BRASS),
                 ...studs,
-                ...createGloveBell(2.5, 0.2, cord),
-                ...createGloveBell(1.75, 0.13, cord),
-                ...createGloveBell(-2.6, 0.12, cord),
+                ...createGloveBell(2.4, 0.1, cord),
+                ...createGloveBell(1.75, 0.06, cord),
             ].map(enlarge),
             rightLowerArm: [
                 createTube(

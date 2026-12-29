@@ -1559,9 +1559,9 @@ const plumedHat: BuildWorn = ({ color: hex, trim = 0x7c2620 }, createMaterial) =
             const behind = 1 - getFront(around);
             // It comes to a point ahead of the right shoulder, and to another behind.
             const point =
-                0.13 * ramp(Math.cos(around - 0.95), 0.6, 1) +
-                0.12 * ramp(Math.cos(around - 2.9), 0.5, 1);
-            const wide = 0.2 + point - 0.02 * up;
+                0.08 * ramp(Math.cos(around - 0.95), 0.6, 1) +
+                0.07 * ramp(Math.cos(around - 2.9), 0.5, 1);
+            const wide = 0.15 + point;
             return [
                 0.332 + getRoom(around) * (1 - part) + wide * part * (1 - 0.35 * up * part),
                 -0.2 * part ** 1.5 * (0.5 + 0.5 * behind + 1.6 * point) * (1 - up) +
@@ -1574,7 +1574,7 @@ const plumedHat: BuildWorn = ({ color: hex, trim = 0x7c2620 }, createMaterial) =
         return (around) => [out, y + 0.05 * Math.cos(around) - crease * Math.cos(around) ** 2];
     };
     const paintLeather: Paint = (corner, normal) => {
-        const isEdge = Math.hypot(corner.x, corner.z) > 0.6;
+        const isEdge = Math.hypot(corner.x, corner.z) > 0.5;
         return paint
             .copy(leather)
             .multiplyScalar((isEdge ? 1.35 : 1) * (1 - 0.5 * ramp(normal.y, 0, -0.8)));
@@ -1603,10 +1603,10 @@ const plumedHat: BuildWorn = ({ color: hex, trim = 0x7c2620 }, createMaterial) =
             paintShape(
                 createShell(
                     [
-                        crown(0, 0.34),
-                        crown(0.1, 0.39, 0.03),
-                        crown(0.2, 0.38, 0.05),
-                        crown(0.25, 0.3, 0.02),
+                        crown(0, 0.28),
+                        crown(0.1, 0.32, 0.03),
+                        crown(0.2, 0.31, 0.05),
+                        crown(0.25, 0.25, 0.02),
                         roomy(0.29, 0.13),
                         brim(0),
                         ...[1, 2, 3, 4].map((row) => brim(row / 4)),

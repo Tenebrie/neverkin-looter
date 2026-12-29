@@ -145,8 +145,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 - Keep `main` an ancestor of `dev`, so that `main` only ever moves forward to it. An emergency fix goes into
   `main` first, and into `dev` right after.
 - Keep earlier features and content working in `dev`. Feature branches may break things temporarily.
-- Get `npm run check` to pass before calling a piece of work done. This holds for subagents too, apart
-  from the `breaker`'s own failing tests.
+- Get `npm run check` to pass before a piece of work is done. Done is when we have finished working on it, when the user accepts it, or when a feature branch goes
+  into `dev`, and not when a turn ends. This holds for subagents too, apart from the `breaker`'s own failing tests.
 - Get `npm run verify` to pass before `dev` goes into `main`, or `npm run check` here and all game tests
   through `npm run remote`.
 - Only the lead developer runs `npm run verify` or all game tests at once, and always in the background, so
@@ -189,9 +189,9 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
   that change a rule to the user. Keep that pass light.
 - Ask for time for refactoring and code health when tech debt piles up: when it slows you down,
   makes bugs come back again and again, or just annoys you.
-- Run `npm run check` as often as needed. Run single game tests sparingly, and only those about the code
-  that changed. After a failed `npm run verify`, repeat only the failing test until it is fixed, then
-  run `verify` once more.
+- Between those, run only what a change touches: types, and the tests about it, which takes seconds. Run the full check once for a batch of small changes, and in the
+  background, so that the user can talk to you and work goes on. Run single game tests sparingly, and only those about the code that changed. After a failed
+  `npm run verify`, repeat only the failing test until it is fixed, then run `verify` once more.
 - Run `npm run perf` when the work is critical for performance: new visual systems, new graphics or
   changes to rendering. Skip it otherwise. Also run it at least once per milestone, close to its
   release, when all its features are in.

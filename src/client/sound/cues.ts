@@ -151,7 +151,7 @@ const OTHER_CUES = defineCues({
     },
     /** The weight under others. Never heard alone. */
     thump: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
     /** Static damage. */
@@ -364,7 +364,7 @@ const OTHER_CUES = defineCues({
     },
     /** The weight of a wide barrel, under the bang of the shot. */
     barrel: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 4, pitch: 2, variation: 1, voices: 2, isSudden: true },
     },
     /** Both at once. */

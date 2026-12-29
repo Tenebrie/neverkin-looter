@@ -1,0 +1,144 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "thump_a",
+            "category": "impact",
+            "notes": "A clean, deep push that sinks and stops.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.19,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.005, 1],
+                        [0.1, 0.85, "db"],
+                        [0.19, 0]
+                    ],
+                    "pitch": [
+                        [0, 96, "exp"],
+                        [0.05, 46]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.152,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1, "db"],
+                        [0.15200000000000002, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 192, "exp"],
+                        [0.05, 92]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "kick-9",
+                        "offset": 0.003,
+                        "cents": -1000
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 220,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        },
+        {
+            "id": "thump_b",
+            "category": "impact",
+            "notes": "The same, a little higher, rounder and shorter.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.005, 1],
+                        [0.07, 0.85, "db"],
+                        [0.16, 0]
+                    ],
+                    "pitch": [
+                        [0, 120, "exp"],
+                        [0.045, 58]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.128,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1, "db"],
+                        [0.128, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 240, "exp"],
+                        [0.045, 116]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "kick-17",
+                        "offset": 0.004,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.048, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 240,
+                        "q": 0.7071
+                    }
+                }
+            ]
+        }
+    ],
+    "variants": 1,
+    "level": {
+        "mode": "match",
+        "ceiling_dbtp": -1,
+        "limit_db": 0
+    }
+}

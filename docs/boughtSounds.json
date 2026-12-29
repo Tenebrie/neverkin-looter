@@ -1396,7 +1396,11 @@
         "file": "BRS_Punch_Sub_01.wav",
         "maker": "Big Room Sound",
         "page": "https://splice.com/sounds/sample/8d392fd4dcb78c259f7e2f8e49983e4fc1caea2b34291bb1138267fc8f6f8e3d/brs-punch-sub-01-wav",
-        "id": "472beb9d-39a6-4f24-81c6-df1b3212a065"
+        "id": "472beb9d-39a6-4f24-81c6-df1b3212a065",
+        "pile": {
+            "cue": "thump",
+            "why": "Was in use, but is distorted"
+        }
     },
     "thump-punchSub4": {
         "file": "BRS_Punch_Sub_04.wav",
@@ -1412,7 +1416,11 @@
         "file": "BRS_Punch_Sub_07.wav",
         "maker": "Big Room Sound",
         "page": "https://splice.com/sounds/sample/89f063fd122676f26c98b352cfa6e910ad0758eb1c6b7d61ac57e0b815682508/brs-punch-sub-07-wav",
-        "id": "e3244919-07bc-4541-8e51-79a0176ea419"
+        "id": "e3244919-07bc-4541-8e51-79a0176ea419",
+        "pile": {
+            "cue": "thump",
+            "why": "Was in use, but is distorted"
+        }
     },
     "treat-gemDroplet": {
         "file": "ESM_Ambient_Game_Pickup_Droplet_Gem_2_Magic_Elixer_Health_Mana_Inventory_Store.wav",

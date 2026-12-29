@@ -426,5 +426,17 @@
     "spiritHitHeavy-ghostA": {
         "design": "spirit",
         "id": "spirit_hit_heavy_b"
+    },
+    "thump-cleanA": {
+        "design": "physical",
+        "id": "thump_a"
+    },
+    "thump-cleanB": {
+        "design": "physical",
+        "id": "thump_b",
+        "pile": {
+            "cue": "thump",
+            "why": "The same, a little higher, rounder and shorter"
+        }
     }
 }

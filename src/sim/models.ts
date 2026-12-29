@@ -55,7 +55,11 @@ export interface PlainActorModel extends ActorModelBase {
         | 'mender'
         | 'dockworker'
         | 'rimeling'
-        | 'unhugged';
+        | 'unhugged'
+        | 'waiter'
+        | 'couple'
+        | 'steamerTrunk'
+        | 'footsteps';
     /** Held out wide. */
     arms?: boolean;
 }

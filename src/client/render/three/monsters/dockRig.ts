@@ -12,6 +12,8 @@ import type { Place } from './monsterShapes.ts';
 export interface BonePart<Bone extends string> {
     bone: Bone;
     shape: THREE.BufferGeometry;
+    /** Bends with another bone too, such as a skirt with its hem: how much of a corner that has, from 0 to 1. */
+    bends?: { with: Bone; share: (corner: THREE.Vector3) => number };
 }
 
 /** Where a bone is in its parent, or in the figure if it has none. */
@@ -100,16 +102,19 @@ export function joinParts<Bone extends string>(
     const bones = createBones(root, spots);
     const names = Object.keys(spots);
     root.updateMatrixWorld(true);
+    const at = new THREE.Vector3();
     return mergeShapes(
-        parts.map(({ bone, shape }) => {
-            shape.applyMatrix4(bones[bone].matrixWorld);
-            const { count } = shape.getAttribute('position');
+        parts.map(({ bone, shape, bends }) => {
+            const position = shape.getAttribute('position');
+            const { count } = position;
             const index = new Uint16Array(count * 4);
             const weight = new Float32Array(count * 4);
             for (let corner = 0; corner < count; corner++) {
-                index[corner * 4] = names.indexOf(bone);
-                weight[corner * 4] = 1;
+                const share = bends?.share(at.fromBufferAttribute(position, corner)) ?? 0;
+                index.set([names.indexOf(bone), names.indexOf(bends?.with ?? bone)], corner * 4);
+                weight.set([1 - share, share], corner * 4);
             }
+            shape.applyMatrix4(bones[bone].matrixWorld);
             shape.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
             shape.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
             return shape;

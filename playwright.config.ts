@@ -28,7 +28,8 @@ export default defineConfig({
     testDir: 'tests/game',
     // Every test has its own game server, so they can't affect each other.
     fullyParallel: true,
-    workers: 3,
+    // On another computer, `remoteBox.sh` says how many suit it.
+    workers: Number(process.env.GAME_TEST_WORKERS ?? 3),
     // Tests wait for what the game does rather than for a time, so a busy machine only makes them
     // slower. These deadlines are for a test that is stuck, not for one that is slow.
     timeout: 90_000,

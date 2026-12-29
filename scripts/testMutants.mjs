@@ -6,7 +6,7 @@
 // long runs go to the other computer. Not every change listed is a gap: some make no difference to the game.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
+import { countCores } from './lentCores.ts';
 
 const FOLDER = 'logs/mutants';
 const files = process.argv.slice(2);
@@ -24,7 +24,7 @@ const config = {
     coverageAnalysis: 'perTest',
     // Those that only run as a file loads would need all of its tests again.
     ignoreStatic: true,
-    concurrency: Math.floor(availableParallelism() / 2),
+    concurrency: Math.max(1, Math.floor(countCores() / 2)),
     timeoutMS: 10_000,
     dryRunTimeoutMinutes: 6,
     tempDirName: `${FOLDER}/sandboxes`,

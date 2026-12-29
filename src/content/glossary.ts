@@ -266,7 +266,8 @@ export const glossary = {
     },
     evasionThreshold: {
         name: 'Evasion Threshold',
-        description: 'Hits below this use no [[evasion charge]], and reach you in full',
+        description:
+            'Hits below this use no [[evasion charge]], and evasion takes nothing off them',
         iconColor: 0x7ce6d4,
     },
     resistance: {
@@ -471,12 +472,12 @@ export const glossary = {
     pulled: {
         name: 'Pulled',
         description:
-            'Moved to one spot and interrupted. [[Heavy]] enemies move only half as far, and are not interrupted.',
+            'Moved to one spot and interrupted. [[Heavy]] enemies move at most half as far, and are not interrupted.',
     },
     knockedBack: {
         name: 'Knocked Back',
         description:
-            'Pushed away and interrupted. [[Heavy]] enemies move only half as far, and are not interrupted.',
+            'Pushed away and interrupted. [[Heavy]] enemies move at most half as far, and are not interrupted.',
     },
     weaponSkill: {
         name: 'Weapon Skill',
@@ -494,7 +495,7 @@ export const glossary = {
     heavy: {
         name: 'Heavy',
         description:
-            'Pushed and pulled only half as far, and never interrupted by it. Pushes wear down its stamina instead. Without stamina, it is Broken.',
+            'Pushed and pulled at most half as far, and never interrupted by it. Pushes wear down its stamina instead. Without stamina, it is Broken.',
     },
     lightning: {
         name: 'Lightning',

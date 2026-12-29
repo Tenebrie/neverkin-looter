@@ -91,7 +91,7 @@ export interface Fan {
     arc: number;
     /**
      * Set if they fly as a messy bunch, rather than evenly from one point: over how many metres they are side by side as they
-     * set off. `luck` says how messy, and is rolled as it is fired.
+     * set off. `luck` is a whole number that says how messy, and is rolled as it is fired.
      */
     bunch?: { wide: number; luck?: number };
 }

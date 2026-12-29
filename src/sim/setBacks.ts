@@ -1,5 +1,5 @@
 import { getMaxHealth, getSkillSpeed, isBoss, isHeavy } from './actorStats.ts';
-import { HOLD_SECONDS } from './aiming.ts';
+import { getTrackingSpeed, HOLD_SECONDS } from './aiming.ts';
 import { TICK_RATE } from './config.ts';
 import type { AttackKind, Content } from './content.ts';
 import { getSkillDef, isPlayer } from './content.ts';
@@ -59,6 +59,10 @@ export interface SetBack {
 const isDash = (content: Content, { executed, skill }: Action): boolean =>
     executed && getSkillDef(content, skill).carries?.by === 'dash';
 
+/** Whether someone is at an attack that a hard hit can still break off: before it lands, on a dash, or between the shots of a volley. */
+const isBusy = (content: Content, actor: Actor, action: Action): boolean =>
+    !action.executed || isDash(content, action) || getTrackingSpeed(content, actor) !== undefined;
+
 /** How long a hit has someone reel, in ticks. */
 function getReelTicks(share: number, { reels }: SetBackRules): number {
     if (share < REELS.from) return 0;
@@ -83,14 +87,15 @@ export function setBack(
     const felt = share * (isHeavy(content, actor) ? rules.onHeavy : 1);
     const { action, reel } = actor;
     const isNew = !reel || felt > reel.share;
-    const isBusy = action !== null && (!action.executed || isDash(content, action));
-    const isBroken = isBusy && isNew && rules.breaks < 1 && felt >= rules.breaks;
-    if (isBusy && !isBroken) {
-        if (action.executed) slowDash(action, felt, rules);
+    const isAtIt = action !== null && isBusy(content, actor, action);
+    const isBroken = isAtIt && isNew && rules.breaks < 1 && felt >= rules.breaks;
+    if (isAtIt && !isBroken) {
+        if (isDash(content, action)) slowDash(action, felt, rules);
+        else if (action.executed) return {};
         else if (share >= rules.from) holdUp(content, actor, action, felt * 10 * rules[attack]);
         return {};
     }
-    const stopsDash = isBroken && action.executed;
+    const stopsDash = isBroken && isDash(content, action);
     if (isBroken) actor.action = null;
     const ticks = getReelTicks(felt, rules);
     const before = reel ? getReelTicks(reel.share, rules) : 0;
@@ -132,13 +137,16 @@ function holdUp(content: Content, actor: Actor, action: Action, seconds: number)
 export const isReeling = ({ reel }: Pick<Actor, 'reel'>): boolean => (reel?.left ?? 0) > 0;
 
 /** Lets a tick pass for someone who reels, or did just now. The pause waits for an attack that they are at. */
-export function passReel(content: Content, actor: Actor): void {
+export function passReel(
+    content: Content,
+    actor: Actor,
+    tuned: Partial<SetBackRules> | undefined,
+): void {
     const { reel, action } = actor;
     if (!reel) return;
-    const isBusy = action !== null && (!action.executed || isDash(content, action));
-    if (reel.left <= 0 && isBusy) return;
+    if (reel.left <= 0 && action !== null && isBusy(content, actor, action)) return;
     const left = reel.left - 1;
-    const reeled = getReelTicks(reel.share, SET_BACK);
+    const reeled = getReelTicks(reel.share, { ...SET_BACK, ...tuned });
     if (left <= -(REEL_PAUSE.seconds * TICK_RATE + REEL_PAUSE.part * reeled)) delete actor.reel;
     else actor.reel = { ...reel, left };
 }

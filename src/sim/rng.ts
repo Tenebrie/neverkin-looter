@@ -22,16 +22,21 @@ export function getRandomInt(rng: Rng, low: number, high: number): number {
 }
 
 /**
- * A float in [0, 1) that looks random, but is always the same for the same whole numbers. Client and
- * server can both work it out, in any order.
+ * A float in [0, 1) that looks random, but is always the same for the same numbers. Client and server can both work it out,
+ * in any order. What this returned can be one of them, as fractions count in full.
  */
 export function hashToFloat(...values: readonly number[]): number {
     let hash = 0x9e3779b9;
     for (const value of values) {
-        hash = Math.imul(hash ^ value, 0x85ebca6b);
+        const whole = Number.isInteger(value) ? value : Math.floor(value * 2 ** 32);
+        hash = Math.imul(hash ^ whole, 0x85ebca6b);
         hash ^= hash >>> 13;
         hash = Math.imul(hash, 0xc2b2ae35);
         hash ^= hash >>> 16;
     }
     return (hash >>> 0) / 2 ** 32;
 }
+
+/** The same as a whole number, for whatever is hashed again or sent to others, as messages round fractions. */
+export const hashToInt = (...values: readonly number[]): number =>
+    Math.floor(hashToFloat(...values) * 2 ** 31);

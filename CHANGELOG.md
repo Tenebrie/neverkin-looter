@@ -23,11 +23,11 @@ What is a surprise isn't in here.
   - Try: Two swords of different damage types
 - **Fire and static:** Together, now a white-hot bolt that sets the air on fire, burns on along its path and lands in a burst of flames
   - Try: `give lightningStaff` and `give kindlingPouch`, wear both, and use light and heavy attacks
-- **Weapon skills:** Skills that use the light and heavy attacks of your equipped weapon
-  - Try: The same skill with a sword, a spear, a pistol and a staff
+- **Weapon skills:** Some skills now use the light and heavy attacks of your weapon, and differ with each
+  - Try: The same skill with a sword, a spear, a handgun and a staff
 - **Aiming:** Monsters now turn towards their target while attacking, and so do their warnings
   - Try: Take one step out of a Brute’s warning and wait. Then keep walking.
-- **Evasion:** You have 2 charges, which each take a fixed amount off a hit. You regain one every 4 s. A hit that you evade completely has no effect at all.
+- **Evasion:** With any on your items, you have 2 charges, which each take that much off a hit. You regain one every 4 s. A hit that you evade completely has no effect at all.
   - Try: Stand in a Brute’s smash, then in a pack of rats
 - **Barrier:** Now generated all the time, and fades by 20% of itself every second. It settles at the amount on your items.
   - Try: Fight a pack of rats in Lineworker’s, then stand in a Brute’s smash
@@ -45,7 +45,7 @@ What is a surprise isn't in here.
 - **Gym:** `gym` in the terminal opens a place with every monster, for practice
   - Try: `gym wetfield`, or `gym --level 10 --difficulty hard`
 - **Hits:** Hits now show where the weapon meets the body, on small, large and airborne enemies. Weapons aim down at rats, and shots land on them.
-  - Try: A rapier, a spear and a pistol against a pack of rats
+  - Try: A rapier, a spear and a handgun against a pack of rats
 - **Weight:** Hits of light and heavy attacks now push enemies away and make them flinch, less if they are heavy themselves. Bosses stay where they are. `hits` in the terminal opens sliders for it.
   - Try: `gym`, then open the sliders and switch between As before and New
 - **Steps:** You now take a tiny step into each melee attack, where you walk, or towards the cursor if you stand still. Shots push you back a little if you stand still. `hits` in the terminal has sliders for both.
@@ -53,7 +53,7 @@ What is a surprise isn't in here.
 - **Camera:** Now follows you softly, so that dashes and steps no longer jolt it
 - **Setting back:** A hit that takes at least 3% of a monster’s health now delays the attack it is preparing, and its warning. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a Brute with a heavy attack while it raises its fists
-- **Reeling:** Enemies that lose a good part of their health to one hit now reel, and can neither walk nor attack until they stand upright again. A third of it breaks off their attack, even a charge under way, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.
+- **Reeling:** Enemies that lose at least 5% of their health to one hit now reel, and can neither walk nor attack for a moment. Losing a third breaks off their attack, even a charge, and smaller hits slow a charge down. Heavy monsters and rares resist, and bosses are immune.
   - Try: Hit a rat with a heavy attack while it charges at you
 - **Blades:** A swing or thrust now hits enemies one after the other, as the blade gets to them, rather than all at once
   - Try: A heavy attack with a sword into a pack of rats
@@ -81,7 +81,7 @@ What is a surprise isn't in here.
 
 - **Area of Effect:** Melee attacks now also get wider (previously only longer). Thrusts mostly get longer.
 - **Mauls:** Light attacks now reach 3.3 m (previously 3.6)
-- **Rapiers:** Light attacks and lunges now hit in a straight line of the same width (previously a cone). Light attacks reach 3.5 m (previously 3.9).
+- **Rapiers:** Attacks now hit in a straight line of the same width (previously a cone). Light attacks reach 3.5 m (previously 3.9).
 - **Spears:** Light attacks now hit in a straight line of the same width (previously a cone), and reach 4.1 m (previously 4.4)
 - **Swords:** Light attacks now reach 3.1 m (previously 3.6)
 - Maximum Health now increases with each level, from 100 at level 1 to 187 at level 10
@@ -90,18 +90,22 @@ What is a surprise isn't in here.
 - **Dual-wielding:** No longer grants 30% more attack speed
 - Experience required to reach level 10 reduced by 52%
 - Rifts above your level now grant more experience: +5% for 1 level, up to +100% for 7 levels
-- Rifts below your level now grant as much less, and none from 7 levels on
+- Rifts below your level now grant less experience: -5% for 1 level, down to none from 7 levels on
 - Rifts can now be opened up to 3 levels above the highest one you have completed
 - Skills now unlock at levels 2, 3, 4, 6 and 8 (previously up to level 5)
 - Monster health on Normal now grows with the level of the rift, by up to 80% at level 10
-- Monster attacks with a warning now deal 33–50% of your health, up to 70% from bosses, and less in rifts below level 4
+- Most monster attacks with a warning now deal 33–50% of your health, up to 70% from bosses, and less in rifts below level 4
+- **Attacking without walking:** Now counts as stationary again, although you take a tiny step with each attack
+- **Aerial Volley:** With a shotgun, the damage to others next to the target now comes once for each blast (previously for each enemy hit)
+- **Reeling:** Hard hits now also break off the volley of a Quill Rat
+- **Shotguns:** Each blast now spreads its pellets in a new pattern
 
 #### New Items
 
-- **Ballast Gun:** Two-handed shotgun (level 8)
+- **Ballast Gun:** Two-handed shotgun (item level 8)
   - Try: `level 8`, then `give ballastGun`
-- **Beekeeper’s outfit:** Armor and Tempo (level 8)
-- **Welder’s outfit:** Barrier and Ferocity (level 8)
+- **Beekeeper’s outfit:** Armor and Tempo (item level 8)
+- **Welder’s outfit:** Barrier and Ferocity (item level 8)
 - Hats for Bartender’s, Courier’s, Dredger’s, Gala, Gardener’s and Lineworker’s. Finished outfits in the collection keep their rewards, but miss their hat.
 
 #### New Affixes
@@ -110,7 +114,7 @@ What is a surprise isn't in here.
 - **Nimble:** +1 Evasion Charge (boots, hooves)
 - **Overgrown:** Turns the weak alignment of a weapon into nature (weapons)
 - **Padded:** +10–15% Physical Resistance (hat, chest, gloves, legs, barding)
-- **Sealed:** +20–25% Barrier Retention, which has it settle higher and fade more slowly (belt, chest)
+- **Sealed:** +20–25% Barrier Retention: your barrier settles higher and fades more slowly (chest, belt)
 - **Slippery:** +2–4 Evasion (chest, legs, barding)
 - **Springy:** +20–30% Evasion Recovery (belt, boots, hooves)
 - **Stubborn:** +40–60% Fortitude (chest, belt, legs, barding)
@@ -156,7 +160,7 @@ What is a surprise isn't in here.
 - **Quill Rat:** Now fires 5 spines (previously 2) and turns towards you in between. Total damage is unchanged.
 - **Stormbound:** Two of its lightning strikes can no longer hit you at once
 - Pillars and boats no longer protect you from monsters
-- **Enemies:** Now all have a red health bar (previously in a colour of their own, which could look like that of a player). Elites and bosses keep the colour of their modifier.
+- **Enemies:** Now have a red health bar, unless a modifier gives them its colour (previously in a colour of their own, which could look like that of a player)
 - **Rats:** Are now lighter along the back, so they stand out from the floor
 
 #### Warden
@@ -165,7 +169,7 @@ What is a surprise isn't in here.
 - **Aerial Slam:** Swings and thrusts no longer push further than those of other skills
 - Aerial Slam and Natural Nuisance are now weapon skills
 - **Guardian’s Fury:** Now a weapon skill. Every attack is a Heavy Attack, and each in a row has another +20% Area of Effect, also with ranged weapons.
-  - Try: Hold it with two swords, a rapier, and then a pistol
+  - Try: Hold it with two swords, a rapier, and then a handgun
 - **Guardian’s Fury:** Attacks take longer (previously 0.36 s, now 0.5 s), and cost 7 Tree Sap (previously 5)
 - **Guardian’s Fury:** Has 70% less knockback, and no longer deals more damage at its far edge
 - **Stampede:** Now follows the cursor while running
@@ -193,12 +197,12 @@ What is a surprise isn't in here.
 
 - Tooltips now show Damage per Second for weapons, and arrows for better or worse base stats
 - Holding Shift now also compares every affix with what you wear
-  - Try: Compare a staff with two pistols
+  - Try: Compare a staff with two handguns
 - Holding Alt now also shows what an affix can roll
 - The riftstone now selects your own level first, and shows the experience of each level
 - Your health bar now stays above you in rifts and in fights
 - Fire and bullets now light up the ground and leave marks on it
-  - Try: A heavy attack with a pistol, somewhere dark
+  - Try: A heavy attack with a handgun, somewhere dark
 - Camera shake reduced when many things explode at once
 - Mementos now show what they changed after you use them
 - Reporting a problem with F8 no longer pauses the game
@@ -212,12 +216,12 @@ What is a surprise isn't in here.
 
 #### Sound
 
-- **Cold and nature:** Attacks now sound of cold wind and of crisp leaves (previously cracking ice and acid)
+- **Cold and nature:** Attacks now sound like cold wind and crisp leaves (previously cracking ice and acid)
 - **Footsteps:** The small step into each attack is now quiet (previously as loud as running)
-- **Heavy attacks:** Now sound deeper and louder than light ones, and have sounds of their own with nature
+- **Heavy attacks:** Now sound deeper and louder than light ones, and those of nature have sounds of their own
 - **Weapons:** Swings, shots and hits are now quieter when their damage type has a sound of its own, and hits of damage types are louder
 - **Fire and static:** Each moment now has one sound of its own: swings, shots, hits, a static strike, and catching fire
-- **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Weapons are quieter under it, and staves are heard only by it.
+- **Damage types:** Fire, cold, static, nature, force, spirit and life now each have a sound of their own, for every weapon. Staves are heard only by it.
   - Try: A fire weapon, then a cold one, and then a staff
 - **Nature Reserve:** Now sounds like bark that grows
 - **Handguns and shotguns:** Shots are now 20% quieter

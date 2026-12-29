@@ -609,8 +609,10 @@ export function createRifts(
                 touching.delete(actor.id);
                 return;
             }
-            touching.set(actor.id, now.entity.id);
             const { entity, def } = now;
+            // Their own shots may push them there, which is no wish to go.
+            if (typeof def.touch === 'function' && (actor.pace?.still ?? 0) > 0) return;
+            touching.set(actor.id, entity.id);
             if (typeof def.touch === 'function') def.touch(contextFor(actor, entity));
             else tellUse(actor, entity);
         },

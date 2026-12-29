@@ -196,10 +196,15 @@ describe('52 Pickup', () => {
     });
 
     it('leaves a card also if only the last pellets kill', async () => {
-        // From here they arrive one after another, and only together deal this much.
-        const { world, posts, use, of } = setUp(['shotgun'], { moon: 1 }, [[3.5, 0.45, 20]]);
-        await use(PICKUP);
-        expect(of('hit').length).toBeGreaterThan(1);
+        const shootAt = async (health: number) => {
+            // This far away they arrive one after another.
+            const fight = setUp(['shotgun'], { moon: 1 }, [[5, 0, health]]);
+            await fight.use(PICKUP);
+            return { ...fight, dealt: fight.of('hit').map(({ amount }) => amount) };
+        };
+        const { dealt } = await shootAt(1e6);
+        expect(dealt.length).toBeGreaterThan(1);
+        const { world, posts } = await shootAt(dealt.reduce((sum, one) => sum + one, 0) - 1);
         expect(posts[0]?.health).toBeLessThanOrEqual(0);
         expect(world.ties).toHaveLength(1);
     });

@@ -14,7 +14,7 @@ export const createHitsCommand = (getPanel: () => HitsSwitch) =>
             'For light and heavy attacks. They take effect at once, and stay after a reload',
             'As before and New switch between how hits were and what you set, to compare the two',
             'Copy gives all of them as lines for the terminal, to send or to paste again',
-            'Only walking is part of the world. The rest is what you see, and nobody else',
+            'Those that say “For everyone in this world” change it for all players. The rest is what you see, and nobody else',
         ],
         examples: ['hits', 'gym', 'tune hits.heavy'],
         args: {},

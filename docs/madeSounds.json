@@ -1,4 +1,8 @@
 {
+    "coldCast-frostA": {
+        "design": "cold",
+        "id": "cold_cast_c"
+    },
     "coldCast-ownA": {
         "design": "thrustsAndCold",
         "id": "cold_a",
@@ -30,7 +34,11 @@
     },
     "coldCast-sheetA": {
         "design": "cold",
-        "id": "cold_cast_a"
+        "id": "cold_cast_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The same as the one in use, with less frost"
+        }
     },
     "coldCast-sheetB": {
         "design": "cold",
@@ -40,9 +48,17 @@
             "why": "The sheet bends once, with a single dull crack"
         }
     },
+    "coldCastHeavy-frostA": {
+        "design": "cold",
+        "id": "cold_cast_heavy_b"
+    },
     "coldCastHeavy-sheetA": {
         "design": "cold",
-        "id": "cold_cast_heavy_a"
+        "id": "cold_cast_heavy_a",
+        "pile": {
+            "cue": "coldCastHeavy",
+            "why": "The same as the one in use, with less frost"
+        }
     },
     "coldHit-ownA": {
         "design": "hits",

@@ -649,6 +649,309 @@
                     ]
                 }
             ]
+        },
+        {
+            "id": "cold_cast_c",
+            "category": "magic",
+            "notes": "Frozen air, and frost that forms in it: a fine, dry crackle over the sheet that strains.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.09, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 150, "exp"],
+                            [0.09, 520, "exp"],
+                            [0.36, 150]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "brown"
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1, "db"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 260,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.12,
+                        "cents": -900
+                    },
+                    "start": 0.02,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1100,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.29,
+                        "cents": -1500
+                    },
+                    "start": 0.05,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "frost-10",
+                        "offset": 0.335,
+                        "cents": -800
+                    },
+                    "start": 0.015,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1],
+                        [0.14, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2900,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "frost-1",
+                        "offset": 0.455,
+                        "cents": -1000
+                    },
+                    "start": 0.06,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1],
+                        [0.11, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2600,
+                        "q": 0.8
+                    }
+                }
+            ]
+        },
+        {
+            "id": "cold_cast_heavy_b",
+            "category": "magic",
+            "notes": "A larger sheet that frost runs over as it bends and cracks.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.14, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 110, "exp"],
+                            [0.14, 430, "exp"],
+                            [0.5, 110]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "brown"
+                    },
+                    "start": 0.0,
+                    "length": 0.45,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1, "db"],
+                        [0.45, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 260,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.12,
+                        "cents": -1200
+                    },
+                    "start": 0.03,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.16799999999999998, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 900,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.29,
+                        "cents": -1700
+                    },
+                    "start": 0.08,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.12, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "strain-16",
+                        "offset": 0.55,
+                        "cents": -1600
+                    },
+                    "start": 0.17,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.096, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "frost-10",
+                        "offset": 0.335,
+                        "cents": -1000
+                    },
+                    "start": 0.02,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1],
+                        [0.2, 1, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "frost-17",
+                        "offset": 0.29,
+                        "cents": -1300
+                    },
+                    "start": 0.1,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.015, 1],
+                        [0.17, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                }
+            ]
         }
     ],
     "variants": 1

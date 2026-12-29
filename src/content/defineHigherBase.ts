@@ -1,6 +1,7 @@
 import type { ItemDef, StatLine, StatName } from '../sim/api.ts';
 import { FLAT_STATS, getPowerFactor } from '../sim/api.ts';
 import type { BaseItemDef } from './defineItem.ts';
+import { riftLevels } from './riftLevels.ts';
 
 // Weapons and clothes have one base for each stretch of item levels. What a base gives is the same at every level it
 // drops at, so that players don't have to look for the same thing one level higher all the time.
@@ -11,6 +12,22 @@ import type { BaseItemDef } from './defineItem.ts';
 /** The levels of the first bases. The second ones take over after them. */
 export const FIRST_LEVELS = { from: 1, to: 7 } as const;
 export const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
+/** The levels of the third ones. Rifts don't go that far yet, so nothing drops there, see `hasDrops`. */
+export const THIRD_LEVELS = { from: 11 } as const;
+
+type BaseLevels = NonNullable<ItemDef['dropLevels']>;
+/** One generation of bases after the other, each worked out from the first. */
+const GENERATIONS: readonly BaseLevels[] = [FIRST_LEVELS, HIGHER_LEVELS, THIRD_LEVELS];
+
+/** The levels of the bases that come after so many others of theirs. */
+export function getBaseLevels(before: number): BaseLevels {
+    const levels = GENERATIONS[before];
+    if (!levels) throw new Error(`Only ${GENERATIONS.length} generations of bases have levels`);
+    return levels;
+}
+
+/** Whether rifts go as far as bases of these levels. Until they do, those can be given and worn, and never drop. */
+export const hasDrops = ({ from }: BaseLevels): boolean => from <= riftLevels.highest;
 
 /**
  * How much more attack damage and spell power a base gives than the first one. Half of what a player starts

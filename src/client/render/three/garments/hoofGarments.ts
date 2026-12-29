@@ -167,3 +167,41 @@ export const createHoofSpikes = ({ main, trim }: Dyes): Garment => ({
         ],
     },
 });
+
+/** Straps such as a falcon has around its legs, wound up over a cap of leather, with a bell. */
+export const createHoofJesses = ({ main, trim }: Dyes): Garment => ({
+    slot: 'hooves',
+    add: {
+        hoof: [
+            ...createHoofCap(main, darken(main, 0.5)),
+            createTube(
+                [
+                    [-0.17, 0, 0.05, 0.05, 0.047],
+                    [-0.38, 0.004, 0.046, 0.046, 0.043],
+                ],
+                7,
+                (_corner, normal) => main.clone().multiplyScalar(1 + 0.2 * normal.y),
+            ),
+            ...[-0.2, -0.26, -0.32].flatMap((y) =>
+                [-0.35, 0.35].map((lean) =>
+                    createBand(y, 0.016, [0.054, 0.054, 0.051], trim, 7).applyMatrix4(
+                        new THREE.Matrix4()
+                            .makeTranslation(0, y, 0)
+                            .multiply(new THREE.Matrix4().makeRotationZ(lean))
+                            .multiply(new THREE.Matrix4().makeTranslation(0, -y, 0)),
+                    ),
+                ),
+            ),
+            createTube(
+                [
+                    [-0.42, 0, 0.03, 0.03, 0.03],
+                    [-0.4, 0, 0.024, 0.024, 0.024],
+                    [-0.375, 0, 0.018, 0.018, 0.018],
+                ],
+                7,
+                (_corner, normal) => BRASS.clone().multiplyScalar(1.2 + 0.2 * normal.y),
+                { start: 0, end: 0.01 },
+            ).translate(0.02, 0, 0.075),
+        ],
+    },
+});

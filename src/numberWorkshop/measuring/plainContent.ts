@@ -70,7 +70,8 @@ function addLaterBases(items: Readonly<Record<string, ItemDef>>, highest: number
     const all: Record<string, ItemDef> = { ...items };
     for (const [kind, higher] of Object.entries(items)) {
         const first = getLowerBase(higher) as ItemDef | undefined;
-        if (!first) continue;
+        // What doesn't drop yet isn't measured either.
+        if (!first || !higher.drop) continue;
         const later = listLaterLevels(highest);
         const add = (name: string, from: number, def: ItemDef) => {
             const next = later.find((level) => level > from);

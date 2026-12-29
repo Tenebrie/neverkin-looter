@@ -49,6 +49,11 @@ export type PersonPart =
     /** Along y, centred, from the shoulder or the elbow at -y. */
     | 'upperArm'
     | 'lowerArm'
+    /** The same for what only one arm wears. Not mirrored: along z, out is ahead of 0 on the left arm, and behind it on the right one. */
+    | 'leftUpperArm'
+    | 'rightUpperArm'
+    | 'leftLowerArm'
+    | 'rightLowerArm'
     /** From the hip or the knee, down. Made for the right leg, and mirrored for the left one. */
     | 'thigh'
     | 'shin'
@@ -417,6 +422,10 @@ const PARTS: readonly PersonPart[] = [
     'tuckedHair',
     'upperArm',
     'lowerArm',
+    'leftUpperArm',
+    'rightUpperArm',
+    'leftLowerArm',
+    'rightLowerArm',
     'thigh',
     'shin',
     'foot',

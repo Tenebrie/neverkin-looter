@@ -294,7 +294,11 @@ export function createPerson(
         lower: add(handSpace, 'lowerArm'),
         hand: new THREE.Vector3(),
     }));
-    for (const { upper, lower } of arms) upper.name = lower.name = 'arm';
+    for (const { side, upper, lower } of arms) {
+        upper.name = lower.name = 'arm';
+        add(upper, side < 0 ? 'leftUpperArm' : 'rightUpperArm');
+        add(lower, side < 0 ? 'leftLowerArm' : 'rightLowerArm');
+    }
     const moveArm = createArmMover({ length: JOINTS.arm, ...STRETCH });
     const toHands = new THREE.Matrix4();
 

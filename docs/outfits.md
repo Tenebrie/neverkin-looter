@@ -184,7 +184,18 @@ feet or hooves.
 - **Beekeeper's** (after Gardener's: armor and Tempo): they keep the last bees of the city on its roofs. Cream canvas with patches of
   honeycomb, a straw hat wider than the shoulders with a net all around, and hives on the saddle.
 
+**From level 11 on,** in `THIRD_LEVELS`. Rifts end at 10, so these drop nowhere yet and aren't in the collection. `give` makes them:
+
+- **Falconer's** (after Welder's, but with evasion: evasion and Ferocity): they fly their birds from the tops of the pylons. A red coat in long tails, a mantle
+  of raven feathers that is larger on the left, a plumed hat, one huge glove with bells, and a hooded falcon on the saddle.
+
 **Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
+
+**What only one arm wears** goes into `leftUpperArm`, `leftLowerArm` and their counterparts in a garment's `add`. Feathers on the upper arms
+move along with them, so that a raised arm lifts the mantle rather than coming through it.
+
+**To look at an outfit without the game:** `npm run bodies:sheet -- humanWarden,dryad --wears falconersOutfit`, and in a move
+`npm run moves:sheet -- overhead --weapons +sword --wears falconersOutfit`.
 
 ## Implicits
 

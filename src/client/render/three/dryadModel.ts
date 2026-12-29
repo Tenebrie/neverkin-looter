@@ -306,6 +306,14 @@ export const createDryadOf =
             upper: createLimb('upperArm'),
             lower: createLimb('lowerArm'),
         }));
+        /** What only one of them wears goes there. */
+        const sidesOfArms = arms.flatMap(({ upper, lower }, index) => {
+            const isRight = index === 0;
+            return [
+                { part: isRight ? 'rightUpperArm' : 'leftUpperArm', mesh: upper },
+                { part: isRight ? 'rightLowerArm' : 'leftLowerArm', mesh: lower },
+            ] as const;
+        });
         const hand = new THREE.Vector3();
         const moveArm = createArmMover({ length: LIMB, ...STRETCH });
 
@@ -440,6 +448,11 @@ export const createDryadOf =
                 discardShape(mesh.geometry);
                 mesh.geometry = dressed.shape;
                 addExtra(mesh, dressed.shine, bright);
+            }
+            for (const { part, mesh } of sidesOfArms) {
+                const one = dressPart(part, undefined, garments, look.build);
+                addExtra(mesh, one?.shape, painted);
+                addExtra(mesh, one?.shine, bright);
             }
             // Both are measured from her waist.
             const torso = dressable.filter(({ part }) => part === 'chest' || part === 'hips');

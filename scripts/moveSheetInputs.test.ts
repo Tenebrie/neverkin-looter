@@ -26,6 +26,13 @@ describe('parseMoveSheetArgs', () => {
         expect(left).not.toHaveProperty('weapon');
     });
 
+    it('dresses everyone in what they are given, and in nothing unless told', () => {
+        const [plain] = parseMoveSheetArgs(['slash']).rows;
+        expect(plain).not.toHaveProperty('wears');
+        const [dressed] = parseMoveSheetArgs(['slash', '--wears', 'gown,strawHat']).rows;
+        expect(dressed).toMatchObject({ wears: ['gown', 'strawHat'] });
+    });
+
     it('draws a move with either hand at once', () => {
         const args = ['overhead+powerShot', '--weapons', 'sword+handgun', '--bodies', 'witch'];
         expect(parseMoveSheetArgs(args).rows).toMatchObject([

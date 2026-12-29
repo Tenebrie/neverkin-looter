@@ -7,6 +7,7 @@ import {
     color,
     createBand,
     createBlock,
+    createSkirtRows,
     createTube,
     darken,
     IRON,
@@ -287,5 +288,49 @@ export function createWeightBelt({ main, trim }: Dyes): Garment {
                 ),
             ],
         },
+    };
+}
+
+/** Wide silk under a leather belt with a big buckle and pouches, whose ends hang down and end in gold. */
+export function createSashBelt({ main, trim }: Dyes): Garment {
+    /** A pouch with a flap, this far around from straight ahead. */
+    const createPouch = (around: number, size: number) =>
+        placeShape(
+            mergeShapes([
+                createBlock([0, -0.02, 0], [0.05 * size, 0.1 * size, 0.1 * size], trim),
+                createBlock(
+                    [0.004, 0.02 * size, 0],
+                    [0.058 * size, 0.05 * size, 0.11 * size],
+                    darken(trim, 0.7),
+                ),
+                createBlock([0.034 * size, -0.002, 0], [0.012, 0.022, 0.022], BRASS),
+            ]),
+            [Math.cos(around) * 0.178, 0.09, Math.sin(around) * 0.212],
+            [0, -around, 0.1],
+        );
+    return {
+        slot: 'waist',
+        add: {
+            hips: [
+                // In folds, each a little askew.
+                createBand(0.2, 0.05, [0.15, 0.146, 0.18], main).rotateX(0.03),
+                createBand(0.158, 0.05, [0.156, 0.152, 0.186], darken(main, 0.72)),
+                createBand(0.112, 0.056, [0.156, 0.154, 0.192], main).rotateX(-0.04),
+                createBand(0.158, 0.04, [0.162, 0.158, 0.192], trim),
+                createBlock([0.166, 0.158, 0], [0.02, 0.074, 0.08], BRASS),
+                createBlock([0.172, 0.158, 0], [0.018, 0.04, 0.044], darken(trim, 0.6)),
+                createPouch(1.05, 1),
+                createPouch(-0.95, 1.12),
+            ],
+        },
+        cloth: [
+            [-0.42, -0.2, 0.5],
+            [-0.24, -0.06, 0.36],
+        ].map(([from = 0, to = 0, long = 0], index) => ({
+            ...{ from, to, columns: 3, stiffness: 1.2, legRoom: 0.19 },
+            rows: createSkirtRows(long, 0.05, 0.04 + index * 0.012),
+            paint: (_column: number, row: number, isInside: boolean) =>
+                row >= 4 ? darken(BRASS, 1.15) : darken(main, isInside ? 0.5 : 1 - 0.3 * index),
+        })),
     };
 }

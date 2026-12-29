@@ -237,7 +237,13 @@ export type GarmentName =
     | 'apronCoat'
     | 'quiltedCoat'
     | 'weldingGauntlets'
-    | 'hiveSaddle';
+    | 'hiveSaddle'
+    | 'featheredCoat'
+    | 'sashBelt'
+    | 'falconryGlove'
+    | 'lacedKneeBoots'
+    | 'hoofJesses'
+    | 'falconPerch';
 
 /** What goes on a head. */
 export type HatName =
@@ -255,7 +261,8 @@ export type HatName =
     | 'strawHat'
     | 'fascinator'
     | 'weldingMask'
-    | 'veiledHat';
+    | 'veiledHat'
+    | 'plumedHat';
 
 /** Weapons that can be seen in the hands of whoever holds them. */
 export const WEAPON_NAMES = [

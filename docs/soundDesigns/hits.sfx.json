@@ -1,0 +1,912 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "point_hit_a",
+            "category": "impact",
+            "notes": "A point that goes in: a firm punch with a short bite on top.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": 200
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 750,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "white"
+                    },
+                    "start": 0.0,
+                    "length": 0.012,
+                    "env": [
+                        [0, 1, "db"],
+                        [0.012, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "highpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 150, "exp"],
+                        [0.08, 70]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "point_hit_b",
+            "category": "impact",
+            "notes": "The same, tighter and higher, for a quick rapier.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": 500
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.03, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -2
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "166510",
+                        "offset": 0.039
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04999999999999999, 1, "cos"],
+                        [0.12, 0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "white"
+                    },
+                    "start": 0.0,
+                    "length": 0.01,
+                    "env": [
+                        [0, 1, "db"],
+                        [0.01, 0]
+                    ],
+                    "gain_db": -11,
+                    "filter": {
+                        "type": "highpass",
+                        "cutoff": 2600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.001,
+                    "length": 0.11,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.11, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 190, "exp"],
+                        [0.08, 85]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "point_hit_c",
+            "category": "impact",
+            "notes": "A heavier stab with a wet end.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "71274",
+                        "offset": 0.096,
+                        "cents": 200
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04999999999999999, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -1
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -5
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "360942",
+                        "offset": 0.015,
+                        "cents": -400
+                    },
+                    "start": 0.008,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.07, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 130, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_a",
+            "category": "magic",
+            "notes": "A soft blow, and a chunk of ice that breaks under it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -5
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "406071",
+                        "offset": 0.005,
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.09, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "405633",
+                        "offset": 0.603,
+                        "cents": -100
+                    },
+                    "start": 0.03,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.051000000000000004, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 220, "exp"],
+                            [0.051000000000000004, 620, "exp"],
+                            [0.34, 220]
+                        ],
+                        "q": 1.5
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -14,
+                    "pitch": [
+                        [0, 140, "exp"],
+                        [0.08, 62]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_b",
+            "category": "magic",
+            "notes": "Snow that packs, with a crackle after.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "406073",
+                        "offset": 0.006,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.002, 1],
+                        [0.09, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 520,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "405633",
+                        "offset": 0.792,
+                        "cents": -100
+                    },
+                    "start": 0.05,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.002, 1],
+                        [0.07999999999999999, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 6000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.17,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.17, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 120, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "cold_hit_c",
+            "category": "magic",
+            "notes": "A knock on ice, with a ring that fades at once.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "71274",
+                        "offset": 0.096
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04999999999999999, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -4
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "406071",
+                        "offset": 0.005
+                    },
+                    "start": 0.002,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07999999999999999, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 5500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "modal",
+                        "t_d": 48,
+                        "hardness": 0.45,
+                        "detune_cents": 15.0,
+                        "ratios": [1, 1.52, 2.31, 3.1]
+                    },
+                    "start": 0.003,
+                    "length": 0.3,
+                    "env": [
+                        [0, 1, "hold"],
+                        [0.21, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -9,
+                    "pitch": 820
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": -14,
+                    "pitch": [
+                        [0, 125, "exp"],
+                        [0.08, 64]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "fire_hit_a",
+            "category": "magic",
+            "notes": "A blow with a burst of flame that rolls off, low and round.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -100
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -6
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "412558",
+                        "offset": 0.54,
+                        "cents": 500
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.12, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": 2
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.048, 1, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 260, "exp"],
+                            [0.048, 900, "exp"],
+                            [0.4, 260]
+                        ],
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.02,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0],
+                        [0.01, 1, "db"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 110, "exp"],
+                        [0.08, 52]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "fire_hit_b",
+            "category": "magic",
+            "notes": "The same with a little torch in front, quicker.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "71274",
+                        "offset": 0.096
+                    },
+                    "start": 0.0,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04999999999999999, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -5
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "386380",
+                        "offset": 0.002,
+                        "cents": -600
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.002, 1],
+                        [0.06999999999999998, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-eval",
+                        "file": "412558",
+                        "offset": 0.54,
+                        "cents": 700
+                    },
+                    "start": 0.01,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.1, 1, "cos"],
+                        [0.32, 0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 130, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "nature_hit_a",
+            "category": "impact",
+            "notes": "A branch that gives way, low, over a firm blow.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -4
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "164472",
+                        "offset": 0.168,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.09, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.14, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 520,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": -13,
+                    "pitch": [
+                        [0, 135, "exp"],
+                        [0.08, 64]
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "nature_hit_b",
+            "category": "impact",
+            "notes": "Dry twigs, softer and closer, with earth under them.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "166510",
+                        "offset": 0.039,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.09, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 3
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "354102",
+                        "offset": 0.345,
+                        "cents": -700
+                    },
+                    "start": 0.004,
+                    "length": 0.12,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.04999999999999999, 1, "cos"],
+                        [0.12, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "348244",
+                        "cents": -200
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.07, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -6
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.002,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0],
+                        [0.003, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 120, "exp"],
+                        [0.08, 60]
+                    ]
+                }
+            ]
+        }
+    ],
+    "variants": 1
+}

@@ -31,6 +31,86 @@
             "why": "Air that rushes in, then a soft snap of ice."
         }
     },
+    "coldHit-ownA": {
+        "design": "hits",
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A soft blow, and a chunk of ice that breaks under it."
+        }
+    },
+    "coldHit-ownB": {
+        "design": "hits",
+        "id": "cold_hit_b",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Snow that packs, with a crackle after."
+        }
+    },
+    "coldHit-ownC": {
+        "design": "hits",
+        "id": "cold_hit_c",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A knock on ice, with a ring that fades at once."
+        }
+    },
+    "fireHit-ownA": {
+        "design": "hits",
+        "id": "fire_hit_a",
+        "pile": {
+            "cue": "fireHit",
+            "why": "A blow with a burst of flame that rolls off, low and round."
+        }
+    },
+    "fireHit-ownB": {
+        "design": "hits",
+        "id": "fire_hit_b",
+        "pile": {
+            "cue": "fireHit",
+            "why": "The same with a little torch in front, quicker."
+        }
+    },
+    "natureHit-ownA": {
+        "design": "hits",
+        "id": "nature_hit_a",
+        "pile": {
+            "cue": "natureHit",
+            "why": "A branch that gives way, low, over a firm blow."
+        }
+    },
+    "natureHit-ownB": {
+        "design": "hits",
+        "id": "nature_hit_b",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Dry twigs, softer and closer, with earth under them."
+        }
+    },
+    "pointHit-ownA": {
+        "design": "hits",
+        "id": "point_hit_a",
+        "pile": {
+            "cue": "pointHit",
+            "why": "A point that goes in: a firm punch with a short bite on top."
+        }
+    },
+    "pointHit-ownB": {
+        "design": "hits",
+        "id": "point_hit_b",
+        "pile": {
+            "cue": "pointHit",
+            "why": "The same, tighter and higher, for a quick rapier."
+        }
+    },
+    "pointHit-ownC": {
+        "design": "hits",
+        "id": "point_hit_c",
+        "pile": {
+            "cue": "pointHit",
+            "why": "A heavier stab with a wet end."
+        }
+    },
     "pointSwing-ownA": {
         "design": "thrustsAndCold",
         "id": "thrust_a",

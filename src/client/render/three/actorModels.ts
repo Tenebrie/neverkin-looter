@@ -22,6 +22,10 @@ import { createFloorModel } from './monsters/floorModelModel.ts';
 import { createVendling } from './monsters/vendlingModel.ts';
 import { createStray } from './monsters/strayModel.ts';
 import { createUnhugged } from './monsters/unhuggedModel.ts';
+import { createWaiter } from './monsters/waiterModel.ts';
+import { createCouple } from './monsters/coupleModel.ts';
+import { createSteamerTrunk } from './monsters/steamerTrunkModel.ts';
+import { createFootsteps } from './monsters/footstepsModel.ts';
 import { createRat } from './ratModel.ts';
 import { createWitchDeer, createWitchDeerEnby, createWitchDeerMan } from './witchDeer.ts';
 import {
@@ -243,6 +247,10 @@ const MODELS: { [Name in ActorModel['name']]: CreateShape<Extract<ActorModel, { 
     dockworker: createDockworker,
     rimeling: createRimeling,
     unhugged: createUnhugged,
+    waiter: createWaiter,
+    couple: createCouple,
+    steamerTrunk: createSteamerTrunk,
+    footsteps: createFootsteps,
     rat: createRat,
 };
 

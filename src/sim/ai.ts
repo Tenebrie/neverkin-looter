@@ -255,6 +255,27 @@ export const inBursts =
         return at < going ? input : { move: STILL, aim: input.aim };
     };
 
+/**
+ * Goes where `think` says, but in curves: its way bends to one side and then to the other, by up to `widest` radians, and
+ * back again within so many seconds. Up close and in a fight it goes straight.
+ */
+export const weave =
+    (think: Think, widest: number, seconds: number): Think =>
+    (world, content, actor, ground, role) => {
+        const input = think(world, content, actor, ground, role);
+        if (!input || input.skill !== undefined || role === 'waiting') return input;
+        const turns = world.tick / toTicks(seconds) + hashToFloat(actor.id, 5);
+        const angle = Math.sin(turns * Math.PI * 2) * widest;
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const { x, y } = input.move;
+        const move = { x: x * cos - y * sin, y: x * sin + y * cos };
+        const { position } = actor;
+        const radius = getRadius(content, actor);
+        const spot = { x: position.x + move.x, y: position.y + move.y };
+        // Not into a wall or the water.
+        return ground.route(position, spot, radius)?.direct ? { ...input, move } : input;
+    };
+
 /** Attacks from afar, also across water, and backs off from anyone closer than this. */
 export const keepDistance =
     (least: number): Think =>

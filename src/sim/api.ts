@@ -10,6 +10,7 @@ export {
     keepDistance,
     surround,
     takeCareFirst,
+    weave,
 } from './ai.ts';
 export { carveDungeon, carveRoom, DUNGEON_ORIGIN, hasStraightWay, isOpen } from './dungeon.ts';
 export { turnBy } from './rectangles.ts';

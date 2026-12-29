@@ -43,6 +43,7 @@
     "models:slackwater": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/slackwater",
     "models:harbour": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/harbour",
     "models:wetfield": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/wetfield",
+    "models:liner": "${BLENDER:-blender} -b --factory-startup --python-exit-code 1 --python scripts/buildKit.py -- public/models/liner",
     "fights": "node scripts/compareFights.ts",
     "rename": "node scripts/rename.ts",
     "rooms:apply": "node --no-warnings scripts/roomsApply.ts",

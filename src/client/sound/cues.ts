@@ -175,12 +175,12 @@ const OTHER_CUES = defineCues({
     coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ownB'] },
     coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHit-ownA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
-    natureCast: { ...CAST, candidates: ['natureCast-leaves3'] },
+    natureCast: { ...CAST, candidates: ['natureCast-grownA'] },
     natureCastHeavy: {
         ...{ ...CAST, loudness: -1 },
-        candidates: ['natureCastHeavy-leaves3'],
+        candidates: ['natureCastHeavy-grownA'],
     },
-    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-ownB'] },
+    natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-grownD'] },
     natureHitHeavy: {
         ...{ ...ELEMENT_HIT, loudness: 1 },
         candidates: ['natureCastHeavy-leaves1'],

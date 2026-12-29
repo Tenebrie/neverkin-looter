@@ -94,12 +94,8 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
     // Heavy ones are lower, and more of them is the swing.
-    'natureCast-leaves3': swingLeaves('cropGrab10', { body: 'acidImpact5', loudness: 2, note: 0 }),
     'natureCastHeavy-leaves1': swingLeaves('cropGrab5', {
         ...{ body: 'acidImpact1', loudness: 2, note: -4 },
-    }),
-    'natureCastHeavy-leaves3': swingLeaves('cropGrab10', {
-        ...{ body: 'acidImpact5', loudness: 8, note: -4 },
     }),
     'fireCastHeavy-designed3': [{ raw: 'fireCast-designed3', note: -3 }],
     'blast-designed3': [{ raw: 'fireCast-designed3', note: -6 }],

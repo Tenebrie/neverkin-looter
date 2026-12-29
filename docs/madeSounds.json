@@ -44,43 +44,31 @@
     },
     "natureCast-grownA": {
         "design": "nature",
-        "id": "nature_cast_a",
-        "pile": {
-            "cue": "natureCast",
-            "why": "A leafy branch that swings, with soft air under it."
-        }
+        "id": "nature_cast_a"
     },
     "natureCast-grownB": {
         "design": "nature",
         "id": "nature_cast_b",
         "pile": {
             "cue": "natureCast",
-            "why": "A vine that lashes out, lower and tighter."
+            "why": "Kept, beside the one in use: a vine that lashes out"
         }
     },
     "natureCastHeavy-grownA": {
         "design": "nature",
-        "id": "nature_cast_heavy_a",
-        "pile": {
-            "cue": "natureCastHeavy",
-            "why": "The same branch, larger and slower, with more leaves."
-        }
+        "id": "nature_cast_heavy_a"
     },
     "natureHit-grownC": {
         "design": "nature",
         "id": "nature_hit_c",
         "pile": {
             "cue": "natureHit",
-            "why": "The branch lands: a firm blow, and its leaves shake."
+            "why": "Kept, beside the one in use: the branch lands"
         }
     },
     "natureHit-grownD": {
         "design": "nature",
-        "id": "nature_hit_d",
-        "pile": {
-            "cue": "natureHit",
-            "why": "A vine that whips and cracks, with weight behind it."
-        }
+        "id": "nature_hit_d"
     },
     "natureHit-ownA": {
         "design": "hits",
@@ -92,7 +80,11 @@
     },
     "natureHit-ownB": {
         "design": "hits",
-        "id": "nature_hit_b"
+        "id": "nature_hit_b",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Kept. Was in use until the hit of the grown family"
+        }
     },
     "natureHitHeavy-grownA": {
         "design": "nature",

@@ -36,7 +36,11 @@ function writeChanges(
     content: Pick<Content, 'items' | 'affixes'> & Names,
 ): string {
     const { items = {}, affixes = {}, itemTags = {}, glossary = {} } = content;
-    const defs = { item: items, affix: affixes, tag: itemTags, keyword: glossary, place: {} };
+    const defs = {
+        ...{ item: items, affix: affixes, tag: itemTags, keyword: glossary },
+        // These go by their names in the code.
+        ...{ place: {}, outfit: {} },
+    };
     const getHeading = ({ type, id }: NoteSubject) => {
         const added = changes.find(
             (change) =>

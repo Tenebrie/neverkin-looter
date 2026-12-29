@@ -1,15 +1,16 @@
 import { describeChange } from '../net/workshopChangeText.ts';
-import type { Change, DraftEntry, NoteSubject } from '../net/workshopChanges.ts';
+import type { Change, DraftEntry } from '../net/workshopChanges.ts';
 import { isOwnFamily } from './affixFamilies.ts';
 import type { ChangeState } from './applyDraft.ts';
-import { toTitle } from './catalogue.ts';
+import { findOutfitById } from './catalogue.ts';
 import { findDef, readField } from './definitionFields.ts';
 import { getChangeKey } from './draft.ts';
+import { readImplicit } from './implicitWords.ts';
 import type { Part } from '../workshopKit/pageParts.ts';
 import { fill, make } from '../workshopKit/pageParts.ts';
 import { linkTo } from './subjectParts.ts';
 import type { Workshop } from './workshopState.ts';
-import { getName, getNames } from './workshopState.ts';
+import { getNames, getTitle } from './workshopState.ts';
 
 const STATES: Readonly<Record<ChangeState, string>> = {
     open: '',
@@ -39,6 +40,8 @@ function toFinished({ drafted }: Workshop, change: Change): Change {
         return isFamily ? { ...change, to: named } : change;
     }
     if (change.type === 'text') return { ...change, text: change.text.trimEnd() };
+    if (change.type === 'implicit')
+        return { ...change, to: { ...change.to, text: change.to.text.trim() } };
     if (change.type !== 'add' || change.about.type !== 'affix') return change;
     return {
         ...change,
@@ -50,6 +53,10 @@ function toFinished({ drafted }: Workshop, change: Change): Change {
 /** The same as it is sent: from what the game has now, which may have moved on since it was made. */
 function toLatest(workshop: Workshop, change: Change): Change {
     const finished = toFinished(workshop, change);
+    if (finished.type === 'implicit') {
+        const outfit = findOutfitById(finished.about.id);
+        return outfit ? { ...finished, from: readImplicit(workshop.base, outfit) } : finished;
+    }
     const def = finished.type === 'field' ? findDef(workshop.base, finished.about) : undefined;
     return finished.type === 'field' && def
         ? { ...finished, from: readField(def, finished.field) }
@@ -97,8 +104,6 @@ export function createChangesView(workshop: Workshop): Part {
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) form.requestSubmit();
     };
 
-    const getTitle = (about: NoteSubject) =>
-        about.type === 'place' ? toTitle(about.id) : getName(workshop, about);
     const makeEntry = ({ change }: DraftEntry) => {
         const key = getChangeKey(change);
         const { title, before, after } = describeChange(
@@ -112,7 +117,7 @@ export function createChangesView(workshop: Workshop): Part {
             make(
                 'a',
                 { className: 'row name', href: linkTo(workshop, change.about), dataset: { key } },
-                getTitle(change.about),
+                getTitle(workshop, change.about),
             ),
             make('span', { className: 'title' }, title),
             make(
@@ -127,7 +132,7 @@ export function createChangesView(workshop: Workshop): Part {
                 {
                     ...{ type: 'button', className: 'quiet' },
                     dataset: { key: `undo ${key}` },
-                    ariaLabel: `Undo ${title} of ${getTitle(change.about)}`,
+                    ariaLabel: `Undo ${title} of ${getTitle(workshop, change.about)}`,
                     onclick: () => workshop.draft.remove(key),
                 },
                 'Undo',

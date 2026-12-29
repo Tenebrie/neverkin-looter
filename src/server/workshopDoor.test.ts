@@ -89,6 +89,35 @@ const changes: Change[] = [
     },
 ];
 
+it('keeps what is said about an outfit as a whole with the rest', () => {
+    const about = { type: 'outfit', id: 'bakersOutfit' } as const;
+    const sent: Change[] = [
+        {
+            ...{ type: 'implicit', about, from: { on: null, text: '' } },
+            to: { on: 'coat', text: 'Bake bread\nGain +2 armor' },
+        },
+        { type: 'note', about, note: 'More flour' },
+        {
+            ...{ type: 'implicit', about: { type: 'outfit', id: 'tailorsOutfit' } },
+            ...{ from: { on: 'hat', text: 'Sew' }, to: { on: null, text: 'Sew more' } },
+        },
+    ];
+    const name = '2026-12-24_09-05-07-bread';
+    expect(ask({ type: 'send', id: 1, note: 'Bread', changes: sent })).toEqual({ id: 1, name });
+    const read = (file: string) => readFileSync(join(folder, 'workshop', name, file), 'utf8');
+    expect(JSON.parse(read('changes.json'))).toMatchObject({ changes: sent });
+    expect(read('changes.md')).toContain(`## outfit \`bakersOutfit\`
+
+- **Implicit:** none → on Coat: “Bake bread
+  Gain +2 armor”
+- **Note:** More flour
+
+## outfit \`tailorsOutfit\`
+
+- **Implicit:** on Hat: “Sew” → on a piece still to be chosen: “Sew more”
+`);
+});
+
 it('keeps what is sent, exactly and to read', () => {
     const name = '2026-12-24_09-05-07-a-better-coat';
     const request = { type: 'send', id: 8, note: 'A better coat', changes };

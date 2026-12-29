@@ -205,6 +205,57 @@ test('a new affix goes from the + of its family to what is sent, as any other is
     expect(read('changes.md')).toContain('Unnamed prefix');
 });
 
+test('an implicit for an outfit goes from its page to its tooltip and to what is sent', async ({
+    page,
+}) => {
+    await page.goto('/workshop#/outfits');
+    // The Dredger’s has armor too, but only at lower levels.
+    await page.getByRole('button', { name: 'Armor', exact: true }).click();
+    await page.getByLabel('From level').selectOption('8');
+    await expect(page.locator('.outfit-table a.row', { hasText: 'Diver’s' })).toBeVisible();
+    await expect(page.locator('.outfit-table a.row', { hasText: 'Dredger’s' })).toHaveCount(0);
+    await page.locator('.outfit-table a.row', { hasText: 'Diver’s' }).click();
+    await expect(page).toHaveURL(/#\/outfits\/diversOutfit/);
+    await expect(page.locator('h1')).toHaveText('Diver’s');
+
+    // Whatever one points at shows its tooltip.
+    const tooltip = page.locator('.preview .item-tooltip');
+    await page.locator('[data-body=cervitaur] .doll [data-piece=diversAirTanks]').hover();
+    await expect(tooltip).toContainText('Diver’s Air Tanks');
+    // And so does the piece that one chooses for the implicit.
+    const piece = page.getByRole('group', { name: 'Piece' });
+    await piece.getByRole('button', { name: 'Helmet' }).click();
+    await expect(tooltip).toContainText('Diver’s Helmet');
+    const text = page.getByLabel('Implicit', { exact: true });
+    await text.fill('Breathe under water');
+    await page.getByLabel('Note').fill('It is about the helmet');
+    await expect(tooltip).toContainText('Breathe under water');
+
+    await page.reload();
+    await expect(text).toHaveValue('Breathe under water');
+    await expect(tooltip).toContainText('Breathe under water');
+
+    // To a piece, and from there back to the outfit.
+    await page.locator('[data-body=human] .doll [data-piece=diversHelmet]').click();
+    await expect(page.locator('h1')).toHaveText('Diver’s Helmet');
+    await page.locator('.detail-heading a', { hasText: 'Diver’s' }).click();
+    await expect(page.locator('h1')).toHaveText('Diver’s');
+
+    await page.locator('.tabs a', { hasText: 'Changes' }).click();
+    await page.getByRole('button', { name: 'Send 2' }).click();
+    await expect(page.getByRole('status')).toContainText('Sent: logs/workshop/');
+    const folder = test.info().outputPath('workshop');
+    const [name = ''] = readdirSync(folder);
+    const { changes } = JSON.parse(readFileSync(join(folder, name, 'changes.json'), 'utf8')) as {
+        changes: unknown[];
+    };
+    const about = { type: 'outfit', id: 'diversOutfit' };
+    expect(changes).toMatchObject([
+        { type: 'implicit', about, to: { on: 'diversHelmet', text: 'Breathe under water' } },
+        { type: 'note', about, note: 'It is about the helmet' },
+    ]);
+});
+
 test('F8 reports a problem with a picture, also while typing, and leaves the draft alone', async ({
     page,
 }) => {

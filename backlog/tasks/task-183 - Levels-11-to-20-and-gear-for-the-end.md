@@ -4,7 +4,7 @@ title: 'Levels 11 to 20, and gear for the end'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:44:00Z'
-updated_date: '2026-12-28T13:44:00Z'
+updated_date: '2026-12-29T06:27:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -46,6 +46,19 @@ The new outfits, settled with the user on 2026-12-28. Falconer's is their favour
 - **In the models,** Falconer's glove is much larger than in the picture, and Strongman's has bare arms.
 
 Each has an outline of its own, as from the game's camera that is most of what one sees.
+
+**Falconer's can be worn** on the branch `falconer`, on every body, and waits for the user's eye. It gives evasion and Ferocity. It drops nowhere, as rifts end at 10. What item level 11 still needs:
+
+- `HIGHEST_ITEM_LEVEL`, which also limits `give`, the item workshop and the tiers of affixes, and the highest level of rifts and players
+- A third tier of rewards in `collectionTable.ts`
+- An end at 10 for the bases that begin at 8, or Welder's would go on dropping beside Falconer's. Only once every line has a third base, weapons too
+- One plan for where bases begin: `docs/itemDesign.md`, `docs/balance.md` and the number workshop say 12, 16 and 21, and this task 11, 16 and 21
+
+Open, with the user:
+
+- Whether the hat may lead, as from the game's camera it is the largest shape and hides much of the mantle
+- Whether an empty left hand stays in front with this glove on. It rests behind the back otherwise, and the glove with it
+- An implicit. The first enemy that one hits is struck by the falcon too, or it strikes with each heavy attack and has to come back to the glove before the next
 
 Suggested by the lead developer, not agreed:
 

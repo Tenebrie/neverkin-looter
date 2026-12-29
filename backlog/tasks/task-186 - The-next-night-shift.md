@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T06:16:00Z'
+updated_date: '2026-12-29T06:27:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -29,7 +29,7 @@ as the user sleeps in that room: everything runs on the Mac, one heavy thing at 
 - [x] 3. Low health at the edge of the screen (TASK-211), only that one. Done: it has a slider, a test and pictures, and never flashes
 - [x] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
 - [ ] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
-- [ ] 6. The first outfit at 11: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 6 were on this
+- [x] 6. The first outfit at 11: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 6 were on this
   list by mistake, as Welder's and Beekeeper's are there since 2026-12-28
 - [x] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments. They are in TASK-214. What they cost per frame isn't measured
 - [x] 8. Balance numbers up to level 20. Done: a table to discuss, as the numbers of new levels are a decision

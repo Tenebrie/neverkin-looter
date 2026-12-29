@@ -80,6 +80,12 @@ a second, and tried once on 153 bought sounds of 15 kinds, whose makers say in t
 - **What didn't help:** the large PE-AV, Microsoft's CLAP as a third (67% on ours, and awkward to run), and naming a sound after the ones most like it, which only works among files of one series.
 - **How alike two sounds are** is still up to CLAP alone, as `TWINS` and `STRANGERS` go by what the user said about its numbers.
 
+**Whether a sound is good, no model can tell** (2026-12-29). Meta's Audiobox Aesthetics, which was made for rating sound, CLAP and PE-AV each rated 60 bought sounds that the user had voted on. Out of a liked and a rejected one, they pick
+the liked one in 40 to 62% of cases, where a coin gets 50%, and the judge finds the rejected ones better made. Only its "complex" is a little better with 65%, which one of ten tries is by luck. Votes also say whether a sound fits its cue, which no
+model was told.
+
+**These models may also run on the user's PC,** bought sounds included, as it is theirs and in their home (the user, 2026-12-29).
+
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
 
@@ -130,7 +136,7 @@ What we know about Splice:
   bought goes in instead. It also forbids training models on them. The terms of 2026-11-02 say not to
   "use the Sounds as source or training material for generative or other types of artificial intelligence
   models". The user read them and decided (2026-12-29) that a model may listen under these conditions: the
-  sound is bought first, the model runs on this Mac, nothing is trained or tuned on it, and what the model
+  sound is bought first, the model runs on this Mac or the user's PC, nothing is trained or tuned on it, and what the model
   says is only for keeping or rejecting that sound and is thrown away afterwards. No previews, and no
   collection of what models heard. If Splice ever says otherwise, that holds.
 

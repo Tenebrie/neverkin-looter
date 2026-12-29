@@ -66,6 +66,9 @@ they may sort and warn, never decide.
   like the liked ones than those are like each other. It missed one that goes on with a second sound, and a fencing swing.
   `npm run sounds:alike` does this.
 
+**What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
+user hears one.
+
 **Finding variations** (the user, 2026-12-29): start from one sound that the user likes, buy one candidate at a time, compare it, and reject it if it is clearly unlike. The user only
 hears those that are left. This is an experiment, and credits may be spent on it.
 

@@ -27,6 +27,13 @@ const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
     { raw: 'frogRibbit1', at, note, loudness: loudness - 4 },
 ];
 
+/** The loudest part of a gust, and what is in it. */
+const carryOnWind = (note: number, carried: SoundPart): SoundPart[] => [
+    { raw: 'windGust', cut: { from: 0.52, seconds: 0.45 }, fade: 0.25, note },
+    { at: 0.03, loudness: -6, fade: 0.12, ...carried },
+];
+const LEAVES = { raw: 'leavesGrab1', note: -4, below: 3800, highs: -3, loudness: -3 } as const;
+
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
  * are only used here have names without a dash.
@@ -99,10 +106,13 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'magicSwing-lightningProjectile2': [
         { raw: 'lightningProjectile2', cut: { from: 0, seconds: 0.8 }, fade: 0.35 },
     ],
-    // The first of its two waves.
-    'coldCast-ice13': [{ raw: 'iceCast13', cut: { from: 0.25, seconds: 0.5 }, fade: 0.2 }],
-    // From where a long swell is there.
-    'coldCast-ice11': [{ raw: 'iceCast11', cut: { from: 0.8, seconds: 0.8 }, fade: 0.45 }],
+    // A deep breath of wind that carries snow, and one that carries leaves. Their highs are taken off, as they tire at every attack.
+    'coldCast-snowWind1': carryOnWind(0, { raw: 'snowImpact59733', note: -4, below: 3500 }),
+    'coldCast-snowWind2': carryOnWind(2, { raw: 'snowImpact59733', note: -7, below: 3500 }),
+    'coldCast-snowWind3': carryOnWind(-2, { raw: 'snowImpact59733', note: -2, below: 3000 }),
+    'natureCast-leafWind1': carryOnWind(4, { ...LEAVES, cut: { from: 0.2, seconds: 0.24 } }),
+    'natureCast-leafWind2': carryOnWind(6, { ...LEAVES, cut: { from: 0.58, seconds: 0.2 } }),
+    'natureCast-leafWind3': carryOnWind(3, { ...LEAVES, cut: { from: 0.82, seconds: 0.22 } }),
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],

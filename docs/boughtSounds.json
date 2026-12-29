@@ -337,13 +337,15 @@
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Cast_11.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/95ac6162b5e510c1e8b6bea18a4e360021b898849b24784b13c23a8e2099deaa/esm-mmo-game-magic-designed-ice-cast-11-wav",
-        "id": "9eaf36e5-6dba-4e91-99eb-f8ac4ad5d71e"
+        "id": "9eaf36e5-6dba-4e91-99eb-f8ac4ad5d71e",
+        "rejected": "Uncomfortable at every attack: long, or mostly above 2 kHz"
     },
     "iceCast13": {
         "file": "ESM_MMO_Game_Magic_Designed_Ice_Cast_13.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/4891dd0bda68922bafffa5fa10a0064f8049ff91e271a5c511e45baf83e1ccf9/esm-mmo-game-magic-designed-ice-cast-13-wav",
-        "id": "8b34e0d6-cfa5-4bc9-b444-5ea344d46b5e"
+        "id": "8b34e0d6-cfa5-4bc9-b444-5ea344d46b5e",
+        "rejected": "Uncomfortable at every attack: long, or mostly above 2 kHz"
     },
     "kalimbaSoftC2": {
         "file": "TL_Kalimba_OneShots_C2_SoftTape_Kalimba_01.wav",
@@ -369,6 +371,12 @@
         "page": "https://splice.com/sounds/sample/61311e7786ac370192001338bd41a572e5d785b9140001353ca74fc00e8848d7/knifestab-bw-58412-wav",
         "id": "88e0fb2a-75d5-4d54-9f85-ba7cad7cafd1",
         "rejected": "A tap without impact"
+    },
+    "leavesGrab1": {
+        "file": "BRS_Leaves_Grab_Rustles_Short_1.wav",
+        "maker": "Big Room Sound",
+        "page": "https://splice.com/sounds/sample/dc4104c633ecc6233678cb4c8d35acedeec3e678160b517eca08c4efef02e786/brs-leaves-grab-rustles-short-1-wav",
+        "id": "abe47c07-1b62-4241-b9b2-e0972099774b"
     },
     "legendary-crystalBell": {
         "file": "ESM_Christmas_Magic_Bell_Chime_Crystal_1_Correct_Answer_Bass_Hit_1_Game.wav",
@@ -559,19 +567,22 @@
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_11.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/9fd64e75de4417bbcdef2617344663a06a67e342054f0c898eb84e8b6e2f1fda/esm-mmo-game-magic-designed-acid-cast-11-wav",
-        "id": "25f7bbcb-0b8a-46d7-8891-b9af2149aab4"
+        "id": "25f7bbcb-0b8a-46d7-8891-b9af2149aab4",
+        "rejected": "Uncomfortable at every attack: long, or mostly above 2 kHz"
     },
     "natureCast-acid3": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_03.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/64873268587cc500f7c9e14e58c3a2f80dcbd3814f07f87a614e51674462e9b2/esm-mmo-game-magic-designed-acid-cast-03-wav",
-        "id": "b9603925-9744-4821-b1ad-191fffcded89"
+        "id": "b9603925-9744-4821-b1ad-191fffcded89",
+        "rejected": "Bad in the game"
     },
     "natureCast-acid4": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Cast_04.wav",
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/0e6c2f9a442312bbc1d01c09adcb112ff15fca705ae1611538c8bbf6e2ba651b/esm-mmo-game-magic-designed-acid-cast-04-wav",
-        "id": "c73e451f-e6a6-49d6-a56c-44a5b59daa2f"
+        "id": "c73e451f-e6a6-49d6-a56c-44a5b59daa2f",
+        "rejected": "Bad in the game"
     },
     "natureHit-acid2": {
         "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_02.wav",
@@ -891,6 +902,12 @@
         "id": "659fbc35-4d65-4ddf-be72-9e9c135a9687",
         "rejected": "Strangely squishy"
     },
+    "snowImpact59733": {
+        "file": "SnowballImpact_BW.59733.wav",
+        "maker": "Blastwave FX",
+        "page": "https://splice.com/sounds/sample/c6ee06a4e01d531c99671e939ebb0b739fa59de3468b970eee059a8c75ecd2c0/snowballimpact-bw-59733-wav",
+        "id": "07fbc8e7-a644-4263-8d99-14f00adc2bd9"
+    },
     "sodaCanOpen": {
         "file": "OpenSodaCan_Foley.wav",
         "maker": "Prime Loops",
@@ -1098,6 +1115,12 @@
         "maker": "Epic Stock Media",
         "page": "https://splice.com/sounds/sample/9ff8758f74fc09451246a225207e84f5394de27c3b98ce8f3c5ed792b53b7290/esm-ag-cinematic-fx-combat-one-shot-weapon-whoosh-swing-dark-03-wav",
         "id": "e58557fa-4780-4f5e-b10e-fad2f42b2f57"
+    },
+    "windGust": {
+        "file": "ESM_ICAL_Cinematic_FX_ambience_wind_gust_airy_whoosh_swoosh_01.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/c9f63ead0aa9680afefdd977c050d7471c5c63643691a75651a5a326285581ec/esm-ical-cinematic-fx-ambience-wind-gust-airy-whoosh-swoosh-01-wav",
+        "id": "e6370737-3785-4845-a445-9cc5bda39975"
     },
     "woodThunk1": {
         "file": "ESM_PG_fx_footstep_wood_plank_pirate_leg_wood_thunk_01.wav",

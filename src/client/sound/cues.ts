@@ -172,11 +172,14 @@ const OTHER_CUES = defineCues({
         ...ELEMENT_HIT,
         candidates: ['fireHit-flameBurst7', 'magicHit-flame1', 'magicHit-flame4'],
     },
-    coldCast: { ...CAST, candidates: ['coldCast-ice11', 'coldCast-ice13'] },
+    coldCast: {
+        ...CAST,
+        candidates: ['coldCast-snowWind1', 'coldCast-snowWind2', 'coldCast-snowWind3'],
+    },
     coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
     natureCast: {
         ...CAST,
-        candidates: ['natureCast-acid3', 'natureCast-acid4', 'natureCast-acid11'],
+        candidates: ['natureCast-leafWind1', 'natureCast-leafWind2', 'natureCast-leafWind3'],
     },
     natureHit: { ...ELEMENT_HIT, candidates: ['natureHit-acid2'] },
     forceCast: { ...CAST, candidates: ['forceCast-poof'] },

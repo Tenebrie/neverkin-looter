@@ -138,6 +138,10 @@ def line(points, radius=0.022, sides=4):
     for i, point in enumerate(points):
         along = (points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]).normalized()
         side = along.cross(Vector((0, 1, 0)) if abs(along.y) < 0.9 else Vector((1, 0, 0))).normalized()
+        # Where it turns steep, that would jump around it, and the length in between be wrung.
+        if i and side.dot(last) < 0.7:
+            side = (last - along * last.dot(along)).normalized()
+        last = side
         up = side.cross(along)
         rings.append(
             [

@@ -55,9 +55,14 @@ LEAF = (0x5A8658, 0x6A9260, 0x4E7A58)
 LIGHTS = (0xFFAA4E, 0xFFB868, 0xF09448)
 
 
-def paint_city(piece, part, at, _normal, color, _middle):
+def paint_city(piece, part, at, normal, color, middle):
     """Large patches of old paint, bleached towards the eaves, with damp that rises from below."""
     info = piece.infos[part]
+    if "sheets" in info:
+        # Each has rusted in its own time, and most where it was cut.
+        if normal.y < 0.7:
+            return tuple(c * 0.7 for c in color)
+        return tuple(min(1, c * (1.3 + 0.5 * value_noise(middle, 1.7, 8))) for c in color)
     if "wall" not in info:
         return color
     foot = info["wall"]
@@ -69,8 +74,8 @@ def paint_city(piece, part, at, _normal, color, _middle):
 
 def weather_city(piece, part, at, _normal):
     foot = piece.infos[part].get("wall", -9)
-    # Rust is for what is close: over there, it would be spots.
-    return 0.6, 0.5 * ramp(foot + 0.8, foot, at.y) if foot > -5 else 0.0
+    # Rust is for what is close: over there, it would be spots, and on what is red already, the veins of marble.
+    return piece.infos[part].get("strength", 0.6), 0.5 * ramp(foot + 0.8, foot, at.y) if foot > -5 else 0.0
 
 
 # What each colour is on: sheets of steel, or boards. Roofs are of steel, or of cloth that was tarred.
@@ -220,10 +225,14 @@ def add_slope(top, width, near, far, color, aside=0.0):
             vert.co.y -= give_way(width, vert.co.x) * up
         sheet.add(shape, shade, **look)
 
-    slab = block(width, 0.07, long)
-    cut(slab, 0, [-width / 4, 0, width / 4], lambda _face: True)
-    lay(slab, color, info={"wall": -9}, vary=0.04, surface=get_cover(color))
     count = max(2, round(width / 0.75))
+    slab = block(width, 0.07, long)
+    if color == RUSTED:
+        cut(slab, 0, [width * ((i + 0.5) / count - 0.5) for i in range(count)], lambda _face: True)
+        lay(slab, color, info={"sheets": True, "strength": 0.15}, vary=0.04, surface="metal")
+    else:
+        cut(slab, 0, [-width / 4, 0, width / 4], lambda _face: True)
+        lay(slab, color, info={"wall": -9}, vary=0.04, surface=get_cover(color))
     for i in range(count):
         lay(block(0.045, 0.056, long + 0.004), color, (width * ((i + 0.5) / count - 0.5), 0.05, 0), vary=0.12)
     rng = top.piece.random

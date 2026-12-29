@@ -95,15 +95,16 @@ whoever is close on every player's own screen, so the server knows nothing about
   `npm run models:slackwater -- <names>`, or everything without names.
 - The front faces south (+z). The origin is in the middle of its footprint, on the deck at y = 0. What
   floats beside a deck reaches down to the sea at -0.6.
-- **Triangles:** up to 9000 for Innsmouth and the conduit, 8500 for the stalls and the tailor's barge, which players stand next to, 5000 for other buildings and boats, 600 for a
-  prop. Spend them on the outline and on what the camera sees.
+- **Triangles:** up to 15000 for Innsmouth, 10000 for the conduit, 9000 for each home, the workshop and the luggage office, 8500 for the stalls and the
+  tailor's barge, 8000 for the rift gate and for each part of the city around, 5000 for other boats, 600 for a prop. Use what it takes to see at once that something
+  is old, crooked, repaired and lived in. Spend it on the outline and on what the camera sees, which is roofs before fronts.
 - **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
   in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off
   gentle folds, for cloth. `piece.weathering` says for each place how strongly the surface shows and how damp it is, such as next to
   the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. The market, the tailor's barge, all
   buildings and the city around use this. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
-- **Buildings** share `wornBuildings.py`. Walls, roofs and floors are a few large, flat faces, a floor's boards of two triangles each,
-  and only the edges of what is large and in the light have a chamfer. `drop_unseen(piece, turns)`, called last, leaves out what no camera
+- **Buildings** share `wornBuildings.py`. Roofs are made of things that lie over each other at different heights, with corners that have
+  come up, and nothing on them ends where the next thing does. Floors that people walk on stay flat and calm. `drop_unseen(piece, turns)`, called last, leaves out what no camera
   sees, for every way in which `town.ts` turns the piece. It keeps the backs and undersides that draw shadows, as the game's
   shadows are those of the faces turned away from the moon.
 - **Model what changes the outline or casts a shadow,** and leave the rest to the surface. Large, soft changes belong in the

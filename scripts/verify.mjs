@@ -28,6 +28,7 @@ import {
     listSlowest,
     readHistory,
 } from './checkHistory.ts';
+import { countCores } from './lentCores.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const HISTORY = join(root, 'logs/checks.jsonl');
@@ -44,7 +45,7 @@ const playwrightReport = join(reports, 'playwright.json');
 const extraArgs = {
     // Fewer workers than by default, which would take every core and leave the linter waiting.
     test: [
-        '--maxWorkers=65%',
+        `--maxWorkers=${Math.max(1, Math.round(countCores() * 0.65))}`,
         '--reporter=default',
         '--reporter=json',
         `--outputFile.json=${vitestReport}`,

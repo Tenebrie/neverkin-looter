@@ -40,8 +40,10 @@ What each is for. Its options are in the comment at the top of its script, which
 - `npm run check`: every fast check: lint, types, unit tests, formatting and the build.
 - `npm run verify`: `check` plus all the game tests in `tests/game`. The rules say when to run it.
 - `npx playwright test tests/game/<name>.spec.ts`: single game tests.
-- `npm run remote -- <command>`: runs a command with this code on the user's PC, such as all game tests while
-  the checks run here. It ends with 3 when the PC isn't there.
+- `npm run remote -- <command>`: runs a command with this code on the fastest free computer of the swarm, such as all game tests
+  while the checks run here. `-- --status` says who is there and what they do. It ends with 3 when nobody is.
+- `bash scripts/lendComputer.sh`: the user starts it on a computer that joins the swarm, until Ctrl+C there.
+- `logs/developer.txt` in a worktree: the name of whoever works there, in one line, which the swarm's dashboard shows.
 - `npm run check:times`: how long checks take, and which tests failed by chance.
 - `npm run texts [-- <word>]`: every text that content has for players, for reading them all at once.
 - `npm run test:coverage`: how much of the code the unit tests run, by folder. Game tests aren't counted.

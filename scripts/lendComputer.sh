@@ -7,10 +7,12 @@
 # It needs only what macOS or Linux comes with, and on macOS Apple's command line tools (xcode-select --install).
 #
 # Whoever has the key that you give it can run any program here while it is open, so give it only the key of
-# somebody you trust. The first start asks for that key, one line that begins with ssh-ed25519, or takes it as
-# an argument:
+# somebody you trust. `npm run remote -- --add <name>` on their computer says what to type here, which fetches it:
+#   bash scripts/lendComputer.sh --from <computer>:<port>
+# Or give the key itself, one line that begins with ssh-ed25519, as an argument or when the first start asks:
 #   bash scripts/lendComputer.sh "ssh-ed25519 AAAA... name"
-# Without one it opens nothing. A key given later replaces the first.
+# Without one it opens nothing. A key given later replaces the first. Both computers show a short code of the key,
+# so that you see whether it is the right one.
 #
 # What it makes, once, after asking: a user `remote` without admin rights, who is hidden on the login screen, whose
 # password nobody knows, and with whom all programs run. And a folder of settings, in /var/db on macOS and /var/lib
@@ -36,6 +38,7 @@ PORT=22522
 LEND=all
 GRAPHICS=yes
 KEY=
+FROM=
 TRY=
 REMOVE=
 EXPLAINED=
@@ -59,6 +62,7 @@ read_arguments() {
             --lend) LEND=${2:-} && shift ;;
             --port) PORT=${2:-} && shift ;;
             --try) TRY=${2:-} && shift ;;
+            --from) FROM=${2:-} && shift ;;
             --no-graphics) GRAPHICS=no ;;
             --remove) REMOVE=yes ;;
             # From itself, when it starts again with admin rights.
@@ -76,9 +80,6 @@ read_arguments() {
         esac
         shift
     done
-    # Not tried out yet, so they do nothing rather than half of it.
-    [ "$GRAPHICS" = yes ] || fail "--no-graphics isn't ready yet. Nothing was changed."
-    is_mac || [ -n "$TRY" ] || fail "This isn't ready for Linux yet. Nothing was changed."
     is_number "$PORT" && [ "$PORT" -ge 1024 ] && [ "$PORT" -le 65535 ] || fail "--port takes a number from 1024 to 65535."
     count_cores
     if [ -n "$TRY" ]; then
@@ -107,6 +108,28 @@ count_cores() {
 check_key() {
     local pattern='^ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI[A-Za-z0-9+/]{43}( [A-Za-z0-9@._ -]{1,60})?$'
     [[ $1 =~ $pattern ]] || fail "That is not one public key of the kind ssh-ed25519. Nothing was changed."
+}
+
+# The key of a computer that offers it, which learns in return how to reach this one.
+fetch_key() {
+    local pattern='^[A-Za-z0-9.-]+:[0-9]+$'
+    [[ $FROM =~ $pattern ]] || fail "--from takes a computer and a port, such as name.local:5598."
+    KEY=$(curl -fsS --max-time 10 "http://$FROM/$(get_address)/$PORT") || fail "Nobody offers a key there. Nothing was changed."
+    check_key "$KEY"
+}
+
+get_address() { say "$(if is_mac; then scutil --get LocalHostName; else uname -n; fi).local"; }
+
+# Easier to compare than the key. Long enough that nobody can make another key with the same.
+get_code() {
+    printf '%s' "$(say "$1" | cut -d' ' -f2)" | openssl dgst -sha256 | sed -E 's/^.*= *//; s/^(....)(....)(....).*/\1 \2 \3/'
+}
+
+show_key() {
+    local whose
+    whose=$(say "$1" | cut -d' ' -f3-)
+    say "The name on the key: ${whose:-none}"
+    say "Its code:            $(get_code "$1")"
 }
 
 ask() {
@@ -187,14 +210,21 @@ write_state() {
     mkdir -p "$STATE" && chmod 755 "$STATE" && say "$2" >"$STATE/$1" || fail "Can't write to $STATE."
 }
 
-# Before this script, helpers were made by hand. Such a user has our folder, and lets in the same key.
+# Before this script, helpers were made by hand. Such a user has our folder, and lets in our key, or several.
+# Without a key given now, those stay the keys.
 take_over_user() {
-    local key keys=$HOME_THERE/.ssh/authorized_keys
-    key=$(say "$KEY" | cut -d' ' -f1,2)
-    [ -n "$key" ] && [ -d "$ROOT/checkouts" ] && [ -f "$keys" ] && grep -v '^[[:space:]]*#' "$keys" | grep -qF "$key" ||
-        fail "There is a user called $NAME already, which has nothing to do with this key. Nothing was changed."
+    local line file=$HOME_THERE/.ssh/authorized_keys known=
+    [ -d "$ROOT/checkouts" ] && [ -f "$file" ] || fail "There is a user called $NAME already, which isn't a helper of entailorment. Nothing was changed."
+    while read -r line; do
+        (check_key "$line") 2>/dev/null || continue
+        [ -z "$KEY" ] || [ "$(get_code "$line")" = "$(get_code "$KEY")" ] || continue
+        known+=${known:+$'\n'}$line
+    done <"$file"
+    [ -n "$known" ] || fail "There is a user called $NAME already, which doesn't know this key. Nothing was changed."
+    KEY=$known
     say
-    say "The user $NAME is a helper of entailorment already, with this key and the folder $ROOT."
+    say "The user $NAME is a helper of entailorment already, with the folder $ROOT and:"
+    while read -r line; do show_key "$line"; done <<<"$KEY"
     say "This takes it over as it is, and changes and deletes nothing in its folder."
     ask "Go on?" || fail "Nothing was changed."
     write_state takenOver yes
@@ -310,13 +340,13 @@ remove_user() {
 # --- The door ---
 
 write_settings() {
-    local pam=yes address= networks=${HOME_NETWORKS// /,}
+    local pam=yes address= networks=${HOME_NETWORKS// /,} line
     if [ -n "$TRY" ]; then
         pam=no networks=127.0.0.1
         address="ListenAddress 127.0.0.1"
     fi
     [ -z "$KEY" ] || write_state key "$KEY"
-    write_state authorizedKeys "restrict,pty,from=\"$networks\" $(cat "$STATE/key")"
+    write_state authorizedKeys "$(while read -r line; do say "restrict,pty,from=\"$networks\" $line"; done <"$STATE/key")"
     [ -f "$STATE/hostKey" ] || ssh-keygen -q -t ed25519 -N '' -C '' -f "$STATE/hostKey" || fail "Making a key for the server failed."
     cat >"$STATE/sshdConfig" <<END
 # Written by lendComputer.sh at every start.
@@ -326,7 +356,7 @@ $address
 HostKey "$STATE/hostKey"
 AuthorizedKeysFile "$STATE/authorizedKeys"
 PidFile none
-LogLevel ERROR
+LogLevel VERBOSE
 AllowUsers $NAME
 PermitRootLogin no
 AuthenticationMethods publickey
@@ -342,7 +372,6 @@ PermitTunnel no
 PermitUserEnvironment no
 PermitUserRC no
 PrintMotd no
-PrintLastLog no
 ClientAliveInterval 10
 ClientAliveCountMax 6
 SetEnv "ENTAILORMENT_ROOT=$ROOT" "ENTAILORMENT_LEND=$STATE" ENTAILORMENT_CORES=$LENT ENTAILORMENT_GRAPHICS=$GRAPHICS
@@ -379,13 +408,14 @@ open_door() {
     ) </dev/null >/dev/null 2>&1 &
     WATCHER=$!
     disown
+    # Trying it out on Linux leaves the computer's sleep alone.
     if is_mac; then
         caffeinate -ims -w $$ </dev/null >/dev/null 2>&1 8>&- &
-    else
+    elif [ -z "$TRY" ]; then
         systemd-inhibit --what=sleep:idle --who=entailorment --why="Lent for checks" \
             tail --pid=$$ -f /dev/null </dev/null >/dev/null 2>&1 8>&- &
     fi
-    disown
+    disown 2>/dev/null
     set +m
     sleep 0.5
     is_door_open && return
@@ -458,17 +488,18 @@ close_door() {
 
 # --- What is going on ---
 
+# Each job says who runs it: a name, the branch, and a star if it has changes that aren't committed.
 # The files come from the lent user, so nothing in them is trusted: numbers are numbers, and text is plain.
 clean() { CLEANED=${1//[^[:print:]]/}; }
 
 read_jobs() {
-    local file state size since pid branch command
+    local file state size since pid caller command
     RUNNING=() WAITING=()
     for file in "$ROOT"/jobs/[0-9]*-[0-9]*; do
         [ -f "$file" ] && [ ! -L "$file" ] || continue
-        IFS=$'\t' read -r -n 1000 state size since pid branch command <"$file" 2>/dev/null
+        IFS=$'\t' read -r -n 1000 state size since pid caller command <"$file" 2>/dev/null
         is_number "$since" && is_number "$pid" && kill -0 "$pid" 2>/dev/null || continue
-        printf -v command '%-20.20s  %s' "$branch" "$command"
+        printf -v command '%-24.24s  %s' "$caller" "$command"
         clean "$command"
         case $state in
             waiting) WAITING+=("$since $CLEANED") ;;
@@ -479,10 +510,10 @@ read_jobs() {
 }
 
 read_ended() {
-    local at seconds code branch command file=$ROOT/jobs/ended
+    local at seconds code caller command file=$ROOT/jobs/ended
     ENDED=() DONE=0 FAILED=0
     [ -f "$file" ] && [ ! -L "$file" ] || return
-    while IFS=$'\t' read -r at seconds code branch command; do
+    while IFS=$'\t' read -r at seconds code caller command; do
         is_number "$at" && is_number "$seconds" && [ "$at" -ge "$STARTED" ] || continue
         DONE=$((DONE + 1))
         case $code in
@@ -490,10 +521,26 @@ read_ended() {
             stopped) ;;
             *) code=failed FAILED=$((FAILED + 1)) ;;
         esac
-        printf -v command '%-7s  %-20.20s  %s' "$code" "$branch" "$command"
+        printf -v command '%-7s  %-24.24s  %s' "$code" "$caller" "$command"
         clean "$command"
         ENDED=("$seconds $CLEANED" "${ENDED[@]}")
     done < <(tail -n 500 "$file")
+}
+
+# Who knocked and wasn't let in. Only the server's log says why, and whoever knocked doesn't learn it.
+read_refused() {
+    local count line reasons
+    reasons="^(Failed publickey for $NAME |Invalid user |User .* not allowed |Authentication tried for |Access denied for user )"
+    count=$(grep -cE "$reasons" "$STATE/sshd.log")
+    is_number "$count" && [ "$count" -ne "$REFUSED" ] || return
+    REFUSED=$count REFUSED_AT=$NOW
+    line=$(grep -E "$reasons" "$STATE/sshd.log" | tail -n 1)
+    case $line in
+        Failed*) REASON="with a key that isn't the one you gave" ;;
+        Authentication*) REASON="with the right key, but not from the home network" ;;
+        Access*) REASON="with the right key, but this system doesn't let $NAME in" ;;
+        *) REASON="as another user than $NAME" ;;
+    esac
 }
 
 format_time() {
@@ -563,6 +610,10 @@ draw() {
     format_time $((NOW - STARTED))
     add "$BOLD$colour" "entailorment: this computer is lent" "$title"
     add "$DIM" "$LENT of $CORES cores, $([ "$GRAPHICS" = yes ] || say "no graphics card, ")load $LOAD, for $TIME" "$ADDRESS"
+    if [ "$REFUSED" -gt 0 ]; then
+        format_time $((NOW - REFUSED_AT))
+        add "$YELLOW" "Somebody knocked $REASON." "$TIME ago"
+    fi
     add
     add "$BOLD" "Running"
     add_jobs 6 "${RUNNING[@]}"
@@ -589,7 +640,7 @@ draw() {
 }
 
 show_dashboard() {
-    PRESSED=0 HUNG_UP=
+    PRESSED=0 HUNG_UP= REFUSED=0
     trap 'PRESSED=$((PRESSED + 1))' INT
     trap 'HUNG_UP=yes' HUP TERM
     trap '' TSTP
@@ -603,6 +654,7 @@ show_dashboard() {
         read_jobs
         [ "$PRESSED" -eq 0 ] || [ ${#RUNNING[@]} -gt 0 ] || break
         read_ended
+        read_refused
         draw
         sleep 1
     done
@@ -622,19 +674,22 @@ show_dashboard() {
 
 # Before asking for the password: what will happen, and whose key it is.
 explain_first_start() {
-    local whose
     if is_mac && ! xcode-select -p >/dev/null 2>&1; then
         fail "The checks need Apple's command line tools. Get them with: xcode-select --install"
+    fi
+    if [ -z "$KEY$TRY" ] && has_user; then
+        say "There is a user \"$NAME\" here already. If it is a helper of entailorment, it can stay as it is, with its key."
+        say "Looking at it needs admin rights, so you will be asked for your password. Then this asks before it goes on."
+        return
     fi
     if [ -z "$KEY" ]; then
         say "Whose computer may use this one? Paste their public key, one line that begins with ssh-ed25519:"
         read -r KEY
         check_key "$KEY"
     fi
-    whose=$(say "$KEY" | cut -d' ' -f3-)
     say
-    say "The name on the key: ${whose:-none}"
-    say "Its fingerprint: $(ssh-keygen -l -f - <<<"$KEY" | cut -d' ' -f2)"
+    show_key "$KEY"
+    say "The computer that it comes from shows the same code. If not, this is another key."
     say
     say "While this script runs, whoever has this key can run programs here, from your home network."
     if [ -n "$TRY" ]; then
@@ -653,6 +708,7 @@ explain_first_start() {
 main() {
     read_arguments "$@"
     if [ -z "$REMOVE$EXPLAINED" ]; then
+        [ -z "$FROM" ] || fetch_key
         [ -z "$KEY" ] && [ -f "$STATE/key" ] || explain_first_start
     fi
     if [ -z "$TRY" ] && [ "$(id -u)" != 0 ]; then
@@ -684,7 +740,7 @@ main() {
     fi
     take_lock
     write_settings
-    ADDRESS="$(if is_mac; then scutil --get LocalHostName; else uname -n; fi).local, port $PORT"
+    ADDRESS="$(get_address), port $PORT"
     [ -z "$TRY" ] || ADDRESS="only here, port $PORT"
     STARTED=$(date +%s)
     STARTED_SECONDS=$SECONDS

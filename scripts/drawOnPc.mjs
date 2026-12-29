@@ -4,11 +4,9 @@
 // and 10 GB of its graphics memory.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { holdModelLock } from './modelGuards.ts';
 
-const CONFIG = join(homedir(), '.ssh/entailorment_pc.conf');
 /** In our folder there. Commands run two folders deeper, in the copy of this checkout. */
 const DRAWN = 'drawing/out/concepts';
 /** MB of graphics memory that must be free before each picture, as the user works there too. */
@@ -70,7 +68,7 @@ export function drawOnPc({ styleName, style, steps, size, out, jobs, spares }) {
     while (queue.length > 0) {
         const { kind, prompt, raw, seed, width, height } = queue[0];
         const started = performance.now();
-        const options = ['--steps', steps, '-W', width, '-H', height, '-s', seed].map(String);
+        const settings = ['--steps', steps, '-W', width, '-H', height, '-s', seed].map(String);
         const command = [
             'bash',
             '-c',
@@ -78,18 +76,19 @@ export function drawOnPc({ styleName, style, steps, size, out, jobs, spares }) {
             'draw',
             raw,
             style.lora?.file ?? '',
-            ...options,
+            ...settings,
             '-p',
             `${prompt}${lora}`,
         ];
         const script = join(import.meta.dirname, 'remoteRun.mjs');
-        const from = `entailorment-pc:entailorment-agent/${DRAWN}/${raw}`;
-        const succeeds = (program, args) =>
-            spawnSync(program, args, { stdio: 'inherit' }).status === 0;
-        if (
-            !succeeds(process.execPath, [script, ...command]) ||
-            !succeeds('rsync', ['-e', `ssh -F ${CONFIG}`, from, `${out}/`])
-        ) {
+        const options = [
+            ...['--needs', 'pc', '--needs', 'graphics', '--called', `drawing ${raw}`],
+            ...['--bring', `${DRAWN}/${raw}=${out}/`],
+        ];
+        const { status } = spawnSync(process.execPath, [script, ...options, ...command], {
+            stdio: 'inherit',
+        });
+        if (status !== 0) {
             const left = queue.map((job) => job.raw).join(', ');
             console.error(`Stopped on the other computer. Left undrawn: ${left}`);
             return false;

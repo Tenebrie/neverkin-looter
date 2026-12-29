@@ -873,3 +873,13 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   our gate passes on: that keeps https, cookies and the one address. Its admin and dev addresses are refused
   there. Its decks belong to a save, as characters do, and only one server at a time can have them open.
   The two only speak through `postMessage`: how a match went, and that the player leaves.
+- **Other computers in the house lend their power, and take it back at any time.** `npm run remote` asks each over
+  SSH, with nothing in between: no service, and no list of who is there. A lock on a file there gives each one
+  big job at a time, so it ends with the job, however that ends. A computer that goes away is not a failed
+  test, so the job starts once more on another. Without any, whoever called runs it here.
+- **A lent computer is safe from what runs on it.** `lendComputer.sh` opens a server of its own for a user without
+  rights, only while it runs, and the system's own Remote Login never hears of the key. Jobs can only write
+  in our folder: in `bwrap` on Linux and `sandbox-exec` on macOS. They run with a low priority, and use
+  fewer cores when memory is short, as the owner may be working beside them.
+- **Each checkout brings its own `remoteBox.sh` along,** under its own name. Worktrees have different versions of
+  it, and would replace each other's in the middle of a job.

@@ -28,6 +28,6 @@ moonlight aesthetic a lot, so for me it just makes sense."
 - [ ] The type wherever types are listed: resistance, alignment, affixes, pairs, glossary, workshops
 - [ ] A look of moonlight and a family of sounds
 - [ ] The tarot deck and the Silver Needle deal it as their weak alignment, which is the lead developer's guess
-- [ ] Its status, as Force and Spirit have none yet either. To be designed with the user
+- [ ] Its status: enemies become stars of one constellation. The user: "Everyone with the buff receives all the pain of any of them, unless the attack has already hit them". So each attack hurts everyone at most once, and what is shared sets off nothing. Working name: Starstruck
 - [ ] The Stargazer's Orrery, see TASK-217
 <!-- SECTION:PLAN:END -->

@@ -95,12 +95,14 @@ export function createLockOnMark(content: Content) {
         ): LockOnView | undefined {
             if (locked) {
                 if (locked.id !== lockedId) [lockedId, since] = [locked.id, time];
+                // The world's time can be set back, and nothing is younger than new.
+                since = Math.min(since, time);
                 last = { view: describeLockOn(content, locked, color, time - since) };
                 return last.view;
             }
             lockedId = undefined;
             if (!last) return undefined;
-            last.endedAt ??= time;
+            last.endedAt = Math.min(last.endedAt ?? time, time);
             const fade = (time - last.endedAt) / LOCK_OFF_SECONDS;
             if (fade >= 1) {
                 last = undefined;

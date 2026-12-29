@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { expect, it } from 'vitest';
 import type { ClothSpec } from './cloth.ts';
 import { createCloth } from './cloth.ts';
+import { STRIPS } from './clothSurface.ts';
 
 const WHITE = new THREE.Color(0xffffff);
 const FRAME = 1 / 60;
@@ -27,15 +28,21 @@ function measureStars(mesh: THREE.Mesh) {
     if (!(stars instanceof THREE.Mesh)) throw new Error('No stars');
     const read = (one: THREE.Mesh) => {
         const position = one.geometry.getAttribute('position');
-        return Array.from({ length: position.count / 3 }, (_, face) => {
-            const [a, b, c] = [0, 1, 2].map((corner) =>
-                new THREE.Vector3().fromBufferAttribute(position, face * 3 + corner),
-            );
+        const order = one.geometry.getIndex();
+        return Array.from({ length: (order?.count ?? position.count) / 3 }, (_, face) => {
+            const [a, b, c] = [0, 1, 2].map((corner) => {
+                const index = face * 3 + corner;
+                return new THREE.Vector3().fromBufferAttribute(
+                    position,
+                    order?.getX(index) ?? index,
+                );
+            });
             return new THREE.Triangle(a, b, c);
         });
     };
-    // Each piece is two faces seen from outside, and then the same two from inside.
-    const outside = read(mesh).filter((_, face) => face % 4 < 2);
+    // First those seen from outside, in strips, and then whole pieces seen from inside.
+    const all = read(mesh);
+    const outside = all.slice(0, (all.length * STRIPS) / (STRIPS + 1));
     const near = new THREE.Vector3();
     const stands = read(stars as THREE.Mesh).flatMap((star) =>
         [star.a, star.b, star.c].map((corner) => {

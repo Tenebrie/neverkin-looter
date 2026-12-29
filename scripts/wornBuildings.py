@@ -142,7 +142,8 @@ def drop_unseen(piece, turns=(0,)):
     `town.ts`.
 
     The shadows of the game are those of the faces that are turned away from the moon, such as undersides and backs, so whatever
-    draws one stays: a face behind which there is open space before the next thing. Call it last."""
+    draws one stays: a face behind which there is open space before the next thing. Call it last, as it also leaves the mesh
+    ready for the export."""
     bm = piece.bm
     bm.normal_update()
     bm.verts.index_update()
@@ -186,6 +187,20 @@ def drop_unseen(piece, turns=(0,)):
             unseen.append(face)
     bmesh.ops.delete(bm, geom=unseen, context="FACES")
     print(f"{piece.name}: {len(unseen)} faces that nobody sees are left out")
+    split_bent_edges(bm)
+
+
+def split_bent_edges(bm):
+    """Where only one side of a wall was cut, its neighbours have corners in the middle of an edge. Left to the export, some of
+    their triangles would have no area, and so no normal, which shows as a flash."""
+    bm.normal_update()
+
+    def is_straight(loop):
+        before, after = loop.vert.co - loop.link_loop_prev.vert.co, loop.link_loop_next.vert.co - loop.vert.co
+        return before.angle(after, 0) < 1e-3
+
+    bent = [face for face in bm.faces if len(face.verts) > 3 and any(is_straight(loop) for loop in face.loops)]
+    bmesh.ops.triangulate(bm, faces=bent, quad_method="BEAUTY", ngon_method="BEAUTY")
 
 
 def start_building(name, paint, weathering=None, ground=0.0):
@@ -196,3 +211,94 @@ def start_building(name, paint, weathering=None, ground=0.0):
     if weathering:
         piece.weathering = weathering
     return piece
+
+
+# What makes an old roof: nothing on it is flat, and nothing ends where the next thing does.
+
+
+def warped(width, thick, length, rng, lift=0.03, sag=0.0, uneven=0.0, columns=2, rows=3):
+    """A board or a sheet that lies flat, its length along z, but no longer quite: its corners have come up by at most `lift`, its
+    middle has sunk by `sag`, and its ends are out of square by `uneven`."""
+    shape = kit.box(width, thick, length, 0.008 if thick > 0.03 else 0)
+    everywhere = lambda _face: True
+    kit.cut(shape, 0, [width * (i / columns - 0.5) for i in range(1, columns)], everywhere)
+    kit.cut(shape, 2, [length * (i / rows - 0.5) for i in range(1, rows)], everywhere)
+    corners = {(a, b): rng.uniform(0, lift) for a in (-1, 1) for b in (-1, 1)}
+    skew = {-1: rng.uniform(-uneven, uneven), 1: rng.uniform(-uneven, uneven)}
+    for vert in shape.verts:
+        u, v = vert.co.x / width * 2, vert.co.z / length * 2
+        vert.co.y += sum(up * ((1 + a * u) * (1 + b * v) / 4) ** 2 for (a, b), up in corners.items()) - sag * (1 - v * v)
+        vert.co.z += skew[1 if v > 0 else -1] * u * abs(v)
+    return shape
+
+
+def leaf_blade(length, width, droop):
+    """A leaf along +z from the origin, folded along its middle. Both sides, eight triangles."""
+    bm = bmesh.new()
+    spine = [(0, 0), (length * 0.5, length * 0.16), (length, length * (0.12 - droop))]
+    for way in (1, -1):
+        (a, low), (b, high), (c, end) = spine
+        root, middle, tip = (bm.verts.new((0, y - 0.002 * (way < 0), z)) for z, y in ((a, low), (b, high), (c, end)))
+        for side in (-1, 1):
+            edge = bm.verts.new((side * width / 2, high + width * 0.16 - 0.002 * (way < 0), b * 0.92))
+            for corners in ((root, middle, edge), (middle, tip, edge)):
+                face = bm.faces.new(corners)
+                face.normal_update()
+                if face.normal.y * way < 0:
+                    face.normal_flip()
+    return bm
+
+
+GREENS = ((0.38, 0.56, 0.28), (0.46, 0.61, 0.30), (0.32, 0.50, 0.29))
+
+
+def add_bush(piece, at, size, blossom=None, leaves=9, flowers=3, colors=GREENS, sway=None):
+    """Leaves in all directions out of one place, and flowers above them, where the camera sees them."""
+    rng = piece.random
+    x, y, z = at
+    for i in range(leaves):
+        turn = (i * 2.4 + rng.uniform(-0.3, 0.3), rng.uniform(-0.75, 0.15), 0)
+        blade = leaf_blade(size * rng.uniform(0.85, 1.35), size * rng.uniform(0.5, 0.7), rng.uniform(0.2, 0.6))
+        piece.add(blade, rng.choice(colors), at=(x, y + size * rng.uniform(0.0, 0.5), z), turn=turn, vary=0.12, sway=sway)
+    for i in range(flowers if blossom else 0):
+        a = 0.6 + math.tau * i / flowers + rng.uniform(-0.4, 0.4)
+        spot = (x + math.cos(a) * size * 0.55, y + size * rng.uniform(0.65, 1.0), z + math.sin(a) * size * 0.55)
+        piece.add(pin(size * 0.09, size * 0.24, 5, size * 0.35), blossom, at=spot, turn=(rng.uniform(0, 6), rng.uniform(0.2, 0.8), 0), vary=0.1, sway=sway)
+
+
+MOSS = ((0.36, 0.45, 0.21), (0.42, 0.50, 0.25), (0.30, 0.40, 0.21))
+
+
+def add_moss(piece, at, radius):
+    """A cushion of it, where water stays."""
+    rng = piece.random
+    shape = pin(radius, radius * 0.6, 6, radius * 0.45)
+    for vert in shape.verts:
+        vert.co.x *= rng.uniform(0.7, 1.3)
+        vert.co.z *= rng.uniform(0.7, 1.3)
+    piece.add(shape, rng.choice(MOSS), at=at, turn=(rng.uniform(0, 6), piece.jitter(0.15), piece.jitter(0.15)), vary=0.15, info={"lies": True}, surface="canvas", smooth=True)
+
+
+def gutter(points, radius=0.06, sides=5):
+    """Half a pipe through these points, open above."""
+    bm = bmesh.new()
+    points = [Vector(p) for p in points]
+    rows = []
+    for i, point in enumerate(points):
+        along = points[min(i + 1, len(points) - 1)] - points[max(i - 1, 0)]
+        across = Vector((-along.z, 0, along.x)).normalized()
+        angles = [math.pi * j / sides for j in range(sides + 1)]
+        rows.append([[bm.verts.new(point + across * math.cos(a) * r - Vector((0, math.sin(a) * r, 0))) for a in angles] for r in (radius, radius * 0.8)])
+    for here, there in zip(rows, rows[1:]):
+        for skin, way in ((0, 1), (1, -1)):
+            for j in range(sides):
+                corners = (here[skin][j], here[skin][j + 1], there[skin][j + 1], there[skin][j])
+                bm.faces.new(corners[::way])
+        for j in (0, sides):
+            corners = (here[0][j], there[0][j], there[1][j], here[1][j])
+            face = bm.faces.new(corners)
+            face.normal_update()
+            if face.normal.y < 0:
+                face.normal_flip()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return bm

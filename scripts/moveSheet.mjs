@@ -18,16 +18,11 @@
 //
 // Under each moment is its progress: -1 is where the move begins, 0 where it hits and 1 where it ends.
 // It has no fixed port, see movePageServer.mjs, and writes nothing but its picture, so several can run at once, each with its own `--out`.
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-import { serveMovePage } from './movePageServer.mjs';
+import { serveMovePage, unpackGame } from './movePageServer.mjs';
 import { parseMoveSheetArgs } from './moveSheetInputs.ts';
-
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 let args;
 try {
@@ -38,16 +33,9 @@ try {
 }
 
 /** Where the game's files are: here, or unpacked from a commit. */
-const old = args.commit ? mkdtempSync(join(tmpdir(), 'moves-')) : undefined;
-if (old) {
-    const archive = execFileSync('git', ['archive', args.commit, 'src'], {
-        cwd: ROOT,
-        maxBuffer: 1e9,
-    });
-    execFileSync('tar', ['-x', '-C', old], { input: archive });
-}
+const old = args.commit ? unpackGame(args.commit) : undefined;
 
-const server = await serveMovePage('moveSheetPage.mjs', old ? { gameFolder: old } : {});
+const server = await serveMovePage('moveSheetPage.mjs', old ? { gameFolder: old.folder } : {});
 
 const browser = await chromium.launch({ channel: 'chrome' });
 const errors = [];
@@ -68,7 +56,7 @@ try {
 } finally {
     await browser.close();
     server.close();
-    if (old) rmSync(old, { recursive: true, force: true });
+    old?.remove();
 }
 if (errors.length > 0) {
     console.error(errors.join('\n'));

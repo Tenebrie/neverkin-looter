@@ -470,7 +470,10 @@ export const createDancerOf =
                 person.wear(
                     garments.map((one) => ({
                         ...one,
-                        cloth: one === worn ? [] : (one.cloth ?? []).map(tuckUnderPetals),
+                        cloth:
+                            one === worn
+                                ? []
+                                : (one.cloth ?? []).map((spec) => tuckUnderPetals(spec, cut)),
                     })),
                 );
             },

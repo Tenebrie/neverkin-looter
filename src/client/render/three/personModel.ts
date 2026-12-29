@@ -899,7 +899,7 @@ export function createPerson(
         );
         hair.rotation.x = springs.hairAside.update(-tilt, change.right * 0.5, step);
 
-        // Seven points on each leg: four down to the knee, and three below it.
+        // Seven points on each leg: four down to the knee, which cloth lies on in a stride, and three below it.
         legs.forEach(({ thigh, shin }, leg) => {
             thigh.updateMatrix();
             shin.updateMatrix();
@@ -907,7 +907,7 @@ export function createPerson(
                 const at = alongLegs[leg * 7 + index];
                 if (!at) continue;
                 const isLower = index > 3;
-                const down = isLower ? (index - 3) / 3 : (index + 0.5) / 4;
+                const down = isLower ? (index - 3) / 3 : (index + 1) / 4;
                 at.set(0, -JOINTS.leg * down, 0);
                 if (isLower) at.applyMatrix4(shin.matrix);
                 at.applyMatrix4(thigh.matrix);

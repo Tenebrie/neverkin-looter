@@ -952,6 +952,412 @@
                     }
                 }
             ]
+        },
+        {
+            "id": "cold_hit_c",
+            "category": "magic",
+            "notes": "Ice is stabbed and splinters: a dry crunch of many small cracks, over a soft weight.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "splinter-18",
+                        "offset": 0.04,
+                        "cents": -900
+                    },
+                    "start": 0.0,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.09899999999999999, 1, "cos"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "packed-10",
+                        "offset": 0.117,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.132, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1200
+                    },
+                    "start": 0.02,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.11, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.014, 1, "db"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": -11,
+                    "pitch": [
+                        [0, 105, "exp"],
+                        [0.07, 58]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "peak": {
+                        "hz": 320,
+                        "gain_db": -5,
+                        "q": 0.7
+                    },
+                    "high_cut_hz": 6500
+                }
+            }
+        },
+        {
+            "id": "cold_hit_d",
+            "category": "magic",
+            "notes": "A crust of real ice gives way underfoot in uneven pieces, with fine frost after it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "405633",
+                        "offset": 0.597
+                    },
+                    "start": 0.0,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.088, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "highpass",
+                        "cutoff": 520,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "405632",
+                        "offset": 0.105,
+                        "cents": 100
+                    },
+                    "start": 0.0,
+                    "length": 0.15,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.06, 1, "cos"],
+                        [0.15, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "highpass",
+                        "cutoff": 520,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "405633",
+                        "offset": 0.795,
+                        "cents": 100
+                    },
+                    "start": 0.045,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.064, 1, "cos"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "highpass",
+                        "cutoff": 520,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "packed-20",
+                        "offset": 0.117,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.11, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 4500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1100
+                    },
+                    "start": 0.02,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.13,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.014, 1, "db"],
+                        [0.13, 0]
+                    ],
+                    "gain_db": -10,
+                    "pitch": [
+                        [0, 110, "exp"],
+                        [0.07, 60]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "peak": {
+                        "hz": 320,
+                        "gain_db": -5,
+                        "q": 0.7
+                    },
+                    "high_cut_hz": 6500
+                }
+            }
+        },
+        {
+            "id": "cold_hit_heavy_b",
+            "category": "magic",
+            "notes": "A block of ice is run through and comes apart in a long crunch, over a deep, soft weight.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "splinter-7",
+                        "offset": 0.04,
+                        "cents": -1200
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.154, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "packed-10",
+                        "offset": 0.117,
+                        "cents": -1100
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.209, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1400
+                    },
+                    "start": 0.04,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.176, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "splinter-18",
+                        "offset": 0.04,
+                        "cents": -800
+                    },
+                    "start": 0.09,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.001, 1],
+                        [0.121, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "sheet-13",
+                        "offset": 0.48,
+                        "cents": -800
+                    },
+                    "start": 0.03,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.136, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.018, 1, "db"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -8,
+                    "pitch": [
+                        [0, 92, "exp"],
+                        [0.07, 46]
+                    ]
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 35,
+                    "peak": {
+                        "hz": 320,
+                        "gain_db": -5,
+                        "q": 0.7
+                    },
+                    "high_cut_hz": 6500
+                }
+            }
         }
     ],
     "variants": 1

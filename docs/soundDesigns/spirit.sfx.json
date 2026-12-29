@@ -807,6 +807,1357 @@
                     "high_cut_hz": 7000
                 }
             }
+        },
+        {
+            "id": "spirit_cast_c",
+            "category": "magic",
+            "notes": "A low wail that swells backwards and bends down, in a hall of stone.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1368, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 333.96, "exp"],
+                            [0.1368, 330, "exp"],
+                            [0.3496, 299.13554663127644],
+                            [0.38, 299.13554663127644]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1368, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 1001.8799999999999, "exp"],
+                            [0.1368, 990, "exp"],
+                            [0.3496, 897.4066398938294],
+                            [0.38, 897.4066398938294]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1368, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": -19,
+                    "pitch": [
+                        [0, 333.96, "exp"],
+                        [0.1368, 330, "exp"],
+                        [0.3496, 299.13554663127644],
+                        [0.38, 299.13554663127644]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.38,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1368, 1, "cos"],
+                        [0.38, 0]
+                    ],
+                    "gain_db": -23,
+                    "pitch": [
+                        [0, 338.30147999999997, "exp"],
+                        [0.1368, 334.28999999999996, "exp"],
+                        [0.3496, 303.024308737483],
+                        [0.38, 303.024308737483]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "wail-12",
+                        "offset": 0.12,
+                        "cents": -520
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.144, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1300,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.14
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.11200000000000002, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.24,
+                        "cents": -300
+                    },
+                    "start": 0.01,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2300,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.15,
+                        "cents": -300,
+                        "time_stretch": {
+                            "factor": 5,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.162, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.0,
+                    "decay": 0.9,
+                    "mix": 0.28
+                },
+                "fade": {
+                    "out": 0.3
+                }
+            }
+        },
+        {
+            "id": "spirit_cast_d",
+            "category": "magic",
+            "notes": "Glass that is rubbed backwards, low, with wind from a crypt and whispers too blurred to be a voice.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "glass-11",
+                        "offset": 0.7654,
+                        "cents": 60,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.2266,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.13, 1, "cos"],
+                        [0.22659363289248458, 0]
+                    ],
+                    "gain_db": -8,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "glass-11",
+                        "offset": 0.7114,
+                        "cents": 180,
+                        "reverse": true
+                    },
+                    "start": 0.0,
+                    "length": 0.2601,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.17, 1, "cos"],
+                        [0.260125046261083, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "crypt-6",
+                        "offset": 0.3,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.144, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.15,
+                        "cents": -300,
+                        "time_stretch": {
+                            "factor": 5,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.162, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -16,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.24,
+                        "cents": -300
+                    },
+                    "start": 0.01,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2300,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.14
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.11200000000000002, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.0,
+                    "decay": 0.9,
+                    "mix": 0.28
+                },
+                "fade": {
+                    "out": 0.3
+                }
+            }
+        },
+        {
+            "id": "spirit_cast_heavy_b",
+            "category": "magic",
+            "notes": "A deeper wail with a second one under it that does not quite fit, and both bend down.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.156, 1, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 265.144, "exp"],
+                            [0.156, 262, "exp"],
+                            [0.47840000000000005, 237.49549459816495],
+                            [0.52, 237.49549459816495]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.156, 1, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 795.432, "exp"],
+                            [0.156, 786, "exp"],
+                            [0.47840000000000005, 712.4864837944949],
+                            [0.52, 712.4864837944949]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.156, 1, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": -16,
+                    "pitch": [
+                        [0, 265.144, "exp"],
+                        [0.156, 262, "exp"],
+                        [0.47840000000000005, 237.49549459816495],
+                        [0.52, 237.49549459816495]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.156, 1, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": -20,
+                    "pitch": [
+                        [0, 268.590872, "exp"],
+                        [0.156, 265.40599999999995, "exp"],
+                        [0.47840000000000005, 240.5829360279411],
+                        [0.52, 240.5829360279411]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.07,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1536, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 189.244, "exp"],
+                            [0.1536, 187, "exp"],
+                            [0.4416, 176.5044964714767],
+                            [0.48, 176.5044964714767]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.07,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1536, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 567.732, "exp"],
+                            [0.1536, 561, "exp"],
+                            [0.4416, 529.5134894144301],
+                            [0.48, 529.5134894144301]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.07,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1536, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -15,
+                    "pitch": [
+                        [0, 189.244, "exp"],
+                        [0.1536, 187, "exp"],
+                        [0.4416, 176.5044964714767],
+                        [0.48, 176.5044964714767]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.07,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1536, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -19,
+                    "pitch": [
+                        [0, 191.70417199999997, "exp"],
+                        [0.1536, 189.43099999999998, "exp"],
+                        [0.4416, 178.79905492560587],
+                        [0.48, 178.79905492560587]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "wail-12",
+                        "offset": 0.12,
+                        "cents": -920
+                    },
+                    "start": 0.0,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1536, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1300,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.13,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.01, 1],
+                        [0.16799999999999998, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3000,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.24,
+                        "cents": -700
+                    },
+                    "start": 0.02,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.144, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": 7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2300,
+                        "q": 0.6
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.15,
+                        "cents": -700,
+                        "time_stretch": {
+                            "factor": 5,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.225, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": -12,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.4,
+                    "decay": 1.1,
+                    "mix": 0.3
+                },
+                "fade": {
+                    "out": 0.4
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_c",
+            "category": "impact",
+            "notes": "A dull, dry blow, and the wail that is drawn out of it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.206
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.05600000000000001, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -9,
+                    "pitch": [
+                        [0, 95.0, "exp"],
+                        [0.08, 50.0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.03,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1296, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 313.72, "exp"],
+                            [0.1296, 310, "exp"],
+                            [0.3312, 281.0061195627142],
+                            [0.36, 281.0061195627142]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.03,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1296, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 941.1600000000001, "exp"],
+                            [0.1296, 930, "exp"],
+                            [0.3312, 843.0183586881426],
+                            [0.36, 843.0183586881426]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.03,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1296, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -17,
+                    "pitch": [
+                        [0, 313.72, "exp"],
+                        [0.1296, 310, "exp"],
+                        [0.3312, 281.0061195627142],
+                        [0.36, 281.0061195627142]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.03,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1296, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -21,
+                    "pitch": [
+                        [0, 317.79836, "exp"],
+                        [0.1296, 314.03, "exp"],
+                        [0.3312, 284.65919911702946],
+                        [0.36, 284.65919911702946]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "wail-12",
+                        "offset": 0.12,
+                        "cents": -630
+                    },
+                    "start": 0.03,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1024, 1, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -13,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1300,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.0,
+                    "decay": 0.9,
+                    "mix": 0.25
+                },
+                "fade": {
+                    "out": 0.3
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_d",
+            "category": "impact",
+            "notes": "A dull, dry blow, and something that is pulled through to the other side.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.206
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.10400000000000001, 1, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1300
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.05600000000000001, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -9,
+                    "pitch": [
+                        [0, 95.0, "exp"],
+                        [0.08, 50.0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "glass-11",
+                        "offset": 0.73,
+                        "reverse": true
+                    },
+                    "start": 0.02,
+                    "length": 0.27,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.17, 1, "cos"],
+                        [0.27, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "crypt-6",
+                        "offset": 0.3,
+                        "cents": -700
+                    },
+                    "start": 0.04,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.144, 1, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1500,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "340985",
+                        "offset": 0.15,
+                        "cents": -500,
+                        "time_stretch": {
+                            "factor": 5,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.03,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.15300000000000002, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -15,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.0,
+                    "decay": 0.9,
+                    "mix": 0.25
+                },
+                "fade": {
+                    "out": 0.3
+                }
+            }
+        },
+        {
+            "id": "spirit_hit_heavy_b",
+            "category": "impact",
+            "notes": "A heavy, dead blow, and two wails that are drawn out of it and sink.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "cloak-17",
+                        "offset": 0.206,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.136, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1600,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rime-1",
+                        "offset": 0.08,
+                        "cents": -1700
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1],
+                        [0.08000000000000002, 1, "cos"],
+                        [0.2, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 3400,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "shroud-14",
+                        "offset": 0.355,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.14,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.05600000000000001, 1, "cos"],
+                        [0.14, 0]
+                    ],
+                    "gain_db": 6,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2600,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.16,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.012, 1, "db"],
+                        [0.16, 0]
+                    ],
+                    "gain_db": -7,
+                    "pitch": [
+                        [0, 84.63537822333222, "exp"],
+                        [0.08, 44.54493590701696]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.03,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.13440000000000002, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 249.964, "exp"],
+                            [0.13440000000000002, 247, "exp"],
+                            [0.4416, 223.8984242967433],
+                            [0.48, 223.8984242967433]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.03,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.13440000000000002, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 749.892, "exp"],
+                            [0.13440000000000002, 741, "exp"],
+                            [0.4416, 671.6952728902298],
+                            [0.48, 671.6952728902298]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.03,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.13440000000000002, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -18,
+                    "pitch": [
+                        [0, 249.964, "exp"],
+                        [0.13440000000000002, 247, "exp"],
+                        [0.4416, 223.8984242967433],
+                        [0.48, 223.8984242967433]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.03,
+                    "length": 0.48,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.13440000000000002, 1, "cos"],
+                        [0.48, 0]
+                    ],
+                    "gain_db": -22,
+                    "pitch": [
+                        [0, 253.213532, "exp"],
+                        [0.13440000000000002, 250.21099999999998, "exp"],
+                        [0.4416, 226.80910381260094],
+                        [0.48, 226.80910381260094]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.08,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1408, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 179.124, "exp"],
+                            [0.1408, 177, "exp"],
+                            [0.4048, 167.06575334465975],
+                            [0.44, 167.06575334465975]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.08,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1408, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": [
+                            [0, 537.372, "exp"],
+                            [0.1408, 531, "exp"],
+                            [0.4048, 501.19726003397926],
+                            [0.44, 501.19726003397926]
+                        ],
+                        "q": 9
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.08,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1408, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -17,
+                    "pitch": [
+                        [0, 179.124, "exp"],
+                        [0.1408, 177, "exp"],
+                        [0.4048, 167.06575334465975],
+                        [0.44, 167.06575334465975]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.08,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1408, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -21,
+                    "pitch": [
+                        [0, 181.452612, "exp"],
+                        [0.1408, 179.301, "exp"],
+                        [0.4048, 169.2376081381403],
+                        [0.44, 169.2376081381403]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "wail-12",
+                        "offset": 0.12,
+                        "cents": -1020
+                    },
+                    "start": 0.03,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.12320000000000002, 1, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -14,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1300,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 45,
+                    "high_cut_hz": 5000
+                },
+                "room": {
+                    "size": 2.4,
+                    "decay": 1.1,
+                    "mix": 0.28
+                },
+                "fade": {
+                    "out": 0.4
+                }
+            }
         }
     ],
     "variants": 1,

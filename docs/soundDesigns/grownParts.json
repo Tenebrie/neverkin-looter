@@ -68,5 +68,45 @@
         "prompt": "A large bird opens its wings and beats them once, soft feathers, close, dry",
         "seconds": 1.0,
         "seeds": [2, 12, 14, 15]
+    },
+    "packed": {
+        "prompt": "A boot steps slowly into packed frozen snow once, dry squeaky crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [2, 10, 20]
+    },
+    "rime": {
+        "prompt": "Frozen grass and frost are stepped on once, brittle fine crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [1]
+    },
+    "splinter": {
+        "prompt": "An icicle is stabbed into packed snow and splinters, dry crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 18]
+    },
+    "flurry": {
+        "prompt": "Small bird flutters its wings rapidly five times, soft feathers, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 9]
+    },
+    "takeoff": {
+        "prompt": "A dove takes off, quick light wing flaps fading away, close, dry",
+        "seconds": 1.0,
+        "seeds": [24]
+    },
+    "crypt": {
+        "prompt": "Wind moans through a stone crypt, low hollow resonant howl",
+        "seconds": 1.0,
+        "seeds": [6]
+    },
+    "glass": {
+        "prompt": "A low wine glass is rubbed with a wet finger, soft hollow tone, dry",
+        "seconds": 1.0,
+        "seeds": [11]
+    },
+    "wail": {
+        "prompt": "A distant ghostly low moan that falls in pitch, hollow, no words",
+        "seconds": 1.0,
+        "seeds": [12, 16]
     }
 }

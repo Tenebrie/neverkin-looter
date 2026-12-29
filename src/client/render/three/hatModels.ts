@@ -278,11 +278,12 @@ const peakedCap: BuildWorn = ({ color: hex, trim = 0xb08d4c }, createMaterial) =
         ),
         createBand(0.14, 0.022, [0.44, 0.41, 0.425], cream, 12),
     ].map((one) => placeShape(one, [0, 0.075, 0], [0, 0, 0.13]));
+    // Its inner edge is behind the band all around, and at the front right at the bottom of that.
     const peak = placeShape(
         paintShape(
             createLoft(
                 [-1.15, -0.85, -0.45, 0, 0.45, 0.85, 1.15].map((around) => {
-                    const deep = 0.02 + 0.1 * Math.cos(around);
+                    const deep = 0.02 + 0.075 * Math.cos(around);
                     const out = 0.3 + deep;
                     return {
                         at: [Math.cos(around) * out, 0, Math.sin(around) * out] as const,
@@ -297,8 +298,8 @@ const peakedCap: BuildWorn = ({ color: hex, trim = 0xb08d4c }, createMaterial) =
                     .copy(black)
                     .multiplyScalar(1 + 1.6 * ramp(normal.y, 0.3, 1) * ramp(corner.x, 0.3, 0.5)),
         ),
-        [0.05, -0.05, 0],
-        [0, 0, -0.32],
+        [0.012, 0.014, 0],
+        [0, 0, -0.2],
     );
     const badge = [
         createDisc(0.078, 0.03, brass, 8),

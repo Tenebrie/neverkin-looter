@@ -127,9 +127,8 @@ describe.each(FACES.map(([model, iris]) => ({ name: model.name, model, iris })))
             expect(Math.max(...seen)).toBeGreaterThan(0.3);
         });
 
-        // The peak of one cap hangs down over the eyes of everyone but deer, as it always has.
         const hats = (Object.keys(hatModels) as HatName[]).filter(
-            (hat) => hatModels[hat].hides !== 'head' && hat !== 'peakedCap',
+            (hat) => hatModels[hat].hides !== 'head',
         );
         it.each(hats)('are under the brim of a %s', (hat) => {
             const body = createFace(model, hat);

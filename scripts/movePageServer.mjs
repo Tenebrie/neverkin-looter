@@ -1,9 +1,11 @@
 // Serves a page of scripts/ that shows how bodies move, together with the game's own files, of which it
 // only strips the types. So such a page shows what the renderer does right now, and needs no build. For
 // moveSheet.mjs and moveStage.mjs.
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -28,6 +30,14 @@ const createHtml = (page) => `<!doctype html>
 <script type="module">
     window.movePage = await import('/scripts/${page}');
 </script>`;
+
+/** Unpacks the game as it was in a commit, for `gameFolder` below, and returns where, and how to throw that away. */
+export function unpackGame(commit) {
+    const folder = mkdtempSync(join(tmpdir(), 'moves-'));
+    const archive = execFileSync('git', ['archive', commit, 'src'], { cwd: ROOT, maxBuffer: 1e9 });
+    execFileSync('tar', ['-x', '-C', folder], { input: archive });
+    return { folder, remove: () => rmSync(folder, { recursive: true, force: true }) };
+}
 
 /**
  * Starts a server for a page, which is a file in scripts/, on this computer only. Its module is

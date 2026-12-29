@@ -529,7 +529,11 @@ export const createDryadOf =
             headParts: { all: face },
             getSweep: hands.mover.getSweep,
             aim: hands.mover.aim,
-            feet: legs.map(({ shin, lower }) => ({ joint: shin, down: lower })),
+            feet: legs.map(({ shin, lower, isHind }) => ({
+                joint: shin,
+                down: lower,
+                slot: isHind ? 'hindHooves' : 'frontHooves',
+            })),
             getFeetDown: () => treads.down,
             hold: hands.hold,
             wear,

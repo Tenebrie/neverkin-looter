@@ -20,7 +20,7 @@ export const diversOutfit = defineOutfit({
             implicit: defineImplicit({
                 pieces: 4,
                 // Health that each of them loses every second. So little that it only counts in a crowd.
-                value: 5,
+                ...{ value: 5, isFlat: true },
                 describe: (health) =>
                     `You are [[Underwater]]\nFill the [[Suffocation Buildup]] of enemies within ${SEA_RADIUS} m, which then lose ${health} health every second`,
                 vfx: { look: 'underwater' },

@@ -208,8 +208,9 @@ Agreed with the user on 2026-12-28.
 - **Two that would be broken together go on the same slot** (the user), so that they can't be worn at once. Nothing else has to forbid it.
 - **Good ideas only,** and none before there is one. It makes one want to try something, rather than adding to what one does anyway.
 - Pieces of every level count, so the same outfit at level 21 goes on with it.
-- **It belongs to the base, as its stats do:** the same at every item level, and more on a higher base of the outfit, by the growth that
-  `growBase` gives its stats. That comes with the first such base. Affix Power doesn't raise it, and it doesn't count towards rarity.
+- **A flat amount grows with the item level,** as power does, from the level at which its outfit begins to drop, see `docs/progression.md`: 5 health a
+  second at level 8 are 7 at 12 and 11 at 20. Percentages, durations, distances and counts stay the same. Each implicit says which it is (`isFlat`), and `getImplicit` is the one
+  place that works it out. Affix Power doesn't raise it, and it doesn't count towards rarity.
 - **Each pair of hooves is a piece,** as Briar wears two.
 - **Unarmed** is without a weapon in any hand. What isn't a weapon may be there.
 - **To see what is missing:** `itemworkshop` has all outfits by their stats and implicits, under `Outfits`.
@@ -228,6 +229,7 @@ Agreed with the user on 2026-12-28.
 | Beekeeper's (8)  | Veil         | 3     | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits                                        |
 | Tidewarden's (8) | Lantern Belt | 4     | Twice your light radius, and enemies within 5 m are Blinded (the user)                                       |
 | Diver's (8)      | Helmet       | 4     | You are Underwater. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second (the user) |
+| Stargazer's (8)  | Hoof Rings   | 4     | Hooves that wear them leave a trail of stars. Only to look at (the user)                                     |
 
 **Ideas from before,** each for three pieces:
 
@@ -247,7 +249,6 @@ Agreed with the user on 2026-12-28.
 | Stormchaser's Flight Jacket | 4     | Infuse your wings with lightning: a movement ability leaves Static on all enemies near where you land. If you are no Sirin, gain Wing Flap |
 | Stormchaser's wing piece    | 4     | Your Wing Flap gains an additional charge                                                                                                  |
 | Stargazer's Orrery          | 4     | Stars orbit around you, and explode when they hit an enemy, for Astral damage                                                              |
-| Stargazer's Hoof Rings      | 4     | Your hooves leave a trail of stars behind you                                                                                              |
 
 - **The falcon** flies around in some way and needn't always be on the screen. It goes to the marked target, strikes once, and comes back. Two of them, if the glove counts twice, as by a talent of humans.
 - **On the cadge** it lands a while after a fight. Without the rest of the outfit, it just sits there always.
@@ -261,7 +262,8 @@ Agreed with the user on 2026-12-28.
   A look that the player chose goes before it.
 - **Wing Flap** is the movement ability of the Sirin, which doesn't exist yet. Others get it with wings of light instead of real ones.
 - **Astral** is no type of damage yet, "please don't kill me".
-- **The trail of stars** is only to look at, and comes from each pair of hooves that has them.
+- **The trail of stars** is only to look at, and comes from each pair of hooves that has them. The stars stay where a hoof came down: `starSteps` as
+  `WornVfx.mark`, which works for whatever is worn on feet.
 - **Welder's** on more than the gloves, as "it's not just gloves one fights with :P". Its numbers have to come down: "it's quite OP right now."
 
 More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.

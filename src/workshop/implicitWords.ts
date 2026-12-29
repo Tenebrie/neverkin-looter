@@ -4,6 +4,7 @@ import type { ImplicitWords } from '../net/workshopChanges.ts';
 import type { ImplicitDef } from '../sim/affixes.ts';
 import type { Content } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
+import { getImplicit } from '../sim/items.ts';
 
 // The implicits of an outfit as the workshop has them: what players read and how many pieces that takes, without what it does.
 
@@ -30,7 +31,7 @@ export const isSameImplicit = (one: ImplicitWords | null, other: ImplicitWords |
 
 /** The implicit that a piece has in some content, with its marks, such as `[[unarmed]]`, or null for none. */
 export function readImplicit(content: Content, kind: string): ImplicitWords | null {
-    const implicit = content.items?.[kind]?.implicit;
+    const implicit = content.items?.[kind] && getImplicit(content, { kind });
     const def = implicit && content.implicits?.[implicit.id];
     if (!def) return null;
     const lines = describeAffix(content, { id: 0, kind }, implicit);

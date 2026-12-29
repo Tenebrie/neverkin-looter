@@ -314,6 +314,7 @@ export const EFFECT_SECONDS = {
     lostAir: 0,
     // On whoever wears something that has it.
     lantern: 0,
+    starSteps: 0,
 };
 
 export type SharedStyle = keyof typeof EFFECT_SECONDS;
@@ -483,6 +484,8 @@ export interface EffectView {
     originHeight?: number;
     /** Who does it, by id, if anyone. */
     user?: number;
+    /** The slot of what it comes from, if something worn leaves it, see `Foot.slot`. */
+    slot?: string;
     /** Whom it is on its way to, so that it comes to where their body is. */
     aim?: Aim;
     /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */

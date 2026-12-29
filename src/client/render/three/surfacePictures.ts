@@ -119,6 +119,7 @@ export function readSurface(
         tint: seen.rgb.mul(MOST_TINT).sub(1).mul(strength).add(1).mul(rounded.shade),
         // Or rust would show as dull spots in the light of lamps, however little of it there is.
         roughness: mix(calm, seen.a, strength),
+        matte: rounded.matte,
         /** As `normalMap` takes it. */
         relief: vec3(slope, up).mul(0.5).add(0.5),
     };

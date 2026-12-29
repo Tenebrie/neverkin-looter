@@ -153,7 +153,7 @@ export function createPartsMaterial(
     if (covering) {
         const damp = weathering.z;
         material.normalNode = normalMap(covering.relief);
-        roughness = covering.roughness.mul(damp.mul(-0.32).add(1));
+        roughness = covering.roughness.mul(damp.mul(-0.32).add(1)).max(covering.matte);
         // The lamps are no lights of three.js, so what is smooth mirrors them here, the smoother the smaller.
         const gloss = roughness.oneMinus();
         const mirrored = facing.max(0).pow(gloss.mul(26).add(5)).mul(gloss.mul(gloss)).mul(SHEEN);

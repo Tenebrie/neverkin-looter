@@ -30,10 +30,13 @@ import { findAim } from './aims.ts';
 import { getHop } from './hops.ts';
 import { createLeftovers } from './leftovers.ts';
 import type { RecentHits } from './recentHits.ts';
+import type { Holds } from './holds.ts';
 import type { Recoils } from './recoils.ts';
-import { dragBlade } from './bladeDrag.ts';
-import { hitFeel } from '../hitFeel.ts';
+import type { Meeting } from './bladeDrag.ts';
+import { dragBlade, dragThrough } from './bladeDrag.ts';
+import { getWeight, hitFeel, WEIGHT } from '../hitFeel.ts';
 import { getMarkStrength, getSkillVfx } from './skillVfx.ts';
+import type { Strike } from './strikes.ts';
 
 /** How high someone flies, and how fast they come down if something ends it early. */
 const LIFT = { height: 2.2, jolt: 0.45, fallPerSecond: 9 };
@@ -73,11 +76,12 @@ export function createActorViews(
     recoils: Pick<Recoils, 'update' | 'forgetMissing'>,
     /** Ends whoever is thrown at walls. Leave it out where there are none. */
     findStop?: Ground['findStop'],
+    holds?: Holds,
 ) {
     const drags = createDrags(content);
     const healthGhosts = createBarGhosts();
     const lifts = createLifts(content);
-    const leftovers = createLeftovers(content, hits, findStop);
+    const leftovers = createLeftovers(content, hits, findStop, holds);
 
     const describeActor = (actor: Actor, actors: ActorsById, time: number): ActorView => {
         const { id, kind, position, facing } = actor;
@@ -85,8 +89,9 @@ export function createActorViews(
         const health = actor.health / getMaxHealth(content, actor);
         const hasBarrier = (actor.barrier ?? 0) > 0 || getSettledBarrier(content, actor) > 0;
         const barrier = (actor.barrier ?? 0) / getBarrierScale(content, actor);
-        const pose = drags.slow(actor, actors, getPose(content, actor, actors));
-        const recoil = recoils.update(id, time);
+        const pose = drags.slow(actor, actors, getPose(content, actor, actors), time);
+        const held = holds?.viewOf(id, time);
+        const recoil = joinRecoil(recoils.update(id, time), held);
         const lift =
             lifts.update(actor, time) +
             getHop(content, actor, time) +
@@ -97,9 +102,10 @@ export function createActorViews(
         const coats = getCoats(content, actor);
         const meter = getBuffMeter(content, actor);
         const claimed = getClaimedHealth(content, actor);
-        const still = Object.keys(actor.buffs).some(
-            (buff) => getBuffDef(content, buff).vfx?.stills,
-        );
+        const still =
+            // What they are about to do has to be seen in time.
+            (held?.isStill && !actor.action) ||
+            Object.keys(actor.buffs).some((buff) => getBuffDef(content, buff).vfx?.stills);
         const ghost = getGhost(content, actor);
         const dress = getDress(content, actor);
         const state = getBodyState(content, actor);
@@ -135,6 +141,9 @@ export function createActorViews(
     };
 
     return {
+        /** A weapon meets a body, as of the next view. */
+        meet: (strike: Strike, time: number): void => drags.meet(strike, time),
+
         view(actors: ActorsById, time: number): ActorView[] {
             const all = [...actors.values()];
             const healths = all.map((actor) => {
@@ -157,15 +166,56 @@ export function createActorViews(
     };
 }
 
+/** How a body is thrown about by hits, and how it is held by them. */
+function joinRecoil(
+    recoil: ActorView['recoil'],
+    held: ReturnType<Holds['viewOf']>,
+): ActorView['recoil'] {
+    if (!held?.fold && !held?.tremble) return recoil;
+    const { fold, tremble } = held;
+    return {
+        ...(recoil ?? { give: { x: 0, y: 0 }, flinch: { x: 0, y: 0 } }),
+        ...(fold && { fold }),
+        ...(tremble && { tremble }),
+    };
+}
+
+/** Ticks that a strike waits for the picture to come to the attack that it is of. */
+const STRIKE_WAITS = 6;
+
 /**
  * Has blades drag as they meet a body, in the pose of whoever strikes. Whether they do is known as the attack takes
- * effect, without hearing of the hit, so that it comes at the right moment with any lag.
+ * effect, without hearing of the hit, so that it comes at the right moment with any lag. With `together`, they drag as
+ * each hit is seen instead.
  */
 function createDrags(content: Content) {
     /** The attack that each one is in the middle of, once it has taken effect. */
-    const struck = new Map<number, { skill: SkillName; elapsed: number; met: boolean }>();
+    const struck = new Map<
+        number,
+        {
+            skill: SkillName;
+            elapsed: number;
+            met: boolean;
+            now: number;
+            meetings: readonly Meeting[];
+        }
+    >();
+    /** Strikes that have just been shown, by who strikes. */
+    const strikes = new Map<number, { at: number; seconds: number; slows: number }[]>();
     return {
-        slow(actor: Actor, actors: ActorsById, pose: ActorView['pose']): ActorView['pose'] {
+        meet({ source, drags, share }: Strike, time: number): void {
+            const others = (strikes.get(source) ?? []).filter(
+                ({ at }) => time - at <= STRIKE_WAITS,
+            );
+            strikes.set(source, [...others, { at: time, seconds: drags, slows: share }]);
+        },
+
+        slow(
+            actor: Actor,
+            actors: ActorsById,
+            pose: ActorView['pose'],
+            time: number,
+        ): ActorView['pose'] {
             const { id, action } = actor;
             const def = action && getSkillDef(content, action.skill);
             if (!pose || !action?.executed || !def?.attack || pose.progress < 0) {
@@ -181,15 +231,37 @@ function createDrags(content: Content) {
             const met = isSame
                 ? before.met
                 : findAim(content, actors, actor, actor, def.area) !== undefined;
-            struck.set(id, { skill, elapsed, met });
-            if (!met) return pose;
             const { recovery } = getSeconds(content, actor, skill);
+            const together = getWeight(def.attack, 'together');
+            const now = pose.progress * recovery;
+            const shown = (strikes.get(id) ?? []).filter(({ at }) => time - at <= STRIKE_WAITS);
+            strikes.delete(id);
+            // A hit is shown as the blade was seen to pass, so it stays where it was then rather than behind them.
+            const from = isSame ? Math.min(before.now, now) : 0;
+            const meetings = [
+                ...(isSame ? before.meetings : []),
+                ...shown.map((one) => ({ ...one, at: from, seconds: one.seconds * together })),
+            ];
+            struck.set(id, { skill, elapsed, met, now, meetings });
             const seconds = hitFeel[def.attack].drag.value;
-            return { ...pose, progress: dragBlade(pose.progress, seconds, recovery) };
+            if (WEIGHT.value === 0)
+                return met
+                    ? { ...pose, progress: dragBlade(pose.progress, seconds, recovery) }
+                    : pose;
+            const atOnce = met ? [{ at: 0, seconds: seconds * (1 - together), slows: 1 }] : [];
+            const all = [...atOnce, ...meetings];
+            const progress = dragThrough(
+                pose.progress,
+                all,
+                recovery,
+                getWeight(def.attack, 'eases'),
+            );
+            return { ...pose, progress };
         },
 
         forgetMissing(actors: ActorsById): void {
-            for (const id of struck.keys()) if (!actors.has(id)) struck.delete(id);
+            for (const kept of [struck, strikes])
+                for (const id of kept.keys()) if (!actors.has(id)) kept.delete(id);
         },
     };
 }

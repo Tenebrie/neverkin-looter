@@ -10,12 +10,14 @@ import type { View } from '../render/renderer.ts';
 import { createActorViews } from './actorViews.ts';
 import type { ActorsById } from './actorsById.ts';
 import { createKnockLeads } from './knockLeads.ts';
+import { createHolds } from './holds.ts';
 import { createKnownActors } from './knownActors.ts';
 import { createLastingEffects } from './lastingEffects.ts';
 import { createOneOffEffects } from './oneOffEffects.ts';
 import { createRecentDamage } from './recentDamage.ts';
 import { createRecentHits } from './recentHits.ts';
 import { createRecoils } from './recoils.ts';
+import { createStrikes } from './strikes.ts';
 import type { FindRollEnd } from './warnings.ts';
 import { createWarnings } from './warnings.ts';
 
@@ -44,8 +46,13 @@ export function createViewBuilder(
     const lastingEffects = createLastingEffects(content, createEffectId);
     const recoils = createRecoils(content);
     const leads = createKnockLeads(findStop);
-    const actorViews = createActorViews(content, hits, recoils, findStop);
+    const strikes = createStrikes(content);
+    const holds = createHolds(content);
+    const actorViews = createActorViews(content, hits, recoils, findStop, holds);
     const damage = createRecentDamage(content, actorViews.liftOf);
+
+    /** Deaths whose effects wait until what killed them lets go. */
+    let burstsLater: { event: SimEvent; at: number }[] = [];
 
     /** Everyone as last shown, also who has just gone, as what happened to them comes after that. */
     const known = createKnownActors();
@@ -60,24 +67,34 @@ export function createViewBuilder(
             arrived: readonly TimedEvent[] = events.map((event) => ({ tick: time, event })),
         ): void {
             const actors = known.all;
+            const struck = strikes.read(events, actors, time);
             for (const event of events) {
                 leads.show(event, time, actors);
                 hits.record(event, actors, time);
                 if (event.type === 'hit' && event.amount > 0 && !event.cause) {
                     const { target } = event;
-                    recoils.hit(
-                        target,
-                        hits.directionOf(target) ?? 0,
-                        hits.kindOf(target),
-                        actors,
-                        time,
-                    );
-                    recoils.reel(target, hits.directionOf(target) ?? 0, event.reels ?? 0, time);
+                    const strike = struck.get(event);
+                    const body = actors.get(target);
+                    if (strike) actorViews.meet(strike, time);
+                    // The push lets go together with whatever holds them, whoever that is from.
+                    const until =
+                        strike && body
+                            ? holds.strike(strike, body, time)
+                            : (holds.untilOf(target, time) ?? time);
+                    const toward = hits.directionOf(target) ?? 0;
+                    recoils.hit(target, toward, hits.kindOf(target), actors, time, until);
+                    recoils.reel(target, toward, event.reels ?? 0, time, until);
                 }
                 damage.record(event, actors, time, self);
                 warnings.record(event, time);
-                oneOffEffects.record(event, actors, time);
+                const heldUntil = event.type === 'death' ? holds.release(event.actor, time) : time;
+                if (heldUntil > time) burstsLater.push({ event, at: heldUntil });
+                else oneOffEffects.record(event, actors, time);
             }
+            burstsLater = burstsLater.filter(({ event, at }) => {
+                if (at <= time) oneOffEffects.record(event, actors, time);
+                return at > time;
+            });
             for (const { tick, event } of arrived) {
                 leads.arrive(event, tick, actors);
                 if (event.type === 'hit' && event.amount > 0 && !event.cause)
@@ -98,11 +115,14 @@ export function createViewBuilder(
                 shown.map((actor) => {
                     const lead = leads.update(actor.id, time);
                     const { x, y } = actor.position;
-                    const position = lead && { x: x + lead.x, y: y + lead.y };
-                    return [actor.id, position ? { ...actor, position } : actor];
+                    const there = lead ? { x: x + lead.x, y: y + lead.y } : actor.position;
+                    const position = holds.place(actor, there, time);
+                    return [actor.id, position === actor.position ? actor : { ...actor, position }];
                 }),
             );
             leads.forgetMissing(real);
+            strikes.forgetMissing(real);
+            holds.forgetOld(time);
             known.see(actors, time);
             hits.forgetOld(time);
             const { areas, flights } = warnings.view(real, time);

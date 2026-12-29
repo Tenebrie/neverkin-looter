@@ -39,11 +39,13 @@ const over = new THREE.Vector3();
  */
 export function knockBody(
     body: THREE.Object3D,
-    { give, flinch }: RecoilView,
+    { give, flinch, tremble }: RecoilView,
     { low, getReach }: Pick<BodyShape, 'low' | 'getReach'>,
+    /** How much of its trembling shows. */
+    trembles = 1,
 ): void {
-    body.position.x += give.x;
-    body.position.z += give.y;
+    body.position.x += give.x + (tremble?.x ?? 0) * trembles;
+    body.position.z += give.y + (tremble?.y ?? 0) * trembles;
     const thrown = Math.hypot(flinch.x, flinch.y);
     if (thrown < 0.001) return;
     const turn = getBodyTurn(body);

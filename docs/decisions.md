@@ -259,6 +259,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **A hit is shown as the blade gets to whom it hits,** though the rules hit everyone at once. `client/view/hitMoments.ts` alone decides when, from the
   timing that `sweeps.ts` draws the blade by. Every frame goes through it before anyone sees or hears of it: it keeps back the events of a hit, and until
   then has whoever was hit look as before, also where they stood. So whatever reacts to a hit just takes the frame, and needs no delay of its own.
+- **A blow holds both sides for a moment, only in the picture** (the user, 2026-12-29: "definitely better"). From the frame in which the hit is seen, `client/view/holds.ts` keeps
+  whoever is hit on the blade, trembling and folding around the blow, while `bladeDrag.ts` slows the weapon for as long. Then the push lets go and catches up with where the
+  simulation has them. The rules and one's own control never wait, as others play too. Bosses only tremble, a crowd is held for less than its first, and quick hits tire a body of it.
+  The values are in `client/hitFeel.ts`, and F2 or `hits swap` shows how it was without, for comparing while weapons are still being worked on.
 - **Losing control is built up, and composure resists it,** in `sim/composure.ts`. Being Airborne, Stunned,
   Dazed or Frozen takes 100 of its buildup, see `BuffDef.builtUpBy`. Composure takes a share of that and
   wears down by it, as resistances do with damage, and Fortitude makes both last. Losing control

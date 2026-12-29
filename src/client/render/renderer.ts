@@ -429,6 +429,10 @@ export interface RecoilView {
     give: Vec2;
     /** How far it is thrown out of its pose, where 1 is a lot. */
     flinch: Vec2;
+    /** How far its chest is bent away from a blow, where 1 is a lot, with its head and its arms coming after it. */
+    fold?: Vec2;
+    /** How far it is from its place as it trembles, in metres, as seen from the usual height. */
+    tremble?: Vec2;
 }
 
 /** Whom an attack meets, by id, and how far from where it comes from they are, in metres. */

@@ -42,6 +42,8 @@ FROM=
 TRY=
 REMOVE=
 EXPLAINED=
+# Whether the terminal shows more than plain letters. It says so to whoever starts this, but not always through sudo.
+case ${LC_ALL:-${LC_CTYPE:-$LANG}} in *[Uu][Tt][Ff]*) SIGNS=unicode ;; *) SIGNS=plain ;; esac
 
 is_mac() { [ "$(uname -s)" = Darwin ]; }
 if is_mac; then STATE=/var/db/entailorment-lend; else STATE=/var/lib/entailorment-lend; fi
@@ -67,6 +69,7 @@ read_arguments() {
             --remove) REMOVE=yes ;;
             # From itself, when it starts again with admin rights.
             --explained) EXPLAINED=yes ;;
+            --signs) SIGNS=${2:-} && shift ;;
             -h | --help)
                 sed -n '2,/^$/s/^# \{0,1\}//p' "$SCRIPT"
                 exit 0
@@ -488,9 +491,16 @@ close_door() {
 
 # --- What is going on ---
 
-# Each job says who runs it: a name, the branch, and a star if it has changes that aren't committed.
-# The files come from the lent user, so nothing in them is trusted: numbers are numbers, and text is plain.
-clean() { CLEANED=${1//[^[:print:]]/}; }
+# What it knows of the jobs comes from files of the lent user, so nothing in them is trusted: numbers are numbers,
+# and text is plain. `CALLER` says who runs a job: a name, the branch, and a star if it has changes that aren't
+# committed. Without a name, the branch stands for it.
+clean_job() {
+    CALLER=${1//[^[:print:]]/} COMMAND=${2//[^[:print:]]/}
+    case $CALLER in
+        *"  "*) WHO=${CALLER%%  *} BRANCH=${CALLER#*  } ;;
+        *) WHO=${CALLER%\*} BRANCH=$CALLER ;;
+    esac
+}
 
 read_jobs() {
     local file state size since pid caller command
@@ -499,48 +509,81 @@ read_jobs() {
         [ -f "$file" ] && [ ! -L "$file" ] || continue
         IFS=$'\t' read -r -n 1000 state size since pid caller command <"$file" 2>/dev/null
         is_number "$since" && is_number "$pid" && kill -0 "$pid" 2>/dev/null || continue
-        printf -v command '%-24.24s  %s' "$caller" "$command"
-        clean "$command"
+        clean_job "$caller" "$command"
         case $state in
-            waiting) WAITING+=("$since $CLEANED") ;;
-            copying) RUNNING+=("$since $CLEANED (copying)") ;;
-            *) RUNNING+=("$since $CLEANED") ;;
+            waiting) WAITING+=("$since"$'\t'"$CALLER"$'\t'"$COMMAND") ;;
+            copying) RUNNING+=("$since"$'\t'"$CALLER"$'\t'"$COMMAND (copying)") ;;
+            *) RUNNING+=("$since"$'\t'"$CALLER"$'\t'"$COMMAND") ;;
         esac
     done
 }
 
+# Reads on where it stopped the last time, so that a long evening costs no more than a short one.
 read_ended() {
     local at seconds code caller command file=$ROOT/jobs/ended
-    ENDED=() DONE=0 FAILED=0
-    [ -f "$file" ] && [ ! -L "$file" ] || return
-    while IFS=$'\t' read -r at seconds code caller command; do
+    if [ -z "$READS_ENDED" ]; then
+        [ -f "$file" ] && [ ! -L "$file" ] && exec 6<"$file" || return
+        READS_ENDED=yes
+    fi
+    while IFS=$'\t' read -r at seconds code caller command <&6; do
         is_number "$at" && is_number "$seconds" && [ "$at" -ge "$STARTED" ] || continue
-        DONE=$((DONE + 1))
+        clean_job "$caller" "$command"
+        DONE=$((DONE + 1)) WORK=$((WORK + seconds))
         case $code in
             0) code=ok ;;
             stopped) ;;
             *) code=failed FAILED=$((FAILED + 1)) ;;
         esac
-        printf -v command '%-7s  %-24.24s  %s' "$code" "$caller" "$command"
-        clean "$command"
-        ENDED=("$seconds $CLEANED" "${ENDED[@]}")
-    done < <(tail -n 500 "$file")
+        count_for "$WHO" "$seconds"
+        ENDED=("$seconds"$'\t'"$code"$'\t'"$CALLER"$'\t'"$COMMAND" "${ENDED[@]:0:99}")
+    done
+}
+
+# How many jobs each name had, and for how long. This bash has no lists by name.
+count_for() {
+    local index
+    for ((index = 0; index < ${#NAMES[@]}; index++)); do
+        [ "${NAMES[index]}" != "$1" ] || break
+    done
+    NAMES[index]=$1
+    COUNTS[index]=$((${COUNTS[index]:-0} + 1))
+    WORKS[index]=$((${WORKS[index]:-0} + $2))
 }
 
 # Who knocked and wasn't let in. Only the server's log says why, and whoever knocked doesn't learn it.
 read_refused() {
-    local count line reasons
-    reasons="^(Failed publickey for $NAME |Invalid user |User .* not allowed |Authentication tried for |Access denied for user )"
-    count=$(grep -cE "$reasons" "$STATE/sshd.log")
-    is_number "$count" && [ "$count" -ne "$REFUSED" ] || return
-    REFUSED=$count REFUSED_AT=$NOW
-    line=$(grep -E "$reasons" "$STATE/sshd.log" | tail -n 1)
-    case $line in
-        Failed*) REASON="with a key that isn't the one you gave" ;;
-        Authentication*) REASON="with the right key, but not from the home network" ;;
-        Access*) REASON="with the right key, but this system doesn't let $NAME in" ;;
-        *) REASON="as another user than $NAME" ;;
-    esac
+    local line
+    while read -r line <&5; do
+        case $line in
+            "Failed publickey for $NAME "*) REASON="with a key that isn't the one you gave" ;;
+            "Authentication tried for "*) REASON="with the right key, but not from the home network" ;;
+            "Access denied for user "*) REASON="with the right key, but this system doesn't let $NAME in" ;;
+            "Invalid user "* | "User "*" not allowed "*) REASON="as another user than $NAME" ;;
+            *) continue ;;
+        esac
+        REFUSED_AT=$NOW
+    done
+}
+
+# The load in hundredths, and the memory that is free, in GB. Every few seconds, as neither changes fast.
+read_machine() {
+    local load free
+    [ $((NOW - READ_AT)) -ge 5 ] || return
+    READ_AT=$NOW
+    if is_mac; then
+        read -r _ load _ < <(sysctl -n vm.loadavg)
+        free=$(sysctl -n kern.memorystatus_level)
+        MEMORY="$((MEMORY_SIZE * free / 100)) of $MEMORY_SIZE GB free"
+    else
+        read -r load _ </proc/loadavg
+        free=$(awk '/^MemAvailable:/ { print int($2 / 1048576) }' /proc/meminfo)
+        MEMORY="$free of $MEMORY_SIZE GB free"
+    fi
+    LOAD=$load
+    load=${load/[.,]/}
+    is_number "$load" || return
+    LOADS+=($((10#$load)))
+    [ ${#LOADS[@]} -le 120 ] || LOADS=("${LOADS[@]:1}")
 }
 
 format_time() {
@@ -553,100 +596,388 @@ format_time() {
     fi
 }
 
-read_load() {
-    if is_mac; then LOAD=$(sysctl -n vm.loadavg | awk '{ print $2 }'); else read -r LOAD _ </proc/loadavg; fi
-}
-
 # --- The dashboard ---
+# A flock: whoever has a job here is a bird in the air, and whoever waits for a turn sits on the water. It is drawn
+# once a second. Things move by one place at a time, and only while jobs run.
 
-BOLD=$'\033[1m' DIM=$'\033[2m' GREEN=$'\033[32m' YELLOW=$'\033[33m' RED=$'\033[31m' PLAIN=$'\033[0m'
+PLAIN=$'\033[0m' BOLD=$'\033[1m'
 
-# Adds a line: a colour, text on the left, and text at the right edge.
-add() {
-    local line left=$((WIDTH - 3 - ${#3}))
-    [ "$LINES_LEFT" -gt 0 ] || return
-    LINES_LEFT=$((LINES_LEFT - 1))
-    printf -v line ' %-*.*s %s' "$left" "$left" "$2" "$3"
-    SCREEN+="$1$line$PLAIN"$'\033[K\n'
+choose_colours() {
+    local colours
+    colours=$(tput colors 2>/dev/null)
+    if is_number "$colours" && [ "$colours" -ge 256 ]; then
+        TITLE=$'\033[1;38;5;80m' QUIET=$'\033[38;5;245m' WATER=$'\033[38;5;31m'
+        GOOD=$'\033[38;5;108m' CALM=$'\033[38;5;179m' BAD=$'\033[38;5;174m'
+        PLUMAGE=($'\033[38;5;215m' $'\033[38;5;117m' $'\033[38;5;183m' $'\033[38;5;150m' $'\033[38;5;211m'
+            $'\033[38;5;222m' $'\033[38;5;116m' $'\033[38;5;252m')
+    else
+        TITLE=$'\033[1;36m' QUIET=$'\033[2m' WATER=$'\033[34m'
+        GOOD=$'\033[32m' CALM=$'\033[33m' BAD=$'\033[31m'
+        PLUMAGE=($'\033[33m' $'\033[36m' $'\033[35m' $'\033[32m' $'\033[37m')
+    fi
 }
 
-# Adds up to so many of the jobs, `<since> <text>` each.
+# Everybody has a colour that comes from the name, so mostly the same on every computer. If somebody else has it
+# already, the next that is free.
+choose_plumage() {
+    local index letter sum=7 count=${#PLUMAGE[@]}
+    for ((index = 0; index < count; index++)); do
+        [ "${WEARERS[index]}" != "$1" ] || { COLOUR=${PLUMAGE[index]} && return; }
+    done
+    for ((index = 0; index < ${#1}; index++)); do
+        printf -v letter %d "'${1:index:1}"
+        sum=$(((sum * 31 + letter) % 9973))
+    done
+    for ((index = 0; index < count; index++)); do
+        letter=$(((sum + index) % count))
+        [ -n "${WEARERS[letter]}" ] || { WEARERS[letter]=$1 && break; }
+    done
+    COLOUR=${PLUMAGE[letter]}
+}
+
+# A row is put together from pieces, each a colour and plain text, and counts how wide it is. Bars are characters
+# that nobody types, one for each height, and become what they look like at the very end.
+BARS=($'\002' $'\003' $'\004' $'\005' $'\006' $'\007' $'\010')
+start_row() { ROW='' USED=0; }
+put() {
+    local text=${2:0:$((WIDTH - USED))}
+    ROW+=$1$text${1:+$PLAIN}
+    USED=$((USED + ${#text}))
+}
+# Goes on to a column, or stays if it is there already.
+go_to() {
+    local gap=$(($1 - USED))
+    [ "$gap" -le 0 ] || { printf -v gap '%*s' "$gap" ''; put "" "$gap"; }
+}
+put_right() {
+    go_to $((WIDTH - ${#2}))
+    put "$1" "$2"
+}
+end_row() { ROWS+=("$ROW") WIDTHS+=("$USED"); }
+add() {
+    start_row
+    put "$1" "$2"
+    end_row
+}
+
+# Birds beat their wings slowly, each in its own time, and glide to and fro in a part of the sky of its own.
+draw_sky() {
+    local lane bird index since caller zone place lanes=$1 count=${#RUNNING[@]} label
+    [ "$count" -le $((WIDTH / 6)) ] || count=$((WIDTH / 6))
+    for ((lane = 0; lane < lanes; lane++)); do
+        start_row
+        for ((index = lane; index < count; index += lanes)); do
+            IFS=$'\t' read -r since caller _ <<<"${RUNNING[index]}"
+            clean_job "$caller"
+            choose_plumage "$WHO"
+            # With its name behind it, if there is room to glide besides.
+            label=" ${WHO:0:14}"
+            zone=$((WIDTH / count - 5 - ${#label}))
+            [ "$zone" -ge 6 ] || zone=$((WIDTH / count - 5)) label=
+            [ "$zone" -ge 1 ] || zone=1
+            place=$(((NOW - since) / 2 % (2 * zone)))
+            [ "$place" -lt "$zone" ] || place=$((2 * zone - place))
+            go_to $((WIDTH / count * index + 1 + place))
+            case $(((NOW + index) / 2 % 3)) in 0) bird='\v/' ;; 1) bird='-v-' ;; *) bird='~v~' ;; esac
+            put "$COLOUR" "$bird"
+            put "$QUIET" "$label"
+        done
+        end_row
+    done
+}
+
+draw_water() {
+    local wave='~  ~~   ~ ~    ~~~  ~   ' caller sleeper shift=0 index
+    while [ ${#wave} -lt $((WIDTH + 24)) ]; do wave+=$wave; done
+    [ ${#RUNNING[@]} -eq 0 ] || shift=$((NOW / 4 % 24))
+    wave=${wave:shift}
+    start_row
+    if [ ${#RUNNING[@]}${#WAITING[@]} = 00 ]; then
+        # Nobody needs anything, so they sleep.
+        for sleeper in 6 13 19; do
+            put "$WATER" "${wave:USED:$((sleeper - USED))}"
+            put "$QUIET" "(-)>"
+        done
+    fi
+    for ((index = 0; index < ${#WAITING[@]} && USED < WIDTH - 12; index++)); do
+        IFS=$'\t' read -r _ caller _ <<<"${WAITING[index]}"
+        clean_job "$caller"
+        choose_plumage "$WHO"
+        put "$WATER" "${wave:USED:4}"
+        put "$COLOUR" "(o)>"
+    done
+    put "$WATER" "${wave:USED:$((WIDTH - USED))}"
+    end_row
+}
+
+# Who has a job, on which branch, what it does, and how long it takes.
+put_job() {
+    local since=$1 who_width=$((WIDTH / 4)) end
+    [ "$who_width" -ge 24 ] || who_width=24
+    [ "$who_width" -le 40 ] || who_width=40
+    who_width=$((who_width + USED))
+    clean_job "$2" "$3"
+    choose_plumage "$WHO"
+    format_time "$since"
+    if [ "$BRANCH" != "$CALLER" ]; then
+        put "$COLOUR" "$WHO"
+        put "" "  "
+    fi
+    put "$([ "$BRANCH" != "$CALLER" ] && say "$QUIET" || say "$COLOUR")" "${BRANCH:0:$((who_width - USED > 0 ? who_width - USED : 0))}"
+    go_to $((who_width + 2))
+    end=$((WIDTH - ${#TIME} - 2 - USED))
+    [ "$end" -le 0 ] || put "$4" "${COMMAND:0:$end}"
+    put_right "$QUIET" "$TIME"
+}
+
+# Adds up to so many of the jobs that run or wait.
 add_jobs() {
-    local most=$1 job shown=0
-    shift
-    [ $# -gt 0 ] || add "$DIM" "  nothing"
+    local sign=$1 most=$2 job since caller command shown=0
+    shift 2
     for job in "$@"; do
         if [ "$shown" -eq "$most" ]; then
-            add "$DIM" "  and $(($# - shown)) more"
+            add "$QUIET" "           and $(($# - shown)) more"
             return
         fi
         shown=$((shown + 1))
-        format_time $((NOW - ${job%% *}))
-        add "" "  ${job#* }" "$TIME"
+        IFS=$'\t' read -r since caller command <<<"$job"
+        start_row
+        clean_job "$caller"
+        choose_plumage "$WHO"
+        put "$COLOUR" "  $sign"
+        go_to 11
+        put_job $((NOW - since)) "$caller" "$command" ""
+        end_row
     done
+}
+
+add_ended() {
+    local job seconds code caller command colour rows=$1
+    for job in "${ENDED[@]:0:$rows}"; do
+        IFS=$'\t' read -r seconds code caller command <<<"$job"
+        case $code in ok) colour=$GOOD ;; stopped) colour=$CALM ;; *) colour=$BAD ;; esac
+        start_row
+        put "$colour" "  $code"
+        go_to 11
+        put_job "$seconds" "$caller" "$command" "$QUIET"
+        end_row
+    done
+}
+
+# The latest loads as bars, so many rows high. The top is every core at work, or more if there was more.
+add_load() {
+    local high=$1 wide=$2 row load most=$((CORES * 100)) level text loads
+    loads=("${LOADS[@]}")
+    [ ${#loads[@]} -le "$wide" ] || loads=("${loads[@]: -wide}")
+    for load in "${loads[@]}"; do [ "$load" -le "$most" ] || most=$load; done
+    for ((row = high - 1; row >= 0; row--)); do
+        text=
+        for load in "${loads[@]}"; do
+            level=$((load * high * 7 / most - row * 7))
+            [ "$level" -le 7 ] || level=7
+            [ "$level" -ge 1 ] || { [ "$row" -eq 0 ] && level=1; } || level=0
+            if [ "$level" -eq 0 ]; then text+=' '; else text+=${BARS[level - 1]}; fi
+        done
+        if [ "$high" -eq 1 ]; then
+            put "$WATER" "$text"
+        else
+            start_row
+            go_to $((wide - ${#loads[@]}))
+            put "$WATER" "$text"
+            end_row
+        fi
+    done
+}
+
+# On the right, where there is room: who had jobs, and the load.
+draw_side() {
+    local index longest=0 bar
+    ROWS=() WIDTHS=()
+    add "$BOLD" "The flock"
+    [ ${#NAMES[@]} -gt 0 ] || add "$QUIET" "nobody yet"
+    for ((index = 0; index < ${#NAMES[@]}; index++)); do
+        [ "${WORKS[index]}" -le "$longest" ] || longest=${WORKS[index]}
+    done
+    for ((index = 0; index < ${#NAMES[@]} && index < 8; index++)); do
+        choose_plumage "${NAMES[index]}"
+        format_time "${WORKS[index]}"
+        start_row
+        put "$COLOUR" "${NAMES[index]:0:14}"
+        go_to 16
+        bar=$((longest > 0 ? WORKS[index] * 8 / longest : 0))
+        printf -v bar '%*s' $((bar + 1)) ''
+        put "$COLOUR" "${bar// /${BARS[2]}}"
+        put_right "$QUIET" "${COUNTS[index]} in $TIME"
+        end_row
+    done
+    add "" ""
+    start_row
+    put "$BOLD" "Load"
+    put_right "$QUIET" "$LOAD on $CORES cores"
+    end_row
+    add_load 4 "$WIDTH"
+}
+
+read_size() {
+    local rows columns
+    read -r rows columns < <(stty size 2>/dev/null)
+    if ! is_number "$rows" || ! is_number "$columns" || [ "$rows" -eq 0 ] || [ "$columns" -eq 0 ]; then
+        # The terminal itself knows, if it says where the cursor is after going as far as it can.
+        rows=24 columns=80
+        stty -icanon min 0 time 3 2>/dev/null
+        printf '\033[999;999H\033[6n'
+        IFS='[;' read -r -s -d R _ SEEN_ROWS SEEN_COLUMNS
+        stty icanon 2>/dev/null
+        is_number "$SEEN_ROWS" && is_number "$SEEN_COLUMNS" && rows=$SEEN_ROWS columns=$SEEN_COLUMNS
+    fi
+    HEIGHT=$rows FULL_WIDTH=$columns
+    [ "$FULL_WIDTH" -ge 40 ] || FULL_WIDTH=40
 }
 
 draw() {
-    local rows columns colour title first second job rest count=${#RUNNING[@]} failed=
-    read -r rows columns < <(stty size 2>/dev/null)
-    is_number "$rows" && [ "$rows" -gt 0 ] || rows=24
-    is_number "$columns" && [ "$columns" -gt 0 ] || columns=80
-    WIDTH=$columns
-    [ "$WIDTH" -ge 40 ] || WIDTH=40
-    [ "$WIDTH" -le 120 ] || WIDTH=120
-    # Room for the three lines at the bottom, and none in the last row, where the terminal would scroll.
-    LINES_LEFT=$((rows - 4))
-    SCREEN=$'\033[H'
-    if [ "$PRESSED" -eq 0 ]; then
-        colour=$GREEN title=OPEN
-        first="Ctrl+C: take no new jobs, let the running ones finish, then close."
-        second="Ctrl+C twice: end them at once and close."
-    else
-        colour=$YELLOW title="WRAPPING UP"
-        first="Takes no new jobs, and closes when the running ones have finished: $count left."
-        second="Ctrl+C again: end them at once and close."
-    fi
-    read_load
+    local side=0 main_rows main_widths side_rows space most_running most_waiting index state colour word
+    read_size
+    # One column stays free, as some terminals begin a new line after the last.
+    WIDTH=$((FULL_WIDTH - 2))
+    ROWS=() WIDTHS=()
     format_time $((NOW - STARTED))
-    add "$BOLD$colour" "entailorment: this computer is lent" "$title"
-    add "$DIM" "$LENT of $CORES cores, $([ "$GRAPHICS" = yes ] || say "no graphics card, ")load $LOAD, for $TIME" "$ADDRESS"
-    if [ "$REFUSED" -gt 0 ]; then
-        format_time $((NOW - REFUSED_AT))
-        add "$YELLOW" "Somebody knocked $REASON." "$TIME ago"
+    if [ "$PRESSED" -eq 0 ]; then state=OPEN colour=$GOOD; else state="WRAPPING UP" colour=$CALM; fi
+    start_row
+    put "$TITLE" "The swarm"
+    put "$QUIET" "  $ADDRESS"
+    put_right "$BOLD$colour" "$state"
+    end_row
+    start_row
+    word="$LENT of $CORES cores"
+    [ "$GRAPHICS" = yes ] || word+=", no graphics card"
+    put "$QUIET" "$word, $MEMORY, for $TIME"
+    if [ "$WIDTH" -lt 118 ]; then
+        go_to $((WIDTH - 18 - ${#LOAD}))
+        put "$QUIET" "load $LOAD "
+        add_load 1 $((WIDTH - USED))
     fi
-    add
-    add "$BOLD" "Running"
-    add_jobs 6 "${RUNNING[@]}"
-    add
-    add "$BOLD" "Waiting for their turn"
-    add_jobs 3 "${WAITING[@]}"
-    add
-    [ "$FAILED" -eq 0 ] || failed=", $FAILED of them failed"
-    add "$BOLD" "Done since the start: $DONE$failed"
-    [ "$DONE" -gt 0 ] || add "$DIM" "  nothing"
-    for job in "${ENDED[@]}"; do
-        [ "$LINES_LEFT" -gt 0 ] || break
-        format_time "${job%% *}"
-        rest=${job#* }
-        case $rest in ok*) colour=$DIM ;; stopped*) colour=$YELLOW ;; *) colour=$RED ;; esac
-        add "$colour" "  $rest" "$TIME"
-    done
-    LINES_LEFT=3
-    add
-    add "$DIM" "$first"
-    add "$DIM" "$second"
+    end_row
+    if [ "$REFUSED_AT" -gt 0 ]; then
+        format_time $((NOW - REFUSED_AT))
+        start_row
+        put "$CALM" "Somebody knocked $REASON."
+        put_right "$QUIET" " $TIME ago"
+        end_row
+    fi
+    if [ "$HEIGHT" -ge 20 ]; then
+        draw_sky $((HEIGHT >= 30 ? 3 : 2))
+        draw_water
+    fi
+    add "" ""
+
+    if [ "$WIDTH" -ge 118 ]; then
+        main_rows=("${ROWS[@]}")
+        index=$WIDTH
+        side=42 WIDTH=$side
+        draw_side
+        side_rows=("${ROWS[@]}")
+        WIDTH=$((index - side - 4))
+        ROWS=("${main_rows[@]}") WIDTHS=()
+        index=${#ROWS[@]}
+        while [ ${#WIDTHS[@]} -lt "$index" ]; do WIDTHS+=(0); done
+    fi
+    main_rows=${#ROWS[@]}
+    # Under this, there are the three rows at the bottom, and the last one stays empty.
+    space=$((HEIGHT - 4 - main_rows))
+    most_running=$(((space - 6) / 2)) most_waiting=$((space / 6))
+    [ "$most_running" -ge 2 ] || most_running=2
+    [ "$most_waiting" -ge 1 ] || most_waiting=1
+    start_row
+    put "$BOLD" "In the air"
+    [ ${#RUNNING[@]} -gt 0 ] || put "$QUIET" "  nobody, all is quiet"
+    end_row
+    add_jobs "~v~" "$most_running" "${RUNNING[@]}"
+    [ "$HEIGHT" -lt 30 ] || add "" ""
+    start_row
+    put "$BOLD" "Waiting on the water"
+    [ ${#WAITING[@]} -gt 0 ] || put "$QUIET" "  nobody"
+    end_row
+    add_jobs "(o)>" "$most_waiting" "${WAITING[@]}"
+    [ "$HEIGHT" -lt 30 ] || add "" ""
+    start_row
+    put "$BOLD" "Back home"
+    format_time "$WORK"
+    if [ "$DONE" -eq 0 ]; then
+        put "$QUIET" "  nobody yet"
+    else
+        put "$QUIET" "  $DONE $([ "$DONE" -eq 1 ] && say job || say jobs) in $TIME"
+        [ "$FAILED" -eq 0 ] || put "$BAD" ", $FAILED failed"
+    fi
+    end_row
+    space=$((HEIGHT - 4 - ${#ROWS[@]}))
+    [ "$space" -le 0 ] || add_ended "$space"
+    if [ "$side" -gt 0 ]; then
+        for ((index = 0; index < ${#side_rows[@]} && main_rows + index < HEIGHT - 4; index++)); do
+            ROW=${ROWS[main_rows + index]} USED=${WIDTHS[main_rows + index]:-0}
+            WIDTH=$((FULL_WIDTH - 2 - side))
+            go_to "$WIDTH"
+            ROWS[main_rows + index]=$ROW${side_rows[index]}
+        done
+        WIDTH=$((FULL_WIDTH - 2))
+    fi
+    while [ ${#ROWS[@]} -lt $((HEIGHT - 4)) ]; do ROWS+=(""); done
+    ROWS=("${ROWS[@]:0:$((HEIGHT - 4))}")
+    add "" ""
+    if [ "$PRESSED" -eq 0 ]; then
+        add "$QUIET" "Ctrl+C   no new jobs, the running ones finish, then it closes"
+        add "$QUIET" "twice    ends them at once and closes"
+    else
+        add "$CALM" "No new jobs come in. It closes when the last ${#RUNNING[@]} in the air $([ ${#RUNNING[@]} -eq 1 ] && say has || say have) landed."
+        add "$QUIET" "Ctrl+C again ends them at once and closes"
+    fi
+    show_rows
+}
+
+# All at once, over what was there, so that nothing flickers.
+show_rows() {
+    local row screen=$'\033[?2026h\033[H' index signs
+    for row in "${ROWS[@]}"; do screen+=" $row"$'\033[K\n'; done
+    if [ "$SIGNS" = unicode ]; then signs=(▁ ▂ ▃ ▄ ▅ ▆ ▇); else signs=(_ . - = + '*' '#'); fi
+    for ((index = 0; index < 7; index++)); do screen=${screen//${BARS[index]}/${signs[index]}}; done
     # A terminal that is gone can't be written to.
-    printf '%s\033[J' "$SCREEN" 2>/dev/null || HUNG_UP=yes
+    printf '%s\033[J\033[?2026l' "$screen" 2>/dev/null || HUNG_UP=yes
+}
+
+say_goodbye() {
+    local index who=
+    format_time "$WORK"
+    for ((index = 0; index < ${#NAMES[@]}; index++)); do
+        choose_plumage "${NAMES[index]}"
+        who+="${who:+, }$COLOUR${NAMES[index]}$PLAIN"
+    done
+    say
+    if [ "$DONE" -gt 0 ]; then
+        say "       $CALM\\v/$PLAIN     $CALM-v-$PLAIN      Thank you for the wings."
+        say "   $CALM-v-$PLAIN     $CALM~v~$PLAIN          $DONE $([ "$DONE" -eq 1 ] && say job || say jobs) in $TIME, for $who."
+    else
+        say "       $CALM(-)>$PLAIN  $CALM(-)>$PLAIN       Thank you for the wings."
+        say "                        Nobody needed them today."
+    fi
+    say " $WATER~  ~~   ~ ~    ~~~  ~$PLAIN  Closed. Nothing of it runs any more, and nobody can come in."
+    say
 }
 
 show_dashboard() {
-    PRESSED=0 HUNG_UP= REFUSED=0
+    PRESSED=0 HUNG_UP='' READS_ENDED='' REFUSED_AT=0 READ_AT=0 DRAWN_AT=0
+    DONE=0 FAILED=0 WORK=0 ENDED=() NAMES=() COUNTS=() WORKS=() LOADS=() WEARERS=()
+    if is_mac; then
+        MEMORY_SIZE=$(($(sysctl -n hw.memsize) / 1073741824))
+    else
+        MEMORY_SIZE=$(awk '/^MemTotal:/ { print int($2 / 1048576 + 0.5) }' /proc/meminfo)
+    fi
+    choose_colours
+    exec 5<"$STATE/sshd.log"
     trap 'PRESSED=$((PRESSED + 1))' INT
     trap 'HUNG_UP=yes' HUP TERM
     trap '' TSTP
-    # Another page of the terminal, without the cursor and without typed keys.
+    # Another page of the terminal, without the cursor, without typed keys, and without breaking long lines.
     stty -echo 2>/dev/null
-    printf '\033[?1049h\033[?25l'
+    printf '\033[?1049h\033[?25l\033[?7l'
     while [ -z "$HUNG_UP" ] && [ "$PRESSED" -lt 2 ] && is_door_open; do
         NOW=$((STARTED + SECONDS - STARTED_SECONDS))
         # Said before looking who runs, so that no job begins unseen: a job writes itself down before it reads this.
@@ -655,19 +986,24 @@ show_dashboard() {
         [ "$PRESSED" -eq 0 ] || [ ${#RUNNING[@]} -gt 0 ] || break
         read_ended
         read_refused
-        draw
+        read_machine
+        # Hardly anything changes while nobody is here.
+        if [ ${#RUNNING[@]}${#WAITING[@]} != 00 ] || [ "$NOW" -ge $((DRAWN_AT + 3)) ]; then
+            draw
+            DRAWN_AT=$NOW
+        fi
         sleep 1
     done
     trap '' INT HUP TERM
     [ -z "$HUNG_UP" ] || exec >/dev/null 2>&1
-    printf '\033[?25h\033[?1049l'
+    printf '\033[?7h\033[?25h\033[?1049l'
     is_door_open || say "The server ended by itself: $(tail -n 3 "$STATE/sshd.log")"
     [ ${#RUNNING[@]} -eq 0 ] || say "Ending what still runs."
     close_door
     read_ended
     stop_watcher
     stty echo 2>/dev/null
-    say "Closed. Nothing of it runs any more, and nobody can come in. Jobs done: $DONE."
+    say_goodbye
 }
 
 # --- One after the other ---
@@ -713,7 +1049,7 @@ main() {
     fi
     if [ -z "$TRY" ] && [ "$(id -u)" != 0 ]; then
         [ -z "$REMOVE" ] || exec sudo /bin/bash "$SCRIPT" --remove
-        set -- --explained --lend "$LENT" --port "$PORT" ${KEY:+"$KEY"}
+        set -- --explained --signs "$SIGNS" --lend "$LENT" --port "$PORT" ${KEY:+"$KEY"}
         [ "$GRAPHICS" = yes ] || set -- "$@" --no-graphics
         exec sudo /bin/bash "$SCRIPT" "$@"
     fi

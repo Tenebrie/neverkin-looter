@@ -112,6 +112,7 @@ What is a surprise isn't in here.
 
 #### Fixes
 
+- **Slow connections:** Skills and buffs that change how fast you move no longer pull your character back
 - **Airborne enemies:** No longer fly off when the game stalls
 - **Shotguns:** Skills now say how many pellets they fire
 - **52 Pickup, Hind Kick and Pas de Deux:** Now say what they really do

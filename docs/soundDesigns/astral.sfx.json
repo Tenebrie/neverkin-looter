@@ -1,0 +1,1421 @@
+{
+    "schema": "sound-effects/1",
+    "title": "Entailorment",
+    "sounds": [
+        {
+            "id": "astral_cast_a",
+            "category": "magic",
+            "notes": "Two glasses that are rubbed and do not quite fit, a glow under them that rises, and silver dust that settles.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -437
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.108, 0.8, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -464
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.108, 0.8, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -914
+                    },
+                    "start": 0.02,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.060000000000000005, 1],
+                        [0.102, 0.8, "cos"],
+                        [0.33999999999999997, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -943
+                    },
+                    "start": 0.02,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.060000000000000005, 1],
+                        [0.102, 0.8, "cos"],
+                        [0.33999999999999997, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.10200000000000001, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 620,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 0.9],
+                        [0.1, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -18,
+                    "pitch": [
+                        [0, 90, "exp"],
+                        [0.1, 128]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.252,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07500000000000001, 1, "cos"],
+                        [0.25200000000000006, 0]
+                    ],
+                    "gain_db": -29,
+                    "pitch": [
+                        [0, 181.8, "exp"],
+                        [0.1, 258.56]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -300
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.084, 0.8, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -900
+                    },
+                    "start": 0.03,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.132, 0.8, "db"],
+                        [0.44, 0.02]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        },
+        {
+            "id": "astral_cast_b",
+            "category": "magic",
+            "notes": "The same glow under a celesta far away that nobody strikes, blurred, with silver dust.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "413761",
+                        "offset": 0.075,
+                        "cents": -90
+                    },
+                    "start": 0.0,
+                    "length": 0.36,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.108, 0.8, "cos"],
+                        [0.36, 0]
+                    ],
+                    "gain_db": -18,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "413761",
+                        "offset": 0.1,
+                        "cents": 410,
+                        "time_stretch": {
+                            "factor": 4,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.0,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07, 1],
+                        [0.12, 0.8, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": -10,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-10",
+                        "offset": 0.055,
+                        "cents": -610
+                    },
+                    "start": 0.01,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07, 1],
+                        [0.10200000000000001, 0.8, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -640
+                    },
+                    "start": 0.01,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07, 1],
+                        [0.10200000000000001, 0.8, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.10200000000000001, 1, "cos"],
+                        [0.34, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 650,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 0.9],
+                        [0.1, 1, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -19,
+                    "pitch": [
+                        [0, 84, "exp"],
+                        [0.1, 118]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.252,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.07500000000000001, 1, "cos"],
+                        [0.25200000000000006, 0]
+                    ],
+                    "gain_db": -30,
+                    "pitch": [
+                        [0, 169.68, "exp"],
+                        [0.1, 238.36]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -400
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.084, 0.8, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -1100
+                    },
+                    "start": 0.03,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.132, 0.8, "db"],
+                        [0.44, 0.02]
+                    ],
+                    "gain_db": -4,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        },
+        {
+            "id": "astral_cast_heavy_a",
+            "category": "magic",
+            "notes": "Larger glasses and a lower glow that takes a moment to rise, and the dust goes on falling after it.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -997
+                    },
+                    "start": 0.0,
+                    "length": 0.56,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1, 1],
+                        [0.168, 0.8, "cos"],
+                        [0.56, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -1024
+                    },
+                    "start": 0.0,
+                    "length": 0.56,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1, 1],
+                        [0.168, 0.8, "cos"],
+                        [0.56, 0]
+                    ],
+                    "gain_db": -1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -1474
+                    },
+                    "start": 0.02,
+                    "length": 0.54,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.11, 1],
+                        [0.162, 0.8, "cos"],
+                        [0.54, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -1503
+                    },
+                    "start": 0.02,
+                    "length": 0.54,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.11, 1],
+                        [0.162, 0.8, "cos"],
+                        [0.54, 0]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-10",
+                        "offset": 0.055,
+                        "cents": -470
+                    },
+                    "start": 0.05,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.1, 1],
+                        [0.132, 0.8, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.15, 1, "cos"],
+                        [0.5, 0]
+                    ],
+                    "gain_db": 5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 560,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.46,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.08, 0.9],
+                        [0.2, 1, "cos"],
+                        [0.46, 0]
+                    ],
+                    "gain_db": -17,
+                    "pitch": [
+                        [0, 62, "exp"],
+                        [0.2, 100]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.414,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.12, 1, "cos"],
+                        [0.41400000000000003, 0]
+                    ],
+                    "gain_db": -28,
+                    "pitch": [
+                        [0, 125.24, "exp"],
+                        [0.2, 202.0]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -700
+                    },
+                    "start": 0.0,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.08, 1],
+                        [0.12, 0.8, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": -7,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -1200
+                    },
+                    "start": 0.1,
+                    "length": 0.55,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.165, 0.8, "db"],
+                        [0.55, 0.02]
+                    ],
+                    "gain_db": -3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-23",
+                        "offset": 0.1,
+                        "cents": -1000
+                    },
+                    "start": 0.3,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.15, 0.8, "db"],
+                        [0.5, 0.02]
+                    ],
+                    "gain_db": -9,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        },
+        {
+            "id": "astral_hit_a",
+            "category": "impact",
+            "notes": "A soft, deep bloom that rises, glass that lights up on it, and silver dust that settles.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.007, 0.9],
+                        [0.1, 1, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 66, "exp"],
+                        [0.1, 102]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.216,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0105, 1, "cos"],
+                        [0.216, 0]
+                    ],
+                    "gain_db": -23,
+                    "pitch": [
+                        [0, 133.32, "exp"],
+                        [0.1, 206.04]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -250
+                    },
+                    "start": 0.0,
+                    "length": 0.24,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.072, 0.8, "cos"],
+                        [0.24, 0]
+                    ],
+                    "gain_db": 1,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 12,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 420,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0144, 1, "cos"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": 7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1300,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -900
+                    },
+                    "start": 0.015,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.126, 0.8, "db"],
+                        [0.42, 0.02]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -437
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.09, 0.8, "cos"],
+                        [0.3, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -464
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.09, 0.8, "cos"],
+                        [0.3, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -914
+                    },
+                    "start": 0.02,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.08399999999999999, 0.8, "cos"],
+                        [0.27999999999999997, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -943
+                    },
+                    "start": 0.02,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.08399999999999999, 0.8, "cos"],
+                        [0.27999999999999997, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        },
+        {
+            "id": "astral_hit_b",
+            "category": "impact",
+            "notes": "The same bloom under a celesta that is only touched, and it is gone sooner.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.22,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.007, 0.9],
+                        [0.1, 1, "cos"],
+                        [0.22, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 70, "exp"],
+                        [0.1, 108]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.198,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0105, 1, "cos"],
+                        [0.198, 0]
+                    ],
+                    "gain_db": -23,
+                    "pitch": [
+                        [0, 141.4, "exp"],
+                        [0.1, 218.16]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -150
+                    },
+                    "start": 0.0,
+                    "length": 0.2,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.06, 0.8, "cos"],
+                        [0.2, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.05,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1, "db"],
+                        [0.05, 0]
+                    ],
+                    "gain_db": 12,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 520,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "celesta-23",
+                        "offset": 0.012,
+                        "cents": 170
+                    },
+                    "start": 0.0,
+                    "length": 0.26,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.008, 1],
+                        [0.078, 0.8, "cos"],
+                        [0.26, 0]
+                    ],
+                    "gain_db": -11,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 1800,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "fsd50k-dev",
+                        "file": "413761",
+                        "offset": 0.1,
+                        "cents": 410,
+                        "time_stretch": {
+                            "factor": 4,
+                            "method": "smear"
+                        }
+                    },
+                    "start": 0.0,
+                    "length": 0.32,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.096, 0.8, "cos"],
+                        [0.32, 0]
+                    ],
+                    "gain_db": -6,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.18,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.0144, 1, "cos"],
+                        [0.18, 0]
+                    ],
+                    "gain_db": 8,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1300,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -1100
+                    },
+                    "start": 0.01,
+                    "length": 0.34,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.10200000000000001, 0.8, "db"],
+                        [0.34, 0.02]
+                    ],
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-10",
+                        "offset": 0.055,
+                        "cents": -610
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.084, 0.8, "cos"],
+                        [0.28, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -640
+                    },
+                    "start": 0.0,
+                    "length": 0.28,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.02, 1],
+                        [0.084, 0.8, "cos"],
+                        [0.28, 0]
+                    ],
+                    "gain_db": -2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        },
+        {
+            "id": "astral_hit_heavy_a",
+            "category": "impact",
+            "notes": "A full moon: a wider, deeper bloom, low glass, and a long, quiet fall of silver dust.",
+            "layers": [
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.42,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.009, 0.9],
+                        [0.14, 1, "cos"],
+                        [0.42, 0]
+                    ],
+                    "gain_db": -12,
+                    "pitch": [
+                        [0, 48, "exp"],
+                        [0.14, 80]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "osc",
+                        "wave": "sine"
+                    },
+                    "start": 0.0,
+                    "length": 0.378,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.013499999999999998, 1, "cos"],
+                        [0.378, 0]
+                    ],
+                    "gain_db": -23,
+                    "pitch": [
+                        [0, 96.96000000000001, "exp"],
+                        [0.14, 161.6]
+                    ]
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "bloomlow-3",
+                        "offset": 0.008,
+                        "cents": -800
+                    },
+                    "start": 0.0,
+                    "length": 0.44,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.004, 1],
+                        [0.132, 0.8, "cos"],
+                        [0.44, 0]
+                    ],
+                    "gain_db": 4,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 900,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "noise",
+                        "color": "pink"
+                    },
+                    "start": 0.0,
+                    "length": 0.07,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.003, 1, "db"],
+                        [0.07, 0]
+                    ],
+                    "gain_db": 13,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 300,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "nightair-1",
+                        "offset": 0.16,
+                        "cents": -500
+                    },
+                    "start": 0.0,
+                    "length": 0.3,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.024, 1, "cos"],
+                        [0.3, 0]
+                    ],
+                    "gain_db": 7,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 1000,
+                        "q": 0.7
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-10",
+                        "offset": 0.055,
+                        "cents": -470
+                    },
+                    "start": 0.04,
+                    "length": 0.4,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.12, 0.8, "cos"],
+                        [0.4, 0]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-16",
+                        "offset": 0.07,
+                        "cents": -1200
+                    },
+                    "start": 0.02,
+                    "length": 0.6,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.18, 0.8, "db"],
+                        [0.6, 0.02]
+                    ],
+                    "gain_db": 3,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2400,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "silver-23",
+                        "offset": 0.1,
+                        "cents": -1000
+                    },
+                    "start": 0.25,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.05, 1],
+                        [0.15, 0.8, "db"],
+                        [0.5, 0.02]
+                    ],
+                    "gain_db": -5,
+                    "filter": {
+                        "type": "bandpass",
+                        "cutoff": 2700,
+                        "q": 0.8
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -997
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.156, 0.8, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -1024
+                    },
+                    "start": 0.0,
+                    "length": 0.52,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.03, 1],
+                        [0.156, 0.8, "cos"],
+                        [0.52, 0]
+                    ],
+                    "gain_db": 2,
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-4",
+                        "offset": 0.055,
+                        "cents": -1474
+                    },
+                    "start": 0.02,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.04, 1],
+                        [0.15, 0.8, "cos"],
+                        [0.5, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                },
+                {
+                    "source": {
+                        "type": "sample",
+                        "library": "grown",
+                        "file": "rim-7",
+                        "offset": 0.055,
+                        "cents": -1503
+                    },
+                    "start": 0.02,
+                    "length": 0.5,
+                    "env": [
+                        [0, 0, "cos"],
+                        [0.04, 1],
+                        [0.15, 0.8, "cos"],
+                        [0.5, 0]
+                    ],
+                    "filter": {
+                        "type": "lowpass",
+                        "cutoff": 2200,
+                        "q": 0.7071
+                    }
+                }
+            ],
+            "chain": {
+                "eq": {
+                    "low_cut_hz": 38,
+                    "high_cut_hz": 3900
+                }
+            }
+        }
+    ],
+    "variants": 1,
+    "level": {
+        "mode": "match",
+        "ceiling_dbtp": -1,
+        "limit_db": 3
+    }
+}

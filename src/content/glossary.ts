@@ -153,7 +153,7 @@ export const glossary = {
     comparing: {
         name: 'Comparing',
         description:
-            'What would change if you put this on now. Arrows up and down are more and less of the same, and other arrows another affix of the same family: better, worse or as good. A two-handed weapon compares with the average damage and speed of two others, and with all they have besides.',
+            'What would change in all if you put this on now, together with what comes off for it. DPS is the [[Damage per Second]] of your weapons, which take turns if you hold two. What only counts sometimes says when.',
         onlyWhereMarked: true,
     },
     might: {

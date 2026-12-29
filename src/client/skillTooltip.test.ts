@@ -12,6 +12,7 @@ import {
     formatShare,
     getSkillStats,
     getSkillText,
+    getSkillTurns,
 } from './skillTooltip.ts';
 
 const skill: SkillDef = {
@@ -72,6 +73,27 @@ it('tooltips show values worked out from one that grows as plain numbers', () =>
     expect(
         getSkillText(twice, { damage: 6 }, { damage: [{ share: 0.5, power: 'spell' }] }),
     ).toEqual(['Hit for ', { value: 6, growth: [{ share: 0.5, power: 'spell' }] }, ', then 12.']);
+});
+
+it('tooltips leave out the decimals of large values, whatever they grow by', () => {
+    const content = {
+        room: { width: 10, height: 10 },
+        skills: {
+            root: {
+                ...skill,
+                values: { bleed: 0, sap: 0 },
+                adds: { bleed: { attack: 3.5 }, sap: { attack: 0.52 } },
+            },
+        },
+        actors: {
+            hero: {
+                ...{ team: 'players', maxHealth: 100, radius: 0.4, moveSpeed: 5, skills: [] },
+                stats: { attackDamage: 10.5 },
+            },
+        },
+    } as unknown as Content;
+    const hero = spawnActor(createWorld(), content, 'hero', { x: 0, y: 0 });
+    expect(getSkillTurns(content, hero, 'root')[0]?.values).toMatchObject({ bleed: 37, sap: 5.5 });
 });
 
 it('tooltips say which weapon a skill needs, or any of its variations', () => {

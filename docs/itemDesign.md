@@ -71,16 +71,19 @@ Built (2026-12-22) with the first set of `affixes.md`:
   What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
   way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
   for everything worn, see `alignmentBar.ts`.
-- **Tooltips say what is better, never how much** (the user, 2026-12-28): there is no score, and the player judges. `compareGear` in
-  `gearComparison.ts` finds what would change between what someone wears and what they would wear, and `comparisonSigns.ts` draws it. Base stats
-  always have their arrows, and with Shift every line has its sign: the same affix with another roll, another one of its family by its tier, something
-  extra, something lost, or a swap where some are lost and others gained. A weapon for a free hand is a gain, and one in the other hand that then deals less says so on itself, also without Shift. An affix never counts as a swap for an outfit's implicit, so losing one always shows as lost. Alignment and elements are never better or worse. What does nothing
-  for the wearer has no sign.
+- **Tooltips say what would change in all** (the user, 2026-12-29), in one list inside the tooltip of the item, "If you wear it": every
+  difference added up over the whole gear, with what the old item takes along, base stats and affixes together. DPS comes first, as a number.
+  There are no percentages of change and no score, and nothing else is marked, on this item or on the worn ones, which Shift shows beside it.
+  An item that is worn has no list. Gains are green and losses red, each with its sign. `compareGear` in `gearComparison.ts` works it out for
+  whatever view needs it: what the gear comes to as it is and as it would be, by the simulation's own sums. `gearChangeText.ts` says how it reads.
+- **DPS is that of the weapons in hand taking turns,** as light attacks do, each as fast as it is itself, with all pellets and without anything
+  else that their wearer has, as in the tooltip of a weapon.
+- **What only counts sometimes has a line of its own** with its condition, last, and is never added to the plain stat. What the gear alone decides,
+  such as Swashbuckling, counts as a plain stat or not at all. What only texts describe is listed by its text, and a unique by its name.
+- **The list leaves out** alignment, of which none is better than another, Affix Power, which is in the numbers that it raised, and what does
+  nothing for the wearer.
 - **It compares with what a right click would take off,** or with what is in the slot that the item is held over. A two-handed weapon
-  compares with both others: what they deal and their speed are averages, and all else adds up. A line that changes on something that stays on,
-  such as an implicit that needs the piece that goes, is listed under the name of that item.
-- **A base stat in the place of another has no arrow,** such as armor in that of a barrier. One that is gained while none is lost does, such as
-  the spell power of a staff against two pistols, whose damage has red ones all the same (the user, 2026-12-28).
+  compares with both others. If the window is too low for the list, it has two columns.
 - **Affixes are content,** one file per family in `src/content/affixes`, listed in `allAffixes.ts`.
   `rollItem` in `src/sim/affixes.ts` rolls them with the world's random numbers.
 - **Every affix rolls in a tier** (the user and Nessa, 2026-12-26). An item has the best five that its level opens, T1 being the

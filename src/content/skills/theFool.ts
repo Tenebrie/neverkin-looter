@@ -1,6 +1,6 @@
 import { shadeTheme } from '../shadeTheme.ts';
 import { definePlayerSkill, toRadians } from '../defineSkill.ts';
-import { FOOL_KINDS, FOOL_SECONDS } from '../actors/fools.ts';
+import { FOOL_SECONDS, getFoolKind } from '../actors/fools.ts';
 import { ARCANA_THEME } from '../tarotCards.ts';
 
 const SECONDS = 0.15;
@@ -30,14 +30,8 @@ export const theFool = definePlayerSkill({
         steering: { by: 'moving', speed: 0 },
     },
     execute(ctx) {
-        const { gender = 'female', position } = ctx.user;
-        ctx.summon(
-            FOOL_KINDS[gender],
-            { ...position },
-            {
-                buffs: { fading: 1 },
-                dressedAs: ctx.user,
-            },
-        );
+        const { user } = ctx;
+        const traits = { buffs: { fading: 1 }, dressedAs: user };
+        ctx.summon(getFoolKind(user), { ...user.position }, traits);
     },
 });

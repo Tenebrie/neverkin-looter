@@ -1,4 +1,20 @@
 {
+    "bluntHit-maceA": {
+        "design": "physical",
+        "id": "blunt_hit_a",
+        "pile": {
+            "cue": "bluntHit",
+            "why": "A mace into leather: harder, with the slap of the leather on it"
+        }
+    },
+    "bluntHit-paddedA": {
+        "design": "physical",
+        "id": "blunt_hit_b"
+    },
+    "bluntSwing-clubA": {
+        "design": "physical",
+        "id": "blunt_swing_a"
+    },
     "coldCast-frostA": {
         "design": "cold",
         "id": "cold_cast_c"
@@ -121,6 +137,26 @@
         "design": "cold",
         "id": "cold_hit_heavy_b"
     },
+    "critical-breakA": {
+        "design": "critical",
+        "id": "critical_a"
+    },
+    "critical-crackA": {
+        "design": "critical",
+        "id": "critical_b",
+        "pile": {
+            "cue": "critical",
+            "why": "A deep, tight punch with one crisp crack on top, and then nothing"
+        }
+    },
+    "critical-stampA": {
+        "design": "critical",
+        "id": "critical_c",
+        "pile": {
+            "cue": "critical",
+            "why": "A heavy stamp of muted metal, short and without ringing"
+        }
+    },
     "fireHit-ownA": {
         "design": "hits",
         "id": "fire_hit_a"
@@ -161,6 +197,42 @@
     "forceHitHeavy-waveA": {
         "design": "force",
         "id": "force_hit_heavy_a"
+    },
+    "hit-blowA": {
+        "design": "physical",
+        "id": "hit_a"
+    },
+    "kineticCast-cannonballA": {
+        "design": "kinetic",
+        "id": "kinetic_cast_a"
+    },
+    "kineticCast-cannonballB": {
+        "design": "kinetic",
+        "id": "kinetic_cast_b",
+        "pile": {
+            "cue": "kineticCast",
+            "why": "For kinetic casts: a great weight that is swung around once, low and round"
+        }
+    },
+    "kineticCastHeavy-cannonballA": {
+        "design": "kinetic",
+        "id": "kinetic_cast_heavy_a"
+    },
+    "kineticHit-cannonballA": {
+        "design": "kinetic",
+        "id": "kinetic_hit_a"
+    },
+    "kineticHit-cannonballB": {
+        "design": "kinetic",
+        "id": "kinetic_hit_b",
+        "pile": {
+            "cue": "kineticHit",
+            "why": "For kinetic hits: a sledgehammer into a sandbag, dull and deep"
+        }
+    },
+    "kineticHitHeavy-cannonballA": {
+        "design": "kinetic",
+        "id": "kinetic_hit_heavy_a"
     },
     "lifeCast-doveA": {
         "design": "life",
@@ -327,6 +399,14 @@
         "design": "thrustsAndCold",
         "id": "thrust_d"
     },
+    "slam-weightA": {
+        "design": "physical",
+        "id": "slam_a",
+        "pile": {
+            "cue": "slam",
+            "why": "Something large lands with all its weight, and the ground answers"
+        }
+    },
     "spiritCast-breathA": {
         "design": "spirit",
         "id": "spirit_cast_a",
@@ -406,5 +486,21 @@
     "spiritHitHeavy-ghostA": {
         "design": "spirit",
         "id": "spirit_hit_heavy_b"
+    },
+    "swing-armA": {
+        "design": "physical",
+        "id": "swing_a"
+    },
+    "thump-cleanA": {
+        "design": "physical",
+        "id": "thump_a"
+    },
+    "thump-cleanB": {
+        "design": "physical",
+        "id": "thump_b",
+        "pile": {
+            "cue": "thump",
+            "why": "The same, a little higher, rounder and shorter"
+        }
     }
 }

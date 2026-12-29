@@ -16,6 +16,7 @@ function createSpiedLook(own: Partial<Look> = {}) {
         trail: vi.fn<(start: TrailPartStart) => typeof draw>(() => draw),
         edge: vi.fn(() => vi.fn()),
         swept: { air: vi.fn(), trace: vi.fn() },
+        lash: vi.fn(),
         ...{ bright: 1, pull: 0, blast: 'ball', ground: 'untouched' },
         ...{ spark: vi.fn(), fleck: vi.fn(), hit: vi.fn() },
         ...own,
@@ -43,6 +44,13 @@ it('leaves on the ground, and pulls its pieces, as what it leaves does', () => {
     mixed.swept.trace(area);
     expect(strike.look.swept.trace).toHaveBeenCalledWith(area);
     expect(left.look.swept.trace).toHaveBeenCalledWith({ theme: orange });
+});
+
+it('strikes with whatever is solid in either', () => {
+    const lash = { theme: white, isHeavy: true } as Parameters<NonNullable<Look['lash']>>[0];
+    mixed.lash?.(lash);
+    expect(strike.look.lash).toHaveBeenCalledWith(lash);
+    expect(left.look.lash).toHaveBeenCalledWith({ ...lash, theme: orange });
 });
 
 it('lands as both, with a burst of what it leaves, and less of that from one of many', () => {

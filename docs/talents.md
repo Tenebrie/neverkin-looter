@@ -65,13 +65,7 @@ Suggested by the lead developer.
   close by up; what you do from the air is always a Critical Hit → a kill in the air keeps you there → **one of:** an ally flies with you; you never have to land in a
   fight, but armor does nothing for you.
 
-**What are they called?** Ideas, all from old stories:
-
-- **Sirin,** a bird with a woman's voice from Slavic tales, whose song makes people forget. It goes with a dryad from Poland.
-- **Halcyon,** the bird that calms the sea to nest on it. It goes with the drowned harbour, and sounds kind.
-- **Alkonost,** the Sirin's sister, who sings of joy.
-
-I would take Sirin: short, easy to say, and few games use it.
+**They are called Sirin** (the user, 2026-12-29), after a bird with a woman's voice from Slavic tales, whose song makes people forget. It goes with a dryad from Poland. The code calls the body `avian`.
 
 ## Class
 

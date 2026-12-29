@@ -44,7 +44,7 @@ const HOOF = { loudness: -14, pitch: 3, variation: 3, voices: 8, isSudden: true 
 const STEP = { loudness: -14, pitch: 3, variation: 3, voices: 4, isSudden: true };
 
 const SWING: CueDef<never> = {
-    candidates: ['swing-mediumQuick', 'swing-mediumQuick1', 'swing-mediumQuick2'],
+    candidates: ['swing-armA'],
     ...{ loudness: -7, pitch: 4, variation: 2.5, voices: 4 },
 };
 /** All that hits have in common, apart from their sounds. */
@@ -53,7 +53,7 @@ const HIT = {
     layers: [{ cue: 'thump', loudness: -8 }],
 } as const;
 const SLAM: CueDef<'thump'> = {
-    candidates: ['slam-body1', 'slam-bodyKick'],
+    candidates: ['slam-body1'],
     ...{ loudness: 0, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
     layers: [{ cue: 'thump', loudness: -3 }],
     ducks: { by: -3, seconds: 0.12 },
@@ -78,7 +78,7 @@ const ELEMENT_HIT = {
 const STRIKE_CUES = {
     swing: SWING,
     hit: {
-        candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
+        candidates: ['hit-blowA'],
         ...HIT,
     },
     /** Something heavy lands on someone. */
@@ -104,14 +104,14 @@ const STRIKE_CUES = {
     },
     bluntSwing: {
         ...SWING,
-        candidates: ['bluntSwing-dark2', 'bluntSwing-dark3'],
+        candidates: ['bluntSwing-clubA'],
     },
-    bluntHit: { candidates: ['bluntHit-club1', 'bluntHit-club2', 'bluntHit-club4'], ...HIT },
+    bluntHit: { candidates: ['bluntHit-paddedA'], ...HIT },
     /** Lighter than those of clubs, which it would borrow otherwise. */
     hoofSwing: SWING,
     /** Also for many of them in a row. */
     hoofHit: {
-        candidates: ['punch-bodyHard2395', 'punch-bodyHard2396', 'punch-bodyHard2397'],
+        candidates: ['punch-bodyHard2395'],
         ...{ loudness: -3, pitch: 3.5, variation: 2.5, voices: 6, isSudden: true },
     },
     /** Such as both hind hooves. */
@@ -144,14 +144,14 @@ const OTHER_CUES = defineCues({
     pointSwingHeavy: { ...SWING, loudness: -5, candidates: ['pointSwing-ownD'] },
     pointHitHeavy: { ...HIT, loudness: -2, candidates: ['pointHit-ownC'] },
     critical: {
-        candidates: ['critical-boneSnap2', 'critical-crackBlood1', 'critical-hammerCrunch3'],
+        candidates: ['critical-breakA'],
         ...{ loudness: 2, pitch: 3, variation: 1.5, voices: 3, isSudden: true },
         layers: [{ cue: 'thump', loudness: -2 }],
         ducks: { by: -3, seconds: 0.12 },
     },
     /** The weight under others. Never heard alone. */
     thump: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 2, pitch: 1, variation: 1, voices: 4, isSudden: true },
     },
     /** Static damage. */
@@ -189,6 +189,14 @@ const OTHER_CUES = defineCues({
     forceCastHeavy: { ...CAST, loudness: -1, candidates: ['forceCastHeavy-waveA'] },
     forceHit: { ...ELEMENT_HIT, candidates: ['forceHit-waveA'] },
     forceHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['forceHitHeavy-waveA'] },
+    kineticCast: { ...CAST, candidates: ['kineticCast-cannonballA'] },
+    kineticCastHeavy: { ...CAST, loudness: -1, candidates: ['kineticCastHeavy-cannonballA'] },
+    kineticHit: { ...ELEMENT_HIT, candidates: ['kineticHit-cannonballA'] },
+    kineticHitHeavy: {
+        ...ELEMENT_HIT,
+        loudness: 1,
+        candidates: ['kineticHitHeavy-cannonballA'],
+    },
     spiritCast: { ...CAST, candidates: ['spiritCast-ghostA'] },
     spiritCastHeavy: { ...CAST, loudness: -1, candidates: ['spiritCastHeavy-ghostA'] },
     spiritHit: { ...ELEMENT_HIT, candidates: ['spiritHit-ghostA'] },
@@ -364,7 +372,7 @@ const OTHER_CUES = defineCues({
     },
     /** The weight of a wide barrel, under the bang of the shot. */
     barrel: {
-        candidates: ['thump-punchSub1', 'thump-punchSub7'],
+        candidates: ['thump-cleanA'],
         ...{ loudness: 4, pitch: 2, variation: 1, voices: 2, isSudden: true },
     },
     /** Both at once. */

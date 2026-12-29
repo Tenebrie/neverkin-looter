@@ -10,7 +10,14 @@ import {
 import type { Content } from '../sim/content.ts';
 import { getActorDef, listAllBodies } from '../sim/content.ts';
 import type { BodyDef, Item, ItemDef, RolledAffix, SlotDef } from '../sim/items.ts';
-import { fitsSlot, getCells, getItemDef, getRequiredLevel, getSize } from '../sim/items.ts';
+import {
+    fitsSlot,
+    getCells,
+    getImplicit,
+    getItemDef,
+    getRequiredLevel,
+    getSize,
+} from '../sim/items.ts';
 import { getLevel } from '../sim/levels.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import type { DamageMix } from '../sim/stats.ts';
@@ -146,7 +153,7 @@ const hasItsNeeds = (content: Content, imagined: Actor, def: ItemDef): boolean =
 
 /** What it and its affixes come to for whoever would wear it, and how much of its outfit they wear, as text, which says when they change. */
 const getValuesKey = (content: Content, imagined: Actor, item: Item): string => {
-    const { implicit } = getItemDef(content, item.kind);
+    const implicit = getImplicit(content, item);
     return [
         countPieces(content, imagined, item),
         findWeaponInHand(content, imagined, item)?.damage.max,
@@ -249,9 +256,10 @@ function appendImplicit(
     host: HTMLElement,
     content: Content,
     item: Item,
-    { outfit, implicit }: ItemDef,
+    { outfit }: ItemDef,
     imagined: Actor | undefined,
 ): void {
+    const implicit = getImplicit(content, item);
     if (!implicit || outfit === undefined) return;
     const def = content.implicits?.[implicit.id];
     if (!def) return;

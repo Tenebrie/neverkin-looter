@@ -4,6 +4,8 @@ import * as THREE from 'three/webgpu';
 export interface Foot {
     joint: THREE.Object3D;
     down: number;
+    /** The slot of what it wears, on bodies with more than one for feet, such as `hindHooves`. */
+    slot?: string;
 }
 
 /** Feet that are less far ahead than the first by this much stay on the ground while others kick, in metres. */

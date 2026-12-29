@@ -37,7 +37,7 @@ export const tidewardensOutfit = defineOutfit({
             picture: { style: 'facetedFantasy', seed: 8, size: 512 },
             implicit: defineImplicit({
                 pieces: 4,
-                value: BLINDS,
+                ...{ value: BLINDS, isFlat: false },
                 describe: (radius) =>
                     `Double your light radius\nLeave enemies within ${radius} m [[Blinded]]`,
                 vfx: {

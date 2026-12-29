@@ -62,6 +62,12 @@ export interface Hands {
     findSweep: (actor: number, isLeft?: boolean) => 1 | -1 | undefined;
     /** The ends of the feet that they kick with, see `findKickingFeet`. Empty for those without legs. */
     findKick: (actor: number, facing: number) => readonly THREE.Vector3[];
+    /** Where their feet have come down since `before`, see `findLandings`. */
+    findLandings: (
+        actor: number,
+        slot: string | undefined,
+        before: boolean[],
+    ) => readonly THREE.Vector3[];
 }
 
 interface Shock {
@@ -105,6 +111,7 @@ export function createStage(
         findWeaponEnd: () => undefined,
         findSweep: () => undefined,
         findKick: () => [],
+        findLandings: () => [],
     };
     /** For those without hands. */
     let nextTurn: 1 | -1 = 1;
@@ -249,6 +256,13 @@ export function createStage(
         /** Where the feet are that this kicks with. */
         findKick: ({ user, facing }: Pick<EffectView, 'user' | 'facing'>) =>
             user === undefined ? [] : hands.findKick(user, facing),
+
+        /** Returns what tells where the feet of its user came down since it was last asked, or only those that wear it. */
+        watchLandings() {
+            const before: boolean[] = [];
+            return ({ user, slot }: Pick<EffectView, 'user' | 'slot'>) =>
+                user === undefined ? [] : hands.findLandings(user, slot, before);
+        },
 
         /**
          * Where an attack met the body that it hit, whenever it is asked, as that moves on. Without a body, it is where

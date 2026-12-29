@@ -35,6 +35,9 @@ What is a surprise isn't in here.
 - **Tidewarden's Lantern Belt:** Its light now also makes everything within reach warmer and brighter, so you see how far it blinds
 - **Diver's Helmet:** Now puts you Underwater, with 4 pieces of the outfit. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second
   - Try: `gym`, wear the helmet, the suit, the gauntlets and the belt, and stay in the middle of a pack
+- **Stargazer's Hoof Rings:** Now leave a trail of stars where your hooves come down, with 4 pieces of the outfit. Each pair of hooves that wears them leaves its own
+  - Try: Wear them on both pairs, with the orrery and the mantle, and run through town
+- **Outfits:** What their effects give in flat amounts now grows with the item level, such as Attack Damage while Unarmed
 - **Suffocating:** Is a new condition, which takes a little health every second from whoever can't breathe
 - **Blinded:** Is a new condition. Each hit has a 25% chance to miss, and half of that for heavy enemies
 

@@ -38,8 +38,8 @@ import { ramp } from './colorRamp.ts';
 /**
  * `flames` are scraps of fire, `arcs` short bolts, `beads` dark drops, `leaves` what they are called, `wisps` small lights
  * with a tail of mist, `dew` clear drops with light in them, `pulses` rings of pressed air, `stars` small, round and soft, as
- * through mist, which melt away, and `bubbles` air in water. Looks make what flies about of them. `shards` are pieces of
- * something solid that broke, and never of light.
+ * through mist, which melt away, `twinkles` stars that stay for longer and twinkle, and `bubbles` air in water. Looks make what
+ * flies about of them. `shards` are pieces of something solid that broke, and never of light.
  */
 export type ParticleKind =
     | 'smoke'
@@ -52,6 +52,7 @@ export type ParticleKind =
     | 'dew'
     | 'pulses'
     | 'stars'
+    | 'twinkles'
     | 'bubbles'
     | 'shards';
 
@@ -338,6 +339,17 @@ export function createParticles(scene: THREE.Scene) {
     starMaterial.colorNode = star.color.mul(shines);
     starMaterial.opacityNode = star.opacity.mul(shines);
 
+    // The same, but one that shines for a while, brighter and paler again, each in its own time.
+    const twinkleMaterial = createSheerMaterial();
+    const lives = ramp(0, 0.16, aged).mul(ramp(1, 0.5, aged));
+    const twinkle = sin(age.mul(random.mul(2).add(3)).add(random.mul(50)))
+        .mul(0.22)
+        .add(0.95);
+    twinkleMaterial.vertexNode = streak(tint.w.mul(lives.mul(0.35).add(0.65)));
+    const mote = paintSoftStar(centre.length(), tint.xyz);
+    twinkleMaterial.colorNode = mote.color.mul(1.5).mul(twinkle).mul(lives);
+    twinkleMaterial.opacityNode = mote.opacity.mul(lives);
+
     const shardMaterial = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, flatShading: true });
     const tumble = vec3(random.mul(6), random.mul(11), random.mul(17)).add(
         vec3(7, 5, 9).mul(aged.oneMinus().max(0).pow(2).oneMinus().mul(random.add(0.4))),
@@ -374,12 +386,14 @@ export function createParticles(scene: THREE.Scene) {
         dew: createPool(createInstances(scene, quad, dewMaterial, names, 256)),
         pulses: createPool(createInstances(scene, quad, pulseMaterial, names, 256)),
         stars: createPool(createInstances(scene, quad, starMaterial, names, 1024)),
+        twinkles: createPool(createInstances(scene, quad, twinkleMaterial, names, 512)),
         bubbles: createPool(createInstances(scene, quad, bubbleMaterial, names, 1024)),
     };
     pools.smoke.mesh.renderOrder = 4;
     for (const { mesh } of [pools.flames, pools.beads, pools.leaves]) mesh.renderOrder = 5;
-    for (const kind of ['sparks', 'arcs', 'wisps', 'dew', 'pulses', 'stars', 'bubbles'] as const)
-        pools[kind].mesh.renderOrder = 6;
+    const { sparks, arcs, wisps, dew, pulses, stars, twinkles, bubbles } = pools;
+    for (const { mesh } of [sparks, arcs, wisps, dew, pulses, stars, twinkles, bubbles])
+        mesh.renderOrder = 6;
 
     return {
         emit(kind: ParticleKind, particle: Particle): void {

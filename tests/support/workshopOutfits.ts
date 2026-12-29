@@ -11,7 +11,7 @@ const tailors = defineOutfit({
         tailorsThimbles: {
             ...piece('Thimbles', 'hands'),
             implicit: defineImplicit({
-                ...{ pieces: 3, value: 7 },
+                ...{ pieces: 3, value: 7, isFlat: false },
                 describe: (value) => `Prick for ${value} while [[unarmed]]`,
             }),
         },
@@ -20,7 +20,9 @@ const tailors = defineOutfit({
         tailorsBlanket: piece('Blanket', 'back'),
         tailorsSlippers: {
             ...piece('Slippers', 'feet'),
-            implicit: defineImplicit({ pieces: 1, value: 2, describe: () => 'Walk softly' }),
+            implicit: defineImplicit({
+                ...{ pieces: 1, value: 2, isFlat: false, describe: () => 'Walk softly' },
+            }),
         },
         tailorsSocks: piece('Socks', 'hooves'),
     },

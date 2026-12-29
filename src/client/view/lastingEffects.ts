@@ -109,8 +109,12 @@ function findWorn(content: Content, actor: Actor, time: number): Cause[] {
     return listWornAffixes(content, actor).flatMap(({ item, id, def }): Cause[] => {
         const { mark } = def.vfx ?? {};
         if (!mark) return [];
-        const shape = measureActor(content, actor, time);
-        return [{ name: `worn ${item.id} ${id}`, effect: { ...mark, ...shape, progress: 1 } }];
+        const shape = { ...measureActor(content, actor, time), user: actor.id, progress: 1 };
+        const slot = Object.entries(actor.inventory?.worn ?? {}).find(
+            ([, one]) => one?.id === item.id,
+        )?.[0];
+        const effect = { ...mark, ...shape, ...(slot !== undefined && { slot }) };
+        return [{ name: `worn ${item.id} ${id}`, effect }];
     });
 }
 

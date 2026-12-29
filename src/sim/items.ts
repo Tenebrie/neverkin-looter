@@ -4,6 +4,7 @@ import type { Content } from './content.ts';
 import type { Reactions } from './moments.ts';
 import type { WornModel } from './models.ts';
 import type { BuffName } from './names.ts';
+import { getPowerFactor } from './powerCurve.ts';
 import type { DamageMix, DamageType, StatLine } from './stats.ts';
 import type { ItemOutline } from './iconPath.ts';
 import type { Theme } from './theme.ts';
@@ -150,10 +151,10 @@ export interface ItemDef {
     /** The outfit that it is a piece of, by name, such as `Welder’s`. Every base of that outfit has the same. */
     outfit?: string;
     /**
-     * What it does while its wearer has enough of its outfit on, as a key into `Content.implicits`, and how
-     * much, which is the same at every item level.
+     * What it does while its wearer has enough of its outfit on, as a key into `Content.implicits`, and how much, at the level
+     * from which it drops. A flat amount grows with the item level from there, and anything else stays the same. Ask `getImplicit`.
      */
-    implicit?: RolledAffix;
+    implicit?: RolledAffix & { readonly isFlat?: boolean };
     /**
      * How often monsters drop it, as a weight next to those of the other kinds that drop, see
      * `LootTable`: a unique among uniques, see `isUnique`, and anything else among the rest. Never,
@@ -187,6 +188,17 @@ export function getDropWeight(
 ): number {
     const { from = 1, to = Infinity } = dropLevels ?? {};
     return level >= from && level <= to ? drop : 0;
+}
+
+/** The implicit of an item and what it comes to at the item's level, in whole numbers as affixes do. The lowest it can have, without one. */
+export function getImplicit(
+    content: Pick<Content, 'items'>,
+    { kind, level }: Pick<Item, 'kind' | 'level'>,
+): RolledAffix | undefined {
+    const { implicit, dropLevels: { from } = { from: 1 } } = getItemDef(content, kind);
+    if (!implicit?.isFlat) return implicit;
+    const grown = getPowerFactor(Math.max(from, level ?? from)) / getPowerFactor(from);
+    return { id: implicit.id, value: Math.max(1, Math.round(implicit.value * grown)) };
 }
 
 /** How many levels before a base drops one can wear it already. */

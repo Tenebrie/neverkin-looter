@@ -338,8 +338,11 @@ export interface WornVfx {
     aura?: { color: number; radius: number };
     /** What the whole picture looks like for its wearer, and nobody else. It comes and goes softly, and a look they chose goes before it. */
     look?: WornLook;
-    /** Shown on them, as the marks of buffs are. */
-    mark?: { style: 'lantern'; theme: Theme };
+    /**
+     * Shown on them, as the marks of buffs are. `starSteps` are stars where the feet come down that wear it, and so the only one that
+     * knows what it is on.
+     */
+    mark?: { style: 'lantern' | 'starSteps'; theme: Theme };
 }
 
 /** What a tie looks like, from one end to the other. */

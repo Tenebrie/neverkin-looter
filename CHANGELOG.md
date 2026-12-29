@@ -35,6 +35,8 @@ What is a surprise isn't in here.
 - **Sirin:** So the bird people are called now. They have calmer necks, heads and feathers
 - **Walking and running:** Feet now stay where you put them, also backwards, sideways and in turns. When you stop, your weight swings on for a moment, and you take a last small step. You stop as quickly as before
   - Try: Run, let go, and watch your skirt and your feet
+- **Walking and running:** Feet no longer hang in the air or jump back when you turn around, dodge, or change speed in a run
+  - Try: Run as a Sirin and tap the keys in all directions, with the cursor somewhere else
 - **Dodge rolls:** You now tuck in your legs
 - **Monsters:** Rats, Dockworkers, Ballast, spitters and all others with feet now walk on them instead of sliding over the floor
   - Try: `gym`, then have a pack of rats follow you

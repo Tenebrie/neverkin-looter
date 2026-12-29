@@ -16,13 +16,14 @@ function walk(
         speed,
         turning = 0,
         stopsAt = seconds,
-    }: { speed: number; turning?: number; stopsAt?: number },
+    }: { speed: number | ((time: number) => number); turning?: number; stopsAt?: number },
 ) {
     const body = new THREE.Group();
     const { feet, update } = createStepping(body, SPOTS, PACE);
     const frames: { x: number; z: number; lift: number }[][] = [];
     for (let time = 0; time < seconds; time += STEP) {
-        if (time < stopsAt) body.position.x += speed * STEP;
+        const fast = typeof speed === 'number' ? speed : speed(time);
+        if (time < stopsAt) body.position.x += fast * STEP;
         body.rotation.y += turning * STEP;
         update(STEP, 1);
         const [cos, sin] = [Math.cos(body.rotation.y), Math.sin(body.rotation.y)];
@@ -54,6 +55,19 @@ describe('feet that step', () => {
             expect(steps).toBeGreaterThan(6);
         },
     );
+
+    it('come down in time when their owner is slowed in the middle of a step', () => {
+        for (let part = 0; part < 12; part++) {
+            const slowed = 1 + part / 24;
+            const { frames } = walk(4, { speed: (time) => (time < slowed ? 3 : 0.35) });
+            const inAir = SPOTS.map(() => 0);
+            for (const feet of frames)
+                for (const [foot, { lift }] of feet.entries()) {
+                    inAir[foot] = lift < 0.01 ? 0 : inAir[foot]! + STEP;
+                    expect(inAir[foot]).toBeLessThan(0.55);
+                }
+        }
+    });
 
     it('step back to where they belong once nobody walks any more', () => {
         const { body, frames } = walk(3, { speed: 3, stopsAt: 1.3 });

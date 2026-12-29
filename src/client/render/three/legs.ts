@@ -131,6 +131,8 @@ export interface PlantedFoot extends Foot {
     /** How far it has come on its way through the air, from 0 to 1, or 1 if it stands, and how high it gets. */
     done: number;
     high: number;
+    /** For how long it has stood since it landed, in seconds. */
+    stood: number;
 }
 
 /** Where the body is, and how it is turned, as `rotation.y`. */
@@ -159,6 +161,12 @@ export interface FootStrides {
     velocity: { x: number; z: number };
     /** For each foot how long it still is on its way, in seconds, or nothing if it is its turn to stand. */
     until: readonly (number | undefined)[];
+    /** For each foot how long it is until it lands the next time, in seconds, and where that is, as seen from the body. */
+    lands: readonly number[];
+    goals: readonly { x: number; z: number }[];
+    /** How long a foot is on its way, and how long it stands, in seconds. */
+    swings: number;
+    stands: number;
     /** How far from under its hip a leg reaches, before `size`, and where those are, as seen from the body. */
     reach: number;
     hips: readonly { x: number; z: number }[];
@@ -171,8 +179,22 @@ const FOLLOWS = 0.45;
 /** The least that a foot in a stride takes, in seconds, and the most that one still does whose owner has stopped. */
 const LEAST = 0.1;
 const LANDS = 0.14;
-/** How far a foot in a stride has come, from 0 to 1, when nothing keeps it from landing any more. */
-const COMES_DOWN = 0.5;
+/** The most that any foot in a stride is on its way, in seconds, also of someone who slows down meanwhile. */
+const LONGEST = 0.32;
+/** How much of its turn has to be left for a foot to take a step, or it would hardly leave the ground. */
+const ENOUGH = 0.45;
+/** A foot that has come down stands for this share of the usual time at least, and for so long after a stop, in seconds. */
+const RESTS = { share: 0.5, stopped: 0.08 };
+/** How far a foot in a stride has come, from 0 to 1, when it begins to come back from its way around the other one. */
+const AROUND_UNTIL = 0.5;
+/** How much further out than the other foot one stays on its way at least, in metres before `size`. */
+const BESIDE = 0.05;
+/** With this much `need`, a foot is about as twisted as legs go, and leaves whatever the other one does. */
+const TWISTED = 1.35;
+/** How far a foot in a stride has come when it points where it lands. */
+const TURNED = 0.6;
+/** How long a step takes at most that begins before its turn, as a share of the usual time. */
+const SLOWEST = 1.1;
 
 /** What else is known about a frame, besides where the body and its feet should be. */
 export interface FootingOptions {
@@ -198,22 +220,32 @@ export function createFooting(
     limits: FootLimits = USUAL_LIMITS,
 ) {
     const feet: PlantedFoot[] = spots.map(({ x, z }) => ({
-        ...{ x, z, lift: 0, yaw: 0, done: 1, high: 0 },
+        ...{ x, z, lift: 0, yaw: 0, done: 1, high: 0, stood: Infinity },
     }));
     /** In the world. `step` is how far a foot has come on its way to its target, or 1 if it stands. */
     const placed = spots.map(() => ({
         ...{ x: 0, z: 0, yaw: 0, fromX: 0, fromZ: 0, fromYaw: 0, step: 1, high: 0, away: 0 },
         /** How much it needs to step, from 1 on. */
         need: 0,
+        /** How far it is on its way out of reach, from 1 on, whichever way it points. */
+        stretched: 0,
         /** Which of all steps its last one was. */
         steppedAt: -Infinity,
         /** How far from where it may be it was last. */
         wasFar: Infinity,
         /** Of a step in a stride: where it goes, from the body, and how long it takes and still does. */
         ...{ isStride: false, goalX: 0, goalZ: 0, lasts: 0, left: 0 },
+        /** How long it has stood, in seconds. */
+        stood: Infinity,
+        /** Whether it has come down before its turn was over, and stands until the next one. */
+        isEarly: false,
     }));
     let isPlaced = false;
     let steps = 0;
+    /** Which foot in a stride has just left before its turn. */
+    let early: number | undefined;
+    /** And which one has just come down although it is still its turn. */
+    let landed: number | undefined;
     /** Whether the feet still have to come along with a turn. */
     let isComing = false;
     /** How fast the body turns, in radians per second, and where it was. */
@@ -255,6 +287,7 @@ export function createFooting(
         for (const [index, foot] of placed.entries()) {
             const target = targets[index];
             if (!target || foot.step < 1 || target.isLoose || foot.need <= 1) continue;
+            if (foot.isStride && foot.stood < RESTS.stopped) continue;
             const isQuick = !isComing || isGoing || isAsked(index, target);
             const canLift = mayLift(index, isQuick);
             if (isQuick && !canLift) continue;
@@ -267,6 +300,10 @@ export function createFooting(
 
     return {
         feet: feet as readonly Readonly<PlantedFoot>[],
+        /** Which foot left in this frame although it wasn't its turn, as the body went elsewhere. The gait goes on from there. */
+        getEarly: () => early,
+        /** Which foot has landed in this frame before its turn was over. The gait goes on from there as well. */
+        getLanded: () => landed,
         /**
          * Has a foot where it is now, as seen from the body, such as at the end of a run. In the air, it is on its
          * way to where it belongs.
@@ -370,23 +407,35 @@ export function createFooting(
                 foot.x += hipSin * out;
                 foot.z += hipCos * out;
             };
+            /** The same on its way, which it is done with as it lands, or it would jump to there. */
+            const goAround = (index: number, foot: (typeof placed)[number]) => {
+                const { apart, least } = getRoom(index, foot);
+                const out =
+                    Math.max(0, least - apart) *
+                    (1 - ramp(foot.step, AROUND_UNTIL, 1)) *
+                    Math.sign(spots[index]?.z ?? 0);
+                foot.x += hipSin * out;
+                foot.z += hipCos * out;
+            };
             /** Has a foot where its leg can be, from wherever it is. */
             const holdFoot = (index: number, target: FootTarget) => {
                 const [foot, other] = [placed[index], placed[beside[index] ?? -1]];
                 if (!foot) return;
                 const wanted = turn + (target.yaw ?? 0);
                 const twisted = wrap(foot.yaw - wanted);
-                if (Math.abs(twisted) > limits.turn) {
-                    const held = wanted + Math.sign(twisted) * limits.turn;
+                // In the air it is free to turn.
+                const most = limits.turn * (strides && foot.step < 1 ? 1 - foot.step : 1);
+                if (Math.abs(twisted) > most) {
+                    const held = wanted + Math.sign(twisted) * most;
                     const ball = limits.ball * size;
                     foot.x += (Math.cos(foot.yaw) - Math.cos(held)) * ball;
                     foot.z -= (Math.sin(foot.yaw) - Math.sin(held)) * ball;
                     foot.yaw = held;
                 }
-                const [toX, toZ, most] = getMiddle(index, foot, target);
+                const [toX, toZ, reach] = getMiddle(index, foot, target);
                 const far = Math.hypot(foot.x - toX, foot.z - toZ);
                 // At the end of a run it may be further away, and stays there until it steps.
-                const held = Math.min(far, Math.max(most, foot.wasFar));
+                const held = Math.min(far, Math.max(reach, foot.wasFar));
                 foot.wasFar = held;
                 if (far > held) {
                     foot.x = toX + ((foot.x - toX) * held) / far;
@@ -394,9 +443,10 @@ export function createFooting(
                 }
                 // The one in the air goes around the one that stands.
                 if (foot.step >= 1 && other && other.step < 1) return;
-                keepApart(index, foot);
+                if (strides && foot.step < 1) goAround(index, foot);
+                else keepApart(index, foot);
             };
-            const tooFar = strides ? limits.away : isComing ? CLOSE : TOO_FAR;
+            const tooFar = isComing ? CLOSE : TOO_FAR;
             for (const [index, foot] of placed.entries()) {
                 const target = targets[index];
                 if (!target || target.isLoose || foot.step < 1) continue;
@@ -406,25 +456,52 @@ export function createFooting(
                 if (!strides) keepApart(index, goal);
                 foot.away = Math.hypot(goal.x - foot.x, goal.z - foot.z) / size;
                 const { apart, least } = getRoom(index, foot);
-                foot.need = Math.max(
-                    foot.away / (target.within ?? tooFar),
-                    Math.abs(wrap(foot.yaw - turn - (target.yaw ?? 0))) / (limits.turn * NEARLY),
+                // One that a gait would have elsewhere by now is fine, as long as its leg gets there.
+                foot.stretched = Math.max(
+                    strides ? 0 : foot.away / (target.within ?? tooFar),
                     Math.hypot(foot.x - toX, foot.z - toZ) / (most * NEARLY_OUT),
+                );
+                foot.need = Math.max(
+                    foot.stretched,
+                    Math.abs(wrap(foot.yaw - turn - (target.yaw ?? 0))) / (limits.turn * NEARLY),
                     // In a stride, the other foot goes around it anyway, and whoever is where they belong is fine.
                     !strides && foot.away > CLOSE ? 1 + ramp(least / NEARLY - apart, 0, least) : 0,
                 );
             }
 
             const hurry = Math.min(HURRY.most, 1 + turning * HURRY.perTurn);
+            early = landed = undefined;
             if (strides)
                 for (const [index, foot] of placed.entries()) {
-                    const [target, until] = [targets[index], strides.until[index]];
-                    if (!target || target.isLoose || foot.step < 1) continue;
-                    if (until !== undefined ? until <= step : foot.need <= 1) continue;
-                    const lasts = until ?? STEP.late;
+                    const [target, goal] = [targets[index], strides.goals[index]];
+                    const until = strides.until[index];
+                    if (until === undefined) foot.isEarly = false;
+                    if (!target || !goal || target.isLoose || foot.step < 1) continue;
+                    const lands = strides.lands[index] ?? 0;
+                    // One step in every turn, if there is enough left of it. Whoever is out of reach takes one besides.
+                    const isItsTurn =
+                        until !== undefined && !foot.isEarly && until > strides.swings * ENOUGH;
+                    const isOut = foot.stretched > 1;
+                    const isTwisted = foot.need > TWISTED;
+                    if (!isOut && foot.stood < strides.stands * RESTS.share) continue;
+                    if (
+                        !isItsTurn &&
+                        !isOut &&
+                        (foot.need <= 1 || !(isTwisted || mayLift(index, true)))
+                    )
+                        continue;
+                    // Before its turn, it still lands when that would, which keeps the feet apart. Where that takes too long, as
+                    // in a slow walk, the gait goes on from here instead.
+                    const isInTime = lands <= LONGEST && until === undefined;
+                    if (!isItsTurn && !isInTime && isOut && until === undefined) early = index;
+                    const usual = strides.swings * (isInTime ? SLOWEST : 1);
+                    const lasts = Math.min(
+                        LONGEST,
+                        isItsTurn ? lands : Math.min(usual, isInTime ? lands : Infinity),
+                    );
                     Object.assign(foot, {
                         ...{ fromX: foot.x - x, fromZ: foot.z - z, fromYaw: foot.yaw, step: 0 },
-                        ...{ goalX: toWorldX(target) - x, goalZ: toWorldZ(target) - z },
+                        ...{ goalX: toWorldX(goal) - x, goalZ: toWorldZ(goal) - z },
                         ...{ isStride: true, lasts, left: lasts, high: 0 },
                     });
                 }
@@ -455,26 +532,43 @@ export function createFooting(
                     [shown.done, shown.high] = [1, foot.high];
                     continue;
                 }
+                const wasOnItsWay = foot.step < 1;
+                foot.stood = wasOnItsWay ? 0 : foot.stood + step;
                 if (foot.step < 1 && foot.isStride) {
-                    // One that began by a gait lands by itself if someone stops.
-                    // One that comes down does so in time, also for someone who turns back, or it would glide along above the
-                    // ground until it is its turn again.
-                    const most = strides ? (foot.step > COMES_DOWN ? foot.left : Infinity) : LANDS;
-                    foot.left = Math.min(strides?.until[index] ?? foot.left, most);
+                    // It lands when it said it would, or sooner, whatever becomes of the gait meanwhile: someone may turn back,
+                    // slow down or stop, and it would hang in the air until it is its turn again.
+                    const until = strides?.until[index] ?? foot.left;
+                    foot.left = Math.min(foot.left, until, strides ? Infinity : LANDS);
                     const part = step >= foot.left ? 1 : step / foot.left;
                     // Someone who speeds up is ahead of their feet for a moment, rather than having them jump.
                     foot.step += Math.min((1 - foot.step) * part, step / LEAST);
                     foot.left -= step;
-                    if (foot.step > 0.999) foot.step = 1;
-                    foot.goalX += (toWorldX(target) - x - foot.goalX) * (1 - settling);
-                    foot.goalZ += (toWorldZ(target) - z - foot.goalZ) * (1 - settling);
+                    if (foot.step > 0.999) {
+                        foot.step = 1;
+                        foot.isEarly = strides?.until[index] !== undefined;
+                        if (foot.isEarly) landed = index;
+                    }
+                    const goal = strides?.goals[index] ?? target;
+                    const lands = { x: toWorldX(goal), z: toWorldZ(goal) };
+                    // Not across the one that stands, which hips that have turned would have it do.
+                    if (strides && (placed[beside[index] ?? -1]?.step ?? 0) >= 1) {
+                        const past = -getRoom(index, lands).apart + BESIDE * size;
+                        const out = Math.max(0, past) * Math.sign(spots[index]?.z ?? 0);
+                        lands.x += hipSin * out;
+                        lands.z += hipCos * out;
+                    }
+                    foot.goalX += (lands.x - x - foot.goalX) * (1 - settling);
+                    foot.goalZ += (lands.z - z - foot.goalZ) * (1 - settling);
                     const { step: done, fromX, fromZ, goalX, goalZ } = foot;
                     const eased = done * done * (3 - 2 * done);
                     // Along with the body, but it leaves and lands at nearly the speed of the ground.
-                    const swung = done * (2 * done - 1) * (done - 1) * foot.lasts * FOLLOWS;
+                    // No further than in a step that begins now, as someone may have been slower when it did.
+                    const lasts = Math.min(foot.lasts, strides?.swings ?? Infinity);
+                    const swung = done * (2 * done - 1) * (done - 1) * lasts * FOLLOWS;
                     foot.x = x + fromX + (goalX - fromX) * eased - passing.x * swung;
                     foot.z = z + fromZ + (goalZ - fromZ) * eased - passing.z * swung;
-                    foot.yaw = foot.fromYaw + wrap(landing + yaw - foot.fromYaw) * eased;
+                    const turned = ramp(done, 0, TURNED);
+                    foot.yaw = foot.fromYaw + wrap(landing + yaw - foot.fromYaw) * turned;
                     const far = Math.hypot(goalX - fromX, goalZ - fromZ) / size;
                     foot.high = Math.max(foot.high, strides?.getHeight(far) ?? 0);
                 } else if (foot.step < 1) {
@@ -486,11 +580,22 @@ export function createFooting(
                     foot.yaw = foot.fromYaw + wrap(landing + yaw - foot.fromYaw) * part;
                 }
                 holdFoot(index, target);
+            }
+            // Once all of them are somewhere, as one that has just landed may be where another one is on its way.
+            for (const [index, foot] of placed.entries()) {
+                const [shown, target] = [feet[index], targets[index]];
+                if (!shown || !target || target.isLoose) continue;
+                if (strides && foot.step < 1) {
+                    const past = -getRoom(index, foot).apart + BESIDE * size;
+                    const out = Math.max(0, past) * Math.sign(spots[index]?.z ?? 0);
+                    foot.x += hipSin * out;
+                    foot.z += hipCos * out;
+                }
                 const [dx, dz] = [(foot.x - x) / size, (foot.z - z) / size];
                 shown.x = dx * cos - dz * sin;
                 shown.z = dx * sin + dz * cos;
                 shown.yaw = wrap(foot.yaw - turn);
-                [shown.done, shown.high] = [foot.step, foot.high];
+                [shown.done, shown.high, shown.stood] = [foot.step, foot.high, foot.stood];
                 shown.lift =
                     foot.step < 1
                         ? Math.max(shown.lift * settling, Math.sin(foot.step * Math.PI) * foot.high)

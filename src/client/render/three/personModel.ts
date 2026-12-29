@@ -51,6 +51,10 @@ const BEHIND = { x: -0.03, low: -0.12, high: 0.24, aside: 0.13 };
 const SPINE = { waist: 0.4 };
 /** How quickly someone turns to where they face, per second. */
 const TURNING = 24;
+/** How much quicker or slower arms and hips go to be in step with the feet again. */
+const CATCHES_UP = 0.2;
+/** How soon hips swing with the feet again that have changed their rhythm, per second. */
+const SWINGS_BACK = 18;
 /** Who hasn't moved for so long, in seconds, has stopped, and a foot in the air comes down without waiting for its turn. */
 const STILL = 0.02;
 const NO_SPEED = new THREE.Vector2();
@@ -363,6 +367,8 @@ export function createPerson(
     const { stance } = weapons;
     let last: { x: number; z: number } | undefined;
     let stride = 0;
+    /** How far the feet are ahead of it, as a part of a stride. */
+    let feetAhead = 0;
     let pace = 0;
     /** How much they go where their hips point, or -1 for backwards. */
     let along = 1;
@@ -559,12 +565,17 @@ export function createPerson(
                 stand,
                 step,
                 velocity: still > STILL ? NO_SPEED : velocity,
-                phase: stride - 0.25,
+                phase: stride + feetAhead - 0.25,
                 heading: hipHeading,
             },
             ...{ coming: turning.coming, places: targets, ahead: at.x, aside: at.z },
             reach: Math.sqrt(Math.max(0.01, whole * whole - (down - rises) ** 2)) + further,
         });
+        const skipped = walking.getSkipped();
+        feetAhead += skipped;
+        lagging.isNew ||= skipped > 0;
+        // The shorter way around.
+        if (feetAhead > 0.5) feetAhead -= 1;
         hipTurn.copy(hips.quaternion).multiply(pelvis.quaternion);
         const fromHips = legTurn.copy(hipTurn).invert();
         for (const [index, place] of places.entries()) {
@@ -606,20 +617,30 @@ export function createPerson(
 
     /** How the hips are in the middle of a step: how far over to a side, and how they are tilted and turned. */
     const swung = { over: 0, tilt: 0, turn: 0 };
+    /** How far that is from where the feet have it, as those had to leave early, and whether they just did. */
+    const lagging = { over: 0, tilt: 0, turn: 0, isNew: false };
     /** Has them go along with the legs, as far as those are their own. */
-    const swingHips = (own: number) => {
+    const swingHips = (own: number, step: number) => {
         const { sway } = gait;
         if (!sway) return;
         const speed = velocity.length();
         const share = own * ramp(pace, 0.02, 0.2);
         const get = (one: BySpeed) => getAt(gait, one, speed) * share;
-        const phase = (stride - 0.25) * Math.PI * 2;
+        const phase = (stride + feetAhead - 0.25) * Math.PI * 2;
         // Over the left foot in the middle of its time on the ground, with the other side hanging down a little.
         const carried = Math.cos(phase - getAt(gait, gait.carries, speed) * Math.PI);
-        swung.over = -get(sway.over) * carried;
-        swung.tilt = get(sway.tilt) * carried;
+        const over = -get(sway.over) * carried;
+        const tilt = get(sway.tilt) * carried;
         // The hip above the foot that lands goes ahead with it.
-        swung.turn = -get(sway.turn) * Math.cos(phase) * along;
+        const turn = -get(sway.turn) * Math.cos(phase) * along;
+        const left = lagging.isNew ? 1 : Math.exp(-step * SWINGS_BACK);
+        lagging.over = (lagging.isNew ? swung.over - over : lagging.over) * left;
+        lagging.tilt = (lagging.isNew ? swung.tilt - tilt : lagging.tilt) * left;
+        lagging.turn = (lagging.isNew ? swung.turn - turn : lagging.turn) * left;
+        lagging.isNew = false;
+        swung.over = over + lagging.over;
+        swung.tilt = tilt + lagging.tilt;
+        swung.turn = turn + lagging.turn;
     };
 
     /** Where the weight of someone goes on to who stops, as seen from where they look, and how far that has them sink. */
@@ -760,7 +781,11 @@ export function createPerson(
             heading += (turned - heading) * soften;
             along = Math.cos(angle - heading);
             const length = getStride(gait, Math.max(speed, velocity.length()), along, build.size);
-            stride = (stride + distance / length) % 1;
+            const on = distance / length;
+            // Feet that had to leave early are ahead of all else, which catches up with them bit by bit.
+            const catches = Math.max(-on, Math.min(on, feetAhead)) * CATCHES_UP;
+            feetAhead -= catches;
+            stride = (stride + on + catches) % 1;
         } else heading *= 1 - soften * 0.5;
         still = isWalking ? 0 : still + step;
 
@@ -792,7 +817,7 @@ export function createPerson(
             air,
         );
         const over = shift * 0.012 + (atEase ? atEase.carries * atEase.over * ease.weight : 0);
-        swingHips(seat ? 0 : 1 - Math.min(1, Math.max(0, stance.legs)));
+        swingHips(seat ? 0 : 1 - Math.min(1, Math.max(0, stance.legs)), step);
         // As long as `placeBody` has them turn over.
         curled =
             pose?.name === 'roll' ? Math.sin(Math.min(1, Math.max(0, pose.progress)) * Math.PI) : 0;

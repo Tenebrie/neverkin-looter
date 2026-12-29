@@ -51,6 +51,8 @@ const LEAST = 0.3;
 const SETTLE = { seconds: 0.2, away: 0.12, twisted: 0.5 };
 /** The furthest that a foot on the ground is turned from where the body looks, in radians. */
 const TWIST = 0.7;
+/** The longest that a foot is in the air, in seconds: whoever creeps, such as when slowed, stands on both feet in between. */
+const LONGEST = 0.5;
 /** The furthest that a foot gets from its place, as a share of a stride. */
 const REACH = 0.6;
 
@@ -70,6 +72,8 @@ export function createStepping(
         settled: 1,
         /** How it was turned as it left the ground. */
         leftYaw: 0,
+        /** How far it has come on its way in a stride, from 0 to 1, until its turn is over. */
+        swung: 0,
     }));
     const walk: Gait = {
         ...{ gait: 0, ahead: 0, aside: 0, still: 0 },
@@ -86,7 +90,7 @@ export function createStepping(
     return {
         feet: states.map(({ foot }): Readonly<SteppingFoot> => foot),
         update: (step: number, scale: number, turned = 0): Readonly<Gait> => {
-            const { stride, carries, lift } = pace;
+            const { stride, lift } = pace;
             const { x, z } = body.position;
             const goneX = isPlaced ? x - stand.x : 0;
             const goneZ = isPlaced ? z - stand.z : 0;
@@ -121,6 +125,7 @@ export function createStepping(
             // Which way the ground goes by, as seen from the figure, as far as a foot gets to either side of its place.
             const sweeping = Math.abs(spinning) * wide * size;
             const fast = Math.max(LEAST, Math.hypot(velocity.x, velocity.z) + sweeping);
+            const carries = Math.max(pace.carries, 1 - (LONGEST * fast) / (stride * size));
             const half = (stride * carries) / 2 / fast;
             const figureCos = Math.cos(stand.turn) * half;
             const figureSin = Math.sin(stand.turn) * half;
@@ -142,8 +147,13 @@ export function createStepping(
                     state.settled = 0;
                     const turns = walk.phase / (Math.PI * 2) + spot.offset;
                     const share = turns - Math.floor(turns);
-                    const way = (share - carries) / (1 - carries);
-                    const at = way < 0 ? 1 - (2 * share) / carries : 2 * smooth(way) - 1;
+                    const turn = (share - carries) / (1 - carries);
+                    // On its way it goes on, also if its owner is slowed just then, and waits where it has come down.
+                    const past = turn >= 0 || state.swung > 0 ? state.swung + step / LONGEST : 0;
+                    state.swung = share < pace.carries ? 0 : Math.max(turn, past);
+                    const way = state.swung > 0 && state.swung < 1 ? state.swung : -1;
+                    const stands = Math.max(-1, 1 - (2 * share) / carries);
+                    const at = way >= 0 ? 2 * smooth(way) - 1 : state.swung >= 1 ? 1 : stands;
                     // What is far from the middle also goes around with it.
                     place.x += (alongX + spinning * spot.z * size * half) * at;
                     place.z += (alongZ - spinning * spot.x * size * half) * at;
@@ -152,6 +162,7 @@ export function createStepping(
                         place.lift = Math.sin(way * Math.PI) * lift;
                     }
                 } else {
+                    state.swung = 0;
                     const away = Math.hypot(foot.x - spot.x, foot.z - spot.z);
                     const isOff = away > SETTLE.away || Math.abs(foot.yaw) > SETTLE.twisted;
                     if (state.settled >= 1 && isOff) state.settled = 0;

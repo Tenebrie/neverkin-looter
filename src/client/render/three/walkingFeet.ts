@@ -73,6 +73,8 @@ const LOOSE = { fold: 0.7, soon: 20 };
 /** When a foot is tipped for its landing, as shares of the way there, and when it is flat, of its time on the ground. */
 const TIPS = { from: 0.55, all: 0.92 };
 const LANDS = 0.24;
+/** A foot that lands this much before its turn is over is on time, as a part of a stride. */
+const ON_TIME = 0.04;
 /** How far above the ground a foot stays on its way, in metres. */
 const BRUSH = 0.012;
 
@@ -181,6 +183,10 @@ export function createWalkingFeet(
     }));
     const hips = spots.map(() => ({ x: 0, z: 0 }));
     const until: (number | undefined)[] = spots.map(() => undefined);
+    const landsIn = spots.map(() => 0);
+    const goals = spots.map(() => ({ x: 0, z: 0 }));
+    /** How far the phase went on in the last frame, for a foot that left before its turn. */
+    let skipped = 0;
     const going = { x: 0, z: 0 };
     /** Whether another foot is on its way, so that this one has to carry them, flat on the ground. */
     const isLeftAlone = (index: number) => {
@@ -191,6 +197,11 @@ export function createWalkingFeet(
 
     return {
         feet: feet as readonly Readonly<WalkingFoot>[],
+        /**
+         * How far the feet were ahead of their phase in the last frame, as a part of a stride. Whoever turns back or is thrown
+         * has to lift a foot before its turn, and everything goes on from there.
+         */
+        getSkipped: () => skipped,
         update({
             stand,
             step,
@@ -225,6 +236,8 @@ export function createWalkingFeet(
             const half = strides ? getSweep(gait, speed, along) / 2 / speed : 0;
             const leads = strides ? (getAt(gait, gait.leads, speed) * onwards) / speed : 0;
             const tips = strides ? getAt(gait, gait.tip, speed) : 0;
+            /** How long a stride takes, in seconds. */
+            const stride = strides ? getStride(gait, speed, along, size) / speed : 0;
             const shares = spots.map((_, index) => (((phase + index / 2) % 1) + 1) % 1);
             for (const [index, target] of targets.entries()) {
                 const [place, hip, own = 0] = [places[index], hips[index], shares[index]];
@@ -236,20 +249,41 @@ export function createWalkingFeet(
                 target.within = strides ? undefined : place.within;
                 target.yaw = heading - side * gait.turnedOut;
                 const isItsTurn = strides && own >= carries;
-                until[index] = isItsTurn
-                    ? ((1 - own) * getStride(gait, speed, along, size)) / speed
-                    : undefined;
+                landsIn[index] = (1 - own) * stride;
+                until[index] = isItsTurn ? landsIn[index] : undefined;
                 // Ahead of its hip as it lands, and as far behind as it leaves.
                 const part = isItsTurn ? 1 : 1 - (2 * own) / carries;
                 const isStriding = strides && !target.isLoose;
+                const goal = goals[index]!;
+                goal.x = hip.x + wayX * (half + leads);
+                goal.z = hip.z + wayZ * (half + leads);
                 target.x = isStriding ? hip.x + wayX * (half * part + leads) : place.x;
                 target.z = isStriding ? hip.z + wayZ * (half * part + leads) : place.z;
             }
+            const [swings, stands] = [(1 - carries) * stride, carries * stride];
             footing.update(stand, step, targets, {
                 ...{ coming, heading },
-                strides: strides ? { velocity: going, until, reach, hips, getHeight } : undefined,
+                strides: strides
+                    ? {
+                          velocity: going,
+                          until,
+                          lands: landsIn,
+                          goals,
+                          swings,
+                          stands,
+                          reach,
+                          hips,
+                          getHeight,
+                      }
+                    : undefined,
             });
 
+            const [early, landed] = [footing.getEarly(), footing.getLanded()];
+            const leaves = early === undefined ? 0 : carries - (shares[early] ?? 0);
+            const lands = landed === undefined ? 0 : 1 - (shares[landed] ?? 1);
+            // Frames may be as long as a good part of a stride.
+            const isEarly = lands * stride > ON_TIME * stride + step;
+            skipped = Math.max(0, leaves, isEarly ? lands : 0);
             const settling = Math.exp(-step * gait.settles);
             for (const [index, foot] of feet.entries()) {
                 const [at, state, target] = [footing.feet[index], states[index], targets[index]];
@@ -281,15 +315,17 @@ export function createWalkingFeet(
                     const resting = strides || isLeftAlone(index) ? 0 : (places[index]?.roll ?? 0);
                     const { high, from } = gait.roll;
                     // What comes down first is down soon, and what leaves last comes up later.
-                    const [lands, leaves] = [1 - ramp(share, 0, LANDS), ramp(share, from, 1)];
+                    // One that landed late has been down for a shorter time than its share says.
+                    const down = Math.min(share, at.stood / Math.max(1e-6, stands));
+                    const [lands, leaves] = [1 - ramp(down, 0, LANDS), ramp(share, from, 1)];
                     const rises = getAt(gait, high, speed) * ramp(speed, 0, 1.2);
                     const wanted = resting + rises * leaves * onwards;
                     const first = strides ? rises * lands * back : 0;
                     foot.roll += (Math.max(wanted, first) - foot.roll) * (1 - settling);
                     foot.fold *= settling;
-                    const down = tips * lands * onwards;
+                    const heel = tips * lands * onwards;
                     foot.tip = Math.max(
-                        Math.min(foot.tip, Math.max(down, foot.tip * settling)),
+                        Math.min(foot.tip, Math.max(heel, foot.tip * settling)),
                         tips * leaves * back,
                     );
                     // After a jump there may be some way left to the ground.

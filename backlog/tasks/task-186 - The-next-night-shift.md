@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: In Progress
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T06:10:00Z'
+updated_date: '2026-12-29T06:16:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -30,8 +30,8 @@ as the user sleeps in that room: everything runs on the Mac, one heavy thing at 
 - [x] 4. The big checks, once 1 to 3 are in: all game tests, `npm run perf`, `npm run numbers` with and without `--gear`, and the `proofreader`. Done: failures are fixed or written down
 - [ ] 5. A first look at the ocean liner (TASK-139), on the branch `liner`. Done: the design is up to date, and there are pictures of one or two rooms made of its own pieces, and of its four creatures
 - [ ] 6. The first outfit at 11: Falconer's, the user's favourite, on the branch `falconer`, as a pattern for the other eleven. Done: it can be worn, on every body, in one contact sheet. The two at 6 were on this
-  list by mistake, as Welder's and Beekeeper's are there since 2026-12-27
-- [ ] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments
+  list by mistake, as Welder's and Beekeeper's are there since 2026-12-28
+- [x] 7. More looks for the picture, on the branch `serious`. Done: a contact sheet, sorted into those for every day and those for moments. They are in TASK-214. What they cost per frame isn't measured
 - [x] 8. Balance numbers up to level 20. Done: a table to discuss, as the numbers of new levels are a decision
 
 Questions of design that the breaker found, for the user:
@@ -39,6 +39,7 @@ Questions of design that the breaker found, for the user:
 - Shots push back whoever doesn't walk by 0.15 m each, which adds up: someone who stands and shoots slowly drifts out of range. Melee attacks drift forward in the same way, if the cursor is far away
 - With a rapier and a gun, the push of a shot can take the cursor past the 2.5 m from which on a heavy attack dashes instead of thrusting
 - The Ballast Gun is one of the weakest weapons against groups, 72% behind the usual one, though a shotgun should be good at that. Pellets could go through enemies, spread wider, or deal more
+- From about level 12 on, evasion and barrier together can cancel every small hit, for whoever is lucky with both. Should there be a limit, or is that a build to be proud of?
 - Spell power deals about 60% of what attack damage does to a single enemy, at every level, see "Up to level 20" in `docs/balance.md`
 - Skills with a shotgun don't say how many pellets there are, and "180% of that" for both barrels can be read as 180% for each pellet. The proofreader suggests "Shoot 6 pellets, each for 25% of 17 damage"
 - Hind Kick is a little slower to draw than in the published version, with 150 enemies on the screen: 5% of its frames take longer than 11 to 13 ms, instead of 10. Everything else is as fast as before

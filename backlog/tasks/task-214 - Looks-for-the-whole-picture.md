@@ -1,0 +1,38 @@
+---
+id: TASK-214
+title: 'Looks for the whole picture'
+status: Ideas
+assignee: []
+created_date: '2026-12-29T06:16:00Z'
+updated_date: '2026-12-29T06:16:00Z'
+labels: []
+dependencies: []
+priority: medium
+type: feature
+ordinal: 60500
+workflow_history:
+  - at: '2026-12-29T06:16:00Z'
+    status: Ideas
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Shaders that draw the finished picture anew, on the branch `serious`. `look <name>` in the game's terminal tries one, and `look off` ends it. The interface stays as it is.
+
+The user, 2026-12-29: they stay on the branch until we have discussed them. Some could be the face of the game, and others are for single rifts, places, bosses or moments.
+
+- **For every day:** `film`, `velvet`, `moonlit` and `gouache`. Elements, warnings and neon keep their colours
+- **For moments:** `rampage` for a rampage, `noir`, `fried`, `deep` for something under water, `heat`, `print`, `ink`, `woodcut`, `blueprint`, `glass`, `stitched` and `paint`
+- **For memes, a minigame or a modifier:** `pixel`, whose size is `tune look.pixelRows`, and `handheld`
+
+Open, with the user:
+
+- Whether the game gets one face, and which
+- Which moments get one, and how it comes and goes without a flash
+
+Known:
+
+- Warnings are hard to see in `woodcut` and `blueprint`, and people in `glass` and `handheld`. So these don't suit fights yet
+- What they cost per frame isn't measured, neither here nor at 4K. `glass` and `paint` read the picture most often
+<!-- SECTION:DESCRIPTION:END -->

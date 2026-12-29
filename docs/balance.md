@@ -127,12 +127,14 @@ as they do now. Damage against one enemy, as a multiple of the curve, and how ma
 | Hexdealer, attack | 2.5          | 2.5 | 2.4 | 3.2 | 44 s        | 52 s | 65 s  | 124 s |
 | Hexdealer, spell  | 1.4          | 1.4 | 1.2 | 1.8 | 42 s        | 40 s | 43 s  | 64 s  |
 
-- **Nothing runs away.** All of it stays in the band, and by about as much as at level 10. So the plan for 11 to 20 needs no new numbers for damage.
-- **Health keeps up** since it grows with levels. A Warden no longer lasts shorter at 20 than at 10.
+- **Damage doesn't run away.** All of it stays in the band, and by about as much as at level 10.
+- **Defences do, for the lucky.** The seconds are worked out rather than fought: one ordinary mob that hits once a second, without healing. From about level 12 on, evasion and barrier together can cancel such
+  small hits, and whoever has enough of both is never worn down. At 16 that is so for the luckier Wardens, and at 21 for the typical one who mixes both powers, who is missing in the table for
+  that reason. At level 10 the luckiest lasts 232 s. Whether that also holds against packs, and warned attacks, isn't measured.
 - **Spell power is behind** at every level: 50% to 65% of what attack damage deals to one enemy. Against five it is closer, at 50% to 80%.
-- **Level 21 is a leap** of about 30% in damage, and up to twice as long alive, as its base comes on top of nearly the best affixes. That fits gear for the end.
-- **The changes to attacks of 2026-12-28 moved nothing,** as the same measurement before and after shows. Only the Ballast Gun did: its pellets spread at random now, so it went from 42% behind the usual
-  weapon to 12% against one enemy, for a Warden. Against five it is 72% behind. For a Warden, only a deck of cards is weaker there. Each pellet stops in the first enemy that it meets.
+- **Level 21 is a leap** of about 30% in damage, or 40% for spells, and up to twice as long alive, as its base comes on top of nearly the best affixes.
+- **The changes to attacks since Guardian's Fury** (0cef7dae, 2026-12-28) hardly show in this measurement. Only the Ballast Gun moved: for a Warden it went from 42% behind the usual weapon to 12%
+  against one enemy, and from 63% to 72% behind against five. Only a deck of cards is weaker there.
 
 ### How dangerous rifts are
 

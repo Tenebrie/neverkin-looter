@@ -52,7 +52,7 @@ async function hide(kind: string, asked: string, seed: number) {
     return undefined;
 }
 
-const PLACES = ['drownedHarbour', 'wetfield'];
+const PLACES = ['drownedHarbour', 'wetfield', 'longWaltz'];
 it.each(PLACES.flatMap((place) => ['grunt', 'spitter', 'brute'].map((kind) => ({ place, kind }))))(
     'a $kind in $place finds whoever stands behind something',
     async ({ kind, place }) => {

@@ -29,6 +29,7 @@ import { tunable, tunableColor } from '../../tuning.ts';
 import { findOutline, moveClear } from './wallClearance.ts';
 import { getWornKey } from './wornModels.ts';
 import { createWind } from './wind.ts';
+import { createWindowLights } from './windowLights.ts';
 
 const bright = { least: 0, most: 3000 };
 const townMain = tunable('light.town.main', 5200, {
@@ -149,6 +150,7 @@ export function createPlaces(
     const { material, setTime } = createPartsMaterial(light, look);
     const glassMaterial = createGlassMaterial(light);
     const wind = createWind(scene);
+    const windows = createWindowLights(scene, light);
     /** The share of the light that is left, which changes slowly, see `View.dimmed`. */
     let lightLeft = 1;
     // Shared by all actors. With one each, three.js would prepare the shader anew for every monster.
@@ -214,10 +216,11 @@ export function createPlaces(
             if (model.light) {
                 const at = built.lightAt ?? new THREE.Vector3(0, built.lightHeight ?? 1.5, 0);
                 const { x, y: height, z } = at.clone().applyMatrix4(place);
-                const { color, intensity, range } = model.light;
+                const { intensity, range } = model.light;
                 // As bright on what is around it as it was before all of it grew.
                 const grown = { intensity: intensity * scale ** 2, range: range * scale };
-                lights.push({ color, ...grown, x, height, z });
+                const facing = (model.turn ?? 0) + turn;
+                lights.push({ ...model.light, ...grown, x, height, z, turn: facing });
             }
         }
         for (const parts of chunks.values()) {
@@ -317,7 +320,11 @@ export function createPlaces(
     /** Whatever stands still lights up the whole place, which is worked out once. */
     const relight = [
         () => townLight.light(getLights()),
-        () => dungeon?.lit.light([...getLights(), ...dungeon.built.lights]),
+        () => {
+            const lights = [...getLights(), ...(dungeon?.built.lights ?? [])];
+            dungeon?.lit.light(lights);
+            windows.show(lights);
+        },
     ];
 
     const showDungeon = (rift: View['rift']) => {
@@ -485,6 +492,7 @@ export function createPlaces(
         while (sample.buildMore());
         samples.add(sample.object);
     }
+    samples.add(windows.sample);
     samples.position.y = -50;
     samples.traverse((child) => (child.frustumCulled = false));
     scene.add(samples);
@@ -585,6 +593,7 @@ export function createPlaces(
             setTime(clock);
             for (const builder of builders.values()) builder.setTime(clock);
             sea.setTime(clock);
+            windows.setTime(clock);
             wind.show(focus, clock, !isInRift);
         },
     };

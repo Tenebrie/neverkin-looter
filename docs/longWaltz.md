@@ -1,8 +1,12 @@
 # The Long Waltz
 
-A first design of a new place for rifts: a sunken ocean liner. Nothing here is built. It follows the concept art
+A first design of a new place for rifts: a sunken ocean liner. It follows the concept art
 `longWaltz` of 2026-12-26, and `reefThatWas-boss` for the whale. What isn't said here is as in `drownedHarbour.md` and
-`harbourMonsters.md`. **[new]** marks what the game can't do yet, and **[plans]** what needs the drawn rooms of TASK-137.
+`harbourMonsters.md`. **[new]** marks what the game can't do yet.
+
+**A first look of it is built** (2026-12-29), to judge how it looks. Nothing in it is final. **To see it:** `rift 5 --in longWaltz`
+or `gym longWaltz` in the game's terminal, or Long Waltz in the rift workshop. It doesn't come up by chance. Its monsters and its boss are
+borrowed from the harbour, and stand in for those below. "What is built" at the end says how it differs from this design.
 
 ## The idea
 
@@ -31,7 +35,8 @@ The boss is **The Wallflower**. It has waited outside the wall of a ballroom, an
 
 **Downhill is always west,** to the left of the screen, in every room. We can't tilt the floor, so we show what the tilt did.
 Furniture has slid to the west side, with long scratches in the parquet behind it. Still, dark water lies there too, painted
-on the ground and harmless. After three rooms, players know which way the ship leans. **[new]**
+on the ground and harmless. After three rooms, players know which way the ship leans. The water is `flood`
+in the ground of a tileset.
 
 **Chandeliers are light, not objects.** One that hangs would cover the players. So we see its pool of light on the floor, with
 the shadow of its arms, a little west of the middle. It keeps still. When the whale passes, all pools swing once, slowly.
@@ -39,7 +44,8 @@ the shadow of its arms, a little west of the middle. It keeps still. When the wh
 
 **Windows are light on the floor.** Each porthole in a north wall lays a long teal oval into the room. The portholes
 themselves are seen too, as north walls face the camera. When the whale swims by, its shadow crosses the ovals one after
-another. **[new]**
+another. The ovals are there, see `window` in `src/sim/models.ts`,
+and the shadow isn't. **[new]**
 
 **Lamps stay the only guide.** The pictures are full of golden light, which would look like the amber of the way. So
 chandeliers are pale, like candle wax, and dim, and never near a door. Wall lamps are brass without a flame. The ovals are a
@@ -58,14 +64,15 @@ greenish teal and lie flat. Here too only way lamps are amber and only side lamp
 
 ## The rooms
 
-**[plans]** for all of them, in the draft format of TASK-137, which isn't confirmed yet. A character is a cell of 2 × 2 m.
-Sizes are without the outer walls. North is up.
+Drawn as `RoomPlan` in `src/sim/roomPlan.ts` describes. A character is a cell of 2 × 2 m. Sizes are without the outer walls.
+North is up. **These are the plans as they were designed.** Where a room is built, its plan in `src/content/rooms` counts.
 
 `#` wall · `.` floor · `+` door · `c` corner clutter · `1` to `9` groups of monsters, 1 the main one · `$` chest · `@` arrival ·
-`*` boss · a capital letter is something solid, named below its plan.
+`*` boss · a capital letter is something large, named below its plan. Doors on one side start a multiple of 4 cells apart.
 
-**Turning.** All may be mirrored and turned, except where it says otherwise. After that, the clutter in the west corners is
-furniture, and in the east corners growth or nothing.
+**Turning.** What the texts below say about it was written before the rule that downhill is west. That leaves only one way: mirrored from
+north to south, which the game doesn't know yet. **[new]** Until then, rooms are `fixed`. The clutter in the west corners is
+furniture, and in the east corners growth or nothing. So built rooms name what is in each corner, as `c` is anything.
 
 **The boarding hall** is where players arrive: 12 × 12 m, without enemies. `R` is the purser's desk, with one key on its hook.
 
@@ -276,7 +283,8 @@ Pieces keep the measures of the harbour's.
 2. **Porthole wall,** 2 m: a brass ring and teal glass.
 3. **Cabin door wall,** 2 m: a burgundy door with a brass handle.
 4. **Wrong door wall,** 4 m, rare: the same door, on its side.
-5. **Ground:** parquet in the middle, carpet along walls and in passages. **[new]**
+5. **Ground:** parquet in the middle, carpet along walls and in passages. It is no model: see `planks` and `carpet` in
+   `src/sim/tileset.ts`.
 6. **Way lamp and side lamp:** one ship's lantern on a brass post, in two colours.
 7. **Long table,** 4 × 4 m, set end to end.
 8. **Heap of tables and chairs,** 4 × 4 m, and a smaller one for corners.
@@ -437,18 +445,17 @@ Proposed by the lead developer, not agreed on yet:
 
 ## What the game can't do yet
 
-In the order in which it is needed. The first three are enough to walk through the ship, with a placeholder as its boss.
+In the order in which it is needed. Several places, drawn rooms, and a ground of parquet, carpet and water that knows where
+downhill is were the first three on this list, and exist by now.
 
-1. **More than one place.** `riftContent.ts` names the harbour, its boss and its victory line, and `riftCasts.ts` has one list of
-   monsters. All of that has to come from the place.
-2. **Drawn rooms,** as in TASK-137. Their sizes differ a lot, so today's even grid would make passages very long.
-3. **A downhill side** for props and water, and parquet with carpet as a kind of ground.
-4. **Phases of a boss,** and a target that moves from head to heart. The Hollow Diver (TASK-37) needs phases too.
-5. **A song that the server owns:** tempo, bar and phrase in ticks. Attacks ask it for the next one, and clients play their music
-   by it. The game has no music today.
-6. **Warnings in other shapes:** lanes, rings, quarters and rectangles. Today there are circles and slices of them.
-7. **Moments outside a fight:** the shadow, the swinging lights, the piano's answer. Everyone has to see them at once.
-8. **For the gown:** a unique that belongs to one boss, as all share one pool today, and for its first effect something that
+1. **Rooms mirrored from north to south,** so that they vary and still lean to the west.
+2. **The shadow of a chandelier's arms** on the floor, and pools of light that swing.
+3. **A target that moves** from head to heart. Phases are there: the Fountain Diva has them, see `divaParts.ts`.
+4. **A song in bars of three.** There is one beat for everyone, see `src/sim/beat.ts`, and a song that follows a boss, see
+   `src/client/sound/songs`. Its bars have four beats.
+5. **A ring of sound with lanes left out of it.** Slices, quarters among them, and lanes are there, see `src/sim/area.ts`.
+6. **Moments outside a fight:** the shadow, the swinging lights, the piano's answer. Everyone has to see them at once.
+7. **For the gown:** a unique that belongs to one boss, as all share one pool today, and for its first effect something that
    draws enemies.
 
 ## Questions for the user
@@ -461,3 +468,26 @@ In the order in which it is needed. The first three are enough to walk through t
    of a guardian's challenge than a big enemy.
 4. **How does one get here:** by chance. The first rifts show every place once, and no place comes twice in a row (2026-12-26).
 5. **Which effect should the gown have?** The user's own, see above.
+
+## What is built
+
+The kit is `scripts/liner*.py`, built with `npm run models:liner`, and the place is `src/content/places/longWaltz.ts`. All of "First, in
+one go" is there, and of the second the staircase, the piano with its chair, and the window of the music room, whole. Besides, there are a wide
+window with a shoal behind it, a sofa, a pair of shoes, a fallen chandelier and a column.
+
+| Room                 | How it differs from its plan                                                   |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `boardingHall`       | 24 × 14 m. Luggage and a sofa, and no purser's desk yet                        |
+| `shipPromenade`      | Sofas and a trunk under the windows, no deck chairs yet, and a wider alcove    |
+| `diningSaloon`       | A door on the left as well, as the way comes from there                        |
+| `grandStaircase`     | Two columns                                                                    |
+| `baggageRoom`        | Stacks of 4 × 4 m only                                                         |
+| `shipGalley`         | Long tables stand in for the stoves                                            |
+| `musicRoom`          | 20 × 14 m. Nothing happens at the piano yet                                    |
+| `cabinSuite`         | Not in this design: one large cabin as a side room, until there are the others |
+| `shipPlaceholderEnd` | A placeholder: an empty hall for a borrowed boss                               |
+
+- **The staircase fills a square** rather than a circle, as what is solid is made of cells.
+- **A chandelier that hangs** is a pool of pale light with a few crystals below it. One that fell is solid, and still burns.
+- **Side lamps have a shape of their own,** low and round, for whoever doesn't see their colour, as in Wetfield.
+- **There are seven rooms on the way,** not ten: the boarding hall, two others, the staircase, one more, the music room and the end.

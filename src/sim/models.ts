@@ -12,6 +12,8 @@ export interface ModelLight {
     color: number;
     intensity: number;
     range: number;
+    /** Where it comes in through a window: how wide and how long the oval is that lies on the floor in front of that. */
+    window?: { width: number; length: number };
 }
 
 /** What the body of every actor has. */

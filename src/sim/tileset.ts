@@ -2,6 +2,7 @@
 // ground, so a new place needs only a definition and its model files.
 
 import type { Ambience } from './ambiences.ts';
+import type { ModelLight } from './models.ts';
 import type { Surface } from './surfaces.ts';
 
 /** A kind of wall, made elsewhere like a `FileModel`, with its front at z = 0 facing +z. */
@@ -23,7 +24,7 @@ export interface WallPieceDef {
     /** How many of them may stand next to each other. Any number unless told. */
     inRow?: number;
     /** What it shines on the ground, from the `light` that its file marks. */
-    light?: { color: number; intensity: number; range: number };
+    light?: ModelLight;
 }
 
 export interface WallsDef {
@@ -81,10 +82,26 @@ export interface GroundDef {
     line?: Scattered & { fromWall: number };
     /** Some slabs are cut across, and their halves differ by this much in brightness, from 0 to 1. */
     cuts?: { share: number; contrast: number };
+    /** Each slab is laid of so many planks, across those of the next. They differ by `contrast` in brightness, from 0 to 1. */
+    planks?: { count: number; contrast: number };
+    /**
+     * Cloth on every cell beside a wall, so that it frames rooms and covers passages. A strip holds it down where it ends on
+     * the floor, and stripes run along all of its edges, each as far from those as `at` says.
+     */
+    carpet?: {
+        color: number;
+        strip: { color: number; width: number };
+        stripes?: { color: number; width: number; at: readonly number[] };
+    };
     /** Large shards of slightly different brightness go over many slabs, about this wide. */
     shards?: { width: number; contrast: number };
     /** Darker slabs that follow the walls, up to this far from them. */
     border?: { color: number; width: number };
+    /**
+     * Still water along every wall on the left, as all of the place leans that way. It reaches about this far, and never more
+     * than three cells. Only to be seen: one walks through it as if it weren't there.
+     */
+    flood?: { color: number; reach: number };
     /** What grows where the walls meet the ground, more of it the further from the entrance. */
     growth?: { color: number; glow: number };
     /** How much of it is wet and mirrors the lamps, from 0 to 1. */

@@ -123,7 +123,7 @@ function createGroup(library: Library, cue: string, spares: readonly SpareSound[
     };
 }
 
-/** The pile: sounds that were bought and put aside, by the cue that they were meant for, to keep or reject. */
+/** The pile: sounds that aren't in the game, by the cue that they were meant for, to keep or reject. */
 export function createPileSection(library: Library): Part {
     const { pile } = library;
     const groups = [...Map.groupBy(pile ?? [], ({ cue }) => cue)].map(([cue, spares]) =>
@@ -132,7 +132,7 @@ export function createPileSection(library: Library): Part {
     const about = () => {
         if (!pile) return 'The spare sounds aren’t here.';
         if (pile.length === 0) return 'No spare sounds right now.';
-        return 'Bought, but put aside. Keep those that deserve a place somewhere, and reject the others.';
+        return 'Bought or made, but not in the game. Keep those that deserve a place somewhere, and reject the others.';
     };
     return {
         element: make(

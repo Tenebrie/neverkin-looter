@@ -1,0 +1,66 @@
+{
+    "coldCast-ownA": {
+        "design": "thrustsAndCold",
+        "id": "cold_a",
+        "pile": {
+            "cue": "coldCast",
+            "why": "A low breath of wind, and ice that cracks quietly in it."
+        }
+    },
+    "coldCast-ownB": {
+        "design": "thrustsAndCold",
+        "id": "cold_b",
+        "pile": {
+            "cue": "coldCast",
+            "why": "The same wind, with a faint ring of frozen glass that falls."
+        }
+    },
+    "coldCast-ownC": {
+        "design": "thrustsAndCold",
+        "id": "cold_c",
+        "pile": {
+            "cue": "coldCast",
+            "why": "A round whoosh as if snow were thrown, soft and close."
+        }
+    },
+    "coldCast-ownD": {
+        "design": "thrustsAndCold",
+        "id": "cold_d",
+        "pile": {
+            "cue": "coldCast",
+            "why": "Air that rushes in, then a soft snap of ice."
+        }
+    },
+    "pointSwing-ownA": {
+        "design": "thrustsAndCold",
+        "id": "thrust_a",
+        "pile": {
+            "cue": "pointSwing",
+            "why": "A clean swish, a little lower, over a soft sweep of air."
+        }
+    },
+    "pointSwing-ownB": {
+        "design": "thrustsAndCold",
+        "id": "thrust_b",
+        "pile": {
+            "cue": "pointSwing",
+            "why": "A quick swipe with weight under it."
+        }
+    },
+    "pointSwing-ownC": {
+        "design": "thrustsAndCold",
+        "id": "thrust_c",
+        "pile": {
+            "cue": "pointSwing",
+            "why": "A sword moving, short, over soft air."
+        }
+    },
+    "pointSwing-ownD": {
+        "design": "thrustsAndCold",
+        "id": "thrust_d",
+        "pile": {
+            "cue": "pointSwing",
+            "why": "A round whoosh, lower and slower, for the reach."
+        }
+    }
+}

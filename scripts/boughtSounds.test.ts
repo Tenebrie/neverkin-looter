@@ -1,14 +1,9 @@
 import { expect, it } from 'vitest';
 import { CUES } from '../src/client/sound/cues.ts';
 import { findCue } from '../src/soundLibrary/soundDraft.ts';
-import {
-    ALLOWANCE,
-    countCreditsLeft,
-    listInUse,
-    listPile,
-    readBoughtSounds,
-    toBoughtSounds,
-} from './boughtSounds.ts';
+import { ALLOWANCE, countCreditsLeft, readBoughtSounds, toBoughtSounds } from './boughtSounds.ts';
+import { readAllSounds, toMadeSounds } from './madeSounds.ts';
+import { listInUse, listPile } from './soundStandings.ts';
 
 const about = { file: 'a.wav', maker: 'Someone', page: 'https://example.com', id: '1' };
 
@@ -44,8 +39,19 @@ it('refuses a sound in two places, or on the pile without its cue or the reason'
 });
 
 it('has only sounds on the pile that the workshop can show', () => {
-    for (const { sound, cue } of listPile(readBoughtSounds())) {
+    for (const { sound, cue } of listPile(readAllSounds())) {
         expect(sound).toMatch(/^[a-z][a-zA-Z]*-[a-zA-Z0-9]+$/);
         expect(findCue(CUES, cue), `the cue ${cue} of ${sound}`).toBeDefined();
     }
+});
+
+it('refuses a made sound that could not be made again', () => {
+    const whole = { prompt: 'A whoosh', seconds: 1, seed: 2, steps: 30 };
+    expect(toMadeSounds({ 'hit-a': whole })).toEqual({ 'hit-a': whole });
+    for (const part of ['prompt', 'seconds', 'seed', 'steps'])
+        expect(() => toMadeSounds({ 'hit-a': { ...whole, [part]: undefined } })).toThrow('hit-a');
+    const design = { design: 'hits', id: 'hit_a' };
+    expect(toMadeSounds({ 'hit-a': design })).toEqual({ 'hit-a': design });
+    expect(() => toMadeSounds({ 'hit-a': { design: 'hits' } })).toThrow('id');
+    expect(() => toMadeSounds({ 'hit-a': { ...whole, rejected: '' } })).toThrow('reason');
 });

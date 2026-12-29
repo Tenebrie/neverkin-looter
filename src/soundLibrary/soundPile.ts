@@ -1,11 +1,11 @@
-// The pile: sounds that were bought and put aside, for the user to hear again. The game has none of them.
+// The pile: sounds that were bought or made, for the user to hear and decide about. The game has none of them.
 
 /** A sound on the pile, by the name of its file. */
 export interface SpareSound {
     sound: string;
-    /** The cue that it was bought for. */
+    /** The cue that it is meant for. */
     cue: string;
-    /** Why it was put aside. */
+    /** Why it is there: what is wrong with it, or how it was made. */
     why: string;
     /** Why it can't be heard, such as that it is clipped. */
     problem?: string;

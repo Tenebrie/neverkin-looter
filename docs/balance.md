@@ -115,7 +115,7 @@ Normal, 126% from a magic one on Hard and 142% from a rare one on Hard, with the
 
 ### Up to level 20
 
-Measured by `npm run numbers` on 2026-12-29, for discussing levels 11 to 20. It plays with bases that begin at 11, 16 and 21, which don't exist in the game yet, and with affixes that grow
+Measured by `npm run numbers` on 2026-12-29, for discussing levels 11 to 20. It plays with bases that begin at 12, 16 and 21, which don't exist in the game yet, and with affixes that grow
 as they do now. Damage against one enemy, as a multiple of the curve, and how many seconds a typical player lasts against one mob of their level:
 
 | Build             | Damage at 10 | 15  | 20  | 21  | Lasts at 10 | 15   | 20    | 21    |
@@ -128,7 +128,7 @@ as they do now. Damage against one enemy, as a multiple of the curve, and how ma
 | Hexdealer, spell  | 1.4          | 1.4 | 1.2 | 1.8 | 42 s        | 40 s | 43 s  | 64 s  |
 
 - **Damage doesn't run away.** All of it stays in the band, and by about as much as at level 10.
-- **Defences do, for the lucky.** The seconds are worked out rather than fought: one ordinary mob that hits once a second, without healing. From about level 12 on, evasion and barrier together can cancel such
+- **Defences do, for the lucky.** The seconds are worked out rather than fought: one ordinary mob that hits once a second, without healing. From level 12 on, where the third bases begin, evasion and barrier together can cancel such
   small hits, and whoever has enough of both is never worn down. At 16 that is so for the luckier Wardens, and at 21 for the typical one who mixes both powers, who is missing in the table for
   that reason. At level 10 the luckiest lasts 232 s. Whether that also holds against packs, and warned attacks, isn't measured.
 - **Spell power is behind** at every level: 50% to 65% of what attack damage deals to one enemy. Against five it is closer, at 50% to 80%.

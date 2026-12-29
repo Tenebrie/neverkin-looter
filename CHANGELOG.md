@@ -73,6 +73,7 @@ What is a surprise isn't in here.
 - **Shots:** Now fly straight from the weapon (previously curved towards the middle of whoever fired them)
 - **Shotguns:** Pellets now fly almost straight in a messy bunch (previously in a wide cone), so more of them hit one enemy from further away, and fewer hit a crowd
 - **Shots:** No longer break the floor below when they burst in the air
+- **Hits on you:** The flash is now as strong as the share of your health that a hit takes (previously as strong for every hit)
 
 #### Balance
 
@@ -153,6 +154,8 @@ What is a surprise isn't in here.
 - **Quill Rat:** Now fires 5 spines (previously 2) and turns towards you in between. Total damage is unchanged.
 - **Stormbound:** Two of its lightning strikes can no longer hit you at once
 - Pillars and boats no longer protect you from monsters
+- **Enemies:** Now all have a red health bar (previously in a colour of their own, which could look like that of a player). Elites and bosses keep the colour of their modifier.
+- **Rats:** Are now lighter along the back, so they stand out from the floor
 
 #### Warden
 

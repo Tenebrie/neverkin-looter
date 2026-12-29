@@ -71,7 +71,7 @@ const RIDGE = 0.12;
 
 const PINK = 0xb88a80;
 const DARK = 0x1c1816;
-const GROWTH = 0x3f6a44;
+const GROWTH = 0x58945a;
 const NODULE = 0xd2ffd0;
 const nodule = new THREE.Color(NODULE);
 
@@ -149,6 +149,8 @@ export function getRatShapes(model: RatModel): RatShapes {
 function createRatShapes({ fur: furColor, growth, growthKind }: RatModel): RatShapes {
     const fur = mute(furColor, 0.8, 1);
     const furDark = mute(furColor, 0.8, 0.62);
+    // Its back is what players see, on floors that are dark.
+    const furPale = mute(furColor, 0.85, 1.3);
     const belly = mute(furColor, 0.5, 1.35);
     const pink = mute(PINK, 0.7, 1);
     const moss = mute(GROWTH, 0.8, 1);
@@ -172,11 +174,11 @@ function createRatShapes({ fur: furColor, growth, growthKind }: RatModel): RatSh
         { angles: around, pinch: 0.2, ridge: RIDGE, start: 0.03, end: 0.02 },
     );
     const paintBody: Paint = (corner, normal) => {
-        paint.copy(fur).lerp(furDark, ramp(normal.y, 0.5, 0.9) * 0.6);
+        paint.copy(fur).lerp(furPale, ramp(normal.y, 0.3, 0.9) * 0.85);
         paint.lerp(belly, ramp(normal.y, -0.1, -0.6));
         // Where the Bloom has taken its fur, from its shoulders back.
         const taken = ramp(corner.x, growthEnd - 0.08, growthEnd + 0.04) * ramp(corner.x, 0.2, 0.1);
-        paint.lerp(moss, taken * ramp(normal.y, 0.3, 0.8) * 0.85);
+        paint.lerp(moss, taken * ramp(normal.y, 0.3, 0.8) * 0.8);
         // Shadow underneath, and where the legs come out.
         let shade = 1 - 0.35 * ramp(normal.y, -0.1, -0.9);
         for (const { at } of RAT_FRAME.legs) {
@@ -210,7 +212,7 @@ function createRatShapes({ fur: furColor, growth, growthKind }: RatModel): RatSh
     const paintSkull: Paint = (corner, normal, middle) => {
         if (middle.x > 0.3) return paint.copy(pink).multiplyScalar(0.9 + 0.2 * normal.y);
         paint.copy(fur).lerp(belly, ramp(normal.y, -0.2, -0.7) * 0.8);
-        paint.lerp(furDark, ramp(normal.y, 0.6, 0.95) * 0.4);
+        paint.lerp(furPale, ramp(normal.y, 0.4, 0.95) * 0.7);
         return paint.multiplyScalar(1 - 0.25 * ramp(corner.x, 0.02, -0.03));
     };
     const ears = [-1, 1].map((side) =>

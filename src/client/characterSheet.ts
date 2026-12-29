@@ -113,7 +113,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
             offence,
             'Ferocity',
             inPoints('ferocity'),
-            `critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
+            `Critical hits deal ${percent(getCriticalDamage(content, player, stats))} more`,
         );
         line(offence, 'Haste', inPoints('haste'));
         line(offence, 'Tempo', inPoints('tempo'));

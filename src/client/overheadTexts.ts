@@ -76,6 +76,7 @@ export function listOverheadTexts(
                 // While they talk, it is in their menu.
                 text: id === talking ? '' : getLabel(content, played, player, entity),
                 says: id === talking ? says : remarks.get(id)?.text,
+                isTalking: id === talking,
                 at: placeAbove(renderer.getScreenBounds(id)),
             };
         }),

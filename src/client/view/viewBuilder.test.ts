@@ -39,6 +39,16 @@ function setup() {
     return { builder, areasAt };
 }
 
+it('gives all enemies one colour for their health, and players that of their own', () => {
+    const world = createWorld();
+    const [hero, dummy] = [
+        spawnActor(world, content, 'hero', origin),
+        spawnActor(world, content, 'dummy', origin),
+    ];
+    const { actors } = createViewBuilder(content).view([hero, dummy], origin, 0);
+    expect(actors.map(({ barColor }) => barColor === undefined)).toEqual([true, false]);
+});
+
 describe('telegraphs', () => {
     it('give way to a later one that replaces them, but only those of the same ability', () => {
         const { builder, areasAt } = setup();

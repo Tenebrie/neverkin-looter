@@ -127,6 +127,10 @@
                 user-select: none;
                 white-space: nowrap;
             }
+            /* Whoever one talks to is heard over the menu of their answers. */
+            .overhead[data-talking] {
+                z-index: var(--layer-panels);
+            }
             .overhead .says {
                 width: max-content;
                 max-width: 19em;
@@ -4315,7 +4319,7 @@
             /* A condition that doesn't hold now. */
             .item-tooltip .affix[data-holds='false'],
             .item-tooltip .effect[data-holds='false'] {
-                opacity: 0.45;
+                opacity: 0.65;
             }
             /* A unique that nobody has discovered yet: its frame in its colour, and its shape. */
             .item-tooltip[data-unidentified] {

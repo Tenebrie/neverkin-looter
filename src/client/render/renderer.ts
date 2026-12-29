@@ -589,6 +589,8 @@ export interface ActorView {
     size?: number;
     /** A colour that sets it apart from others of its kind. */
     tint?: number;
+    /** The colour of their health bar, where that isn't the one of their body or their `tint`. */
+    barColor?: number;
     /** A colour that it glows with for now, such as when it burns, and how strongly, up to 1. */
     glow?: { color: number; strength: number };
     /** What its buffs have left on its body, see `BuffVfx.coat`. */

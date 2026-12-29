@@ -27,6 +27,7 @@ The user's ideas of 2026-12-29 for what outfits do, in their words in `docs/outf
 - [x] An implicit says how many pieces it needs, and an outfit can have several
 - [x] Welder's on boots and hooves, with numbers that aren't OP
 - [x] Tidewarden's: Blinded, and twice the light
+- [ ] Tidewarden's: an area that multiplies the colours of the picture into a soft, warm glow, as the light alone is subtle in bright rooms
 - [ ] Diver's: Suffocation, and the look `deep` for whoever wears it
 - [ ] Stargazer's Hoof Rings: a trail of stars
 - [ ] Stargazer's Orrery: stars that orbit and explode. First decide what Astral damage is

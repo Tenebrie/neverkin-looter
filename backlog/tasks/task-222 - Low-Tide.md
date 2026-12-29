@@ -28,6 +28,7 @@ A game mode beside rifts, one answer to TASK-221. The lead developer suggested g
 - **Variations are just different maps.** One of them always has no timer, for whoever wants it calm.
 - **Perhaps all loot is tainted** and needs cleansing. The user's ways to do that, none of them chosen yet: a cleansing point is the exit, and getting there with what one collected is the goal. Or one keeps
   the loot, and cleansing it costs something, such as scrap. Or one takes it along into the next run, and has less room for new things.
+- **What is tainted can't be used** until it is cleansed, "unless stated otherwise", so some items may work while tainted, or with it.
 
 Suggested by the lead developer, not agreed:
 

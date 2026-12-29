@@ -19,3 +19,5 @@ What each is for. Its options are in the comment at the top of its script, which
   the same plane. Run it on every piece that you build.
 - `npm run models:fix -- <glb files>`: repairs generated models to fit the props.
 - `npm run models:slackwater`, `models:harbour`, `models:wetfield` and `models:liner`: build a kit of props in Blender.
+- `npm run models:surfaces -- [names]`: paints the worn wood, metal and canvas that kits are made of, into `public/surfaces`. How each looks
+  is in `scripts/surfacePainting.ts`, and `docs/slackwaterRow.md` says how a kit uses them.

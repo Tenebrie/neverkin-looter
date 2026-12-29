@@ -2,44 +2,42 @@
 see `cover` in `slackwaterKit.py`.
 
 What changes its outline or casts a shadow is modelled: an awning that sags between its ropes, posts that were never
-quite straight, boards of all lengths. What lies on it is the surface's. Nothing of it moves in the wind.
+quite straight, boards of all lengths. What lies on it is the surface's.
 """
 
 import math
 
-import bmesh
 from mathutils import Vector
 
-from slackwaterKit import IRON, ROPE, ball, cut, cylinder, line, mix, ramp, ring, sag, value_noise
-from slackwaterTrades import (
+from slackwaterKit import IRON, ROPE, Sway, ball, cut, cylinder, line, mix, ramp, ring, sag
+from slackwaterTrades import add_bulb, box, fish, loft, new_piece, sheet, tube, weather
+from wornShapes import (
     AWNING,
-    BULB,
+    AWNING_WIDTH,
     COUNTER,
     COUNTER_Z,
     KEEPER,
-    box,
-    fish,
-    loft,
-    new_piece,
-    sheet,
-    slab,
-    tube,
-    weather,
+    MENDED,
+    POST,
+    SAILCLOTH,
+    add_awning_cloth,
+    add_grime,
+    add_lashing,
+    age_cloth,
+    board,
+    crooked,
+    lay_on,
+    pick_stripe,
 )
 
-# Everything around people is a little muted, so that they stand out from it.
 BRICK = (0.53, 0.29, 0.25)
-SAILCLOTH = (0.66, 0.61, 0.51)
 PATCH = (0.36, 0.44, 0.48)
-POST = (0.43, 0.35, 0.27)
-MENDED = (0.52, 0.43, 0.32)
 TOP = (0.56, 0.45, 0.33)
 BOARDS = ((0.50, 0.30, 0.23), (0.46, 0.27, 0.21), (0.53, 0.34, 0.26))
 SOOT = (0.12, 0.11, 0.10)
 TIN = (0.56, 0.60, 0.61)
 
 BACK, FRONT = 2.72, 2.4
-WIDTH = 2.7
 STRIPES = 9
 
 
@@ -54,28 +52,19 @@ def awning(u, v):
     deep = AWNING[1] - AWNING[0] + 0.1
     # Drawn in where nothing holds it.
     drawn = 0.05 * math.sin(math.pi * u) * (v - 0.5)
-    x = (u - 0.5) * (WIDTH - 0.07 * math.sin(math.pi * v))
+    x = (u - 0.5) * (AWNING_WIDTH - 0.07 * math.sin(math.pi * v))
     return (x, y, AWNING[0] - 0.03 + deep * v - drawn)
 
 
 def paint(piece, part, at, normal, color, middle):
     info = piece.infos[part]
-    if "stripes" in info:
-        stripe = int((middle.x / WIDTH + 0.5) * STRIPES)
-        color = SAILCLOTH if stripe % 2 else BRICK
     if "stripes" in info or info.get("cloth"):
-        # Bleached where it lies open to the sky, and grimy where water runs down to and stands.
-        down = ramp(AWNING[0], AWNING[1], at.z)
-        value = 1.06 + 0.1 * value_noise(at, 1.3, 9)
-        value *= 1 - 0.2 * ramp(0.55, 1.05, down + 0.25 * value_noise(at, 2.0, 3))
-        value *= 1 - 0.14 * ramp(0.12, 0.0, down)
-        color = mix(color, (0.62, 0.56, 0.46), 0.16 * ramp(-0.1, 0.4, value_noise(at, 1.1, 21)))
-        return tuple(c * value for c in color)
-    color = weather(piece, part, at, normal, color, middle)
-    # Grime creeps up from the deck, and soot spreads around the fire.
-    color = mix(color, (0.16, 0.14, 0.12), 0.55 * ramp(0.42, 0.0, at.y + 0.12 * value_noise(at, 3, 5)))
-    away = math.hypot(at.x - POT[0], (at.z - POT[1]) * 1.2)
+        color = pick_stripe(info, middle) if "stripes" in info else color
+        return age_cloth(color, at, ramp(AWNING[0], AWNING[1], at.z))
+    color = add_grime(weather(piece, part, at, normal, color, middle), at)
     if info.get("sooty"):
+        # Soot spreads around the fire.
+        away = math.hypot(at.x - POT[0], (at.z - POT[1]) * 1.2)
         color = mix(color, SOOT, 0.6 * ramp(0.62, 0.28, away))
     return color
 
@@ -86,53 +75,14 @@ def weathering(_piece, _part, at, _normal):
 
 
 def add_awning(piece):
-    piece.add(sheet(awning, STRIPES * 2, 7, 0.012, rim=False), SAILCLOTH, info={"stripes": True}, vary=0, surface="canvas", smooth=True)
-    # Its hem: a flap for each stripe, no two as long, and one torn off.
-    rng = piece.random
-    half = WIDTH / STRIPES / 2
-    for i in range(STRIPES):
-        long = 0.05 if i == 6 else rng.uniform(0.15, 0.23)
-        left, right = Vector(awning(i / STRIPES, 1)), Vector(awning((i + 1) / STRIPES, 1))
-        middle = (left + right) / 2
-        lean = math.atan2(right.y - left.y, right.x - left.x)
-        skew = rng.uniform(-0.03, 0.03)
-        shape = slab(
-            [(-half, 0.015), (-half, -long * 0.6), (-half * 0.55 + skew, -long), (half * 0.45 + skew, -long * rng.uniform(0.85, 1.05)), (half, -long * 0.62), (half, 0.015)],
-            0.012,
-        )
-        color = SAILCLOTH if i % 2 else BRICK
-        piece.add(shape, color, at=middle, turn=(0, rng.uniform(-0.12, 0.05), lean), info={"cloth": True}, vary=0.05, surface="canvas")
-
-    def patch(u, v):
-        x, y, z = awning(0.27 + 0.15 * u + 0.02 * v, 0.3 + 0.42 * v - 0.05 * u)
-        return (x, y + 0.012, z)
-
+    """One flap is torn off, and a patch is sewn on."""
+    add_awning_cloth(piece, awning, [SAILCLOTH if i % 2 else BRICK for i in range(STRIPES)], torn=(6,))
+    patch = lay_on(awning, 0.27, 0.42, 0.3, 0.72, skew=0.035)
     piece.add(sheet(patch, 4, 4, 0.008), PATCH, info={"cloth": True, "lies": True}, vary=0, surface="canvas", smooth=True)
     # A few big stitches at its corners.
     for u, v, yaw in ((0.06, 0.06, 0.8), (0.94, 0.05, -0.8), (0.05, 0.94, -0.7), (0.95, 0.95, 0.8), (0.5, 0.02, 0.1)):
         x, y, z = patch(u, v)
         piece.add(box(0.016, 0.006, 0.06, chamfer=0), (0.50, 0.46, 0.38), at=(x, y + 0.003, z), turn=(yaw, 0.3, 0), vary=0.1, info={"lies": True})
-
-
-def crooked(piece, start, end, thick, bend):
-    """A pole from one point to another, a little bent, and thinner at its end."""
-    start, end = Vector(start), Vector(end)
-    side = Vector((piece.jitter(bend), 0, piece.jitter(bend)))
-    count = 5
-    shape = line([start.lerp(end, i / count) + side * math.sin(math.pi * i / count) for i in range(count + 1)], thick, 6)
-    long = (end - start).normalized()
-    for vert in shape.verts:
-        t = max(0, min(1, (vert.co - start).dot(long) / (end - start).length))
-        middle = start.lerp(end, t) + side * math.sin(math.pi * t)
-        vert.co = middle + (vert.co - middle) * (1.12 - 0.24 * t)
-    return shape
-
-
-def add_lashing(piece, at, radius, turns=3, turn=(0, 0, 0)):
-    for i in range(turns):
-        shape = ring(radius + 0.004 * (i % 2), 0.013, 6, 3)
-        bmesh.ops.translate(shape, verts=shape.verts, vec=(0, (i - (turns - 1) / 2) * 0.024, 0))
-        piece.add(shape, ROPE, at=at, turn=(turn[0], turn[1] + piece.jitter(0.12), turn[2]), vary=0.12)
 
 
 def add_frame(piece):
@@ -163,16 +113,6 @@ def add_frame(piece):
     # The front hangs from a rope, as nobody found a fourth pole.
     left, right = corners[False, True], corners[True, True]
     tube(piece, sag(left - Vector((0, 0.08, 0)), right - Vector((0, 0.16, 0)), 0.14, 8), 0.011, ROPE, sides=3)
-
-
-def board(length, height, depth, rng, along_x=True):
-    """A board whose ends were never sawn straight."""
-    shape = box(length, height, depth, chamfer=0.012)
-    left, right = rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12)
-    for vert in shape.verts:
-        lean = left if vert.co.x < 0 else right
-        vert.co.x += lean * vert.co.z
-    return shape
 
 
 def add_counter(piece, width=2.5, depth=0.76):
@@ -249,16 +189,17 @@ def add_drying_things(piece):
         if i == 7:
             continue
         lean = piece.jitter(0.12)
+        swing = Sway((x, high, z), 0.08, 0.7)
         if i % 3 == 0:
-            piece.add(fish(0.4 + piece.jitter(0.06)), (0.66, 0.54, 0.38), at=(x, high - 0.21, z), turn=(piece.jitter(0.5), 0, math.pi / 2 + lean))
+            piece.add(fish(0.4 + piece.jitter(0.06)), (0.66, 0.54, 0.38), at=(x, high - 0.21, z), turn=(piece.jitter(0.5), 0, math.pi / 2 + lean), sway=swing)
         elif i % 3 == 1:
             for j in range(6):
                 at = (x + (j % 2 - 0.5) * 0.09, high - 0.08 - j * 0.055, z + (j % 3 - 1) * 0.02)
-                piece.add(cylinder(0.0, 0.036, 0.15, 4), (0.62, 0.22, 0.16), at=at, turn=(0, 0, (j % 2 - 0.5) * 0.9 + lean), vary=0.14)
+                piece.add(cylinder(0.0, 0.036, 0.15, 4), (0.62, 0.22, 0.16), at=at, turn=(0, 0, (j % 2 - 0.5) * 0.9 + lean), vary=0.14, sway=swing)
         else:
             for j in range(4):
                 at = (x + (j % 2 - 0.5) * 0.07, high - 0.08 - j * 0.085, z)
-                piece.add(ball(0.058), (0.78, 0.75, 0.66), at=at, vary=0.1)
+                piece.add(ball(0.058), (0.78, 0.75, 0.66), at=at, vary=0.1, sway=swing)
 
 
 def add_gull(piece, at, yaw=0.0):
@@ -299,10 +240,7 @@ def build_market_stall_food():
     piece.add(cylinder(0.08, 0.13, 0.08, 11), (0.32, 0.43, 0.56), at=(lidded[0], COUNTER + 0.03, lidded[1]))
     piece.add(cylinder(0.14, 0.03, 0.05, 11), (0.32, 0.43, 0.56), at=(lidded[0], COUNTER + 0.095, lidded[1]))
     add_gull(piece, awning(0.72, 0.6), -2.4)
-    x, y, z = 1.08, 2.36, -0.36
-    piece.add(line([(x, y, z), (x, y - 0.22, z)], 0.008, 3), 0x3A3A3C)
-    piece.add(cylinder(0.03, 0.022, 0.05, 6, chamfer=0), 0x4A4A4C, at=(x, y - 0.22, z))
-    piece.add(ball(0.06), BULB, at=(x, y - 0.28, z), glow=3.0)
+    add_bulb(piece, (1.08, 2.36, -0.36))
     piece.mark("light", (0, 2.0, 0))
     piece.mark("person", (-0.3, 0, KEEPER))
     return piece

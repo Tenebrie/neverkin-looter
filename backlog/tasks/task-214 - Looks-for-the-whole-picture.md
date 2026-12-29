@@ -4,7 +4,7 @@ title: 'Looks for the whole picture'
 status: Ideas
 assignee: []
 created_date: '2026-12-29T06:16:00Z'
-updated_date: '2026-12-29T15:46:00Z'
+updated_date: '2026-12-29T16:15:00Z'
 labels: []
 dependencies: []
 priority: medium
@@ -18,7 +18,7 @@ workflow_history:
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Shaders that draw the finished picture anew, on the branch `serious`. `look <name>` in the game's terminal tries one, and `look off` ends it. The interface stays as it is.
+Shaders that draw the finished picture anew. `look <name>` in the game's terminal tries one, and `look off` ends it. The interface stays as it is.
 
 The user, 2026-12-29: they stay on the branch until we have discussed them. Some could be the face of the game, and others are for single rifts, places, bosses or moments.
 
@@ -34,11 +34,17 @@ The user, 2026-12-29: they stay on the branch until we have discussed them. Some
 - **`woodcut` looks like something unfinished,** so it could be a fog of war: the map is drawn, or opens up, in front of you. "This one we remember!"
 - **`glass`** makes them think of walking on glass, and of a whole level themed after a church
 
-Every place has such colours on `serious`: `mood` in its tileset or room, and `tune mood.…` to try others in the game. Wetfield is violet and peach now.
+Done, in `dev` (2026-12-29): **each rift is in one of three moods by chance,** as the user suggested, and says so on entering, such as "Stormy Harbour". `rift --mood candy` asks for one, and `tune mood.…` tries others.
+
+- Wetfield: Vapor and Candy, chosen by the user, and Neon
+- The harbour: Stormy and Abyssal, chosen by the user, and Sunset
+- The ship: Golden, Midnight and Ghostly, which the user hasn't seen yet
+
+All looks are in `dev` too, only by `look <name>`.
 
 Open, with the user:
 
-- Louder colours for the harbour (teal suggested) and the town (blue night and golden lamps suggested)
+- Whether the town gets louder colours too (blue night and golden lamps suggested)
 - Which moments get one, and how it comes and goes without a flash
 
 Known:

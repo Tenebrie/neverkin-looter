@@ -37,7 +37,27 @@ from slackwaterKit import (
     streak,
     value_noise,
 )
-from wornBuildings import GRIME, OAK, add_flat_boards, block, drop_unseen, pin, quad, start_building
+from slackwaterFoodStall import add_gull
+from wornBuildings import GRIME, OAK, add_flat_boards, block, drop_unseen, pin, quad, start_building, warped
+from wornFerry import (
+    add_beam_with_mugs,
+    add_boards_on_deck,
+    add_flags,
+    add_flower_box,
+    add_keg,
+    add_kegs,
+    add_kitchen_pipe,
+    add_ladder,
+    add_lid,
+    add_lifeboat,
+    add_new_letter,
+    add_plates,
+    add_porch,
+    add_store,
+    add_torn_edge,
+    add_towels,
+    add_tyre,
+)
 
 DARK_WINE = 0x6A3A42
 BRASS = 0xB48C46
@@ -51,7 +71,8 @@ WINE_BAND = (0.58, 0.29, 0.36)
 DECK_RED = (0.66, 0.33, 0.41)
 POLISHED = (0.74, 0.58, 0.32)
 TORN = (0.58, 0.36, 0.25)
-VARNISHED = (0.66, 0.49, 0.31)
+VARNISHED = (0.70, 0.51, 0.32)
+TEAL_PLATE = (0.44, 0.62, 0.62)
 WARM = 0xFFB35C
 CREAM = 0xFFD9A0
 
@@ -202,13 +223,16 @@ def paint_ferry(piece, part, at, normal, color, middle):
         rust = 0.0
         for start, height, length in info["runs"]:
             rust = max(rust, streak(height - at.y, along - start, length, 0.26))
-        rust = max(rust, ramp(0.2, 0.6, value_noise(at, 1.1, 4)) * 0.4)
         color = mix(color, RUST_RUN, 0.7 * rust)
         # Soot and salt under the deck's edge, and what boots and waves have left at her foot.
         if white:
             color = mix(color, GRIME, 0.2 * ramp(2.2, 2.7, at.y))
         color = mix(color, GRIME, 0.45 * ramp(0.45, 0.0, at.y + 0.15 * value_noise(at, 1.8, 6)))
         return tuple(c * (1.02 + 0.08 * value_noise(at, 1.0, 11)) for c in color)
+    if look == "plate":
+        return mix(color, GRIME, 0.16 * ramp(0.1, 0.5, value_noise(at, 0.9, 14)))
+    if look == "cloth":
+        return tuple(min(1, c * (1.05 + 0.1 * value_noise(at, 1.4, 21))) for c in color)
     if look == "deck":
         # Red paint, trodden off here and there, and most of all where people walk between the railing and the skylight.
         if normal.y > 0.8:
@@ -234,9 +258,9 @@ def weather_ferry(piece, part, at, _normal):
 def add_hull(piece, outline, bottom, top, runs=()):
     shape = prism(outline, bottom, top, 0)
     xs = [x for x, _ in outline]
-    cut(shape, 1, [BAND, 1.7] if bottom < BAND else [], lambda face: abs(face.normal.y) < 0.1)
-    cut(shape, 0, steps(min(xs), max(xs), 0.6), lambda face: face.normal.z > 0.6)
-    add_listing(piece, shape, PAINTED_WHITE, vary=0.02, info={"look": "hull", "runs": runs, "strength": 0.5}, surface="metal")
+    cut(shape, 1, [0.25, BAND, 1.1, 1.5, 1.9, 2.3] if bottom < BAND else [], lambda face: abs(face.normal.y) < 0.1)
+    cut(shape, 0, steps(min(xs), max(xs), 0.45), lambda face: face.normal.z > 0.6)
+    add_listing(piece, shape, PAINTED_WHITE, vary=0.02, info={"look": "hull", "runs": runs, "strength": 0.22}, surface="metal")
 
 
 def add_deck(piece, outline, y, size=1.1):
@@ -341,7 +365,9 @@ def add_shelves(piece, add):
         add(block(width / count - 0.02, 1.75, 0.04), 0xA8603C, at=(x, 1.6, -1.29), glow=glow)
     colors = (0x5E9A58, 0xD08A38, 0xB8463C, 0x6E9A9C, 0xE0C070, 0x7A8A3C, 0xA85A6C)
     for tier, y in enumerate((0.75, 1.3, 1.85)):
-        add(block(width, 0.05, 0.3), VARNISHED, at=(middle, y, z), turn=(0, 0, piece.jitter(0.003)), surface="wood")
+        for side in (-1, 1):
+            shelf = warped(0.3, 0.05, width / 2 + 0.02, piece.random, 0.0, 0.03, 0.0, 1, 4)
+            add(shelf, VARNISHED, at=(middle + side * width / 4, y + 0.012, z), turn=(math.pi / 2, 0, piece.jitter(0.006)), surface="wood")
         x = west + 0.12
         while x < east - 0.1:
             if piece.random.random() < 0.86:
@@ -569,12 +595,7 @@ def build_innsmouth():
     # The bar's back wall, and the deck that is left above it, its edge still raw from the torch.
     add(block(width, ROOF, 1.2), DARK_WINE, at=(middle, ROOF / 2, -1.9), surface="metal")
     add_deck(piece, ((CUT_WEST, -2.5), (CUT_EAST, -2.5), (CUT_EAST, CUT_BACK), (CUT_WEST, CUT_BACK)), ROOF - 0.005)
-    for i in range(11):
-        x = CUT_WEST + (i + 0.5) * width / 11
-        add(block(width / 11 + 0.03, 0.1, piece.random.uniform(0.08, 0.24)), TORN, at=(x, ROOF + 0.02, CUT_BACK + 0.03), turn=(piece.jitter(0.2), piece.jitter(0.3), 0), vary=0.15, surface="metal")
-    for x in (CUT_WEST - 0.02, CUT_EAST + 0.02):
-        for i in range(6):
-            add(block(piece.random.uniform(0.1, 0.22), 0.1, 0.54), TORN, at=(x, ROOF + 0.045 + i % 2 * 0.006, CUT_BACK + 0.25 + i * 0.5), turn=(piece.jitter(0.12), 0, piece.jitter(0.15)), vary=0.15, surface="metal")
+    add_torn_edge(piece, add, CUT_WEST, CUT_EAST, CUT_BACK, ROOF)
     # The floor: flat, as people look at who stands on it, over what is left of the car deck.
     add(block(width, 0.02, 3.7), (0.30, 0.20, 0.14), at=(middle, -0.02, 0.55))
     boards = ((0.80, 0.60, 0.41), (0.74, 0.55, 0.37), (0.84, 0.64, 0.45), (0.77, 0.58, 0.40))
@@ -582,6 +603,10 @@ def build_innsmouth():
     add_shelves(piece, add)
     add_counter(piece, add)
     add_doorway(piece)
+    add_porch(piece, 2.15, 3.35, 2.42)
+    add_beam_with_mugs(piece, add, CUT_WEST, CUT_EAST, ROOF)
+    add_keg(add, (-2.02, 1.075 + 0.2, 1.62), (0, math.pi / 2), 0.17, 0.4)
+    add_ladder(add, (2.75, 0.02, -0.55), (2.7, 2.45, -1.0))
     # The bridge, with its lights on, and somebody's plant in the window.
     add_hull(piece, BRIDGE, ROOF, 4.2)
     add_deck(piece, spread(BRIDGE, 0.16), 4.2)
@@ -600,21 +625,40 @@ def build_innsmouth():
     add(pin(0.05, 0.14, 6), IRON, at=(-3.4, 4.34, -1.6))
     add(ball(0.07), 0xFF5A48, at=(-4.45, 4.93, -1.7), glow=2.4)
     add_funnel(add, 4.5, -1.35)
+    add_flags(piece, lean((-4.05, 5.1, -1.7)), lean((4.35, 4.75, -1.2)))
+    box_at = lean((-3.45, 3.13, -0.36))
+    add_flower_box(piece, box_at, 1.0, (0xF0C850, 0xE87890, 0xF0C850))
     # The west deck: a skylight over a warm cabin, and the cat who has found it.
     add(box(1.15, 0.2, 0.95, chamfer=0.018), (0.74, 0.71, 0.63), at=(-3.5, top + 0.1, 1.05), surface="metal")
     add(block(0.98, 0.04, 0.78), 0xE08838, at=(-3.5, top + 0.21, 1.05), glow=0.75)
     add(block(0.05, 0.05, 0.8), 0xB8B2A4, at=(-3.5, top + 0.23, 1.05))
     add(block(1.0, 0.05, 0.05), 0xB8B2A4, at=(-3.5, top + 0.23, 1.05))
     add_cat(add, -3.6, top + 0.24, 1.1)
+    add_boards_on_deck(add, piece.random, top)
+    add_store(piece, add, top)
+    add_kegs(add, top)
+    add_lifeboat(piece, add, top)
+    add_towels(add, top + 0.55, 2.31)
     add_railing(add, ((-2.95, 2.3), (-4.08, 2.3), (-4.88, 1.82), (-5.35, 0.98), (-5.38, 0.0), (-5.4, -0.9)), top, bent=(1,))
-    add_cowl(add, -5.0, top, 0.2, 0.3)
+    add_cowl(add, -4.72, top, 1.62, 0.3, 0.85)
     # The east deck: a cowl, and a crate with what might be a new S in it.
     add_cowl(add, 3.98, top, 0.35, -0.3, 1.15)
     add(block(0.6, 0.36, 0.45), OAK[0], at=(4.85, top + 0.18, 0.7), turn=(0.25, 0, 0), surface="wood")
-    add(block(0.66, 0.06, 0.5), OAK[3], at=(4.85, top + 0.2, 0.7), turn=(0.25, 0, 0), surface="wood")
+    add(warped(0.5, 0.03, 0.68, piece.random, 0.03), OAK[3], at=(4.55, top + 0.18, 1.12), turn=(math.pi / 2 + 0.25, -0.5, 0), surface="wood")
+    add_new_letter(add, 4.86, top + 0.2, 0.72, stroke)
+    add_kitchen_pipe(add, top, 5.12, -0.35)
     add_railing(add, ((3.75, 2.3), (5.05, 2.3), (5.3, 2.05), (5.32, 0.9), (5.32, -0.2)), top)
     add_net(piece, add, (4.2, 2.3), (5.05, 2.3), top + 0.55, 1.0)
-    add_old_name(add, -3.93, 2.12, 2.404, 0.3)
+    rng = piece.random
+    white = ((0.86, 0.83, 0.75), (0.80, 0.78, 0.71), (0.84, 0.79, 0.69))
+    add_plates(add, rng, -4.08, -2.34, 2.04, 2.66, (0, 0, 2.4), 3, colors=white)
+    add_plates(add, rng, 3.64, 5.06, 2.0, 2.66, (0, 0, 2.4), 3, colors=white[::-1])
+    add_plates(add, rng, 3.64, 4.4, 0.95, 1.28, (0, 0, 2.4), 1, colors=(TEAL_PLATE,))
+    add_old_name(add, -3.93, 2.16, 2.494, 0.31)
+    add_lid(add, -3.8, 1.6, 2.45, 0.32, 1.15)
+    add_lid(add, 4.05, 1.6, 2.45, 0.28, 0.9)
+    add_tyre(add, -4.5, 0.36, 2.28, -math.atan2(0.5, 0.85))
+    add_tyre(add, 5.36, 0.42, 2.36, 0.8)
     for x in (-3.8, -2.85):
         add_porthole(piece, (x, 1.6, 2.42))
     add_porthole(piece, (-4.55, 1.6, 2.17), yaw=-math.atan2(0.5, 0.85))
@@ -639,6 +683,9 @@ def build_innsmouth():
     add_boots(piece, 4.45, 2.66, 0x54707A, -0.25)
     piece.mark("light", (0, 1.9, 0))
     piece.mark("person", (-0.2, 0, 0.75))
+    # On the only letter that is never hot, and on the funnel.
+    add_gull(piece, lean((-0.42, 3.78, -1.12)), -1.9)
+    add_gull(piece, lean((4.75, 5.0, -1.3)), 2.6)
     drop_unseen(piece, (-1,))
     return piece
 

@@ -172,8 +172,9 @@ def build_bloom_arch():
     # The mat it grows from, low where one walks in.
     for x, z, size in ((-1.5, 0.15, 0.5), (1.55, 0.1, 0.55), (-1.15, -0.45, 0.45), (1.2, -0.4, 0.42), (-1.95, -0.2, 0.34), (2.0, -0.25, 0.3), (-1.75, 0.55, 0.28), (1.7, 0.6, 0.24)):
         piece.add(scaled(ball(size), 1, 0.42, 0.9), rng.choice(BLOOM[:2]), at=(x, 0.02, z), turn=(rng.uniform(0, 3), 0, 0), vary=0.1)
-    for x, z, size in ((-0.6, 0.3, 0.5), (0.45, 0.35, 0.6), (0.0, -0.2, 0.55), (-1.1, 0.8, 0.32), (1.05, 0.85, 0.3), (0.1, 0.85, 0.22)):
-        piece.add(cylinder(size, size * 0.86, 0.05, 9, chamfer=0), BLOOM[0], at=(x, 0.025, z), vary=0.14)
+    # Each a little higher than the last, where they overlap.
+    for i, (x, z, size) in enumerate(((-0.6, 0.3, 0.5), (0.45, 0.35, 0.6), (0.0, -0.2, 0.55), (-1.1, 0.8, 0.32), (1.05, 0.85, 0.3), (0.1, 0.85, 0.22))):
+        piece.add(cylinder(size, size * 0.86, 0.05, 9, chamfer=0), BLOOM[0], at=(x, 0.025 + i * 0.002, z), vary=0.14)
     add_growth(piece, ((-2.1, 0.03, 0.2, 0.16), (2.15, 0.03, 0.2, 0.17), (-1.45, 0.1, 0.7, 0.13), (1.4, 0.1, 0.75, 0.14)), 1)
     piece.mark("portal", (0, 0, 0))
     piece.mark("light", (0, 1.7, 0.4))

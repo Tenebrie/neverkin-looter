@@ -1,6 +1,6 @@
 ---
 id: TASK-217
-title: 'The users implicits for outfits'
+title: 'Implicits for outfits, by the user'
 status: In Progress
 assignee: []
 created_date: '2026-12-29T20:28:00Z'

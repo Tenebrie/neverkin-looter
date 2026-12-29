@@ -176,3 +176,19 @@ export function createBrows(
         ),
     );
 }
+
+/** On the head of a person: small, level and wide open. The user calls them perfect. Their colours tell peoples apart. */
+export const KIND_EYES: EyeCut = {
+    ...{ around: 0.42, y: 0.004, half: 0.029, top: 0.025, bottom: 0.021, tilt: -0.03 },
+    ...{ iris: 0.021, rise: 0.001, glint: 0.007 },
+    lid: { inner: 1, outer: 0.84 },
+    line: 0.0045,
+};
+export const KIND_BROW: BrowCut = {
+    points: [
+        [-0.024, 0.045],
+        [0.01, 0.05],
+        [0.04, 0.038],
+    ],
+    thick: 0.009,
+};

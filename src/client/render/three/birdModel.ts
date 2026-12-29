@@ -59,7 +59,7 @@ export const HAWK: Plumage = {
     ...{ pale: color(0xe2dbd0), main: color(0x474a60), dark: color(0x20212e) },
     ...{ thighs: color(0x2a2b3a), legs: color(0x7d766f), hands: color(0x2c2d3a) },
     beak: { root: color(0x34343f), tip: color(0x14141a) },
-    ...{ lids: color(0x2b2c39), iris: color(0x5c4334), raptorIris: color(0xc97a2b) },
+    ...{ lids: color(0x2b2c39), iris: color(0x5c4334), raptorIris: color(0xc8341f) },
     face: { kind: 'capped', edge: color(0x1b1c27) },
     ...{ crown: color(0x474a62), nape: color(0x3d4056) },
     shimmer: [color(0x24352f), color(0x3f7f5f), color(0xb4d68a)],

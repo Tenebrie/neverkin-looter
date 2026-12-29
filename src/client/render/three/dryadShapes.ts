@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { DEER_RINGS, WAIST_RINGS } from './deerSurface.ts';
 import { reshapePart } from './dryadClothes.ts';
 import type { Coat, DryadLook, Hide } from './dryadLooks.ts';
-import { createEyes } from './eyes.ts';
+import { createBrows, createEyes, KIND_BROW } from './eyes.ts';
 import { createSurfaceOf } from './facetedSkin.ts';
 import type { Paint } from './loftShapes.ts';
 import {
@@ -344,11 +344,13 @@ function createDryadShapes<Leg extends Spot>(
     ]);
     const paintFace: Paint = (_corner, normal) =>
         paint.copy(skin).multiplyScalar(1 - 0.28 * ramp(normal.y, -0.2, -0.8));
+    const ground = createSurfaceOf(skull);
     const head = look.beast
         ? look.beast.head()
         : mergeShapes([
               paintShape(face, paintFace),
-              ...createEyes(createSurfaceOf(skull), look.eyes.cut, look.eyes.colors),
+              ...createEyes(ground, look.eyes.cut, look.eyes.colors),
+              ...createBrows(ground, look.eyes.cut, KIND_BROW, look.eyes.brow),
               ...ears.map((ear) =>
                   paintShape(ear, (_corner, normal) =>
                       paint.copy(coat.fur).lerp(cream, ramp(normal.x, 0.3, 0.8) * 0.6),

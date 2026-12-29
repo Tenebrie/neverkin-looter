@@ -5,7 +5,7 @@ import { HANGING, HER_LOOK, HIS_LOOK, THEIR_LOOK } from './dryadLooks.ts';
 import type { EyeColors } from './eyes.ts';
 import { getGarment } from './garments/allGarments.ts';
 import type { PersonLook } from './personShapes.ts';
-import { createHerHair, createHisHair, createTheirHair } from './witchHair.ts';
+import { BROW_COLOR, createHerHair, createHisHair, createTheirHair } from './witchHair.ts';
 
 // The Hexdealer on four legs: a doe the colour of ash, with the hair, the stockings and the cards of the others.
 
@@ -27,10 +27,10 @@ const HIDE: Hide = {
     tip: color(0xc9a4ff),
 };
 
-/** Plums in the dark. */
+/** The violet of her antlers. */
 export const DEER_WITCH_COLORS: EyeColors = {
     dark: color(0x140d16),
-    iris: color(0x33203a),
+    iris: color(0x5a3390),
     lid: color(0x8f6455),
 };
 
@@ -40,7 +40,7 @@ const createLook = (
     createHair: () => PersonLook['hair'],
 ): AntleredLook => ({
     ...{ build, antlers, hide: HIDE },
-    eyes: { cut: eyes.cut, colors: DEER_WITCH_COLORS },
+    eyes: { cut: eyes.cut, colors: DEER_WITCH_COLORS, brow: BROW_COLOR },
     clothes: [getGarment('capedBodice', PLUM, BRASS), getGarment('deckBelt', 0x33261f, 0x74434f)],
     crown: () => {
         const { head = [], crest = [] } = createHair();

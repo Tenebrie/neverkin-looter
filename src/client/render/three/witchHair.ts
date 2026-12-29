@@ -16,6 +16,7 @@ import { createBeard, createBun, createHairCap, paintHair } from './townspeople/
 
 const COPPER = new THREE.Color(0x96502f);
 const COPPER_DARK = new THREE.Color(0x5a2c1d);
+export const BROW_COLOR = new THREE.Color(0x4a2417);
 const BRASS = 0x94743f;
 const paint = new THREE.Color();
 

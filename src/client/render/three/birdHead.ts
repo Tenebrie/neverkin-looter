@@ -77,12 +77,12 @@ const getLower = (along: number) => -EYE.bottom * (1 - Math.abs(along / EYE.half
 const between = (from: number, to: number, count: number) =>
     Array.from({ length: count }, (_, index) => from + ((to - from) * index) / (count - 1));
 
-/** Those of a bird of prey, but level, wide open and with a wide pupil, as a small one under a slanted lid is hunting (the user). */
+/** Those of a bird of prey: a bit dangerous, which the user prefers to wide and level ones, as those look goofy on a bird. */
 const RAPTOR: EyeCut = {
-    ...{ around: EYE.around, y: EYE.y, tilt: 0.04 },
-    ...{ half: 0.031, top: 0.027, bottom: 0.024, iris: 0.026, rise: 0 },
-    ...{ pupil: 0.019, glint: 0.0085, line: 0.005 },
-    lid: { inner: 0.86, outer: 0.84 },
+    ...{ around: EYE.around, y: EYE.y, tilt: EYE.tilt },
+    ...{ half: 0.033, top: 0.026, bottom: 0.022, iris: 0.0245, rise: 0.001 },
+    ...{ pupil: 0.0135, glint: 0.0065, line: 0.008 },
+    lid: { inner: 0.5, outer: 0.82 },
 };
 /** Markings on her face are below this, in metres above the skin. */
 const OVER_MARKINGS = 0.0035;
@@ -515,11 +515,11 @@ function createMane({ pale, nape, face }: Plumage): THREE.BufferGeometry[] {
 
 /** Over each eye, from the beak back past its outer corner: layers that shade it, and make her look as proud as she is. */
 const BROW: readonly (readonly [from: Spot, to: Spot, width: number, off: number])[] = [
-    [[0.22, 0.042], [0.68, 0.056], 0.01, 0.009],
-    [[0.38, 0.047], [0.95, 0.061], 0.0115, 0.011],
-    [[0.63, 0.051], [1.24, 0.058], 0.012, 0.013],
-    [[0.92, 0.052], [1.55, 0.049], 0.013, 0.017],
-    [[1.2, 0.049], [1.84, 0.036], 0.0135, 0.02],
+    [[0.2, 0.036], [0.66, 0.056], 0.011, 0.012],
+    [[0.36, 0.044], [0.94, 0.066], 0.0125, 0.015],
+    [[0.62, 0.052], [1.24, 0.068], 0.013, 0.017],
+    [[0.92, 0.056], [1.56, 0.062], 0.014, 0.022],
+    [[1.2, 0.051], [1.86, 0.046], 0.015, 0.027],
 ];
 
 function createBrow({ crown, face, main }: Plumage, side: number): THREE.BufferGeometry[] {

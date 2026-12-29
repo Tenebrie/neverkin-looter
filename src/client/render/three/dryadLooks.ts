@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import type { EyeColors, EyeCut } from './eyes.ts';
+import { KIND_EYES } from './eyes.ts';
 import type { Paint } from './loftShapes.ts';
 import {
     createBlade,
@@ -77,7 +78,7 @@ interface AnyLook {
 export interface AntleredLook extends AnyLook {
     /** Unless they are a dryad. */
     hide?: Hide;
-    eyes: { cut: EyeCut; colors: EyeColors };
+    eyes: { cut: EyeCut; colors: EyeColors; brow: THREE.Color };
     /** Their own clothes, wherever they wear nothing else. */
     clothes?: readonly Garment[];
     /** What grows close to the head: a cap of leaves, a beard. From the middle of the head, painted. */
@@ -218,25 +219,22 @@ function createLeaf(
     );
 }
 
-/** Those of a deer: large and dark, wide apart, and gentle. */
-export const DOE_EYES: EyeCut = {
-    ...{ around: 0.66, y: 0.008, half: 0.04, top: 0.038, bottom: 0.034, tilt: -0.05 },
-    ...{ iris: 0.036, rise: 0.001, glint: 0.012 },
-    lid: { inner: 1, outer: 0.84 },
-    line: 0.005,
-};
+/** Those of a deer are like a person's, and only their colour isn't, as large and dark ones were creepy (the user). */
+export const DOE_EYES: EyeCut = { ...KIND_EYES, around: 0.45, y: 0 };
 /** Those of a stag are narrower. */
 export const STAG_EYES: EyeCut = {
     ...DOE_EYES,
-    ...{ half: 0.038, top: 0.033, bottom: 0.029, iris: 0.031, glint: 0.0105 },
-    lid: { inner: 0.9, outer: 0.76 },
-    line: 0.006,
+    ...{ half: 0.028, top: 0.022, bottom: 0.019, iris: 0.0195 },
+    lid: { inner: 0.92, outer: 0.76 },
 };
+/** Deep green, as bright ones stare. */
 export const FAWN_COLORS: EyeColors = {
     dark: new THREE.Color(0x17100e),
-    iris: new THREE.Color(0x35211a),
+    iris: new THREE.Color(0x3c6a1c),
     lid: new THREE.Color(0x94694f),
 };
+
+const LEAF_BROW = new THREE.Color(0x35561f);
 
 /** Leaves from a parting down to both temples, so that hair has no edge like that of a cap. */
 const createFringe = (foliage: Foliage) =>
@@ -274,7 +272,7 @@ const createEarLocks = (foliage: Foliage) =>
 
 /** Twig antlers, and long locks of leaves swept back. */
 export const HER_LOOK: AntleredLook = {
-    eyes: { cut: DOE_EYES, colors: FAWN_COLORS },
+    eyes: { cut: DOE_EYES, colors: FAWN_COLORS, brow: LEAF_BROW },
     build: { size: 1, shoulders: 1, waist: 1, hips: 1, belly: 1 },
     crown: (foliage) => [createCap(foliage), ...createFringe(foliage), ...createEarLocks(foliage)],
     antlers: (foliage) =>
@@ -331,7 +329,7 @@ export const HER_LOOK: AntleredLook = {
 
 /** The wide antlers of a stag, a short mane, and a beard of leaves that comes to a point. */
 export const HIS_LOOK: AntleredLook = {
-    eyes: { cut: STAG_EYES, colors: FAWN_COLORS },
+    eyes: { cut: STAG_EYES, colors: FAWN_COLORS, brow: LEAF_BROW },
     build: { size: 1, shoulders: 1.2, waist: 1.08, hips: 1, belly: 0.98 },
     antlers: (foliage) =>
         [-1, 1].flatMap((side) =>
@@ -471,7 +469,7 @@ function createBlossom(at: Three, out: Three, size: number, { cream, tip }: Foli
 
 /** Antlers that grew towards each other until they were a wreath, in bloom, over a bell of broad leaves. */
 export const THEIR_LOOK: AntleredLook = {
-    eyes: { cut: DOE_EYES, colors: FAWN_COLORS },
+    eyes: { cut: DOE_EYES, colors: FAWN_COLORS, brow: LEAF_BROW },
     build: { size: 1, shoulders: 1.05, waist: 0.98, hips: 1, belly: 0.94 },
     antlers(foliage) {
         const place = ([x, y, z]: Three, side: number) => [x - 0.03, y + 0.15, side * z] as const;

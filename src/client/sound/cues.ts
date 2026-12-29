@@ -94,9 +94,13 @@ const STRIKE_CUES = {
         candidates: ['hit-swordKill2', 'bladeHit-swordKill3', 'bladeHit-swordKill4'],
         ...HIT,
     },
+    // On trial, see `soundRecipes.ts`.
     pointSwing: {
         ...SWING,
-        candidates: ['pointSwing-fencing59419', 'pointSwing-fencing59422'],
+        candidates: [
+            ...(['pointSwing-mixA', 'pointSwing-mixB', 'pointSwing-mixC'] as const),
+            ...(['pointSwing-mixD', 'pointSwing-mixE'] as const),
+        ],
     },
     pointHit: {
         candidates: ['pointHit-arrowBody54276', 'pointHit-arrowBody54277'],
@@ -169,7 +173,10 @@ const OTHER_CUES = defineCues({
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
     coldCast: {
         ...CAST,
-        candidates: ['coldCast-wind1', 'coldCast-wind2', 'coldCast-wind3'],
+        candidates: [
+            ...(['coldCast-mixA', 'coldCast-mixB', 'coldCast-mixC'] as const),
+            ...(['coldCast-mixD', 'coldCast-mixE'] as const),
+        ],
     },
     coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-ice1', 'coldHit-ice2', 'coldHit-ice3'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.

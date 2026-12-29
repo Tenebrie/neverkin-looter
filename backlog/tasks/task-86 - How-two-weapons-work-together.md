@@ -21,7 +21,7 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The user's idea: a weapon says how it behaves beside another, such as 'alternate', 'average' or 'sum'. All of them alternate for now.
 
-**Agreed on 2026-12-28,** see `docs/weaponSkills.md` on the branch `weapon-skills`, under Two weapons: light attacks take turns, a heavy one uses both at once, each weapon has its own speed and element, and the 30% more attack speed goes. It is being built on the branch `two-weapons`.
+**Agreed on 2026-12-28,** see `docs/weaponSkills.md`, under Two weapons: light attacks take turns, a heavy one uses both at once, each weapon has its own speed and element, and the 30% more attack speed goes. It is built, and in `dev`.
 
 Open: which one decides when the two weapons differ, and whether a skill may override it.
 <!-- SECTION:DESCRIPTION:END -->

@@ -6,6 +6,7 @@ import { createActorModel } from '/src/client/render/three/actorModels.ts';
 import { discardObject } from '/src/client/render/three/discardObject.ts';
 import { dressActor } from '/src/client/render/three/wornModels.ts';
 import { createShownPose } from '/src/client/shownPose.ts';
+import { outfits } from '/src/content/allOutfits.ts';
 
 /** How fast someone runs, in metres a second. */
 export const RUN = 7;
@@ -71,7 +72,18 @@ export const isDeer = (body) => body.startsWith('dryad') || body.startsWith('wit
 /** What garments and hats are shown in, one after the other. */
 const DYES = [0x4b5a72, 0x7a4a3c, 0x5c6b45, 0x8a7443];
 
-/** A body by the name of its model, with these weapons in hand, or none. `wears` are names of garments and hats. */
+/** What someone wears by one name: every piece of an outfit in its own colours, or a garment or hat in those of the `index`. */
+const listWorn = (name, index) =>
+    Object.hasOwn(outfits, name)
+        ? Object.values(outfits[name].items).flatMap(({ wornModel, wornOn }) =>
+              (wornOn === 'hooves' ? ['frontHooves', 'hindHooves'] : [wornOn]).map((slot) => ({
+                  ...wornModel,
+                  slot,
+              })),
+          )
+        : [{ name, color: DYES[index % DYES.length] }];
+
+/** A body by the name of its model, with these weapons in hand, or none. `wears` are names of garments, hats and outfits. */
 export function createMovingBody(scene, body, weapon, offWeapon, wears = []) {
     const source = { name: body, color: 0x6fca4f, height: isDeer(body) ? 3.1 : 2 };
     let made;
@@ -87,7 +99,7 @@ export function createMovingBody(scene, body, weapon, offWeapon, wears = []) {
         shown.show({ weapon: name, isLeft });
         return shown.apply({ worn: [] }, 0).worn;
     };
-    const clothes = wears.map((name, index) => ({ name, color: DYES[index % DYES.length] }));
+    const clothes = wears.flatMap(listWorn);
     const held = [...dress(weapon, false), ...dress(offWeapon, true)];
     dressActor(model, [...clothes, ...held], createMaterial);
     scene.add(model.body);

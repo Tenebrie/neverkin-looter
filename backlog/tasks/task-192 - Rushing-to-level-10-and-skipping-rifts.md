@@ -39,5 +39,5 @@ The user, 2026-12-28:
 - Skills open at levels 2, 3, 4, 6 and 8.
 - A rift gives more experience the further it is above one's own level, and less below it, by the same shares: 5, 10, 20, 40, 60, 80 and 100% for 1 to 7 levels (the user). It is capped there, so double at most and nothing at least.
 
-It is built on the branch `leveling`, which goes into `weapon-skills`.
+It is built, and in `dev`.
 <!-- SECTION:DESCRIPTION:END -->

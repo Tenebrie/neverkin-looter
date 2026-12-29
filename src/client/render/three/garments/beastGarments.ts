@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import type { ClothSpec } from '../cloth.ts';
 import { getDrapeHeight, layOnBack } from '../deerSurface.ts';
 import type { Ring } from '../loftShapes.ts';
-import { createBlade, createLoft, paintShape, ramp } from '../loftShapes.ts';
+import { createBlade, createLoft, createUpright, paintShape, ramp } from '../loftShapes.ts';
 import type { Garment } from '../personShapes.ts';
 import type { Dyes } from './garmentShapes.ts';
 import {
@@ -837,6 +837,184 @@ export function createHiveSaddle({ main, trim }: Dyes): Garment {
                         ),
                     ),
                 ]),
+            ],
+        },
+    };
+}
+
+/** A hooded falcon, which sits upright and looks along x, with its feet at 0. */
+function createHoodedFalcon(hood: THREE.Color): THREE.BufferGeometry[] {
+    const [slate, tail] = [color(0x3f5064), color(0x2a3646)];
+    const [breast, bars] = [color(0xd9cdb4), color(0x6e5a48)];
+    const leather = color(0x4a2f20);
+    const wing = (side: number) =>
+        createLoft(
+            [
+                { at: [0.035, 0.27, side * 0.07], size: [0.045, 0.022] },
+                { at: [-0.01, 0.2, side * 0.096], size: [0.072, 0.024] },
+                { at: [-0.06, 0.1, side * 0.088], size: [0.06, 0.02] },
+                { at: [-0.12, 0.0, side * 0.05], size: [0.03, 0.012] },
+            ],
+            { up: [1, 0.5, 0], sides: 6, start: 0.012, end: 0.06 },
+        );
+    return [
+        paintShape(
+            createUpright(
+                [
+                    [0.02, -0.03, 0.045, 0.05, 0.05],
+                    [0.09, -0.015, 0.082, 0.075, 0.08],
+                    [0.18, 0.0, 0.098, 0.08, 0.094],
+                    [0.26, 0.01, 0.078, 0.066, 0.078],
+                    [0.305, 0.015, 0.055, 0.05, 0.056],
+                ],
+                9,
+                { start: 0.02, end: 0 },
+            ),
+            (_corner, normal, middle) => {
+                if (normal.x < 0.2) return paint.copy(slate);
+                return paint
+                    .copy(Math.floor(middle.y / 0.03) % 2 ? breast : bars)
+                    .lerp(breast, 0.45);
+            },
+        ),
+        ...SIDES.map((side) =>
+            paintShape(wing(side), (corner, normal) =>
+                paint
+                    .copy(slate)
+                    .lerp(tail, ramp(corner.y, 0.2, 0))
+                    .multiplyScalar(1 + 0.2 * normal.y),
+            ),
+        ),
+        // Its tail, past the perch.
+        paintShape(
+            createLoft(
+                [
+                    { at: [-0.075, 0.04, 0], size: [0.018, 0.034] },
+                    { at: [-0.135, -0.06, 0], size: [0.012, 0.044] },
+                    { at: [-0.17, -0.13, 0], size: [0.008, 0.046] },
+                ],
+                { up: [-1, 0.4, 0], angles: FLAT, start: 0, end: 0.01 },
+            ),
+            paintPlain(tail),
+        ),
+        // The hood, and the tuft that it is taken off by.
+        paintShape(
+            createUpright(
+                [
+                    [0.285, 0.02, 0.054, 0.052, 0.056],
+                    [0.33, 0.026, 0.064, 0.056, 0.06],
+                    [0.37, 0.024, 0.048, 0.044, 0.046],
+                ],
+                8,
+                { start: 0, end: 0.012 },
+            ),
+            paintPlain(hood),
+        ),
+        createTube(
+            [
+                [0.283, 0.02, 0.058, 0.056, 0.06],
+                [0.3, 0.021, 0.06, 0.058, 0.062],
+            ],
+            8,
+            paintPlain(BRASS),
+        ),
+        ...[-0.5, 0, 0.5].map((lean, index) =>
+            paintShape(
+                createBlade(
+                    [0.015, 0.375, 0],
+                    [-0.03 - 0.01 * index, 0.47, lean * 0.07],
+                    0.018,
+                    [1, 0, 0],
+                ),
+                () => paint.setHex([0xb9c45a, 0xe4d8bd, 0xb4392c][index] ?? 0xe4d8bd),
+            ),
+        ),
+        // The beak comes out of it.
+        paintShape(
+            createLoft(
+                [
+                    { at: [0.075, 0.328, 0], size: [0.02, 0.017] },
+                    { at: [0.1, 0.318, 0], size: [0.014, 0.01] },
+                ],
+                { sides: 5, start: 0, end: 0.018 },
+            ),
+            paintPlain(color(0xc89a3c)),
+        ),
+        ...SIDES.flatMap((side) => [
+            createBlock([0.0, 0.02, side * 0.035], [0.035, 0.06, 0.03], breast),
+            createBlock([0.02, 0.002, side * 0.035], [0.07, 0.022, 0.034], color(0xc89a3c)),
+            // Its jesses, which hang down from the perch.
+            createBlock([0.045, -0.07, side * 0.035], [0.008, 0.13, 0.012], leather, [0, 0, 0.12]),
+        ]),
+    ];
+}
+
+/** A cloth with bells along its hem, and on it a perch, on which a falcon sits in its hood. */
+export function createFalconPerch({ main, trim }: Dyes): Garment {
+    const [wood, leather] = [color(0x6e4a2c), color(0x4a2f20)];
+    const PERCH = { x: -0.24, y: 0.17 };
+    return {
+        slot: 'back',
+        add: {
+            beastBack: [
+                createPad(darken(main, 0.85), 0.66),
+                createGirth(0.2, leather),
+                ...SIDES.flatMap((side) => [
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.05, 0.17, 0.33],
+                            [0, 0.008, 0.266, 0.37],
+                            [0, -0.12, 0.292, 0.38],
+                            [-0.02, -0.33, 0.298, 0.36],
+                        ],
+                        trim,
+                    ),
+                    createFlap(
+                        side,
+                        [
+                            [0, 0.058, 0.17, 0.32],
+                            [0, 0.012, 0.274, 0.345],
+                            [0, -0.12, 0.3, 0.35],
+                            [-0.015, -0.29, 0.306, 0.33],
+                        ],
+                        main,
+                    ),
+                    ...[-0.32, -0.16, 0, 0.16, 0.28].map((x) =>
+                        createTube(
+                            [
+                                [-0.4, 0, 0.026, 0.026, 0.026],
+                                [-0.385, 0, 0.02, 0.02, 0.02],
+                                [-0.355, 0, 0.014, 0.014, 0.014],
+                            ],
+                            6,
+                            (_corner, normal) =>
+                                paint.copy(BRASS).multiplyScalar(1.25 + 0.2 * normal.y),
+                            { start: 0, end: 0.012 },
+                        ).translate(x, 0, side * 0.31),
+                    ),
+                    // The legs of the perch.
+                    ...[-1, 1].map((end) =>
+                        createBlock(
+                            [PERCH.x + end * 0.05, 0.09, side * 0.15],
+                            [0.03, 0.17, 0.03],
+                            wood,
+                            [0, 0, end * 0.35],
+                        ),
+                    ),
+                ]),
+                createBlock([PERCH.x, PERCH.y - 0.02, 0], [0.05, 0.05, 0.42], wood),
+                createBlock([PERCH.x, PERCH.y - 0.015, 0], [0.064, 0.062, 0.2], leather),
+                ...SIDES.map((side) =>
+                    createBlock(
+                        [PERCH.x, PERCH.y - 0.02, side * 0.215],
+                        [0.062, 0.062, 0.03],
+                        BRASS,
+                    ),
+                ),
+                ...createHoodedFalcon(color(0x9c2f26)).map((one) =>
+                    one.scale(1.45, 1.45, 1.45).translate(PERCH.x, PERCH.y + 0.02, 0),
+                ),
             ],
         },
     };

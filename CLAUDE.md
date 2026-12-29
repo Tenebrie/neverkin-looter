@@ -96,6 +96,9 @@ What each is for. Its options are in the comment at the top of its script, which
 
 - `npm run sounds:alike -- <new.wav> <liked.wav>...`: whether a sound belongs to those that the user likes, by a local model that listens.
   Run it on every variation before the user hears it, and put what doesn't belong on the pile at the bottom of the sound workshop. `docs/soundPlan.md` says what such models may hear, and how well they do.
+- `npm run sounds:alike -- --kinds <wavs>`: what sounds are, such as a whoosh or a footstep. Believe it where it is sure. It doesn't know magic.
+- `npm run sounds:credits`: how much of the allowance for buying sounds is left. Mark what you buy from it with `"allowance": true` in
+  `docs/boughtSounds.json` right away, if Splice's answer says `Credit Spent: yes`.
 
 ### Organising
 
@@ -150,7 +153,8 @@ Write new rules with the same words, following `docs/instructionPractices.md`.
 
 - Keep all work local. Treat remote servers and machines as read-only, including git remotes. The
   exceptions: Meshy, to generate models from prompts and images, and Splice, to search and download
-  sounds. Splice credits may be spent freely on sounds that the user has said yes to. The user's own PC may be used over SSH whenever it helps, to copy this
+  sounds. Splice credits may be spent freely on sounds that the user has said yes to, and besides on whatever you see fit, up to the
+  allowance that `npm run sounds:credits` counts. The user's own PC may be used over SSH whenever it helps, to copy this
   repository there and run things, only inside the one folder set aside for it. Its address stays out of the
   repository.
 - Follow the branches, as in Branches above. `main` has no bugs that we know of

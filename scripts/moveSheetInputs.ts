@@ -8,7 +8,7 @@ import { ALL_MOVES } from '../src/sim/vfx.ts';
 export const DEFAULT_MOVE_SHEET = 'logs/moves/sheet.png';
 export const MOVE_SHEET_USAGE =
     'Usage: npm run moves:sheet -- <moves> [--weapons sword,spear] [--bodies witch,dancer,dryad] ' +
-    '[--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
+    '[--wears weldersOutfit] [--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
 
 /** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
 const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
@@ -47,6 +47,8 @@ export interface MoveRow {
     body: string;
     weapon?: string;
     offWeapon?: string;
+    /** Names of garments, hats and outfits. */
+    wears?: string[];
     parts: MovePart[];
     moments: readonly number[];
     lasts: { windup: number; recovery: number };
@@ -78,6 +80,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
         options: {
             weapons: { type: 'string', default: 'none' },
             bodies: { type: 'string', default: 'witch,dancer,dryad' },
+            wears: { type: 'string' },
             from: { type: 'string' },
             lasts: { type: 'string', default: '0.12,0.32' },
             running: { type: 'boolean', default: false },
@@ -124,6 +127,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                     body,
                     ...(main && { weapon: main }),
                     ...(off && { offWeapon: off }),
+                    ...(values.wears && { wears: split(values.wears) }),
                     parts: [
                         ...getStart(from, isRunning),
                         isWithoutMove(move)

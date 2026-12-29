@@ -9,7 +9,7 @@ import type {
 } from '../sim/api.ts';
 import { FLAT_STATS } from '../sim/api.ts';
 import type { Wearable } from './defineItem.ts';
-import { FIRST_LEVELS, growBase, HIGHER_LEVELS, setLowerBase } from './defineHigherBase.ts';
+import { getBaseLevels, growBase, hasDrops, setLowerBase } from './defineHigherBase.ts';
 import { FEET_SPEED } from './feetSpeed.ts';
 import type { BaseStatLine } from './glossary.ts';
 import { patchworkSkirt } from './items/patchworkSkirt.ts';
@@ -84,10 +84,20 @@ interface WithStats {
     stats: ClothesStats;
 }
 
+interface TakesOver {
+    follows: Outfit<string>;
+    /** What it would give at the first levels, if that is something else than what those before it did. */
+    firstStats?: ClothesStats;
+}
+
 /** An outfit of the first levels, or one that takes over from another and gives what that does, grown. */
-type OutfitDef<Kind extends string> = OutfitLook<Kind> & (WithStats | { follows: Outfit<string> });
+type OutfitDef<Kind extends string> = OutfitLook<Kind> & (WithStats | TakesOver);
 
 export interface Outfit<Kind extends string> extends OutfitLook<Kind>, WithStats {
+    /** The one that it takes over from, if any. */
+    follows: Outfit<string> | undefined;
+    /** What its stats have grown from. The same for one of the first levels. */
+    firstStats: ClothesStats;
     items: Readonly<Record<Kind, ItemDef & { wornOn: Wearable }>>;
     /** Its pieces, in the order they are defined. */
     kinds: readonly Kind[];
@@ -171,6 +181,10 @@ function shareStats(stats: StatLine): Record<SharingSlot, Record<string, number>
     return shared;
 }
 
+/** An outfit and all that it comes after, up to one of the first levels. */
+const listLine = (outfit: Outfit<string> | undefined): Outfit<string>[] =>
+    outfit ? [outfit, ...listLine(outfit.follows)] : [];
+
 /** Defines an outfit, and so its pieces as items. */
 export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<Kind> {
     const { implicit } = def;
@@ -179,9 +193,12 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     const twice = slots.find((slot, index) => slots.indexOf(slot) !== index);
     if (twice) throw new Error(`${def.name} has two pieces for ${twice}`);
     const follows = 'follows' in def ? def.follows : undefined;
-    const first = 'follows' in def ? def.follows.stats : def.stats;
+    const line = listLine(follows);
+    const levels = getBaseLevels(line.length);
+    const first = 'follows' in def ? (def.firstStats ?? def.follows.firstStats) : def.stats;
+    // From the first rather than from the last, or else it would be rounded twice.
     const stats: ClothesStats = follows
-        ? (growBase({ stats: first }, HIGHER_LEVELS.from).stats ?? {})
+        ? (growBase({ stats: first }, levels.from).stats ?? {})
         : first;
     const shareOut = (whole: ClothesStats) => {
         const shared = shareStats(whole);
@@ -210,8 +227,8 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
                 icon,
                 image: { alt, look, ...picture },
                 stats: statsOf(wornOn),
-                drop: 1,
-                dropLevels: follows ? HIGHER_LEVELS : FIRST_LEVELS,
+                ...(hasDrops(levels) && { drop: 1 }),
+                dropLevels: levels,
                 outfit: def.name,
                 ...(wornModel && { wornModel }),
                 ...(theme && { theme }),
@@ -230,7 +247,7 @@ export function defineOutfit<Kind extends string>(def: OutfitDef<Kind>): Outfit<
     const implicits = implicit
         ? { [implicit.on]: { ...implicit, name: items[implicit.on].name } }
         : {};
-    return { name, look, pieces, stats, items, kinds, implicits };
+    return { name, look, pieces, stats, firstStats: first, follows, items, kinds, implicits };
 }
 
 type KindOf<Outfits> = {

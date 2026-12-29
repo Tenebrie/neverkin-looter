@@ -23,7 +23,7 @@ workflow_history:
 <!-- SECTION:DESCRIPTION:BEGIN -->
 A designer looked at the whole game on 2026-12-29. The user said yes to the small fixes, for the night shift (TASK-186).
 
-Ready on the branch `designAudit`, to be checked, merged and photographed:
+Built first:
 
 - [x] Hits on players flash and burst by how much of their health they take, in full from 10%. Hits on enemies stay as the user tuned them
 - [x] Each class opens in its own body on the character screen, so that a new Warden isn't in the Hexdealer's clothes

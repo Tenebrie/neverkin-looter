@@ -1,5 +1,6 @@
 // Plays a crowded fight in Chrome and compares frame times with the target from CLAUDE.md.
 // Options: --only sapflow (or standing, swarm, rift, or any other skill)
+//          --place wetfield for the rift that is entered, instead of the one that comes up by itself
 //          --only town for the game as it starts: the middle of town, without any monsters
 //          --class hexdealer for another class than Warden
 //          --weapon lightningStaff,kindlingPouch for what is in the hands, or only one. Without it they are bare
@@ -43,6 +44,7 @@ const { values } = parseArgs({
         class: { type: 'string', default: 'warden' },
         weapon: { type: 'string' },
         tune: { type: 'string', default: '' },
+        place: { type: 'string' },
         anyway: { type: 'boolean', default: false },
         query: { type: 'string', default: '' },
     },
@@ -78,7 +80,9 @@ const spawner = { kind: 'grunt', limit: MONSTERS, interval: 0.02, minDistance: 8
 const levels = { ...content.levels, start: getHighestLevel(content.levels) };
 const isTown = values.only === 'town';
 const played = isTown ? content : { ...content, spawner, levels };
-const game = createGame(played, values.class, () => 1);
+// With a terminal, which `--place` needs.
+const access = {};
+const game = createGame(played, values.class, () => 1, undefined, undefined, undefined, access);
 const server = await serve(game, '127.0.0.1', 0);
 const client = spawn('npx', ['rsbuild', 'dev', '--port', `${PORT}`, '--strict-port'], {
     stdio: ['ignore', 'pipe', 'inherit'],
@@ -195,6 +199,11 @@ try {
         const player = game.world.actors.find(({ kind }) => kind === values.class);
         const stone = content.room.entities.find(({ kind }) => kind === 'riftstone');
         player.position = { x: stone.position.x, y: stone.position.y + 2 };
+        if (values.place) {
+            const line = `rift --in ${values.place}`;
+            const answer = await page.evaluate((text) => window.game.run(text), line);
+            if (!game.world.rift) throw new Error(`No rift in ${values.place}: ${answer}`);
+        }
         while (!game.world.rift) {
             await page.keyboard.press(INTERACT.code);
             await page.waitForTimeout(100);

@@ -184,7 +184,18 @@ feet or hooves.
 - **Beekeeper's** (after Gardener's: armor and Tempo): they keep the last bees of the city on its roofs. Cream canvas with patches of
   honeycomb, a straw hat wider than the shoulders with a net all around, and hives on the saddle.
 
+**From level 12 on,** in `THIRD_LEVELS`. Rifts end at 10, so these drop nowhere yet and aren't in the collection. `give` makes them:
+
+- **Falconer's** (after Welder's, but with evasion: evasion and Ferocity): they fly their birds from the tops of the pylons. A red coat in long tails, a mantle
+  of raven feathers that is larger on the left, a plumed hat, one huge glove with bells, and a hooded falcon on the saddle.
+
 **Each of Might, Precision, Haste, Ferocity and Tempo has one outfit** (the user, 2026-12-28), and Dredger's is for whoever wants only to survive.
+
+**What only one arm wears** goes into `leftUpperArm`, `leftLowerArm` and their counterparts in a garment's `add`. Feathers on the upper arms
+move along with them, so that a raised arm lifts the mantle rather than coming through it.
+
+**To look at an outfit without the game:** `npm run bodies:sheet -- humanWarden,dryad --wears falconersOutfit`, and in a move
+`npm run moves:sheet -- overhead --weapons +sword --wears falconersOutfit`.
 
 ## Implicits
 
@@ -204,12 +215,12 @@ Agreed with the user on 2026-12-28.
 
 | Outfit            | Piece     | Implicit                                                                         |
 | ----------------- | --------- | -------------------------------------------------------------------------------- |
-| Welder's (6)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
-| Beekeeper's (6)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
-| Skater's (11)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
-| Watchmaker's (11) | Eyepiece  | Every 12th hit is critical                                                       |
-| Falconer's (11)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
-| Conductor's (11)  | Gloves    | Combos need one light attack less before the heavy one                           |
+| Welder's (8)      | Gauntlets | Unarmed: gain 20 Attack Damage (the user)                                        |
+| Beekeeper's (8)   | Veil      | Bees sting whoever hits you: as much Poison Buildup as 4 of your hits            |
+| Skater's (12)     | Skates    | Your first attack after a dodge doesn't slow you down                            |
+| Watchmaker's (12) | Eyepiece  | Every 12th hit is critical                                                       |
+| Falconer's (12)   | Glove     | The first time you hit an enemy, your falcon strikes it too                      |
+| Conductor's (12)  | Gloves    | Combos need one light attack less before the heavy one                           |
 | Strongman's (16)  | Belt      | The last strike of a combo comes twice (the user, who didn't say on which piece) |
 
 More heavy attacks hardly deal more with one weapon, as they take 1.7 times as long for 1.8 times the damage. With two, where a heavy attack uses both, light, heavy, heavy deals 23% more than light, light, heavy.

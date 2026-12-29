@@ -159,6 +159,13 @@ it('goes on with bases where they are planned, each up to the next one', () => {
     ]);
 });
 
+it('leaves out later bases of what doesn’t drop yet', () => {
+    const { items = {} } = createPlainContent(gameContent, 32);
+    const all = Object.entries(gameContent.items as Record<string, ItemDef>);
+    for (const [kind] of all.filter(([, { drop }]) => drop === undefined))
+        expect(Object.keys(items).filter((one) => one.startsWith(kind))).toEqual([kind]);
+});
+
 it('says how many items are worn from a rift only where one is cleared at that level', () => {
     const at = (level: number, worn?: number) => ({
         ...{ level, stats: {}, perRift: {}, secondsToDie: 10 },

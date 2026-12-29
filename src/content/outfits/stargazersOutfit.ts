@@ -1,8 +1,12 @@
 import { defineImplicit, defineOutfit } from '../defineOutfit.ts';
+import { burstTouching, listOrbitingStars, STAR_COUNT } from '../orbitingStars.ts';
 import { galaOutfit } from './galaOutfit.ts';
 
 /** The light of old stars, some warm and some as blue as the little planets of their rings. */
 const STARLIGHT = { hot: 0xffe9bd, main: 0x9fd4f5, deep: 0x1a2348 };
+
+/** As astral damage has it. */
+const MOONLIGHT = { hot: 0xfff4e0, main: 0xb6b4ff, deep: 0x1b1f6a };
 
 /** From a planetarium that kept its shows going long after anyone remembered who paid for the power. */
 export const stargazersOutfit = defineOutfit({
@@ -16,6 +20,17 @@ export const stargazersOutfit = defineOutfit({
             alt: 'A crown made of three thin, wide brass rings, tilted against one another, open and empty in the middle, with four small round planets of coloured glass threaded on them like beads.',
             wornModel: { name: 'orrery', color: 0xb8924a, trim: 0x6fb7d6 },
             picture: { style: 'facetedFantasy', seed: 7, size: 512 },
+            implicit: defineImplicit({
+                pieces: 4,
+                // Of each star. They are back so soon that about one bursts every second in a fight.
+                ...{ value: 14, isFlat: true },
+                describe: (damage) =>
+                    `${STAR_COUNT} stars orbit around you\nEach explodes when it touches an enemy, for ${damage} [[Astral]] damage, and grows back`,
+                vfx: {
+                    orbit: { style: 'orbitingStar', theme: MOONLIGHT, list: listOrbitingStars },
+                },
+                react: { update: (ctx) => burstTouching(ctx, ctx.value) },
+            }),
         },
         stargazersMantle: {
             name: 'Mantle',

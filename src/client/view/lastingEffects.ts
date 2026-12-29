@@ -6,7 +6,7 @@ import { getArea, getWindupProgress } from '../../sim/skills.ts';
 import type { Tie } from '../../sim/ties.ts';
 import { getEndPosition, getTieDef } from '../../sim/ties.ts';
 import { listWornAffixes } from '../../sim/wornAffixes.ts';
-import type { Actor } from '../../sim/world.ts';
+import type { Actor, Vec2 } from '../../sim/world.ts';
 import type { EffectView } from '../render/renderer.ts';
 import { LEAVE_SECONDS } from '../render/renderer.ts';
 import { nameStyle } from './customEffects.ts';
@@ -26,6 +26,8 @@ interface Cause {
 interface Leaving {
     actor: number;
     effect: EffectView;
+    /** Where it was, as seen from them. */
+    offset: Vec2;
     since: number;
 }
 
@@ -42,13 +44,14 @@ export function createLastingEffects(content: Content, createEffectId: () => num
         for (const [key, one] of staying) if (!now.has(key)) leaving.push({ ...one, since: time });
         staying = now;
         return leaving.flatMap((one) => {
-            const { actor, effect, since } = one;
+            const { actor, effect, offset, since } = one;
             const gone = (time - since) / TICK_RATE / (LEAVE_SECONDS[effect.style] ?? 0);
             if (gone >= 1) {
                 leaving = leaving.filter((other) => other !== one);
                 return [];
             }
-            const position = actors.get(actor)?.position ?? effect.position;
+            const at = actors.get(actor)?.position;
+            const position = at ? { x: at.x + offset.x, y: at.y + offset.y } : effect.position;
             one.effect = { ...effect, position, left: 1 - gone };
             return [one.effect];
         });
@@ -66,14 +69,20 @@ export function createLastingEffects(content: Content, createEffectId: () => num
                     nextIds.set(key, id);
                     effects.push({ ...effect, id });
                     if (LEAVE_SECONDS[effect.style] !== undefined)
-                        nowStaying.set(key, { actor: actor.id, effect: { ...effect, id } });
+                        nowStaying.set(key, {
+                            ...{ actor: actor.id, effect: { ...effect, id } },
+                            offset: {
+                                x: effect.position.x - actor.position.x,
+                                y: effect.position.y - actor.position.y,
+                            },
+                        });
                 }
             }
             for (const { name, actor, effect } of findNets(content, actors)) {
                 const id = effectIds.get(name) ?? createEffectId();
                 nextIds.set(name, id);
                 effects.push({ ...effect, id });
-                nowStaying.set(name, { actor, effect: { ...effect, id } });
+                nowStaying.set(name, { actor, effect: { ...effect, id }, offset: { x: 0, y: 0 } });
             }
             effects.push(...viewLeaving(actors, time, nowStaying));
             for (const { name, effect } of findTied(content, actors, time, ties)) {
@@ -107,14 +116,20 @@ function measureActor(content: Content, actor: Actor, time: number) {
 function findWorn(content: Content, actor: Actor, time: number): Cause[] {
     if (actor.health <= 0) return [];
     return listWornAffixes(content, actor).flatMap(({ item, id, def }): Cause[] => {
-        const { mark } = def.vfx ?? {};
-        if (!mark) return [];
+        const { mark, orbit } = def.vfx ?? {};
+        const circling = (orbit?.list(actor, time / TICK_RATE) ?? []).map((spot): Cause => {
+            const { index, position, height } = spot;
+            const { style, theme } = orbit!;
+            const shape = { position, height, facing: 0, radius: 0, arc: 0, progress: 1 };
+            return { name: `orbit ${item.id} ${index}`, effect: { style, theme, ...shape } };
+        });
+        if (!mark) return circling;
         const shape = { ...measureActor(content, actor, time), user: actor.id, progress: 1 };
         const slot = Object.entries(actor.inventory?.worn ?? {}).find(
             ([, one]) => one?.id === item.id,
         )?.[0];
         const effect = { ...mark, ...shape, ...(slot !== undefined && { slot }) };
-        return [{ name: `worn ${item.id} ${id}`, effect }];
+        return [...circling, { name: `worn ${item.id} ${id}`, effect }];
     });
 }
 

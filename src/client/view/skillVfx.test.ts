@@ -147,7 +147,7 @@ describe('what an effect tells the ground', () => {
 });
 
 describe('a hit', () => {
-    const hitWith = (name: string, cause?: 'strike') => {
+    const hitWith = (name: string, cause?: 'strike' | 'item') => {
         const { world, actor } = spawn('hero', 'fireGloves');
         const dummy = spawnActor(world, content, 'beast', { x: 2, y: 0 });
         const builder = createViewBuilder(content);
@@ -165,6 +165,11 @@ describe('a hit', () => {
         expect(hitWith('volley')).toMatchObject({ look: 'fire' });
         expect(hitWith('volley')).not.toHaveProperty('isMelee');
         expect(hitWith('slash', 'strike')).not.toHaveProperty('isMelee');
+    });
+
+    it('of an item looks like its damage type, whatever its wearer is doing', () => {
+        expect(hitWith('volley', 'item')).toMatchObject({ look: 'fire', theme: fire });
+        expect(hitWith('slash', 'item')).not.toHaveProperty('isMelee');
     });
 });
 

@@ -78,6 +78,7 @@ export type {
 } from './stats.ts';
 export type { Deck } from './decks.ts';
 export type { Theme } from './theme.ts';
+export type { OrbitSpot } from './vfx.ts';
 export type { Dungeon, DungeonPlan, DungeonRoom, Passage } from './dungeon.ts';
 export type { Cell, RoomPiece, RoomPlan } from './roomPlan.ts';
 export type { RoomChoice } from './roomWalk.ts';

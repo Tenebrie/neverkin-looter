@@ -91,3 +91,31 @@ it('covers a body as far as the strongest buff that leaves the same on it', () =
     expect(lookAt({ ablaze: 1 })).toEqual({ embers: { strength: 0.25, theme } });
     expect(lookAt({ ablaze: 3, singed: 1 })).toEqual({ embers: { strength: 0.75, theme } });
 });
+
+it('lets what circles someone go where it was, and move along with them', () => {
+    let isThere = true;
+    const list = ({ position: { x, y } }: Pick<Actor, 'position'>) =>
+        isThere ? [{ index: 0, position: { x: x + 2, y }, height: 1 }] : [];
+    const orrery: Content = {
+        ...content,
+        items: {
+            orb: {
+                ...{ name: 'Orb', icon: '', shape: ['#'], wornOn: 'hand' },
+                implicit: { id: 'orb', value: 0 },
+            },
+        },
+        implicits: {
+            orb: { name: 'Orb', pieces: 1, vfx: { orbit: { style: 'orbitingStar', theme, list } } },
+        },
+    };
+    const lasting = createLastingEffects(orrery, () => 1);
+    const worn = { hand: { id: 7, kind: 'orb' } };
+    const rat = { ...spawnRat(), inventory: { bag: [], worn } };
+    const show = (seconds: number, one: Actor) =>
+        lasting.view(new Map([[one.id, one]]), seconds * TICK_RATE);
+    expect(show(0, rat)).toMatchObject([{ style: 'orbitingStar', position: { x: 3, y: 2 } }]);
+    isThere = false;
+    const [going] = show(0.1, { ...rat, position: { x: 2, y: 5 } });
+    expect(going).toMatchObject({ position: { x: 4, y: 5 }, left: 1 });
+    expect(show(0.2 + (LEAVE_SECONDS.orbitingStar ?? 0), rat)).toEqual([]);
+});

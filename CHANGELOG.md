@@ -35,6 +35,8 @@ What is a surprise isn't in here.
 - **Tidewarden's Lantern Belt:** Its light now also makes everything within reach warmer and brighter, so you see how far it blinds
 - **Diver's Helmet:** Now puts you Underwater, with 4 pieces of the outfit. Enemies within 6 m run out of air in 4 s, and then lose 5 health every second
   - Try: `gym`, wear the helmet, the suit, the gauntlets and the belt, and stay in the middle of a pack
+- **Stargazer's Orrery:** Now has five stars orbit around you, with 4 pieces of the outfit. Each explodes when it touches an enemy, for 14 Astral damage, and grows back
+  - Try: `gym`, wear the orrery, the mantle, the gloves and the belt, and walk into a pack
 - **Stargazer's Hoof Rings:** Now leave a trail of stars where your hooves come down, with 4 pieces of the outfit. Each pair of hooves that wears them leaves its own
   - Try: Wear them on both pairs, with the orrery and the mantle, and run through town
 - **Outfits:** What their effects give in flat amounts now grows with the item level, such as Attack Damage while Unarmed

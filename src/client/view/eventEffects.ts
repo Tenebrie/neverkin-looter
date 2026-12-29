@@ -342,7 +342,12 @@ function describeHit(
             : undefined;
     // Of a fan of several types, each hit looks like the shot that it was.
     const plain: Dressed = { theme: HIT_THEME };
-    const { theme, look, madeOf } = landed ?? vfx ?? plain;
+    // What an item deals by itself has no skill to look like, only its type.
+    const ofItem =
+        cause === 'item' && hitter
+            ? getTypeDress(content, event.damageType, hitter.kind)
+            : undefined;
+    const { theme, look, madeOf } = landed ?? vfx ?? ofItem ?? plain;
     const flown = landed?.style ?? vfx?.cast;
     const pellets = flown !== undefined && isSmallFlight(flown) && { pellets: shots };
     const style = vfx?.impact ?? 'impact';

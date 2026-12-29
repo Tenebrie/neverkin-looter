@@ -3,6 +3,7 @@ import { createSmallFight } from '../../tests/support/smallFight.ts';
 import { getKeyword, getKeywords, listMarkedWords } from '../client/keywords.ts';
 import { describeAffix } from '../client/statText.ts';
 import { createLastingEffects } from '../client/view/lastingEffects.ts';
+import { giveBuff } from '../sim/buffs.ts';
 import type { ActorDef } from '../sim/content.ts';
 import type { ItemDef } from '../sim/items.ts';
 import { getImplicit } from '../sim/items.ts';
@@ -10,6 +11,7 @@ import { getStats } from '../sim/stats.ts';
 import { listWornAffixes } from '../sim/wornAffixes.ts';
 import { defineImplicit, defineOutfit } from './defineOutfit.ts';
 import { content } from './gameContent.ts';
+import { burstStars, STAR_COUNT } from './orbitingStars.ts';
 
 const withImplicit = Object.entries<ItemDef>(content.items).flatMap(([kind, { implicit }]) =>
     implicit ? [{ kind, implicit }] : [],
@@ -368,5 +370,96 @@ describe('Stargazer’s Hoof Rings', () => {
         // Each pair is a piece.
         expect(listMarks({ ...three, ...both })).toEqual(['frontHooves', 'hindHooves']);
         expect(listMarks({ ...three, frontHooves: rings })).toEqual([]);
+    });
+});
+
+describe('Stargazer’s Orrery', () => {
+    const three = {
+        ...{ torso: 'stargazersMantle', hands: 'stargazersGloves' },
+        waist: 'stargazersAstrolabeBelt',
+    };
+    const set = { ...three, head: 'stargazersOrrery' };
+    const { value: damage } = items.stargazersOrrery.implicit!;
+    const idler: ActorDef = {
+        ...{ team: 'monsters', radius: 0.4, moveSpeed: 0, acceleration: 50, maxHealth: 1e5 },
+        skills: [],
+    };
+    const start = (kinds: Record<string, string>) => {
+        const fight = createSmallFight({ items, actors: { idler } });
+        const wearer = fight.spawn('dancer', [0, 0]);
+        fight.control(wearer, () => ({}));
+        wearer.inventory = dress(kinds);
+        const bursts = () =>
+            fight.events.flatMap((one) => (one.type === 'explosion' ? [one.position] : []));
+        const listStars = () =>
+            createLastingEffects(fight.content, () => 1)
+                .view(new Map([[wearer.id, wearer]]), fight.world.tick)
+                .filter(({ style }) => style === 'orbitingStar')
+                .map(({ position }) => position);
+        return { ...fight, wearer, bursts, listStars };
+    };
+
+    it('has stars at two distances around its wearer, none in step with another', async () => {
+        const { run, wearer, listStars } = start(set);
+        const measure = () => {
+            const { x, y } = wearer.position;
+            return listStars().map((at) => ({
+                far: Math.hypot(at.x - x, at.y - y),
+                angle: Math.atan2(at.y - y, at.x - x),
+            }));
+        };
+        const before = measure();
+        expect(before).toHaveLength(STAR_COUNT);
+        expect(before.filter(({ far }) => far < 1.8)).toHaveLength(2);
+        expect(before.every(({ far }) => far > 1 && far < 2.8)).toBe(true);
+        await run(1);
+        const turned = measure().map(({ angle }, index) => {
+            const by = angle - (before[index]?.angle ?? 0);
+            return Math.round(((by + 2 * Math.PI) % (2 * Math.PI)) * 1000);
+        });
+        expect(new Set(turned).size).toBe(STAR_COUNT);
+    });
+
+    it('bursts at whoever touches a star, right where it is seen, and hurts all around', async () => {
+        const { run, spawn, bursts, listStars, wearer } = start(set);
+        const friend = spawn('bystander', [0, 1.4]);
+        const far = spawn('idler', [6, 0]);
+        await run(4);
+        expect(bursts()).toEqual([]);
+        const [star] = listStars();
+        const near = [0, 0.7].map((aside) => spawn('idler', [star!.x + aside, star!.y]));
+        await run(1 / 60);
+        expect(bursts()).toHaveLength(1);
+        expect(bursts()[0]!.x).toBeCloseTo(star!.x, 1);
+        expect(bursts()[0]!.y).toBeCloseTo(star!.y, 1);
+        expect(near.map(({ health }) => 1e5 - health)).toEqual([damage, damage]);
+        expect([far.health, friend.health]).toEqual([1e5, 1000]);
+        expect(wearer.health).toBeGreaterThan(0);
+        expect(listStars()).toHaveLength(STAR_COUNT - 1);
+    });
+
+    it('has stars come back one after another, also if all of them burst at once', async () => {
+        const { run, wearer, listStars, content } = start(set);
+        for (const burst of Object.keys(burstStars)) giveBuff(content, wearer, burst, wearer.id);
+        const counts = [listStars().length];
+        for (let step = 0; step < 60; step++) {
+            await run(0.1);
+            counts.push(listStars().length);
+        }
+        expect(counts.filter((count, index) => count !== counts[index - 1])).toEqual([
+            0, 1, 2, 3, 4, 5,
+        ]);
+    });
+
+    it('needs four pieces, and ends with one that comes off', async () => {
+        const { run, spawn, wearer, bursts, listStars } = start(set);
+        spawn('idler', [1.4, 0]);
+        await run(6);
+        const { length } = bursts();
+        expect(length).toBeGreaterThan(0);
+        wearer.inventory = dress(three);
+        expect(listStars()).toEqual([]);
+        await run(6);
+        expect(bursts()).toHaveLength(length);
     });
 });

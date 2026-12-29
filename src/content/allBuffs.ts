@@ -34,6 +34,7 @@ import { rhythm } from './skills/aerialSlam.ts';
 import { drawing } from './skills/fabulousDraw.ts';
 import { goingEasy } from './warnedAttacks.ts';
 import { warded } from './skills/wardFriends.ts';
+import { burstStars } from './orbitingStars.ts';
 import { suffocationBuffs } from './suffocation.ts';
 import { tarotBuffs } from './tarotCards.ts';
 import { sapBuffs } from './treeSap.ts';
@@ -51,6 +52,7 @@ export const buffs = {
     trespassing,
     ...conditions,
     ...suffocationBuffs,
+    ...burstStars,
     ...controlBuildUps,
     broken,
     ...bossAlignments,

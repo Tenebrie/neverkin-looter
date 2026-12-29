@@ -177,12 +177,12 @@ describe('a skill that leaves its power to the weapon', () => {
         const { player: gunner } = setup('pistol');
         expect(getScales(content, gunner, 'shot')).toEqual({ damage: 'attack' });
         expect(getSkillValues(content, gunner, 'shot')).toEqual({ damage: 50 + 2 });
-        expect(getSkillSpeed(content, gunner, 'shot')).toBeCloseTo(0.5);
+        expect(getSkillSpeed(content, gunner, 'now', 'shot')).toBeCloseTo(0.5);
 
         const { player: caster } = setup('staff', 'staff');
         expect(getScales(content, caster, 'shot')).toEqual({ damage: 'spell' });
         expect(getSkillValues(content, caster, 'shot')).toEqual({ damage: 10 + 5 });
-        expect(getSkillSpeed(content, caster, 'shot')).toBeCloseTo(0.8);
+        expect(getSkillSpeed(content, caster, 'now', 'shot')).toBeCloseTo(0.8);
         // One that is always an attack stays one.
         expect(getScales(content, caster, 'brew')).toEqual({ damage: 'attack' });
         expect(getSkillValues(content, caster, 'brew')).toEqual({ damage: 1 + 2 });
@@ -191,7 +191,7 @@ describe('a skill that leaves its power to the weapon', () => {
     it('is an attack without a weapon in bare hands', async () => {
         const { player, use } = setup();
         expect(getScales(content, player, 'strike')).toEqual({ damage: 'attack' });
-        expect(getSkillSpeed(content, player, 'strike')).toBe(1);
+        expect(getSkillSpeed(content, player, 'now', 'strike')).toBe(1);
         expect(await use(STRIKE)).toEqual([2]);
     });
 });
@@ -199,12 +199,14 @@ describe('a skill that leaves its power to the weapon', () => {
 describe('two weapons', () => {
     it('only count if they fit the skill, or a variation that takes turns with it', async () => {
         const { player, use } = setup('sword', 'pistol');
-        expect(getSkillSpeed(content, player, 'swordDance')).toBeCloseTo(1.5);
+        expect(getSkillSpeed(content, player, 'now', 'swordDance')).toBeCloseTo(1.5);
         for (const skill of ['strike', 'shot'])
-            expect(getSkillSpeed(content, player, skill), skill).toBeCloseTo((1.5 + 0.5) / 2);
+            expect(getSkillSpeed(content, player, 'now', skill), skill).toBeCloseTo(
+                (1.5 + 0.5) / 2,
+            );
         expect(getSkillValues(content, player, 'shot')).toEqual({ damage: 52 });
         // All of them, for a skill that needs nothing.
-        expect(getSkillSpeed(content, player, 'brew')).toBeCloseTo((1.5 + 0.5) / 2);
+        expect(getSkillSpeed(content, player, 'now', 'brew')).toBeCloseTo((1.5 + 0.5) / 2);
         expect([await use(SWORD_DANCE), await use(SWORD_DANCE)]).toEqual([[7], [7]]);
     });
 

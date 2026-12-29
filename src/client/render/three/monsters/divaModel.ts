@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
+import { slantBone } from './plantedLegs.ts';
 import {
     addSkins,
     clamp,
@@ -72,6 +73,7 @@ export const createDiva: CreateShape<PlainActorModel> = (model, _radius, createM
         { shape: shapes.small, castsShadow: false },
     ]);
     const { waist, gown, chest, head, crown } = bones;
+    const gownY = gown.position.y;
     const hem = Array.from({ length: HEM_ARMS }, (_, index) => {
         const bone = bones[`hem${index}`]!;
         return { bone, rest: bone.quaternion.clone(), turn: getHemTurn(index) };
@@ -115,7 +117,10 @@ export const createDiva: CreateShape<PlainActorModel> = (model, _radius, createM
 
             waist.position.y = WAIST + 0.05 * calm + 0.16 * share.risen - 0.05 * beat * dance;
             waist.rotation.set(0.05 * Math.sin(phase) * gait, turned, -0.05 * gait);
+            // Her hands stay on the floor on all sides of her.
+            slantBone(waist);
             gown.rotation.set(0, Math.sin(clock * 0.7) * 0.06, 0);
+            gown.position.y = gownY - Math.min(0, waist.position.y - WAIST);
             chest.rotation.set(
                 0.06 * Math.sin((clock / BAR) * Math.PI) * (1 + dance),
                 0.12 * Math.sin((clock / (BAR * 2)) * Math.PI * 2),

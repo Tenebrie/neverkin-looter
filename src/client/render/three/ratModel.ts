@@ -5,12 +5,25 @@ import type { ActorView, RatModel } from '../renderer.ts';
 import { QUILL_SHOTS } from '../renderer.ts';
 import type { CreateShape } from './actorModels.ts';
 import { mergeShapes } from './loftShapes.ts';
+import { createPlantedLegs } from './monsters/plantedLegs.ts';
 import { RAT_FRAME, getRatShapes } from './ratShapes.ts';
 
 type Pose = NonNullable<ActorView['pose']>;
 
-/** How much ground a full stride covers, walking and running, as a share of its length. */
-const STRIDE = { walk: 0.75, run: 1.5 };
+/**
+ * How it scurries and how it bounds: how much ground a full stride covers, how long each foot is on it, and how high they
+ * get, as shares of its length.
+ */
+const PACE = {
+    walk: { stride: 0.44, carries: 0.56, lift: 0.045 },
+    run: { stride: 1.05, carries: 0.24, lift: 0.085 },
+    tips: 3.5,
+};
+/** When each foot is down, as a share of a stride: in diagonal pairs, or first the hind ones and then those in front. */
+const TURNS = {
+    walk: (isHind: boolean, isLeft: boolean) => (isHind === isLeft ? 0 : 0.5),
+    run: (isHind: boolean, isLeft: boolean) => (isHind ? 0.45 : 0) + (isLeft ? 0.05 : 0),
+};
 /** From this speed on, in its lengths per second, it runs in bounds rather than walking. */
 const RUN_PACE = 3.4;
 /** How bright the Bloom on it glows, where its shine is full. */
@@ -20,6 +33,7 @@ const REAR = 1.05;
 
 const smooth = (part: number) => part * part * (3 - 2 * part);
 const clamp = (value: number) => Math.min(1, Math.max(0, value));
+const mix = (from: number, to: number, part: number) => from + (to - from) * part;
 
 /**
  * How far it is up on its hind legs, from 0 to 1, and how far its head has struck down after it.
@@ -162,45 +176,40 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
 
     const isQuilled = model.growthKind === 'quills';
     const seed = Math.random() * 100;
-    let last: { x: number; z: number } | undefined;
-    let stride = 0;
-    /** How fast it goes, in its lengths per second, smoothed. */
-    let pace = 0;
+    const pace = { ...PACE.walk, tips: PACE.tips };
+    const planted = createPlantedLegs(
+        body,
+        figure,
+        legs.map(({ hip, isHind }) => ({
+            bone: hip,
+            long: isHind ? RAT_FRAME.soles.hind : RAT_FRAME.soles.front,
+            offset: 0,
+        })),
+        pace,
+    );
+    const steps = legs.map(({ hip, isHind, isLeft }, index) => ({
+        ...{ hip, isHind, leg: planted.legs[index]!, place: planted.places[index]! },
+        ...{ walks: TURNS.walk(isHind, isLeft), runs: TURNS.run(isHind, isLeft) },
+    }));
     /** How much it runs rather than walks, smoothed, from 0 to 1. */
     let running = 0;
-    /** How long it has stood still, for when it starts sniffing. */
-    let still = 0;
     return {
         body,
         materials: [painted],
         folds: { chest: torso, head: neck, share: 0.55 },
         sway(clock, step, flash, pose) {
-            const { x, z } = body.position;
-            const [dx, dz] = [x - (last?.x ?? x), z - (last?.z ?? z)];
-            last = { x, z };
+            const { turned, raised, shake } = getBristle(pose);
+            const { phase, gait, still, ahead, aside } = planted.walk(step, turned * Math.PI);
             if (step <= 0) return;
-            const speed = Math.hypot(dx, dz) / step;
-            // Further than anyone can run means that it was put somewhere else.
-            const moving = speed > 0.3 && speed < 60 ? speed / model.length : 0;
-            const soften = 1 - Math.exp(-step * 10);
-            pace += (moving - pace) * soften;
-            running += (Number(pace > RUN_PACE) - running) * (1 - Math.exp(-step * 8));
-            still = moving > 0 ? 0 : still + step;
-            const length = STRIDE.walk + (STRIDE.run - STRIDE.walk) * running;
-            stride = (stride + (moving * step) / length) % 1;
-            const gait = Math.min(1, pace / 1.5);
-            const phase = stride * Math.PI * 2;
+            const goes = gait > 0.05 ? Math.hypot(ahead, aside) / model.length : 0;
+            running += (Number(goes > RUN_PACE) - running) * (1 - Math.exp(-step * 8));
+            const { walk, run } = PACE;
+            pace.stride = mix(walk.stride, run.stride, running);
+            pace.carries = mix(walk.carries, run.carries, running);
+            pace.lift = mix(walk.lift, run.lift, running);
+            // Bounding, the front ones go together and the hind ones after them, and the back bends with it.
+            for (const { place, walks, runs } of steps) place.offset = mix(walks, runs, running);
 
-            // Walking, the legs go in diagonal pairs. Bounding, the front ones go together and the
-            // hind ones after them, and the back bends with it.
-            for (const { hip, isHind, isLeft } of legs) {
-                const walkPhase = phase + (isHind === isLeft ? 0 : Math.PI);
-                const runPhase = phase + (isHind ? Math.PI * 0.9 : 0) + (isLeft ? 0.25 : 0);
-                const swing =
-                    Math.sin(walkPhase) * (1 - running) * 0.55 +
-                    Math.sin(runPhase) * running * 0.95;
-                hip.rotation.z = swing * gait;
-            }
             const bound = Math.sin(phase) * running * gait;
             const bob = Math.abs(Math.sin(phase)) * 0.012 * (1 - running) * gait;
             figure.position.y = (bob + Math.max(0, bound) * 0.035) * model.length;
@@ -222,10 +231,13 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
             turner.position.set(hind * (1 - Math.cos(rear)), -hind * Math.sin(rear), 0);
             neck.rotation.z = -up * 0.55 - strike * 0.5;
             head.rotation.z += up * 0.35 - strike * 0.25;
-            for (const { hip, isHind } of legs) if (!isHind) hip.rotation.z += up * 1.1;
+            for (const { hip, leg, isHind } of steps) {
+                if (isHind) continue;
+                hip.rotation.z = up * 1.1;
+                leg.free = clamp(up * 3);
+            }
 
             // The spines: it turns its back, hunches, raises them, and shakes them loose.
-            const { turned, raised, shake } = getBristle(pose);
             turner.rotation.y = turned * Math.PI;
             if (isQuilled) {
                 const quiver = Math.sin(clock * 70) * 0.06 * (raised + shake);
@@ -240,13 +252,14 @@ export const createRat: CreateShape<RatModel> = (model, _radius, createMaterial)
 
             // Its tail drags behind it, curving from side to side, raised when it turns its back.
             const wave = (index: number) =>
-                Math.sin(clock * (1.3 + pace * 0.9) + seed - index * 0.9) * (0.28 - 0.1 * running);
+                Math.sin(clock * (1.3 + goes * 0.9) + seed - index * 0.9) * (0.28 - 0.1 * running);
             tail.forEach((part, index) => {
                 const lift = index === 0 ? 0.25 - 0.55 * raised : -0.12 + 0.1 * raised;
                 // Flat along the ground when it rears up, as it sits on its haunches.
                 part.rotation.set(0, wave(index), lift * (1 - up) - (index === 0 ? rear : 0));
             });
             figure.rotation.x = flash * 0.15 * Math.sin(clock * 40);
+            planted.stand();
         },
     };
 };

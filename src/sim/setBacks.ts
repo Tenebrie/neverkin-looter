@@ -125,7 +125,7 @@ function slowDash(action: Action, felt: number, { reels, breaks }: SetBackRules)
  */
 function holdUp(content: Content, actor: Actor, action: Action, seconds: number): void {
     const windup = getSkillDef(content, action.skill).windup * TICK_RATE;
-    const pace = getSkillSpeed(content, actor, action.skill);
+    const pace = getSkillSpeed(content, actor, 'heard', action.skill);
     if (windup - action.elapsed <= HOLD_SECONDS * TICK_RATE * pace) return;
     const { setBack: before = 0 } = action;
     const by = Math.min(seconds * TICK_RATE * pace, action.elapsed, windup - before);

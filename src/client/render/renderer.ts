@@ -217,6 +217,7 @@ export const EFFECT_SECONDS = {
     lightning: 0.9,
     /** Heals rather than hurts. */
     bloom: 1.2,
+    starburst: 0.7,
     /** The same, all at once and from above. */
     sapStrike: 2.4,
     /** Around someone whom a hit healed instead. */
@@ -314,6 +315,8 @@ export const EFFECT_SECONDS = {
     lostAir: 0,
     // On whoever wears something that has it.
     lantern: 0,
+    starSteps: 0,
+    orbitingStar: 0,
 };
 
 export type SharedStyle = keyof typeof EFFECT_SECONDS;
@@ -409,6 +412,7 @@ export const LEAVE_SECONDS: { readonly [Style in EffectStyle]?: number } = {
     glare: 0.6,
     lostAir: 0.5,
     lantern: 0.8,
+    orbitingStar: 0.35,
 };
 
 /** Seconds that what flew is still there once it has ended, so that what it left behind can live out its time. */
@@ -483,6 +487,8 @@ export interface EffectView {
     originHeight?: number;
     /** Who does it, by id, if anyone. */
     user?: number;
+    /** The slot of what it comes from, if something worn leaves it, see `Foot.slot`. */
+    slot?: string;
     /** Whom it is on its way to, so that it comes to where their body is. */
     aim?: Aim;
     /** Whom it hit, by id, for what shows a hit. It is then where the attack met their body, and stays there. */

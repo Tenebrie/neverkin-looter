@@ -917,7 +917,7 @@ export function createAbilities(
                 wait((findNextBeat(ability.now, group) - ability.now) / TICK_RATE),
             wait: (seconds) => (mayAct() ? wait(seconds) : never()),
             async waitForNextAttack(seconds) {
-                const sooner = seconds / getSkillSpeed(content, user, skill);
+                const sooner = seconds / getSkillSpeed(content, user, 'heard', skill);
                 await (mayAct() ? wait(Math.max(1 / TICK_RATE, sooner)) : never());
                 skillArea.position = { ...user.position };
                 skillArea.facing = user.facing;

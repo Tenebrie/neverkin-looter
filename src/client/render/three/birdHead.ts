@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
-import type { Plumage, Three } from './birdPlumage.ts';
+import type { BirdEyes, Plumage, Three } from './birdPlumage.ts';
 import { CLAW, color, paintIn } from './birdPlumage.ts';
+import type { EyeCut } from './eyes.ts';
+import { createEyes } from './eyes.ts';
 import type { SkinRing, Spot } from './facetedSkin.ts';
 import { createSkin, growFeather, layOnSkin } from './facetedSkin.ts';
 import { createFeather, createSurface, lookLike, scatter } from './birdFeathers.ts';
@@ -45,18 +47,6 @@ const HEAD = createSkin(
     14,
 );
 /** Where the chest runs into the neck, measured from the hips. The rest of that is in `birdNeck.ts`. */
-const THROAT = createSkin(
-    [
-        [0.4, 0, 0.1, 0.082, 0.122],
-        [0.47, 0, 0.098, 0.084, 0.134],
-        [0.53, -0.002, 0.088, 0.074, 0.116],
-        [0.58, -0.014, 0.068, 0.058, 0.086],
-        [0.61, -0.024, 0.046, 0.042, 0.05],
-    ],
-    12,
-);
-
-/** What of that comes out of whatever she wears. */
 const COLLAR = createSkin(
     [
         [0.5, 0, 0.07, 0.06, 0.09],
@@ -86,6 +76,19 @@ const getLid = (along: number) => EYE.top * (1 - Math.abs(along / EYE.half) ** 2
 const getLower = (along: number) => -EYE.bottom * (1 - Math.abs(along / EYE.half) ** 2);
 const between = (from: number, to: number, count: number) =>
     Array.from({ length: count }, (_, index) => from + ((to - from) * index) / (count - 1));
+
+/** Those of a bird of prey: a bit dangerous, which the user prefers to wide and level ones, as those look goofy on a bird. */
+const RAPTOR: EyeCut = {
+    ...{ around: EYE.around, y: EYE.y, tilt: EYE.tilt },
+    ...{ half: 0.033, top: 0.026, bottom: 0.022, iris: 0.0245, rise: 0.001 },
+    ...{ pupil: 0.0135, glint: 0.0065, line: 0.008 },
+    lid: { inner: 0.5, outer: 0.82 },
+};
+/** Markings on her face are below this, in metres above the skin. */
+const OVER_MARKINGS = 0.0035;
+
+const createRaptorEyes = ({ lids, raptorIris }: Plumage) =>
+    createEyes(HEAD, RAPTOR, { dark: CLAW, iris: raptorIris, lid: lids }, OVER_MARKINGS);
 
 /** An almond under a dark lid, with an iris that both lids cut, and a glint. */
 function createEye({ lids, iris, face }: Plumage, side: number): THREE.BufferGeometry[] {
@@ -542,7 +545,7 @@ function createBrow({ crown, face, main }: Plumage, side: number): THREE.BufferG
 }
 
 /** Rows of feathers over a domed skull, with eyes that look ahead as well as aside. */
-export function createHead(plumage: Plumage): THREE.BufferGeometry {
+export function createHead(plumage: Plumage, eyes: BirdEyes): THREE.BufferGeometry {
     const { pale, crown, nape, face } = plumage;
     const isCapped = face.kind === 'capped';
     const paintSkull: Paint = (_corner, normal, middle) => {
@@ -559,53 +562,21 @@ export function createHead(plumage: Plumage): THREE.BufferGeometry {
         ...createMarkings(plumage),
         ...createCover(plumage),
         ...createMane(plumage),
-        ...SIDES.flatMap((side) => [...createEye(plumage, side), ...createBrow(plumage, side)]),
+        ...(eyes === 'raptor'
+            ? createRaptorEyes(plumage)
+            : SIDES.flatMap((side) => createEye(plumage, side))),
+        ...SIDES.flatMap((side) => createBrow(plumage, side)),
         ...createBeak(plumage),
     ]);
 }
 
-/** Where it widens into the chest, with feathers that lie over whatever is worn below them. */
-export function createBib({ pale, nape, face }: Plumage): {
-    skin: THREE.BufferGeometry;
-    feathers: readonly THREE.BufferGeometry[];
-} {
+/** What closes the chest around the neck, under its feathers. */
+export function createCollar({ pale, nape }: Plumage): THREE.BufferGeometry {
     const paintNeck: Paint = (_corner, normal, middle) =>
         paint
             .copy(Math.abs(Math.atan2(middle.z, middle.x)) > 1.75 ? nape : pale)
             .multiplyScalar(1 - 0.3 * ramp(normal.y, 0, -0.9));
-    /** Around from the front, where it begins, where it ends, how wide it is and how far its tip stands off. */
-    const places: readonly (readonly [number, number, number, number, number])[] = [
-        [0, 0.585, 0.425, 0.042, 0.03],
-        [0.42, 0.6, 0.44, 0.044, 0.028],
-        [0.85, 0.6, 0.462, 0.046, 0.024],
-        [1.3, 0.6, 0.485, 0.046, 0.022],
-        [1.8, 0.605, 0.5, 0.048, 0.024],
-        [2.35, 0.605, 0.5, 0.048, 0.027],
-        [2.9, 0.605, 0.49, 0.048, 0.028],
-        [0.2, 0.605, 0.5, 0.034, 0.032],
-        [0.65, 0.605, 0.515, 0.036, 0.03],
-        [1.1, 0.605, 0.53, 0.036, 0.028],
-    ];
-    const plumes = places.flatMap(([around, from, to, width, off], index) =>
-        (around === 0 ? [1] : SIDES).map((side) => {
-            const root = THROAT.find(mirror([around, from], side), -0.005);
-            const tip = THROAT.find(mirror([around, to], side), off);
-            const out = root.out.clone().add(tip.out).normalize();
-            const middle = root.at.clone().lerp(tip.at, 0.38).addScaledVector(out, 0.004);
-            return createFeather({
-                spine: [root.at, middle, tip.at],
-                widths: [width * 0.4, width, 0],
-                out,
-                look: lookLike(
-                    around > 1.7 ? nape : pale,
-                    index * 2 + side,
-                    face.kind === 'streaked' && around > 0.4 ? face.streaks : undefined,
-                    0.86,
-                ),
-            });
-        }),
-    );
-    return { skin: paintShape(COLLAR.createShape(), paintNeck), feathers: plumes };
+    return paintShape(COLLAR.createShape(), paintNeck);
 }
 
 /** A thin band around the head that dips to a point on the brow, with a crescent in it. */

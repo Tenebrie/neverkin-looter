@@ -82,7 +82,7 @@ const findSkill = (
             hasNeeds(content, actor, name) &&
             distance >= leastDistance &&
             distance <= reachOf(content, actor, target, name) &&
-            (!carries || (!isApart && getMoveFactor(content, actor) >= FIT_TO_CHARGE))
+            (!carries || (!isApart && getMoveFactor(content, actor, 'heard') >= FIT_TO_CHARGE))
         );
     });
 
@@ -107,7 +107,8 @@ function listRival(
 ): Pick<Wish, 'against'> {
     const { moveSpeed } = getActorDef(content, actor);
     const first = getMainSkill(content, actor);
-    const nearing = moveSpeed * getMoveFactor(content, actor) - getAwaySpeed(actor, target);
+    const nearing =
+        moveSpeed * getMoveFactor(content, actor, 'heard') - getAwaySpeed(actor, target);
     const comes =
         first !== undefined &&
         isReady(content, actor, first) &&
@@ -220,7 +221,7 @@ export const brawl =
         const isComing = circling * aside < 0 && Math.abs(circling) > heavy.most * KEEPS_UP;
         if (!isComing) return input;
         const { windup } = getSkillDef(content, name);
-        const by = (circling * windup) / getSkillSpeed(content, actor, name);
+        const by = (circling * windup) / getSkillSpeed(content, actor, 'heard', name);
         const [cos, sin] = [Math.cos(by), Math.sin(by)];
         const aim = {
             x: position.x + dx * cos - dy * sin,

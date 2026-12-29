@@ -8,6 +8,7 @@ import { letGo } from './carrying.ts';
 import type { ActorDef, Content, DashDef, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef, isPlayer } from './content.ts';
 import type { Ground } from './ground.ts';
+import { asHeard, hearNews } from './heardBuffs.ts';
 import { getHeavyTurn, turnHeavily } from './heavyTurns.ts';
 import { findLanding } from './landing.ts';
 import {
@@ -41,6 +42,7 @@ export function controlActor(
     ground: Ground,
     onExecute: OnExecute,
 ): void {
+    if (wanted?.heard !== undefined) hearNews(actor, wanted.heard);
     const { x, y } = actor.position;
     const { facing } = actor;
     // Riders go nowhere by themselves, nor does whoever is carried. Sitting still, they are stationary.
@@ -95,7 +97,7 @@ function slowToWalk(content: Content, actor: Actor, { moveSpeed }: ActorDef): vo
     const { x, y } = actor.velocity;
     const kept = Math.min(
         1,
-        (moveSpeed * getMoveFactor(content, actor)) / Math.max(1e-6, Math.hypot(x, y)),
+        (moveSpeed * getMoveFactor(content, actor, 'heard')) / Math.max(1e-6, Math.hypot(x, y)),
     );
     actor.velocity = { x: x * kept, y: y * kept };
 }
@@ -132,7 +134,8 @@ function getLonger(content: Content, actor: Actor, carries: DashDef): number {
     );
     if (!attack) return 1;
     const { area } = getSkillDef(content, attack.skill);
-    return getAreaNow(content, actor, attack.skill, attack.turn).range / area.range;
+    // As far as their client foresees it, like their pace.
+    return getAreaNow(content, asHeard(actor), attack.skill, attack.turn).range / area.range;
 }
 
 /** Less than this in a turn isn't moving, in world units. */
@@ -204,7 +207,7 @@ function act(
     if (actor.action && skill && carries?.by === 'return') {
         const { aim, elapsed } = actor.action;
         const [dx, dy] = [aim.x - actor.position.x, aim.y - actor.position.y];
-        const pace = getSkillSpeed(content, actor, actor.action.skill);
+        const pace = getSkillSpeed(content, actor, 'heard', actor.action.skill);
         const end = (skill.windup + skill.recovery) * TICK_RATE;
         /** The turns that are left, with this one. */
         const left = Math.max(1, Math.floor((end - elapsed) / pace + 1));
@@ -214,7 +217,7 @@ function act(
         if (left === 1) actor.velocity = { x: 0, y: 0 };
     } else if (actor.action && skill && carries?.by === 'leap') {
         const { aim, elapsed } = actor.action;
-        const pace = getSkillSpeed(content, actor, actor.action.skill);
+        const pace = getSkillSpeed(content, actor, 'heard', actor.action.skill);
         const ticks = skill.recovery * TICK_RATE;
         const since = elapsed - skill.windup * TICK_RATE;
         const before = Math.min(1, Math.max(0, since - pace) / ticks);
@@ -231,7 +234,7 @@ function act(
         ground.confine(actor, def.radius);
     } else if (actor.action && skill && carries?.by === 'dash') {
         // The speed in the middle of this tick is closest to its average.
-        const pace = getSkillSpeed(content, actor, actor.action.skill);
+        const pace = getSkillSpeed(content, actor, 'heard', actor.action.skill);
         const { from, share } = getDashPart(carries, skill, actor.action, pace);
         const { slowed = 1 } = actor.action;
         const longer = carries.step ? getLonger(content, actor, carries) : 1;
@@ -249,7 +252,7 @@ function act(
         dashActor(actor, { heading, speed }, def, ground);
     } else {
         const handling = isPlayer(content, actor) ? ground.handling : undefined;
-        const speed = getWalkPace(content, actor, handling);
+        const speed = getWalkPace(content, actor, 'heard', handling);
         if (actor.runOut !== undefined && !runOut(actor, input?.move)) delete actor.runOut;
         const braking = actor.runOut === undefined ? {} : { braking: getRunOutBraking(actor) };
         moveActor(actor, input?.move, def, ground, speed, { ...handling, ...braking });

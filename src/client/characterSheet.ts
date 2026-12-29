@@ -199,7 +199,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
         if (stats.thorns !== 0)
             line(defence, 'Thorns', whole(stats.thorns), 'taken by whoever hits you in melee');
         // As it is right now, such as half of it during an attack.
-        line(defence, 'Move Speed', `${Math.round(getWalkPace(content, player) * 100)}%`);
+        line(defence, 'Move Speed', `${Math.round(getWalkPace(content, player, 'now') * 100)}%`);
         const resisted = HARMFUL_TYPES.filter((type) => stats[resistanceOf(type)] !== 0);
         /** What some come to, for those whose number alone doesn't say it. */
         const notes: Partial<Record<StatName, string>> = {
@@ -275,7 +275,7 @@ export function createCharacterSheet(host: HTMLElement, content: Content) {
                 Object.keys(player.buffs),
                 player.ablation,
                 player.evasion?.spent,
-                Math.round(getWalkPace(content, player) * 100),
+                Math.round(getWalkPace(content, player, 'now') * 100),
                 Math.round(player.barrier ?? 0),
                 // What conditions of affixes add, as they come and go.
                 getStats(content, player),

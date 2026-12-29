@@ -300,7 +300,7 @@ describe('a wall between two rooms', () => {
             const { simulation, add, count, events } = setUp(rows);
             const rat = add('rat', at(4.3, 2.5));
             const player = add('hero', at(6.7, 2.5));
-            simulation.addJudge(player.id);
+            simulation.addClient(player.id);
             const still = { move: { x: 0, y: 0 }, aim: player.position };
             for (let tick = 0; tick < 5; tick++) {
                 const asked = events.flatMap((one) => (one.type === 'incoming' ? [one.hitId] : []));

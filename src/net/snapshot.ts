@@ -9,6 +9,8 @@ import type { Item } from '../sim/items.ts';
 import type { ItemDrop } from '../sim/loot.ts';
 import { UNKNOWN_KIND } from '../sim/loot.ts';
 import type { Tie } from '../sim/ties.ts';
+import type { BuffNews, HeardBuff } from '../sim/heardBuffs.ts';
+import { listDifferences } from '../sim/heardBuffs.ts';
 import type { Actor, World } from '../sim/world.ts';
 import { createReader, createWriter } from './bytes.ts';
 import { fromOwnNumbers, toOwnNumbers } from './ownFields.ts';
@@ -85,6 +87,7 @@ const OWN_ABLATION = 32;
 const TIES = 64;
 const OWN_WHO = 128;
 const OWN_ACCOUNT = 256;
+const OWN_NEWS = 512;
 
 /** Who a player is and which skills they chose, apart from their class, as text. Empty for everyone else. */
 function describeWho({ name, body, gender, chosenSkills }: Actor): string {
@@ -329,7 +332,7 @@ export function createSnapshotEncoder(ownId: number) {
         for (const { kind } of plainEntities) if (!names.has(kind)) newNames.add(kind);
         for (const { item, unidentified } of drops)
             if (!unidentified && !names.has(item.kind)) newNames.add(item.kind);
-        for (const { id, kind, action, cooldowns, buffs, inventory } of actors) {
+        for (const { id, kind, action, cooldowns, buffs, news = [], inventory } of actors) {
             if (!names.has(kind)) newNames.add(kind);
             const used = [
                 ...Object.keys(buffs),
@@ -338,6 +341,7 @@ export function createSnapshotEncoder(ownId: number) {
                     .map((part) => (typeof part === 'string' ? part : part.kind)),
                 ...(action ? [action.skill] : []),
                 ...(id === ownId ? Object.keys(cooldowns) : []),
+                ...(id === ownId ? news.flatMap(({ was }) => Object.keys(was)) : []),
             ];
             for (const name of used) if (!names.has(name)) newNames.add(name);
         }
@@ -356,6 +360,7 @@ export function createSnapshotEncoder(ownId: number) {
         const who = own ? describeWho(own) : '';
         const inventory = own?.inventory;
         const ablation = own?.ablation;
+        const news = own?.news ?? [];
         const accountId = own?.account ?? -1;
         const account = accounts?.[accountId];
         writer.uint(
@@ -367,7 +372,8 @@ export function createSnapshotEncoder(ownId: number) {
                 (ablation !== knownAblation ? OWN_ABLATION : 0) |
                 (ties !== knownTies ? TIES : 0) |
                 (who !== knownWho ? OWN_WHO : 0) |
-                (account !== knownAccount?.has ? OWN_ACCOUNT : 0),
+                (account !== knownAccount?.has ? OWN_ACCOUNT : 0) |
+                (news.length > 0 ? OWN_NEWS : 0),
         );
         if (plainEntities !== knownEntities) {
             const staying = new Set(plainEntities.map(({ id }) => id));
@@ -436,15 +442,30 @@ export function createSnapshotEncoder(ownId: number) {
             writer.uint(nameOf(skill));
             writer.float(ticks);
         }
-        const ownBuffs = Object.entries(own?.buffs ?? {});
-        writer.uint(ownBuffs.length);
-        for (const [name, { stacks, ticksLeft, source, from }] of ownBuffs) {
-            writer.uint(nameOf(name));
-            writer.uint(stacks);
-            writer.float(ticksLeft);
-            writer.uint(source);
-            writer.byte(from ? 1 : 0);
-            if (from) for (const value of [from.x, from.y]) writer.float(value);
+        const ownBuffs = own?.buffs ?? {};
+        /** One more than its stacks, or 0 if it isn't there, and then nothing else. */
+        const writeBuffs = (buffs: readonly (readonly [string, HeardBuff | undefined])[]) => {
+            writer.uint(buffs.length);
+            for (const [name, buff] of buffs) {
+                writer.uint(nameOf(name));
+                writer.uint(buff ? buff.stacks + 1 : 0);
+                if (!buff) continue;
+                const { ticksLeft, source, from } = buff;
+                writer.float(ticksLeft);
+                writer.uint(source);
+                writer.byte(from ? 1 : 0);
+                if (from) for (const value of [from.x, from.y]) writer.float(value);
+            }
+        };
+        writeBuffs(Object.entries(ownBuffs));
+        if (news.length > 0) writer.uint(news.length);
+        // The latest first, each by how it differs from what came after it.
+        let after: BuffNews['was'] = ownBuffs;
+        for (const { tick: since, was } of news.toReversed()) {
+            // In ticks before this one, and 0 for what the next one tells of.
+            writer.uint(since === Infinity ? 0 : tick - since + 1);
+            writeBuffs(listDifferences(was, after));
+            after = was;
         }
         knownExact = exact;
 
@@ -554,6 +575,7 @@ export function createSnapshotDecoder() {
     let exact: number[] = [];
     let cooldowns: Actor['cooldowns'] = {};
     let ownBuffs: Actor['buffs'] = {};
+    let news: Actor['news'];
     let label = '';
     let who: Who = {};
     let plainEntities: Snapshot['plainEntities'] = [];
@@ -571,6 +593,7 @@ export function createSnapshotDecoder() {
         const apart = {
             ...{ name, body, gender, chosenSkills, cooldowns, inventory, ablation },
             buffs: ownBuffs,
+            news,
             label: label === '' ? undefined : label,
             account: account?.id,
         } satisfies { [Name in OwnerHears<'apart'>]: Actor[Name] | undefined };
@@ -707,15 +730,30 @@ export function createSnapshotDecoder() {
             const skill = nameAt(reader.uint());
             cooldowns[skill] = reader.float();
         }
-        const buffs: Record<string, Actor['buffs'][string]> = {};
-        for (let left = reader.uint(); left > 0; left--) {
-            const name = nameAt(reader.uint());
-            const [stacks, ticksLeft] = [reader.uint(), reader.float()];
-            const source = reader.uint();
-            const from = reader.byte() === 1 && { x: reader.float(), y: reader.float() };
-            buffs[name] = { stacks, ticksLeft, source, ...(from && { from }) };
+        /** These buffs, with those that are told changed. */
+        const readBuffs = (before: BuffNews['was']): BuffNews['was'] => {
+            const buffs = { ...before };
+            for (let left = reader.uint(); left > 0; left--) {
+                const name = nameAt(reader.uint());
+                const stacks = reader.uint() - 1;
+                if (stacks < 0) {
+                    delete buffs[name];
+                    continue;
+                }
+                const [ticksLeft, source] = [reader.float(), reader.uint()];
+                const from = reader.byte() === 1 && { x: reader.float(), y: reader.float() };
+                buffs[name] = { stacks, ticksLeft, source, ...(from && { from }) };
+            }
+            return buffs;
+        };
+        ownBuffs = readBuffs({});
+        const told: BuffNews[] = [];
+        for (let left = ownParts & OWN_NEWS ? reader.uint() : 0; left > 0; left--) {
+            const ago = reader.uint();
+            const was = readBuffs(told[0]?.was ?? ownBuffs);
+            told.unshift({ tick: ago === 0 ? Infinity : tick - ago + 1, was });
         }
-        ownBuffs = buffs;
+        news = told.length > 0 ? told : undefined;
 
         for (let left = reader.uint(); left > 0; left--) known.delete(reader.uint());
         for (const [id, rough] of known) known.set(id, afterTicks(rough, tick - lastTick));

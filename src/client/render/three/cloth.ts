@@ -1,13 +1,19 @@
 import * as THREE from 'three/webgpu';
 import { profiler } from '../../profiler/profiler.ts';
+import type { ClothSurface } from './clothSurface.ts';
+import { createClothSurface, STRIPS } from './clothSurface.ts';
 import { discardObject } from './discardObject.ts';
 
 /** The longest step it takes at once, so that it stays steady when frames are slow. */
 const MAX_STEP = 1 / 90;
 /** Moved further than this between two frames, in metres, someone was put somewhere else. */
 const TELEPORT = 1.6;
-/** How far to each side of a leg, and above and below a point on it, it pushes cloth away. */
-const LEG = { width: 0.19, height: 0.13 };
+/**
+ * How far to each side of a leg, and above and below a point on it, it pushes cloth away: as far as from one row of a skirt
+ * to the next, or a knee would come out between them. `close` is for the rows of a drape, which are
+ * closer, and for what is covered.
+ */
+const LEG = { width: 0.19, height: 0.24, close: 0.13 };
 /**
  * How quickly the push of a point on a leg fades above and below it, for a drape: 1 is as quickly as to the
  * sides. Lower is smoother, and pushes from further away.
@@ -29,6 +35,20 @@ const LIFTED = 0.015;
  * over a knee rather than being cut by it.
  */
 const STRETCH = { usual: 1.04, overLeg: 1.5 };
+
+/** No hem is quite level: how far it hangs lower or higher, in metres, for every metre that it is long. */
+const UNEVEN = 0.05;
+export const getUneven = (around: number, long: number) =>
+    long *
+    UNEVEN *
+    (Math.sin(around * 2 + long * 9) * 0.6 + Math.sin(around * 5 + long * 23) * 0.4);
+/**
+ * How legs lift a skirt: how far to either side of one and above and below it that reaches, in metres, how much of it goes
+ * on to what is beside, and how soon it comes and goes, per second. `least` is how much of its length still hangs down, squared.
+ */
+const LIFT = { width: 0.24, height: 0.22, beside: 0.76, up: 45, down: 9, least: 0.1 };
+/** Lifted this far, cloth has no folds left, in metres. */
+const TAUT = 0.09;
 
 /** One row of a sheet around the body: its height, and how far it is from the middle. */
 export interface ClothRow {
@@ -78,6 +98,11 @@ export interface ClothSpec {
     stiffness?: number;
     /** How far a leg keeps it away, in metres. More for what is worn over something else. */
     legRoom?: number;
+    /**
+     * How closely something lies over it at height `y`, from 0 to 1. There it has no folds, and gives way to a leg only right
+     * where that is, or it would come out through what is over it.
+     */
+    covered?: (y: number) => number;
     /** The colour of a piece, by where it is, seen from outside or from inside. */
     paint: (column: number, row: number, isInside: boolean) => THREE.Color;
     /** What shines on it. */
@@ -86,7 +111,7 @@ export interface ClothSpec {
 
 export interface Cloth {
     mesh: THREE.Mesh;
-    /** Where its corners are now, in the space of the mesh. */
+    /** Where the outside of its corners is now, in the space of the mesh. */
     points: readonly Readonly<THREE.Vector3>[];
     /**
      * Moves it by one frame. `legs` are points along the wearer's legs in the space of the mesh,
@@ -110,8 +135,11 @@ const STAR_POINTS = [1, 0.24, 0.62, 0.24, 1, 0.24, 0.62, 0.24];
 /** What shines by itself, whatever light falls on it. */
 const bright = new THREE.MeshBasicNodeMaterial({ vertexColors: true });
 
+/** How far a star may reach to its sides, as a share of the strip that it is on, to stay on its half of that. */
+const STAR_ROOM = 0.31;
+
 /** All stars of a sheet, and how to put them where the corners of their pieces are now. */
-function createStars(stars: readonly ClothStar[]) {
+function createStars(stars: readonly ClothStar[], readCorner: ClothSurface['readCorner']) {
     const points = STAR_POINTS.length;
     const position = new THREE.BufferAttribute(new Float32Array(stars.length * points * 9), 3);
     const geometry = new THREE.BufferGeometry();
@@ -123,44 +151,77 @@ function createStars(stars: readonly ClothStar[]) {
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.6);
     const mesh = new THREE.Mesh(geometry, bright);
     mesh.userData['castsShadow'] = false;
-    const [middle, aside, along, out, tip] = Array.from(
-        { length: 5 },
+    const [start, end, turn, across, along, out, tip] = Array.from(
+        { length: 7 },
         () => new THREE.Vector3(),
-    ) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
-    /** `getCorner` finds the corner of a piece: its column and row, or the next ones. */
-    const write = (getCorner: (column: number, row: number) => THREE.Vector3 | undefined) => {
-        stars.forEach(({ column, row, across, down, size }, index) => {
-            const start = getCorner(column, row);
-            const end = getCorner(column + 1, row + 1);
-            // Each half of a piece is flat, and a star lies on the one that it is in.
-            const isUpper = across > down;
-            const turn = isUpper ? getCorner(column + 1, row) : getCorner(column, row + 1);
-            if (!start || !end || !turn) return;
-            const [toTurn, toEnd] = isUpper ? [across, down] : [down, across];
-            aside.subVectors(turn, start);
+    ) as [
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+        THREE.Vector3,
+    ];
+    /** Finds the edges of the half that a star is on, across the strip and down it, and which way that faces. */
+    const readHalf = ({
+        strip,
+        row,
+        isUpper,
+    }: {
+        strip: number;
+        row: number;
+        isUpper: boolean;
+    }) => {
+        readCorner(strip, row, start);
+        readCorner(strip + 1, row + 1, end);
+        readCorner(isUpper ? strip + 1 : strip, isUpper ? row : row + 1, turn);
+        if (isUpper) {
+            across.subVectors(turn, start);
             along.subVectors(end, turn);
-            middle.copy(start).addScaledVector(aside, toTurn).addScaledVector(along, toEnd);
-            if (isUpper) out.crossVectors(aside, along);
-            else out.crossVectors(along, aside);
-            out.normalize();
-            if (isUpper) along.crossVectors(aside.normalize(), out);
-            else aside.crossVectors(out, along.copy(aside).normalize());
-            middle.addScaledVector(out, STAR_LIFT);
-            const place = (corner: number, point: number) => {
-                const angle = (point / points) * Math.PI * 2;
-                const far = size * (STAR_POINTS[point % points] ?? 1);
-                tip.copy(middle)
-                    .addScaledVector(along, Math.cos(angle) * far)
-                    .addScaledVector(aside, Math.sin(angle) * far);
+        } else {
+            along.subVectors(turn, start);
+            across.subVectors(end, turn);
+        }
+        out.crossVectors(across, along).normalize();
+    };
+    // Each lies in the middle of its half of a strip, which is flat, and is stretched along with that.
+    const printed = stars.map(({ column, row, across: far, down, size }) => {
+        const strip = column * STRIPS + Math.floor(far * STRIPS);
+        const half = { strip, row, isUpper: (far * STRIPS) % 1 > down };
+        readHalf(half);
+        const [wide, high] = [across.length(), along.length()];
+        const fit = (reach: number) => Math.min(STAR_ROOM, Math.max(-STAR_ROOM, reach));
+        const tips = STAR_POINTS.map((reach, point) => {
+            const angle = (point / points) * Math.PI * 2;
+            return {
+                across: fit((Math.sin(angle) * reach * size) / wide),
+                down: fit((-Math.cos(angle) * reach * size) / high),
+            };
+        });
+        return { half, tips };
+    });
+    const MIDDLE = { across: 0, down: 0 };
+    const write = () => {
+        for (let index = 0; index < printed.length; index++) {
+            const { half, tips } = printed[index]!;
+            readHalf(half);
+            // A third or two thirds of the way along either edge.
+            start
+                .addScaledVector(across, half.isUpper ? 2 / 3 : 1 / 3)
+                .addScaledVector(along, half.isUpper ? 1 / 3 : 2 / 3)
+                .addScaledVector(out, STAR_LIFT);
+            const place = (corner: number, at: { across: number; down: number }) => {
+                tip.copy(start).addScaledVector(across, at.across).addScaledVector(along, at.down);
                 position.setXYZ(corner, tip.x, tip.y, tip.z);
             };
             for (let point = 0; point < points; point++) {
                 const corner = (index * points + point) * 3;
-                position.setXYZ(corner, middle.x, middle.y, middle.z);
-                place(corner + 1, point);
-                place(corner + 2, point + 1);
+                place(corner, MIDDLE);
+                place(corner + 1, tips[point]!);
+                place(corner + 2, tips[(point + 1) % points]!);
             }
-        });
+        }
         position.needsUpdate = true;
     };
     return { mesh, write };
@@ -169,7 +230,7 @@ function createStars(stars: readonly ClothStar[]) {
 /**
  * Each corner of the sheet is pulled towards where it would hang at rest, and otherwise keeps its own
  * way through the world, so it trails, swings and settles. It isn't real cloth: corners know the one
- * above them, and not their neighbours.
+ * above them, and their neighbours only where legs hold those out. `clothSurface.ts` draws it between them, in folds.
  */
 export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     const {
@@ -180,18 +241,22 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         hem,
         stiffness = 1,
         legRoom = 0.1,
+        covered,
         paint,
         place,
         stars = [],
     } = spec;
     const top = rows[0]?.y ?? 0;
     const isClosed = to - from > Math.PI * 2 - 0.001;
+    const long = top - (rows.at(-1)?.y ?? top);
     const spots = rows.flatMap((row, index) =>
         Array.from({ length: columns }, (_, column) => {
             const around = from + ((to - from) * column) / (isClosed ? columns : columns - 1);
             const [ahead, aside] = [Math.cos(around), Math.sin(around)];
             const part = index / (rows.length - 1);
-            const y = row.y - (hem?.(around) ?? 0) * part;
+            // What rests on something is as long as that says.
+            const uneven = place ? 0 : getUneven(around, long) * part ** 2;
+            const y = row.y - (hem?.(around) ?? 0) * part - uneven;
             const {
                 at: rest,
                 out,
@@ -221,6 +286,19 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
                 at: rest.clone(),
                 velocity: new THREE.Vector3(),
                 carried: new THREE.Vector3(),
+                covered: covered?.(y) ?? 0,
+                /** How far above and below a point on a leg that pushes it away. */
+                reach: place
+                    ? LEG.close
+                    : LEG.height + (LEG.close - LEG.height) * (covered?.(y) ?? 0),
+                /** How far legs have it hang further out than at rest, in metres, and how far they soon will. */
+                lifted: 0,
+                wanted: 0,
+                /** Where it hangs over legs as they are now, which is where it is pulled to. */
+                goal: rest.clone(),
+                /** How far a leg right behind it holds it out, and how much that stretches it, from 0 to 1. */
+                held: 0,
+                taut: covered?.(y) ?? 0,
                 /** How far below the one above it hangs. */
                 length: 0,
             };
@@ -233,48 +311,19 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         });
     measure();
 
-    /** Two triangles for every piece, seen from outside, and two more from inside. */
-    const corners: number[] = [];
-    const colors: number[] = [];
-    for (let row = 0; row + 1 < rows.length; row++)
-        for (let column = 0; column < (isClosed ? columns : columns - 1); column++) {
-            const next = (column + 1) % columns;
-            const [a, b] = [row * columns + column, row * columns + next];
-            const [c, d] = [a + columns, b + columns];
-            for (const isInside of [false, true]) {
-                corners.push(...(isInside ? [a, c, d, a, d, b] : [a, d, c, a, b, d]));
-                const { r, g, b: blue } = paint(column, row, isInside);
-                for (let corner = 0; corner < 6; corner++) colors.push(r, g, blue);
-            }
-        }
-    const geometry = new THREE.BufferGeometry();
-    const position = new THREE.BufferAttribute(new Float32Array(corners.length * 3), 3);
-    const normal = new THREE.BufferAttribute(new Float32Array(corners.length * 3), 3);
-    geometry.setAttribute('position', position);
-    geometry.setAttribute('normal', normal);
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    const [one, two, face] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    const placeCorner = (index: number) => {
-        const at = spots[corners[index] ?? 0]?.at;
-        if (at) position.setXYZ(index, at.x, at.y, at.z);
-        return at;
-    };
-    const starry = stars.length > 0 ? createStars(stars) : undefined;
+    const surface = createClothSurface({
+        ...{ from, to, columns, rows: rows.length, isClosed, stiffness, paint },
+        isHeld: place !== undefined,
+        long,
+    });
+    const { geometry } = surface;
+    surface.write(spots);
+    const starry = stars.length > 0 ? createStars(stars, surface.readCorner) : undefined;
+    starry?.write();
     const write = () => {
-        starry?.write((column, row) => spots[row * columns + (column % columns)]?.at);
-        for (let index = 0; index < corners.length; index += 3) {
-            const a = placeCorner(index);
-            const b = placeCorner(index + 1);
-            const c = placeCorner(index + 2);
-            if (!a || !b || !c) continue;
-            face.crossVectors(one.subVectors(b, a), two.subVectors(c, a)).normalize();
-            for (let corner = 0; corner < 3; corner++)
-                normal.setXYZ(index + corner, face.x, face.y, face.z);
-        }
-        position.needsUpdate = true;
-        normal.needsUpdate = true;
+        surface.write(spots);
+        starry?.write();
     };
-    write();
     geometry.computeBoundingBox();
     // It moves, so it is drawn wherever it could be.
     geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), place ? 2.6 : 1.6);
@@ -286,14 +335,78 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
     const moved = new THREE.Matrix4();
     const turned = new THREE.Matrix3();
     const was = new THREE.Vector3();
+    const one = new THREE.Vector3();
     let isPlaced = false;
     /** Whether it rested along with a bent body in the last frame. */
     let isBent = false;
+    /** What is beside cloth that is held out goes along with it, a little less. */
+    const passOn = (first: number, from: number, to: number) => {
+        const spot = spots[first + (to % columns)]!;
+        const least = spots[first + (from % columns)]!.wanted * LIFT.beside;
+        if (spot.wanted < least) spot.wanted = least;
+    };
+    /**
+     * Finds how far out legs have all of it hang. What a leg holds away takes along what is beside it, and what is below it
+     * hangs down from there, rather than coming back in under it. So a skirt goes along with its wearer's legs as a whole.
+     */
+    const liftOverLegs = (step: number, legs: readonly THREE.Vector3[]) => {
+        for (let index = columns; index < spots.length; index++) {
+            const spot = spots[index]!;
+            const { rest, out } = spot;
+            const own = rest.x * out.x + rest.z * out.z;
+            let most = 0;
+            for (let which = 0; which < legs.length; which++) {
+                const leg = legs[which]!;
+                const away = Math.abs(leg.y - rest.y) / LIFT.height;
+                const aside =
+                    Math.abs((rest.x - leg.x) * out.z - (rest.z - leg.z) * out.x) / LIFT.width;
+                if (away > 1 || aside > 1) continue;
+                const least = leg.x * out.x + leg.z * out.z + legRoom * (1 - aside * aside);
+                // Hardly less up to the next row, as cloth is straight between two of them.
+                most = Math.max(most, (least - own) * (1 - away ** 4));
+            }
+            spot.held = most;
+            spot.wanted = Math.max(most, spots[index - columns]!.wanted);
+        }
+        // Twice around, so that it gets past where a closed one begins.
+        const all = columns * (isClosed ? 2 : 1);
+        for (let row = 1; row < rows.length; row++) {
+            const first = row * columns;
+            for (let along = 1; along < all; along++) passOn(first, along - 1, along);
+            for (let along = all - 2; along >= 0; along--) passOn(first, along + 1, along);
+        }
+        for (let index = columns; index < spots.length; index++) {
+            const spot = spots[index]!;
+            spot.wanted *= 1 - spot.covered;
+            const speed = spot.wanted > spot.lifted ? LIFT.up : LIFT.down;
+            const soften = 1 - Math.exp(-step * speed);
+            spot.lifted += (spot.wanted - spot.lifted) * soften;
+            spot.taut +=
+                (Math.min(1, Math.max(spot.covered, spot.held / TAUT)) - spot.taut) * soften;
+            // Its length stays, so whatever is held further out hangs less far down.
+            const above = spots[index - columns]!;
+            spot.goal.copy(spot.rest).addScaledVector(spot.out, spot.lifted);
+            const x = spot.goal.x - above.goal.x;
+            const z = spot.goal.z - above.goal.z;
+            const down = Math.max(LIFT.least, 1 - (x * x + z * z) / spot.length ** 2);
+            spot.goal.y = above.goal.y - Math.sqrt(down) * spot.length;
+        }
+    };
+    /** Finds where it is pulled to. What lies on something, or on thighs, is where that has it. */
+    const hang = (step: number, legs: readonly THREE.Vector3[], isLaid: boolean) => {
+        for (let index = 0; index < spots.length; index++)
+            spots[index]!.goal.copy(spots[index]!.rest);
+        if (place) return;
+        if (!isLaid) return liftOverLegs(step, legs);
+        for (let index = 0; index < spots.length; index++)
+            spots[index]!.lifted = spots[index]!.taut = 0;
+    };
     const simulate = (clock: number, step: number, legs: readonly THREE.Vector3[]) => {
         for (let index = 0; index < spots.length; index++) {
             const spot = spots[index];
             if (!spot) continue;
-            const { at, velocity, rest, carried, part, out, around, length, isLying, hips } = spot;
+            const { at, velocity, rest, goal, carried, part, out, around, length, isLying, hips } =
+                spot;
             if (index < columns) {
                 at.copy(rest);
                 continue;
@@ -304,7 +417,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             const air = Math.sin(clock * 1.3 + around * 2.3) * 0.5 * part;
             // Written out, as this runs for every spot many times a frame, and whatever it made would be garbage.
             velocity.multiplyScalar(1 - drag * step);
-            velocity.addScaledVector(rest, pull * step).addScaledVector(at, -pull * step);
+            velocity.addScaledVector(goal, pull * step).addScaledVector(at, -pull * step);
             velocity
                 .addScaledVector(carried, drag * CARRIED * step)
                 .addScaledVector(out, air * step);
@@ -316,7 +429,7 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             for (let which = 0; which < legs.length; which++) {
                 const leg = legs[which];
                 if (!leg) continue;
-                const away = Math.abs(leg.y - at.y) / LEG.height;
+                const away = Math.abs(leg.y - at.y) / spot.reach;
                 const aside = Math.abs((at.x - leg.x) * out.z - (at.z - leg.z) * out.x) / LEG.width;
                 // Round for a drape, so that a leg never lets go of it all at once.
                 if (place ? away + aside > 4 : away > 1 || aside > 1) continue;
@@ -368,8 +481,9 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
         const jump = was.setFromMatrixPosition(moved).length();
         if (!isPlaced || jump > TELEPORT || !Number.isFinite(jump)) {
             isPlaced = true;
-            for (const { at, rest, velocity } of spots) {
-                at.copy(rest);
+            hang(Infinity, legs, follow !== undefined);
+            for (const { at, goal, velocity } of spots) {
+                at.copy(goal);
                 velocity.set(0, 0, 0);
             }
             write();
@@ -386,13 +500,14 @@ export function createCloth(spec: ClothSpec, material: THREE.Material): Cloth {
             carried.clampLength(0, 14);
             velocity.applyMatrix3(turned).clampLength(0, 16);
         }
+        hang(step, legs, follow !== undefined);
         const steps = Math.ceil(step / MAX_STEP);
         for (let done = 0; done < steps; done++) simulate(clock, step / steps, legs);
         write();
     };
     return {
         mesh,
-        points: spots.map(({ at }) => at),
+        points: surface.outside,
         update: (...given) => profiler.time('cloth', () => move(...given)),
         remove: () => discardObject(mesh),
     };

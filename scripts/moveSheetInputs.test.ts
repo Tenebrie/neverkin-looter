@@ -79,6 +79,8 @@ describe('parseMoveSheetArgs', () => {
     it('says what is wrong instead of drawing someone who does nothing', () => {
         expect(() => parseMoveSheetArgs([])).toThrow(MOVE_SHEET_USAGE);
         expect(() => parseMoveSheetArgs(['slosh'])).toThrow('There is no move slosh');
+        // What only monsters do is one.
+        expect(parseMoveSheetArgs(['smash']).rows).toHaveLength(3);
         expect(() => parseMoveSheetArgs(['slash', '--weapons', 'wand'])).toThrow('no weapon wand');
         expect(() => parseMoveSheetArgs(['slash', '--from', 'slash:3'])).toThrow('Not a moment');
         expect(() => parseMoveSheetArgs(['slash', '--lasts', '1,0'])).toThrow('Not two times');

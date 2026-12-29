@@ -262,6 +262,30 @@ export function paintShape(
     return shape;
 }
 
+/** The same shape without the faces that nobody sees, by where their corners are. */
+export function dropFaces(
+    shape: THREE.BufferGeometry,
+    isHidden: (corner: THREE.Vector3) => boolean,
+): THREE.BufferGeometry {
+    const position = shape.getAttribute('position');
+    const corner = new THREE.Vector3();
+    const kept = Array.from({ length: position.count / 3 }, (_, face) => face * 3)
+        .map((first) => [first, first + 1, first + 2])
+        .filter((face) =>
+            face.some((index) => !isHidden(corner.fromBufferAttribute(position, index))),
+        )
+        .flat();
+    const left = new THREE.BufferGeometry();
+    for (const [name, one] of Object.entries(shape.attributes)) {
+        const { array, itemSize } = one as THREE.BufferAttribute;
+        const values = kept.flatMap((index) =>
+            Array.from(array.slice(index * itemSize, (index + 1) * itemSize)),
+        );
+        left.setAttribute(name, new THREE.Float32BufferAttribute(values, itemSize));
+    }
+    return left;
+}
+
 /** Joins painted shapes into one, to be drawn at once. */
 export const mergeShapes = (shapes: readonly THREE.BufferGeometry[]): THREE.BufferGeometry =>
     mergeGeometries([...shapes]);

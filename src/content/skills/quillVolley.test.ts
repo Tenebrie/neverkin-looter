@@ -41,7 +41,7 @@ it('stops in players only where they say that it touched them', async () => {
     const rat = spawnActor(world, content, 'quillRat', { x: 0, y: 0 });
     rat.facing = 0;
     const player = spawnActor(world, content, 'target', { x: 5, y: 0 });
-    simulation.addJudge(player.id);
+    simulation.addClient(player.id);
     const aim = { x: 10, y: 0 };
     let asked: { hitId: number }[] = [];
     let hitAt: number | undefined;

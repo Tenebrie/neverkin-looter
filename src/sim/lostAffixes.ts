@@ -1,3 +1,4 @@
+import { changeForBoth } from './heardBuffs.ts';
 import { forgetTransientState } from './affixes.ts';
 import { takeBuff } from './buffs.ts';
 import type { Content } from './content.ts';
@@ -52,7 +53,8 @@ export function settleLostAffixes(
         const active = worn.filter((one) => one.item === item).map(({ id }) => id);
         forgetTransientState(content, item, active);
     }
-    takeLostBuffs(content, actor);
+    // Clients replay what is done with items.
+    changeForBoth(actor, (one) => takeLostBuffs(content, one));
 }
 
 /** Call when someone dies, who loses their buffs as well. */

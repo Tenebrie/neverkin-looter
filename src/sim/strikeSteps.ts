@@ -4,6 +4,7 @@ import { TICK_RATE } from './config.ts';
 import type { Content } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
 import type { Ground } from './ground.ts';
+import { asHeard } from './heardBuffs.ts';
 import { slide } from './movement.ts';
 import type { Actor, ActorInput, Vec2 } from './world.ts';
 
@@ -72,9 +73,15 @@ export function takeStrikeStep(
     const { action } = actor;
     if (!action) return;
     const { attack, steps, windup } = getSkillDef(content, action.skill);
-    if (!steps || !attack || getMoveFactor(content, actor) === 0 || isHeld(content, actor)) return;
+    if (
+        !steps ||
+        !attack ||
+        getMoveFactor(content, actor, 'heard') === 0 ||
+        isHeld(content, asHeard(actor))
+    )
+        return;
     const rules = { ...STRIKE_STEP, ...ground.handling?.step };
-    const pace = getSkillSpeed(content, actor, action.skill);
+    const pace = getSkillSpeed(content, actor, 'heard', action.skill);
     /** How much of a step that begins and ends then, in seconds of the attack, is done in this tick. */
     const getPart = (begins: number, seconds: number, eased: typeof ease) => {
         const at = (elapsed: number) => eased((elapsed / TICK_RATE - begins) / seconds);

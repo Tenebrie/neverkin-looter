@@ -1,6 +1,9 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Content } from '../../../sim/content.ts';
+import type { SurfaceName } from './surfaces.ts';
+import { SURFACES } from './surfaces.ts';
 
 /** A model made elsewhere, such as by `scripts/slackwaterKit.py`, ready to be merged as a part. */
 export interface ModelFile {
@@ -8,6 +11,12 @@ export interface ModelFile {
     shape: THREE.BufferGeometry;
     /** Its panes of glass, if it has any, with the same attributes. They aren't in `shape`. */
     glass?: THREE.BufferGeometry;
+    /**
+     * What of it is made of the shared surfaces, if anything, which isn't in `shape` either: with the same attributes but
+     * `glow`, its own normals, its `uv` in metres, and `weathering`: which surface it is, how strongly that shows,
+     * from 0 to 1, how damp it is, and the last of its edges. The first two are in `surface`, see `roundEdges`.
+     */
+    covered?: THREE.BufferGeometry;
     /**
      * Places the file marks by name: where its `light` shines from, where a `flame` burns, and where a
      * `person` belonging to it stands, which is only for whoever places people in `town.ts`.
@@ -50,24 +59,28 @@ export async function loadModelFiles(content: NamesFiles): Promise<ModelFiles> {
     return new Map(loaded.flat());
 }
 
-/** One mesh and the empties around it, as they come out of a GLB. */
+/** One mesh and the empties around it, as they come out of a GLB. What is made of a shared surface is a mesh of its own. */
 export function readModelFile(scene: THREE.Object3D): ModelFile {
     scene.updateMatrixWorld(true);
     const shapes: ReturnType<typeof splitGlass>[] = [];
+    const covered: THREE.BufferGeometry[] = [];
     const marks = new Map<string, THREE.Vector3>();
     scene.traverse((child) => {
         if (child instanceof THREE.Mesh) {
             const found = child.geometry as THREE.BufferGeometry;
             const shape = found.index ? found.toNonIndexed() : found.clone();
             shape.applyMatrix4(child.matrixWorld);
-            shapes.push(splitGlass(shape));
+            const { name } = child.material as THREE.Material;
+            const surface = SURFACES.indexOf(name as SurfaceName);
+            if (surface >= 0) covered.push(toCovered(shape, surface));
+            else shapes.push(splitGlass(shape));
         } else if (child !== scene && child.children.length === 0) {
             marks.set(child.name, child.getWorldPosition(new THREE.Vector3()));
         }
     });
     const [parts] = shapes;
     if (!parts || shapes.length > 1) throw new Error('A model file needs exactly one mesh');
-    return { ...parts, marks };
+    return { ...parts, ...(covered.length > 0 && { covered: mergeGeometries(covered) }), marks };
 }
 
 /** The faces that `_glass` marks, apart from the others. */
@@ -85,19 +98,51 @@ function splitGlass(found: THREE.BufferGeometry): Pick<ModelFile, 'shape' | 'gla
     return { shape: take(false), glass: take(true) };
 }
 
-/** Only where it is and how it is painted, the way merged parts have it. */
-function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
-    const position = found.getAttribute('position');
-    const read = (name: string, size: number, fallback: number) => {
+/** Reads an attribute with only so many numbers for each corner, or fills it with the same one if there is none. */
+function createAttributeReader(found: THREE.BufferGeometry) {
+    const { count } = found.getAttribute('position');
+    return (name: string, size: number, fallback: number) => {
         const from = found.getAttribute(name);
-        const values = new Float32Array(position.count * size);
-        for (let i = 0; i < position.count; i++) {
+        const values = new Float32Array(count * size);
+        for (let i = 0; i < count; i++) {
             for (let c = 0; c < size; c++) {
                 values[i * size + c] = from ? from.getComponent(i, c) : fallback;
             }
         }
         return new THREE.BufferAttribute(values, size);
     };
+}
+
+/** What is made of the surface with this number in `SURFACES`, see `ModelFile.covered`. */
+function toCovered(found: THREE.BufferGeometry, surface: number): THREE.BufferGeometry {
+    const read = createAttributeReader(found);
+    const shape = toPainted(found);
+    // Nothing of it shines, and WebGPU takes only eight attributes at once.
+    shape.deleteAttribute('glow');
+    if (!found.hasAttribute('normal')) found.computeVertexNormals();
+    shape.setAttribute('normal', read('normal', 3, 0));
+    shape.setAttribute('uv', read('uv', 2, 0));
+    const strength = read('_strength', 1, 1);
+    const damp = read('_damp', 1, 0);
+    // Whatever says nothing about its edges is a metre away from any.
+    const edges = read('_edges', 3, 1);
+    const wetAndMetal = shape.getAttribute('surface');
+    const weathering = new Float32Array(strength.count * 4);
+    const packed = new Float32Array(strength.count * 4);
+    for (let i = 0; i < strength.count; i++) {
+        weathering.set([surface, strength.getX(i), damp.getX(i), edges.getZ(i)], i * 4);
+        const wet = [wetAndMetal.getX(i), wetAndMetal.getY(i)] as const;
+        packed.set([...wet, edges.getX(i), edges.getY(i)], i * 4);
+    }
+    shape.setAttribute('weathering', new THREE.BufferAttribute(weathering, 4));
+    shape.setAttribute('surface', new THREE.BufferAttribute(packed, 4));
+    return shape;
+}
+
+/** Only where it is and how it is painted, the way merged parts have it. */
+function toPainted(found: THREE.BufferGeometry): THREE.BufferGeometry {
+    const position = found.getAttribute('position');
+    const read = createAttributeReader(found);
     const shape = new THREE.BufferGeometry();
     shape.setAttribute('position', position.clone());
     shape.setAttribute('color', read('color', 3, 1));

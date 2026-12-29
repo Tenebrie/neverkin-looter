@@ -90,7 +90,7 @@ export function seekTreat(
             const isCloser = distance < own || (distance === own && other.id < actor.id);
             return isCloser && isDrawn(content, other, one);
         });
-        if (isBeaten || getMoveFactor(content, actor) <= 0) continue;
+        if (isBeaten || getMoveFactor(content, actor, 'heard') <= 0) continue;
         const route = ground.route(actor.position, position, getRadius(content, actor));
         if (!route) continue;
         const { x, y } = actor.position;

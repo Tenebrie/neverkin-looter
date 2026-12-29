@@ -5,7 +5,9 @@ import {
     float,
     max,
     mix,
+    normalMap,
     normalWorld,
+    normalWorldGeometry,
     positionGeometry,
     positionWorld,
     reflect,
@@ -17,6 +19,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ramp } from './colorRamp.ts';
 import { tint } from './instances.ts';
 import type { ModelFiles } from './modelFiles.ts';
+import type { SurfacePictures } from './surfacePictures.ts';
+import { readSurface } from './surfacePictures.ts';
 import { WIND } from './wind.ts';
 import type { LightMap } from './lightMap.ts';
 import type { Vec2 } from '../../../sim/world.ts';
@@ -40,6 +44,8 @@ export interface Part {
      * as lanterns, and ripple by `sway.z`, which is 0 for stiff things and 1 for cloth. `surface` is how wet it gets in the rain (1 in puddles), and whether it is metal.
      */
     painted?: boolean;
+    /** Painted, and made of the shared surfaces: its normals, `uv` and `weathering` come with it too, see `ModelFile.covered`. */
+    covered?: boolean;
 }
 
 /** A model of something that stands still, ready to be put somewhere. */
@@ -47,6 +53,8 @@ export interface BuiltModel {
     parts?: Part[];
     /** Those of it that one sees through, as panes of glass. */
     glass?: Part[];
+    /** Those of it that are made of the shared surfaces. */
+    covered?: Part[];
     /**
      * What moves, if anything. `focus` is where our own character is, in the world, and `dropped` where things
      * have just been dropped.
@@ -81,6 +89,8 @@ export type BuildModel<Model extends StillModel = StillModel> = (
 export interface PartsLook {
     /** Rain-wet: what is made to get wet darkens, shines more and has puddles that mirror lights. */
     isWet?: boolean;
+    /** For parts that are `covered`: the pictures of what they are made of. */
+    surfaces?: SurfacePictures;
     /** For walls, which have no light inside of them. */
     wall?: {
         /** Where on the ground the light is read that falls on it. */
@@ -93,21 +103,39 @@ export interface PartsLook {
 /** How much of the light in front of a wall it shows whichever way its faces are turned. */
 const ALONG_WALLS = 0.3;
 
-/** For everything that is merged, so there is only one shader to prepare. */
-export function createPartsMaterial(light: LightMap, { isWet = false, wall }: PartsLook = {}) {
+/** How brightly the shared surfaces mirror the lamps around where they are smooth. */
+const SHEEN = 0.8;
+
+/** For everything that is merged, so there is only one shader to prepare. What is `covered` has one of its own. */
+export function createPartsMaterial(
+    light: LightMap,
+    { isWet = false, surfaces, wall }: PartsLook = {},
+) {
     const before = wall?.before ?? positionWorld.xz;
     const time = uniform(0);
     const material = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
     material.positionNode = positionGeometry.add(swayInWind(time));
-    const surface = attribute<'vec2'>('surface', 'vec2');
+    // What is covered has two of its `edges` here, and the third with its weathering, as there may only be eight attributes.
+    const packed = attribute<'vec4'>('surface', 'vec4');
+    const surface = surfaces ? packed : attribute<'vec2'>('surface', 'vec2');
     const wet = surface.x;
     const metal = surface.y;
     // What is made for the weather, such as decks, is matte when it isn't metal.
     const isMadeForWeather = ramp(0, 0.05, wet);
     const toLight = light.toLight(before);
     const toEye = cameraPosition.sub(positionWorld).normalize();
-    const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
-    const { color: weathered, polish } = weather(attribute<'vec3'>('color', 'vec3'));
+    /** How directly one looks at the lamps in a mirror that faces this way. */
+    const getFacing = (normal: THREE.Node<'vec3'>) =>
+        max(reflect(toEye.negate(), normal).dot(toLight), 0);
+    const facing = getFacing(normalWorld);
+    const painted = attribute<'vec3'>('color', 'vec3');
+    const weathering = attribute<'vec4'>('weathering', 'vec4');
+    const edges = vec3(packed.z, packed.w, weathering.w);
+    const covering = surfaces && readSurface(surfaces, weathering.xyz, edges);
+    // The shared surfaces bring wear of their own.
+    const { color: weathered, polish } = covering
+        ? { color: painted.mul(covering.tint), polish: float(0) }
+        : weather(painted);
     let color = weathered;
     // Damp steel: a little metallic, with a soft sheen of the lamps around.
     let shine: THREE.Node<'vec3'> = light.at(before).rgb.mul(
@@ -122,6 +150,17 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
         float(0.6),
         metal,
     );
+    if (covering) {
+        const damp = weathering.z;
+        material.normalNode = normalMap(covering.relief);
+        roughness = covering.roughness.mul(damp.mul(-0.32).add(1)).max(covering.matte);
+        // The lamps are no lights of three.js, so what is smooth mirrors them here, the smoother the smaller.
+        const gloss = roughness.oneMinus();
+        const mirrored = facing.max(0).pow(gloss.mul(26).add(5)).mul(gloss.mul(gloss)).mul(SHEEN);
+        // In the rain, the water does.
+        const dry = isWet ? wet.oneMinus() : float(1);
+        shine = shine.add(light.at(before).rgb.mul(mirrored).mul(dry));
+    }
     if (isWet) {
         const puddle = ramp(0.85, 0.97, wet);
         // Wet surfaces darken, and puddles take on the dark blue of the sky.
@@ -129,11 +168,13 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
         roughness = mix(roughness, float(0.15), puddle).sub(wet.mul(0.1));
         // A soft sheen of the lamps on wet decks, a sharper image in puddles, which also mirror the
         // night sky a little.
-        const sheen = facing
+        // It is the water that shines, which lies level over whatever grain is below, or that would glitter.
+        const onWater = getFacing(normalWorldGeometry);
+        const sheen = onWater
             .max(0)
             .pow(14)
             .mul(0.25)
-            .add(facing.max(0).pow(50).mul(2.5).mul(puddle));
+            .add(onWater.max(0).pow(50).mul(2.5).mul(puddle));
         shine = shine.add(
             light
                 .at(before)
@@ -147,7 +188,8 @@ export function createPartsMaterial(light: LightMap, { isWet = false, wall }: Pa
     let lit: THREE.Node<'vec3'> = light.onSurface(before);
     // Walls also show some of the light that passes along them.
     if (wall) lit = lit.add(light.at(before).rgb.mul(ALONG_WALLS)).add(tint(wall.shade));
-    material.emissiveNode = color.mul(attribute<'float'>('glow', 'float').add(lit)).add(shine);
+    if (!covering) lit = lit.add(attribute<'float'>('glow', 'float'));
+    material.emissiveNode = color.mul(lit).add(shine);
     return { material, setTime: (clock: number) => (time.value = clock) };
 }
 
@@ -216,10 +258,12 @@ export function mergeParts(
     const shapes = parts.map(({ part, place }) => {
         // Without shared corners, every face is flat.
         const shape = part.shape.index ? part.shape.toNonIndexed() : part.shape.clone();
-        shape.deleteAttribute('uv');
-        shape.deleteAttribute('normal');
+        if (!part.covered) {
+            shape.deleteAttribute('uv');
+            shape.deleteAttribute('normal');
+        }
         shape.applyMatrix4(createMatrix(part).premultiply(place));
-        shape.computeVertexNormals();
+        if (!part.covered) shape.computeVertexNormals();
         if (part.painted) {
             // What the bits hang from moves with them.
             const pivot = shape.getAttribute('pivot');

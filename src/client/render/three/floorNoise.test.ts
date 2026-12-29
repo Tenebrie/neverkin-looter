@@ -23,3 +23,16 @@ it('is uneven around zero, without jumps', () => {
     expect(Math.min(...row)).toBeLessThan(-0.1);
     expect(Math.max(...jumps)).toBeLessThan(0.03);
 });
+
+it('can have more bumps down than across, and still repeats', () => {
+    const hills = createHills(2, createSteps(), 9);
+    const count = (at: (along: number) => number) => {
+        const heights = Array.from({ length: 900 }, (_, i) => at(i / 900));
+        return heights.filter((height, i) => i > 0 && height > 0 !== (heights[i - 1] ?? 0) > 0)
+            .length;
+    };
+    expect(count((along) => hills(0.3, along))).toBeGreaterThan(
+        count((along) => hills(along, 0.3)) * 2,
+    );
+    expect(hills(0.31, 0.999999)).toBeCloseTo(hills(0.31, 0), 3);
+});

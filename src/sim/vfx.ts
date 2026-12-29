@@ -5,6 +5,7 @@ import type { ModelLight } from './models.ts';
 import type { BuffName } from './names.ts';
 import type { SkillStrike } from './strikes.ts';
 import type { Theme } from './theme.ts';
+import type { Actor, Vec2 } from './world.ts';
 
 /**
  * What anyone with two arms can do, on any body. Each is data in a file of its own, in a folder by kind in
@@ -219,6 +220,8 @@ export interface SkillVfx {
         | 'curtain'
         | 'unravel'
         | 'snip'
+        /** A small star that opens into moonlight, for what goes off all the time. */
+        | 'starburst'
         | 'roots';
     /** Changes for parts of a skill with other vfx, by the name its code gives them. */
     variants?: Readonly<Record<string, Themed<SkillVfx>>>;
@@ -330,6 +333,14 @@ export interface BuffVfx {
 /** Looks of the whole picture that something worn can bring, see `WornVfx.look`. */
 export type WornLook = 'underwater';
 
+/** Something that circles whoever wears what brings it. */
+export interface OrbitSpot {
+    /** The same from moment to moment. */
+    index: number;
+    position: Vec2;
+    height: number;
+}
+
 /** What something worn shows for as long as it does anything, on whoever wears it. Everyone sees it, unless it says otherwise. */
 export interface WornVfx {
     /** They shine with this instead of what their body has, from beside the right hip, where it hangs. It comes and goes softly. */
@@ -338,8 +349,23 @@ export interface WornVfx {
     aura?: { color: number; radius: number };
     /** What the whole picture looks like for its wearer, and nobody else. It comes and goes softly, and a look they chose goes before it. */
     look?: WornLook;
-    /** Shown on them, as the marks of buffs are. */
-    mark?: { style: 'lantern'; theme: Theme };
+    /**
+     * What circles them now, in seconds since the world began. Each comes and goes softly by itself. It may go only by what everyone
+     * knows of them.
+     */
+    orbit?: {
+        style: 'orbitingStar';
+        theme: Theme;
+        list(
+            wearer: Readonly<Pick<Actor, 'id' | 'position' | 'buffs'>>,
+            seconds: number,
+        ): readonly OrbitSpot[];
+    };
+    /**
+     * Shown on them, as the marks of buffs are. `starSteps` are stars where the feet come down that wear it, and so the only one that
+     * knows what it is on.
+     */
+    mark?: { style: 'lantern' | 'starSteps'; theme: Theme };
 }
 
 /** What a tie looks like, from one end to the other. */

@@ -22,7 +22,7 @@ export const beekeepersOutfit = defineOutfit({
             implicit: defineImplicit({
                 pieces: 3,
                 // In plain hits, so that it keeps up with whoever wears it, as poison goes by how hard they hit.
-                value: 4,
+                ...{ value: 4, isFlat: false },
                 describe: (hits) =>
                     `Leave the [[Toxin]] of ${hits} of your hits on whoever hits you`,
                 react: {

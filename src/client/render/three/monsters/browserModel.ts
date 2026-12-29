@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
+import { slantBone } from './plantedLegs.ts';
 import {
     addSkins,
     clamp,
@@ -135,6 +136,8 @@ export const createBrowser: CreateShape<PlainActorModel> = (model, _radius, crea
                 -spun * Math.PI * 2 + turned * 0.15 + Math.sin(phase * 0.5) * 0.1 * gait,
                 -0.07 * gait * (1 + surge * 0.5) - 0.06 * struck + 0.06 * up + flash * 0.12,
             );
+            // Its plate scrapes over the floor, and never into it.
+            slantBone(stand);
             hips.rotation.set(0, turned * 0.35 + frozen * 0.12, -lean * 0.3);
             chest.rotation.set(
                 Math.sin(clock * 1.3 + seed) * 0.03 * awake,

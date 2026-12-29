@@ -1,3 +1,4 @@
+import { changeForBoth, noteNews } from './heardBuffs.ts';
 import { seekTreat } from './treats.ts';
 import type { BuffName, SkillName } from './names.ts';
 import type { Combat } from './combat.ts';
@@ -471,6 +472,7 @@ function applyBuff(
     const longer = lastsRecently ? getStats(content, actor).recentlyLonger : 0;
     const ticksLeft = seconds === undefined ? Infinity : (seconds * lasts + longer) * TICK_RATE;
     const given = Math.min(after, stacks);
+    noteNews(actor);
     const lent =
         thorns === undefined ? had?.lent : { ...had?.lent, [source]: { thorns, ticksLeft } };
     const allGathered = addShare(had?.gathered, gathered, 1);
@@ -602,6 +604,7 @@ export function releaseActor(content: Content, actor: Actor): void {
 export function takeBuff(actor: Actor, buff: BuffName, stacks = Infinity): void {
     const { [buff]: current, ...others } = actor.buffs;
     if (!current) return;
+    noteNews(actor);
     const left = current.stacks - stacks;
     actor.buffs = left > 0 ? { ...others, [buff]: shrinkBuff(current, left) } : others;
 }
@@ -617,16 +620,34 @@ const shrinkBuff = (buff: Buff, stacks: number): Buff => ({
     ...(buff.parts && { parts: keepNewest(buff.parts, stacks) }),
 });
 
-export const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
+/** What someone has, for code that only asks. */
+export const createSelfView = (
+    content: Content,
+    actor: Actor,
+): Pick<SelfContext, 'statOf' | 'stacksOf'> => ({
     statOf: (stat) => getStats(content, actor)[stat],
     stacksOf: (buff) => actor.buffs[buff]?.stacks ?? 0,
+});
+
+/** From 0 to 1. The same for client and server, as long as they ask as often. */
+export function rollLuck(actor: Actor): number {
+    actor.luck = (actor.luck + 1) | 0;
+    return hashToFloat(actor.luck, actor.id);
+}
+
+const createSelfContext = (content: Content, actor: Actor): SelfContext => ({
+    ...createSelfView(content, actor),
     give: (buff, stacks) => giveBuff(content, actor, buff, actor.id, { stacks }),
     take: (buff, stacks) => takeBuff(actor, buff, stacks),
-    random() {
-        actor.luck = (actor.luck + 1) | 0;
-        return hashToFloat(actor.luck, actor.id);
-    },
+    random: () => rollLuck(actor),
 });
+
+/** Lets code change someone in a way that clients replay. If it returns false, nothing happens, see `changeForBoth`. */
+export const changeSelf = (
+    content: Content,
+    actor: Actor,
+    change: (self: SelfContext) => boolean | void,
+): boolean => changeForBoth(actor, (one) => change(createSelfContext(content, one)));
 
 /** The newest of these stacks, this many. The oldest come first. */
 function keepNewest(parts: readonly BuffPart[], stacks: number): BuffPart[] {
@@ -665,9 +686,22 @@ function ageBuff(buff: Buff, { drains }: Pick<BuffDef, 'drains'>): Buff {
     return { ...buff, ticksLeft, ...lent, parts, stacks };
 }
 
+/** Whether some stacks end in this tick, but not all that there are of a buff. */
+const loseStacksAlone = ({ buffs }: Pick<Actor, 'buffs'>): boolean =>
+    Object.values(buffs).some(
+        ({ parts, ticksLeft }) =>
+            ticksLeft - 1 > TINY && parts?.some((part) => part.ticksLeft - 1 <= TINY),
+    );
+
 /** Lets time pass for an actor's buffs, and for what its definition does on its own. */
 export function updateBuffs(content: Content, actor: Actor): void {
     settleComposure(actor);
+    // Only the server knows how long each of those lasts.
+    if (actor.news && loseStacksAlone(actor)) noteNews(actor);
+    changeForBoth(actor, (one) => passTick(content, one));
+}
+
+function passTick(content: Content, actor: Actor): void {
     const current = Object.entries(actor.buffs);
     if (current.length > 0) {
         const aged = current.map(

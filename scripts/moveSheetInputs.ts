@@ -2,13 +2,14 @@
 // weapons and bodies they make. Kept apart from the script, which starts a browser, so that they can
 // be tested.
 import { parseArgs } from 'node:util';
+import { content } from '../src/content/gameContent.ts';
 import { WEAPON_NAMES } from '../src/sim/models.ts';
 import { ALL_MOVES } from '../src/sim/vfx.ts';
 
 export const DEFAULT_MOVE_SHEET = 'logs/moves/sheet.png';
 export const MOVE_SHEET_USAGE =
     'Usage: npm run moves:sheet -- <moves> [--weapons sword,spear] [--bodies witch,dancer,dryad] ' +
-    '[--wears weldersOutfit] [--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
+    '[--wears weldersOutfit] [--from slash, slash:0.2 or run] [--lasts 0.12,0.32] [--running] [--close or --arms] [--behind] [--every 0.05] [--after 1] [--commit HEAD] [--out logs/moves/sheet.png]';
 
 /** The moments of a move that are drawn. More than 1 is that many seconds after it ended. */
 const MOMENTS = [-0.7, -0.35, -0.12, 0, 0.12, 0.35, 0.8, 1.15];
@@ -20,14 +21,27 @@ const TRANSITION = [0, 0.06, 0.12, 0.18, 0.25, 0.35, 0.55, 0.85];
 /** How many moments are drawn that are as far apart as `--every` says. */
 const EVENLY = 12;
 
-/** What is drawn like a move, and is none: someone who stands there, walks, runs, sets off and stops, or spins around quickly by half a circle, back and forth. */
+/**
+ * What is drawn like a move, and is none: someone who stands there, walks, runs, goes as fast as most skills let them, also
+ * backwards and to the right, sets off and stops, or spins around quickly by half a circle, back and forth, also in a run, or once at the
+ * pace at which that monster turns in the game.
+ */
 const WITHOUT_MOVE = {
     stand: { seconds: 1 },
     run: { seconds: 1, isRunning: true },
     walk: { seconds: 1, speed: 2 },
+    jog: { seconds: 1, speed: 3.5 },
+    backwards: { seconds: 1, speed: 3.5, way: Math.PI },
+    aside: { seconds: 1, speed: 3.5, way: Math.PI / 2 },
     startAndStop: { seconds: 1.5, isRunning: true, stopsAt: 0.8 },
     turn: { seconds: 1, isTurning: true },
+    turnBack: { seconds: 1, isRunning: true, isTurning: true, isAhead: true },
+    turnAround: { seconds: 2.4, isTurning: 'once' },
 } as const;
+/** What only some monsters do, such as `smash`: whatever the skills in the game say. */
+const POSES = Object.values(content.skills).flatMap(({ vfx }) =>
+    typeof vfx?.pose === 'string' ? [vfx.pose] : [],
+);
 const isWithoutMove = (name: string): name is keyof typeof WITHOUT_MOVE =>
     Object.hasOwn(WITHOUT_MOVE, name);
 
@@ -38,8 +52,12 @@ export type MovePart =
           seconds: number;
           isRunning?: boolean;
           speed?: number;
+          /** Where they go, in radians from where they look to their right. */
+          way?: number;
           stopsAt?: number;
-          isTurning?: boolean;
+          isTurning?: boolean | 'once';
+          /** Whether they go wherever they face. */
+          isAhead?: boolean;
       };
 
 export interface MoveRow {
@@ -53,8 +71,10 @@ export interface MoveRow {
     moments: readonly number[];
     lasts: { windup: number; recovery: number };
     isTransition: boolean;
-    /** Only what is below the hips, and larger. */
-    isClose: boolean;
+    /** Everything, or only what is below or above the hips, and larger. */
+    shows: 'body' | 'legs' | 'arms';
+    /** From their left and from behind, rather than from their right and from the front. */
+    isBehind: boolean;
 }
 
 export interface MoveSheetArgs {
@@ -85,6 +105,8 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
             lasts: { type: 'string', default: '0.12,0.32' },
             running: { type: 'boolean', default: false },
             close: { type: 'boolean', default: false },
+            arms: { type: 'boolean', default: false },
+            behind: { type: 'boolean', default: false },
             every: { type: 'string' },
             after: { type: 'string', default: '0' },
             commit: { type: 'string' },
@@ -110,7 +132,7 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
         for (const move of [...moves.filter((one) => !isWithoutMove(one)), ...before].flatMap(
             (one) => one.split('+'),
         ))
-            checkName('move', move, ALL_MOVES);
+            checkName('move', move, [...new Set([...ALL_MOVES, ...POSES])]);
         for (const held of split(values.weapons))
             for (const one of held.split('+'))
                 if (one !== '') checkName('weapon', one, ['none', ...WEAPON_NAMES]);
@@ -147,7 +169,8 @@ export function parseMoveSheetArgs(args: readonly string[]): MoveSheetArgs {
                                 : MOMENTS,
                     lasts: { windup, recovery },
                     isTransition: from !== undefined || isWithoutMove(move) || every > 0,
-                    isClose: values.close,
+                    shows: values.arms ? 'arms' : values.close ? 'legs' : 'body',
+                    isBehind: values.behind,
                 };
             }),
         ),

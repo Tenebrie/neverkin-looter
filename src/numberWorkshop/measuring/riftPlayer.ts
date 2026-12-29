@@ -124,7 +124,7 @@ export function createRiftPlayer(
             const { vfx, windup, area, carries } = getSkillDef(content, action.skill);
             if (vfx?.windup !== 'area') continue;
             now.add(id);
-            const pace = getSkillSpeed(content, user, action.skill);
+            const pace = getSkillSpeed(content, user, 'heard', action.skill);
             const lands = world.tick + (windup * TICK_RATE - action.elapsed) / pace;
             // Whoever is carried along hurts all the way.
             const seconds = carries?.by === 'dash' ? area.range / carries.speed(0, {}) : 0;

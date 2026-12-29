@@ -3,12 +3,15 @@ import type { PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
 import { ramp } from '../loftShapes.ts';
 import { createSpring } from '../spring.ts';
+import { createStepping } from './steppingFeet.ts';
 import { aimBone, bendLeg, createBoneSkin, createPaintedMaterial } from './boneSkin.ts';
 import { MENDER_FRAME as FRAME, createMenderShapes } from './menderShapes.ts';
 
 /** How far to a side it pulls its bell, in radians, and how hard it lets go of it. */
 const PULL = 1.05;
 const SWING = 13;
+/** It scuttles. */
+const PACE = { stride: 0.95, carries: 0.55, lift: 0.17 };
 /** How long the gull is up in the air after a ring. */
 const FLIGHT_SECONDS = 1.1;
 
@@ -37,8 +40,8 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
         const out = new THREE.Vector3(Math.cos(angle), 0, Math.sin(angle));
         const [thigh, shin] = [joint(), joint()];
         // Those that stand next to each other step in turn.
-        const phase = (Math.floor(index / 2) + index) % 2 === 0 ? 0 : Math.PI;
-        return { out, thigh, shin, phase, pole: out.clone().setY(1.3), index };
+        const offset = (Math.floor(index / 2) + index) % 2 === 0 ? 0 : 0.5;
+        return { out, thigh, shin, offset, pole: out.clone().setY(1.3), index };
     });
     const claws = [1, -1].map((side) => ({ side, upper: joint(), lower: joint() }));
     const rope = joint();
@@ -74,6 +77,13 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
         2.5,
     );
 
+    const { feet, update: stepOn } = createStepping(
+        body,
+        legs.map(({ out, offset }) => ({
+            ...{ x: out.x * FRAME.foot, z: out.z * FRAME.foot, offset },
+        })),
+        PACE,
+    );
     const swing = createSpring(1.9, 0.09, 1.3);
     const height = createSpring(2.6, 0.25, 0.4);
     const seed = Math.random() * 20;
@@ -84,11 +94,7 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
         new THREE.Vector3(),
     ];
     const up = new THREE.Vector3(0, 1, 0);
-    /** Which way it goes, as its legs see it. */
-    const way = new THREE.Vector3();
     let last: { x: number; z: number } | undefined;
-    let walking = 0;
-    let stride = 0;
     let yaw = 0;
     let pulled = 0;
     let isPulling = false;
@@ -106,8 +112,6 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
             const speed = Math.hypot(dx, dz) / step;
             // Further than anyone can run means that it was put somewhere else.
             const moving = speed > 0.3 && speed < 40 ? speed : 0;
-            walking += (Math.min(1, moving / 2) - walking) * (1 - Math.exp(-step * 9));
-            stride += moving * step * 5.2;
             const time = clock + seed;
 
             // Sideways, whichever side leaves it looking more to the front.
@@ -117,7 +121,7 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
             const goal = moving > 0 ? wrap(sideways - (Math.sign(sideways) * Math.PI) / 2) : 0;
             yaw += wrap(goal - yaw) * (1 - Math.exp(-step * 8));
             figure.rotation.y = -yaw;
-            if (moving > 0) way.set(Math.cos(heading - yaw), 0, Math.sin(heading - yaw));
+            const { phase: stride, gait: walking } = stepOn(step, figure.scale.x, -yaw);
 
             // Down with the rope, and then it lets go: the bell swings on long after.
             const progress = pose?.name === 'spit' ? pose.progress : undefined;
@@ -158,13 +162,11 @@ export const createMender: CreateShape<PlainActorModel> = (model, _radius, creat
                 Math.sin(time * 1.1) * 0.03,
             );
 
-            for (const { out, thigh, shin, phase, pole: knee } of legs) {
+            for (const { out, thigh, shin, index, pole: knee } of legs) {
                 hip.copy(out).multiplyScalar(FRAME.hip.out);
                 hip.y = FRAME.hip.y + buoy.position.y;
-                const at = stride + phase;
-                foot.copy(out).multiplyScalar(FRAME.foot);
-                foot.addScaledVector(way, Math.sin(at) * 0.17 * walking);
-                foot.y = Math.max(0, Math.cos(at)) * 0.17 * walking;
+                const at = feet[index]!;
+                foot.set(at.x, at.lift, at.z);
                 bendLeg([thigh, shin], [FRAME.thigh, FRAME.shin], hip, foot, knee);
             }
 

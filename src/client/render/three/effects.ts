@@ -96,6 +96,8 @@ import { createMuzzle } from './effects/muzzleEffect.ts';
 import { createPellets } from './effects/pelletsEffect.ts';
 import { createShot } from './effects/shotEffect.ts';
 import { createSpearThrow, createThrust, jab, lunge } from './effects/spearEffects.ts';
+import { createOrbitingStar, createStarburst } from './effects/orbitingStarEffects.ts';
+import { createStarSteps } from './effects/starStepsMark.ts';
 import { createSpores } from './effects/sporeEffect.ts';
 import { createThrow } from './effects/throwEffect.ts';
 import { createWarp } from './effects/warpEffect.ts';
@@ -198,6 +200,9 @@ export function createEffects(
         glare: createGlare(stage),
         lostAir: createLostAir(stage),
         lantern: createLantern(stage),
+        starSteps: createStarSteps(stage),
+        orbitingStar: createOrbitingStar(stage),
+        starburst: createStarburst(stage),
         lyingCard: createLyingCard(stage),
         cardHome: createCardHome(stage),
         wisps: createWisps(stage),

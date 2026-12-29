@@ -33,6 +33,23 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   suddenly seeing the world over a second late, uses up trust, which comes back over time. Without
   enough of it, the server goes by its own view. High ping alone costs nothing. Position
   disagreements are also logged, because honest clients shouldn't have any.
+- **A player's pace goes by the buffs that their client had heard of.** Each input says the latest snapshot that its
+  client had. Until one has heard of a change that only the server made, how fast they walk, use skills and get
+  cooldowns back goes by what they had before, on both sides, so that both have them at the same place. For that, the server
+  keeps all buffs as they were before each such change, for half a second at most, whatever the client says and also if it
+  says nothing. `heardBuffs.ts` is the one place for it. Whoever asks for a pace has to say whether it means what the client
+  had `heard` of or what is so `now`, by which damage goes. Everyone with a client is known by `Simulation.addClient`, from
+  before their first snapshot. All else that a buff does counts at once. Nobody predicts monsters, who feel everything at once.
+- **What clients replay happens to each of those by itself,** through `changeForBoth`: time passing, what skills do to their
+  user, and what comes off with an item. So code there may ask for stacks, and finds what the client found.
+- **A skill begins once its user has what it needs and their client has heard of it.** That goes for `canUse`, `followUp`,
+  returning and `channel`, see `isSoForBoth`. Costs are paid once, or not at all if either can't. If the server takes away
+  what a skill needs just as it begins, the client begins alone and is corrected, as nobody may use what is gone. So any
+  buff can matter, and changes of all of them are kept.
+- **Two things still put them apart a little,** as nothing in the game does the one and the other is too small: an own skill
+  whose stacks end alone, and gaining a level, which makes points of haste worth less at once.
+- **Losing control doesn't wait for that.** Stuns, pushes and pulls work on the server at once, all of each, so that nobody
+  finishes there what was broken off. Until their client hears of it, it has them elsewhere, which still costs trust.
 - **Clients play out their own skills in full,** on a copy of what they see, so warnings and effects
   line up at any lag. Health only changes when the server says so.
 - **The game pauses only while every player is in a fullscreen menu,** such as options or the skills but
@@ -176,6 +193,7 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
 - **Each rift is in a mood,** which the world rolls as it opens, so that everyone sees the same: `Rift.mood`, one of `TilesetDef.moods`. It grades
   the whole picture in `postProcessing.ts`, apart from what shines in a strong colour of its own, such as warnings and elements. Every place has
   three or more, by its type and a test, and the user likes them loud. Its name goes before that of the place. The gym is in the first.
+  The town has one too, whose `sky` lights the deepest shade: the tone mapping turns dark paint black however much light falls on it.
 - **Which place a rift is, is one roll,** in `placeChoice.ts`: one that nobody has seen yet, or any but the last. `World.riftPlaces` has those
   that were seen. It isn't saved, so after a restart the first rifts show every place again. Only
   places that open `byChance` take part. Others come up when someone asks for them, with `rift --in <place>`.
@@ -801,6 +819,10 @@ Current decisions only. Replace an entry when it changes; git keeps the history.
   reflection. It is merged with the walls and only made close to water, so it costs one mesh for each area.
   Black rock right below the floor keeps it out of sight wherever there is no water.
 - **Glass is merged by area too,** in `glass.ts`: panes only add light, so they need no order among themselves. A kit marks them with `glass`.
+- **What kits are made of is a small library of surfaces,** such as worn wood, see `surfaces.ts`: a tint, a roughness and a relief for each, as
+  pictures of our own that `npm run models:surfaces` paints from numbers. Baked rather than worked out by the shader, as mipmaps then
+  blur what is smaller than a pixel, and grain with knots would take far more than two reads. All are layers of one texture, so any number of them
+  shares a material and is merged by area, apart from what is plain. Kits name them in Blender, and the name goes through the file as its material.
 - **Humans share one body and rig, and wear garments by slot.** An item names a garment and its two
   colours, so several items can share one cut. Where nothing is worn, someone's own clothes show.
   Garments are in `render/three/garments`, one file per slot. Hats and bags hang on anchors instead.

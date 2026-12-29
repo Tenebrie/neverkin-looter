@@ -1,14 +1,8 @@
 import * as THREE from 'three/webgpu';
 import type { ActorView, PlainActorModel } from '../../renderer.ts';
 import type { CreateShape } from '../actorModels.ts';
-import {
-    addSkins,
-    clamp,
-    createBones,
-    createPaintedMaterial,
-    followWalk,
-    smooth,
-} from './dockRig.ts';
+import { createPlantedLegs } from './plantedLegs.ts';
+import { addSkins, clamp, createBones, createPaintedMaterial, smooth } from './dockRig.ts';
 import { VENDLING_BONES, VENDLING_HEIGHT, getVendlingShapes } from './vendlingShapes.ts';
 
 /** It leans back by this much to look at people, who are all taller, in radians. */
@@ -37,6 +31,11 @@ function getVending(pose: ActorView['pose']): { shut: number; shake: number; clu
     };
 }
 
+/** Tiny steps, as a penguin takes them. */
+const PACE = { stride: 0.82, carries: 0.5, lift: 0.09, tips: 3 };
+/** How far its soles are below the bones of its legs. */
+const SOLE = 0.303;
+
 /** How far it leans back before it spits, and forwards as it does. */
 function getSpit(pose: ActorView['pose']): number {
     if (pose?.name !== 'spit') return 0;
@@ -64,7 +63,15 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
     const { pupil, upperLid, lowerLid, hat, hatch } = bones;
     const { body: at, pupil: eye } = VENDLING_BONES;
     const seed = Math.random() * 100;
-    const walkOn = followWalk(body, 0.95);
+    const { walk, stand } = createPlantedLegs(
+        body,
+        figure,
+        [
+            { bone: bones.rightLeg, long: SOLE, offset: 0 },
+            { bone: bones.leftLeg, long: SOLE, offset: 0.5 },
+        ],
+        PACE,
+    );
     let hatLean = 0;
     let hatSpeed = 0;
     return {
@@ -72,7 +79,7 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
         materials: [material],
         folds: { chest: bones.body, arms: [bones.rightFlipper, bones.leftFlipper], share: 0.7 },
         sway(clock, step, flash, pose) {
-            const { phase, gait } = walkOn(step);
+            const { phase, gait } = walk(step);
             const { shut, shake, clunk } = getVending(pose);
             const spit = getSpit(pose);
             const time = clock + seed;
@@ -111,9 +118,9 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
             upperLid.scale.z = wide;
             lowerLid.scale.z = wide;
 
-            for (const [side, flipper, leg] of [
-                [1, bones.rightFlipper, bones.rightLeg],
-                [-1, bones.leftFlipper, bones.leftLeg],
+            for (const [side, flipper] of [
+                [1, bones.rightFlipper],
+                [-1, bones.leftFlipper],
             ] as const) {
                 const turn = phase + (side > 0 ? 0 : Math.PI);
                 const spread = 0.12 + 0.4 * gait + 0.55 * shut + 0.5 * flash + breath * 4;
@@ -122,9 +129,6 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
                     0,
                     Math.cos(turn) * 0.25 * gait + rattle * 0.1,
                 );
-                leg.rotation.z = Math.cos(turn) * 0.55 * gait;
-                leg.position.y =
-                    VENDLING_BONES.rightLeg.at[1] + Math.max(0, Math.sin(turn)) * 0.09 * gait;
             }
             hatch.rotation.z = Math.max(0, clunk) * 0.6;
 
@@ -134,6 +138,7 @@ export const createVendling: CreateShape<PlainActorModel> = (model, _radius, cre
             hatLean += hatSpeed * Math.min(step, 0.03);
             hat.rotation.set(hatLean, clock * 0.05 + seed, -0.08 - LOOKS_UP * 0.7 - spit * 0.8);
             hat.position.y = VENDLING_BONES.hat.at[1] + Math.max(0, clunk) * 0.12;
+            stand();
         },
     };
 };

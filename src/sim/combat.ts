@@ -36,7 +36,7 @@ import type { Actor, Vec2, World } from './world.ts';
 /** The part of a push that moves someone heavy, unless they say otherwise. */
 const HEAVY_PUSH = 0.5;
 /** How long a player may take to answer before the server decides for them. */
-const VERDICT_SECONDS = 0.5;
+export const VERDICT_SECONDS = 0.5;
 
 /** What became of an attack: only one that landed did anything. */
 export type Hit =
@@ -449,8 +449,13 @@ export function createCombat(
             return findOpponents(world, content, user).filter((target) => {
                 if (!judges.has(target.id)) return isHittable(area, target, user.id);
                 const { moveSpeed } = getActorDef(content, target);
-                const reach =
-                    moveSpeed * Math.max(1, getMoveFactor(content, target)) * VERDICT_SECONDS;
+                // Their client may hear of either in that time.
+                const fastest = Math.max(
+                    1,
+                    getMoveFactor(content, target, 'heard'),
+                    getMoveFactor(content, target, 'now'),
+                );
+                const reach = moveSpeed * fastest * VERDICT_SECONDS;
                 const { position, facing } = area;
                 const wide = { position, facing, range: area.range + reach, arc: Math.PI * 2 };
                 return touches(wide, target.position, radiusOf(target));

@@ -95,8 +95,8 @@ export const createCollar = (tall: number, cloth: THREE.Color, lining: THREE.Col
 export function createSkirtRows(length: number, flare: number, looser = 0): ClothRow[] {
     const top = 0.15;
     const row = (part: number): ClothRow => {
-        // Over the hips first, and then straight out.
-        const over = Math.min(1, part / 0.3);
+        // Round over the hips first, and then straight out.
+        const over = 1 - (1 - Math.min(1, part / 0.4)) ** 2;
         const wide = 0.06 * over + flare * part + looser;
         return {
             y: top - length * part,
@@ -106,7 +106,7 @@ export function createSkirtRows(length: number, flare: number, looser = 0): Clot
         };
     };
     const hem = 1 - 0.035 / length;
-    return [0, 0.2, 0.42, 0.65, 0.85, hem, 1].map(row);
+    return [0, 0.12, 0.3, 0.58, 0.85, hem, 1].map(row);
 }
 
 /** What a star chart is drawn with. */

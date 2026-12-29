@@ -19,8 +19,8 @@ const TYPES: Readonly<Record<number, [number, (data: DataView, at: number) => nu
     5126: [4, (data, at) => data.getFloat32(at, true)],
 };
 
-/** The triangles of a kit's piece where they stand, and the colour of each. */
-export function readPaintedMesh(path: string): PaintedMesh {
+/** Opens a kit's piece, to read the numbers of its accessors. */
+function openPiece(path: string) {
     const file = readFileSync(path);
     const headerLength = file.readUInt32LE(12);
     const gltf = JSON.parse(file.toString('utf8', 20, 20 + headerLength)) as Gltf;
@@ -38,6 +38,12 @@ export function readPaintedMesh(path: string): PaintedMesh {
                 read(data, from + byteOffset + item * step + part * width),
         };
     };
+    return { gltf, createReader };
+}
+
+/** The triangles of a kit's piece where they stand, and the colour of each. */
+export function readPaintedMesh(path: string): PaintedMesh {
+    const { gltf, createReader } = openPiece(path);
     const [positions, colors]: [number[], number[]] = [[], []];
     for (const { mesh, translation = [0, 0, 0] } of gltf.nodes) {
         for (const { attributes, indices } of gltf.meshes[mesh ?? -1]?.primitives ?? []) {
@@ -54,4 +60,21 @@ export function readPaintedMesh(path: string): PaintedMesh {
         }
     }
     return { positions, colors };
+}
+
+/** What the corners of a kit's piece say in one of its attributes, triangle after triangle. Nothing if it has none of that name. */
+export function readCorners(path: string, attribute: string, parts: number): number[][] {
+    const { gltf, createReader } = openPiece(path);
+    return gltf.meshes.flatMap(({ primitives }) =>
+        primitives.flatMap(({ attributes, indices }) => {
+            const from = attributes[attribute];
+            if (from === undefined) return [];
+            const [values, order] = [createReader(from, parts), createReader(indices, 1)];
+            return Array.from({ length: gltf.accessors[indices]?.count ?? 0 }, (_, at) =>
+                Array.from({ length: parts }, (_part, part) =>
+                    values.read(order.read(at, 0), part),
+                ),
+            );
+        }),
+    );
 }

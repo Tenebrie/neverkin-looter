@@ -8,6 +8,8 @@ type Vector = [number, number, number];
 export interface PaintedMesh {
     positions: ArrayLike<number>;
     colors: ArrayLike<number>;
+    /** Which model each triangle is from, if several were put together. Then only those of different models are compared. */
+    owners?: ArrayLike<number>;
 }
 
 export interface SurfaceFight {
@@ -36,6 +38,7 @@ interface Face {
     corners: [Vector, Vector, Vector];
     normal: Vector;
     color: Vector;
+    owner: number | undefined;
 }
 
 const subtract = (a: Vector, b: Vector): Vector => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -52,7 +55,7 @@ const cross = (a: Vector, b: Vector): Vector => [
 ];
 const distance = (a: Vector, b: Vector) => Math.hypot(...subtract(a, b));
 
-function readFaces({ positions, colors }: PaintedMesh): Face[] {
+function readFaces({ positions, colors, owners }: PaintedMesh): Face[] {
     const faces: Face[] = [];
     const read = (from: ArrayLike<number>, start: number): Vector => [
         from[start] ?? 0,
@@ -67,7 +70,12 @@ function readFaces({ positions, colors }: PaintedMesh): Face[] {
         const size = Math.hypot(...across);
         if (size < 1e-7) continue;
         const normal: Vector = [across[0] / size, across[1] / size, across[2] / size];
-        faces.push({ corners: [a, b, c], normal, color: read(colors, face * 3) });
+        faces.push({
+            corners: [a, b, c],
+            normal,
+            color: read(colors, face * 3),
+            owner: owners?.[face],
+        });
     }
     return faces;
 }
@@ -96,23 +104,33 @@ function createGrid(faces: readonly Face[]) {
     return cells;
 }
 
-/** The part of one face that lies over another in the same plane, as a polygon. */
+/** The part of a polygon where a measure isn't negative. */
+const cut = (polygon: readonly Vector[], measure: (point: Vector) => number): Vector[] =>
+    polygon.flatMap((point, index) => {
+        const next = polygon[(index + 1) % polygon.length] ?? point;
+        const [here, there] = [measure(point), measure(next)];
+        const kept = here >= 0 ? [point] : [];
+        if (here >= 0 === there >= 0) return kept;
+        return [...kept, move(point, subtract(next, point), here / (here - there))];
+    });
+
+/**
+ * The part of one face that lies over another and too close to it, as a polygon. Two that lean a little may be apart at
+ * their corners and still cross in between.
+ */
 function clip({ corners }: Face, { corners: by, normal }: Face): Vector[] {
     let left: Vector[] = [...corners];
     for (let side = 0; side < 3; side++) {
         const [from, to] = [by[side], by[(side + 1) % 3]];
         if (!from || !to) return [];
         const inward = cross(normal, subtract(to, from));
-        const measure = (point: Vector) => dot(subtract(point, from), inward);
-        left = left.flatMap((point, index) => {
-            const next = left[(index + 1) % left.length] ?? point;
-            const [here, there] = [measure(point), measure(next)];
-            const kept = here >= 0 ? [point] : [];
-            if (here >= 0 === there >= 0) return kept;
-            return [...kept, move(point, subtract(next, point), here / (here - there))];
-        });
+        left = cut(left, (point) => dot(subtract(point, from), inward));
     }
-    return left;
+    const gap = (point: Vector) => dot(subtract(point, by[0]), normal);
+    return cut(
+        cut(left, (point) => TOO_CLOSE - gap(point)),
+        (point) => TOO_CLOSE + gap(point),
+    );
 }
 
 function measure(polygon: readonly Vector[]): { area: number; middle: Vector } {
@@ -161,9 +179,8 @@ export function findSurfaceFights(mesh: PaintedMesh): SurfaceFight[] {
     const seen = new Set<number>();
     const places: { at: Vector; area: number; largest: number }[] = [];
     const compare = (one: Face, other: Face) => {
+        if (one.owner !== undefined && one.owner === other.owner) return;
         if (dot(one.normal, other.normal) < PARALLEL) return;
-        const gap = Math.abs(dot(subtract(other.corners[0], one.corners[0]), one.normal));
-        if (gap > TOO_CLOSE) return;
         const contrast = subtract(one.color, other.color).reduce(
             (sum, by) => sum + Math.abs(by),
             0,

@@ -95,10 +95,34 @@ whoever is close on every player's own screen, so the server knows nothing about
   `npm run models:slackwater -- <names>`, or everything without names.
 - The front faces south (+z). The origin is in the middle of its footprint, on the deck at y = 0. What
   floats beside a deck reaches down to the sea at -0.6.
-- **Triangles:** up to 9000 for Innsmouth and the conduit, 5000 for other buildings and boats, 600 for a
-  prop. Spend them on the outline and on what the camera sees.
+- **Triangles:** up to 15000 for Innsmouth, 10000 for the conduit, 9000 for each home, the workshop and the luggage office, 8500 for the stalls and the
+  tailor's barge, 8000 for the rift gate and for each part of the city around, 5000 for other boats, 450 to 1900 for a prop. Use what it takes to see at once that something
+  is old, crooked, repaired and lived in. Spend it on the outline and on what the camera sees, which is roofs before fronts.
+- **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
+  in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off
+  gentle folds, for cloth. `piece.weathering` says for each place how strongly the surface shows and how damp it is, such as next to
+  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. A piece needs at least one part without a
+  surface. The market, the tailor's barge, all
+  buildings and the city around use this. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
+- **Floors are flat and calm,** so that people, loot and effects stand out. A board is one strip without sides, from `lay_boards` in
+  `deckShapes.py`, over ground in a deeper shade of their own colour that shows in the gaps, see `shade_of`, as black lines are too harsh. The game rounds off its edges in light, see `roundedEdges.ts`. Boards are cut only
+  where their colour would show a step. A steel plate is one quiet colour that shifts over its whole length, with rust only in its seams, as
+  blotches all over a floor look like camouflage and hide what lies on it. Real shapes go where a deck has a story and nobody fights over small things: a rim that broke, a
+  board that came up, ropes where decks are joined.
+- **Buildings** share `wornBuildings.py`, and what people carry up to their roofs is in `wornRoofs.py`. `settle` lets a finished building lean
+  with all that is on it, except for the conduit and the rift gate, whose light and rift have to match them. Roofs are made of things that lie over each other at different heights, with corners that have
+  come up, and nothing on them ends where the next thing does. Floors that people walk on stay flat and calm. `drop_unseen(piece, turns)`, called last, leaves out what no camera
+  sees, for every way in which `town.ts` turns the piece. It keeps the backs and undersides that draw shadows, as the game's
+  shadows are those of the faces turned away from the moon.
+- **Model what changes the outline or casts a shadow,** and leave the rest to the surface. Large, soft changes belong in the
+  colours that `piece.paint` gives, such as paths, damp and grime.
 - **People are 1.7 m tall,** and Briar about 2.2 m with her antlers, in the world's metres. Doors are
   2.2 m in the kit's.
 - **Judge from the game's camera, in the game's light.** `npm run models:sheet` first, then a photo in
   the game with a player beside it.
+- **Wear tells who lives there.** The container's gardener paints as far up as an arm reaches, whoever collects doors has gone on
+  with the roof, and the deckhouse is kept as a ship. The first lines of each script say it.
+- **Metal is one quiet colour** that shifts softly over its whole length, as blotches look like camouflage. `get_strength` in `wornBuildings.py`
+  keeps its surface faint on every building. Rust is painted, and only where there is a reason for it: at a lower edge, in a seam or where water
+  runs, see `add_runs`.
 - Original designs of this world. No real brands, and no pieces copied from another game.

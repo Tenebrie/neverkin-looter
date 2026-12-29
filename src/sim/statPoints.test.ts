@@ -62,7 +62,7 @@ describe('points', () => {
     });
 
     it('of haste make skills faster by their share', () => {
-        expect(getSkillSpeed(content, heroOf(1))).toBeCloseTo(1.1, 10);
-        expect(getSkillSpeed(content, heroOf(11))).toBeCloseTo(1.05, 10);
+        expect(getSkillSpeed(content, heroOf(1), 'now')).toBeCloseTo(1.1, 10);
+        expect(getSkillSpeed(content, heroOf(11), 'now')).toBeCloseTo(1.05, 10);
     });
 });

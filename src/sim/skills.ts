@@ -2,7 +2,8 @@ import type { SkillName } from './names.ts';
 import { TICK_RATE } from './config.ts';
 import { getCooldownRate, getSkillSpeed } from './actorStats.ts';
 import { getMaxHealth } from './actorStats.ts';
-import { createSelfContext } from './buffs.ts';
+import { changeSelf, createSelfView } from './buffs.ts';
+import { asHeard, isSoForBoth } from './heardBuffs.ts';
 import type { SkillArea } from './area.ts';
 import type { Content, SkillDef } from './content.ts';
 import { getActorDef, getSkillDef } from './content.ts';
@@ -75,7 +76,7 @@ export function getCarriesNow(content: Content, actor: Actor): SkillDef['carries
     const carries = getCarries(content, actor, action.skill);
     if (carries?.by !== 'dash' || !carries.step) return carries;
     // By where this tick began, as the last one is seldom a whole one.
-    const began = action.elapsed - getSkillSpeed(content, actor, action.skill);
+    const began = action.elapsed - getSkillSpeed(content, actor, 'heard', action.skill);
     const isOver = began >= (windup + carries.step.seconds) * TICK_RATE - TINY;
     return action.heading === undefined || isOver ? undefined : carries;
 }
@@ -92,11 +93,13 @@ const FACING_SLACK = 0.3;
 const RETURN_WITHIN = 15;
 
 /** Whether a skill that brings its user back has somewhere to go. */
-function canReturn(content: Content, { buffs, position }: Actor, skill: SkillName): boolean {
+function canReturn(content: Content, actor: Actor, skill: SkillName): boolean {
     const { carries } = getSkillDef(content, skill);
     if (carries?.by !== 'return') return true;
-    const from = buffs[carries.to]?.from;
-    return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
+    return isSoForBoth(actor, ({ buffs, position }) => {
+        const from = buffs[carries.to]?.from;
+        return !!from && Math.hypot(from.x - position.x, from.y - position.y) <= RETURN_WITHIN;
+    });
 }
 
 /** The skill that a player chose for a slot, or else that their class lists for it, which may have variations, see `getSkillIn`. */
@@ -292,9 +295,8 @@ export function getNextSkill(content: Content, actor: Actor, slot: SkillSlot): s
 function findDueFollowUp(content: Content, actor: Actor, skill: SkillName): string | undefined {
     const { followUp } = getSkillDef(content, skill);
     if (!followUp) return undefined;
-    const { stacks = 0 } = actor.buffs[followUp.buff] ?? {};
     const isDue =
-        stacks >= followUp.stacks &&
+        isSoForBoth(actor, ({ buffs }) => (buffs[followUp.buff]?.stacks ?? 0) >= followUp.stacks) &&
         canReturn(content, actor, followUp.skill) &&
         hasWeapon(content, actor, followUp.skill);
     return isDue ? followUp.skill : undefined;
@@ -337,7 +339,7 @@ export const isReady = (content: Content, actor: Actor, skill: SkillName): boole
 export function hasNeeds(content: Content, actor: Actor, skill: SkillName): boolean {
     const def = getSkillDef(content, skill);
     if (!hasWeapon(content, actor, skill)) return false;
-    return def.canUse ? def.canUse(createSelfContext(content, actor)) : true;
+    return isSoForBoth(actor, (one) => def.canUse?.(createSelfView(content, one)) ?? true);
 }
 
 /** What someone without input goes by: the first of their skills that they have what it takes for, ready or not. */
@@ -351,7 +353,7 @@ export function getReadiness(content: Content, actor: Actor, skill: SkillName): 
     const def = getSkillDef(content, skill);
     if (!def.getReadiness || !hasWeapon(content, actor, skill))
         return hasNeeds(content, actor, skill) ? 1 : 0;
-    return def.getReadiness(createSelfContext(content, actor));
+    return def.getReadiness(createSelfView(content, actor));
 }
 
 /** Whether now is a good moment for a skill, whatever its cooldown. */
@@ -359,7 +361,7 @@ export function isWorthUsing(content: Content, actor: Actor, skill: SkillName): 
     const def = getSkillDef(content, skill);
     if (!def.shines || !hasWeapon(content, actor, skill)) return false;
     const healthLeft = actor.health / getMaxHealth(content, actor);
-    return def.shines({ ...createSelfContext(content, actor), healthLeft });
+    return def.shines({ ...createSelfView(content, actor), healthLeft });
 }
 
 /** Whether a skill whose time is up goes on, because its user holds on to it and can pay for it. */
@@ -377,7 +379,7 @@ function isSustained(
         ticks < -TINY ? 0 : 1 + Math.floor((ticks + TINY) / (channel.every * TICK_RATE));
     const due = countPayments(ticksOver) - countPayments(ticksOver - pace);
     for (let paid = 0; paid < due; paid++)
-        if (!channel.pay(createSelfContext(content, actor))) return false;
+        if (!changeSelf(content, actor, (self) => channel.pay(self))) return false;
     return true;
 }
 
@@ -385,8 +387,8 @@ function isSustained(
 function coolDown(content: Content, actor: Actor): void {
     const cooling = Object.entries(actor.cooldowns);
     if (cooling.length === 0) return;
-    const rate = getCooldownRate(content, actor);
-    const dodgeRate = rate + Math.max(0, getStats(content, actor).dodgeRecovery);
+    const rate = getCooldownRate(content, actor, 'heard');
+    const dodgeRate = rate + Math.max(0, getStats(content, asHeard(actor)).dodgeRecovery);
     actor.cooldowns = Object.fromEntries(
         cooling
             .map(
@@ -425,7 +427,7 @@ function startSkill(content: Content, actor: Actor, skill: SkillName, input: Act
     if (!isReady(content, actor, skill) || !hasNeeds(content, actor, skill)) return;
     const def = getSkillDef(content, skill);
     const { interrupts, aimBy, hitsAllAround, carries } = def;
-    const place = carries?.by === 'return' ? actor.buffs[carries.to]?.from : undefined;
+    const place = carries?.by === 'return' ? asHeard(actor).buffs[carries.to]?.from : undefined;
     if (!canReturn(content, actor, skill)) return;
     if (actor.action && (!interrupts || actor.action.skill === skill)) return;
     const { position } = actor;
@@ -484,7 +486,7 @@ export function updateAction(
     const def = getSkillDef(content, action.skill);
     const windup = def.windup * TICK_RATE;
     const end = windup + def.recovery * TICK_RATE;
-    const pace = getSkillSpeed(content, actor, action.skill);
+    const pace = getSkillSpeed(content, actor, 'heard', action.skill);
     action.elapsed += pace;
     const ticksOver = action.elapsed - end;
     const isOver = ticksOver >= -TINY;
@@ -512,7 +514,7 @@ export function updateAction(
         if (actor.inventory && isDodge(content, actor, action.skill)) actor.sinceDodge = 0;
         onExecute(action, ticksLate);
         // Afterwards, so that its code still sees what it uses up.
-        if (def.changeSelf) def.changeSelf(createSelfContext(content, actor));
+        if (def.changeSelf) changeSelf(content, actor, (self) => def.changeSelf?.(self));
     }
 }
 

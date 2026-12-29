@@ -89,7 +89,7 @@ const ROOM = { out: 60, back: 7 };
  * How thick a sleeve is around an elbow that comes back, with some room, in metres, and how near one is to where a wing
  * grows from before it lifts that.
  */
-const ELBOW = { room: 0.085, from: 0.05, all: 0.16 };
+const ELBOW = { room: 0.1, from: 0.05, all: 0.16 };
 
 /** How far out the inner edge of a wing is, this far down it, as an angle from where it grows. */
 function getInnerEdge(down: number): number {

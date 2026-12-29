@@ -52,6 +52,7 @@ export function createBoneFigure<Bone extends string>(
     >;
     for (const name of names) {
         const { at, on } = spots[name];
+        bones[name].name = name;
         bones[name].position.set(...at);
         if (on) bones[name].position.sub(new THREE.Vector3(...spots[on].at));
         (on ? bones[on] : figure).add(bones[name]);

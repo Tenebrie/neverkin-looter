@@ -92,7 +92,7 @@ export interface WeaponHandsOptions {
     isLeftBusy?: boolean;
     /**
      * Finds where a hand rests behind the back, in the space of the chest given. Returns false while there is no room
-     * for it, such as in a run.
+     * for it, such as in a saddle.
      */
     findBack?: (out: THREE.Vector3) => boolean;
     /** See `createMover`. */
@@ -309,6 +309,8 @@ export function createWeaponHands(
         /** Where the hands should be, as of the last update. The arms may not reach all the way. */
         right,
         left,
+        /** How far the left elbow is dragged away from where it would be, while its hand rests. */
+        dragged: freeHand.dragged as Readonly<THREE.Vector3>,
         /** What the whole body does. */
         stance: mover.shown,
         get held(): Readonly<HeldWeapons> {
@@ -427,7 +429,8 @@ export function createWeaponHands(
             left.lerp(second, Math.min(1, mover.shown.both));
         },
         /** Puts an empty hand behind the back, as far as it has nothing better to do. Once the chest is where it will be. */
-        rest(): void {
+        rest(step: number): void {
+            freeHand.follow(chest, size, step);
             if (freeHand.amount <= 0) return;
             findBack?.(spot);
             freeHand.place(left, spot, leftShoulder, size);

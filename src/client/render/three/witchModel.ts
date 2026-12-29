@@ -5,9 +5,12 @@ import type { AtRest } from './personModel.ts';
 import { createPerson } from './personModel.ts';
 import { getGarment } from './garments/allGarments.ts';
 import type { PersonBuild } from './personBuild.ts';
+import type { EyeCut } from './eyes.ts';
+import { createBrows, createEyes, KIND_BROW, KIND_EYES } from './eyes.ts';
 import type { Cover, PersonLook } from './personShapes.ts';
+import { getPersonFace } from './personShapes.ts';
 import { createFloatingCards } from './floatingCards.ts';
-import { createHerHair, createHisHair, createTheirHair } from './witchHair.ts';
+import { createHerHair, createHisHair, createTheirHair, BROW_COLOR } from './witchHair.ts';
 
 /** Muted colours: the light around her brings the rest, see docs/artDirection.md. */
 const color = (hex: number) => new THREE.Color(hex);
@@ -24,8 +27,30 @@ const HER_BUILD = { size: 1.06, shoulders: 1, waist: 1, hips: 1, belly: 1 };
 const HIS_BUILD = { size: 1.12, shoulders: 1.17, waist: 1.1, hips: 0.92, belly: 0.98 };
 const THEIR_BUILD = { size: 1.03, shoulders: 1.06, waist: 1.04, hips: 0.96, belly: 1 };
 
+const HIS_EYES: EyeCut = {
+    ...KIND_EYES,
+    ...{ half: 0.028, top: 0.022, bottom: 0.019, iris: 0.019 },
+    lid: { inner: 0.92, outer: 0.76 },
+};
+const THEIR_EYES: EyeCut = {
+    ...KIND_EYES,
+    ...{ half: 0.03, top: 0.026, bottom: 0.022, iris: 0.022 },
+    lid: { inner: 1, outer: 0.8 },
+};
+/** Nearly black, as bright ones stare. */
+export const HUMAN_IRIS = { hexdealer: color(0x33241f), warden: color(0x2c2a33) };
+
+const createFace = (cut: EyeCut, iris: THREE.Color): THREE.BufferGeometry[] => [
+    ...createEyes(getPersonFace(), cut, {
+        dark: color(0x1c1218),
+        iris,
+        lid: color(0x96694f),
+    }),
+    ...createBrows(getPersonFace(), cut, KIND_BROW, BROW_COLOR),
+];
+
 /** Striped stockings, and the clothes that a witch comes in. */
-function createLook(build: PersonBuild, hair: Hair): PersonLook {
+function createLook(build: PersonBuild, hair: Hair, cut: EyeCut, iris: THREE.Color): PersonLook {
     // Striped, one ring of the leg after the other.
     const paintStocking =
         (offset: number): Cover =>
@@ -37,6 +62,7 @@ function createLook(build: PersonBuild, hair: Hair): PersonLook {
     return {
         build,
         skin: color(0xc89a7a),
+        eyes: createFace(cut, iris),
         under: {
             // Shorts, and a blouse with sleeves down to the wrist.
             hips: () => paint.copy(SHORTS),
@@ -95,12 +121,15 @@ const createCardlessOf =
         return { ...createPerson(getLook(), painted), materials: [painted] };
     };
 
-const getHerLook = share(() => createLook(HER_BUILD, createHerHair()));
-const getHisLook = share(() => createLook(HIS_BUILD, createHisHair()));
-const getTheirLook = share(() => createLook(THEIR_BUILD, createTheirHair()));
-export const createWitch = createWitchOf(getHerLook);
-export const createWitchMan = createWitchOf(getHisLook);
-export const createWitchEnby = createWitchOf(getTheirLook);
-export const createHumanWarden = createCardlessOf(getHerLook);
-export const createHumanWardenMan = createCardlessOf(getHisLook);
-export const createHumanWardenEnby = createCardlessOf(getTheirLook);
+const shareLooks = (iris: THREE.Color) => ({
+    hers: share(() => createLook(HER_BUILD, createHerHair(), KIND_EYES, iris)),
+    his: share(() => createLook(HIS_BUILD, createHisHair(), HIS_EYES, iris)),
+    theirs: share(() => createLook(THEIR_BUILD, createTheirHair(), THEIR_EYES, iris)),
+});
+const [hexdealer, warden] = [shareLooks(HUMAN_IRIS.hexdealer), shareLooks(HUMAN_IRIS.warden)];
+export const createWitch = createWitchOf(hexdealer.hers);
+export const createWitchMan = createWitchOf(hexdealer.his);
+export const createWitchEnby = createWitchOf(hexdealer.theirs);
+export const createHumanWarden = createCardlessOf(warden.hers);
+export const createHumanWardenMan = createCardlessOf(warden.his);
+export const createHumanWardenEnby = createCardlessOf(warden.theirs);

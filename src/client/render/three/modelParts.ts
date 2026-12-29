@@ -7,6 +7,7 @@ import {
     mix,
     normalMap,
     normalWorld,
+    normalWorldGeometry,
     positionGeometry,
     positionWorld,
     reflect,
@@ -121,7 +122,10 @@ export function createPartsMaterial(
     const isMadeForWeather = ramp(0, 0.05, wet);
     const toLight = light.toLight(before);
     const toEye = cameraPosition.sub(positionWorld).normalize();
-    const facing = max(reflect(toEye.negate(), normalWorld).dot(toLight), 0);
+    /** How directly one looks at the lamps in a mirror that faces this way. */
+    const getFacing = (normal: THREE.Node<'vec3'>) =>
+        max(reflect(toEye.negate(), normal).dot(toLight), 0);
+    const facing = getFacing(normalWorld);
     const painted = attribute<'vec3'>('color', 'vec3');
     const weathering = attribute<'vec3'>('weathering', 'vec3');
     const covering = surfaces && readSurface(surfaces, weathering);
@@ -150,7 +154,9 @@ export function createPartsMaterial(
         // The lamps are no lights of three.js, so what is smooth mirrors them here, the smoother the smaller.
         const gloss = roughness.oneMinus();
         const mirrored = facing.max(0).pow(gloss.mul(26).add(5)).mul(gloss.mul(gloss)).mul(SHEEN);
-        shine = shine.add(light.at(before).rgb.mul(mirrored));
+        // In the rain, the water does.
+        const dry = isWet ? wet.oneMinus() : float(1);
+        shine = shine.add(light.at(before).rgb.mul(mirrored).mul(dry));
     }
     if (isWet) {
         const puddle = ramp(0.85, 0.97, wet);
@@ -159,11 +165,13 @@ export function createPartsMaterial(
         roughness = mix(roughness, float(0.15), puddle).sub(wet.mul(0.1));
         // A soft sheen of the lamps on wet decks, a sharper image in puddles, which also mirror the
         // night sky a little.
-        const sheen = facing
+        // It is the water that shines, which lies level over whatever grain is below, or that would glitter.
+        const onWater = getFacing(normalWorldGeometry);
+        const sheen = onWater
             .max(0)
             .pow(14)
             .mul(0.25)
-            .add(facing.max(0).pow(50).mul(2.5).mul(puddle));
+            .add(onWater.max(0).pow(50).mul(2.5).mul(puddle));
         shine = shine.add(
             light
                 .at(before)

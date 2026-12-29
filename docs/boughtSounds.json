@@ -17,12 +17,6 @@
         "page": "https://splice.com/sounds/sample/ebd1adb846249455613cc195a1ac319b33a2956b9fa1ccf1549f251f7f4737c7/esm-mmo-game-magic-designed-acid-impact-05-wav",
         "id": "4bbd3d82-8401-4939-a820-6758d9513832"
     },
-    "acidImpact6": {
-        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_06.wav",
-        "maker": "Epic Stock Media",
-        "page": "https://splice.com/sounds/sample/0abf2202b0b9ee8c1b77a58c93d223032aaa56cbbcd3d1f32276c2c0953a012b/esm-mmo-game-magic-designed-acid-impact-06-wav",
-        "id": "beef6a57-6f1a-49b4-9fc0-5b9b01bc345b"
-    },
     "ambience-boilingSoup": {
         "file": "ESM_Cooking_Game_Loop_Ambience_Boiling.wav",
         "maker": "Epic Stock Media",
@@ -212,6 +206,36 @@
         "page": "https://splice.com/sounds/sample/acde53c24e15e235b5110ed6d61c59626228197f5847e6b98324dd5e804409d5/esm-fighting-game-one-shot-designed-attack-neck-hit-big-crunchy-bone-break-smack-wav",
         "id": "bee62ce5-7025-4412-9302-cdde978db633",
         "rejected": "Clipped, so it sounds like an old arcade game"
+    },
+    "cropGrab10": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_10.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/dd2890670500c1e5b9ff2c1a0f725210de68705007781f459ed59735739730bf/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-10-wav",
+        "id": "17e5c317-4856-4463-985f-96070b65cec7"
+    },
+    "cropGrab5": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_5.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/1b9c10fe4a5016d7f034fdacea9b6477f33db9f1e9e8a63048cdec02d622bed5/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-5-wav",
+        "id": "3393d44e-4673-4e3e-98bc-dca4f6103f0c"
+    },
+    "cropGrab8": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_vegetation_grab_crunchy_8.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/46b56fd09d15bb7ad4d2060926783215107fa1193ab9bcfd3a1f4f7fe6b0aca3/esm-fg-fx-one-shot-farming-plants-crop-vegetation-grab-crunchy-8-wav",
+        "id": "6eeed607-1a1a-4216-9e29-ace34fc088b9"
+    },
+    "cropSmack2": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/fd544ded9098583305ccb823fc9ee4eca524cc3a60ed215e7c6fbb7c9d46777b/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-wav",
+        "id": "ec142b78-a49b-45ad-882e-f05db461756b"
+    },
+    "cropSmackLayered2": {
+        "file": "ESM_FG_FX_one_shot_farming_plants_crop_collect_hit_smack_pop_up_2_layered.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/54946f3b818e90cb1f299f43860fd858bf906a9209644543037b3e4f1044bf05/esm-fg-fx-one-shot-farming-plants-crop-collect-hit-smack-pop-up-2-layered-wav",
+        "id": "b407a875-b281-4bfd-938d-fe56aff7d503"
     },
     "dice-hardRoll": {
         "file": "FF_IG_foley_dice_roll_hard.wav",
@@ -627,6 +651,16 @@
         "pile": {
             "cue": "natureCast",
             "why": "Nearly all of it is high, and completely different to the user"
+        }
+    },
+    "natureHit-acidImpact6": {
+        "file": "ESM_MMO_Game_Magic_Designed_Acid_Impact_06.wav",
+        "maker": "Epic Stock Media",
+        "page": "https://splice.com/sounds/sample/0abf2202b0b9ee8c1b77a58c93d223032aaa56cbbcd3d1f32276c2c0953a012b/esm-mmo-game-magic-designed-acid-impact-06-wav",
+        "id": "beef6a57-6f1a-49b4-9fc0-5b9b01bc345b",
+        "pile": {
+            "cue": "natureHit",
+            "why": "Warm, and not bad to the user, who then found better ones"
         }
     },
     "pickUp-clothGrab4": {

@@ -22,7 +22,13 @@ import { getSkillSpeed } from '../../sim/actorStats.ts';
 import type { CueName, Cues, Importance } from './cues.ts';
 import type { MementoDef } from '../../sim/crafting.ts';
 import { CUES } from './cues.ts';
-import { ELEMENT_SOUNDS, SECOND_ELEMENT, UNDER_ELEMENT } from './elementSounds.ts';
+import {
+    ELEMENT_SOUNDS,
+    getElementSound,
+    HEAVY_TONE,
+    SECOND_ELEMENT,
+    UNDER_ELEMENT,
+} from './elementSounds.ts';
 import { createFootfalls, getFootfallCue } from './footfalls.ts';
 import { getFrogNote } from './frogNote.ts';
 import { findStrikeCue, listLandingCues } from './strikeCells.ts';
@@ -182,7 +188,7 @@ export function createSoundTriggers(
     };
 
     const hearHit = (
-        { source, target, critical, damageType, cause, hand }: EventOf<'hit'>,
+        { source, target, critical, damageType, cause, hand, attack }: EventOf<'hit'>,
         self: number,
         find: (id: number) => Actor | undefined,
     ) => {
@@ -193,8 +199,8 @@ export function createSoundTriggers(
         const hitter = find(source);
         const isPlayers = hitter !== undefined && !isMonster(hitter.kind);
         const element = isPlayers ? shownElement.apply(damageType) : damageType;
-        const { hit } = ELEMENT_SOUNDS[element];
-        if (hit) onCue(hit, importance, position);
+        const hit = getElementSound(element, 'hit', attack);
+        if (hit) onCue(hit.cue, importance, position, hit.tone);
         // Lightning that strikes by itself is all there is to hear.
         if (cause === 'strike') return;
         const used = hitter?.action?.skill;
@@ -206,7 +212,7 @@ export function createSoundTriggers(
             material: skill === undefined ? undefined : getMaterial(skill, hitter, hand),
         };
         for (const cue of listLandingCues(cues, landing, critical === true))
-            onCue(cue, importance, position);
+            onCue(cue, importance, position, attack === 'heavy' ? HEAVY_TONE : {});
     };
 
     /** Wind, instead of the hit or along with it. */
@@ -237,21 +243,24 @@ export function createSoundTriggers(
         const user = find(actor);
         const swing = getSwing(skill, kind, user, hand);
         if (!swing) return;
-        for (const [index, cast] of listCasts(skill, user, hand).entries())
-            onCue(cast, importance, position, { softer: index * SECOND_ELEMENT });
+        for (const [index, { cue, tone }] of listCasts(skill, user, hand).entries())
+            onCue(cue, importance, position, {
+                ...tone,
+                softer: (tone.softer ?? 0) + index * SECOND_ELEMENT,
+            });
         const early = swung.get(actor) ?? 0;
         if (swing.isEarly && early > 0) {
             swung.set(actor, early - 1);
             return;
         }
-        if (swing.cue) onCue(swing.cue, importance, position, { softer: swing.softer });
+        if (swing.cue) onCue(swing.cue, importance, position, swing.tone);
     };
 
     /** What the elements that a skill is made of sound like as they are let go. */
-    const listCasts = (skill: string, user: Actor | undefined, hand?: WeaponTurn): CueName[] =>
+    const listCasts = (skill: string, user: Actor | undefined, hand?: WeaponTurn) =>
         user
             ? listShownTypes(content, skill, user, hand).flatMap(
-                  (type) => ELEMENT_SOUNDS[type].cast ?? [],
+                  (type) => getElementSound(type, 'cast', getSkillDef(content, skill).attack) ?? [],
               )
             : [];
 
@@ -294,13 +303,15 @@ export function createSoundTriggers(
                 : SWUNG.has(cast) || (cast === undefined && SWUNG_POSES.has(pose));
         // The element is heard above the weapon, and there is nothing else to a spell.
         const hasElement = listCasts(skill, user, hand).length > 0;
-        const softer = hasElement ? UNDER_ELEMENT : 0;
+        const { note, softer: louder } =
+            getSkillDef(content, skill).attack === 'heavy' ? HEAVY_TONE : { note: 0, softer: 0 };
+        const tone = { note, softer: louder + (hasElement ? UNDER_ELEMENT : 0) };
         if (!isFiring && !isSwung) {
             const cue = getCastSound(skill, kind);
             return (
                 cue && {
                     cue: hasElement && cue === 'conjure' ? undefined : cue,
-                    softer,
+                    tone,
                     isEarly: false,
                 }
             );
@@ -310,7 +321,7 @@ export function createSoundTriggers(
         const material = !isFiring && FIRED.has(strikes) ? undefined : strikes;
         const cue = findStrikeCue(cues, { moment: 'swing', material });
         const isAllElement = hasElement && material === 'magic';
-        return { cue: isAllElement ? undefined : cue, softer, isEarly: !FIRED.has(material) };
+        return { cue: isAllElement ? undefined : cue, tone, isEarly: !FIRED.has(material) };
     };
 
     /** A swing is heard just before it lands, so that the hit is heard by itself, right as it does its damage. */
@@ -330,8 +341,8 @@ export function createSoundTriggers(
         const early = swings.filter(({ isEarly }) => isEarly);
         if (early.length === 0) return;
         swung.set(id, early.length);
-        for (const { cue, softer } of early)
-            if (cue) onCue(cue, getImportance(id, kind, self), position, { softer });
+        for (const { cue, tone } of early)
+            if (cue) onCue(cue, getImportance(id, kind, self), position, tone);
     };
 
     /** How much an area matters that a monster hits, by how close to us it is. */

@@ -30,6 +30,31 @@ const croak = (at: number, note: number, loudness = 0): SoundPart[] => [
 /** The loudest part of a gust. */
 const GUST = { raw: 'windGust', cut: { from: 0.52, seconds: 0.45 }, fade: 0.25 } as const;
 
+/** Three swings with leaves for a cue, each this much higher, and with a warm swing that is so loud. The third is sharper, so it has more of that. */
+const swingLeaves = (
+    cue: string,
+    { note, loudness }: { note: number; loudness: number },
+): Record<string, SoundPart[]> =>
+    Object.fromEntries(
+        [
+            { leaves: 'cropGrab5', body: 'acidImpact1', more: 0 },
+            { leaves: 'cropGrab8', body: 'acidImpact2', more: 0 },
+            { leaves: 'cropGrab10', body: 'acidImpact5', more: 6 },
+        ].map(({ leaves, body, more }, index) => [
+            `${cue}-leaves${index + 1}`,
+            [
+                { raw: leaves, cut: { from: 0, seconds: 0.5 }, fade: 0.2, note, highs: -5 },
+                {
+                    raw: body,
+                    cut: { from: 0, seconds: 0.5 },
+                    fade: 0.2,
+                    note,
+                    loudness: loudness + more,
+                },
+            ],
+        ]),
+    );
+
 /**
  * Sounds that are put together from raw files. Any other is a raw file of the same name. Raw files that
  * are only used here have names without a dash.
@@ -106,11 +131,13 @@ export const RECIPES: Readonly<Record<string, readonly SoundPart[]>> = {
     'coldCast-wind1': [{ ...GUST }],
     'coldCast-wind2': [{ ...GUST, note: 2 }],
     'coldCast-wind3': [{ ...GUST, note: -2 }],
-    // Three of one family, which sound like a swing with leaves. Only the swing, without the drips after it.
-    'natureCast-leafSwing1': [{ raw: 'acidImpact1', cut: { from: 0, seconds: 0.55 }, fade: 0.2 }],
-    'natureCast-leafSwing2': [{ raw: 'acidImpact2' }],
-    'natureCast-leafSwing5': [{ raw: 'acidImpact5', cut: { from: 0, seconds: 0.6 }, fade: 0.2 }],
-    'natureHit-leaves6': [{ raw: 'acidImpact6', cut: { from: 0, seconds: 0.6 }, fade: 0.2 }],
+    // Crisp leaves over a warm swing, as all of the leaves is high, which tires. Heavy ones are lower, and more of them is the swing.
+    ...swingLeaves('natureCast', { note: 0, loudness: -4 }),
+    ...swingLeaves('natureCastHeavy', { note: -4, loudness: 2 }),
+    'natureHit-smack2': [{ raw: 'cropSmack2', cut: { from: 0, seconds: 0.4 }, fade: 0.2 }],
+    'natureHitHeavy-smack2': [
+        { raw: 'cropSmackLayered2', cut: { from: 0, seconds: 0.5 }, fade: 0.2 },
+    ],
     'spiritCast-shadow': [{ raw: 'shadowCast', cut: { from: 0.1, seconds: 0.5 }, fade: 0.2 }],
     // Its first boom, without the tail.
     'forceHit-sub58': [{ raw: 'forceHit-sub58', cut: { from: 0, seconds: 0.6 }, fade: 0.3 }],

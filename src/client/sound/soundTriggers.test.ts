@@ -116,6 +116,8 @@ const cues = { ...CUES, bladeSwing: plain, bladeHit: plain, magicHit: plain, sho
 const heard: string[] = [];
 /** How much quieter than usual the quietest was, in dB. */
 let softest = 0;
+/** How much higher each was, in semitones. */
+const notes: number[] = [];
 /** Of the last one. */
 let lasts: number | undefined;
 /** What the last warning was about, and what has gone silent since. */
@@ -140,6 +142,7 @@ beforeEach(() => {
         content,
         (cue, importance, _position, tone = {}) => {
             softest = Math.max(softest, tone.softer ?? 0);
+            notes.push(tone.note ?? 0);
             lasts = tone.lasts;
             about = tone.about;
             heard.push(`${cue} ${importance}`);
@@ -152,6 +155,7 @@ beforeEach(() => {
 /** What is heard in one frame. */
 function hear(frame: Partial<HeardFrame>): string[] {
     heard.length = 0;
+    notes.length = 0;
     const nothing = { events: [], drops: [], items: [], rift: null, riftsClosed: 0, time: 0 };
     triggers.update({ ...nothing, actors: world.actors, self: self.id, ...frame });
     return [...heard];
@@ -383,6 +387,19 @@ describe('an element', () => {
         expect(hearEvents(burst)).toEqual(['coldHit friend']);
         shownElement.show('life');
         expect(hearEvents(burst)).toEqual(['poof friend']);
+    });
+
+    it('is deeper in a heavy attack, or another sound if it has one', () => {
+        const strike = (attack: 'light' | 'heavy') => hearEvents(hit(gunner, wolf, { attack }));
+        shownElement.show('fire');
+        expect(strike('light')).toEqual(['fireHit friend', 'hit friend']);
+        expect(notes).toEqual([0, 0]);
+        expect(strike('heavy')).toEqual(['fireHit friend', 'hit friend']);
+        for (const note of notes) expect(note).toBeLessThan(0);
+        shownElement.show('nature');
+        expect(strike('light')).toEqual(['natureHit friend', 'hit friend']);
+        expect(strike('heavy')).toEqual(['natureHitHeavy friend', 'hit friend']);
+        expect(notes[0]).toBe(0);
     });
 
     it('of a monster is only heard as it hits', () => {

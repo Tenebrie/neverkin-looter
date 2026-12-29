@@ -38,9 +38,10 @@ What is a surprise isn't in here.
 
 #### Interface
 
-- **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
-  - Try: Point at a two-handed weapon while you hold two others
+- **Comparing items:** With Shift held, tooltips now list everything that would change if you wear the item, added up, with DPS first
+  - Try: Hold Shift over a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips
+- **Tooltips of items:** Numbers now stand on one line, and sections are further apart
 - **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
 - **Alignment:** Items list it above the status buildup that comes with it

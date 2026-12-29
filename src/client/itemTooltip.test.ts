@@ -14,6 +14,7 @@ import {
     listChangedAffixes,
     makeRoomForCompared,
     placeCompared,
+    placeComparedLeft,
     placeItemTooltip,
     wouldHold,
 } from './itemTooltip.ts';
@@ -119,6 +120,31 @@ it('places the tooltip below and left of the pointer, and elsewhere only without
         x: 8,
         y: 8,
     });
+});
+
+it('places what is compared left of the tooltip: in a row, or below each other where that is too narrow', () => {
+    const [first, second] = [
+        { width: 300, height: 200 },
+        { width: 300, height: 250 },
+    ];
+    const window = { width: 1400, height: 600 };
+    expect(placeComparedLeft({ left: 700, top: 100 }, [first, second], window)).toEqual([
+        { x: 396, y: 100 },
+        { x: 92, y: 100 },
+    ]);
+    // The taller one is only as much higher as it has to be.
+    expect(placeComparedLeft({ left: 700, top: 360 }, [first, second], window)).toEqual([
+        { x: 396, y: 360 },
+        { x: 92, y: 342 },
+    ]);
+    expect(placeComparedLeft({ left: 600, top: 100 }, [first, second], window)).toEqual([
+        { x: 296, y: 100 },
+        { x: 296, y: 304 },
+    ]);
+    // Too tall for that, or without room for even one.
+    const tall = { width: 300, height: 400 };
+    expect(placeComparedLeft({ left: 600, top: 100 }, [first, tall], window)).toBeUndefined();
+    expect(placeComparedLeft({ left: 300, top: 100 }, [first], window)).toBeUndefined();
 });
 
 it('stays in its corner for an item on the ground, wherever the pointer is', () => {

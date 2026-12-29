@@ -71,11 +71,17 @@ Built (2026-12-22) with the first set of `affixes.md`:
   What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
   way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
   for everything worn, see `alignmentBar.ts`.
+- **Numbers with icons stand on one baseline,** each icon in the middle of its number, and the three of a weapon are two to three times as far
+  apart as each is from its icon (the user, 2026-12-29). They go by the font's own height, as players have different ones, and three that
+  don't fit beside each other are drawn smaller, see `fitNumbers`.
 - **Tooltips say what would change in all** (the user, 2026-12-29), in one list inside the tooltip of the item, "If you wear it": every
   difference added up over the whole gear, with what the old item takes along, base stats and affixes together. DPS comes first, as a number.
-  There are no percentages of change and no score, and nothing else is marked, on this item or on the worn ones, which Shift shows beside it.
+  There are no percentages of change and no score, and nothing else is marked, on this item or on the worn ones.
   An item that is worn has no list. Gains are green and losses red, each with its sign. `compareGear` in `gearComparison.ts` works it out for
   whatever view needs it: what the gear comes to as it is and as it would be, by the simulation's own sums. `gearChangeText.ts` says how it reads.
+- **It compares only while Shift is held** (the user, 2026-12-29): then the list shows, and what is worn beside it. Otherwise a tooltip is only about
+  its item, and its last line says how to compare. The list takes the place of that line and the tooltip grows downwards, so that nothing
+  moves under whoever reads it, unless the window is too low.
 - **DPS is that of the weapons in hand taking turns,** as light attacks do, each as fast as it is itself, with all pellets and without anything
   else that their wearer has, as in the tooltip of a weapon.
 - **What only counts sometimes has a line of its own** with its condition, last, and is never added to the plain stat. What the gear alone decides,
@@ -113,7 +119,8 @@ Built (2026-12-22) with the first set of `affixes.md`:
 - **A line break in an affix's text** begins a new line of the tooltip.
 - **Item tooltips are 30 times their text wide,** whatever they say. Of the 45 lines that affixes had on
   2026-12-24, 40 fit on one line. Only a window without room for three side by side makes them narrower:
-  an item, and both weapons that are worn instead. While comparing, the item's own moves to make room.
+  an item, and both weapons that are worn instead. Without that room left of the item's own, the two are below each other, and only as
+  a last resort the item's own moves.
 - **Conditions are pure,** of facts the simulation keeps about the wearer (how long it has stood
   still or moved, since its dodge, its health, whether another player is in its presence), and are asked whenever stats are.
 - **What an affix comes to now** is worked out in `src/sim/wornAffixes.ts`, from what it rolled and the Affix

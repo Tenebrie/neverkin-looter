@@ -70,7 +70,7 @@ export const PEEK_ITEM_NAMES = {
     /** Where there is little room. */
     symbol: isMac ? '⌥' : 'Alt',
 } as const;
-/** Shows what is worn beside an item, while it is held. */
+/** Compares an item with what is worn, while it is held. */
 export const COMPARE = { codes: ['ShiftLeft', 'ShiftRight'], label: 'Shift' } as const;
 /**
  * With a click, sends an item across: to the shop or the locker that is open, to something worn that buys things, or to the ground. Command does

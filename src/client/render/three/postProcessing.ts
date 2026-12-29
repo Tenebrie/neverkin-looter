@@ -25,7 +25,8 @@ import { tunable } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 import { tint } from './instances.ts';
-import { PICTURE_LOOKS } from './pictureLooks.ts';
+import { createGroundFinder } from './groundFinder.ts';
+import { PICTURE_LOOKS } from './pictureLooks/allPictureLooks.ts';
 
 const MAX_WAVES = 4;
 /** How many pixels of the screen are one of the bent air, in each direction. */
@@ -115,6 +116,8 @@ export function createPost(
     renderer.toneMappingExposure = exposure.value;
 
     const aspect = uniform(1);
+    const ground = createGroundFinder(camera);
+    const time = uniform(0);
     const fringe = uniform(0);
     const graded = uniform(1);
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
@@ -165,7 +168,10 @@ export function createPost(
                 renderOutput(usual, renderer.toneMapping, renderer.outputColorSpace),
             );
             const read = (at: THREE.Node<'vec2'>) => finished.sample(at).level(float(0)).rgb;
-            pipeline.outputNode = vec4(PICTURE_LOOKS[look].draw({ read, aspect }), float(1));
+            pipeline.outputNode = vec4(
+                PICTURE_LOOKS[look].draw({ read, aspect, time, ...ground.nodes }),
+                float(1),
+            );
             return pipeline;
         };
         const known = new Map<LookName | undefined, THREE.RenderPipeline>();
@@ -209,6 +215,8 @@ export function createPost(
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
             graded.value = gradeStrength.value;
+            time.value = performance.now() / 1000;
+            ground.follow();
             renderer.toneMappingExposure = exposure.value;
             const shownWith = getPipeline();
             const { glow } = shownWith;

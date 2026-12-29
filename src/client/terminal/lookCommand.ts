@@ -6,14 +6,29 @@ import { definePageCommand } from './pageCommand.ts';
 
 const NOTES: Readonly<Record<LookName | 'off', string>> = {
     off: 'As usual',
-    pixel: 'Large pixels in few colours',
+    film: 'For every day: a film at night, cold and warm',
+    velvet: 'For every day: deep, rich and soft',
+    moonlit: 'For every day: silver moonlight and golden lamps',
+    gouache: 'For every day: paint on rough paper',
+    pixel: 'Large pixels in few colours. tune look.pixelRows says how many',
+    handheld: 'Four greens on a small screen',
     fried: 'Burnt, oversharp and far too much',
     ink: 'A printed comic with ink lines and dots',
-    paint: 'Oil on canvas',
     print: 'A poster in two inks',
-    film: 'A film at night, cold and warm',
+    rampage: 'The same poster in ash and blood',
+    woodcut: 'Black wood and cream paper',
+    blueprint: 'White pencil on blue paper',
+    paint: 'Oil on canvas',
+    glass: 'A church window',
+    stitched: 'Cross-stitch on dark linen',
+    noir: 'Black and white, but for what glows',
+    deep: 'At the bottom of the sea',
+    heat: 'A thermal camera',
 };
-const OPTIONS = (['off', ...LOOK_NAMES] as const).map((value) => ({ value, note: NOTES[value] }));
+const OPTIONS = (Object.keys(NOTES) as (keyof typeof NOTES)[]).map((value) => ({
+    value,
+    note: NOTES[value],
+}));
 
 export const lookCommand = definePageCommand({
     name: 'look',

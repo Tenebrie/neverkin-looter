@@ -100,12 +100,19 @@ whoever is close on every player's own screen, so the server knows nothing about
 - **What it is made of:** `piece.add(..., surface="wood")` covers a part in worn wood, `"metal"` in aged metal and `"canvas"`
   in sailcloth. The part keeps its colour. The grain runs along its longest side, so give it to a shape before that is turned. `smooth=True` rounds off
   gentle folds, for cloth. `piece.weathering` says for each place how strongly the surface shows and how damp it is, such as next to
-  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. So far the market with its
-  stalls and the tailor's barge use this. `wornShapes.py` has what they share: crooked poles, uneven boards and awnings that sag.
+  the water, and `info={"lies": True}` keeps flat things from darkening what they lie on. The market, the tailor's barge, all
+  buildings and the city around use this. `wornShapes.py` has what stalls share: crooked poles, uneven boards and awnings that sag.
+- **Buildings** share `wornBuildings.py`. Walls, roofs and floors are a few large, flat faces, a floor's boards of two triangles each,
+  and only the edges of what is large and in the light have a chamfer. `drop_unseen(piece, turns)`, called last, leaves out what no camera
+  sees, for every way in which `town.ts` turns the piece. It keeps the backs and undersides that draw shadows, as the game's
+  shadows are those of the faces turned away from the moon.
 - **Model what changes the outline or casts a shadow,** and leave the rest to the surface. Large, soft changes belong in the
   colours that `piece.paint` gives, such as paths, damp and grime.
 - **People are 1.7 m tall,** and Briar about 2.2 m with her antlers, in the world's metres. Doors are
   2.2 m in the kit's.
 - **Judge from the game's camera, in the game's light.** `npm run models:sheet` first, then a photo in
   the game with a player beside it.
+- **Wear tells who lives there.** The container's gardener paints as far up as an arm reaches, whoever collects doors has gone on
+  with the roof, and the deckhouse is kept as a ship. The first lines of each script say it. Rust on the surface is strongest up
+  close: with `strength` 0.6 or less on large pale walls, or it turns into spots.
 - Original designs of this world. No real brands, and no pieces copied from another game.

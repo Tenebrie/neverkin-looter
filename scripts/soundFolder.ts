@@ -13,7 +13,8 @@ import { CUES, isSudden } from '../src/client/sound/cues.ts';
 import { findCue } from '../src/soundLibrary/soundDraft.ts';
 import type { SpareSound } from '../src/soundLibrary/soundPile.ts';
 import { PILE_LIST } from '../src/soundLibrary/soundPile.ts';
-import { listPile, readBoughtSounds } from './boughtSounds.ts';
+import { readAllSounds } from './madeSounds.ts';
+import { listPile } from './soundStandings.ts';
 import { getMainCheckout } from './mainCheckout.ts';
 import { changeLoudness, makeGameReady, makeLoop, readWav, writeWav } from './soundFile.ts';
 import { PILE_FOLDER } from './pileFiles.ts';
@@ -165,7 +166,7 @@ export function prepareOwnPile(): void {
     try {
         const raw = join(getMainCheckout(), 'sounds/pile');
         const folder = resolve(import.meta.dirname, '..', PILE_FOLDER);
-        const { made } = preparePile(raw, folder, listPile(readBoughtSounds()));
+        const { made } = preparePile(raw, folder, listPile(readAllSounds()));
         if (made.length > 0) console.log(`Prepared ${made.length} sounds of the pile`);
     } catch (error) {
         console.warn('The workshop has no pile:', (error as Error).message);

@@ -86,6 +86,16 @@ model was told.
 
 **These models may also run on the user's PC,** bought sounds included, as it is theirs and in their home (the user, 2026-12-29).
 
+**Our own sounds (2026-12-29).** The user is tired of searching Splice, and wants sounds that we make. Two ways were tried:
+
+- **Built from layers,** with the `sound-effects` skill ([sfx-skill](https://github.com/owoevan-dev/sfx-skill), MIT, installed for the user in `~/.claude/skills`): a free recording (CC0) gives what the world makes, and
+  synthesis adds weight, air or magic. Eight took a third of a second to build, and every value can be changed when the user says what is wrong. `npm run sounds:design`.
+- **From descriptions,** with MOSS-SoundEffect 2 (Apache 2.0) on this Mac: about 20 seconds for each. It barks like a dog, but most
+  short sounds come out as rumble or almost silent. That isn't the Mac's fault, as the processor alone makes the same. The 100 steps and 30 seconds that its makers
+  recommend weren't tried, as each sound would take minutes. `npm run sounds:make`.
+- **Stable Audio 3** (small-sfx) hasn't been tried. Its licence is free for us and leaves the sounds to us, but forbids using them to train other large models. WTFPL allows everything, so they
+  couldn't be passed on under it without a note. One has to accept its terms with an account to download it.
+
 **What is heard at every attack has to be warm.** The user finds casts uncomfortable that have most of their energy above 2 kHz (47 to 84%), and likes the fire's, which has about 1% there and is short. Measure that before the
 user hears one.
 

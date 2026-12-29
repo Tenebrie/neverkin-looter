@@ -32,6 +32,8 @@
     "images": "node scripts/itemImages.mjs",
     "concepts": "node scripts/sceneImages.mjs",
     "sounds:credits": "node scripts/soundCredits.ts",
+    "sounds:design": "node --no-warnings scripts/designSounds.ts",
+    "sounds:make": "node --no-warnings scripts/makeSounds.ts",
     "sounds:alike": ".venv/bin/python scripts/soundLikeness.py",
     "images:choose": "node scripts/pictureChoice.mjs",
     "moves:show": "node --no-warnings scripts/moveStage.mjs",

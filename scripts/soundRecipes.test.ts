@@ -1,17 +1,18 @@
 import { expect, it } from 'vitest';
 import { AMBIENCE_SOUNDS } from '../src/client/sound/ambienceLayers.ts';
 import { CUE_NAMES, CUES } from '../src/client/sound/cues.ts';
-import { listInUse, readBoughtSounds } from './boughtSounds.ts';
+import { readAllSounds } from './madeSounds.ts';
 import type { Sound } from './soundFile.ts';
+import { listInUse } from './soundStandings.ts';
 import { GAME_RATE } from './soundFile.ts';
 import { changeHighs, cutAbove, getLoudness, mixParts, RECIPES } from './soundRecipes.ts';
 
-it('has every sound of the game from what was bought, and uses all but the pile and the rejected', () => {
+it('has every sound of the game from what we have, and uses all but the pile and the rejected', () => {
     const used = CUE_NAMES.flatMap((cue): readonly string[] => CUES[cue].candidates);
     expect(used).toEqual(expect.arrayContaining(Object.keys(RECIPES)));
     const raw = used.flatMap((name) => RECIPES[name]?.map((part) => part.raw) ?? [name]);
     expect([...new Set([...raw, ...AMBIENCE_SOUNDS])].sort()).toEqual(
-        listInUse(readBoughtSounds()).sort(),
+        listInUse(readAllSounds()).sort(),
     );
 });
 

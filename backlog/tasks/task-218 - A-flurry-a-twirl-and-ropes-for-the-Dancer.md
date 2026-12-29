@@ -19,6 +19,8 @@ workflow_history:
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
 The basic loop of the Dancer and the Hexdealer, settled with the user on 2026-12-29, on the branch `classLoops`, with `newClicks` as the copy that they try. The ribbons on her dress are mana, and those on enemies are ropes.
+
+**The Hexdealer** waits for the user's own pass over her skills. Until then her numbers stay. In `npm run numbers` of 2026-12-29 she deals about 20% less at level 11 than before her new skills, which may be the simulated player rather than her.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Implementation Plan

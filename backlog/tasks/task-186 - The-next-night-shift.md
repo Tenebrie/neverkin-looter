@@ -4,7 +4,7 @@ title: 'The next night shift'
 status: To Do
 assignee: []
 created_date: '2026-12-28T13:50:00Z'
-updated_date: '2026-12-29T05:21:00Z'
+updated_date: '2026-12-29T05:26:00Z'
 labels: []
 milestone: m-2
 dependencies: []
@@ -54,5 +54,6 @@ In the night, in this order:
     - `stitched`: embroidery, with a thread for every few pixels. It is called entailorment, after all
     - `heat`: a thermal camera, where only what is alive or burning glows
     - `noir`: black and white, where only the elements keep their colour
-    - Looks that the game itself puts on for a moment, such as `noir` at low health or `fried` in a frenzy. Only as notes for the discussion
+    - What they are for, the user on 2026-12-29: some that could stay on for most of the game, and some for single rifts, places, bosses or moments. `print` looks perfect for a rampage. `pixel` in several resolutions, perhaps
+      for a minigame or a modifier. So the sheet sorts them into those for every day and those for moments. Nothing is built into the game before the discussion
 <!-- SECTION:DESCRIPTION:END -->

@@ -58,6 +58,7 @@ export interface NewEffect extends Pick<
     | 'aim'
     | 'struck'
     | 'pellets'
+    | 'felt'
 > {
     style: EffectStyle;
     facing?: number;
@@ -312,6 +313,7 @@ function describeHit(
         ...{ position, facing, radius, struck: target },
         ...(source !== target && { user: source }),
         ...(hits.kindOf(target) === 'heavy' && { isHeavy: true }),
+        ...(hits.weightOf(target) < 1 && { felt: hits.weightOf(target) }),
     };
     const hitter = actors.get(source);
     // What strikes by itself doesn't look like what they are doing meanwhile.

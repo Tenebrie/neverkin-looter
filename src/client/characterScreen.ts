@@ -161,9 +161,12 @@ export function createCharacterScreen(
 
     const describe = (options: readonly Option[], chosen: string) =>
         options.find(({ value }) => value === chosen)?.description ?? '';
+    /** Until players choose a body, each class shows in its own first one, which it was made for. */
+    let hasChosenBody = false;
     const update = () => {
         const bodies = listBodies(content, kind.value);
         body.setOptions(bodies);
+        if (!hasChosenBody) body.choose(content.classes?.[kind.value]?.bodies[0] ?? body.value);
         for (const choice of [body, gender]) choice.recolor();
         creator.style.setProperty('--hue', colorOf(kind.value));
         aboutClass.textContent = describe(classes, kind.value);
@@ -180,7 +183,10 @@ export function createCharacterScreen(
     kind.setOptions(classes);
     gender.setOptions(listGenders());
     update();
-    creator.addEventListener('change', update);
+    creator.addEventListener('change', ({ target }) => {
+        if (target instanceof HTMLInputElement && target.name === 'body') hasChosenBody = true;
+        update();
+    });
     name.addEventListener('input', () => (missing.textContent = ''));
     creator.addEventListener('submit', (event) => {
         event.preventDefault();
@@ -443,6 +449,11 @@ function createChoice(
         },
         /** Colours the options again, after what `colorOf` goes by has changed. */
         recolor,
+        /** Nothing if there is no such option. */
+        choose(value: string): void {
+            const button = getButtons().find((one) => one.value === value);
+            if (button) button.checked = true;
+        },
         /** Keeps what was chosen if that is still there, and chooses the first one otherwise. */
         setOptions(options: readonly Option[]): void {
             const values = options.map(({ value }) => value);

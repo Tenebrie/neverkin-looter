@@ -25,7 +25,7 @@ The user, 2026-12-29: Hind Kick, Hoofboxing, Hoofboop and maybe Stampede don't q
 - **Nature Reserve** becomes the utility skill: "All allies in the area take 50% less damage, and they get N thorns, which is a value scaling off of the warden's own thorns. So yes, she gets more and grants allies some."
 - **Hoofboxing** leaves the kit. A unique barding gives it back: "While you are unarmed, get access to hoofboxing."
 - **Natural Nuisance** goes to the unfinished ones.
-- **Aerial Slam** needs another name, as "effect is good" but the name makes no sense any more. That settles TASK-203, unless they want more of it.
+- **Aerial Slam** needs another name, as "effect is good" but the name makes no sense any more. It is called Timber now. That settles TASK-203, unless they want more of it.
 - **Stampede** stays, and "needs a more impactful step effects though".
 <!-- SECTION:DESCRIPTION:END -->
 
@@ -33,7 +33,7 @@ The user, 2026-12-29: Hind Kick, Hoofboxing, Hoofboop and maybe Stampede don't q
 
 <!-- SECTION:PLAN:BEGIN -->
 - [ ] Dropkick, Nature Reserve, Natural Nuisance and Stampede's steps
-- [ ] Pinning Spear as strong with any weapon. As an offense skill, which is the lead developer's guess
+- [ ] Pinning Spear as strong with any weapon. It stays a secondary skill, "the second spender" (the user)
 - [ ] The unique barding with Hoofboxing
-- [ ] A new name for Aerial Slam, by the user
+- [ ] Aerial Slam is called Timber, agreed with the user
 <!-- SECTION:PLAN:END -->

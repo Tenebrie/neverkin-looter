@@ -65,6 +65,7 @@ export const createThrust =
         };
         look.swept.air(swept);
         look.swept.trace({ ...swept, strength: swept.strength * TRACE });
+        look.lash?.({ ...swept, isHeavy: weight >= WEIGHTS.charged });
         if (weight >= WEIGHTS.charged)
             ground.leave('burst', {
                 ...{ x: reached.x, y: reached.y, angle: facing, seed },

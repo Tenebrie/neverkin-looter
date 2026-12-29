@@ -11,12 +11,14 @@ import { paintStem, pick } from '../tendrils.ts';
 import { createTrailRibbons } from '../trailRibbons.ts';
 import type { Look } from './elementLook.ts';
 import { createLightBody, getLaid, getPointAlong, getPower } from './elementLook.ts';
+import { createVineLashes } from './vineLashes.ts';
 
 type Point = readonly [number, number, number];
 
 /** Grows: a bramble that sprouts thorns where the shot has been, and leaves that unfold, let go and flutter down. */
 export function createNatureLook(stage: Stage): Look {
     const layVine = createVineTrails(stage);
+    const lashes = createVineLashes(stage);
     const blades = stage.layer(createBrambleBlades(stage.scene));
 
     /** A leaf that sinks as slowly as leaves do. */
@@ -95,6 +97,8 @@ export function createNatureLook(stage: Stage): Look {
                     ...[hot, main],
                 );
         },
+
+        lash: lashes.lash,
 
         /** Leaves that are swept along, instead of sparks. */
         spark(theme, { position, velocity, delay = 0 }) {
@@ -189,8 +193,8 @@ export function createNatureLook(stage: Stage): Look {
             };
         },
 
-        /** Brambles that lash out of whoever is hit, and wither. */
-        hit(effect, { share, seed, isBlow, size: large }) {
+        /** Brambles that lash out of whoever is hit, and wither. A weapon also cracks a vine down on them, which coils around them. */
+        hit(effect, { share, seed, isBlow, size: large, melee }) {
             const { theme, facing } = effect;
             const [hot, main] = [rgb(theme.hot), rgb(theme.main)];
             const size = (isBlow ? 1 : 0.8) * (0.6 + 0.4 * share) * large;
@@ -207,7 +211,11 @@ export function createNatureLook(stage: Stage): Look {
                     ...{ away: 0.55, size: 0.12 },
                     delay: between(0, 0.12),
                 });
-            return ({ position: { x, y }, level, progress }) => {
+            const drawVine = melee && lashes.crack(effect, { seed, isHeavy: melee === 'heavy' });
+            return (now) => {
+                const { position, level, progress } = now;
+                const { x, y } = position;
+                drawVine?.(now);
                 const grown = easeOut(Math.min(1, progress * 3.2));
                 const left = Math.min(1, (1 - progress) * 2.2);
                 for (const [i, { angle, reach, up, arch }] of shoots.entries()) {

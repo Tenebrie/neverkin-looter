@@ -61,7 +61,7 @@ function climb(stage: Stage, { theme, radius }: EffectView, seed: number): Draw 
     };
 }
 
-/** Sapflow: sap that bursts where it lands, and climbs into whoever it heals. */
+/** Sap that bursts where it lands, and climbs into whoever it heals. */
 export const createBloom =
     (stage: Stage): Effect =>
     (effect, { seed }) =>

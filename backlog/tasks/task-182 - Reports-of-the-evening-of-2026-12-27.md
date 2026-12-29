@@ -49,7 +49,7 @@ workflow_history:
 
 **To decide with the user**, who wants to do so later. Suggestions of the lead developer follow each
 
-- Sapflow is aimed at an ally or oneself instead of the ground, as it is hard to hit someone who zooms around. Suggested: it goes to the ally nearest to the cursor and follows them, or to oneself if nobody is near.
+- Sapflow strikes the ally closest to the cursor, hurt ones first, and oneself, most of it at once. Decided by the user and built on 2026-12-29.
 - A memento that rolls an item anew, for when its first affixes are bad. Suggested: it rolls all of them anew and keeps the rarity.
 - Clothes give secondary stats instead of primary ones, see TASK-180.
 - Perks such as "while at least N% of your damage is fire", see TASK-161 and TASK-166.

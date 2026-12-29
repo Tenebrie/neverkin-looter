@@ -10,7 +10,7 @@ const CARD_SECONDS = 0.45;
 export const stackTheDeckEffect: SkillEffect = {
     /** The cards are gone long before that, and their stars after a while. */
     seconds: 1.3,
-    kind: 'strike',
+    kind: 'motion',
     create:
         ({ stage, layStars }) =>
         (effect, { seed }) => {

@@ -93,18 +93,21 @@ type Job =
     | { type: 'monster'; kind: string };
 
 /**
- * The basic skills of those who want attack damage, or both powers. Those that a class starts with often lean towards
- * spell power, and nobody would keep them with two swords. `--builds` shows what every pair comes to.
+ * The basic skills of those who want attack damage, or both powers, and of those who want spell power. The ones that a class
+ * starts with suit whoever has none here. `--builds` shows what every pair comes to.
  */
-const ATTACK_BASICS: Readonly<Record<string, Basics>> = {
-    warden: { builder: 'aerialSlam', spender: 'guardiansFury' },
-    hexdealer: { builder: 'fabulousDraw', spender: 'fiftyTwoPickup' },
-    dancer: { builder: 'ribbonLash', spender: 'heartstrings' },
+const FITTING_BASICS: Readonly<Record<string, { attack: Basics; spell?: Basics }>> = {
+    warden: { attack: { builder: 'aerialSlam', spender: 'guardiansFury' } },
+    hexdealer: { attack: { builder: 'fabulousDraw', spender: 'fiftyTwoPickup' } },
+    dancer: {
+        attack: { builder: 'ribbonLash', spender: 'heartstrings' },
+        spell: { builder: 'chasse', spender: 'fanDance' },
+    },
 };
 
 /** The game with the class starting with the basic skills that suit what someone wants. */
 function withFittingBasics({ kind, build }: Pick<LifeSetup, 'kind' | 'build'>): Content {
-    const basics = build === 'spell' ? undefined : ATTACK_BASICS[kind];
+    const basics = FITTING_BASICS[kind]?.[build === 'spell' ? 'spell' : 'attack'];
     return basics ? withBasics(kind, basics) : content;
 }
 

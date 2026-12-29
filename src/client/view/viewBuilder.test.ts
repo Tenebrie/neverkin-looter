@@ -380,6 +380,42 @@ describe('someone thrown into the air', () => {
         }
         expect(watch(90, {})).toBeLessThan(0.1);
     });
+
+    // As the clock is put right by the server's: a little all the time, and far after the server has stood still.
+    it.each([
+        ['stands still', [0, 0, 0, 0]],
+        ['goes back a little, again and again', [-3, 2, -3, 2, -3, 2, -3, 2]],
+        ['goes back far', [-60]],
+        ['goes back far, twice', [-60, 5, -60]],
+    ])('never goes up while they come down, also if time %s', (_, steps) => {
+        const builder = createViewBuilder(flying);
+        const dummy = spawnActor(createWorld(), flying, 'dummy', { x: 3, y: 4 });
+        let time = 1000;
+        const lift = (ticks: number, buffs: Actor['buffs']) => {
+            time += ticks;
+            return builder.view([{ ...dummy, buffs }], origin, time).actors[0]?.lift ?? 0;
+        };
+        for (let tick = 0; tick < 45; tick++) lift(1, { airborne: buff(1) });
+        // Something ends it early, at the top.
+        let height = lift(1, {});
+        expect(height).toBeGreaterThan(1.5);
+        for (const step of [...steps, ...Array.from({ length: 30 }, () => 1)]) {
+            const next = lift(step, {});
+            expect(next).toBeLessThanOrEqual(height);
+            height = next;
+        }
+        expect(height).toBe(0);
+    });
+
+    it('is never below the ground, also if time goes back to before they were thrown', () => {
+        const builder = createViewBuilder(flying);
+        const dummy = spawnActor(createWorld(), flying, 'dummy', { x: 3, y: 4 });
+        const lift = (time: number, buffs: Actor['buffs']) =>
+            builder.view([{ ...dummy, buffs }], origin, time).actors[0]?.lift ?? 0;
+        lift(1000, { airborne: buff(1) });
+        expect(lift(960, { airborne: buff(1) })).toBe(0);
+        expect(lift(961, { building: buff(80) })).toBeGreaterThan(0);
+    });
 });
 
 /** Whether something in it is still on its way. Always true for effects in which nothing flies. */

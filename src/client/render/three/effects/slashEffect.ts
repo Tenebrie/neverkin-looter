@@ -110,6 +110,7 @@ export function createSlash(stage: Stage, looks: Looks): Effect {
         const swept = { x, y, facing, radius, arc, way: turn, weapon, theme, seed, strength };
         look.swept.air(swept);
         look.swept.trace({ ...swept, strength: swept.strength * (isHeavy ? 1 : TRACE) });
+        look.lash?.({ ...swept, isHeavy: isHeavy === true });
         // As many on each metre of a longer edge.
         const sparks = Math.min(
             MOST_SPARKS,

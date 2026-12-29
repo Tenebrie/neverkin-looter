@@ -7,21 +7,41 @@ What is a surprise isn't in here.
 
 ### 2026-12-29
 
+#### Skills
+
+- **Staves, tarot decks and needles:** Attacks now take a small step forward (previously back, as with guns)
+
+#### Warden
+
+- **Natural Nuisance:** Now shows where it hits the ground
+- **Sapflow:** Now strikes you and the ally closest to the cursor at once, hurt ones first, and never misses (previously thrown at the ground)
+  - Try: `friend`, then use Sapflow while you aim anywhere
+- **Sapflow:** Now restores 20% of maximum health at once and 10% over 6 s (previously 9% and 21%)
+
+#### Hexdealer
+
+- **The Fool:** The copy now has your body
+- **Leap:** Now scatters leaves in the colours of your class
+
 #### World
 
 - **Rifts:** Each rift is now in one of three moods, which change its colours. You see its name as you enter, such as Neon Wetfield.
   - Try: `rift --mood candy`, then `rift --mood stormy`
 - **Colours:** The town has slightly warmer lamps and bluer shadows, and colours in the dark are calmer
 - **Mist:** Drifts through the town and the harbour
-- **Bird people:** Have calmer necks, heads and feathers
+- **Sirin:** So the bird people are called now. They have calmer necks, heads and feathers
 - **White flashes:** No longer appear for a moment on edges
+- **Nature:** Melee attacks now also whip a thorny vine at enemies, which coils around whoever it hits and snaps. Heavy attacks twist three together
+  - Try: Swing, thrust and dash at a pack of rats with a weapon that deals nature damage
 
 #### Interface
 
 - **Comparing items:** Tooltips now list everything that would change if you wear the item, added up, with DPS first
   - Try: Point at a two-handed weapon while you hold two others
 - **Comparing items:** Arrows and other signs no longer appear in tooltips
+- **Silver Needle:** Its tooltip now shows its Weak Physical Alignment
 - **Looks:** `look` in the terminal draws the whole game in another style, such as `look deep`. `look off` ends it.
+- **Alignment:** Items list it above the status buildup that comes with it
 
 #### Sound
 
@@ -34,6 +54,13 @@ What is a surprise isn't in here.
 - **Nature:** Attacks sound like one plant, from the swing to the hit
 - **Fire:** Hits have a new sound
   - Try: a heavy attack with cold damage, beside a light one
+- **House of Cards, Stack the Deck, The Devil and The Spread:** Now sound like cards
+
+#### Fixes
+
+- **Airborne enemies:** No longer fly off when the game stalls
+- **Shotguns:** Skills now say how many pellets they fire
+- **52 Pickup, Hind Kick and Pas de Deux:** Now say what they really do
 
 ### 2026-12-28
 

@@ -21,9 +21,19 @@ it('leaves out skills that no class has, and has what implicits say', () => {
     expect(ids).toContain('implicits.beekeepersVeil');
 });
 
-it('says what each pellet of a shotgun deals', () => {
+it('says how many pellets a shotgun fires, and what each deals', () => {
     const texts = Object.fromEntries(listShownTexts(content, { everyWeapon: true }));
+    const { count = 0 } = content.items.ballastGun.weapon?.pellets ?? {};
+    const share = '\\d+% of \\d+ damage\\.';
     expect(texts['skills.ribbonLashShotgun']).toMatch(
-        /^Shoot a bunch of pellets, each for \d+% of \d+ damage\./,
+        new RegExp(
+            `^Shoot ${count} pellets, each for ${share} Every third attack is a \\[\\[Heavy Attack\\]\\]: shoot ${count * 2} pellets from both barrels at once, each for \\d+% as much\\.`,
+        ),
+    );
+    expect(texts['skills.judgementShotgun']).toMatch(
+        new RegExp(`: shoot ${count * 2} pellets from both barrels at once, each for ${share}`),
+    );
+    expect(texts['skills.pirouetteShotgun']).toMatch(
+        new RegExp(`^Shoot \\d+ pellets in all directions, each for ${share}`),
     );
 });

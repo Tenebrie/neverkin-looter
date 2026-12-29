@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { strictHost } from '../../tests/support/host.ts';
 import { giveBuff } from '../sim/buffs.ts';
 import type { SimEvent } from '../sim/events.ts';
+import { getActorDef } from '../sim/content.ts';
 import { getExperienceAt } from '../sim/levels.ts';
 import { getSkillChoice, placeSkill } from '../sim/skillChoice.ts';
 import { createSimulation } from '../sim/simulation.ts';
@@ -287,6 +288,18 @@ describe('You Fool!', () => {
     });
 });
 
+it('says in which order 52 Pickup plays cards, as it does', async () => {
+    const { use, getHeld } = setUp({ moon: 1, death: 1, tower: 1 });
+    const text = content.skills.fiftyTwoPickup.description?.({ tower: 1 }) ?? '';
+    const places = ['Tower', 'Death', 'Moon'].map((name) => text.indexOf(name));
+    expect(places).toEqual(places.toSorted((a, b) => a - b));
+    for (const left of [{ death: 1, moon: 1 }, { moon: 1 }, {}]) {
+        await use('fiftyTwoPickup');
+        expect(getHeld()).toMatchObject(left);
+        expect(getHeld()).not.toHaveProperty('tower');
+    }
+});
+
 describe('The Fool', () => {
     it.each([
         ['on the move', { x: -1, y: 0 }],
@@ -330,5 +343,23 @@ describe('The Fool', () => {
         await run(1 / 60, { skill: 'dodge' });
         await run(0.1);
         expect(world.actors.some((actor) => actor.kind === kind)).toBe(true);
+    });
+
+    it.each(
+        hexdealer.bodies.flatMap((body) =>
+            (['female', 'male', 'nonbinary'] as const).map((gender) => [body, gender] as const),
+        ),
+    )('has the body of whoever leaves it: %s, %s', async (body, gender) => {
+        const { world, hero, run } = setUp();
+        Object.assign(hero, { body, gender });
+        hero.chosenSkills = placeSkill(getSkillChoice(content, hero), 'theFool', 'dodge');
+        await run(1 / 60, { skill: 'dodge' });
+        await run(0.1);
+        const fool = world.actors.find(({ id }) => id !== hero.id);
+        const looks = (actor: Actor) => {
+            const { name, height } = getActorDef(content, actor).model ?? {};
+            return { name, height };
+        };
+        expect(fool && looks(fool)).toEqual(looks(hero));
     });
 });

@@ -214,6 +214,8 @@ export const EFFECT_SECONDS = {
     lightning: 0.9,
     /** Heals rather than hurts. */
     bloom: 1.2,
+    /** The same, all at once and from above. */
+    sapStrike: 2.4,
     /** Around someone whom a hit healed instead. */
     mend: 0.7,
     /** Something flying from `origin` to `position`, where it lands when the effect ends. */
@@ -446,6 +448,8 @@ export interface EffectView {
     madeOf?: { look: LookName; theme: Theme };
     /** Something that flies or swings as part of a heavy attack, a hit of one, or the blast that its pellets leave the weapon with. */
     isHeavy?: boolean;
+    /** The hit of a weapon itself, rather than of something that flew from it. */
+    isMelee?: boolean;
     /** How strong the attack is that it shows, see `getAttackStrength`. As usual if missing. */
     strength?: number;
     position: Vec2;

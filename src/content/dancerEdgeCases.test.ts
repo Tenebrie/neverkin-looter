@@ -75,6 +75,20 @@ describe('Pas de Deux', () => {
         expect(world.ties).toHaveLength(1);
         expect(world.ties![0]!.to).not.toEqual({ actor: friend.id });
     });
+
+    it('cuts whoever stays between both for what it says in a second', async () => {
+        const { world, dancer, enemies, events, run, tie } = setUp('pasDeDeux', [[2, 0]]);
+        const friend = spawnActor(world, content, 'hexdealer', { x: 4, y: 0 });
+        tie('waltz', dancer, friend);
+        await run(3);
+        const cuts = events.filter(
+            (event) => event.type === 'hit' && event.target === enemies[0]?.id && !event.cause,
+        ).length;
+        const { damage = 0, healing = 0 } = content.skills.pasDeDeux.values ?? {};
+        const { damage: cut = 0, healing: healed = 0 } = content.skills.waltzCut.values ?? {};
+        expect((cuts * cut) / 3).toBeCloseTo(damage, 1);
+        expect((cuts * healed) / 3).toBeCloseTo(healing, 2);
+    });
 });
 
 describe('Pirouette', () => {

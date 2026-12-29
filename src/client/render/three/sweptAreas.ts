@@ -43,8 +43,7 @@ type SweptShape =
 /** A circle around its place. */
 type PushedShape = { way: 'out'; source: PushSource };
 
-/** The ground that something hits which sweeps or rolls over it, exactly. */
-export type SweptArea = (SweptShape | PushedShape) & {
+interface SweptPlace {
     x: number;
     y: number;
     facing: number;
@@ -54,7 +53,11 @@ export type SweptArea = (SweptShape | PushedShape) & {
     seed: number;
     /** How much there is of it, where 1 is that of a swing alone. */
     strength: number;
-};
+}
+/** The ground that a weapon hits as it swings or is thrust, exactly. */
+export type WeaponArea = SweptShape & SweptPlace;
+/** The same for anything that sweeps or rolls over it. */
+export type SweptArea = WeaponArea | (PushedShape & SweptPlace);
 
 /** How much ground it is, in square metres. */
 export const measureArea = (area: SweptArea): number => {

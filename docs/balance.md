@@ -219,7 +219,8 @@ next to the curve. The goals above are code there, in `expectedCurve.ts` and `sr
   `progression.md`. They wear whatever is best for them. One kind wants only attack damage, one only spell power, and one
   both.
 - **Skills that suit them:** those who want attack damage, or both powers, use Guardian's Fury or 52 Pickup instead of the spender that
-  their class starts with, see `ATTACK_BASICS` in `measureNumbers.ts`. Until 2026-12-26 everyone used the latter, which made attack damage look far too weak.
+  their class starts with. Until 2026-12-26 everyone used the latter, which made attack damage look far too weak. A Dancer who wants only
+  spell power uses Chassé and Fan Dance. See `FITTING_BASICS` in `measureNumbers.ts`.
 - **Conditions don't matter:** what holds only sometimes counts for half of what it says, always. Affixes that do something
   when something happens count for nothing. The file lists them.
 - **What gear is worth** (`npm run numbers -- --gear`, 88 s), at level 10, for `measuredGear.json`:

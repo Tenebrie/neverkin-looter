@@ -23,10 +23,10 @@ const PELLET = { size: 0.6, whole: 4 };
 export const createImpact =
     (stage: Stage, looks: Looks, isBlow = false): Effect =>
     (effect, { share: shared, seed }) => {
-        const { pellets, felt = 1 } = effect;
+        const { pellets, felt = 1, isHeavy, isMelee } = effect;
         const share =
             shared * felt * Math.min(1, Math.sqrt((pellets ?? PELLET.whole) / PELLET.whole));
-        const feel = hitFeel[effect.isHeavy ? 'heavy' : 'light'];
+        const feel = hitFeel[isHeavy ? 'heavy' : 'light'];
         stage.shake(effect, feel.shake.value * share);
         // Bright and short, as it may come several times a second.
         if (isBlow) stage.flash(effect, 26 * share, 0.12, 5);
@@ -45,9 +45,10 @@ export const createImpact =
         };
         const { hit } = getLook(looks, effect.look);
         const size = stage.findSize(effect) * feel.size.value * felt;
+        const melee = isMelee && { melee: isHeavy ? ('heavy' as const) : ('light' as const) };
         const drawn =
             pellets === undefined
-                ? [{ at: stage.touch(effect), start: { share, seed, isBlow, size } }]
+                ? [{ at: stage.touch(effect), start: { share, seed, isBlow, size, ...melee } }]
                 : spreadMarks(pellets, seed).map((aside, index) => ({
                       at: stage.touch(effect, aside),
                       start: {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Content } from '../sim/content.ts';
 import type { WeaponDef } from '../sim/weapons.ts';
-import { formatChange, listBaseStats } from './statText.ts';
+import { describeAffix, formatChange, listBaseStats } from './statText.ts';
 
 const content: Content = { room: { width: 1, height: 1 }, actors: {}, skills: {} };
 
@@ -78,4 +78,20 @@ it('says how much more or less there is by the numbers that show, always with a 
     expect(formatChange('naturalHealthRecovery', 0, 0.5)).toBe('+0.5/s');
     expect(formatChange('recentlyLonger', 1, 0.5)).toBe('−0.5 s');
     expect(formatChange('armor', 1.01, 1.04)).toBeUndefined();
+});
+
+it('names what an affix aligns before what comes with that', () => {
+    const aligned = {
+        ...content,
+        damageTypes: { fire: { name: 'Fire' } },
+        affixes: {
+            hot: {
+                ...{ name: 'Hot', kind: 'prefix', tiers: [{ level: 1, min: 30, max: 30 }] },
+                types: (value: number) => ({ fire: value / 100 }),
+                stats: () => ({ fireBuildUp: 0.1 }),
+            },
+        },
+    } as unknown as Content;
+    const lines = describeAffix(aligned, { id: 1, kind: 'coat' }, { id: 'hot', value: 30 });
+    expect(lines.map(({ text }) => text.match(/\d+/)?.[0])).toEqual(['30', '10']);
 });

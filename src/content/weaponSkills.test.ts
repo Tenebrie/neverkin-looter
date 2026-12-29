@@ -31,6 +31,16 @@ it('has variations that exist, need another weapon, and belong to one skill each
     }
 });
 
+it('has guns push back whoever fires them, while one steps into every other attack', () => {
+    const steps: Record<string, Set<string | undefined>> = {};
+    for (const { steps: way, needs } of Object.values(skills))
+        if (way) (steps[String(needs)] ??= new Set()).add(way);
+    const guns = Object.keys(steps).filter((needs) => steps[needs]?.has('back'));
+    expect(guns.sort()).toEqual(['handgun', 'shotgun']);
+    for (const gun of guns) expect([...(steps[gun] ?? [])], gun).toEqual(['back']);
+    expect(Object.keys(steps)).toEqual(expect.arrayContaining(['staff', 'tarotDeck', 'needle']));
+});
+
 /** A Warden with this in both hands, and what happens as she uses her skills. */
 function setup(kind: string, body = 'cervitaur', offHand = kind) {
     // Numbers of its own, so that balance changes don't matter here.

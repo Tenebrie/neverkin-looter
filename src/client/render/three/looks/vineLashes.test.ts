@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { describe, expect, it } from 'vitest';
-import type { Stage } from '../stage.ts';
+import { describe, expect, it, vi } from 'vitest';
+import type { Stage, WeaponEnd } from '../stage.ts';
+import { SWEEP_SECONDS } from '../sweeps.ts';
 import type { HitView, Lash } from './elementLook.ts';
-import { createVineLashes, MOST_VINES } from './vineLashes.ts';
+import { createVineLashes } from './vineLashes.ts';
 
 const FRAME = 1 / 60;
 const theme = { hot: 0xffffff, main: 0x80ff40, deep: 0x204010 };
@@ -22,22 +23,26 @@ function readLayer({ geometry, visible }: THREE.Mesh) {
     return {
         strands: visible ? instanceCount : 0,
         place: read('place'),
-        withered: read('state')[0] ?? 0,
-        thick: read('begins')[2] ?? 0,
+        tip: read('shape'),
+        end: read('begins'),
+        tail: read('state')[0] ?? 0,
+        head: read('state')[1] ?? 0,
     };
 }
 
-function createVines() {
+function createVines(weapon?: WeaponEnd) {
     const scene = new THREE.Scene();
     const layers: { flush(): void }[] = [];
     const stage = {
         ...{ scene, clock: 0, findSize: () => 1 },
+        watchWeaponEnd: () => () => weapon,
         layer(added: { flush(): void }) {
             layers.push(added);
             return added;
         },
     };
-    const lashes = createVineLashes(stage as unknown as Stage);
+    const shed = vi.fn<Parameters<typeof createVineLashes>[1]>();
+    const lashes = createVineLashes(stage as unknown as Stage, shed);
     // Each kind of vine is followed by its shadow.
     const meshes = scene.children as THREE.Mesh[];
     const [swung, thrown, cracked] = [0, 2, 4].map((index) => () => readLayer(meshes[index]!));
@@ -53,7 +58,7 @@ function createVines() {
     // The first frame always draws something, to prepare the shaders.
     step();
     step();
-    return { ...lashes, ...kinds, meshes, step, run, count };
+    return { ...lashes, ...kinds, meshes, step, run, count, shed };
 }
 
 describe('vines', () => {
@@ -66,7 +71,7 @@ describe('vines', () => {
         vines.step();
         for (const kind of ['swung', 'thrown', 'cracked'] as const)
             expect(vines[kind]().strands).toBe(1);
-        vines.run(1.5);
+        vines.run(0.6);
         expect(vines.count()).toBe(0);
     });
 
@@ -80,54 +85,59 @@ describe('vines', () => {
         expect(thick[6]).toBeGreaterThan(thick[10]!);
     });
 
-    it('neither pop in or out nor come back to life as they wither', () => {
+    it('are gone right after the swing, and a little later after a heavy one', () => {
+        for (const [isHeavy, after] of [
+            [false, 0.25],
+            [true, 0.3],
+        ] as const) {
+            const vines = createVines();
+            vines.lash({ ...swing, isHeavy });
+            vines.run(SWEEP_SECONDS);
+            expect(vines.count()).toBeGreaterThan(0);
+            vines.run(after + FRAME);
+            expect(vines.count()).toBe(0);
+        }
+    });
+
+    it('run on until their tail is at their tip, without ever standing still or going back', () => {
         const vines = createVines();
         vines.lash(swing);
         vines.step();
-        let before = vines.swung().withered;
-        expect(before).toBe(0);
-        while (vines.count() > 0) {
-            const { withered } = vines.swung();
-            expect(withered).toBeGreaterThanOrEqual(before);
-            expect(withered - before).toBeLessThan(0.05);
-            before = withered;
-            vines.step();
+        let before = vines.swung();
+        expect(before.tail).toBe(0);
+        for (vines.step(); vines.count() > 0; vines.step()) {
+            const now = vines.swung();
+            const moves = [now.tail - before.tail, now.head - before.head];
+            expect(Math.min(...moves)).toBeGreaterThanOrEqual(0);
+            expect(Math.max(...moves)).toBeGreaterThan(0.005);
+            expect(now.head).toBeGreaterThanOrEqual(now.tail);
+            before = now;
         }
-        expect(before).toBeGreaterThan(0.95);
+        // Past the end of the attack, where all of it is below the ground.
+        expect(before.tail).toBeGreaterThan(1);
+        expect(before.head - before.tail).toBeLessThan(0.2);
     });
 
-    it('wither as fast at any frame rate', () => {
+    it('move as fast at any frame rate', () => {
         const [slow, fast] = [30, 240].map((rate) => {
             const vines = createVines();
             vines.lash(swing);
-            vines.run(0.7, 1 / rate);
-            return vines.swung().withered;
+            vines.run(0.2, 1 / rate);
+            return vines.swung().tail;
         });
-        expect(slow).toBeGreaterThan(0.2);
+        expect(slow).toBeGreaterThan(0.1);
         expect(slow).toBeCloseTo(fast!, 1);
     });
 
-    it('make room for the ones that come after them', () => {
-        const lastsWith = (others: number) => {
-            const vines = createVines();
-            vines.lash(swing);
-            vines.run(0.1);
-            for (let index = 0; index < others; index++) vines.lash(swing);
-            let seconds = 0;
-            // Until the first is gone, which leaves the others.
-            for (vines.step(); vines.swung().strands > others; vines.step()) seconds += FRAME;
-            return seconds;
-        };
-        const [alone, few, many] = [0, 3, 20].map(lastsWith) as [number, number, number];
-        expect(few).toBeLessThan(alone * 0.7);
-        expect(many).toBeLessThan(few * 0.5);
-    });
-
-    it('all stay for as long as one alone if they begin together', () => {
+    it('let their last leaves go as they leave, not before', () => {
         const vines = createVines();
-        for (let index = 0; index < 12; index++) vines.crack(hit, { seed: index, isHeavy: false });
-        vines.run(0.3);
-        expect(vines.cracked().strands).toBe(12);
+        vines.lash(swing);
+        const delays = vines.shed.mock.calls.map(([, , delay]) => delay);
+        expect(delays.length).toBeGreaterThan(0);
+        for (const delay of delays) {
+            expect(delay).toBeGreaterThan(SWEEP_SECONDS / 2);
+            expect(delay).toBeLessThan(0.5);
+        }
     });
 
     it('stay few however quickly many attack, and all go after that', () => {
@@ -139,18 +149,46 @@ describe('vines', () => {
             for (let index = 0; index < 3; index++)
                 vines.crack(hit, { seed: frame + index, isHeavy: false });
             vines.step();
-            most = Math.max(most, vines.count());
+            if (frame === 60) most = vines.count();
+            expect(vines.count()).toBeLessThanOrEqual(Math.max(most, 100));
         }
-        expect(most).toBeLessThanOrEqual(MOST_VINES);
-        vines.run(1.5);
+        vines.run(0.6);
         expect(vines.count()).toBe(0);
     });
 
-    it('are never more than fit, even if all begin at once', () => {
-        const vines = createVines();
-        for (let index = 0; index < 500; index++) vines.crack(hit, { seed: index, isHeavy: false });
+    it('stay ahead of whoever dashes with their weapon, and end where the attack does', () => {
+        const weapon: WeaponEnd = {
+            ...{ tip: new THREE.Vector3(1.5, 1, 0), along: new THREE.Vector3(1, 0, 0) },
+            ...{ length: 1, hand: 'mainHand' },
+        };
+        const vines = createVines(weapon);
+        vines.lash({ ...thrust, radius: 5, isHeavy: true });
+        const look = () => {
+            const { place, tip, end } = vines.thrown();
+            return { from: place[0]!, tip: tip[0]!, end: end[0]! };
+        };
         vines.step();
-        expect(vines.cracked().strands).toBe(MOST_VINES);
+        const first = look();
+        // No further back than the hand, which is a metre behind the tip.
+        expect(first.tip - first.from).toBeLessThanOrEqual(1);
+        expect(first.end).toBeLessThanOrEqual(5);
+        weapon.tip.x = 3.5;
+        vines.step();
+        const later = look();
+        expect(later.from - first.from).toBeCloseTo(2);
+        expect(later.end).toBeCloseTo(first.end);
+    });
+
+    it('wind around the shaft of a weapon that is only thrust', () => {
+        const weapon: WeaponEnd = {
+            ...{ tip: new THREE.Vector3(2.5, 1, 0), along: new THREE.Vector3(1, 0, 0) },
+            ...{ length: 2, hand: 'mainHand' },
+        };
+        const vines = createVines(weapon);
+        vines.lash(thrust);
+        vines.step();
+        const { place, tip } = vines.thrown();
+        expect(tip[0]! - place[0]!).toBeGreaterThan(1);
     });
 
     it('stay on whoever is hit as they move, and where they were swung', () => {
@@ -174,7 +212,7 @@ describe('vines', () => {
         vines.step();
         expect(shadow?.visible).toBe(true);
         expect(shadow?.geometry).toBe(vine?.geometry);
-        vines.run(1.5);
+        vines.run(0.6);
         expect(shadow?.visible).toBe(false);
     });
 });

@@ -1,5 +1,8 @@
 import * as THREE from 'three/webgpu';
 import {
+    float,
+    floor,
+    rotate,
     cos,
     cross,
     dot,
@@ -17,10 +20,11 @@ import { ramp } from './colorRamp.ts';
 import type { Four } from './instances.ts';
 import { createLayer, four } from './instances.ts';
 import type { Stage } from './stage.ts';
+import { pick } from './tendrils.ts';
 
 type Value = THREE.Node<'float'>;
 
-/** What shaders are told of a vine, all in metres, radians and seconds. Its way decides what most of it means. */
+/** What shaders are told of every vine. The rest of its numbers belong to its way: all of `place`, and what is left here. */
 export const readVine = () => {
     const [place, shape, begins, state] = [
         four('place'),
@@ -29,30 +33,30 @@ export const readVine = () => {
         four('state'),
     ];
     return {
-        /** The middle of the attack or of whoever is hit, which way it goes, and the seconds since it began. */
-        ...{ x: place.x, z: place.y, facing: place.z, seconds: place.w },
-        /** How far it reaches, how far around, and to which side: 1 to the right or -1. */
-        ...{ radius: shape.x, arc: shape.y, way: shape.z, seed: shape.w },
-        /** How far out and how high it begins. */
-        ...{ reach: begins.x, height: begins.y },
+        ...{ place, shape, begins, seed: shape.w },
         /** Half as thick as it is, and how far out it winds around others, where on its way around them it begins. */
-        ...{ thick: begins.z, winds: begins.w, turned: state.y },
-        /** How much of it has withered, from 0 to 1. */
-        withered: state.x,
+        ...{ thick: begins.z, winds: begins.w, turned: state.z },
+        /** Where its tail and its tip are on its way by now, where 1 is as far as the attack gets. Beyond that it goes into the ground. */
+        ...{ tail: state.x, head: state.y },
+        /** Since the attack began. */
+        seconds: state.w,
     };
 };
 
 interface VineWay {
-    /** Where its middle is, so far along it, from 0 at its tail to 1 at its tip. It never points straight up. */
-    at: (part: Value) => THREE.Node<'vec3'>;
-    /** Seconds since it got there. Below 0 before that. */
-    since: (part: Value) => Value;
-    /** How long it is. */
+    /**
+     * A place on its way, which goes on after 1. `body` is which part of the vine is there, from 0 at its tail to 1 at its tip.
+     * It never points straight up or down.
+     */
+    at: (way: Value, body: Value) => THREE.Node<'vec3'>;
+    /** How long its way is up to 1. */
     metres: Value;
     /** How much longer than usual its thorns are there. */
-    thorny: (part: Value) => Value;
+    thorny: (body: Value) => Value;
     /** From where on it gets thinner towards its tip. */
     pointed: number;
+    /** Seconds since it broke, below 0 before that, and what its pieces fly away from. */
+    snapped?: { since: Value; from: THREE.Node<'vec3'> };
 }
 
 /** Corners along a vine and around it. More aren't seen from the game's camera. */
@@ -106,57 +110,105 @@ const LIGHT = new THREE.Vector3(-0.35, 0.85, 0.4).normalize();
 /** How far its shadow lies aside for each metre that it is above the ground, how dark it is, and how high that is drawn. */
 const SHADOW = { aside: [0.28, 0.2], dark: 0.34, height: 0.035 } as const;
 
+/** How deep into the ground a vine is still drawn, in metres, as not every floor hides what is below it. */
+const DEEP = 0.07;
+/** Seconds until its pieces are gone, once it broke. */
+export const PIECE_SECONDS = 0.2;
+/** How many there are, which has to divide the corners along it, how fast they fly apart and up, and how fast they fall. */
+const PIECES = { count: CORNERS.along / 8, apart: 3.2, up: 2.2, falls: 14 };
+
+/** Moves what is in a piece along with it: apart, tumbling, and down. `width` is how thick it still is there, from 1 to 0. */
+function breakApart(
+    { at, snapped }: Pick<VineWay, 'at'> & { snapped: NonNullable<VineWay['snapped']> },
+    { own, tail, head, seed }: { own: Value; tail: Value; head: Value; seed: Value },
+) {
+    const { count, apart, up, falls } = PIECES;
+    const later = snapped.since.max(0);
+    const piece = floor(own.mul(count)).min(count - 1);
+    const within = own.mul(count).sub(piece);
+    const middle = piece.add(0.5).div(count);
+    const from = at(mix(tail, head, middle), middle);
+    const wild = pick(piece.add(floor(seed.mul(7))));
+    const away = normalize(
+        from
+            .sub(snapped.from)
+            .mul(vec3(1, 0, 1))
+            .add(vec3(0.001, 0, 0)),
+    );
+    const flown = away
+        .mul(later.mul(wild.mul(0.8).add(0.6)).mul(apart))
+        .add(vec3(0, later.mul(up).sub(later.mul(later).mul(falls)), 0));
+    const turn = vec3(wild.sub(0.5).mul(16), wild.mul(9), sin(wild.mul(40)).mul(11)).mul(later);
+    // Pointed where it broke. Its first and last corners are at one spot, or something would span the gap.
+    const broken = ramp(0, 0.3, within).mul(ramp(0.87, 0.55, within));
+    const isBroken = ramp(0, 0.02, later);
+    return {
+        move: (point: THREE.Node<'vec3'>) => from.add(rotate(point.sub(from), turn)).add(flown),
+        width: mix(float(1), broken.mul(1.25), isBroken).mul(
+            ramp(PIECE_SECONDS, PIECE_SECONDS * 0.5, later),
+        ),
+    };
+}
+
 /**
- * Living vines, as round as something real: knotted, with thorns that come out once they are there. They wither from their
- * tail, drying up and getting thinner until nothing is left, so that they never pop. Something solid, which hides what is
- * behind it and lies in front of light.
+ * Living vines, as round as something real: knotted, and with thorns. One is a body that runs along its way, tail after tip, so
+ * that it moves for as long as it is there and never fades: it gets thinner from its tail, and is gone once that has caught up with
+ * the tip, below the ground, or once it broke into pieces. Something solid, which hides what is behind it and lies below light.
  */
 export function createVineTubes(
     stage: Stage,
-    { at, since, metres, thorny, pointed }: VineWay,
+    { at, metres, thorny, pointed, snapped }: VineWay,
     { thorns, capacity }: { thorns: number; capacity: number },
 ) {
-    const { seed, thick, withered } = readVine();
+    const { seed, thick, tail, head, seconds } = readVine();
     const { x: own, y: around, z: out } = positionGeometry;
-    const part = own.add(uv().x.div(metres.max(0.1))).clamp(0, 1);
-    const along = part.mul(metres);
+    const long = head.sub(tail).mul(metres);
+    const body = own.add(uv().x.div(long.max(0.1))).clamp(0, 1);
+    // Its bark belongs to it, wherever it has run to.
+    const along = body.mul(metres);
+    const way = mix(tail, head, body);
 
-    const back = at(part.sub(0.006));
-    const ahead = at(part.add(0.006));
-    const forward = normalize(ahead.sub(back).add(vec3(0.00001, 0, 0)));
+    const forward = normalize(
+        at(way.add(0.006), body)
+            .sub(at(way.sub(0.006), body))
+            .add(vec3(0.00001, 0, 0)),
+    );
     const side = normalize(cross(vec3(0, 1, 0), forward).add(vec3(0, 0, 0.00001)));
     const over = cross(forward, side);
     const outwards = side.mul(cos(around)).add(over.mul(sin(around)));
 
-    const age = since(part);
-    const uneven = sin(along.mul(5.3).add(seed.mul(3)))
-        .mul(sin(along.mul(2.1).add(seed)))
-        .mul(0.09);
-    const gone = withered.mul(2.1).sub(part.mul(0.9)).sub(0.09).add(uneven).clamp(0, 1);
     // Knots where something grew once, none of them as far from the next as the last one.
     const spaced = fract(along.mul(1.9).add(sin(along.mul(1.3).add(seed)).mul(0.4)))
         .sub(0.5)
         .mul(6.5);
     const knot = spaced.mul(spaced).negate().exp();
-    const tapered = ramp(0, 0.16, part)
-        .mul(0.85)
-        .add(0.15)
-        .mul(ramp(1.02, pointed, part));
-    const isThere = ramp(0, 0.03, age);
-    const left = gone.mul(gone).oneMinus();
-    const wide = thick.mul(tapered).mul(knot.mul(0.38).add(0.9)).mul(isThere).mul(left);
-    const grown = ramp(0.01, 0.14, age).mul(ramp(0.95, 0.45, gone));
+    // The longer its tail runs, the further up it is thin.
+    const released = ramp(0, 0.7, tail);
+    const tapered = ramp(0, mix(float(0.18), float(0.85), released), body)
+        .mul(0.94)
+        .add(0.06)
+        .mul(ramp(1.02, pointed, body));
+    const middle = at(way, body);
+    const pieces = snapped && breakApart({ at, snapped }, { own, tail, head, seed });
+    const wide = thick
+        .mul(tapered)
+        .mul(knot.mul(0.38).add(0.9))
+        .mul(ramp(0, 1.3, long))
+        .mul(ramp(-DEEP, 0, middle.y))
+        .mul(pieces?.width ?? float(1));
     const thorn = out
         .mul(uv().y.mul(0.7).add(0.6))
         .mul(THORN.long)
-        .mul(thorny(part))
+        .mul(thorny(body))
         .mul(ramp(0, 0.05, wide))
-        .mul(grown);
+        .mul(ramp(0, 0.06, seconds))
+        // They come closer together as it does, and would be a brush.
+        .mul(ramp(0.2, 2, long));
     // The foot of a thorn is a little within the vine.
-    const middle = at(part);
-    const placed = middle.add(outwards.mul(wide.mul(0.96).add(thorn)));
+    const whole = middle.add(outwards.mul(wide.mul(0.96).add(thorn)));
+    const placed = pieces ? pieces.move(whole) : whole;
 
-    const material = new THREE.MeshBasicNodeMaterial({ transparent: true });
+    const material = new THREE.MeshBasicNodeMaterial();
     material.positionNode = placed;
     const normal = normalize(varying(outwards));
     const lit = dot(normal, vec3(LIGHT.x, LIGHT.y, LIGHT.z))
@@ -171,22 +223,20 @@ export function createVineTubes(
         vec3(metre.mul(4), cos(angle).mul(1.1), sin(angle).mul(1.1).add(seed)),
     );
     const [hot, main] = [four('hot').xyz, four('main').xyz];
-    const [dried, lived, tip, bump] = [varying(gone), varying(age), varying(out), varying(knot)];
+    const spent = snapped ? ramp(0, 0.1, snapped.since) : released.mul(body.mul(-0.9).add(1.2));
+    const [dried, tip, bump] = [varying(spent.clamp(0, 1)), varying(out), varying(knot)];
     const wood = vec3(0.13, 0.075, 0.03);
     const mossy = ramp(-0.25, 0.45, grain.add(lit.mul(0.35)).sub(0.1));
     const living = mix(wood, main.mul(vec3(0.2, 0.17, 0.3)), mossy.mul(0.62));
     const dead = vec3(0.13, 0.085, 0.045);
-    const bark = mix(living, dead, ramp(0, 0.55, dried)).mul(bump.mul(0.35).add(1));
+    const bark = mix(living, dead, dried.mul(0.8)).mul(bump.mul(0.35).add(1));
     const shade = ramp(0.12, 0.95, lit).mul(1.1).add(0.12).mul(strand.mul(0.45).add(0.72));
     // Sap still shines in it where it has just grown.
-    const fresh = lived.max(0).mul(-14).exp();
+    const fresh = seconds.mul(-14).exp();
     const pale = ramp(0.3, 1, tip).mul(ramp(0.7, 0, dried));
     material.colorNode = mix(bark.mul(shade), hot.mul(lit.mul(0.6).add(0.35)), pale.mul(0.8)).add(
         main.mul(fresh.mul(0.1)),
     );
-    // Frays only at the very end, when it is hardly thicker than a thread.
-    material.opacityNode = ramp(1, 0.86, dried.add(grain.mul(0.08)));
-
     const shape = createTubeShape(thorns);
     const names = ['place', 'shape', 'begins', 'state', 'hot', 'main'];
     const layer = createLayer(stage.scene, shape, material, names, capacity);
@@ -203,8 +253,8 @@ export function createVineTubes(
     );
     shadow.colorNode = vec3(0, 0, 0);
     shadow.opacityNode = ramp(1.9, 0.2, varying(high))
-        .mul(SHADOW.dark)
-        .mul(ramp(1, 0.5, dried));
+        .mul(ramp(-0.08, 0.04, varying(placed.y)))
+        .mul(SHADOW.dark);
     const cast = new THREE.Mesh(layer.mesh.geometry, shadow);
     cast.frustumCulled = false;
     cast.renderOrder = 2;

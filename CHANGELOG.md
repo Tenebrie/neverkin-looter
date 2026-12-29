@@ -15,6 +15,8 @@ What is a surprise isn't in here.
 - **Mist:** Drifts through the town and the harbour
 - **Bird people:** Have calmer necks, heads and feathers
 - **White flashes:** No longer appear for a moment on edges
+- **Nature:** Melee attacks now also whip a thorny vine at enemies, which coils around whoever it hits and snaps. Heavy attacks twist three together
+  - Try: Swing, thrust and dash at a pack of rats with a weapon that deals nature damage
 
 #### Interface
 

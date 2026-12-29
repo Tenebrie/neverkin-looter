@@ -18,7 +18,6 @@ type Point = readonly [number, number, number];
 /** Grows: a bramble that sprouts thorns where the shot has been, and leaves that unfold, let go and flutter down. */
 export function createNatureLook(stage: Stage): Look {
     const layVine = createVineTrails(stage);
-    const lashes = createVineLashes(stage);
     const blades = stage.layer(createBrambleBlades(stage.scene));
 
     /** A leaf that sinks as slowly as leaves do. */
@@ -40,6 +39,10 @@ export function createNatureLook(stage: Stage): Look {
             swirl: 0.35,
             delay,
         });
+
+    const lashes = createVineLashes(stage, (theme, at, delay) =>
+        shed(theme, at, { away: 0.15, size: 0.11, delay }),
+    );
 
     const swept = {
         air: createSweptAir(stage, { fine: 6, torn: 0.5, sways: 0.2, much: 0.65, hot: 0.4 }),

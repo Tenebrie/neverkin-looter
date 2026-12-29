@@ -87,7 +87,11 @@ interface HitStart extends Omit<PartStart, 'theme'> {
 }
 
 /** An attack with a weapon in the hand, as it begins. */
-export type Lash = WeaponArea & { isHeavy: boolean };
+export type Lash = WeaponArea & {
+    isHeavy: boolean;
+    /** Whose weapon it is, by id, for what stays with that. */
+    follows?: number;
+};
 
 /** The way that something takes, in shaders. */
 export interface LookPath {

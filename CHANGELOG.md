@@ -17,6 +17,7 @@ What is a surprise isn't in here.
 - **Sapflow:** Now strikes you and the ally closest to the cursor at once, hurt ones first, and never misses (previously thrown at the ground)
   - Try: `friend`, then use Sapflow while you aim anywhere
 - **Sapflow:** Now restores 20% of maximum health at once and 10% over 6 s (previously 9% and 21%)
+- **Sapflow:** No longer has a cooldown (previously 1 s)
 
 #### Hexdealer
 

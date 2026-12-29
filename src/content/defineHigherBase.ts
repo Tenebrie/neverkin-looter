@@ -13,7 +13,7 @@ import { riftLevels } from './riftLevels.ts';
 export const FIRST_LEVELS = { from: 1, to: 7 } as const;
 export const HIGHER_LEVELS = { from: FIRST_LEVELS.to + 1 } as const;
 /** The levels of the third ones. Rifts don't go that far yet, so nothing drops there, see `hasDrops`. */
-export const THIRD_LEVELS = { from: 11 } as const;
+export const THIRD_LEVELS = { from: 12 } as const;
 
 type BaseLevels = NonNullable<ItemDef['dropLevels']>;
 /** One generation of bases after the other, each worked out from the first. */

@@ -184,7 +184,7 @@ feet or hooves.
 - **Beekeeper's** (after Gardener's: armor and Tempo): they keep the last bees of the city on its roofs. Cream canvas with patches of
   honeycomb, a straw hat wider than the shoulders with a net all around, and hives on the saddle.
 
-**From level 11 on,** in `THIRD_LEVELS`. Rifts end at 10, so these drop nowhere yet and aren't in the collection. `give` makes them:
+**From level 12 on,** in `THIRD_LEVELS`. Rifts end at 10, so these drop nowhere yet and aren't in the collection. `give` makes them:
 
 - **Falconer's** (after Welder's, but with evasion: evasion and Ferocity): they fly their birds from the tops of the pylons. A red coat in long tails, a mantle
   of raven feathers that is larger on the left, a plumed hat, one huge glove with bells, and a hooded falcon on the saddle.

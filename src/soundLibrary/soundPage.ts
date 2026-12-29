@@ -27,6 +27,7 @@ import {
 import type { LibraryCues } from './soundDraft.ts';
 import { applySoundChanges, createSoundDraft, findCue, findHeardCue } from './soundDraft.ts';
 import { getSpareFile, loadPile } from './soundPile.ts';
+import { createSpareTeller } from './spareTeller.ts';
 import '../workshopKit/workshopKit.css';
 import './soundLibrary.css';
 
@@ -143,6 +144,21 @@ const changes = createDraftChanges(library, async (note, sent) => {
     if (name === null) throw new Error('The server couldn’t write the files');
     return name;
 });
+const teller = createSpareTeller(draft, localStorage, async (verdicts) => {
+    try {
+        const { isKept } = await ask({ type: 'judge', verdicts });
+        if (!isKept) throw new Error('The server couldn’t write them down');
+        const [one] = verdicts;
+        top.say(
+            verdicts.length === 1 && one
+                ? `Claude has what you say about ${one.sound}`
+                : `Claude has what you say about ${verdicts.length} sounds`,
+        );
+    } catch (error) {
+        top.say(`Only this browser knows what you said: ${(error as Error).message}`);
+        throw error;
+    }
+});
 const newSection = createNewSection(library);
 const pileSection = createPileSection(library);
 const top = createTopBar({
@@ -170,6 +186,7 @@ document.body.append(
 
 function refresh(): void {
     applyDraft();
+    teller.refresh();
     for (const part of [newSection, grid, detail, changes, pileSection]) part.refresh();
 }
 

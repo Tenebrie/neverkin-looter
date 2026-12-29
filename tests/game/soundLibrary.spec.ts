@@ -143,22 +143,23 @@ test('the sound library has new sounds at the top and the pile at the bottom, to
     await page.reload();
     await expect(comment).toHaveValue('Warm, for a door');
     await expect(door).toHaveAttribute('data-decision', 'keep');
-    await page.getByLabel('What this is about').fill('Spare sounds');
-    await page.getByRole('button', { name: 'Send 2' }).click();
-    await expect(page.getByRole('status')).toContainText('Sent: logs/sounds/');
-    const folder = testInfo.outputPath('sounds');
-    const [name = ''] = readdirSync(folder);
-    const read = (file: string) => readFileSync(join(folder, name, file), 'utf8');
-    expect(JSON.parse(read('changes.json'))).toMatchObject({
-        changes: [
-            {
-                ...{ type: 'pile', sound: 'slam-spareDoor', cue: 'bluntSlam' },
-                ...{ decision: 'keep', comment: 'Warm, for a door' },
-            },
-            { type: 'pile', sound: 'loot-spareCoin', cue: 'loot', decision: 'reject', comment: '' },
-        ],
+    // All of it is sent by itself, and nothing waits for a button.
+    await expect(page.getByRole('button', { name: 'Nothing to send' })).toBeDisabled();
+    const verdicts = testInfo.outputPath('spareSounds.jsonl');
+    const readLast = () => {
+        const lines = existsSync(verdicts) ? readFileSync(verdicts, 'utf8').trim().split('\n') : [];
+        return Object.fromEntries(
+            lines
+                .map((line) => JSON.parse(line) as Record<string, string>)
+                .map(({ sound = '', decision, comment }) => [sound, [decision, comment]]),
+        );
+    };
+    await expect.poll(readLast).toEqual({
+        'slam-spareDoor': ['keep', 'Warm, for a door'],
+        'loot-spareCoin': ['reject', ''],
     });
-    expect(read('changes.md')).toContain('keep, and find it a home: “Warm, for a door”');
+    await page.getByRole('button', { name: 'Undo Spare for loot of loot-spareCoin' }).click();
+    await expect.poll(readLast).toMatchObject({ 'loot-spareCoin': ['open', ''] });
 
     // Once that is applied.
     pile = [];

@@ -16,6 +16,7 @@ import { createSaveFile } from './saveFile.ts';
 import { createSoundChangeLog } from './soundChangeLog.ts';
 import { createSoundDoor } from './soundDoor.ts';
 import { createSoundVoteLog } from './soundVoteLog.ts';
+import { createSpareVerdictLog } from './spareVerdictLog.ts';
 import { createAnalyticsLog } from './analyticsLog.ts';
 import { createStatsLog } from './statsLog.ts';
 import { serve } from './webSocketServer.ts';
@@ -128,7 +129,11 @@ if (takesCommands) {
     );
     running.open(
         SOUNDS_PATH,
-        createSoundDoor(createSoundChangeLog('logs/sounds', getCommit), soundVotes),
+        createSoundDoor(
+            createSoundChangeLog('logs/sounds', getCommit),
+            soundVotes,
+            createSpareVerdictLog('logs/spareSounds.jsonl'),
+        ),
     );
     openRiftWorkshop(running, {
         ...{ content, generateRoom: generateRoomIn, folder: 'logs/rooms', reports, getCommit },

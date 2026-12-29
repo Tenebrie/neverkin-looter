@@ -33,7 +33,12 @@ export type SoundChange =
     /** What the user says about a sound on the pile, which was bought for this cue. The comment may be empty. */
     | { type: 'pile'; sound: string; cue: string; decision: PileDecision; comment: string };
 
+/** What the user says about a spare sound. */
+export type SpareVerdict = Extract<SoundChange, { type: 'pile' }>;
+
 export type SoundRequest =
+    /** Verdicts are kept by themselves, as votes are, and the last one about a sound counts. */
+    | { type: 'judge'; id: number; verdicts: readonly SpareVerdict[] }
     | { type: 'send'; id: number; note: string; changes: readonly SoundChange[] }
     | ({ type: 'vote'; id: number; sound: string } & SoundOpinion);
 
@@ -42,6 +47,7 @@ export interface SoundAnswers {
     /** The folder they are kept in, or null if they couldn't be kept. */
     send: { name: string | null };
     vote: { isKept: true };
+    judge: { isKept: boolean };
 }
 
 /** Where the server takes these requests, beside those of players. */
@@ -82,6 +88,11 @@ export function toSoundChange(value: unknown): SoundChange | undefined {
     return undefined;
 }
 
+const toVerdict = (value: unknown): SpareVerdict | undefined => {
+    const change = toSoundChange(value);
+    return change?.type === 'pile' ? change : undefined;
+};
+
 /** Returns undefined for anything malformed, as anyone could send it. */
 export function parseSoundRequest(data: unknown): SoundRequest | undefined {
     const request = parseRequest(data);
@@ -90,6 +101,10 @@ export function parseSoundRequest(data: unknown): SoundRequest | undefined {
     if (type === 'vote' && isSoundName(sound)) {
         const opinion = toSoundOpinion(request);
         return opinion && { type, id, sound, ...opinion };
+    }
+    if (type === 'judge') {
+        const verdicts = toAll(request.verdicts, MAX_CHANGES, toVerdict);
+        return verdicts && verdicts.length > 0 ? { type, id, verdicts } : undefined;
     }
     if (type !== 'send' || !isText(note)) return undefined;
     // All or nothing, as what is left out would never be missed.

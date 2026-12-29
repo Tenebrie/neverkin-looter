@@ -10,7 +10,11 @@ import { getChangeKey, isDone, toLatest } from './soundDraft.ts';
 const listUnsent = ({ base, draft, pile }: Library): SoundChange[] =>
     draft
         .list()
-        .filter(({ change, sentIn }) => sentIn === undefined && !isDone(base, change, pile))
+        .filter(
+            ({ change, sentIn }) =>
+                // What is said about spare sounds goes by itself, see `spareTeller.ts`.
+                change.type !== 'pile' && sentIn === undefined && !isDone(base, change, pile),
+        )
         .map(({ change }) => change);
 
 /** Everything in the draft, each to take back by itself, and the way to send it. */
@@ -107,7 +111,7 @@ export function createDraftChanges(
                     : make(
                           'p',
                           { className: 'empty' },
-                          'Whatever you change is heard here at once, and listed here until you send it.',
+                          'Whatever you change is heard here at once, and listed here until you send it. What you say about new and spare sounds is sent by itself.',
                       ),
             );
         },

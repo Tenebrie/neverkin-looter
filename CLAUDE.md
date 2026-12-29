@@ -19,7 +19,8 @@ What each is for. Its options are in the comment at the top of its script, which
 - `edit` in the game's terminal: the user rewords texts and pins notes to elements. Reports list these as
   `client.edits` in `report.json`. Apply them at the source.
 - `itemworkshop`, `soundworkshop`, `riftworkshop` and `numberworkshop` in the game's terminal: development pages. No workshop changes source files:
-  what the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or `logs/rooms/`, and votes with F7 go to `logs/soundVotes.jsonl`.
+  what the user sends becomes a folder in `logs/workshop/`, `logs/sounds/` or `logs/rooms/`, votes with F7 go to `logs/soundVotes.jsonl`, and
+  verdicts on new and spare sounds to `logs/spareSounds.jsonl`.
   Read `docs/workshops.md` before applying any of it.
 - `debug`, `profiler`, `collection` and `analytics` in the game's terminal: overlays such as `debug collision`, where the
   time of each frame goes, changing your collection, and logging how that player plays to `logs/analytics/`. `help <command>`

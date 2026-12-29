@@ -213,7 +213,7 @@ whether the method works, before there is any system to regret.
 - **The sound workshop has two places for sounds that the game doesn't use.** "New sounds", at the top, are those that we made for a cue: probably good enough, and
   waiting for the user's ears. "Second chances", at the bottom, are the pile: what was bought and was bad where it was tried. Both are the same in the files. Its raw file goes into
   `sounds/pile`, and its entry in `boughtSounds.json` or `madeSounds.json` says `"pile": { "cue": "hit", "why": "Too bright" }`. `dev` and `play` serve it, but
-  no build has it. What the user says comes with the workshop's other changes: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry. Only the user throws a bought sound
+  no build has it. What the user says comes by itself into `logs/spareSounds.jsonl`: move the file to `sounds/raw` for a home, or to `sounds/rejected`, and change its entry. Only the user throws a bought sound
   out, and only from the pile: "in case they're bad for the chosen case, but good for something else" (2026-12-29). What they vote out in the game goes on the pile.
 - F7 votes on what was heard in the last 10 s, the most frequent first, into `logs/soundVotes.jsonl`, where the last line about a sound
   counts. Such a line can say why, also without a vote. Each sound can be played again there, on its own. The menu's settings set the loudness of everything, of effects and of the surroundings, and `volume` in the terminal that of everything. Music gets a slider once the game plays any.

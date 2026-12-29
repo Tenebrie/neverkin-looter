@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -7,6 +7,7 @@ import type { SoundChange } from '../net/soundChanges.ts';
 import { createSoundChangeLog } from './soundChangeLog.ts';
 import { createSoundDoor } from './soundDoor.ts';
 import { createSoundVoteLog } from './soundVoteLog.ts';
+import { createSpareVerdictLog } from './spareVerdictLog.ts';
 
 const AT = new Date(2026, 11, 24, 9, 5, 7);
 let folder: string;
@@ -21,6 +22,7 @@ function ask(request: unknown): unknown {
     createSoundDoor(
         createSoundChangeLog(join(folder, 'sounds'), () => 'abc1234', now),
         createSoundVoteLog(join(folder, 'votes.jsonl'), now),
+        createSpareVerdictLog(join(folder, 'spares.jsonl'), now),
     )({
         send: (data) => {
             said = JSON.parse(data as string);
@@ -101,6 +103,25 @@ it('keeps votes with those from the game', () => {
     expect(ask({ type: 'vote', id: 2, ...vote })).toEqual({ id: 2, isKept: true });
     const line: unknown = JSON.parse(readFileSync(join(folder, 'votes.jsonl'), 'utf8'));
     expect(line).toEqual({ at: AT.toISOString(), ...vote });
+});
+
+it('keeps verdicts on spare sounds line by line, and says so if it can’t', () => {
+    const about = { type: 'pile', cue: 'hoofSlam' } as const;
+    const verdicts = [
+        { ...about, sound: 'slam-warm', decision: 'keep', comment: 'For a door?' },
+        { ...about, sound: 'slam-thin', decision: 'reject', comment: '' },
+    ];
+    expect(ask({ type: 'judge', id: 4, verdicts })).toEqual({ id: 4, isKept: true });
+    const lines = readFileSync(join(folder, 'spares.jsonl'), 'utf8').trim().split('\n');
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+        verdicts.map(({ sound, cue, decision, comment }) => ({
+            ...{ at: AT.toISOString(), sound, cue, decision, comment },
+        })),
+    );
+    rmSync(join(folder, 'spares.jsonl'));
+    mkdirSync(join(folder, 'spares.jsonl'));
+    expect(ask({ type: 'judge', id: 5, verdicts })).toEqual({ id: 5, isKept: false });
+    expect(ask({ type: 'judge', id: 6, verdicts: [moved] })).toBe('closed');
 });
 
 it('writes nothing for a request that makes no sense', () => {

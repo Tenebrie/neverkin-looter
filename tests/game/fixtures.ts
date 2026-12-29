@@ -17,6 +17,7 @@ import type { RoomGames } from '../../src/server/roomGames.ts';
 import { createSoundChangeLog } from '../../src/server/soundChangeLog.ts';
 import { createSoundDoor } from '../../src/server/soundDoor.ts';
 import { createSoundVoteLog } from '../../src/server/soundVoteLog.ts';
+import { createSpareVerdictLog } from '../../src/server/spareVerdictLog.ts';
 import { SOUNDS_PATH } from '../../src/net/soundChanges.ts';
 import { WORKSHOP_PATH } from '../../src/net/workshopChanges.ts';
 import type { RunningServer } from '../../src/server/webSocketServer.ts';
@@ -136,6 +137,7 @@ export const test = base.extend<Fixtures>({
             createSoundDoor(
                 createSoundChangeLog(testInfo.outputPath('sounds')),
                 createSoundVoteLog(testInfo.outputPath('soundVotes.jsonl')),
+                createSpareVerdictLog(testInfo.outputPath('spareSounds.jsonl')),
             ),
         );
         await use(server);

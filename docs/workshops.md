@@ -9,4 +9,5 @@ Pages for development, which the game's terminal opens, and how to apply what th
   `logs/rooms/`. Apply rooms with `npm run rooms:apply -- <folder>`, which refuses those that have problems, and the others at
   the source, from `changes.json`, which is exact, or `changes.md`, which is readable. For sounds that is `src/client/sound/cues.ts`. The sliders of the
   sound workshop are heard in the game at once, in the same browser.
+- What the user says about new and spare sounds in the sound workshop comes by itself, without _Send_, into `logs/spareSounds.jsonl`. The last line about a sound counts.
 - F7 in game: the user votes on the sounds of the last 10 seconds, kept in `logs/soundVotes.jsonl`.

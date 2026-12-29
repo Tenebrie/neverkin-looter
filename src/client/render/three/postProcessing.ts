@@ -21,7 +21,7 @@ import type BloomNode from 'three/examples/jsm/tsl/display/BloomNode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
 import type { LookName } from '../../pictureLook.ts';
 import { getLook } from '../../pictureLook.ts';
-import { tunable } from '../../tuning.ts';
+import { tunable, tunableColor } from '../../tuning.ts';
 import { ramp } from './colorRamp.ts';
 import { canComputeGlow, ComputedGlow } from './computedGlow.ts';
 import { tint } from './instances.ts';
@@ -113,6 +113,30 @@ function grade(color: THREE.Node<'vec3'>, strength: THREE.Node<'float'>): THREE.
     return mix(calmed, tint(SHADE).mul(most.mul(9)), shade);
 }
 
+// For trying out a mood in the game, before it is written down for a place.
+const moodShade = tunableColor(
+    'mood.shade',
+    0,
+    'What the dark leans towards. As the place says if black',
+);
+const moodLight = tunableColor(
+    'mood.light',
+    0,
+    'What the bright leans towards. As the place says if black',
+);
+const moodPurity = tunable('mood.purity', 0, {
+    least: 0,
+    most: 3,
+    help: 'How pure colours are, where 1 is as usual. As the place says with 0',
+});
+const moodContrast = tunable('mood.contrast', 0, {
+    least: 0,
+    most: 2,
+    help: 'How far apart dark and bright are, where 1 is as usual. As the place says with 0',
+});
+/** See `Mood.contrast`. */
+const MIDDLE = 0.12;
+
 /** A colour as it tints others: as bright as white to the eye, whatever it is, so that only its hue counts. */
 const TINTED = 0.34;
 function setTint(target: THREE.Vector3, hex: number, strength: number): void {
@@ -127,19 +151,17 @@ const pickedColor = new THREE.Color();
 /** Leans the picture towards the mood of a place, apart from what shines in a strong colour of its own. */
 function setMood(
     color: THREE.Node<'vec3'>,
-    {
-        shade,
-        light,
-        purity,
-    }: Record<'shade' | 'light', THREE.Node<'vec3'>> & { purity: THREE.Node<'float'> },
+    mood: Record<'shade' | 'light', THREE.Node<'vec3'>> &
+        Record<'purity' | 'contrast', THREE.Node<'float'>>,
 ): THREE.Node<'vec3'> {
     const most = max(color.r, max(color.g, color.b));
     const least = min(color.r, min(color.g, color.b));
     const isOwn = ramp(0.6, 0.9, most.sub(least).div(max(most, 0.0001))).mul(ramp(0.3, 0.8, most));
-    const leaning = mix(shade, light, ramp(0.01, 0.35, luminance(color)));
-    const tinted = mix(vec3(luminance(color)), color, purity)
-        .mul(leaning)
-        .max(0);
+    const bright = luminance(color);
+    const leaning = mix(mood.shade, mood.light, ramp(0.01, 0.35, bright));
+    // Around the brightness of a floor under a lamp, which stays.
+    const apart = bright.div(MIDDLE).max(0.001).pow(mood.contrast.sub(1)).min(2);
+    const tinted = mix(vec3(bright), color, mood.purity).max(0).mul(leaning).mul(apart);
     return mix(tinted, color, isOwn);
 }
 
@@ -161,6 +183,7 @@ export function createPost(
         shade: uniform(new THREE.Vector3(1, 1, 1)),
         light: uniform(new THREE.Vector3(1, 1, 1)),
         purity: uniform(1),
+        contrast: uniform(1),
     };
     const values = Array.from({ length: MAX_WAVES }, () => new THREE.Vector4());
     const waves = uniformArray<'vec4'>(values, 'vec4');
@@ -262,9 +285,11 @@ export function createPost(
             aspect.value = window.innerWidth / window.innerHeight;
             fringe.value = shake * 0.012;
             graded.value = gradeStrength.value;
-            setTint(mood.shade.value, place?.shade ?? 0xffffff, moodStrength.value);
-            setTint(mood.light.value, place?.light ?? 0xffffff, moodStrength.value);
-            mood.purity.value = 1 + ((place?.purity ?? 1) - 1) * moodStrength.value;
+            const by = moodStrength.value;
+            setTint(mood.shade.value, moodShade.value || (place?.shade ?? 0xffffff), by);
+            setTint(mood.light.value, moodLight.value || (place?.light ?? 0xffffff), by);
+            mood.purity.value = 1 + ((moodPurity.value || (place?.purity ?? 1)) - 1) * by;
+            mood.contrast.value = 1 + ((moodContrast.value || (place?.contrast ?? 1)) - 1) * by;
             time.value = performance.now() / 1000;
             ground.follow();
             renderer.toneMappingExposure = exposure.value;

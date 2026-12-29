@@ -9,4 +9,6 @@ export interface Mood {
     light: number;
     /** How pure all colours are, where 1 is as they are, and 0 grey. */
     purity: number;
+    /** How far apart dark and bright are, where 1 is as they are. */
+    contrast: number;
 }

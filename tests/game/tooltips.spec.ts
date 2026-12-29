@@ -739,7 +739,8 @@ test('the numbers of a weapon are three groups on one line, however long they ar
             room: row.getBoundingClientRect().right,
             groups: [...row.children].map((group) => {
                 const amount = group.querySelector('.amount');
-                const icon = group.querySelector('svg')?.getBoundingClientRect();
+                // What is drawn, wherever its box is.
+                const icon = group.querySelector('svg path')?.getBoundingClientRect();
                 if (!amount || !icon) throw new Error('Something is missing');
                 const { left, right } = amount.getBoundingClientRect();
                 // As high as a digit, on the baseline.
@@ -748,13 +749,15 @@ test('the numbers of a weapon are three groups on one line, however long they ar
                 amount.append(probe);
                 const { top, bottom } = probe.getBoundingClientRect();
                 probe.remove();
-                const offset = (icon.top + icon.bottom) / 2 - (top + bottom) / 2;
-                return { left: icon.left, right, bottom, offset, gap: left - icon.right };
+                const over = { top: icon.top - top, bottom: icon.bottom - bottom };
+                return { left: icon.left, right, bottom, over, gap: left - icon.right };
             }),
         }));
-        for (const [index, { left, right, bottom, offset, gap }] of groups.entries()) {
+        for (const [index, { left, right, bottom, over, gap }] of groups.entries()) {
             expect(bottom).toBeCloseTo(groups[0]?.bottom ?? 0, 0);
-            expect(Math.abs(offset)).toBeLessThan(1);
+            // Each icon stands on that line too, and is as tall as the digits beside it.
+            expect(Math.abs(over.top)).toBeLessThan(1);
+            expect(Math.abs(over.bottom)).toBeLessThan(1);
             expect(right).toBeLessThanOrEqual(room);
             const before = groups[index - 1];
             if (before) expect(left - before.right).toBeGreaterThan(gap * 2);

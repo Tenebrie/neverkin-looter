@@ -3997,20 +3997,25 @@
                 margin-top: calc(var(--text) * 0.55);
             }
             /*
-             * Numbers with icons: all numbers of a row are on one baseline, and each icon is as high as the middle of its number, by
-             * the height of capitals, which digits have too, in whatever font. An icon stands on the baseline, takes no height of its
-             * own, and is moved down from there.
+             * An icon beside a number: it stands on the baseline and is as tall as the digits, which are as tall as capitals, in whatever
+             * font. Its box is what it draws, see `createDigitIcon`.
              */
+            .digit-icon {
+                flex: none;
+                width: auto;
+                height: 1cap;
+                overflow: visible;
+            }
+            /* Numbers with icons, all on one baseline. */
             .item-tooltip .main-stats {
                 /* What everything in the row goes by. It is smaller if three numbers wouldn't fit otherwise, see `fitNumbers`. */
                 --size: calc(var(--text) * var(--squeeze, 1));
                 display: flex;
                 flex-wrap: wrap;
-                gap: calc(var(--text) * 0.5) calc(var(--text) * 1.4);
+                gap: calc(var(--text) * 0.5) calc(var(--text) * 1.5);
                 align-items: baseline;
             }
             .item-tooltip .stat {
-                --icon-size: calc(var(--size) * 1.55);
                 display: flex;
                 gap: calc(var(--size) * 0.55);
                 align-items: baseline;
@@ -4019,35 +4024,28 @@
                 white-space: nowrap;
             }
             .item-tooltip .stat svg {
-                flex: none;
-                width: var(--icon-size);
-                height: var(--icon-size);
-                margin-top: calc(var(--icon-size) * -1);
-                translate: 0 calc(var(--icon-size) / 2 - 0.5cap);
                 fill: var(--icon, #cdd3ee);
             }
             .item-tooltip .stat.main {
-                --icon-size: calc(var(--size) * 1.85);
                 color: #fff;
                 font: 700 calc(var(--size) * 1.78) / 1.05 system-ui;
                 letter-spacing: -0.01em;
             }
             /* The three of a weapon: smaller, and about three times as far from each other as each is from its icon. */
             .item-tooltip .main-stats:has(.stat:nth-child(3)) {
-                column-gap: calc(var(--size) * 1.05);
+                column-gap: calc(var(--size) * 1.15);
             }
             .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat {
-                gap: calc(var(--size) * 0.3);
+                gap: calc(var(--size) * 0.42);
             }
             .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat:not(.main) {
-                --icon-size: calc(var(--size) * 1.25);
                 font-size: calc(var(--size) * 1.12);
             }
             .item-tooltip .main-stats:has(.stat:nth-child(3)) .stat.main {
                 font-size: calc(var(--size) * 1.64);
             }
             /*
-             * With a name under the number, the icon is in the middle of both. Each has a line of the same height, set by an empty
+             * With a name under the number, the icon is beside the number. Each has a line of the same height, set by an empty
              * letter as large as the main number, so that names are on one baseline too, however large the numbers above them.
              */
             .item-tooltip .stat:has(.label) {
@@ -4068,18 +4066,14 @@
                 content: '\200b';
             }
             .item-tooltip .stat:has(.label) svg {
-                grid-row: 1 / 3;
                 align-self: baseline;
-                translate: 0 calc((var(--icon-size) + var(--line)) / 2 - 0.5cap);
             }
             .item-tooltip .stat .label {
+                grid-column: 2;
                 color: #9aa2cc;
                 font-size: var(--text);
                 font-weight: 400;
                 letter-spacing: 0;
-            }
-            .item-tooltip .stat.main:has(.label) {
-                --icon-size: calc(var(--text) * 2.2);
             }
             .item-tooltip .stat.main .label {
                 color: #b9c0e4;
@@ -4135,7 +4129,7 @@
             }
             .alignment-bar .part {
                 display: flex;
-                gap: 0.3em;
+                gap: 0.42em;
                 align-items: baseline;
                 box-sizing: border-box;
                 min-width: max-content;
@@ -4151,13 +4145,7 @@
             .alignment-bar .part.weak {
                 opacity: 0.75;
             }
-            /* In the middle of its number, as the icons of `.stat`. */
             .alignment-bar .part svg {
-                flex: none;
-                width: 1.38em;
-                height: 1.38em;
-                margin-top: -1.38em;
-                translate: 0 calc(0.69em - 0.5cap);
                 fill: var(--main);
             }
             .alignment-bar .part.rest {

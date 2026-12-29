@@ -71,9 +71,9 @@ Built (2026-12-22) with the first set of `affixes.md`:
   What it deals is a bar with a piece for each type, striped where it is weak alignment and so gives
   way. An item without damage leaves the rest of its bar empty. The character sheet has the same bar
   for everything worn, see `alignmentBar.ts`.
-- **Numbers with icons stand on one baseline,** each icon in the middle of its number, and the three of a weapon are two to three times as far
-  apart as each is from its icon (the user, 2026-12-29). They go by the font's own height, as players have different ones, and three that
-  don't fit beside each other are drawn smaller, see `fitNumbers`.
+- **Numbers and their icons stand on one baseline,** and each icon is as tall as the digits beside it, by what is drawn (the user, 2026-12-29),
+  see `createDigitIcon`. The three of a weapon are two to three times as far apart as each is from its icon. All of it goes by the font's own
+  height, as players have different ones, and three that don't fit beside each other are drawn smaller, see `fitNumbers`.
 - **Tooltips say what would change in all** (the user, 2026-12-29), in one list inside the tooltip of the item, "If you wear it": every
   difference added up over the whole gear, with what the old item takes along, base stats and affixes together. DPS comes first, as a number.
   There are no percentages of change and no score, and nothing else is marked, on this item or on the worn ones.

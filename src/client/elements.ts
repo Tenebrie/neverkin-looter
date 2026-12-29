@@ -102,6 +102,29 @@ export function createIcon(path: IconPath): SVGElement {
     return icon;
 }
 
+/** What each icon draws of its 24 by 24 units, as a `viewBox`. */
+const drawnParts = new Map<IconPath, string>();
+
+/** Asks the page, which only knows it of what is on it. */
+function measureDrawn(path: IconPath): string {
+    const icon = createIcon(path);
+    icon.style.cssText = 'position: fixed; visibility: hidden; width: 24px; height: 24px';
+    document.body.append(icon);
+    const { x, y, width, height } = (icon.firstElementChild as SVGPathElement).getBBox();
+    icon.remove();
+    return [x, y, width, height].join(' ');
+}
+
+/** An icon whose box ends where it is drawn, so that it can be as tall as the digits beside it and stand on one line with them. */
+export function createDigitIcon(path: IconPath): SVGElement {
+    const drawn = drawnParts.get(path) ?? measureDrawn(path);
+    drawnParts.set(path, drawn);
+    const icon = createIcon(path);
+    icon.classList.add('digit-icon');
+    icon.setAttribute('viewBox', drawn);
+    return icon;
+}
+
 /** Gives a field the focus. Call what it returns to give it back to whatever had it. */
 export function borrowFocus(field: HTMLElement): () => void {
     const before = document.activeElement;

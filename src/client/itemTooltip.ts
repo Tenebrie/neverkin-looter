@@ -22,7 +22,7 @@ import type { Actor, Vec2 } from '../sim/world.ts';
 import { countOtherPieces, getAffixValue, getWornState, OTHER_PIECES } from '../sim/wornAffixes.ts';
 import { UNIDENTIFIED_NAME } from './dropLabels.ts';
 import { createAlignmentBar, getItemAlignment, listShares, getAffixTypes } from './alignmentBar.ts';
-import { create, createIcon, css, markAsAbout, markAsPanel } from './elements.ts';
+import { create, createDigitIcon, css, markAsAbout, markAsPanel } from './elements.ts';
 import type { GearChangeText } from './gearChangeText.ts';
 import { describeGearChanges } from './gearChangeText.ts';
 import type { GearComparison } from './gearComparison.ts';
@@ -193,7 +193,7 @@ function createStat(
     if (keyword) {
         const color = keyword.iconColor ?? keyword.color;
         if (color !== undefined) element.style.setProperty('--icon', css(color));
-        if (keyword.icon !== undefined) element.append(createIcon(keyword.icon));
+        if (keyword.icon !== undefined) element.append(createDigitIcon(keyword.icon));
         explainOnHover(element, keyword);
     }
     create('amount', element, value);

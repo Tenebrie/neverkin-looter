@@ -68,5 +68,20 @@
         "prompt": "A large bird opens its wings and beats them once, soft feathers, close, dry",
         "seconds": 1.0,
         "seeds": [2, 12, 14, 15]
+    },
+    "packed": {
+        "prompt": "A boot steps slowly into packed frozen snow once, dry squeaky crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [2, 10, 20]
+    },
+    "rime": {
+        "prompt": "Frozen grass and frost are stepped on once, brittle fine crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [1]
+    },
+    "splinter": {
+        "prompt": "An icicle is stabbed into packed snow and splinters, dry crunch, close, dry",
+        "seconds": 1.0,
+        "seeds": [7, 18]
     }
 }

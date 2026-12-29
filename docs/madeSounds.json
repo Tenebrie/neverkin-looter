@@ -83,7 +83,11 @@
     },
     "coldHit-sheetA": {
         "design": "cold",
-        "id": "cold_hit_a"
+        "id": "cold_hit_a",
+        "pile": {
+            "cue": "coldHit",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
     },
     "coldHit-sheetB": {
         "design": "cold",
@@ -93,9 +97,29 @@
             "why": "A boot through thin ice into frozen snow, short and dull"
         }
     },
+    "coldHit-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_c"
+    },
+    "coldHit-splinterB": {
+        "design": "cold",
+        "id": "cold_hit_d",
+        "pile": {
+            "cue": "coldHit",
+            "why": "A crust of ice gives way in uneven pieces, with fine frost after it"
+        }
+    },
     "coldHitHeavy-sheetA": {
         "design": "cold",
-        "id": "cold_hit_heavy_a"
+        "id": "cold_hit_heavy_a",
+        "pile": {
+            "cue": "coldHitHeavy",
+            "why": "Was in use, but sounds like a wooden staff, as its ice falls into a box"
+        }
+    },
+    "coldHitHeavy-splinterA": {
+        "design": "cold",
+        "id": "cold_hit_heavy_b"
     },
     "fireHit-ownA": {
         "design": "hits",

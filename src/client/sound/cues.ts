@@ -172,8 +172,8 @@ const OTHER_CUES = defineCues({
     ignite: { ...ELEMENT_HIT, candidates: ['fireHit-flameBurst7'] },
     coldCast: { ...CAST, candidates: ['coldCast-frostA'] },
     coldCastHeavy: { ...CAST, loudness: -1, candidates: ['coldCastHeavy-frostA'] },
-    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-sheetA'] },
-    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-sheetA'] },
+    coldHit: { ...ELEMENT_HIT, candidates: ['coldHit-splinterA'] },
+    coldHitHeavy: { ...ELEMENT_HIT, loudness: 1, candidates: ['coldHitHeavy-splinterA'] },
     // One recording for each moment, as the ear learns its pattern and trips over another. Only the pitch varies.
     natureCast: { ...CAST, candidates: ['natureCast-grownA'] },
     natureCastHeavy: {
